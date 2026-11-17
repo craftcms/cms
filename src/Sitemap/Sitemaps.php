@@ -18,8 +18,12 @@ use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Url;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use DateTimeInterface;
+use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\RequestGuard;
+use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -305,7 +309,7 @@ readonly class Sitemaps
         ElementCaches::startCollectingCacheInfo();
 
         try {
-            $sitemap = $build();
+            $sitemap = $this->asGuest($build);
         } finally {
             [$dependency, $expiresIn] = ElementCaches::stopCollectingCacheInfo();
         }
@@ -321,6 +325,43 @@ readonly class Sitemaps
         }
 
         return $sitemap;
+    }
+
+    /**
+     * Runs a callback with no logged-in user, the way a crawler requests sitemaps, so condition rules and listeners
+     * that depend on the current user give the same answer whoever's request builds the cached sitemap. The visitor's
+     * session isn't changed.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private function asGuest(Closure $callback): mixed
+    {
+        $auth = app(Factory::class);
+        $request = app('request');
+
+        app()->instance('auth', new class(app(), $request) extends AuthManager
+        {
+            public function __construct($app, private readonly Request $request)
+            {
+                parent::__construct($app);
+            }
+
+            public function guard($name = null)
+            {
+                return $this->guards['guest'] ??= new RequestGuard(fn () => null, $this->request);
+            }
+        });
+        Auth::clearResolvedInstance('auth');
+
+        try {
+            return $callback();
+        } finally {
+            app()->instance('auth', $auth);
+            Auth::clearResolvedInstance('auth');
+        }
     }
 
     /**

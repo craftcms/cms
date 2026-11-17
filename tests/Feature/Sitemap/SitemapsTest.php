@@ -37,7 +37,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+
+use function CraftCms\Cms\currentUser;
 
 beforeEach(function () {
     $this->templates = sys_get_temp_dir().'/sitemaps-'.uniqid();
@@ -396,6 +399,24 @@ it('neither offers nor applies rules that depend on the current user', function 
     expect(array_column($saved['conditionRules']['rules'], 'class'))->toBe([SectionConditionRule::class])
         ->and($saved)->not->toHaveKey('excludedRuleTypes')
         ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
+});
+
+it('builds sitemaps as a logged-out visitor, whoever requests them', function () {
+    $admin = User::find()->admin()->one();
+    $this->actingAs($admin);
+    $entry = sitemapEntry(sitemapSection(), 'listed');
+    $seen = [];
+    Event::listen(SitemapUrlResolving::class, function (SitemapUrlResolving $event) use (&$seen) {
+        $seen[] = [currentUser(), Gate::check('view', $event->url->element)];
+    });
+
+    $before = Gate::check('view', $entry);
+    $locs = allSitemapLocs();
+
+    expect($before)->toBeTrue()
+        ->and($locs)->toBe([$entry->getUrl()])
+        ->and($seen)->toBe([[null, false]])
+        ->and(currentUser()?->getCraftUserId())->toBe($admin->id);
 });
 
 it('rejects a sitemap condition for another element type', function () {
