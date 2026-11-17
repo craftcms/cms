@@ -12,6 +12,8 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
@@ -403,4 +405,26 @@ it('rejects a sitemap condition for another element type', function () {
         ->assertSessionHasErrors('conditions.entries');
 
     expect(ProjectConfig::get('sitemaps'))->toBeNull();
+});
+
+it('returns sitemaps through the sitemap GraphQL query in headless mode, to schemas that can query them', function () {
+    Cms::config()->headlessMode = true;
+    $section = sitemapSection();
+    $entry = sitemapEntry($section, 'post');
+    $site = Sites::getPrimarySite();
+    $gql = app(Gql::class);
+    $query = fn (GqlSchema $schema, string $file) => $gql->executeQuery($schema, '{ sitemap(file: "'.$file.'") }');
+    $schema = new GqlSchema(['scope' => ["sites.$site->uid:read", 'sitemaps:read']]);
+
+    $index = $query($schema, 'sitemap.xml')['data']['sitemap'];
+    $page = $query($schema, "sitemap-entries-$section->handle-1.xml")['data']['sitemap'];
+    $missing = $query($schema, 'sitemap-entries-noSuchSection-1.xml')['data']['sitemap'];
+    $gql->flushCaches();
+    $withoutPermission = $gql->executeQuery(new GqlSchema(['scope' => ["sites.$site->uid:read"]]), '{ sitemap }');
+
+    $this->get('/sitemap.xml')->assertNotFound();
+    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
+        ->and(sitemapLocs($page))->toBe([$entry->getUrl()])
+        ->and($missing)->toBeNull()
+        ->and($withoutPermission['data'] ?? [])->not->toHaveKey('sitemap');
 });

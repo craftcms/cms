@@ -20,6 +20,7 @@ use CraftCms\Cms\Ui\Controls\ConditionBuilder;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Nodes\Callout;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Ui;
@@ -54,6 +55,11 @@ readonly class SettingsController
     {
         $editable = $this->generalConfig->allowAdminChanges;
         $nodes = [
+            $this->generalConfig->headlessMode
+                ? Callout::make('sitemaps-headless', t('Craft doesn’t serve sitemaps in headless mode. Front ends can get them with the {query} GraphQL query.', [
+                    'query' => '`sitemap`',
+                ]))
+                : null,
             Field::make(t('Enable sitemaps'), Lightswitch::make('enabled'))
                 ->instructions(t('Whether Craft serves XML sitemaps at `sitemap.xml`.')),
             Field::make(t('URLs per Page'), Number::make('pageSize')->size(6))
@@ -99,7 +105,7 @@ readonly class SettingsController
                 new ActionItem()->label(t('Sitemaps')),
             ])
             ->redirectUrl('settings')
-            ->ui(Ui::make($nodes), new UiContext(
+            ->ui(Ui::make(array_values(array_filter($nodes))), new UiContext(
                 values: $values,
                 mode: $editable ? ControlMode::Editable : ControlMode::ReadOnly,
             ), props: [

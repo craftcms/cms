@@ -32,8 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
  * list URLs below its own directory.
  *
  * Craft serves no sitemaps when they’re turned off on Settings → Sitemaps, or when `disallowRobots` or `headlessMode`
- * is on. It renders them with the `c::sitemaps.index` and `c::sitemaps.sitemap` Blade views, and caches them until
- * the elements they list change.
+ * is on. In headless mode, front ends can get them through the `sitemap` GraphQL query instead. It renders them with the `c::sitemaps.index`
+ * and `c::sitemaps.sitemap` Blade views, and caches them until the elements they list change.
  *
  * @since 6.0.0
  */
@@ -78,6 +78,30 @@ readonly class Sitemaps
         $sitemap = $this->file($request, $host, $file);
 
         return $sitemap instanceof Response ? $sitemap : $this->response($request, $sitemap);
+    }
+
+    /**
+     * Returns the XML of a sitemap file on the host a site is on, for front ends that serve sitemaps themselves, such as
+     * through GraphQL in headless mode. `$file` is `sitemap.xml` for the index, or a file the index lists.
+     *
+     * Returns `null` when sitemaps are turned off, `disallowRobots` is on, the site has no URLs, or there’s no such
+     * file. If a {@see SitemapRendering} listener sets a response, this returns that response’s content.
+     */
+    public function xml(Site $site, string $file, Request $request): ?string
+    {
+        if (! $this->served() || ! $site->hasUrls) {
+            return null;
+        }
+
+        $url = parse_url(Url::siteUrl(siteId: $site->id));
+        $host = isset($url['host']) ? $this->host($url['host'], $url['scheme'] ?? 'https') : null;
+        $sitemap = $host !== null ? $this->file($request, $host, $file) : null;
+
+        return match (true) {
+            $sitemap instanceof Response => $sitemap->isSuccessful() ? (string) $sitemap->getContent() : null,
+            $sitemap !== null => $sitemap['xml'],
+            default => null,
+        };
     }
 
     /**

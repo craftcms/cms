@@ -40,6 +40,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Sitemap\Gql\SitemapQuery;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -539,6 +540,19 @@ class Gql
         // Users
         $label = t('Users');
         [$queries[$label], $mutations[$label]] = $this->userSchemaComponents();
+
+        // Sitemaps
+        $label = t('Sitemaps');
+        $queries[$label] = [
+            SitemapQuery::COMPONENT.':read' => [
+                'label' => t('Query for XML sitemaps'),
+                'authenticated' => true,
+                'info' => t('Adds a “{query}” query, which returns the sitemaps Craft serves outside headless mode. They list entries from every section, including sections the schema can’t access.', [
+                    'query' => 'sitemap',
+                ]),
+            ],
+        ];
+        $mutations[$label] = [];
 
         event($event = new GqlSchemaComponentsResolving(
             queries: $queries,

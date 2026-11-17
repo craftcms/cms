@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Sitemap\Gql;
+
+use CraftCms\Cms\Gql\GqlHelper;
+use CraftCms\Cms\Gql\Queries\Query;
+use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Sitemap\Sitemaps;
+use CraftCms\Cms\Support\Facades\Sites;
+use GraphQL\Type\Definition\FieldDefinition;
+use GraphQL\Type\Definition\Type;
+
+/**
+ * Defines the `sitemap` query, which returns the XML of a sitemap file, so headless front ends can serve Craft’s
+ * sitemaps at their own URLs.
+ *
+ * @phpstan-import-type UnnamedFieldDefinitionConfig from FieldDefinition
+ *
+ * @since 6.0.0
+ */
+class SitemapQuery extends Query
+{
+    /** The schema component that allows the `sitemap` query. */
+    public const string COMPONENT = 'sitemaps';
+
+    /** @return array<string, UnnamedFieldDefinitionConfig> */
+    public static function getQueries(bool $checkToken = true): array
+    {
+        if ($checkToken && ! GqlHelper::canSchema(self::COMPONENT)) {
+            return [];
+        }
+
+        return [
+            'sitemap' => [
+                'type' => Type::string(),
+                'args' => [
+                    'file' => [
+                        'name' => 'file',
+                        'type' => Type::string(),
+                        'defaultValue' => 'sitemap.xml',
+                        'description' => 'The file name: `sitemap.xml` for the index of the site’s host, or a sitemap file the index lists.',
+                    ],
+                    'site' => [
+                        'name' => 'site',
+                        'type' => Type::string(),
+                        'description' => 'The handle of the site. Defaults to the current site.',
+                    ],
+                ],
+                'resolve' => fn ($source, array $arguments) => self::xml($arguments['file'] ?? 'sitemap.xml', $arguments['site'] ?? null),
+                'description' => 'Returns the XML of a sitemap file for a site’s host, the same file Craft serves at that name outside headless mode. Its URLs use the sites’ base URLs. Returns `null` when the file doesn’t exist, sitemaps are turned off, or the `disallowRobots` config setting is on.',
+                'complexity' => GqlHelper::singleQueryComplexity(),
+            ],
+        ];
+    }
+
+    private static function xml(string $file, ?string $siteHandle): ?string
+    {
+        $site = $siteHandle !== null ? Sites::getSiteByHandle($siteHandle) : Sites::getCurrentSite();
+        $allowed = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+
+        if ($site === null || ! in_array($site->id, $allowed, true)) {
+            return null;
+        }
+
+        return app(Sitemaps::class)->xml($site, $file, request());
+    }
+}
