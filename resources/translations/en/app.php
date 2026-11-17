@@ -3753,4 +3753,12 @@ return [
     '“{name}” value copied.' => '“{name}” value copied.',
     'Deprecated' => 'Deprecated',
     '“{{entry}}” is approved' => '“{{entry}}” is approved',
+    'Sitemaps list the live {type} with URLs that match these rules.' => 'Sitemaps list the live {type} with URLs that match these rules.',
+    'Search engines can find the sitemap index at {url}.' => 'Search engines can find the sitemap index at {url}.',
+    'Sitemap settings saved.' => 'Sitemap settings saved.',
+    'Sitemaps' => 'Sitemaps',
+    'URLs per Page' => 'URLs per Page',
+    'Enable sitemaps' => 'Enable sitemaps',
+    'Whether Craft serves XML sitemaps at `sitemap.xml`.' => 'Whether Craft serves XML sitemaps at `sitemap.xml`.',
+    'How many URLs each sitemap page lists. Search engines accept up to 50,000, but Craft builds and caches smaller pages faster.' => 'How many URLs each sitemap page lists. Search engines accept up to 50,000, but Craft builds and caches smaller pages faster.',
 ];

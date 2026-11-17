@@ -10,6 +10,7 @@ use CraftCms\Cms\Http\Responses\CpErrorPage;
 use CraftCms\Cms\Route\Events\Redirecting;
 use CraftCms\Cms\Route\RedirectRule;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Sitemap\Sitemaps;
 use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Auth\AuthenticationException;
@@ -34,8 +35,8 @@ use Throwable;
 use function CraftCms\Cms\t;
 
 /**
- * Responds to exceptions on Craft routes: applies `config/redirects.php` rules to 404s, and renders
- * error templates. Routes outside Craft keep Laravel’s error handling.
+ * Responds to exceptions on Craft routes: applies `config/redirects.php` rules to 404s, serves XML
+ * sitemaps for 404s at their URLs, and renders error templates. Routes outside Craft keep Laravel’s error handling.
  *
  * Site requests look for `errors/<code>`, then `errors/offline` for 503s, then `errors/error`, each
  * in the current site’s template folder first and as a public or private template. When there’s no
@@ -64,6 +65,12 @@ readonly class ErrorPages
         if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 404) {
             if ($redirect = $this->redirect($request)) {
                 return $redirect;
+            }
+
+            // Craft serves sitemaps only for requests that nothing else handled, so a site's own file, entry, template
+            // or plugin route at the same URL wins
+            if ($sitemap = app(Sitemaps::class)->respond($request)) {
+                return $sitemap;
             }
 
             if (! $request->isCpRequest() && $this->sites->getRequestPath($request) === 'wp-admin') {

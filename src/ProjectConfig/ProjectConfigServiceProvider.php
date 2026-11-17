@@ -18,6 +18,7 @@ use CraftCms\Cms\ProjectConfig\Commands\SetCommand;
 use CraftCms\Cms\ProjectConfig\Commands\TouchCommand;
 use CraftCms\Cms\ProjectConfig\Commands\WriteCommand;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Gql;
@@ -140,6 +141,10 @@ class ProjectConfigServiceProvider extends ServiceProvider
             ->onRemove(ProjectConfig::PATH_GRAPHQL_SCHEMAS.'.{uid}', fn (ConfigEvent $event) => Gql::handleDeletedSchema($event))
             // GraphQL public token
             ->onAdd(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, fn (ConfigEvent $event) => Gql::handleChangedPublicToken($event))
-            ->onUpdate(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, fn (ConfigEvent $event) => Gql::handleChangedPublicToken($event));
+            ->onUpdate(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, fn (ConfigEvent $event) => Gql::handleChangedPublicToken($event))
+            // Cached sitemaps depend on the sitemap conditions
+            ->onAdd(ProjectConfig::PATH_SITEMAPS, fn () => ElementCaches::invalidateAll())
+            ->onUpdate(ProjectConfig::PATH_SITEMAPS, fn () => ElementCaches::invalidateAll())
+            ->onRemove(ProjectConfig::PATH_SITEMAPS, fn () => ElementCaches::invalidateAll());
     }
 }

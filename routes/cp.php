@@ -84,6 +84,7 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Sitemap\Http\Controllers\SettingsController as SitemapSettingsController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -346,6 +347,12 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::post('settings/ai/render-ui', [AiSettingsController::class, 'renderUi'])
             ->middleware(RequireAdminChanges::class)
             ->name('settings.ai.render-ui');
+
+        Route::get('settings/sitemaps', [SitemapSettingsController::class, 'index'])
+            ->name('settings.sitemaps.index');
+        Route::post('settings/sitemaps', [SitemapSettingsController::class, 'store'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.sitemaps.store');
 
         Route::get('settings/mcp', [McpSettingsController::class, 'index'])
             ->name('settings.mcp.index');

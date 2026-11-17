@@ -1,0 +1,406 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
+use CraftCms\Cms\Entry\Conditions\ViewableConditionRule;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Sitemap\Events\SitemapRendering;
+use CraftCms\Cms\Sitemap\Events\SitemapUrlResolving;
+use CraftCms\Cms\Sitemap\Sitemaps;
+use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\Structure;
+use CraftCms\Cms\Structure\Structures;
+use CraftCms\Cms\Support\Facades\Drafts;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\User\Conditions\UserCondition;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\View\TemplateMode;
+use CraftCms\Cms\View\TemplateRoots;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    $this->templates = sys_get_temp_dir().'/sitemaps-'.uniqid();
+    File::ensureDirectoryExists($this->templates);
+    TemplateMode::set(TemplateMode::Site);
+    Aliases::set('@templates', $this->templates);
+    app(TemplateRoots::class)->register(TemplateMode::Site, '', $this->templates);
+});
+
+afterEach(function () {
+    File::deleteDirectory($this->templates);
+});
+
+/**
+ * Creates a section with URLs at `{slug}` in the primary site and the given ones.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function sitemapSection(array $sites = [], array $attributes = [], string $uriFormat = '{slug}'): Section
+{
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create($attributes);
+    SectionSiteSettings::query()->where('sectionId', $section->id)->update(['hasUrls' => true, 'uriFormat' => $uriFormat]);
+
+    foreach ($sites as $site) {
+        SectionSiteSettings::factory()->create([
+            'sectionId' => $section->id,
+            'siteId' => $site->id,
+            'hasUrls' => true,
+            'uriFormat' => $uriFormat,
+            'dateCreated' => $section->dateCreated,
+            'dateUpdated' => $section->dateUpdated,
+        ]);
+    }
+
+    Sections::refreshSections();
+
+    return $section;
+}
+
+/**
+ * Creates an entry in the section, sets the given element attributes and saves it.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function sitemapEntry(Section $section, string $slug, array $attributes = []): Entry
+{
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($section->entryTypes()->firstOrFail())->createElement(['slug' => $slug, 'title' => ucfirst($slug)]);
+    $entry = Entry::find()->id($entry->id)->status(null)->one();
+
+    foreach ($attributes as $name => $value) {
+        $entry->$name = $value;
+    }
+
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    return Entry::find()->id($entry->id)->status(null)->one();
+}
+
+/**
+ * Returns the `<loc>` values of a sitemap.
+ *
+ * @return list<string>
+ */
+function sitemapLocs(string $xml): array
+{
+    preg_match_all('/<loc>(.*?)<\/loc>/', $xml, $matches);
+
+    return $matches[1];
+}
+
+/**
+ * Returns the URLs of every sitemap the host’s index lists.
+ *
+ * @return list<string>
+ */
+function allSitemapLocs(): array
+{
+    $locs = [];
+
+    foreach (sitemapLocs(test()->get('/sitemap.xml')->assertOk()->getContent()) as $sitemap) {
+        array_push($locs, ...sitemapLocs(test()->get($sitemap)->assertOk()->getContent()));
+    }
+
+    return $locs;
+}
+
+/**
+ * Returns the `<lastmod>` of a URL in a sitemap.
+ */
+function sitemapLastmod(string $xml, string $loc): ?string
+{
+    return preg_match('/<loc>'.preg_quote($loc, '/').'<\/loc>\s*<lastmod>(.*?)<\/lastmod>/', $xml, $match) ? $match[1] : null;
+}
+
+it('lists live entries with URLs, and leaves out disabled, pending, expired and draft ones', function () {
+    $section = sitemapSection();
+    $live = sitemapEntry($section, 'live');
+    sitemapEntry($section, 'disabled', ['enabled' => false]);
+    EntryModel::factory()->forSection($section)->forEntryType($section->entryTypes()->firstOrFail())->pending()->slug('pending')->create();
+    EntryModel::factory()->forSection($section)->forEntryType($section->entryTypes()->firstOrFail())->expired()->slug('expired')->create();
+    $draft = Drafts::createDraft($live, User::findOne()->id);
+    $unpublished = new Entry(['sectionId' => $section->id, 'typeId' => $live->typeId, 'slug' => 'unpublished', 'title' => 'Unpublished']);
+    expect(Drafts::saveElementAsDraft($unpublished, User::findOne()->id))->toBeTrue();
+
+    $response = $this->get('/sitemap.xml')->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+        ->assertHeader('Cache-Control', 'max-age=3600, public');
+    $index = $response->getContent();
+    $this->get('/sitemap.xml', ['If-None-Match' => $response->headers->get('ETag')])->assertStatus(304);
+    $page = $this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+
+    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
+        ->and(simplexml_load_string($index))->not->toBeFalse()
+        ->and(sitemapLocs($page))->toBe([$live->getUrl()])
+        ->and(simplexml_load_string($page))->not->toBeFalse()
+        ->and($draft->getUrl())->not->toBeNull()
+        ->and($unpublished->getUrl())->not->toBeNull();
+});
+
+it('lists a section created after the index was cached', function () {
+    $before = $this->get('/sitemap.xml')->assertOk()->getContent();
+    $section = sitemapSection();
+    $entry = sitemapEntry($section, 'post');
+
+    expect(sitemapLocs($before))->toBe([])
+        ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
+});
+
+it('lists an entry once its post date passes, and drops one once it expires, without a save', function () {
+    // One URL per page, so the cached index’s page count changes too
+    ProjectConfig::set('sitemaps.pageSize', 1);
+    $section = sitemapSection();
+    $live = sitemapEntry($section, 'live');
+    $pending = sitemapEntry($section, 'pending', ['postDate' => now()->addHours(2)]);
+    $expiring = sitemapEntry($section, 'expiring', ['expiryDate' => now()->addHour()]);
+
+    $before = allSitemapLocs();
+    $this->travel(90)->minutes();
+    $expired = allSitemapLocs();
+    $this->travel(90)->minutes();
+    $published = allSitemapLocs();
+
+    expect($before)->toBe([$live->getUrl(), $expiring->getUrl()])
+        ->and($expired)->toBe([$live->getUrl()])
+        ->and($published)->toBe([$live->getUrl(), $pending->getUrl()]);
+});
+
+it('follows a renamed structure parent in its children’s URLs and lastmod', function () {
+    $structure = Structure::factory()->create();
+    $section = sitemapSection(attributes: ['type' => SectionType::Structure, 'structureId' => $structure->id], uriFormat: "{parent ? parent.uri ~ '/'}{slug}");
+    $parent = sitemapEntry($section, 'parent');
+    $child = sitemapEntry($section, 'child');
+    app(Structures::class)->appendToRoot($structure->id, $parent, Mode::Insert);
+    app(Structures::class)->append($structure->id, $child, $parent, Mode::Insert);
+    expect(Elements::saveElement(Entry::find()->id($child->id)->one()))->toBeTrue();
+    $url = "/sitemap-entries-$section->handle-1.xml";
+
+    $before = $this->get($url)->assertOk()->getContent();
+    $this->travel(1)->hours();
+    $parent = Entry::find()->id($parent->id)->one();
+    $parent->slug = 'renamed';
+    expect(Elements::saveElement($parent))->toBeTrue();
+    $after = $this->get($url)->assertOk()->getContent();
+
+    expect(sitemapLocs($before))->toBe(['https://localhost/parent', 'https://localhost/parent/child'])
+        ->and(sitemapLocs($after))->toBe(['https://localhost/renamed', 'https://localhost/renamed/child'])
+        ->and(Date::parse(sitemapLastmod($after, 'https://localhost/renamed/child')))
+        ->toBeGreaterThan(Date::parse(sitemapLastmod($before, 'https://localhost/parent/child')));
+});
+
+it('lists nested entries with URLs in their owner’s section, and moves the owner’s lastmod when one is saved', function () {
+    $site = Site::firstOrFail();
+    $nestedType = EntryType::factory()->withFieldLayout()->create(['hasTitleField' => true]);
+    $owner = EntryModel::factory()->withField('blocks', Matrix::class, [
+        'entryTypes' => [$nestedType->id],
+        'siteSettings' => [$site->uid => ['uriFormat' => 'nested/{slug}']],
+    ], value: ['new1' => ['type' => $nestedType->handle, 'slug' => 'nested-entry', 'title' => 'Nested']])
+        ->createElementWithFields()
+        ->element;
+    SectionSiteSettings::query()->where('sectionId', $owner->sectionId)->update(['hasUrls' => true, 'uriFormat' => '{slug}']);
+    Sections::refreshSections();
+    expect(Elements::saveElement(Entry::find()->id($owner->id)->one()))->toBeTrue();
+    $owner = Entry::find()->id($owner->id)->one();
+    $nested = Entry::find()->ownerId($owner->id)->one();
+    $url = '/sitemap-entries-'.$owner->getSection()->handle.'-1.xml';
+
+    $before = $this->get($url)->assertOk()->getContent();
+    $this->travel(1)->hours();
+    expect(Elements::saveElement($nested))->toBeTrue();
+    $after = $this->get($url)->assertOk()->getContent();
+
+    expect(sitemapLocs($before))->toBe([$owner->getUrl(), $nested->getUrl()])
+        ->and($nested->getUrl())->toEndWith('/nested/nested-entry')
+        ->and(Date::parse(sitemapLastmod($after, $owner->getUrl())))->toBeGreaterThan(Date::parse(sitemapLastmod($before, $owner->getUrl())));
+});
+
+it('serves nothing while disallowRobots or headlessMode is on', function (string $setting) {
+    $entry = sitemapEntry(sitemapSection(), 'post');
+
+    Cms::config()->$setting = true;
+    $this->get('/sitemap.xml')->assertNotFound();
+
+    Cms::config()->$setting = false;
+    $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+    expect(sitemapLocs($this->get(sitemapLocs($index)[0])->assertOk()->getContent()))->toBe([$entry->getUrl()]);
+})->with(['disallowRobots', 'headlessMode']);
+
+it('serves nothing while sitemaps are turned off on Settings → Sitemaps', function () {
+    $this->actingAs(User::find()->one());
+    $entry = sitemapEntry(sitemapSection(), 'post');
+
+    $this->post('/admin/settings/sitemaps', ['enabled' => false, 'pageSize' => 1000])->assertSessionHasNoErrors();
+    $this->get('/sitemap.xml')->assertNotFound();
+    $off = ProjectConfig::get('sitemaps');
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000])->assertSessionHasNoErrors();
+
+    expect($off)->toBe(['enabled' => false])
+        ->and(ProjectConfig::get('sitemaps'))->toBeNull()
+        ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
+});
+
+it('splits a sitemap into pages of the page size set on Settings → Sitemaps', function () {
+    $this->actingAs(User::find()->one());
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 2])->assertSessionHasNoErrors();
+    $section = sitemapSection();
+    $entries = array_map(fn (string $slug) => sitemapEntry($section, $slug), ['one', 'two', 'three']);
+
+    $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+    expect(sitemapLocs($index))->toBe([
+        "https://localhost/sitemap-entries-$section->handle-1.xml",
+        "https://localhost/sitemap-entries-$section->handle-2.xml",
+    ])
+        ->and(sitemapLocs($this->get("/sitemap-entries-$section->handle-2.xml")->assertOk()->getContent()))->toBe([$entries[2]->getUrl()]);
+
+    $this->get("/sitemap-entries-$section->handle-3.xml")->assertNotFound();
+    $this->get('/sitemap-entries-noSuchSection-1.xml')->assertNotFound();
+});
+
+it('shares one index and root-level sitemaps between the sites on a host', function () {
+    $fr = Site::factory()->create(['baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'hasUrls' => true, 'language' => 'fr-FR']);
+    $other = Site::factory()->create(['baseUrl' => 'https://other.example/', 'enabled' => true, 'hasUrls' => true, 'language' => 'de-DE']);
+    Sites::refreshSites();
+    $section = sitemapSection([$fr, $other]);
+    sitemapEntry($section, 'post');
+
+    $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+    $page = $this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $this->get('/fr/sitemap.xml')->assertNotFound();
+    $otherIndex = $this->get('https://other.example/sitemap.xml')->assertOk()->getContent();
+    $otherPage = $this->get("https://other.example/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+
+    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
+        ->and(sitemapLocs($page))->toBe(['https://localhost/post', 'https://localhost/fr/post'])
+        ->and(sitemapLocs($otherIndex))->toBe(["https://other.example/sitemap-entries-$section->handle-1.xml"])
+        ->and(sitemapLocs($otherPage))->toBe(['https://other.example/post'])
+        ->and(app(Sitemaps::class)->indexUrl(Sites::getSiteById($fr->id)))->toBe('https://localhost/sitemap.xml')
+        ->and(app(Sitemaps::class)->indexUrl(Sites::getSiteById($other->id)))->toBe('https://other.example/sitemap.xml');
+});
+
+it('serves the index at the path the sites share when they don’t sit at the host root', function () {
+    Site::firstOrFail()->update(['baseUrl' => 'https://localhost/blog/']);
+    Sites::refreshSites();
+    $section = sitemapSection();
+    sitemapEntry($section, 'post');
+
+    $index = $this->get('/blog/sitemap.xml')->assertOk()->getContent();
+
+    expect(sitemapLocs($index))->toBe(["https://localhost/blog/sitemap-entries-$section->handle-1.xml"])
+        ->and(app(Sitemaps::class)->indexUrl(Sites::getPrimarySite()))->toBe('https://localhost/blog/sitemap.xml');
+    $this->get('/sitemap.xml')->assertNotFound();
+});
+
+it('lets an entry at sitemap.xml answer instead of core', function () {
+    File::put("$this->templates/answer.twig", 'From the entry');
+    $section = sitemapSection();
+    SectionSiteSettings::query()->where('sectionId', $section->id)->update(['template' => 'answer']);
+    Sections::refreshSections();
+    $entry = sitemapEntry($section, 'sitemap');
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->update(['uri' => 'sitemap.xml']);
+
+    expect($this->get('/sitemap.xml')->assertOk()->getContent())->toBe('From the entry');
+});
+
+it('lets listeners replace a sitemap or drop URLs', function () {
+    $section = sitemapSection();
+    $kept = sitemapEntry($section, 'kept');
+    sitemapEntry($section, 'members-only');
+    Event::listen(function (SitemapRendering $event) {
+        if ($event->source === null) {
+            $event->handled = true;
+            $event->response = response('<sitemapindex/>', 200, ['Content-Type' => 'application/xml']);
+        }
+    });
+    Event::listen(function (SitemapUrlResolving $event) {
+        $event->include = ! str_ends_with($event->url->loc, '/members-only');
+    });
+
+    expect($this->get('/sitemap.xml')->assertOk()->getContent())->toBe('<sitemapindex/>')
+        ->and(sitemapLocs($this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent()))->toBe([$kept->getUrl()]);
+});
+
+it('leaves out entries that don’t match the sitemap condition as soon as it’s saved', function () {
+    $this->actingAs(User::find()->one());
+    $listed = sitemapSection();
+    $hidden = sitemapSection();
+    $entry = sitemapEntry($listed, 'listed');
+    $hiddenEntry = sitemapEntry($hidden, 'hidden');
+    $condition = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => SectionConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => [$listed->uid]],
+        ],
+    ];
+
+    $before = allSitemapLocs();
+    $this->get('/admin/settings/sitemaps')->assertOk();
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => $condition]])->assertSessionHasNoErrors();
+    $after = allSitemapLocs();
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => ['class' => EntryCondition::class, 'elementType' => Entry::class]]])->assertSessionHasNoErrors();
+
+    expect($before)->toEqualCanonicalizing([$entry->getUrl(), $hiddenEntry->getUrl()])
+        ->and($after)->toBe([$entry->getUrl()])
+        ->and(ProjectConfig::get('sitemaps'))->toBeNull()
+        ->and(allSitemapLocs())->toEqualCanonicalizing([$entry->getUrl(), $hiddenEntry->getUrl()]);
+});
+
+it('neither offers nor applies rules that depend on the current user', function () {
+    $this->actingAs(User::find()->one());
+    $listed = sitemapSection();
+    $hidden = sitemapSection();
+    $entry = sitemapEntry($listed, 'listed');
+    sitemapEntry($hidden, 'hidden');
+    $condition = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => SectionConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => [$listed->uid]],
+            ['class' => ViewableConditionRule::class, 'uid' => Str::uuid()->toString(), 'value' => true],
+        ],
+    ];
+
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => $condition]])->assertSessionHasNoErrors();
+    $saved = ProjectConfig::get('sitemaps.conditions.entries');
+
+    // A rule already in the project config, such as one added by hand, is ignored
+    ProjectConfig::set('sitemaps.conditions.entries', $condition);
+    $this->get('/admin/settings/sitemaps')->assertOk()
+        ->assertSee('"label":"Section"', false)
+        ->assertDontSee('"label":"Viewable"', false)
+        ->assertDontSee('"label":"Savable"', false);
+    auth()->logout();
+
+    expect(array_column($saved['conditionRules']['rules'], 'class'))->toBe([SectionConditionRule::class])
+        ->and($saved)->not->toHaveKey('excludedRuleTypes')
+        ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
+});
+
+it('rejects a sitemap condition for another element type', function () {
+    $this->actingAs(User::find()->one());
+
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => ['class' => UserCondition::class, 'elementType' => User::class]]])
+        ->assertSessionHasErrors('conditions.entries');
+
+    expect(ProjectConfig::get('sitemaps'))->toBeNull();
+});
