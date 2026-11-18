@@ -2285,6 +2285,57 @@ class GeneralConfig extends BaseConfig
     public bool $preserveImageColorProfiles = true;
 
     /**
+     * @var MarkdownResponsesConfig Settings for serving Markdown versions of front-end pages to AI agents.
+     *
+     * When it's enabled, Craft renders a page as usual and returns its HTML converted to Markdown if the request URL ends in
+     * `.md` or the request has an `Accept: text/markdown` header. Craft redirects agents whose user agent matches
+     * `detectViaUserAgents` to the `.md` URL, and caches the Markdown until an element on the page changes.
+     *
+     * Supported settings:
+     *
+     * - `enabled`: Whether Craft serves front-end pages as Markdown. Defaults to `false`.
+     * - `detectViaMdSuffix`: Whether `.md` URLs return Markdown. Defaults to `true`.
+     * - `detectViaAcceptHeader`: Whether `Accept: text/markdown` requests get Markdown at the page's own URL. Defaults to `true`.
+     * - `detectViaUserAgents`: Craft redirects requests whose user agent contains one of these strings to the `.md` URL.
+     * - `driver`: The HTML to Markdown converter driver. Defaults to `'league'`.
+     * - `preprocessors`: Invokable classes that change the HTML before conversion.
+     * - `postprocessors`: Invokable classes that change the Markdown after conversion.
+     * - `excludedUriPatterns`: Site-relative URI patterns that Craft never serves as Markdown.
+     * - `cache`: Whether Craft caches converted Markdown. Defaults to `true`.
+     * - `cacheDuration`: The longest time, in seconds, that Craft caches Markdown. Defaults to `86400`.
+     * - `ignoredQueryParams`: Query parameters left out of cache keys.
+     * - `contentSignals`: Signals for the `Content-Signal` header of Markdown responses. Defaults to `[]`.
+     *
+     * Each list setting has a method that adds to the list instead of replacing it: `addUserAgents()`, `addPreprocessors()`,
+     * `addPostprocessors()`, `addExcludedUriPatterns()` and `addIgnoredQueryParams()`.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->markdownResponses(\CraftCms\Cms\Config\MarkdownResponsesConfig::create()
+     *     ->enabled()
+     *     ->addExcludedUriPatterns('account/*')
+     *     ->addUserAgents('Applebot-Extended')
+     * )
+     * ```
+     * ```shell Environment Override
+     * CRAFT_MARKDOWN_RESPONSES='{"enabled":true}'
+     * # or set individual settings
+     * CRAFT_MARKDOWN_RESPONSES_ENABLED=true
+     * CRAFT_MARKDOWN_RESPONSES_EXCLUDED_URI_PATTERNS='account/*,cart'
+     * ```
+     * :::
+     *
+     * Each setting can also be set with its own `CRAFT_MARKDOWN_RESPONSES_{SETTING}` environment variable, such as
+     * `CRAFT_MARKDOWN_RESPONSES_ENABLED`. It overrides the same setting from `CRAFT_MARKDOWN_RESPONSES`. List settings take
+     * comma-separated values.
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public MarkdownResponsesConfig $markdownResponses;
+
+    /**
      * @var McpConfig Administrative MCP transport and authentication configuration.
      *
      * @group System
@@ -3274,6 +3325,7 @@ class GeneralConfig extends BaseConfig
     {
         $this->anchors = AnchorsConfig::create();
         $this->mcp = McpConfig::create();
+        $this->markdownResponses = MarkdownResponsesConfig::create();
 
         // (Re-)normalize everything.
         $this
@@ -5628,6 +5680,29 @@ class GeneralConfig extends BaseConfig
     public function preserveImageColorProfiles(bool $value = true): self
     {
         $this->preserveImageColorProfiles = $value;
+
+        return $this;
+    }
+
+    /**
+     * Settings for serving Markdown versions of front-end pages to AI agents.
+     *
+     * ```php
+     * ->markdownResponses(\CraftCms\Cms\Config\MarkdownResponsesConfig::create()
+     *     ->enabled()
+     * )
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $markdownResponses
+     *
+     * @param  MarkdownResponsesConfig|array<string, mixed>|string  $value
+     */
+    public function markdownResponses(MarkdownResponsesConfig|array|string $value): self
+    {
+        $this->markdownResponses = $value instanceof MarkdownResponsesConfig ? $value : MarkdownResponsesConfig::fromConfig($value);
 
         return $this;
     }

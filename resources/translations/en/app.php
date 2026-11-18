@@ -2199,6 +2199,7 @@ return [
     'Markdown Extra' => 'Markdown Extra',
     'Markdown Flavor' => 'Markdown Flavor',
     'Markdown Guide' => 'Markdown Guide',
+    'Markdown responses' => 'Markdown responses',
     'Markdown' => 'Markdown',
     'Matrix' => 'Matrix',
     'Max Authors' => 'Max Authors',

@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\MarkdownResponses\MarkdownResponses;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Html;
@@ -322,6 +323,10 @@ class ClearCaches extends Utility
 
         if (Cms::config()->enableGql) {
             $options['graphql'] = t('GraphQL queries');
+        }
+
+        if (Cms::config()->markdownResponses->enabled) {
+            $options[MarkdownResponses::CACHE_TAG] = t('Markdown responses');
         }
 
         foreach (self::$additionalTagOptions as $tag => $label) {
