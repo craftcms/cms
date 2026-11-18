@@ -41,8 +41,17 @@ interface SitemapSourceInterface
     public static function elementType(): ?string;
 
     /**
-     * Returns the keys of the source’s sitemaps that may have URLs in the given sites. Keys may only contain letters,
-     * numbers, underscores and hyphens.
+     * Returns the keys of the source’s sitemaps that may have URLs in the given sites.
+     *
+     * A key splits the source’s URLs into separate sitemaps, such as one per section or product type. Craft lists each
+     * key’s sitemap in the index at `sitemap-{handle}-{key}-{page}.xml`, and passes the key back to `count()`,
+     * `lastModified()` and `urls()` to fill it. A source that doesn’t need separate sitemaps can return one key, such
+     * as `['all']`.
+     *
+     * Keys may only contain letters, numbers, underscores and hyphens, and should stay the same between requests,
+     * because search engines remember the sitemap URLs. Craft leaves out sitemaps whose `count()` is 0, so a key can be
+     * returned even when its sitemap may be empty. Requests can name any key in the URL, so `urls()` must return an
+     * empty list for a key the source doesn’t know, and Craft responds with a 404.
      *
      * @param  list<Site>  $sites
      * @return list<string>
