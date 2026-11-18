@@ -23,8 +23,8 @@ use Illuminate\Auth\RequestGuard;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Facade;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -354,13 +354,13 @@ readonly class Sitemaps
                 return $this->guards['guest'] ??= new RequestGuard(fn () => null, $this->request);
             }
         });
-        Auth::clearResolvedInstance('auth');
+        Facade::clearResolvedInstance('auth');
 
         try {
             return $callback();
         } finally {
             app()->instance('auth', $auth);
-            Auth::clearResolvedInstance('auth');
+            Facade::clearResolvedInstance('auth');
         }
     }
 
