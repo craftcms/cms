@@ -215,13 +215,16 @@ readonly class Sitemaps
             $source = $this->source($class);
             $offset = ($page - 1) * self::pageSize();
 
-            if ($source->count($key, $host['sites']) <= $offset) {
+            $sourceUrls = $source->urls($key, $host['sites'], $offset, self::pageSize());
+
+            // A page past the end of the sitemap has no URLs
+            if ($sourceUrls === []) {
                 return null;
             }
 
             $urls = [];
 
-            foreach ($source->urls($key, $host['sites'], $offset, self::pageSize()) as $url) {
+            foreach ($sourceUrls as $url) {
                 event($urlEvent = new SitemapUrlResolving($url, $handle, $key));
 
                 if ($urlEvent->include) {

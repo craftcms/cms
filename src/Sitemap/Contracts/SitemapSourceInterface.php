@@ -50,7 +50,8 @@ interface SitemapSourceInterface
     public function keys(array $sites): array;
 
     /**
-     * Returns how many URLs a sitemap has in the given sites, before `SitemapUrlResolving` listeners drop any.
+     * Returns how many URLs a sitemap has in the given sites, before `SitemapUrlResolving` listeners drop any. The
+     * sitemap index uses it to list the sitemap’s pages, and leaves out sitemaps with no URLs.
      *
      * @param  list<Site>  $sites
      */
