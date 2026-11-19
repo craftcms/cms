@@ -59,7 +59,7 @@ class ActivationNotification extends Notification implements ShouldQueue
     public function shouldSend(CraftUser $user, string $channel): bool
     {
         return (($this->recipient ?? null) === null || $this->recipient === $user->getEmailForVerification())
-            && Password::tokenExists($user, $this->token);
+            && (Password::tokenExists($user, $this->token) || Users::isEmailVerificationCodeValid($user->asElement(), $this->token));
     }
 
     public function toMail(CraftUser $user): SystemMessageMailable

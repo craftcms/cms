@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthMethods;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
-use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -64,9 +61,7 @@ readonly class VerifyEmailController extends AuthenticationController
 
         abort_if(! $user, 400, 'Invalid user UUID: '.$request->input('uid'));
 
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-        if (! $broker->tokenExists($user, $request->input('code'))) {
+        if (! $this->isValidCode($user, $request->input('code'))) {
             return $this->processInvalidToken($request, $user);
         }
 
@@ -97,5 +92,10 @@ readonly class VerifyEmailController extends AuthenticationController
         }
 
         return $this->redirectUserToCp($user) ?? $this->redirectUserAfterEmailVerification($user);
+    }
+
+    protected function isValidCode(User $user, string $code): bool
+    {
+        return app(Users::class)->isEmailVerificationCodeValid($user, $code);
     }
 }

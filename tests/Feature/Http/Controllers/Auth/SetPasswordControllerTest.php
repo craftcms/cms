@@ -6,7 +6,10 @@ use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Notifications\VerifyEmailNotification;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia;
@@ -148,4 +151,24 @@ test('store handles very long passwords', function () {
         'code' => $code,
         'newPassword' => $longPassword,
     ])->assertJsonValidationErrorFor('newPassword');
+});
+
+test('store refuses an email verification code', function () {
+    Notification::fake();
+    $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
+    UserModel::whereKey($user->id)->update(['unverifiedEmail' => 'new@example.com']);
+    $user = User::find()->id($user->id)->one();
+    $password = UserModel::whereKey($user->id)->value('password');
+
+    Users::sendNewEmailVerifyEmail($user);
+    $notification = Notification::sent($user, VerifyEmailNotification::class)->sole();
+    parse_str(parse_url($notification->url, PHP_URL_QUERY), $query);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => $query['code'],
+        'newPassword' => 'newvalidpassword123!',
+    ])->assertBadRequest();
+
+    expect(UserModel::whereKey($user->id)->value('password'))->toBe($password);
 });
