@@ -181,7 +181,8 @@ readonly class SettingsController
                 ->summary(match (true) {
                     ! $enabled => t('Not included'),
                     is_array($rules) && $rules !== [] => t('{num, number} {num, plural, =1{filter} other{filters}}', ['num' => count($rules)]),
-                    default => t('All {type}', ['type' => $elementType !== null ? $elementType::pluralLowerDisplayName() : t('URLs')]),
+                    $elementType === null => t('Included'),
+                    default => t('All {type}', ['type' => $elementType::pluralLowerDisplayName()]),
                 })
                 ->header(Field::make(t('Include {name} in sitemaps', ['name' => $source->name()]), Lightswitch::make(['sources', $key, 'enabled'])->reactive())->labelSrOnly())
                 ->dependsOn(['sources', $key, 'enabled']);

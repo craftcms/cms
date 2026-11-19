@@ -252,7 +252,7 @@
 - Updated `mcp/sdk` to 0.9. MCP tools that declare an `outputSchema` now return an error if their structured content doesn’t match it.
 
 #### General
-- Added Settings → Sitemaps, where administrators can leave each section out of the XML sitemaps, and choose which of its entries they list with an entry condition, such as entries whose Lightswitch field is on. The condition doesn’t offer rules that depend on the logged-in user, such as “Viewable”, because crawlers aren’t logged in. Plugin sitemap sources get a switch there too, and a condition when they list elements. Sitemaps can be turned off there, and the number of URLs on each sitemap page changed.
+- Added Settings → Sitemaps, where administrators can leave each section out of the XML sitemaps, and choose which entries a channel or structure lists with an entry condition, such as entries whose Lightswitch field is on. The condition doesn’t offer rules that depend on the logged-in user, such as “Viewable”, because crawlers aren’t logged in. Plugin sitemap sources get a switch there too, and a condition when they list elements. Sitemaps can be turned off there, and the number of URLs on each sitemap page changed.
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))

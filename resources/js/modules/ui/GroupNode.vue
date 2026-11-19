@@ -101,6 +101,10 @@
         Boolean(props.node.props.summary) ||
         locked.value)
   );
+  /** A collapsible group with only header children has nothing to expand, so it renders as a plain row. */
+  const headerOnly = computed(
+    () => headerCount.value > 0 && bodyNodes.value.length === 0
+  );
   const container = ref<HTMLElement & {hide?: () => void}>();
 
   watch(locked, (isLocked) => {
@@ -209,13 +213,19 @@
     </craft-field>
     <component
       v-else
-      :is="node.props.collapsible ? 'craft-disclosure' : 'fieldset'"
+      :is="
+        headerOnly
+          ? 'div'
+          : node.props.collapsible
+            ? 'craft-disclosure'
+            : 'fieldset'
+      "
       :label="
         node.props.collapsible && !customInvoker ? node.props.label : undefined
       "
       ref="container"
       .open="
-        node.props.collapsible
+        node.props.collapsible && !headerOnly
           ? !locked && (node.props.expanded ?? false)
           : undefined
       "
@@ -229,8 +239,14 @@
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
     >
+      <span v-if="headerOnly" class="group-invoker group-label">
+        {{ node.props.label }}
+        <span v-if="node.props.summary" class="group-summary">{{
+          node.props.summary
+        }}</span>
+      </span>
       <craft-button
-        v-if="customInvoker"
+        v-else-if="customInvoker"
         slot="invoker"
         type="button"
         variant="plain"
@@ -260,6 +276,7 @@
         {{ node.props.label }}
       </legend>
       <craft-field-group
+        v-if="!headerOnly"
         :slot="node.props.collapsible ? 'content' : undefined"
         :class="{'group-fields-loading': showLoading}"
       >
@@ -318,6 +335,11 @@
   .group-invoker {
     justify-self: start;
     min-width: 0;
+  }
+
+  /* Matches the plain craft-button invoker that expandable rows get. */
+  .group-label {
+    color: var(--c-color-neutral-on-quiet);
   }
 
   .group-summary {

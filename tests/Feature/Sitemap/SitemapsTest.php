@@ -448,6 +448,33 @@ it('applies each source’s toggle and condition as soon as they’re saved', fu
         ->and(allSitemapLocs())->toEqualCanonicalizing([$listed->getUrl(), $unlisted->getUrl(), $offEntry->getUrl()]);
 });
 
+it('gives singles a switch but no condition', function () {
+    $this->actingAs(User::find()->one());
+    $single = sitemapSection(attributes: ['type' => SectionType::Single]);
+    $entry = sitemapEntry($single, 'about');
+    $condition = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => SlugConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => '=', 'value' => 'other'],
+        ],
+    ];
+
+    $this->get('/admin/settings/sitemaps')->assertOk()
+        ->assertSee("sitemap-source-entries-$single->handle", false)
+        ->assertDontSee("\"sources\",\"entries-$single->handle\",\"condition\"", false);
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'sources' => [
+        "entries-$single->handle" => ['enabled' => true, 'condition' => $condition],
+    ]])->assertSessionHasNoErrors();
+    $saved = ProjectConfig::get('sitemaps');
+
+    // A condition already in the project config, such as one saved before the section became a single, is ignored
+    ProjectConfig::set("sitemaps.sources.entries-$single->handle.condition", $condition);
+
+    expect($saved)->toBeNull()
+        ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
+});
+
 it('neither offers nor applies the Section rule or rules that depend on the current user', function () {
     $this->actingAs(User::find()->one());
     $section = sitemapSection();

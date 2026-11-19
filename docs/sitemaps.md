@@ -56,7 +56,7 @@ A section's source lists an entry when all of these are true:
 - It's live. It's enabled, its post date has passed, and its expiry date, if any, hasn't.
 - It has a URI in the site.
 - It isn't a draft or revision.
-- It matches the section's criteria on Settings → Sitemaps, if there are any.
+- It matches the section's criteria on Settings → Sitemaps, if there are any. Singles have no criteria.
 
 Nested entries with their own URIs, such as Matrix entries with URLs, appear in the sitemap of their root owner's section.
 
@@ -72,6 +72,8 @@ Administrators configure sitemaps on Settings → Sitemaps. Craft stores the set
 | URLs per Page | 1,000 | How many URLs each sitemap page lists, from 1 to 50,000. Smaller pages are faster to build and cache. |
 
 Below those, the page lists each sitemap source as a row: one per section with URLs, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter" or "Not included", and a switch that leaves the source out of the sitemaps. Expand a row to edit its criteria, a condition that limits which elements the source lists.
+
+Singles have only the switch. A single has one entry, so the switch already covers it, and turning the entry off for a site drops it from that site's sitemap.
 
 A section's criteria builder offers the same rules as entry conditions elsewhere, such as Entry Type, URI, and rules for custom fields. It leaves out the Section rule, because each section has its own criteria. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries.
 

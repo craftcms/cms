@@ -15,9 +15,11 @@ use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditio
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Data\Section;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Sources\EntriesSitemapSource;
+use CraftCms\Cms\Sitemap\Sources\SingleSitemapSource;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -27,7 +29,8 @@ use InvalidArgumentException;
 
 /**
  * Registers the sources of sitemap URLs. Each source is one sitemap per site, split into pages. Core registers a source
- * for each section with URLs, with the handle `entries-{section}`.
+ * for each section with URLs, with the handle `entries-{section}`: an {@see EntriesSitemapSource} for each channel and
+ * structure, and a {@see SingleSitemapSource}, which has no condition, for each single.
  *
  * Register a source, or a closure that returns sources when Craft builds sitemaps, for sets that change at runtime,
  * such as one source per product type:
@@ -78,7 +81,9 @@ class SitemapSources
             // Sections without URLs in any site have nothing to list
             return Sections::getAllSections()
                 ->filter(fn (Section $section) => array_any($section->getSiteSettings(), fn ($siteSettings) => $siteSettings->hasUrls))
-                ->map(fn (Section $section) => new EntriesSitemapSource($section, $nestedEntryIds));
+                ->map(fn (Section $section) => $section->type === SectionType::Single
+                    ? new SingleSitemapSource($section, $nestedEntryIds)
+                    : new EntriesSitemapSource($section, $nestedEntryIds));
         });
     }
 
