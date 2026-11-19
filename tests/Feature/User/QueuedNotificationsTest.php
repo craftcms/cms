@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Tests\Feature\User;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
+use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Bus\Queueable;
@@ -16,7 +17,6 @@ use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Notification as LaravelNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Override;
@@ -68,7 +68,7 @@ test('queued verification keeps account identity and sends only to the pending a
 
     expect($mail->to)->toBe([['name' => $user->fullName, 'address' => $user->unverifiedEmail]]);
     expect($user->email)->toBe('original@example.com');
-    expect(Password::broker()->tokenExists($user, $query['code']))->toBeTrue();
+    expect(Users::isEmailVerificationCodeValid($user, $query['code']))->toBeTrue();
     post(action([VerifyEmailController::class, 'store']), $query)->assertRedirect();
     expect(UserModel::query()->find($user->id)->email)->toBe($user->unverifiedEmail);
 })->with([false, true]);

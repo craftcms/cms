@@ -42,6 +42,8 @@ use Override;
  * @method static void unshunMessageForUser(int $userId, string $message)
  * @method static bool hasUserShunnedMessage(int $userId, string $message)
  * @method static string setVerificationCodeOnUser(\CraftCms\Cms\User\Elements\User $user)
+ * @method static string setEmailVerificationCodeOnUser(\CraftCms\Cms\User\Elements\User $user)
+ * @method static bool isEmailVerificationCodeValid(\CraftCms\Cms\User\Elements\User $user, string $code)
  * @method static void purgeExpiredPendingUsers()
  * @method static bool assignUserToGroups(int $userId, int[] $groupIds)
  * @method static \CraftCms\Cms\User\Data\UserGroup[] getDefaultUserGroups(\CraftCms\Cms\User\Elements\User $user)

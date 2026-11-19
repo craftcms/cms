@@ -68,6 +68,7 @@ use DateTimeInterface;
 use Exception;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -276,7 +277,12 @@ class Users
      */
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
-        $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $user, $recipient));
+        // Users with a password activate through the verify email link; others set their password
+        $token = $user->getHasPassword()
+            ? $this->setEmailVerificationCodeOnUser($user)
+            : $this->setVerificationCodeOnUser($user);
+
+        $user->notify(new ActivationNotification($token, $user, $recipient));
 
         return true;
     }
@@ -321,6 +327,7 @@ class Users
     public function getEmailVerifyUrl(User $user, ?string $token = null): string
     {
         $fePath = Cms::config()->routing->getVerifyEmailPath();
+        $token ??= $this->setEmailVerificationCodeOnUser($user);
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::VerifyEmail->value, $token);
     }
@@ -337,6 +344,7 @@ class Users
     public function getPasswordResetUrl(User $user, ?string $token = null): string
     {
         $fePath = Cms::config()->routing->getSetPasswordPath();
+        $token ??= $this->setVerificationCodeOnUser($user);
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::SetPassword->value, $token);
     }
@@ -967,14 +975,52 @@ class Users
     }
 
     /**
-     * Sets a new verification code on the user’s record.
+     * Sets a new verification code on the user’s record, for setting their password.
      *
      * @param  User  $user  The user.
      * @return string The user’s brand new verification code.
      *
      * @throws InvalidElementException if the user doesn't validate
+     *
+     * @see setEmailVerificationCodeOnUser()
      */
     public function setVerificationCodeOnUser(User $user): string
+    {
+        return $this->issueVerificationCode($user, $user);
+    }
+
+    /**
+     * Sets a new email verification code on the user’s record.
+     *
+     * Email verification codes are stored apart from the codes that set passwords, so neither can stand in for the other.
+     *
+     * @param  User  $user  The user.
+     * @return string The user’s brand new email verification code.
+     *
+     * @throws InvalidElementException if the user doesn't validate
+     */
+    public function setEmailVerificationCodeOnUser(User $user): string
+    {
+        return $this->issueVerificationCode($user, $this->emailVerificationTokenOwner($user));
+    }
+
+    /**
+     * Returns whether a code is the user’s current, unexpired email verification code.
+     */
+    public function isEmailVerificationCodeValid(User $user, string $code): bool
+    {
+        /** @var PasswordBroker $broker */
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
+
+        return $broker->tokenExists($this->emailVerificationTokenOwner($user), $code);
+    }
+
+    /**
+     * Stores a new code under the given token owner and makes an inactive user pending.
+     *
+     * @throws InvalidElementException if the user doesn't validate
+     */
+    private function issueVerificationCode(User $user, CanResetPassword $tokenOwner): string
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = UserAccountTransition::SendVerification->changes($userModel);
@@ -982,7 +1028,7 @@ class Users
 
         /** @var PasswordBroker $broker */
         $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-        $token = $broker->createToken($user);
+        $token = $broker->createToken($tokenOwner);
 
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
@@ -992,6 +1038,27 @@ class Users
         }
 
         return $token;
+    }
+
+    /**
+     * Returns the owner the password broker stores a user’s email verification code under.
+     *
+     * The code is stored under the user’s UID instead of their email address, which is where password reset codes go.
+     * UIDs never contain `@`, so they can’t match an email address.
+     */
+    private function emailVerificationTokenOwner(User $user): CanResetPassword
+    {
+        return new readonly class($user->uid) implements CanResetPassword
+        {
+            public function __construct(private string $uid) {}
+
+            public function getEmailForPasswordReset(): string
+            {
+                return $this->uid;
+            }
+
+            public function sendPasswordResetNotification($token): void {}
+        };
     }
 
     /**
@@ -1013,7 +1080,9 @@ class Users
             ->status('pending')
             ->whereNotExists(function (Builder $query) {
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
-                    ->whereColumn('password_reset_tokens.email', 'users.email')
+                    ->where(fn (Builder $query) => $query
+                        ->whereColumn('password_reset_tokens.email', 'users.email')
+                        ->orWhereColumn('password_reset_tokens.email', 'elements.uid'))
                     // Laravel's password broker writes this table, in the system time zone
                     ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
@@ -1259,22 +1328,18 @@ class Users
     }
 
     /**
-     * Sets a new verification code on a user, and returns a verification URL.
+     * Returns a verification URL for a user.
      *
-     * @param  User  $user  The user that should get the new Password Reset URL
+     * @param  User  $user  The user that should get the URL
      * @param  string  $fePath  The URL or path to use if we end up linking to the front end
      * @param  string  $cpPath  The path to use if we end up linking to the control panel
-     * @param  string|null  $token  The password reset token.
-     *
-     * @throws InvalidElementException if the user doesn't validate
+     * @param  string  $token  The verification code.
      *
      * @see getEmailVerifyUrl()
      * @see getPasswordResetUrl()
      */
-    private function getUserUrl(User $user, string $fePath, string $cpPath, ?string $token = null): string
+    private function getUserUrl(User $user, string $fePath, string $cpPath, string $token): string
     {
-        $token ??= $this->setVerificationCodeOnUser($user);
-
         $params = [
             'code' => $token,
             'uid' => $user->uid,
