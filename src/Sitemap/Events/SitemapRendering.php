@@ -39,6 +39,8 @@ class SitemapRendering
          * @var list<Site>
          */
         public readonly array $sites,
+        /** The site whose sitemap page is being served, or `null` for the index. */
+        public readonly ?Site $site = null,
         /** The source’s handle, or `null` for the index. */
         public readonly ?string $source = null,
         /** The key of the source’s sitemap, such as a section handle, or `null` for the index. */

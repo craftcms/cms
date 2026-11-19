@@ -150,9 +150,9 @@ it('lists live entries with URLs, and leaves out disabled, pending, expired and 
         ->assertHeader('Cache-Control', 'max-age=3600, public');
     $index = $response->getContent();
     $this->get('/sitemap.xml', ['If-None-Match' => $response->headers->get('ETag')])->assertStatus(304);
-    $page = $this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $page = $this->get("/sitemap-defaultSite-entries-$section->handle-1.xml")->assertOk()->getContent();
 
-    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
+    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-defaultSite-entries-$section->handle-1.xml"])
         ->and(simplexml_load_string($index))->not->toBeFalse()
         ->and(sitemapLocs($page))->toBe([$live->getUrl()])
         ->and(simplexml_load_string($page))->not->toBeFalse()
@@ -196,7 +196,7 @@ it('follows a renamed structure parent in its children’s URLs and lastmod', fu
     app(Structures::class)->appendToRoot($structure->id, $parent, Mode::Insert);
     app(Structures::class)->append($structure->id, $child, $parent, Mode::Insert);
     expect(Elements::saveElement(Entry::find()->id($child->id)->one()))->toBeTrue();
-    $url = "/sitemap-entries-$section->handle-1.xml";
+    $url = "/sitemap-defaultSite-entries-$section->handle-1.xml";
 
     $before = $this->get($url)->assertOk()->getContent();
     $this->travel(1)->hours();
@@ -225,7 +225,7 @@ it('lists nested entries with URLs in their owner’s section, and moves the own
     expect(Elements::saveElement(Entry::find()->id($owner->id)->one()))->toBeTrue();
     $owner = Entry::find()->id($owner->id)->one();
     $nested = Entry::find()->ownerId($owner->id)->one();
-    $url = '/sitemap-entries-'.$owner->getSection()->handle.'-1.xml';
+    $url = '/sitemap-defaultSite-entries-'.$owner->getSection()->handle.'-1.xml';
 
     $before = $this->get($url)->assertOk()->getContent();
     $this->travel(1)->hours();
@@ -272,31 +272,39 @@ it('splits a sitemap into pages of the page size set on Settings → Sitemaps', 
     $index = $this->get('/sitemap.xml')->assertOk()->getContent();
 
     expect(sitemapLocs($index))->toBe([
-        "https://localhost/sitemap-entries-$section->handle-1.xml",
-        "https://localhost/sitemap-entries-$section->handle-2.xml",
+        "https://localhost/sitemap-defaultSite-entries-$section->handle-1.xml",
+        "https://localhost/sitemap-defaultSite-entries-$section->handle-2.xml",
     ])
-        ->and(sitemapLocs($this->get("/sitemap-entries-$section->handle-2.xml")->assertOk()->getContent()))->toBe([$entries[2]->getUrl()]);
+        ->and(sitemapLocs($this->get("/sitemap-defaultSite-entries-$section->handle-2.xml")->assertOk()->getContent()))->toBe([$entries[2]->getUrl()]);
 
-    $this->get("/sitemap-entries-$section->handle-3.xml")->assertNotFound();
-    $this->get('/sitemap-entries-noSuchSection-1.xml')->assertNotFound();
+    $this->get("/sitemap-defaultSite-entries-$section->handle-3.xml")->assertNotFound();
+    $this->get('/sitemap-defaultSite-entries-noSuchSection-1.xml')->assertNotFound();
 });
 
-it('shares one index and root-level sitemaps between the sites on a host', function () {
-    $fr = Site::factory()->create(['baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'hasUrls' => true, 'language' => 'fr-FR']);
-    $other = Site::factory()->create(['baseUrl' => 'https://other.example/', 'enabled' => true, 'hasUrls' => true, 'language' => 'de-DE']);
+it('lists a separate sitemap for each site on a host, under the site’s own path, in one index', function () {
+    $fr = Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'hasUrls' => true, 'language' => 'fr-FR']);
+    $other = Site::factory()->create(['handle' => 'other', 'baseUrl' => 'https://other.example/', 'enabled' => true, 'hasUrls' => true, 'language' => 'de-DE']);
     Sites::refreshSites();
     $section = sitemapSection([$fr, $other]);
     sitemapEntry($section, 'post');
 
     $index = $this->get('/sitemap.xml')->assertOk()->getContent();
-    $page = $this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $page = $this->get("/sitemap-defaultSite-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $frPage = $this->get("/fr/sitemap-fr-entries-$section->handle-1.xml")->assertOk()->getContent();
     $this->get('/fr/sitemap.xml')->assertNotFound();
+    $this->get("/sitemap-fr-entries-$section->handle-1.xml")->assertNotFound();
+    $this->get("/fr/sitemap-defaultSite-entries-$section->handle-1.xml")->assertNotFound();
     $otherIndex = $this->get('https://other.example/sitemap.xml')->assertOk()->getContent();
-    $otherPage = $this->get("https://other.example/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $otherPage = $this->get("https://other.example/sitemap-other-entries-$section->handle-1.xml")->assertOk()->getContent();
+    $this->get("https://other.example/sitemap-defaultSite-entries-$section->handle-1.xml")->assertNotFound();
 
-    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
-        ->and(sitemapLocs($page))->toBe(['https://localhost/post', 'https://localhost/fr/post'])
-        ->and(sitemapLocs($otherIndex))->toBe(["https://other.example/sitemap-entries-$section->handle-1.xml"])
+    expect(sitemapLocs($index))->toBe([
+        "https://localhost/sitemap-defaultSite-entries-$section->handle-1.xml",
+        "https://localhost/fr/sitemap-fr-entries-$section->handle-1.xml",
+    ])
+        ->and(sitemapLocs($page))->toBe(['https://localhost/post'])
+        ->and(sitemapLocs($frPage))->toBe(['https://localhost/fr/post'])
+        ->and(sitemapLocs($otherIndex))->toBe(["https://other.example/sitemap-other-entries-$section->handle-1.xml"])
         ->and(sitemapLocs($otherPage))->toBe(['https://other.example/post'])
         ->and(app(Sitemaps::class)->indexUrl(Sites::getSiteById($fr->id)))->toBe('https://localhost/sitemap.xml')
         ->and(app(Sitemaps::class)->indexUrl(Sites::getSiteById($other->id)))->toBe('https://other.example/sitemap.xml');
@@ -310,7 +318,7 @@ it('serves the index at the path the sites share when they don’t sit at the ho
 
     $index = $this->get('/blog/sitemap.xml')->assertOk()->getContent();
 
-    expect(sitemapLocs($index))->toBe(["https://localhost/blog/sitemap-entries-$section->handle-1.xml"])
+    expect(sitemapLocs($index))->toBe(["https://localhost/blog/sitemap-defaultSite-entries-$section->handle-1.xml"])
         ->and(app(Sitemaps::class)->indexUrl(Sites::getPrimarySite()))->toBe('https://localhost/blog/sitemap.xml');
     $this->get('/sitemap.xml')->assertNotFound();
 });
@@ -341,7 +349,7 @@ it('lets listeners replace a sitemap or drop URLs', function () {
     });
 
     expect($this->get('/sitemap.xml')->assertOk()->getContent())->toBe('<sitemapindex/>')
-        ->and(sitemapLocs($this->get("/sitemap-entries-$section->handle-1.xml")->assertOk()->getContent()))->toBe([$kept->getUrl()]);
+        ->and(sitemapLocs($this->get("/sitemap-defaultSite-entries-$section->handle-1.xml")->assertOk()->getContent()))->toBe([$kept->getUrl()]);
 });
 
 it('leaves out entries that don’t match the sitemap condition as soon as it’s saved', function () {
@@ -438,13 +446,13 @@ it('returns sitemaps through the sitemap GraphQL query in headless mode, to sche
     $schema = new GqlSchema(['scope' => ["sites.$site->uid:read", 'sitemaps:read']]);
 
     $index = $query($schema, 'sitemap.xml')['data']['sitemap'];
-    $page = $query($schema, "sitemap-entries-$section->handle-1.xml")['data']['sitemap'];
-    $missing = $query($schema, 'sitemap-entries-noSuchSection-1.xml')['data']['sitemap'];
+    $page = $query($schema, "sitemap-defaultSite-entries-$section->handle-1.xml")['data']['sitemap'];
+    $missing = $query($schema, 'sitemap-defaultSite-entries-noSuchSection-1.xml')['data']['sitemap'];
     $gql->flushCaches();
     $withoutPermission = $gql->executeQuery(new GqlSchema(['scope' => ["sites.$site->uid:read"]]), '{ sitemap }');
 
     $this->get('/sitemap.xml')->assertNotFound();
-    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-entries-$section->handle-1.xml"])
+    expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-defaultSite-entries-$section->handle-1.xml"])
         ->and(sitemapLocs($page))->toBe([$entry->getUrl()])
         ->and($missing)->toBeNull()
         ->and($withoutPermission['data'] ?? [])->not->toHaveKey('sitemap');

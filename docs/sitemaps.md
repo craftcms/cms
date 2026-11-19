@@ -2,16 +2,16 @@
 
 Craft serves [XML sitemaps](https://www.sitemaps.org/protocol.html) for every site that has URLs. They list the live entries with URLs, with the date each entry last changed, so search engines can find pages without crawling links. Sites need no templates or plugins for this.
 
-Each host gets one sitemap index at `sitemap.xml`. The index lists a sitemap for each section, split into pages:
+Each host gets one sitemap index at `sitemap.xml`. The index lists a sitemap for each site and section, split into pages:
 
 ```text
-https://example.com/sitemap.xml                    index of every sitemap on the host
-https://example.com/sitemap-entries-blog-1.xml     first page of the Blog section
-https://example.com/sitemap-entries-blog-2.xml     second page of the Blog section
-https://example.com/sitemap-entries-pages-1.xml    first page of the Pages section
+https://example.com/sitemap.xml                           index of every sitemap on the host
+https://example.com/sitemap-en-entries-blog-1.xml         first page of the Blog section in the English site
+https://example.com/sitemap-en-entries-blog-2.xml         second page of the Blog section in the English site
+https://example.com/de/sitemap-de-entries-blog-1.xml      first page of the Blog section in the German site
 ```
 
-Sitemap file names follow `sitemap-{source}-{key}-{page}.xml`. `entries` is the core source, the key is a section handle, and page numbers start at 1.
+Sitemap file names follow `sitemap-{site}-{source}-{key}-{page}.xml`. The site is a site handle, `entries` is the core source, the key is a section handle, and page numbers start at 1. Each site's sitemaps sit under the site's base URL.
 
 ## How Craft serves a sitemap
 
@@ -26,14 +26,14 @@ sequenceDiagram
     participant Cache
     participant Source as Sitemap source
 
-    Crawler->>Routing: GET /sitemap-entries-blog-1.xml
+    Crawler->>Routing: GET /sitemap-en-entries-blog-1.xml
     Routing-->>ErrorPages: 404, nothing matched
     ErrorPages->>ErrorPages: Apply config/redirects.php
     ErrorPages->>Sitemaps: respond($request)
     Sitemaps->>Sitemaps: Dispatch SitemapRendering
     Sitemaps->>Cache: Look up the cached XML
     alt Not cached
-        Sitemaps->>Source: urls('blog', $sites, 0, 1000)
+        Sitemaps->>Source: urls('blog', $site, 0, 1000)
         Source-->>Sitemaps: SitemapUrl objects
         Sitemaps->>Sitemaps: Dispatch SitemapUrlResolving per URL
         Sitemaps->>Cache: Store with element cache tags
@@ -96,9 +96,9 @@ sitemaps:
 
 ## Multi-site
 
-Sites that share a host share one index. When `example.com/` and `example.com/de/` are both sites, `example.com/sitemap.xml` lists the sitemaps for both, and each section sitemap lists that section's URLs in every site on the host.
+Each site gets its own sitemaps, so Search Console reports how many of each site's pages it indexed. A sitemap can only list URLs below its own directory, so Craft serves each site's sitemaps under the site's base URL. Requests for a site's sitemap at another site's path get a 404.
 
-When the sites on a host all sit under a common path, such as `example.com/en/` and `example.com/de/` with nothing at the root, the sitemaps sit under that path too, because a sitemap can only list URLs below its own directory. Settings → Sitemaps shows the index URL for the primary site.
+Sites that share a host share one index. When `example.com/` and `example.com/de/` are both sites, `example.com/sitemap.xml` lists the sitemaps of both. When the sites on a host all sit under a common path, such as `example.com/en/` and `example.com/de/` with nothing at the root, the index sits under that path. Settings → Sitemaps shows the index URL for the primary site.
 
 Sites on separate hosts, such as `example.com` and `example.de`, each get their own index.
 
@@ -124,7 +124,7 @@ In headless mode, Craft doesn't serve sitemaps itself, because the site's URLs b
 ```graphql
 query {
   index: sitemap
-  blog: sitemap(file: "sitemap-entries-blog-1.xml", site: "default")
+  blog: sitemap(file: "sitemap-default-entries-blog-1.xml", site: "default")
 }
 ```
 
@@ -165,12 +165,12 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 | --- | --- |
 | `handle()` | The handle that starts the source's file names, such as `recipes`. Letters, numbers and underscores only. |
 | `elementType()` | The element type the source lists, or `null`. When set, Settings → Sitemaps shows a criteria builder for the source. |
-| `keys($sites)` | One key per sitemap, such as a category handle. Return a single key, such as `['all']`, for one sitemap. |
-| `count($key, $sites)` | How many URLs the key's sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
-| `lastModified($key, $sites)` | When the sitemap's newest URL changed, or `null`. |
-| `urls($key, $sites, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
+| `keys($site)` | One key per sitemap, such as a category handle. Return a single key, such as `['all']`, for one sitemap. |
+| `count($key, $site)` | How many URLs the key's sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
+| `lastModified($key, $site)` | When the sitemap's newest URL changed, or `null`. |
+| `urls($key, $site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
 
-Each method receives the sites on the request's host. Requests can name any key in the URL, so `urls()` must return an empty list for a key the source doesn't know. Craft then responds with a 404.
+Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Requests can name any key in the URL, so `urls()` must return an empty list for a key the source doesn't know. Craft then responds with a 404.
 
 This source lists recipes in one sitemap and applies the criteria from Settings → Sitemaps:
 
@@ -200,26 +200,26 @@ class RecipesSitemapSource implements SitemapSourceInterface
         return Recipe::class;
     }
 
-    public function keys(array $sites): array
+    public function keys(Site $site): array
     {
         return ['all'];
     }
 
-    public function count(string $key, array $sites): int
+    public function count(string $key, Site $site): int
     {
-        return $this->query($key, $sites)?->count() ?? 0;
+        return $this->query($key, $site)?->count() ?? 0;
     }
 
-    public function lastModified(string $key, array $sites): ?DateTimeInterface
+    public function lastModified(string $key, Site $site): ?DateTimeInterface
     {
-        $date = $this->query($key, $sites)?->max('elements.dateUpdated');
+        $date = $this->query($key, $site)?->max('elements.dateUpdated');
 
         return $date !== null ? Date::parse($date, 'UTC') : null;
     }
 
-    public function urls(string $key, array $sites, int $offset, int $limit): array
+    public function urls(string $key, Site $site, int $offset, int $limit): array
     {
-        $recipes = $this->query($key, $sites)
+        $recipes = $this->query($key, $site)
             ?->orderBy('elements.id')
             ->offset($offset)
             ->limit($limit)
@@ -236,17 +236,14 @@ class RecipesSitemapSource implements SitemapSourceInterface
         return $urls;
     }
 
-    /**
-     * @param  list<Site>  $sites
-     */
-    private function query(string $key, array $sites): ?ElementQuery
+    private function query(string $key, Site $site): ?ElementQuery
     {
         if ($key !== 'all') {
             return null;
         }
 
         $query = Recipe::find()
-            ->siteId(array_map(fn (Site $site) => $site->id, $sites))
+            ->siteId($site->id)
             ->uri(':notempty:');
 
         app(SitemapSources::class)->condition(self::handle())?->modifyQuery($query);
@@ -275,7 +272,7 @@ Event::listen(function (SitemapUrlResolving $event) {
 });
 ```
 
-The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod` and `element`, plus the `$source` handle and sitemap `$key`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
+The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod` and `element`, plus the `$source` handle, the sitemap `$key` and the `$site`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
 
 Craft dispatches `CraftCms\Cms\Sitemap\Events\SitemapRendering` before it serves the index or a page. A listener can serve its own response instead:
 
@@ -293,6 +290,6 @@ Event::listen(function (SitemapRendering $event) {
 });
 ```
 
-`$source`, `$key` and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` empty, Craft responds with a 404. Craft doesn't cache responses from listeners.
+`$site`, `$source`, `$key` and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` empty, Craft responds with a 404. Craft doesn't cache responses from listeners.
 
 Both events run while Craft builds the sitemap as a logged-out visitor, so `currentUser()` returns `null` in listeners.

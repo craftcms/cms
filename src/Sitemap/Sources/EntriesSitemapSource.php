@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lists live entries with URLs, in one sitemap per section, keyed by the section’s handle.
+ * Lists live entries with URLs, in one sitemap per section and site, keyed by the section’s handle.
  *
  * A section’s sitemap also lists nested entries that have their own URLs, when their root owner is in the section. It
  * leaves out entries that don’t match the source’s condition on Settings → Sitemaps.
@@ -46,9 +46,9 @@ class EntriesSitemapSource implements SitemapSourceInterface
         return Entry::class;
     }
 
-    public function keys(array $sites): array
+    public function keys(Site $site): array
     {
-        $siteIds = self::siteIds($sites);
+        $siteIds = [(int) $site->id];
         $nested = $this->nestedEntryIds($siteIds);
 
         // Sections and nested entries are read without an element query. Saving a section invalidates the entry type's
@@ -67,8 +67,9 @@ class EntriesSitemapSource implements SitemapSourceInterface
             ->all();
     }
 
-    public function count(string $key, array $sites): int
+    public function count(string $key, Site $site): int
     {
+        $sites = [$site];
         $query = $this->query($key, $sites);
 
         if ($query === null) {
@@ -80,9 +81,9 @@ class EntriesSitemapSource implements SitemapSourceInterface
         return $query->count();
     }
 
-    public function lastModified(string $key, array $sites): ?DateTimeInterface
+    public function lastModified(string $key, Site $site): ?DateTimeInterface
     {
-        $query = $this->query($key, $sites);
+        $query = $this->query($key, [$site]);
         $dates = array_filter([
             $query?->max('elements.dateUpdated'),
             $query?->max('elements_sites.dateUpdated'),
@@ -91,11 +92,11 @@ class EntriesSitemapSource implements SitemapSourceInterface
         return $dates !== [] ? Date::parse(max($dates), 'UTC') : null;
     }
 
-    public function urls(string $key, array $sites, int $offset, int $limit): array
+    public function urls(string $key, Site $site, int $offset, int $limit): array
     {
+        $sites = [$site];
         $entries = $this->query($key, $sites)
             ?->orderBy('elements.id')
-            ->orderBy('elements_sites.siteId')
             ->offset($offset)
             ->limit($limit)
             ->all() ?? [];

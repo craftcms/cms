@@ -13,8 +13,9 @@ use DateTimeInterface;
 /**
  * A source of sitemap URLs, registered in {@see SitemapSources}.
  *
- * A source has one or more sitemaps, each with a key, such as a section’s handle. Craft serves each sitemap in pages
- * at `sitemap-{handle}-{key}-{page}.xml`. A host’s sitemap index lists the sitemaps that have URLs in the host’s sites.
+ * A source has one or more sitemaps per site, each with a key, such as a section’s handle. Craft serves each sitemap in
+ * pages at `sitemap-{site}-{handle}-{key}-{page}.xml` under the site’s base URL. A host’s sitemap index lists the
+ * sitemaps of every site on the host.
  *
  * A source that lists elements returns their type from `elementType()`, and Settings → Sitemaps then shows a
  * condition for it. The source applies that condition to its queries with `SitemapSources::condition()`.
@@ -41,10 +42,10 @@ interface SitemapSourceInterface
     public static function elementType(): ?string;
 
     /**
-     * Returns the keys of the source’s sitemaps that may have URLs in the given sites.
+     * Returns the keys of the source’s sitemaps that may have URLs in the given site.
      *
      * A key splits the source’s URLs into separate sitemaps, such as one per section or product type. Craft lists each
-     * key’s sitemap in the index at `sitemap-{handle}-{key}-{page}.xml`, and passes the key back to `count()`,
+     * key’s sitemap in the index at `sitemap-{site}-{handle}-{key}-{page}.xml`, and passes the key back to `count()`,
      * `lastModified()` and `urls()` to fill it. A source that doesn’t need separate sitemaps can return one key, such
      * as `['all']`.
      *
@@ -53,31 +54,25 @@ interface SitemapSourceInterface
      * returned even when its sitemap may be empty. Requests can name any key in the URL, so `urls()` must return an
      * empty list for a key the source doesn’t know, and Craft responds with a 404.
      *
-     * @param  list<Site>  $sites
      * @return list<string>
      */
-    public function keys(array $sites): array;
+    public function keys(Site $site): array;
 
     /**
-     * Returns how many URLs a sitemap has in the given sites, before `SitemapUrlResolving` listeners drop any. The
+     * Returns how many URLs a sitemap has in the given site, before `SitemapUrlResolving` listeners drop any. The
      * sitemap index uses it to list the sitemap’s pages, and leaves out sitemaps with no URLs.
-     *
-     * @param  list<Site>  $sites
      */
-    public function count(string $key, array $sites): int;
+    public function count(string $key, Site $site): int;
 
     /**
      * Returns when a sitemap’s newest URL changed, or `null` if it has none or doesn’t know.
-     *
-     * @param  list<Site>  $sites
      */
-    public function lastModified(string $key, array $sites): ?DateTimeInterface;
+    public function lastModified(string $key, Site $site): ?DateTimeInterface;
 
     /**
      * Returns a page of a sitemap’s URLs, in a stable order.
      *
-     * @param  list<Site>  $sites
      * @return list<SitemapUrl>
      */
-    public function urls(string $key, array $sites, int $offset, int $limit): array;
+    public function urls(string $key, Site $site, int $offset, int $limit): array;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Sitemap\Events;
 
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 
 /**
@@ -26,5 +27,7 @@ class SitemapUrlResolving
         public readonly string $source,
         /** The key of the source’s sitemap, such as a section handle. */
         public readonly string $key,
+        /** The site whose sitemap lists the URL. */
+        public readonly Site $site,
     ) {}
 }
