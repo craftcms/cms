@@ -5,6 +5,8 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\ViewableConditionRule;
@@ -33,8 +35,10 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Support\Facades\Date;
@@ -43,6 +47,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 
 use function CraftCms\Cms\currentUser;
 
@@ -338,9 +343,9 @@ it('lists the sources a plugin registers, with a sitemap per source and site', f
             return 'recipe-cards';
         }
 
-        public function elementType(): ?string
+        public function name(): string
         {
-            return null;
+            return 'Recipe cards';
         }
 
         public function count(SiteData $site): int
@@ -399,59 +404,78 @@ it('lets listeners replace a sitemap or drop URLs', function () {
         ->and(sitemapLocs($this->get("/sitemap-defaultSite-entries-$section->handle-1.xml")->assertOk()->getContent()))->toBe([$kept->getUrl()]);
 });
 
-it('leaves out entries that don’t match the sitemap condition as soon as it’s saved', function () {
+it('applies each source’s toggle and condition as soon as they’re saved', function () {
     $this->actingAs(User::find()->one());
-    $listed = sitemapSection();
-    $hidden = sitemapSection();
-    $entry = sitemapEntry($listed, 'listed');
-    $hiddenEntry = sitemapEntry($hidden, 'hidden');
+    $filtered = sitemapSection();
+    $off = sitemapSection();
+    $listed = sitemapEntry($filtered, 'listed');
+    $unlisted = sitemapEntry($filtered, 'unlisted');
+    $offEntry = sitemapEntry($off, 'off');
     $condition = [
         'class' => EntryCondition::class,
         'elementType' => Entry::class,
         'conditionRules' => [
-            ['class' => SectionConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => [$listed->uid]],
+            ['class' => SlugConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => '=', 'value' => 'listed'],
         ],
     ];
+    $offPage = "/sitemap-defaultSite-entries-$off->handle-1.xml";
+    $withoutUrls = sitemapSection();
+    SectionSiteSettings::query()->where('sectionId', $withoutUrls->id)->update(['hasUrls' => false, 'uriFormat' => null]);
+    Sections::refreshSections();
 
     $before = allSitemapLocs();
-    $this->get('/admin/settings/sitemaps')->assertOk();
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => $condition]])->assertSessionHasNoErrors();
+    $this->get($offPage)->assertOk();
+    $this->get('/admin/settings/sitemaps')->assertOk()
+        ->assertSee("sitemap-source-entries-$filtered->handle", false)
+        ->assertDontSee("sitemap-source-entries-$withoutUrls->handle", false);
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'sources' => [
+        "entries-$filtered->handle" => ['enabled' => true, 'condition' => $condition],
+        "entries-$off->handle" => ['enabled' => false],
+    ]])->assertSessionHasNoErrors();
+    $saved = ProjectConfig::get('sitemaps.sources');
     $after = allSitemapLocs();
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => ['class' => EntryCondition::class, 'elementType' => Entry::class]]])->assertSessionHasNoErrors();
+    $this->get($offPage)->assertNotFound();
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'sources' => [
+        "entries-$filtered->handle" => ['enabled' => true, 'condition' => ['class' => EntryCondition::class, 'elementType' => Entry::class]],
+        "entries-$off->handle" => ['enabled' => true],
+    ]])->assertSessionHasNoErrors();
 
-    expect($before)->toEqualCanonicalizing([$entry->getUrl(), $hiddenEntry->getUrl()])
-        ->and($after)->toBe([$entry->getUrl()])
+    expect($before)->toEqualCanonicalizing([$listed->getUrl(), $unlisted->getUrl(), $offEntry->getUrl()])
+        ->and(array_keys($saved))->toEqualCanonicalizing(["entries-$filtered->handle", "entries-$off->handle"])
+        ->and($saved["entries-$off->handle"])->toBe(['enabled' => false])
+        ->and($after)->toBe([$listed->getUrl()])
         ->and(ProjectConfig::get('sitemaps'))->toBeNull()
-        ->and(allSitemapLocs())->toEqualCanonicalizing([$entry->getUrl(), $hiddenEntry->getUrl()]);
+        ->and(allSitemapLocs())->toEqualCanonicalizing([$listed->getUrl(), $unlisted->getUrl(), $offEntry->getUrl()]);
 });
 
-it('neither offers nor applies rules that depend on the current user', function () {
+it('neither offers nor applies the Section rule or rules that depend on the current user', function () {
     $this->actingAs(User::find()->one());
-    $listed = sitemapSection();
-    $hidden = sitemapSection();
-    $entry = sitemapEntry($listed, 'listed');
-    sitemapEntry($hidden, 'hidden');
+    $section = sitemapSection();
+    $other = sitemapSection();
+    $entry = sitemapEntry($section, 'listed');
     $condition = [
         'class' => EntryCondition::class,
         'elementType' => Entry::class,
         'conditionRules' => [
-            ['class' => SectionConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => [$listed->uid]],
+            ['class' => SectionConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => [$other->uid]],
             ['class' => ViewableConditionRule::class, 'uid' => Str::uuid()->toString(), 'value' => true],
+            ['class' => SlugConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => '=', 'value' => 'listed'],
         ],
     ];
 
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => $condition]])->assertSessionHasNoErrors();
-    $saved = ProjectConfig::get('sitemaps.conditions.entry');
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'sources' => ["entries-$section->handle" => ['enabled' => true, 'condition' => $condition]]])->assertSessionHasNoErrors();
+    $saved = ProjectConfig::get("sitemaps.sources.entries-{$section->handle}.condition");
 
     // A rule already in the project config, such as one added by hand, is ignored
-    ProjectConfig::set('sitemaps.conditions.entry', $condition);
+    ProjectConfig::set("sitemaps.sources.entries-{$section->handle}.condition", $condition);
     $this->get('/admin/settings/sitemaps')->assertOk()
-        ->assertSee('"label":"Section"', false)
+        ->assertSee('"label":"Slug"', false)
+        ->assertDontSee('"label":"Section"', false)
         ->assertDontSee('"label":"Viewable"', false)
         ->assertDontSee('"label":"Savable"', false);
     auth()->logout();
 
-    expect(array_column($saved['conditionRules']['rules'], 'class'))->toBe([SectionConditionRule::class])
+    expect(array_column($saved['conditionRules']['rules'], 'class'))->toBe([SlugConditionRule::class])
         ->and($saved)->not->toHaveKey('excludedRuleTypes')
         ->and(allSitemapLocs())->toBe([$entry->getUrl()]);
 });
@@ -475,11 +499,11 @@ it('builds sitemaps as a logged-out visitor, whoever requests them', function ()
 });
 
 it('rejects a sitemap condition for another element type', function () {
-    sitemapSection();
+    $section = sitemapSection();
     $this->actingAs(User::find()->one());
 
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => ['class' => UserCondition::class, 'elementType' => User::class]]])
-        ->assertSessionHasErrors('conditions.entry');
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'sources' => ["entries-$section->handle" => ['condition' => ['class' => UserCondition::class, 'elementType' => User::class]]]])
+        ->assertSessionHasErrors("sources.entries-{$section->handle}.condition");
 
     expect(ProjectConfig::get('sitemaps'))->toBeNull();
 });
@@ -504,4 +528,43 @@ it('returns sitemaps through the sitemap GraphQL query in headless mode, to sche
         ->and(sitemapLocs($page))->toBe([$entry->getUrl()])
         ->and($missing)->toBeNull()
         ->and($withoutPermission['data'] ?? [])->not->toHaveKey('sitemap');
+});
+
+it('reads and changes the sitemap settings through the admin MCP server', function () {
+    Edition::set(Edition::Pro);
+    enableMcp();
+    config()->set('passport.public_key', openssl_pkey_get_details(passportKey())['key']);
+    Passport::actingAs(UserModel::query()->where('admin', true)->firstOrFail(), ['mcp:admin'], 'craft-mcp');
+    $call = fn (string $name, array $arguments = []) => McpRequest::send($this, 'tools/call', ['name' => $name, 'arguments' => $arguments])->assertOk();
+    $filtered = sitemapSection();
+    $off = sitemapSection();
+    $listed = sitemapEntry($filtered, 'listed');
+    sitemapEntry($filtered, 'unlisted');
+    sitemapEntry($off, 'off');
+    $call('sitemaps_update', ['pageSize' => 500])->assertJsonPath('result.isError', false);
+
+    $before = $call('sitemaps_get')->assertJsonPath('result.isError', false)->json('result.structuredContent');
+    $after = $call('sitemaps_update', ['sources' => [
+        "entries-$filtered->handle" => ['condition' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [['class' => SlugConditionRule::class, 'operator' => '=', 'value' => 'listed']],
+        ]],
+        "entries-$off->handle" => ['enabled' => false],
+    ]])->assertJsonPath('result.isError', false)->json('result.structuredContent');
+
+    $call('sitemaps_update', ['sources' => ['nope' => ['enabled' => false]]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Unknown sitemap sources: nope. Call sitemaps_get for the available handles.');
+    $call('sitemaps_update', ['sources' => ["entries-$off->handle" => ['condition' => ['class' => UserCondition::class, 'elementType' => User::class]]]])
+        ->assertJsonPath('result.isError', true);
+    $sources = collect($after['sources'])->keyBy('handle');
+
+    expect($before['pageSize'])->toBe(500)
+        ->and(collect($before['sources'])->firstWhere('handle', "entries-$filtered->handle"))->toMatchArray(['enabled' => true, 'conditionClass' => EntryCondition::class, 'condition' => null])
+        ->and($after['pageSize'])->toBe(500)
+        ->and($sources["entries-$off->handle"]['enabled'])->toBeFalse()
+        ->and(array_column($sources["entries-$filtered->handle"]['condition']['conditionRules']['rules'], 'value'))->toBe(['listed'])
+        ->and(ProjectConfig::get("sitemaps.sources.entries-$off->handle"))->toBe(['enabled' => false])
+        ->and(allSitemapLocs())->toBe([$listed->getUrl()]);
 });

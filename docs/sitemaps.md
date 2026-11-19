@@ -11,7 +11,7 @@ https://example.com/sitemap-en-entries-blog-2.xml         second page of the Blo
 https://example.com/de/sitemap-de-entries-blog-1.xml      first page of the Blog section in the German site
 ```
 
-Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`. The site is a site handle, and page numbers start at 1. The source is the handle of a sitemap source. Core registers one source for each section, with the handle `entries-{section}`. Each site's sitemaps sit under the site's base URL.
+Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`. The site is a site handle, and page numbers start at 1. The source is the handle of a sitemap source. Core registers one source for each section with URLs, with the handle `entries-{section}`. Each site's sitemaps sit under the site's base URL.
 
 ## How Craft serves a sitemap
 
@@ -56,7 +56,7 @@ A section's source lists an entry when all of these are true:
 - It's live. It's enabled, its post date has passed, and its expiry date, if any, hasn't.
 - It has a URI in the site.
 - It isn't a draft or revision.
-- It matches the entry condition on Settings → Sitemaps, if there is one.
+- It matches the section's criteria on Settings → Sitemaps, if there are any.
 
 Nested entries with their own URIs, such as Matrix entries with URLs, appear in the sitemap of their root owner's section.
 
@@ -70,29 +70,47 @@ Administrators configure sitemaps on Settings → Sitemaps. Craft stores the set
 | --- | --- | --- |
 | Enable sitemaps | On | Whether Craft serves sitemaps at all. |
 | URLs per Page | 1,000 | How many URLs each sitemap page lists, from 1 to 50,000. Smaller pages are faster to build and cache. |
-| Entries Criteria | No rules | An entry condition that limits which entries the sitemaps list. |
 
-The criteria builder offers the same rules as entry conditions elsewhere, such as Section, Entry Type, URI, and rules for custom fields. One condition applies to every section's sitemap, so use the Section rule to leave out a whole section. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries. When plugin sources list another element type, such as products, the page shows a criteria builder for that type too.
+Below those, the page lists each sitemap source as a row: one per section with URLs, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter" or "Not included", and a switch that leaves the source out of the sitemaps. Expand a row to edit its criteria, a condition that limits which elements the source lists.
+
+A section's criteria builder offers the same rules as entry conditions elsewhere, such as Entry Type, URI, and rules for custom fields. It leaves out the Section rule, because each section has its own criteria. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries.
 
 The criteria builder doesn't offer rules that depend on the logged-in user, such as "Viewable" and "Savable". Craft builds every sitemap as a logged-out visitor, so any such rule, including one from a plugin, gives the answer a crawler would get.
 
-Craft only writes settings that differ from the defaults to project config. It stores each condition under the element type's reference handle, such as `entry`:
+Craft only writes settings that differ from the defaults to project config. It stores each source's settings under the source's handle, such as `entries-blog`. Renaming a section moves its sitemap URLs too, so its settings start over:
 
 ```yaml
 sitemaps:
   enabled: false
   pageSize: 5000
-  conditions:
-    entry:
-      class: CraftCms\Cms\Entry\Conditions\EntryCondition
-      elementType: CraftCms\Cms\Entry\Elements\Entry
-      conditionRules:
-        - class: CraftCms\Cms\Entry\Conditions\SectionConditionRule
-          operator: ni
-          values:
-            - 1c3a2f2e-0000-0000-0000-000000000000
-          uid: 7d9e0b4c-0000-0000-0000-000000000000
+  sources:
+    entries-pages:
+      enabled: false
+    entries-blog:
+      condition:
+        class: CraftCms\Cms\Entry\Conditions\EntryCondition
+        elementType: CraftCms\Cms\Entry\Elements\Entry
+        conditionRules:
+          - class: CraftCms\Cms\Element\Conditions\SlugConditionRule
+            operator: '!='
+            value: privacy
+            uid: 7d9e0b4c-0000-0000-0000-000000000000
 ```
+
+### From an MCP client
+
+The authenticated MCP server has two admin tools for the same settings. `sitemaps_get` returns them, along with each site's index URL and each source's handle, name and condition class. `sitemaps_update` changes them. It leaves out anything it isn't given, so a client can turn one source off without resending the rest:
+
+```json
+{
+  "sources": {
+    "entries-pages": { "enabled": false },
+    "entries-blog": { "condition": null }
+  }
+}
+```
+
+A `null` condition removes it, so the source lists all its elements. `sitemaps_update` needs `allowAdminChanges`, like the settings page.
 
 ## Multi-site
 
@@ -172,12 +190,14 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 | Method | Returns |
 | --- | --- |
 | `handle()` | The handle in the source's file names, such as `recipes` or `products-shirts`. Letters, numbers, underscores and hyphens, and each part between hyphens starts with a letter. |
-| `elementType()` | The element type the source lists, or `null`. When set, Settings → Sitemaps shows a criteria builder for that element type. |
+| `name()` | The name that labels the source's row on Settings → Sitemaps. |
 | `count($site)` | How many URLs the sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
 | `lastModified($site)` | When the sitemap's newest URL changed, or `null`. |
 | `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
 
-Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Search engines remember sitemap URLs, so keep handles stable. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share a handle.
+Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share one.
+
+A source that lists elements can implement `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` instead. It adds `elementType()`, which returns the element type the source lists. The source's row on Settings → Sitemaps then gets a criteria builder for that type, and the source applies the criteria with `SitemapSources::condition()`.
 
 This source lists recipes in one sitemap per site and applies the recipe criteria from Settings → Sitemaps:
 
@@ -189,17 +209,22 @@ namespace App\Sitemap;
 use App\Elements\Recipe;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Site\Data\Site;
-use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
+use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\SitemapSources;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Date;
 
-class RecipesSitemapSource implements SitemapSourceInterface
+class RecipesSitemapSource implements ElementSitemapSourceInterface
 {
     public function handle(): string
     {
         return 'recipes';
+    }
+
+    public function name(): string
+    {
+        return 'Recipes';
     }
 
     public function elementType(): string
@@ -244,14 +269,14 @@ class RecipesSitemapSource implements SitemapSourceInterface
             ->siteId($site->id)
             ->uri(':notempty:');
 
-        app(SitemapSources::class)->condition(Recipe::class)?->modifyQuery($query);
+        app(SitemapSources::class)->condition($this)?->modifyQuery($query);
 
         return $query;
     }
 }
 ```
 
-`SitemapSources::condition()` returns the criteria an administrator set for the element type, or `null` when there are none.
+`SitemapSources::condition()` returns the criteria an administrator set for the source, or `null` when there are none. Craft leaves a source out of the index, and answers its pages with a 404, while its switch is off, so a source doesn't need to check that itself.
 
 Element queries record their own cache dependencies, so Craft clears this source's cached sitemaps when a recipe changes. A source that reads anything other than element queries should call `ElementCaches::collectCacheTags()` or `ElementCaches::setCacheExpiryDate()` while it builds, or its sitemaps stay cached until `cacheDuration` passes.
 

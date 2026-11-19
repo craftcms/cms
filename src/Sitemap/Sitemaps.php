@@ -9,6 +9,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\Events\SitemapRendering;
 use CraftCms\Cms\Sitemap\Events\SitemapUrlResolving;
@@ -23,6 +24,7 @@ use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Facade;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -46,6 +48,9 @@ readonly class Sitemaps
 
     /** How many seconds browsers and shared caches, such as CDNs, can keep a sitemap before they revalidate it. */
     public const int MAX_AGE = 3600;
+
+    /** The most URLs a sitemap page can list, which is the limit search engines accept. */
+    public const int MAX_PAGE_SIZE = 50000;
 
     public function __construct(
         private SitemapSources $sources,
@@ -112,7 +117,11 @@ readonly class Sitemaps
      * Returns whether Craft serves sitemaps at all: they’re turned on in Settings → Sitemaps, and `disallowRobots` is
      * off.
      */
-    private function served(): bool
+    /**
+     * Returns whether Craft serves sitemaps: they’re turned on, and `disallowRobots` is off. In headless mode, front ends
+     * serve them through the `sitemap` GraphQL query instead.
+     */
+    public function served(): bool
     {
         return $this->enabled() && ! Cms::config()->disallowRobots;
     }
@@ -147,6 +156,62 @@ readonly class Sitemaps
     public function enabled(): bool
     {
         return (bool) (app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.'.enabled') ?? true);
+    }
+
+    /**
+     * Saves the Settings → Sitemaps settings to the `sitemaps` project config. Only settings that differ from the
+     * defaults are stored, and a source that `$sources` leaves out gets the defaults: included, with no condition.
+     *
+     * @param  array<string, array{enabled?: bool, condition?: array<string, mixed>|null}>  $sources  Settings for each
+     *                                                                                                source, keyed by handle
+     *
+     * @throws InvalidArgumentException if a condition isn’t valid for its source
+     */
+    public function saveSettings(bool $enabled, int $pageSize, array $sources): void
+    {
+        $settings = [];
+        $sourceSettings = [];
+
+        foreach ($this->sources->sources() as $handle => $source) {
+            $sourceSetting = [];
+
+            if (! ($sources[$handle]['enabled'] ?? true)) {
+                $sourceSetting['enabled'] = false;
+            }
+
+            $config = $sources[$handle]['condition'] ?? null;
+
+            if ($source instanceof ElementSitemapSourceInterface && is_array($config) && isset($config['class'])) {
+                $config = $this->sources->createCondition($source, $config)->getConfig();
+
+                // A condition without rules matches every element, so there's nothing to store
+                if (($config['conditionRules']['rules'] ?? []) !== []) {
+                    $sourceSetting['condition'] = $config;
+                }
+            }
+
+            if ($sourceSetting !== []) {
+                $sourceSettings[$handle] = $sourceSetting;
+            }
+        }
+
+        if (! $enabled) {
+            $settings['enabled'] = false;
+        }
+
+        if ($pageSize !== self::DEFAULT_PAGE_SIZE) {
+            $settings['pageSize'] = $pageSize;
+        }
+
+        if ($sourceSettings !== []) {
+            $settings['sources'] = $sourceSettings;
+        }
+
+        if ($settings !== []) {
+            app(ProjectConfig::class)->set(ProjectConfig::PATH_SITEMAPS, $settings, 'Update sitemap settings.');
+        } else {
+            app(ProjectConfig::class)->remove(ProjectConfig::PATH_SITEMAPS, 'Update sitemap settings.');
+        }
     }
 
     /**
@@ -185,6 +250,10 @@ readonly class Sitemaps
                 $baseUrl = $host['origin'].'/'.($host['sitePaths'][$site->id] !== '' ? $host['sitePaths'][$site->id].'/' : '');
 
                 foreach ($sources as $handle => $source) {
+                    if (! $this->sources->enabled($source)) {
+                        continue;
+                    }
+
                     $pages = (int) ceil($source->count($site) / self::pageSize());
                     $lastmod = $pages > 0 ? $source->lastModified($site) : null;
 
@@ -215,6 +284,11 @@ readonly class Sitemaps
 
         return $this->cached($host, "sitemap-$site->handle-$handle-$page.xml", function () use ($site, $handle, $page) {
             $source = $this->sources->sources()->get($handle);
+
+            if ($source !== null && ! $this->sources->enabled($source)) {
+                return null;
+            }
+
             $offset = ($page - 1) * self::pageSize();
             $sourceUrls = $source?->urls($site, $offset, self::pageSize()) ?? [];
 
@@ -398,7 +472,10 @@ readonly class Sitemaps
         return $response;
     }
 
-    private static function pageSize(): int
+    /**
+     * Returns the number of URLs on each sitemap page.
+     */
+    public static function pageSize(): int
     {
         return max(1, (int) (app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.'.pageSize') ?? self::DEFAULT_PAGE_SIZE));
     }

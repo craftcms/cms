@@ -353,6 +353,9 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::post('settings/sitemaps', [SitemapSettingsController::class, 'store'])
             ->middleware(RequireAdminChanges::class)
             ->name('settings.sitemaps.store');
+        Route::post('settings/sitemaps/render-ui', [SitemapSettingsController::class, 'renderUi'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.sitemaps.render-ui');
 
         Route::get('settings/mcp', [McpSettingsController::class, 'index'])
             ->name('settings.mcp.index');

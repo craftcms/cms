@@ -9,12 +9,13 @@ use Closure;
 use CraftCms\Cms\Asset\Conditions\SavableConditionRule as AssetSavableConditionRule;
 use CraftCms\Cms\Asset\Conditions\ViewableConditionRule as AssetViewableConditionRule;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
-use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Conditions\SavableConditionRule as EntrySavableConditionRule;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Data\Section;
+use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Sources\EntriesSitemapSource;
 use CraftCms\Cms\Support\Facades\Conditions;
@@ -26,7 +27,7 @@ use InvalidArgumentException;
 
 /**
  * Registers the sources of sitemap URLs. Each source is one sitemap per site, split into pages. Core registers a source
- * for each section, with the handle `entries-{section}`.
+ * for each section with URLs, with the handle `entries-{section}`.
  *
  * Register a source, or a closure that returns sources when Craft builds sitemaps, for sets that change at runtime,
  * such as one source per product type:
@@ -39,9 +40,9 @@ use InvalidArgumentException;
  * }
  * ```
  *
- * Each element type that sources list can have a condition that limits which elements they list. Administrators set
- * it on Settings → Sitemaps, and Craft stores it in the `sitemaps.conditions` project config, under the element type’s
- * reference handle.
+ * Administrators can leave each source out of the sitemaps on Settings → Sitemaps, and give a source that lists
+ * elements a condition that limits which elements it lists. Craft stores these settings in the `sitemaps.sources`
+ * project config, under each source’s handle.
  *
  * @since 6.0.0
  */
@@ -49,10 +50,12 @@ use InvalidArgumentException;
 class SitemapSources
 {
     /**
-     * Rule types that sitemap conditions don’t offer, because their result depends on the current user. Craft builds
-     * sitemaps for crawlers, which aren’t logged in.
+     * Rule types that sitemap conditions don’t offer. Most depend on the current user, and Craft builds sitemaps for
+     * crawlers, which aren’t logged in. Each section has its own source and condition, so the Section rule has nothing
+     * to choose between.
      */
     public const array EXCLUDED_RULE_TYPES = [
+        SectionConditionRule::class,
         EntryViewableConditionRule::class,
         EntrySavableConditionRule::class,
         AssetViewableConditionRule::class,
@@ -72,7 +75,10 @@ class SitemapSources
 
             $nestedEntryIds = new ArrayObject;
 
-            return Sections::getAllSections()->map(fn (Section $section) => new EntriesSitemapSource($section, $nestedEntryIds));
+            // Sections without URLs in any site have nothing to list
+            return Sections::getAllSections()
+                ->filter(fn (Section $section) => array_any($section->getSiteSettings(), fn ($siteSettings) => $siteSettings->hasUrls))
+                ->map(fn (Section $section) => new EntriesSitemapSource($section, $nestedEntryIds));
         });
     }
 
@@ -118,26 +124,49 @@ class SitemapSources
     }
 
     /**
-     * Returns the condition that limits which elements of a type sitemaps list, or `null` if it has none.
-     *
-     * @param  class-string<ElementInterface>  $elementType
+     * Returns whether Settings → Sitemaps includes a source in the sitemaps, which is the default.
      */
-    public function condition(string $elementType): ?ElementCondition
+    public function enabled(SitemapSourceInterface $source): bool
     {
-        $refHandle = $elementType::refHandle();
-        $config = $refHandle !== null ? app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".conditions.$refHandle") : null;
+        return (bool) (app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".sources.{$source->handle()}.enabled") ?? true);
+    }
+
+    /**
+     * Returns the condition that limits which elements a source lists, or `null` if it has none.
+     */
+    public function condition(ElementSitemapSourceInterface $source): ?ElementCondition
+    {
+        $config = app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".sources.{$source->handle()}.condition");
 
         if (! is_array($config)) {
             return null;
         }
 
-        $condition = Conditions::createCondition(self::conditionConfig($config));
-
-        if (! $condition instanceof ElementCondition || $condition->elementType !== $elementType) {
+        try {
+            $condition = $this->createCondition($source, $config);
+        } catch (InvalidArgumentException) {
             return null;
         }
 
         $condition->forQuery = true;
+
+        return $condition;
+    }
+
+    /**
+     * Creates a condition for a source from a condition config, leaving out the {@see EXCLUDED_RULE_TYPES}.
+     *
+     * @param  array<string, mixed>  $config
+     *
+     * @throws InvalidArgumentException if the config isn’t a condition for the source’s element type
+     */
+    public function createCondition(ElementSitemapSourceInterface $source, array $config): ElementCondition
+    {
+        $condition = Conditions::createCondition(self::conditionConfig($config));
+
+        if (! $condition instanceof ElementCondition || $condition->elementType !== $source->elementType()) {
+            throw new InvalidArgumentException("The condition isn’t a condition for {$source->elementType()} elements.");
+        }
 
         return $condition;
     }

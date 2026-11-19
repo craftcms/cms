@@ -1,11 +1,12 @@
 <script setup lang="ts">
+  import '@craftcms/ui/components/button/button';
   import '@craftcms/ui/components/field/field';
   import '@craftcms/ui/components/field-group/field-group';
   import '@craftcms/ui/components/disclosure/disclosure';
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed} from 'vue';
+  import {computed, ref, watch} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiNodeList from './UiNodeList.vue';
   import {useOptionalUiRenderer} from './renderer/context';
@@ -27,6 +28,12 @@
     showStatus?: boolean;
     collapsible?: boolean;
     expanded?: boolean;
+    /** False keeps a collapsible group collapsed, with its expand button disabled. */
+    expandable?: boolean;
+    /** Text beside a collapsible group's label, shown while it's collapsed. */
+    summary?: string;
+    /** How many leading children render on a collapsible group's header row. */
+    headerCount?: number;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     required?: boolean;
@@ -73,6 +80,34 @@
   const outlet = outlets.outlet(() => props.node.props.outlet);
   const outletPending = outlets.pending(() => props.node.props.outlet);
   const mounted = useMounted();
+  const headerCount = computed(() =>
+    props.node.props.collapsible ? (props.node.props.headerCount ?? 0) : 0
+  );
+  const headerNodes = computed(() =>
+    (props.node.children ?? []).slice(0, headerCount.value)
+  );
+  const bodyNodes = computed(() =>
+    (props.node.children ?? []).slice(headerCount.value)
+  );
+  const locked = computed(
+    () =>
+      Boolean(props.node.props.collapsible) &&
+      props.node.props.expandable === false
+  );
+  const customInvoker = computed(
+    () =>
+      Boolean(props.node.props.collapsible) &&
+      (headerCount.value > 0 ||
+        Boolean(props.node.props.summary) ||
+        locked.value)
+  );
+  const container = ref<HTMLElement & {hide?: () => void}>();
+
+  watch(locked, (isLocked) => {
+    if (isLocked) {
+      container.value?.hide?.();
+    }
+  });
   /**
    * Holds back a group bound for an outlet until the outlet is registered, or
    * known not to be coming. Waiting for mount lets controls later in the form
@@ -175,19 +210,52 @@
     <component
       v-else
       :is="node.props.collapsible ? 'craft-disclosure' : 'fieldset'"
-      :label="node.props.collapsible ? node.props.label : undefined"
+      :label="
+        node.props.collapsible && !customInvoker ? node.props.label : undefined
+      "
+      ref="container"
       .open="
-        node.props.collapsible ? (node.props.expanded ?? false) : undefined
+        node.props.collapsible
+          ? !locked && (node.props.expanded ?? false)
+          : undefined
       "
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
+        'group-has-header': headerCount > 0,
       }"
       :hidden="node.props.hidden || undefined"
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
     >
+      <craft-button
+        v-if="customInvoker"
+        slot="invoker"
+        type="button"
+        variant="plain"
+        flush
+        icon="chevron-right"
+        icon-position="suffix"
+        class="group-invoker"
+        .disabled="locked"
+      >
+        {{ node.props.label }}
+        <span v-if="node.props.summary" class="group-summary">{{
+          node.props.summary
+        }}</span>
+      </craft-button>
+      <div v-if="headerCount > 0" slot="invoker" class="group-header">
+        <UiNodeList
+          :nodes="headerNodes"
+          :values="values"
+          :errors="errors"
+          :touched-paths="touchedPaths"
+          :scope="scope"
+          :refreshable="refreshable"
+          @change="emit('change', $event)"
+        />
+      </div>
       <legend v-if="!node.props.collapsible && node.props.label">
         {{ node.props.label }}
       </legend>
@@ -196,7 +264,7 @@
         :class="{'group-fields-loading': showLoading}"
       >
         <UiNodeList
-          :nodes="node.children ?? []"
+          :nodes="bodyNodes"
           :values="values"
           :errors="errors"
           :touched-paths="touchedPaths"
@@ -234,6 +302,28 @@
      added can leave the group's children without layout boxes. */
   .group-fields-loading > :deep(*) {
     opacity: 0.5;
+  }
+
+  .group-has-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--c-spacing-md);
+  }
+
+  .group-has-header > [slot='content'] {
+    grid-column: 1 / -1;
+  }
+
+  .group-invoker {
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .group-summary {
+    margin-inline-start: var(--c-spacing-sm);
+    color: var(--c-text-quiet);
+    font-weight: normal;
   }
 
   .group-spinner {

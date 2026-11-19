@@ -61,6 +61,12 @@ class Group extends Container
 
     private ?string $outlet = null;
 
+    private ?string $summary = null;
+
+    private int $headerCount = 0;
+
+    private bool $expandable = true;
+
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $label = $node->props['label'] ?? null;
@@ -83,7 +89,7 @@ class Group extends Container
 
         if ($node->props['collapsible'] ?? false) {
             return Html::tag('craft-disclosure', $children->toHtml(), [
-                'label' => $label,
+                'label' => isset($node->props['summary']) ? "$label {$node->props['summary']}" : $label,
                 'open' => $node->props['expanded'] ?? false,
                 ...$attributes,
             ]);
@@ -121,6 +127,44 @@ class Group extends Container
     public function asField(bool $asField = true): static
     {
         $this->asField = $asField;
+
+        return $this;
+    }
+
+    /**
+     * Whether a collapsible group can be expanded. When it can't, the group stays collapsed and its expand button is
+     * disabled, such as while a header lightswitch has the group's settings turned off. Ignored unless the group is
+     * {@see self::collapsible()}.
+     */
+    public function expandable(bool $expandable = true): static
+    {
+        $this->expandable = $expandable;
+
+        return $this;
+    }
+
+    /**
+     * Short text beside a collapsible group's label, such as how many filters it holds, so the group can be scanned
+     * while it's collapsed. Ignored unless the group is {@see self::collapsible()}.
+     */
+    public function summary(?string $summary): static
+    {
+        $this->summary = $summary;
+
+        return $this;
+    }
+
+    /**
+     * Renders nodes on a collapsible group's header row, after the button that expands it, such as a lightswitch that
+     * turns the group's settings on. They stay visible and focusable while the group is collapsed. Ignored unless the
+     * group is {@see self::collapsible()}.
+     */
+    public function header(Node ...$nodes): static
+    {
+        $children = $this->nodeList();
+        array_splice($children, $this->headerCount, 0, $nodes);
+        $this->setNodeList($children);
+        $this->headerCount += count($nodes);
 
         return $this;
     }
@@ -176,7 +220,8 @@ class Group extends Container
         return [
             'label' => $this->label,
             ...($this->collapsible && ! $this->asField ? ['collapsible' => true] : []),
-            ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
+            ...($this->collapsible && ! $this->asField && $this->expanded && $this->expandable ? ['expanded' => true] : []),
+            ...($this->collapsible && ! $this->asField && ! $this->expandable ? ['expandable' => false] : []),
             ...($this->asField ? ['asField' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
             ...Arr::whereNotNull([
@@ -185,6 +230,7 @@ class Group extends Container
                 'width' => $this->width,
                 'dependsOn' => $this->dependsOn,
                 'outlet' => $this->outlet,
+                ...($this->collapsible && ! $this->asField ? ['summary' => $this->summary, 'headerCount' => $this->headerCount ?: null] : []),
             ]),
             ...$this->visibilityProps(),
         ];

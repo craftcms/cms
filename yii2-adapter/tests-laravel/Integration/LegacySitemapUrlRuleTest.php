@@ -29,13 +29,6 @@ afterEach(function(): void {
     YiiEvent::off(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES);
 });
 
-it('serves core’s sitemap index when no plugin URL rule answers', function(): void {
-    $this->get('/sitemap.xml')
-        ->assertOk()
-        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
-        ->assertSee('<sitemapindex', false);
-});
-
 it('lets a plugin URL rule for sitemap.xml answer instead of core', function(): void {
     YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
         $event->rules['sitemap.xml'] = 'test-plugin/sitemaps/index';

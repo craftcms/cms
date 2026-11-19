@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Sitemap\Contracts;
 
-use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\SitemapSources;
@@ -17,8 +16,8 @@ use DateTimeInterface;
  * site’s base URL. A host’s sitemap index lists the sitemaps of every source and site on the host, and leaves out
  * sitemaps with no URLs.
  *
- * A source that lists elements returns their type from `elementType()`, and Settings → Sitemaps then shows a
- * condition for that type. The source applies it to its queries with `SitemapSources::condition()`.
+ * Settings → Sitemaps shows each source with a toggle that leaves it out of the sitemaps. A source that lists elements
+ * can implement {@see ElementSitemapSourceInterface}, and the page then shows a condition for it too.
  *
  * Craft caches each sitemap until something invalidates the element caches its queries depend on. Element queries
  * record their own dependencies. A source that reads anything else should call `ElementCaches::collectCacheTags()` or
@@ -37,11 +36,9 @@ interface SitemapSourceInterface
     public function handle(): string;
 
     /**
-     * Returns the type of the elements the source lists, or `null` if it doesn’t list elements.
-     *
-     * @return class-string<ElementInterface>|null
+     * Returns the source’s name, which labels its settings on Settings → Sitemaps.
      */
-    public function elementType(): ?string;
+    public function name(): string;
 
     /**
      * Returns how many URLs the source’s sitemap has in a site, before `SitemapUrlResolving` listeners drop any. The
