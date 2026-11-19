@@ -11,7 +11,7 @@ https://example.com/sitemap-en-entries-blog-2.xml         second page of the Blo
 https://example.com/de/sitemap-de-entries-blog-1.xml      first page of the Blog section in the German site
 ```
 
-Sitemap file names follow `sitemap-{site}-{source}-{key}-{page}.xml`. The site is a site handle, `entries` is the core source, the key is a section handle, and page numbers start at 1. Each site's sitemaps sit under the site's base URL.
+Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`. The site is a site handle, and page numbers start at 1. The source is the handle of a sitemap source. Core registers one source for each section, with the handle `entries-{section}`. Each site's sitemaps sit under the site's base URL.
 
 ## How Craft serves a sitemap
 
@@ -33,7 +33,7 @@ sequenceDiagram
     Sitemaps->>Sitemaps: Dispatch SitemapRendering
     Sitemaps->>Cache: Look up the cached XML
     alt Not cached
-        Sitemaps->>Source: urls('blog', $site, 0, 1000)
+        Sitemaps->>Source: urls($site, 0, 1000)
         Source-->>Sitemaps: SitemapUrl objects
         Sitemaps->>Sitemaps: Dispatch SitemapUrlResolving per URL
         Sitemaps->>Cache: Store with element cache tags
@@ -51,12 +51,12 @@ Craft doesn't add a stylesheet to sitemaps. Browsers show the raw XML.
 
 ## What sitemaps list
 
-The entries source lists an entry when all of these are true:
+A section's source lists an entry when all of these are true:
 
 - It's live. It's enabled, its post date has passed, and its expiry date, if any, hasn't.
 - It has a URI in the site.
 - It isn't a draft or revision.
-- It matches the entries condition on Settings → Sitemaps, if there is one.
+- It matches the entry condition on Settings → Sitemaps, if there is one.
 
 Nested entries with their own URIs, such as Matrix entries with URLs, appear in the sitemap of their root owner's section.
 
@@ -72,18 +72,18 @@ Administrators configure sitemaps on Settings → Sitemaps. Craft stores the set
 | URLs per Page | 1,000 | How many URLs each sitemap page lists, from 1 to 50,000. Smaller pages are faster to build and cache. |
 | Entries Criteria | No rules | An entry condition that limits which entries the sitemaps list. |
 
-The criteria builder offers the same rules as entry conditions elsewhere, such as Section, Entry Type, URI, and rules for custom fields. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries. Sources from plugins that list elements get their own criteria builder on the same page.
+The criteria builder offers the same rules as entry conditions elsewhere, such as Section, Entry Type, URI, and rules for custom fields. One condition applies to every section's sitemap, so use the Section rule to leave out a whole section. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries. When plugin sources list another element type, such as products, the page shows a criteria builder for that type too.
 
 The criteria builder doesn't offer rules that depend on the logged-in user, such as "Viewable" and "Savable". Craft builds every sitemap as a logged-out visitor, so any such rule, including one from a plugin, gives the answer a crawler would get.
 
-Craft only writes settings that differ from the defaults to project config:
+Craft only writes settings that differ from the defaults to project config. It stores each condition under the element type's reference handle, such as `entry`:
 
 ```yaml
 sitemaps:
   enabled: false
   pageSize: 5000
   conditions:
-    entries:
+    entry:
       class: CraftCms\Cms\Entry\Conditions\EntryCondition
       elementType: CraftCms\Cms\Entry\Elements\Entry
       conditionRules:
@@ -139,7 +139,7 @@ The schema needs the "Query for XML sitemaps" permission, under Sitemaps. The si
 
 ## Adding a sitemap source
 
-A sitemap source supplies the URLs for one group of sitemaps. Register sources in a service provider's `boot()` method:
+A sitemap source supplies the URLs for one sitemap per site. Register sources in a service provider's `boot()` method:
 
 ```php
 <?php
@@ -154,25 +154,32 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(SitemapSources $sitemapSources): void
     {
-        $sitemapSources->register(RecipesSitemapSource::class);
+        $sitemapSources->register(new RecipesSitemapSource());
     }
 }
+```
+
+When the set of sitemaps changes at runtime, such as one per product type, register a closure instead. Craft calls it each time it builds a sitemap, the same way core lists one source per section:
+
+```php
+$sitemapSources->register(fn () => ProductTypes::all()->map(
+    fn (ProductType $type) => new ProductsSitemapSource($type),
+));
 ```
 
 A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 
 | Method | Returns |
 | --- | --- |
-| `handle()` | The handle that starts the source's file names, such as `recipes`. Letters, numbers and underscores only. |
-| `elementType()` | The element type the source lists, or `null`. When set, Settings → Sitemaps shows a criteria builder for the source. |
-| `keys($site)` | One key per sitemap, such as a category handle. Return a single key, such as `['all']`, for one sitemap. |
-| `count($key, $site)` | How many URLs the key's sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
-| `lastModified($key, $site)` | When the sitemap's newest URL changed, or `null`. |
-| `urls($key, $site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
+| `handle()` | The handle in the source's file names, such as `recipes` or `products-shirts`. Letters, numbers, underscores and hyphens, and each part between hyphens starts with a letter. |
+| `elementType()` | The element type the source lists, or `null`. When set, Settings → Sitemaps shows a criteria builder for that element type. |
+| `count($site)` | How many URLs the sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
+| `lastModified($site)` | When the sitemap's newest URL changed, or `null`. |
+| `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
 
-Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Requests can name any key in the URL, so `urls()` must return an empty list for a key the source doesn't know. Craft then responds with a 404.
+Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Search engines remember sitemap URLs, so keep handles stable. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share a handle.
 
-This source lists recipes in one sitemap and applies the criteria from Settings → Sitemaps:
+This source lists recipes in one sitemap per site and applies the recipe criteria from Settings → Sitemaps:
 
 ```php
 <?php
@@ -190,40 +197,35 @@ use Illuminate\Support\Facades\Date;
 
 class RecipesSitemapSource implements SitemapSourceInterface
 {
-    public static function handle(): string
+    public function handle(): string
     {
         return 'recipes';
     }
 
-    public static function elementType(): string
+    public function elementType(): string
     {
         return Recipe::class;
     }
 
-    public function keys(Site $site): array
+    public function count(Site $site): int
     {
-        return ['all'];
+        return $this->query($site)->count();
     }
 
-    public function count(string $key, Site $site): int
+    public function lastModified(Site $site): ?DateTimeInterface
     {
-        return $this->query($key, $site)?->count() ?? 0;
-    }
-
-    public function lastModified(string $key, Site $site): ?DateTimeInterface
-    {
-        $date = $this->query($key, $site)?->max('elements.dateUpdated');
+        $date = $this->query($site)->max('elements.dateUpdated');
 
         return $date !== null ? Date::parse($date, 'UTC') : null;
     }
 
-    public function urls(string $key, Site $site, int $offset, int $limit): array
+    public function urls(Site $site, int $offset, int $limit): array
     {
-        $recipes = $this->query($key, $site)
-            ?->orderBy('elements.id')
+        $recipes = $this->query($site)
+            ->orderBy('elements.id')
             ->offset($offset)
             ->limit($limit)
-            ->all() ?? [];
+            ->all();
 
         $urls = [];
 
@@ -236,24 +238,20 @@ class RecipesSitemapSource implements SitemapSourceInterface
         return $urls;
     }
 
-    private function query(string $key, Site $site): ?ElementQuery
+    private function query(Site $site): ElementQuery
     {
-        if ($key !== 'all') {
-            return null;
-        }
-
         $query = Recipe::find()
             ->siteId($site->id)
             ->uri(':notempty:');
 
-        app(SitemapSources::class)->condition(self::handle())?->modifyQuery($query);
+        app(SitemapSources::class)->condition(Recipe::class)?->modifyQuery($query);
 
         return $query;
     }
 }
 ```
 
-`SitemapSources::condition()` returns the criteria an administrator set for the source, or `null` when there are none.
+`SitemapSources::condition()` returns the criteria an administrator set for the element type, or `null` when there are none.
 
 Element queries record their own cache dependencies, so Craft clears this source's cached sitemaps when a recipe changes. A source that reads anything other than element queries should call `ElementCaches::collectCacheTags()` or `ElementCaches::setCacheExpiryDate()` while it builds, or its sitemaps stay cached until `cacheDuration` passes.
 
@@ -272,7 +270,7 @@ Event::listen(function (SitemapUrlResolving $event) {
 });
 ```
 
-The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod` and `element`, plus the `$source` handle, the sitemap `$key` and the `$site`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
+The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod` and `element`, plus the `$source` handle, such as `entries-blog`, and the `$site`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
 
 Craft dispatches `CraftCms\Cms\Sitemap\Events\SitemapRendering` before it serves the index or a page. A listener can serve its own response instead:
 
@@ -290,6 +288,6 @@ Event::listen(function (SitemapRendering $event) {
 });
 ```
 
-`$site`, `$source`, `$key` and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` empty, Craft responds with a 404. Craft doesn't cache responses from listeners.
+`$site`, `$source` and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` empty, Craft responds with a 404. Craft doesn't cache responses from listeners.
 
 Both events run while Craft builds the sitemap as a logged-out visitor, so `currentUser()` returns `null` in listeners.

@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Craft dispatches this event before it serves a sitemap index at `sitemap.xml`, or a page of one source’s sitemap.
+ * Craft dispatches this event before it serves a sitemap index at `sitemap.xml`, or a page of one source’s sitemap for
+ * a site.
  *
  * When a listener sets `$handled` to `true`, Craft serves `$response` instead, or a 404 if it’s `null`. A plugin can
  * use this to serve its own sitemaps at Craft’s URLs without Craft building anything.
@@ -41,10 +42,8 @@ class SitemapRendering
         public readonly array $sites,
         /** The site whose sitemap page is being served, or `null` for the index. */
         public readonly ?Site $site = null,
-        /** The source’s handle, or `null` for the index. */
+        /** The source’s handle, such as `entries-blog`, or `null` for the index. */
         public readonly ?string $source = null,
-        /** The key of the source’s sitemap, such as a section handle, or `null` for the index. */
-        public readonly ?string $key = null,
         /** The page of the source’s sitemap, from 1, or `null` for the index. */
         public readonly ?int $page = null,
     ) {}

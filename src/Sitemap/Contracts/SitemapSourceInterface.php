@@ -11,14 +11,14 @@ use CraftCms\Cms\Sitemap\SitemapSources;
 use DateTimeInterface;
 
 /**
- * A source of sitemap URLs, registered in {@see SitemapSources}.
+ * A source of sitemap URLs, registered in {@see SitemapSources}, such as the entries in one section.
  *
- * A source has one or more sitemaps per site, each with a key, such as a section’s handle. Craft serves each sitemap in
- * pages at `sitemap-{site}-{handle}-{key}-{page}.xml` under the site’s base URL. A host’s sitemap index lists the
- * sitemaps of every site on the host.
+ * Each source has one sitemap per site, which Craft serves in pages at `sitemap-{site}-{handle}-{page}.xml` under the
+ * site’s base URL. A host’s sitemap index lists the sitemaps of every source and site on the host, and leaves out
+ * sitemaps with no URLs.
  *
  * A source that lists elements returns their type from `elementType()`, and Settings → Sitemaps then shows a
- * condition for it. The source applies that condition to its queries with `SitemapSources::condition()`.
+ * condition for that type. The source applies it to its queries with `SitemapSources::condition()`.
  *
  * Craft caches each sitemap until something invalidates the element caches its queries depend on. Element queries
  * record their own dependencies. A source that reads anything else should call `ElementCaches::collectCacheTags()` or
@@ -29,50 +29,36 @@ use DateTimeInterface;
 interface SitemapSourceInterface
 {
     /**
-     * Returns the source’s handle, which starts its sitemaps’ file names. It may only contain letters, numbers and
-     * underscores.
+     * Returns the source’s handle, which names its sitemap files. It may contain letters, numbers, underscores and
+     * hyphens, and each part between hyphens must start with a letter. Core’s section sources use `entries-{section}`.
+     *
+     * The handle should stay the same between requests, because search engines remember sitemap URLs.
      */
-    public static function handle(): string;
+    public function handle(): string;
 
     /**
      * Returns the type of the elements the source lists, or `null` if it doesn’t list elements.
      *
      * @return class-string<ElementInterface>|null
      */
-    public static function elementType(): ?string;
+    public function elementType(): ?string;
 
     /**
-     * Returns the keys of the source’s sitemaps that may have URLs in the given site.
-     *
-     * A key splits the source’s URLs into separate sitemaps, such as one per section or product type. Craft lists each
-     * key’s sitemap in the index at `sitemap-{site}-{handle}-{key}-{page}.xml`, and passes the key back to `count()`,
-     * `lastModified()` and `urls()` to fill it. A source that doesn’t need separate sitemaps can return one key, such
-     * as `['all']`.
-     *
-     * Keys may only contain letters, numbers, underscores and hyphens, and should stay the same between requests,
-     * because search engines remember the sitemap URLs. Craft leaves out sitemaps whose `count()` is 0, so a key can be
-     * returned even when its sitemap may be empty. Requests can name any key in the URL, so `urls()` must return an
-     * empty list for a key the source doesn’t know, and Craft responds with a 404.
-     *
-     * @return list<string>
+     * Returns how many URLs the source’s sitemap has in a site, before `SitemapUrlResolving` listeners drop any. The
+     * sitemap index uses it to list the sitemap’s pages.
      */
-    public function keys(Site $site): array;
+    public function count(Site $site): int;
 
     /**
-     * Returns how many URLs a sitemap has in the given site, before `SitemapUrlResolving` listeners drop any. The
-     * sitemap index uses it to list the sitemap’s pages, and leaves out sitemaps with no URLs.
+     * Returns when the newest URL in the source’s sitemap for a site changed, or `null` if it has none or doesn’t know.
      */
-    public function count(string $key, Site $site): int;
+    public function lastModified(Site $site): ?DateTimeInterface;
 
     /**
-     * Returns when a sitemap’s newest URL changed, or `null` if it has none or doesn’t know.
-     */
-    public function lastModified(string $key, Site $site): ?DateTimeInterface;
-
-    /**
-     * Returns a page of a sitemap’s URLs, in a stable order.
+     * Returns a page of the URLs in the source’s sitemap for a site, in a stable order. Craft responds with a 404 when
+     * it returns an empty list.
      *
      * @return list<SitemapUrl>
      */
-    public function urls(string $key, Site $site, int $offset, int $limit): array;
+    public function urls(Site $site, int $offset, int $limit): array;
 }

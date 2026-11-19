@@ -9,6 +9,7 @@ use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -33,8 +34,8 @@ use function CraftCms\Cms\t;
 
 /**
  * Handles Settings → Sitemaps, which edits the `sitemaps` project config: whether Craft serves sitemaps, the number of
- * URLs on each sitemap page, and a condition for each sitemap source that lists elements, which limits the elements it
- * lists.
+ * URLs on each sitemap page, and a condition for each element type that sitemap sources list, which limits the elements
+ * they list.
  *
  * @since 6.0.0
  */
@@ -80,8 +81,7 @@ readonly class SettingsController
             ]));
         }
 
-        foreach ($this->elementSources() as $handle => $source) {
-            $elementType = $source::elementType();
+        foreach ($this->elementTypes() as $handle => $elementType) {
             $nodes[] = Field::make(
                 t('{type} Criteria', ['type' => $elementType::pluralDisplayName()]),
                 ConditionBuilder::make(['conditions', $handle])
@@ -119,21 +119,21 @@ readonly class SettingsController
 
     public function store(Request $request): Response
     {
-        $sources = $this->elementSources();
+        $elementTypes = $this->elementTypes();
         $posted = $request->validate([
             'enabled' => ['required', 'boolean'],
             'pageSize' => ['required', 'integer', 'min:1', 'max:50000'],
             'conditions' => ['nullable', 'array'],
             ...array_combine(
-                array_map(fn (string $handle) => "conditions.$handle", array_keys($sources)),
-                array_map(fn (string $source) => ['nullable', 'array', $this->conditionRule($source)], $sources),
+                array_map(fn (string $handle) => "conditions.$handle", array_keys($elementTypes)),
+                array_map(fn (string $elementType) => ['nullable', 'array', $this->conditionRule($elementType)], $elementTypes),
             ),
         ]);
 
         $settings = [];
         $conditions = [];
 
-        foreach (array_keys($sources) as $handle) {
+        foreach (array_keys($elementTypes) as $handle) {
             $config = $posted['conditions'][$handle] ?? null;
 
             if (! is_array($config) || ! isset($config['class'])) {
@@ -171,21 +171,27 @@ readonly class SettingsController
     }
 
     /**
-     * @return array<string, class-string<SitemapSourceInterface>>
+     * Returns the element types that sitemap sources list and that have a reference handle, which keys their
+     * conditions.
+     *
+     * @return array<string, class-string<ElementInterface>>
      */
-    private function elementSources(): array
+    private function elementTypes(): array
     {
-        return $this->sources->sourcesByHandle()
-            ->filter(fn (string $source) => $source::elementType() !== null)
+        return $this->sources->sources()
+            ->map(fn (SitemapSourceInterface $source) => $source->elementType())
+            ->filter(fn (?string $elementType) => $elementType !== null && $elementType::refHandle() !== null)
+            ->unique()
+            ->keyBy(fn (string $elementType) => $elementType::refHandle())
             ->all();
     }
 
     /**
-     * @param  class-string<SitemapSourceInterface>  $source
+     * @param  class-string<ElementInterface>  $elementType
      */
-    private function conditionRule(string $source): Closure
+    private function conditionRule(string $elementType): Closure
     {
-        return function (string $attribute, mixed $config, Closure $fail) use ($source): void {
+        return function (string $attribute, mixed $config, Closure $fail) use ($elementType): void {
             if (! is_array($config) || ! isset($config['class'])) {
                 return;
             }
@@ -196,7 +202,7 @@ readonly class SettingsController
                 $condition = null;
             }
 
-            if (! $condition instanceof ElementCondition || $condition->elementType !== $source::elementType()) {
+            if (! $condition instanceof ElementCondition || $condition->elementType !== $elementType) {
                 $fail(t('The condition isn’t valid.'));
             }
         };

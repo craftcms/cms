@@ -17,10 +17,14 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Data\Site as SiteData;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
+use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\Events\SitemapRendering;
 use CraftCms\Cms\Sitemap\Events\SitemapUrlResolving;
 use CraftCms\Cms\Sitemap\Sitemaps;
+use CraftCms\Cms\Sitemap\SitemapSources;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Structure\Structures;
@@ -163,6 +167,8 @@ it('lists live entries with URLs, and leaves out disabled, pending, expired and 
 it('lists a section created after the index was cached', function () {
     $before = $this->get('/sitemap.xml')->assertOk()->getContent();
     $section = sitemapSection();
+    // Saving the section through Sections clears the cached index, as creating one in the control panel does
+    expect(Sections::saveSection(Sections::getSectionById($section->id), false))->toBeTrue();
     $entry = sitemapEntry($section, 'post');
 
     expect(sitemapLocs($before))->toBe([])
@@ -323,6 +329,47 @@ it('serves the index at the path the sites share when they don’t sit at the ho
     $this->get('/sitemap.xml')->assertNotFound();
 });
 
+it('lists the sources a plugin registers, with a sitemap per source and site', function () {
+    ProjectConfig::set('sitemaps.pageSize', 1);
+    app(SitemapSources::class)->register(fn () => [new class implements SitemapSourceInterface
+    {
+        public function handle(): string
+        {
+            return 'recipe-cards';
+        }
+
+        public function elementType(): ?string
+        {
+            return null;
+        }
+
+        public function count(SiteData $site): int
+        {
+            return 2;
+        }
+
+        public function lastModified(SiteData $site): ?DateTimeInterface
+        {
+            return null;
+        }
+
+        public function urls(SiteData $site, int $offset, int $limit): array
+        {
+            return array_slice([new SitemapUrl("https://localhost/cards/$site->handle/a"), new SitemapUrl("https://localhost/cards/$site->handle/b")], $offset, $limit);
+        }
+    }]);
+
+    $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+    expect(sitemapLocs($index))->toBe([
+        'https://localhost/sitemap-defaultSite-recipe-cards-1.xml',
+        'https://localhost/sitemap-defaultSite-recipe-cards-2.xml',
+    ])
+        ->and(sitemapLocs($this->get('/sitemap-defaultSite-recipe-cards-2.xml')->assertOk()->getContent()))->toBe(['https://localhost/cards/defaultSite/b']);
+    $this->get('/sitemap-defaultSite-recipe-cards-3.xml')->assertNotFound();
+    $this->get('/sitemap-defaultSite-recipe-1.xml')->assertNotFound();
+});
+
 it('lets an entry at sitemap.xml answer instead of core', function () {
     File::put("$this->templates/answer.twig", 'From the entry');
     $section = sitemapSection();
@@ -368,9 +415,9 @@ it('leaves out entries that don’t match the sitemap condition as soon as it’
 
     $before = allSitemapLocs();
     $this->get('/admin/settings/sitemaps')->assertOk();
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => $condition]])->assertSessionHasNoErrors();
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => $condition]])->assertSessionHasNoErrors();
     $after = allSitemapLocs();
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => ['class' => EntryCondition::class, 'elementType' => Entry::class]]])->assertSessionHasNoErrors();
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => ['class' => EntryCondition::class, 'elementType' => Entry::class]]])->assertSessionHasNoErrors();
 
     expect($before)->toEqualCanonicalizing([$entry->getUrl(), $hiddenEntry->getUrl()])
         ->and($after)->toBe([$entry->getUrl()])
@@ -393,11 +440,11 @@ it('neither offers nor applies rules that depend on the current user', function 
         ],
     ];
 
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => $condition]])->assertSessionHasNoErrors();
-    $saved = ProjectConfig::get('sitemaps.conditions.entries');
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => $condition]])->assertSessionHasNoErrors();
+    $saved = ProjectConfig::get('sitemaps.conditions.entry');
 
     // A rule already in the project config, such as one added by hand, is ignored
-    ProjectConfig::set('sitemaps.conditions.entries', $condition);
+    ProjectConfig::set('sitemaps.conditions.entry', $condition);
     $this->get('/admin/settings/sitemaps')->assertOk()
         ->assertSee('"label":"Section"', false)
         ->assertDontSee('"label":"Viewable"', false)
@@ -428,10 +475,11 @@ it('builds sitemaps as a logged-out visitor, whoever requests them', function ()
 });
 
 it('rejects a sitemap condition for another element type', function () {
+    sitemapSection();
     $this->actingAs(User::find()->one());
 
-    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entries' => ['class' => UserCondition::class, 'elementType' => User::class]]])
-        ->assertSessionHasErrors('conditions.entries');
+    $this->post('/admin/settings/sitemaps', ['enabled' => true, 'pageSize' => 1000, 'conditions' => ['entry' => ['class' => UserCondition::class, 'elementType' => User::class]]])
+        ->assertSessionHasErrors('conditions.entry');
 
     expect(ProjectConfig::get('sitemaps'))->toBeNull();
 });

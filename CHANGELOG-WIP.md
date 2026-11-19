@@ -251,7 +251,7 @@
 - Updated `mcp/sdk` to 0.9. MCP tools that declare an `outputSchema` now return an error if their structured content doesn’t match it.
 
 #### General
-- Added Settings → Sitemaps, where administrators choose which entries the XML sitemaps list with an entry condition, such as entries in certain sections, or entries whose Lightswitch field is on. The condition doesn’t offer rules that depend on the logged-in user, such as “Viewable”, because crawlers aren’t logged in. Plugin sitemap sources that list elements get a condition there too. Sitemaps can be turned off there, and the number of URLs on each sitemap page changed.
+- Added Settings → Sitemaps, where administrators choose which entries the XML sitemaps list with an entry condition, such as entries in certain sections, or entries whose Lightswitch field is on. The condition doesn’t offer rules that depend on the logged-in user, such as “Viewable”, because crawlers aren’t logged in. Plugin sitemap sources that list other element types get a condition for each type there too. Sitemaps can be turned off there, and the number of URLs on each sitemap page changed.
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
@@ -359,7 +359,7 @@
 ### Extensibility
 
 #### Plugins
-- Added `CraftCms\Cms\Sitemap\SitemapSources` and `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, for adding sitemaps to sites’ sitemap indexes. Sources that list elements return their type from `elementType()`, and apply the condition from Settings → Sitemaps with `SitemapSources::condition()`.
+- Added `CraftCms\Cms\Sitemap\SitemapSources` and `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, for adding sitemaps to sites’ sitemap indexes. Each source is one sitemap per site. Plugins register source objects, or closures that return them when Craft builds sitemaps, as core does with one source per section. Sources that list elements return their type from `elementType()`, and apply that element type’s condition from Settings → Sitemaps with `SitemapSources::condition()`.
 - Added `CraftCms\Cms\Sitemap\Events\SitemapRendering`, which Craft dispatches before it builds a sitemap, and `SitemapUrlResolving`, which it dispatches for each URL in a sitemap. Listeners can replace a sitemap’s response, and replace or leave out its URLs. Craft builds sitemaps as a logged-out visitor, so listeners and condition rules see no current user, whoever requested the sitemap.
 - Added `CraftCms\Cms\Element\Conditions\ElementCondition::$excludedRuleTypes`, which lists rule types the condition builder doesn’t offer. It isn’t stored with the condition’s config.
 - Added `CraftCms\Cms\Utility\Utility::contentMaxWidth()`, which utilities can override to cap their page’s content at the control panel’s readable width and center it, as the System Messages and Yii2 Loose Ends utilities now do.

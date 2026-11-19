@@ -9,7 +9,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
-use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\Events\SitemapRendering;
 use CraftCms\Cms\Sitemap\Events\SitemapUrlResolving;
@@ -21,7 +20,6 @@ use DateTimeInterface;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Contracts\Auth\Factory;
-use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Facade;
@@ -31,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Serves XML sitemaps, as a fallback for site requests that would otherwise 404.
  *
  * Each host gets one index at `sitemap.xml`, which lists the sitemaps of every site on the host. Each site gets its own
- * sitemaps, split into pages at `sitemap-{site}-{source}-{key}-{page}.xml` under the site’s base URL, so a site at
+ * sitemaps, one per source, split into pages at `sitemap-{site}-{source}-{page}.xml` under the site’s base URL, so a site at
  * `https://example.com/de/` has `https://example.com/de/sitemap-de-entries-blog-1.xml`. The index sits at the path the
  * host’s sites share, usually the host’s root, because an index can only list sitemaps below its own directory.
  *
@@ -52,7 +50,6 @@ readonly class Sitemaps
     public function __construct(
         private SitemapSources $sources,
         private Sites $sites,
-        private Container $container,
     ) {}
 
     /**
@@ -130,7 +127,7 @@ readonly class Sitemaps
             return $directory === null || $directory === $host['path'] ? $this->index($request, $host) : null;
         }
 
-        if (! preg_match('/^sitemap-([a-zA-Z][a-zA-Z0-9_]*)-([a-zA-Z][a-zA-Z0-9_]*)-([a-zA-Z0-9_-]+)-([1-9][0-9]*)\.xml$/', $file, $match)) {
+        if (! preg_match('/^sitemap-([a-zA-Z][a-zA-Z0-9_]*)-([a-zA-Z][a-zA-Z0-9_-]*)-([1-9][0-9]*)\.xml$/', $file, $match)) {
             return null;
         }
 
@@ -141,7 +138,7 @@ readonly class Sitemaps
             return null;
         }
 
-        return $this->page($request, $host, $site, $match[2], $match[3], (int) $match[4]);
+        return $this->page($request, $host, $site, $match[2], (int) $match[3]);
     }
 
     /**
@@ -182,20 +179,17 @@ readonly class Sitemaps
 
         return $this->cached($host, 'sitemap.xml', function () use ($host) {
             $sitemaps = [];
+            $sources = $this->sources->sources();
 
             foreach ($host['sites'] as $site) {
                 $baseUrl = $host['origin'].'/'.($host['sitePaths'][$site->id] !== '' ? $host['sitePaths'][$site->id].'/' : '');
 
-                foreach ($this->sources->sourcesByHandle() as $handle => $class) {
-                    $source = $this->source($class);
+                foreach ($sources as $handle => $source) {
+                    $pages = (int) ceil($source->count($site) / self::pageSize());
+                    $lastmod = $pages > 0 ? $source->lastModified($site) : null;
 
-                    foreach ($source->keys($site) as $key) {
-                        $pages = (int) ceil($source->count($key, $site) / self::pageSize());
-                        $lastmod = $pages > 0 ? $source->lastModified($key, $site) : null;
-
-                        for ($page = 1; $page <= $pages; $page++) {
-                            $sitemaps[] = ['loc' => $baseUrl."sitemap-$site->handle-$handle-$key-$page.xml", 'lastmod' => $lastmod];
-                        }
+                    for ($page = 1; $page <= $pages; $page++) {
+                        $sitemaps[] = ['loc' => $baseUrl."sitemap-$site->handle-$handle-$page.xml", 'lastmod' => $lastmod];
                     }
                 }
             }
@@ -211,27 +205,20 @@ readonly class Sitemaps
      * @param  array{origin: string, baseUrl: string, path: string, sites: list<Site>, sitePaths: array<int, string>}  $host
      * @return Response|array{xml: string, lastModified: DateTimeInterface|null}|null
      */
-    private function page(Request $request, array $host, Site $site, string $handle, string $key, int $page): Response|array|null
+    private function page(Request $request, array $host, Site $site, string $handle, int $page): Response|array|null
     {
-        $class = $this->sources->sourcesByHandle()->get($handle);
-
-        if ($class === null) {
-            return null;
-        }
-
-        event($event = new SitemapRendering($request, $host['sites'], $site, $handle, $key, $page));
+        event($event = new SitemapRendering($request, $host['sites'], $site, $handle, $page));
 
         if ($event->handled) {
             return $event->response;
         }
 
-        return $this->cached($host, "sitemap-$site->handle-$handle-$key-$page.xml", function () use ($class, $site, $handle, $key, $page) {
-            $source = $this->source($class);
+        return $this->cached($host, "sitemap-$site->handle-$handle-$page.xml", function () use ($site, $handle, $page) {
+            $source = $this->sources->sources()->get($handle);
             $offset = ($page - 1) * self::pageSize();
+            $sourceUrls = $source?->urls($site, $offset, self::pageSize()) ?? [];
 
-            $sourceUrls = $source->urls($key, $site, $offset, self::pageSize());
-
-            // A page past the end of the sitemap has no URLs
+            // An unknown source, or a page past the end of the sitemap, has no URLs
             if ($sourceUrls === []) {
                 return null;
             }
@@ -239,7 +226,7 @@ readonly class Sitemaps
             $urls = [];
 
             foreach ($sourceUrls as $url) {
-                event($urlEvent = new SitemapUrlResolving($url, $handle, $key, $site));
+                event($urlEvent = new SitemapUrlResolving($url, $handle, $site));
 
                 if ($urlEvent->include) {
                     $urls[] = $urlEvent->url;
@@ -409,14 +396,6 @@ readonly class Sitemaps
         $response->isNotModified($request);
 
         return $response;
-    }
-
-    /**
-     * @param  class-string<SitemapSourceInterface>  $class
-     */
-    private function source(string $class): SitemapSourceInterface
-    {
-        return $this->container->make($class);
     }
 
     private static function pageSize(): int

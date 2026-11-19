@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Sitemap\Sources;
 
+use ArrayObject;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -13,77 +14,64 @@ use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\SitemapSources;
 use CraftCms\Cms\Support\Facades\ElementCaches;
-use CraftCms\Cms\Support\Facades\Sections;
 use DateTimeInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lists live entries with URLs, in one sitemap per section and site, keyed by the section’s handle.
+ * Lists a section’s live entries with URLs, in one sitemap per site. Core registers one for each section.
  *
- * A section’s sitemap also lists nested entries that have their own URLs, when their root owner is in the section. It
- * leaves out entries that don’t match the source’s condition on Settings → Sitemaps.
+ * The sitemap also lists nested entries that have their own URLs, when their root owner is in the section. It leaves
+ * out entries that don’t match the entry condition on Settings → Sitemaps.
  *
  * @since 6.0.0
  */
 class EntriesSitemapSource implements SitemapSourceInterface
 {
     /**
-     * Nested entries with URLs, keyed by their root owner’s section ID, for each set of sites.
+     * The `$nestedEntryIds` cache holds nested entries with URLs, keyed by their root owner’s section ID, for each set
+     * of sites. Core passes one cache to every section’s source, so they look up nested entries once per sitemap build.
      *
-     * @var array<string, array<int, list<int>>>
+     * @param  ArrayObject<string, array<int, list<int>>>  $nestedEntryIds
      */
-    private array $nestedEntryIds = [];
+    public function __construct(
+        public readonly Section $section,
+        private readonly ArrayObject $nestedEntryIds = new ArrayObject,
+    ) {}
 
-    public static function handle(): string
+    public function handle(): string
     {
-        return 'entries';
+        return "entries-{$this->section->handle}";
     }
 
-    public static function elementType(): string
+    public function elementType(): string
     {
         return Entry::class;
     }
 
-    public function keys(Site $site): array
-    {
-        $siteIds = [(int) $site->id];
-        $nested = $this->nestedEntryIds($siteIds);
-
-        // Sections and nested entries are read without an element query. Saving a section invalidates the entry type's
-        // caches, and saving any entry invalidates its `*` tag.
-        if (ElementCaches::isCollectingCacheInfo()) {
-            ElementCaches::collectCacheTags(['element::'.Entry::class, 'element::'.Entry::class.'::*']);
-        }
-
-        return Sections::getAllSections()
-            ->filter(fn (Section $section) => isset($nested[$section->id]) || array_any(
-                $section->getSiteSettings(),
-                fn ($siteSettings) => $siteSettings->hasUrls && in_array($siteSettings->siteId, $siteIds, true),
-            ))
-            ->map(fn (Section $section) => $section->handle)
-            ->values()
-            ->all();
-    }
-
-    public function count(string $key, Site $site): int
+    public function count(Site $site): int
     {
         $sites = [$site];
-        $query = $this->query($key, $sites);
+        $query = $this->query($sites);
+
+        // Nested entries are read without an element query, and saving any entry invalidates its `*` tag
+        if (ElementCaches::isCollectingCacheInfo()) {
+            ElementCaches::collectCacheTags(['element::'.Entry::class.'::*']);
+        }
 
         if ($query === null) {
             return 0;
         }
 
-        $this->collectCacheInfo($query, $key, $sites);
+        $this->collectCacheInfo($query, $sites);
 
         return $query->count();
     }
 
-    public function lastModified(string $key, Site $site): ?DateTimeInterface
+    public function lastModified(Site $site): ?DateTimeInterface
     {
-        $query = $this->query($key, [$site]);
+        $query = $this->query([$site]);
         $dates = array_filter([
             $query?->max('elements.dateUpdated'),
             $query?->max('elements_sites.dateUpdated'),
@@ -92,10 +80,10 @@ class EntriesSitemapSource implements SitemapSourceInterface
         return $dates !== [] ? Date::parse(max($dates), 'UTC') : null;
     }
 
-    public function urls(string $key, Site $site, int $offset, int $limit): array
+    public function urls(Site $site, int $offset, int $limit): array
     {
         $sites = [$site];
-        $entries = $this->query($key, $sites)
+        $entries = $this->query($sites)
             ?->orderBy('elements.id')
             ->offset($offset)
             ->limit($limit)
@@ -132,19 +120,23 @@ class EntriesSitemapSource implements SitemapSourceInterface
     }
 
     /**
+     * Returns the query for the section’s entries in the sites, or `null` if the section has no URLs in them.
+     *
      * @param  list<Site>  $sites
      * @return EntryQuery<Entry>|null
      */
-    private function query(string $key, array $sites): ?EntryQuery
+    private function query(array $sites): ?EntryQuery
     {
-        $section = Sections::getSectionByHandle($key);
-
-        if ($section === null) {
-            return null;
-        }
-
+        $section = $this->section;
         $siteIds = self::siteIds($sites);
         $nestedIds = $this->nestedEntryIds($siteIds)[$section->id] ?? [];
+
+        if ($nestedIds === [] && ! array_any(
+            $section->getSiteSettings(),
+            fn ($siteSettings) => $siteSettings->hasUrls && in_array($siteSettings->siteId, $siteIds, true),
+        )) {
+            return null;
+        }
 
         $query = Entry::find()
             ->siteId($siteIds)
@@ -153,7 +145,7 @@ class EntriesSitemapSource implements SitemapSourceInterface
                 ->when($nestedIds !== [], fn (Builder $query) => $query->orWhereIn('entries.id', $nestedIds)))
             ->whereNotNull('elements_sites.uri');
 
-        app(SitemapSources::class)->condition(self::handle())?->modifyQuery($query);
+        app(SitemapSources::class)->condition(Entry::class)?->modifyQuery($query);
 
         return $query;
     }
@@ -165,7 +157,7 @@ class EntriesSitemapSource implements SitemapSourceInterface
      * @param  EntryQuery<Entry>  $query
      * @param  list<Site>  $sites
      */
-    private function collectCacheInfo(EntryQuery $query, string $key, array $sites): void
+    private function collectCacheInfo(EntryQuery $query, array $sites): void
     {
         if (! ElementCaches::isCollectingCacheInfo()) {
             return;
@@ -175,7 +167,7 @@ class EntriesSitemapSource implements SitemapSourceInterface
 
         $now = now();
         $next = array_filter([
-            (clone $this->query($key, $sites))->status(Entry::STATUS_PENDING)->min('entries.postDate'),
+            (clone $this->query($sites))->status(Entry::STATUS_PENDING)->min('entries.postDate'),
             (clone $query)->whereNotNull('entries.expiryDate')->min('entries.expiryDate'),
         ]);
 

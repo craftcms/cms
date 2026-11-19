@@ -4,47 +4,50 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Sitemap;
 
+use ArrayObject;
+use Closure;
 use CraftCms\Cms\Asset\Conditions\SavableConditionRule as AssetSavableConditionRule;
 use CraftCms\Cms\Asset\Conditions\ViewableConditionRule as AssetViewableConditionRule;
-use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Conditions\SavableConditionRule as EntrySavableConditionRule;
 use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditionRule;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Sources\EntriesSitemapSource;
 use CraftCms\Cms\Support\Facades\Conditions;
+use CraftCms\Cms\Support\Facades\ElementCaches;
+use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
- * Registers the sources of sitemap URLs, keyed by their handles, in the order they’re added. Core registers one for
- * entries, with a sitemap per section.
+ * Registers the sources of sitemap URLs. Each source is one sitemap per site, split into pages. Core registers a source
+ * for each section, with the handle `entries-{section}`.
  *
- * Each source that lists elements can have a condition that limits which elements it lists. Administrators set it on
- * Settings → Sitemaps, and Craft stores it in the `sitemaps.conditions` project config.
+ * Register a source, or a closure that returns sources when Craft builds sitemaps, for sets that change at runtime,
+ * such as one source per product type:
  *
  * ```php
  * public function boot(SitemapSources $sitemapSources): void
  * {
- *     $sitemapSources->register(ProductsSitemapSource::class);
+ *     $sitemapSources->register(new RecipesSitemapSource());
+ *     $sitemapSources->register(fn () => ProductTypes::all()->map(fn ($type) => new ProductsSitemapSource($type)));
  * }
  * ```
  *
- * @extends TypeRegistry<SitemapSourceInterface>
+ * Each element type that sources list can have a condition that limits which elements they list. Administrators set
+ * it on Settings → Sitemaps, and Craft stores it in the `sitemaps.conditions` project config, under the element type’s
+ * reference handle.
  *
  * @since 6.0.0
  */
 #[Singleton]
-class SitemapSources extends TypeRegistry
+class SitemapSources
 {
-    protected const string CONTRACT = SitemapSourceInterface::class;
-
-    protected const array DEFAULT_TYPES = [
-        EntriesSitemapSource::class,
-    ];
-
     /**
      * Rule types that sitemap conditions don’t offer, because their result depends on the current user. Craft builds
      * sitemaps for crawlers, which aren’t logged in.
@@ -56,29 +59,81 @@ class SitemapSources extends TypeRegistry
         AssetSavableConditionRule::class,
     ];
 
-    /**
-     * @return Collection<string, class-string<SitemapSourceInterface>>
-     */
-    public function sourcesByHandle(): Collection
+    /** @var list<SitemapSourceInterface|Closure(): iterable<SitemapSourceInterface>> */
+    private array $registered = [];
+
+    public function __construct()
     {
-        return $this->typesByIdentity();
+        $this->register(function () {
+            // Saving a section invalidates the entry type's caches, which changes the list of sources
+            if (ElementCaches::isCollectingCacheInfo()) {
+                ElementCaches::collectCacheTags(['element::'.Entry::class]);
+            }
+
+            $nestedEntryIds = new ArrayObject;
+
+            return Sections::getAllSections()->map(fn (Section $section) => new EntriesSitemapSource($section, $nestedEntryIds));
+        });
     }
 
     /**
-     * Returns the condition that limits the elements a source lists, or `null` if it has none or doesn’t list elements.
+     * Registers sources, or closures that return sources when Craft builds sitemaps.
+     *
+     * @param  SitemapSourceInterface|Closure(): iterable<SitemapSourceInterface>  ...$sources
      */
-    public function condition(string $handle): ?ElementCondition
+    public function register(SitemapSourceInterface|Closure ...$sources): void
     {
-        $source = $this->sourcesByHandle()->get($handle);
-        $config = app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".conditions.$handle");
+        array_push($this->registered, ...$sources);
+    }
 
-        if ($source === null || $source::elementType() === null || ! is_array($config)) {
+    /**
+     * Returns the registered sources, keyed by their handles, in the order they were registered.
+     *
+     * @return Collection<string, SitemapSourceInterface>
+     *
+     * @throws InvalidArgumentException if a handle isn’t valid, or two sources share one
+     */
+    public function sources(): Collection
+    {
+        $sources = [];
+
+        foreach ($this->registered as $registered) {
+            foreach ($registered instanceof Closure ? $registered() : [$registered] as $source) {
+                $handle = $source->handle();
+
+                // Sitemap file names put the handle between the site handle and the page number
+                if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_]*(-[a-zA-Z][a-zA-Z0-9_]*)*$/', $handle)) {
+                    throw new InvalidArgumentException("The sitemap source handle [$handle] may only contain letters, numbers, underscores and hyphens, and each hyphen must be followed by a letter.");
+                }
+
+                if (isset($sources[$handle])) {
+                    throw new InvalidArgumentException("Two sitemap sources share the handle [$handle].");
+                }
+
+                $sources[$handle] = $source;
+            }
+        }
+
+        return collect($sources);
+    }
+
+    /**
+     * Returns the condition that limits which elements of a type sitemaps list, or `null` if it has none.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     */
+    public function condition(string $elementType): ?ElementCondition
+    {
+        $refHandle = $elementType::refHandle();
+        $config = $refHandle !== null ? app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".conditions.$refHandle") : null;
+
+        if (! is_array($config)) {
             return null;
         }
 
         $condition = Conditions::createCondition(self::conditionConfig($config));
 
-        if (! $condition instanceof ElementCondition || $condition->elementType !== $source::elementType()) {
+        if (! $condition instanceof ElementCondition || $condition->elementType !== $elementType) {
             return null;
         }
 
@@ -130,19 +185,5 @@ class SitemapSources extends TypeRegistry
         $rules['rules'] = $list;
 
         return $rules;
-    }
-
-    /** @param class-string<SitemapSourceInterface> $type */
-    #[\Override]
-    protected function identity(string $type): string
-    {
-        $handle = $type::handle();
-
-        // Sitemap file names put a hyphen after the handle, so it can't contain one
-        if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $handle)) {
-            throw new InvalidArgumentException("The sitemap source handle [$handle] may only contain letters, numbers and underscores, and must start with a letter.");
-        }
-
-        return $handle;
     }
 }

@@ -23,10 +23,8 @@ class SitemapUrlResolving
 
     public function __construct(
         public SitemapUrl $url,
-        /** The handle of the URL’s source. */
+        /** The handle of the URL’s source, such as `entries-blog`. */
         public readonly string $source,
-        /** The key of the source’s sitemap, such as a section handle. */
-        public readonly string $key,
         /** The site whose sitemap lists the URL. */
         public readonly Site $site,
     ) {}
