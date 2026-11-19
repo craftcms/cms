@@ -17,6 +17,9 @@ use DateTimeInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Tpetry\QueryExpressions\Function\Aggregate\Count;
+use Tpetry\QueryExpressions\Function\Aggregate\Max;
+use Tpetry\QueryExpressions\Language\Alias;
 
 /**
  * Lists a section’s live entries with URLs, in one sitemap per site. Core registers a {@see SingleSitemapSource} for
@@ -38,6 +41,12 @@ abstract class SectionSitemapSource implements SitemapSourceInterface
         public readonly Section $section,
         private readonly ArrayObject $nestedEntryIds = new ArrayObject,
     ) {}
+
+    /** How many entries {@see urls()} loads at a time. */
+    private const int CHUNK_SIZE = 500;
+
+    /** @var array<int, array{count: int, lastModified: DateTimeInterface|null}> */
+    private array $stats = [];
 
     public function handle(): string
     {
@@ -64,39 +73,56 @@ abstract class SectionSitemapSource implements SitemapSourceInterface
 
         $this->collectCacheInfo($query, $site);
 
-        return $query->count();
+        return $this->stats($query, $site)['count'];
     }
 
     public function lastModified(Site $site): ?DateTimeInterface
     {
         $query = $this->query($site);
-        $dates = array_filter([
-            $query?->max('elements.dateUpdated'),
-            $query?->max('elements_sites.dateUpdated'),
-        ]);
 
-        return $dates !== [] ? Date::parse(max($dates), 'UTC') : null;
+        return $query !== null ? $this->stats($query, $site)['lastModified'] : null;
     }
 
-    public function urls(Site $site, int $offset, int $limit): array
+    /**
+     * Loads the entries a chunk at a time, so a large page doesn’t hold all of them in memory at once.
+     *
+     * @return iterable<SitemapUrl>
+     */
+    public function urls(Site $site, int $offset, int $limit): iterable
     {
-        $entries = $this->query($site)
-            ?->orderBy('elements.id')
-            ->offset($offset)
-            ->limit($limit)
-            ->all() ?? [];
+        $query = $this->query($site)?->orderBy('elements.id');
+        $lastId = null;
 
-        if ($entries === []) {
-            return [];
+        while ($query !== null && $limit > 0) {
+            // The first chunk skips to the page, and later ones continue after the last entry, which avoids a growing offset
+            $entries = (clone $query)
+                ->when($lastId !== null, fn (EntryQuery $query) => $query->where('elements.id', '>', $lastId), fn (EntryQuery $query) => $query->offset($offset))
+                ->limit(min(self::CHUNK_SIZE, $limit))
+                ->all();
+
+            if ($entries === []) {
+                return;
+            }
+
+            yield from $this->chunkUrls($entries, $site);
+
+            $lastId = end($entries)->id;
+            $limit -= count($entries);
         }
+    }
 
+    /**
+     * @param  non-empty-list<Entry>  $entries
+     * @return list<SitemapUrl>
+     */
+    private function chunkUrls(array $entries, Site $site): array
+    {
         // A URI rewrite updates elements_sites.dateUpdated, and saving a nested entry updates its owner’s
         // elements.dateUpdated, so lastmod is the later of the two
         $siteDates = DB::table(Table::ELEMENTS_SITES)
             ->whereIn('elementId', array_map(fn (Entry $entry) => $entry->id, $entries))
             ->where('siteId', $site->id)
-            ->get(['elementId', 'siteId', 'dateUpdated'])
-            ->mapWithKeys(fn (object $row) => ["$row->elementId:$row->siteId" => Date::parse($row->dateUpdated, 'UTC')])
+            ->pluck('dateUpdated', 'elementId')
             ->all();
 
         $urls = [];
@@ -108,12 +134,37 @@ abstract class SectionSitemapSource implements SitemapSourceInterface
                 continue;
             }
 
-            $siteDate = $siteDates["$entry->id:$entry->siteId"] ?? null;
+            $siteDate = isset($siteDates[$entry->id]) ? Date::parse($siteDates[$entry->id], 'UTC') : null;
             $lastmod = $siteDate !== null && $entry->dateUpdated !== null && $siteDate > $entry->dateUpdated ? $siteDate : $entry->dateUpdated;
             $urls[] = new SitemapUrl($url, $lastmod, $entry);
         }
 
         return $urls;
+    }
+
+    /**
+     * Counts the entries in a site and finds when the newest changed, in one query, since the index needs both.
+     *
+     * @param  EntryQuery<Entry>  $query
+     * @return array{count: int, lastModified: DateTimeInterface|null}
+     */
+    private function stats(EntryQuery $query, Site $site): array
+    {
+        if (isset($this->stats[$site->id])) {
+            return $this->stats[$site->id];
+        }
+
+        $row = $query->toBase()->reorder()->select([
+            new Alias(new Count('*'), 'total'),
+            new Alias(new Max('elements.dateUpdated'), 'elementDate'),
+            new Alias(new Max('elements_sites.dateUpdated'), 'siteDate'),
+        ])->first();
+        $dates = array_filter([$row->elementDate, $row->siteDate]);
+
+        return $this->stats[$site->id] = [
+            'count' => (int) $row->total,
+            'lastModified' => $dates !== [] ? Date::parse(max($dates), 'UTC') : null,
+        ];
     }
 
     /**

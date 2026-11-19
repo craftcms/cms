@@ -195,7 +195,7 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 | `name()` | The name that labels the source's row on Settings → Sitemaps. |
 | `count($site)` | How many URLs the sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
 | `lastModified($site)` | When the sitemap's newest URL changed, or `null`. |
-| `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order. |
+| `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order, as an array or a generator. |
 
 Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share one.
 
@@ -246,7 +246,7 @@ class RecipesSitemapSource implements ElementSitemapSourceInterface
         return $date !== null ? Date::parse($date, 'UTC') : null;
     }
 
-    public function urls(Site $site, int $offset, int $limit): array
+    public function urls(Site $site, int $offset, int $limit): iterable
     {
         $recipes = $this->query($site)
             ->orderBy('elements.id')
@@ -279,6 +279,8 @@ class RecipesSitemapSource implements ElementSitemapSourceInterface
 ```
 
 `SitemapSources::condition()` returns the criteria an administrator set for the source, or `null` when there are none. Craft leaves a source out of the index, and answers its pages with a 404, while its switch is off, so a source doesn't need to check that itself.
+
+A page can list up to 50,000 URLs. To keep memory down on large pages, `urls()` can be a generator that loads elements a chunk at a time and yields each `SitemapUrl`. Craft keeps only each URL's `loc` and `lastmod`, not its element.
 
 Element queries record their own cache dependencies, so Craft clears this source's cached sitemaps when a recipe changes. A source that reads anything other than element queries should call `ElementCaches::collectCacheTags()` or `ElementCaches::setCacheExpiryDate()` while it builds, or its sitemaps stay cached until `cacheDuration` passes.
 

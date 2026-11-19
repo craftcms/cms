@@ -53,9 +53,12 @@ interface SitemapSourceInterface
 
     /**
      * Returns a page of the URLs in the source’s sitemap for a site, in a stable order. Craft responds with a 404 when
-     * it returns an empty list.
+     * it returns no URLs.
      *
-     * @return list<SitemapUrl>
+     * Return a generator to list a large page without holding all its elements in memory at once. Craft keeps only
+     * each URL’s `loc` and `lastmod` once its `SitemapUrlResolving` listeners have run.
+     *
+     * @return iterable<SitemapUrl>
      */
-    public function urls(Site $site, int $offset, int $limit): array;
+    public function urls(Site $site, int $offset, int $limit): iterable;
 }

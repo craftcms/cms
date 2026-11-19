@@ -10,7 +10,6 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
-use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\Events\SitemapRendering;
 use CraftCms\Cms\Sitemap\Events\SitemapUrlResolving;
 use CraftCms\Cms\Support\Config;
@@ -290,26 +289,36 @@ readonly class Sitemaps
             }
 
             $offset = ($page - 1) * self::pageSize();
-            $sourceUrls = $source?->urls($site, $offset, self::pageSize()) ?? [];
-
-            // An unknown source, or a page past the end of the sitemap, has no URLs
-            if ($sourceUrls === []) {
-                return null;
-            }
-
+            $listed = false;
             $urls = [];
+            $lastModified = null;
 
-            foreach ($sourceUrls as $url) {
+            foreach ($source?->urls($site, $offset, self::pageSize()) ?? [] as $url) {
+                $listed = true;
                 event($urlEvent = new SitemapUrlResolving($url, $handle, $site));
 
-                if ($urlEvent->include) {
-                    $urls[] = $urlEvent->url;
+                if (! $urlEvent->include) {
+                    continue;
                 }
+
+                // Keep strings rather than the URL, so a source that yields its URLs a chunk at a time doesn't keep
+                // every element in memory, and a 50,000-URL page doesn't keep 50,000 dates
+                $lastmod = $urlEvent->url->lastmod;
+                $urls[] = ['loc' => $urlEvent->url->loc, 'lastmod' => $lastmod?->format(DATE_ATOM)];
+
+                if ($lastmod !== null && ($lastModified === null || $lastmod > $lastModified)) {
+                    $lastModified = $lastmod;
+                }
+            }
+
+            // An unknown source, or a page past the end of the sitemap, has no URLs
+            if (! $listed) {
+                return null;
             }
 
             return [
                 'xml' => view('c::sitemaps.sitemap', ['urls' => $urls])->render(),
-                'lastModified' => self::newest(array_map(fn (SitemapUrl $url) => $url->lastmod, $urls)),
+                'lastModified' => $lastModified !== null ? Date::instance($lastModified) : null,
             ];
         });
     }
