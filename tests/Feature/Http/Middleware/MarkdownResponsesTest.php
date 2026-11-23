@@ -49,7 +49,7 @@ it('serves the home page from index.md', function () {
     expect($this->get('/index.md')->assertOk()->getContent())->toBe("# Welcome\n");
 });
 
-it('returns a 404 for .md URLs of missing pages and of routes outside the site middleware', function () {
+it('returns 404 for .md URLs of missing pages and routes outside craft.web', function () {
     Route::middleware('web')->get('plugin-page', fn () => '<h1>Plugin page</h1>');
 
     $this->get('/missing.md')->assertNotFound();
@@ -57,7 +57,7 @@ it('returns a 404 for .md URLs of missing pages and of routes outside the site m
     $this->get('/plugin-page.md')->assertNotFound();
 });
 
-it('serves Markdown at the page URL for Accept: text/markdown without letting shared caches store it', function () {
+it('serves Markdown at the page URL for Accept: text/markdown and marks it private', function () {
     $response = $this->get('/about', ['Accept' => 'text/markdown'])
         ->assertOk()
         ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8');
@@ -74,7 +74,7 @@ it('advertises the Markdown URL on HTML pages', function () {
         ->and($response->headers->get('Vary'))->toContain('User-Agent');
 });
 
-it('redirects matching AI agents to the .md URL', function () {
+it('redirects matching user agents to the .md URL', function () {
     Cms::config()->markdownResponses->addUserAgents('ExampleAgent');
 
     $this->get('/about', ['User-Agent' => 'Mozilla/5.0 (compatible; ClaudeBot/1.0)'])
@@ -88,7 +88,7 @@ it('redirects matching AI agents to the .md URL', function () {
         ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8');
 });
 
-it('leaves pages alone when the feature is off', function () {
+it('does not serve Markdown when disabled', function () {
     Cms::config()->markdownResponses = MarkdownResponsesConfig::create();
 
     $this->get('/about.md')->assertNotFound();
@@ -114,7 +114,7 @@ it('does not serve pages as Markdown when a MarkdownConverting listener marks th
     $this->get('/index.md')->assertOk();
 });
 
-it('does not convert token requests, which can show drafts', function () {
+it('does not convert token requests', function () {
     File::put($this->tempDir.'/draft.twig', '<h1>Draft</h1>');
     $token = app(RouteTokens::class)->createToken('draft');
 
@@ -123,7 +123,7 @@ it('does not convert token requests, which can show drafts', function () {
     expect($response->headers->get('Content-Type'))->toContain('text/html');
 });
 
-it('does not cache Markdown rendered for logged-in users, whose pages can differ', function () {
+it('does not cache Markdown rendered for logged-in users', function () {
     File::put($this->tempDir.'/account.twig', '<p>{{ random() }}</p>');
     actingAs(UserModel::factory()->createElement());
     $userMarkdown = $this->get('/account.md')->getContent();

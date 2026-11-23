@@ -252,10 +252,9 @@
 - Updated `mcp/sdk` to 0.9. MCP tools that declare an `outputSchema` now return an error if their structured content doesn’t match it.
 
 #### Markdown Responses
-- Added the `markdownResponses` config setting, which serves Markdown versions of front-end pages to AI agents. When it’s enabled, a page’s URL with `.md` appended returns the page as Markdown, and the home page uses `index.md`. Requests with an `Accept: text/markdown` header get Markdown at the page’s own URL. Craft redirects agents whose user agent matches `detectViaUserAgents` to the `.md` URL, and HTML pages link to their Markdown version in a `Link` header. Craft caches the Markdown until an element on the page changes. The “Markdown responses” option in Utilities → Clear Caches clears it. A template can send its own Markdown by setting a `text/markdown` content type.
-- Added the `|markdownUrl` Twig filter, which returns a page’s `.md` URL, or `null` when `.md` URLs are off.
-- Added `addUserAgents()`, `addPreprocessors()`, `addPostprocessors()`, `addExcludedUriPatterns()`, and `addIgnoredQueryParams()` to `CraftCms\Cms\Config\MarkdownResponsesConfig`. They add to a list setting and keep its defaults.
-- Added `CraftCms\Cms\MarkdownResponses\MarkdownConverters`. Plugins can register HTML to Markdown converter drivers with its `extend()` method.
+- Added the `markdownResponses` config setting for serving Markdown versions of front-end pages, configured with `CraftCms\Cms\Config\MarkdownResponsesConfig`. When enabled, `.md` URLs return pages as Markdown, with `index.md` for the home page. Requests with an `Accept: text/markdown` header receive Markdown at the page’s URL. Craft redirects user agents matching `detectViaUserAgents` to the `.md` URL, advertises it on HTML responses with a `Link` header, and caches converted Markdown for guests until it expires or an element on the page changes. The “Markdown responses” option in Utilities → Clear Caches clears the cache, and templates can return their own Markdown by setting a `text/markdown` content type.
+- Added the `|markdownUrl` Twig filter, which returns a page’s `.md` URL, or `null` when `.md` URLs are disabled.
+- Added `CraftCms\Cms\MarkdownResponses\MarkdownConverters`. Plugins can register HTML-to-Markdown converter drivers with its `extend()` method.
 - Added the `CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting` and `MarkdownConverted` events.
 
 #### General

@@ -7,7 +7,7 @@ namespace CraftCms\Cms\MarkdownResponses\Preprocessors;
 use Dom\HTMLDocument;
 
 /**
- * Removes the document head, scripts, styles, and other elements that hold no readable text.
+ * Removes the document head, scripts, styles, and other non-content elements before conversion.
  *
  * @since 6.0.0
  */

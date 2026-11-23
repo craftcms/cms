@@ -7,8 +7,8 @@ namespace CraftCms\Cms\MarkdownResponses\Events;
 use Illuminate\Http\Request;
 
 /**
- * Craft dispatches this after converting a page's HTML to Markdown, before caching and sending it. Listeners can
- * change `$markdown`.
+ * Dispatched after Craft converts a page's HTML to Markdown, before caching and sending the response. Listeners can
+ * modify `$markdown`.
  *
  * @since 6.0.0
  */

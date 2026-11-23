@@ -9,7 +9,7 @@ use League\HTMLToMarkdown\Converter\TableConverter;
 use League\HTMLToMarkdown\HtmlConverter;
 
 /**
- * Converts HTML with league/html-to-markdown.
+ * Converts HTML to Markdown using `league/html-to-markdown`.
  *
  * @since 6.0.0
  */

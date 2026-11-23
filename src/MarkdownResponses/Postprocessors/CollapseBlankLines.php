@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\MarkdownResponses\Postprocessors;
 
 /**
- * Collapses runs of blank lines into one and trims the Markdown.
+ * Collapses runs of blank lines into one, trims surrounding whitespace, and ends with a single newline.
  *
  * @since 6.0.0
  */

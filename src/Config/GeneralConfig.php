@@ -2285,29 +2285,30 @@ class GeneralConfig extends BaseConfig
     public bool $preserveImageColorProfiles = true;
 
     /**
-     * @var MarkdownResponsesConfig Settings for serving Markdown versions of front-end pages to AI agents.
+     * @var MarkdownResponsesConfig Settings for serving Markdown versions of front-end pages.
      *
-     * When it's enabled, Craft renders a page as usual and returns its HTML converted to Markdown if the request URL ends in
-     * `.md` or the request has an `Accept: text/markdown` header. Craft redirects agents whose user agent matches
-     * `detectViaUserAgents` to the `.md` URL, and caches the Markdown until an element on the page changes.
+     * When enabled, Craft renders a page as usual and converts its HTML to Markdown if the request URL ends in `.md` or the
+     * request includes an `Accept: text/markdown` header. Craft redirects requests whose `User-Agent` header matches
+     * `detectViaUserAgents` to the `.md` URL, and caches converted Markdown for guests until it expires or an element on the
+     * page changes.
      *
      * Supported settings:
      *
      * - `enabled`: Whether Craft serves front-end pages as Markdown. Defaults to `false`.
      * - `detectViaMdSuffix`: Whether `.md` URLs return Markdown. Defaults to `true`.
-     * - `detectViaAcceptHeader`: Whether `Accept: text/markdown` requests get Markdown at the page's own URL. Defaults to `true`.
-     * - `detectViaUserAgents`: Craft redirects requests whose user agent contains one of these strings to the `.md` URL.
-     * - `driver`: The HTML to Markdown converter driver. Defaults to `'league'`.
-     * - `preprocessors`: Invokable classes that change the HTML before conversion.
-     * - `postprocessors`: Invokable classes that change the Markdown after conversion.
+     * - `detectViaAcceptHeader`: Whether `Accept: text/markdown` requests receive Markdown at the page's URL. Defaults to `true`.
+     * - `detectViaUserAgents`: Case-insensitive user-agent substrings that redirect to the `.md` URL.
+     * - `driver`: The HTML-to-Markdown converter driver. Defaults to `'league'`.
+     * - `preprocessors`: Invokable classes that modify the HTML before conversion.
+     * - `postprocessors`: Invokable classes that modify the Markdown after conversion.
      * - `excludedUriPatterns`: Site-relative URI patterns that Craft never serves as Markdown.
-     * - `cache`: Whether Craft caches converted Markdown. Defaults to `true`.
-     * - `cacheDuration`: The longest time, in seconds, that Craft caches Markdown. Defaults to `86400`.
-     * - `ignoredQueryParams`: Query parameters left out of cache keys.
-     * - `contentSignals`: Signals for the `Content-Signal` header of Markdown responses. Defaults to `[]`.
+     * - `cache`: Whether Craft caches converted Markdown for guests. Defaults to `true`.
+     * - `cacheDuration`: Maximum time, in seconds, to cache converted Markdown. Defaults to `86400`.
+     * - `ignoredQueryParams`: Query parameters excluded from cache keys.
+     * - `contentSignals`: Signals for the `Content-Signal` header on Markdown responses. Defaults to `[]`.
      *
-     * Each list setting has a method that adds to the list instead of replacing it: `addUserAgents()`, `addPreprocessors()`,
-     * `addPostprocessors()`, `addExcludedUriPatterns()` and `addIgnoredQueryParams()`.
+     * Each list setting has a method that appends to the list without replacing existing entries: `addUserAgents()`,
+     * `addPreprocessors()`, `addPostprocessors()`, `addExcludedUriPatterns()`, and `addIgnoredQueryParams()`.
      *
      * ::: code
      * ```php Static Config
@@ -2325,8 +2326,8 @@ class GeneralConfig extends BaseConfig
      * ```
      * :::
      *
-     * Each setting can also be set with its own `CRAFT_MARKDOWN_RESPONSES_{SETTING}` environment variable, such as
-     * `CRAFT_MARKDOWN_RESPONSES_ENABLED`. It overrides the same setting from `CRAFT_MARKDOWN_RESPONSES`. List settings take
+     * You can also override individual settings with `CRAFT_MARKDOWN_RESPONSES_{SETTING}` environment variables, such as
+     * `CRAFT_MARKDOWN_RESPONSES_ENABLED`. They take precedence over `CRAFT_MARKDOWN_RESPONSES`, and list settings accept
      * comma-separated values.
      *
      * @group System
@@ -5685,7 +5686,7 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
-     * Settings for serving Markdown versions of front-end pages to AI agents.
+     * Settings for serving Markdown versions of front-end pages.
      *
      * ```php
      * ->markdownResponses(\CraftCms\Cms\Config\MarkdownResponsesConfig::create()

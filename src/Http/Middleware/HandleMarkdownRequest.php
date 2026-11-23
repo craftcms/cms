@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Strips `.md` from request URLs before routing, so `about.md` routes to `about` and `index.md` to the home page.
- * `ProvideMarkdownResponse` then converts the page.
+ * Strips `.md` from request URLs before routing, so `/about.md` routes to `/about` and `/index.md` routes to `/`.
+ * `ProvideMarkdownResponse` then converts the response to Markdown.
  *
  * @since 6.0.0
  */
@@ -47,8 +47,8 @@ readonly class HandleMarkdownRequest
 
         $response = $next($newRequest);
 
-        // A `.md` URL returns 404 unless the page was converted. This check covers routes outside `craft.web`,
-        // where `ProvideMarkdownResponse` doesn't run.
+        // Return 404 for `.md` URLs unless the response is Markdown. This catches routes outside `craft.web`,
+        // where `ProvideMarkdownResponse` does not run.
         if (
             $response instanceof Response &&
             $response->isSuccessful() &&

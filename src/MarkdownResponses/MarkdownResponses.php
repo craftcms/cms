@@ -20,7 +20,7 @@ readonly class MarkdownResponses
     /** The request attribute that marks requests whose URL ended in `.md`. */
     public const string SUFFIX_ATTRIBUTE = 'craft.markdownResponses.suffix';
 
-    /** The cache tag on every cached Markdown response. */
+    /** The cache tag applied to every cached Markdown response. */
     public const string CACHE_TAG = 'markdown-responses';
 
     public function __construct(
@@ -28,7 +28,7 @@ readonly class MarkdownResponses
     ) {}
 
     /**
-     * Returns the `.md` URL of a page, or `null` when `.md` URLs are off.
+     * Returns the `.md` URL for a page, or `null` when Markdown responses or `.md` URLs are disabled.
      *
      * A site's home page uses `index.md` under the site's base URL.
      */
@@ -48,8 +48,8 @@ readonly class MarkdownResponses
     }
 
     /**
-     * Whether Markdown responses apply to a request: the feature is on, and it's a front-end GET or HEAD request that
-     * isn't an action, preview or token request.
+     * Returns whether Markdown responses apply to the request. Requires the feature to be enabled, headless mode to be
+     * off, and a safe front-end request that isn't an action, preview, or token request.
      */
     public function handles(Request $request): bool
     {
@@ -99,7 +99,7 @@ readonly class MarkdownResponses
     }
 
     /**
-     * Compares only the host and path, because requests behind a proxy that terminates TLS can arrive over `http`.
+     * Compares only the host and path, because requests behind a TLS-terminating proxy can arrive over `http`.
      * A relative URL matches a site base URL on any host.
      */
     private function isSiteBaseUrl(?string $host, string $path): bool

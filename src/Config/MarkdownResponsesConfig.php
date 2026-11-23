@@ -21,14 +21,14 @@ class MarkdownResponsesConfig extends BaseConfig
     /** Whether Craft serves front-end pages as Markdown. */
     public bool $enabled = false;
 
-    /** Whether a page's URL with `.md` appended returns the page as Markdown. */
+    /** Whether appending `.md` to a page URL returns the page as Markdown. */
     public bool $detectViaMdSuffix = true;
 
-    /** Whether a request with an `Accept: text/markdown` header gets Markdown at the page's own URL. */
+    /** Whether requests with an `Accept: text/markdown` header receive Markdown at the page's URL. */
     public bool $detectViaAcceptHeader = true;
 
     /**
-     * Craft redirects a request to the page's `.md` URL when its user agent contains one of these strings, ignoring case.
+     * Case-insensitive user-agent substrings that redirect requests to the page's `.md` URL when `detectViaMdSuffix` is enabled.
      *
      * @var list<string>
      */
@@ -43,11 +43,11 @@ class MarkdownResponsesConfig extends BaseConfig
         'Perplexity-User',
     ];
 
-    /** The HTML to Markdown converter driver. */
+    /** The HTML-to-Markdown converter driver. */
     public string $driver = 'league';
 
     /**
-     * Invokable classes that change the page HTML before conversion. They run in order.
+     * Invokable classes that modify the page HTML before conversion. They run in order.
      *
      * @var list<class-string>
      */
@@ -56,7 +56,7 @@ class MarkdownResponsesConfig extends BaseConfig
     ];
 
     /**
-     * Invokable classes that change the Markdown after conversion. They run in order.
+     * Invokable classes that modify the Markdown after conversion. They run in order.
      *
      * @var list<class-string>
      */
@@ -72,14 +72,14 @@ class MarkdownResponsesConfig extends BaseConfig
      */
     public array $excludedUriPatterns = [];
 
-    /** Whether Craft caches converted Markdown until an element on the page changes. */
+    /** Whether Craft caches converted Markdown responses for guests. */
     public bool $cache = true;
 
-    /** The longest time, in seconds, that Craft caches converted Markdown. */
+    /** Maximum time, in seconds, to cache converted Markdown. */
     public int $cacheDuration = 86400;
 
     /**
-     * Query parameters left out of cache keys.
+     * Query parameters excluded from cache keys.
      *
      * @var list<string>
      */
@@ -94,7 +94,7 @@ class MarkdownResponsesConfig extends BaseConfig
     ];
 
     /**
-     * Signals for the `Content-Signal` header of Markdown responses, such as `['ai-train' => 'no', 'search' => 'yes']`.
+     * Signals for the `Content-Signal` header on Markdown responses, such as `['ai-train' => 'no', 'search' => 'yes']`.
      *
      * @var array<string, string>
      */
@@ -152,7 +152,7 @@ class MarkdownResponsesConfig extends BaseConfig
     }
 
     /**
-     * Adds strings to `detectViaUserAgents` and keeps the ones it already has.
+     * Appends user-agent strings to `detectViaUserAgents` without replacing existing entries.
      */
     public function addUserAgents(string ...$values): self
     {
@@ -177,7 +177,7 @@ class MarkdownResponsesConfig extends BaseConfig
     }
 
     /**
-     * Adds preprocessors to run after the ones already set.
+     * Appends preprocessors to run after existing ones.
      *
      * @param  class-string  ...$values
      */
@@ -197,7 +197,7 @@ class MarkdownResponsesConfig extends BaseConfig
     }
 
     /**
-     * Adds postprocessors to run after the ones already set.
+     * Appends postprocessors to run after existing ones.
      *
      * @param  class-string  ...$values
      */
@@ -217,7 +217,7 @@ class MarkdownResponsesConfig extends BaseConfig
     }
 
     /**
-     * Adds patterns to `excludedUriPatterns` and keeps the ones it already has.
+     * Appends patterns to `excludedUriPatterns` without replacing existing entries.
      */
     public function addExcludedUriPatterns(string ...$values): self
     {
@@ -249,7 +249,7 @@ class MarkdownResponsesConfig extends BaseConfig
     }
 
     /**
-     * Adds parameters to `ignoredQueryParams` and keeps the ones it already has.
+     * Appends parameters to `ignoredQueryParams` without replacing existing entries.
      */
     public function addIgnoredQueryParams(string ...$values): self
     {

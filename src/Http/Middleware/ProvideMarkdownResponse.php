@@ -21,8 +21,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use function CraftCms\Cms\craftAuth;
 
 /**
- * Converts front-end pages to Markdown for `.md` URLs and `Accept: text/markdown` requests, and redirects matching
- * AI agents to the `.md` URL.
+ * Converts front-end pages to Markdown for `.md` URLs and `Accept: text/markdown` requests, redirects matching user
+ * agents to the `.md` URL, and advertises it on HTML responses with a `Link` header.
  *
  * @since 6.0.0
  */
@@ -39,7 +39,7 @@ readonly class ProvideMarkdownResponse
     {
         $viaSuffix = $request->attributes->get(MarkdownResponses::SUFFIX_ATTRIBUTE) === true;
 
-        // A `.md` URL returns 404 unless the page is converted. Aborting inside the route renders the site's 404 page.
+        // Return 404 for `.md` URLs that cannot be served as Markdown. Aborting here renders the site's 404 page.
         if (! $this->markdownResponses->handles($request) || $this->markdownResponses->isExcluded($request)) {
             abort_if($viaSuffix, 404);
 
@@ -113,7 +113,7 @@ readonly class ProvideMarkdownResponse
     }
 
     /**
-     * Renders an HTML page, then redirects matching agents to its `.md` URL or adds that URL in a `Link` header.
+     * Renders an HTML page, then redirects matching user agents to its `.md` URL or adds a `Link` header pointing to it.
      */
     private function handleHtmlRequest(Request $request, Closure $next): mixed
     {
@@ -128,7 +128,7 @@ readonly class ProvideMarkdownResponse
             return $response;
         }
 
-        // These headers decide whether this URL returns HTML, Markdown or a redirect.
+        // Vary on headers that determine whether this URL returns HTML, Markdown, or a redirect.
         $response->setVary(implode(', ', array_unique([
             ...$response->getVary(),
             ...(Cms::config()->markdownResponses->detectViaAcceptHeader ? ['Accept'] : []),
@@ -163,7 +163,7 @@ readonly class ProvideMarkdownResponse
     }
 
     /**
-     * The cache key doesn't include the visitor, so logged-in users, whose pages can differ, skip the cache.
+     * Logged-in users skip the cache because the cache key is shared and authenticated pages can vary.
      */
     private function shouldCache(): bool
     {
@@ -178,7 +178,7 @@ readonly class ProvideMarkdownResponse
     }
 
     /**
-     * A template sends its own Markdown by setting a `text/markdown` content type.
+     * Templates can return their own Markdown by setting a `text/markdown` content type.
      */
     private function isMarkdown(SymfonyResponse $response): bool
     {
@@ -212,7 +212,7 @@ readonly class ProvideMarkdownResponse
                 ->implode(', '));
         }
 
-        // The page's own URL also returns HTML, so shared caches must not store this response.
+        // The page URL also serves HTML, so shared caches must not store this Markdown response.
         if ($viaAccept) {
             $response->headers->set('Vary', 'Accept');
             $response->headers->set('Cache-Control', 'private, no-cache');

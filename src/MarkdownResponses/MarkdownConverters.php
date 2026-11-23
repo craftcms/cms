@@ -11,7 +11,7 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Manager;
 
 /**
- * Converts page HTML to Markdown with the configured driver, preprocessors and postprocessors.
+ * Converts page HTML to Markdown with the configured driver, preprocessors, and postprocessors.
  *
  * @method HtmlToMarkdownConverter driver(string|null $driver = null)
  *
