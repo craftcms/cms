@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Component\TypeRegistry;
+use CraftCms\Cms\PageMeta\PageMetaCacheCollector;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\CacheCollectors\ResourceCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
@@ -32,6 +33,7 @@ class TemplateCacheCollectors extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         DependencyCollector::class,
         ResourceCollector::class,
+        PageMetaCacheCollector::class,
     ];
 
     protected const array PROTECTED_TYPES = self::DEFAULT_TYPES;

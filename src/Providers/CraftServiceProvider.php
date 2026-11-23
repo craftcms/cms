@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\EntryServiceProvider;
 use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
+use CraftCms\Cms\JsonLd\JsonLdServiceProvider;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Plugin\PluginServiceProvider;
 use CraftCms\Cms\ProjectConfig\ProjectConfigServiceProvider;
@@ -71,6 +72,7 @@ class CraftServiceProvider extends AggregateServiceProvider
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,
         SectionServiceProvider::class,
+        JsonLdServiceProvider::class,
         EntryServiceProvider::class,
         WorkflowServiceProvider::class,
         UserReviewServiceProvider::class,

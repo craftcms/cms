@@ -23,6 +23,7 @@ use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\FieldLayout\Concerns\HasFieldLayout;
 use CraftCms\Cms\FieldLayout\Contracts\CustomFieldLayoutProviderInterface;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
+use CraftCms\Cms\PageMeta\Data\EntryTypeSchema;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -81,6 +82,14 @@ class EntryType extends Component implements Actionable, Chippable, Colorable, C
     public ?bool $showPostDateField = true;
 
     public ?bool $showExpiryDateField = true;
+
+    /**
+     * @var array<string, mixed> The JSON-LD settings: the schema.org `type`, the `properties` that map schema.org
+     *                           properties to field handles, and whether to publish `authors`
+     *
+     * @see EntryTypeSchema
+     */
+    public array $schema = [];
 
     public ?string $uid = null;
 
@@ -317,6 +326,11 @@ class EntryType extends Component implements Actionable, Chippable, Colorable, C
             'showPostDateField' => $this->showPostDateField,
             'showExpiryDateField' => $this->showExpiryDateField,
         ];
+
+        // Leave the key out when it has the defaults, so existing entry types’ config doesn’t change
+        if ($this->schema !== []) {
+            $config['schema'] = $this->schema;
+        }
 
         $fieldLayout = $this->getFieldLayout();
 

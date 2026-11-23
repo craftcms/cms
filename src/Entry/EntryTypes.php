@@ -181,6 +181,10 @@ class EntryTypes
             $query->addSelect('showExpiryDateField');
         }
 
+        if (in_array('schema', $columns, true)) {
+            $query->addSelect('schema');
+        }
+
         return $query;
     }
 
@@ -378,6 +382,12 @@ class EntryTypes
             $entryTypeModel->showStatusField = $data['showStatusField'] ?? true;
             $entryTypeModel->showPostDateField = $data['showPostDateField'] ?? true;
             $entryTypeModel->showExpiryDateField = $data['showExpiryDateField'] ?? true;
+
+            // `craft:up` can apply entry type changes before the migration that adds this column runs
+            if (DB::getReadSchemaBuilder()->hasColumn(Table::ENTRYTYPES, 'schema')) {
+                $entryTypeModel->schema = ($data['schema'] ?? null) ?: null;
+            }
+
             $entryTypeModel->uid = $entryTypeUid;
             $entryTypeModel->description = $data['description'] ?? null;
 

@@ -10,6 +10,7 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Twig\Events\PageEnded;
 use CraftCms\Cms\View\Enums\Position;
+use CraftCms\Cms\View\Events\PagePlaceholdersReplacing;
 use CraftCms\Yii2Adapter\LegacyApp;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
@@ -57,6 +58,7 @@ it('does not resolve a second legacy app while loading legacy plugins', function
 
     app()->instance(Plugins::class, $plugins);
     Event::forget(PageEnded::class);
+    Event::forget(PagePlaceholdersReplacing::class);
     app()->forgetInstance('Craft');
 
     new LegacyApp()->register($this->app);
@@ -64,7 +66,7 @@ it('does not resolve a second legacy app while loading legacy plugins', function
 
     HtmlStack::clear();
     HtmlStack::js('window.legacyAppTest = true', Position::Head);
-    event($event = new PageEnded());
+    event($event = new PagePlaceholdersReplacing());
 
     expect($loadCount)->toBe(1)
         ->and(app('Craft'))->toBe(Craft::$app)

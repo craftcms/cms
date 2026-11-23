@@ -40,6 +40,7 @@ class EntryType extends BaseModel
             'showPostDateField' => 'bool',
             'showExpiryDateField' => 'bool',
             'allowLineBreaksInTitles' => 'bool',
+            'schema' => 'json',
         ];
     }
 

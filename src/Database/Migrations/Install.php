@@ -601,6 +601,7 @@ class Install extends Migration
             $table->boolean('showStatusField')->default(true)->nullable();
             $table->boolean('showPostDateField')->default(true);
             $table->boolean('showExpiryDateField')->default(true);
+            $table->json('schema')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->dateTime('dateDeleted')->nullable()->default(null);

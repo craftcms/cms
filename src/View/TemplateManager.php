@@ -208,7 +208,7 @@ class TemplateManager extends Manager
                         $rendererName = $selectedRenderer;
                     },
                 );
-            });
+            }, templateMode: $templateMode);
         } finally {
             $this->isRenderingPageTemplate = $isRenderingPageTemplate;
         }

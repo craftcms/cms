@@ -196,7 +196,7 @@ if [[ ! -f node_modules/@awesome.me/kit-ddaed3f5c5/icons/metadata/icons.json ]];
     echo 'Missing Font Awesome kit. Add CRAFT_FONTAWESOME_TOKEN to Amp project secrets, then rerun setup.' >&2
     exit 1
 fi
-step 'Copy icons' composer copy-icons
+step 'Generate icons and the schema.org vocabulary' composer generate-assets
 
 # Snapshots from before the Craft 5 worktree was dropped still carry it and its
 # agent guidance; remove both so agents don't use a stale 5.x checkout. Orbs

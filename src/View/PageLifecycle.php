@@ -8,6 +8,7 @@ use CraftCms\Cms\Twig\Events\PageEnded;
 use CraftCms\Cms\Twig\Events\PageStarting;
 use CraftCms\Cms\Twig\Exceptions\TemplateExitException;
 use CraftCms\Cms\View\Enums\Position;
+use CraftCms\Cms\View\Events\PagePlaceholdersReplacing;
 use Illuminate\Container\Attributes\Scoped;
 use Throwable;
 
@@ -51,25 +52,33 @@ readonly class PageLifecycle
     /**
      * Wraps a template render callback in the page lifecycle.
      *
-     * Starts output buffering, fires PageStarting/PageEnded events, and replaces
-     * the head/body placeholders in the buffered output with rendered assets.
+     * Starts output buffering and fires `PageStarting` and `PageEnded`. It then fires `PagePlaceholdersReplacing` just
+     * before it replaces the head and body placeholders with the rendered assets.
      *
      * @param  callable(): string  $render  A callback that renders the template and returns the output.
+     * @param  TemplateMode|null  $templateMode  The template mode the page renders in. Defaults to the current one.
      * @return string The final page HTML with placeholders replaced by asset HTML.
      */
-    public function wrap(callable $render): string
+    public function wrap(callable $render, ?TemplateMode $templateMode = null): string
     {
+        $templateMode ??= TemplateMode::get();
+
         ob_start();
         ob_implicit_flush(false);
+        $buffering = true;
+        $output = '';
 
         try {
             event(new PageStarting);
 
             echo $render();
 
-            event($event = new PageEnded);
+            event($ended = new PageEnded(templateMode: $templateMode));
 
             $output = (string) ob_get_clean();
+            $buffering = false;
+
+            event($event = new PagePlaceholdersReplacing($ended->headHtml, $ended->bodyBeginHtml, $ended->bodyEndHtml));
 
             /**
              * Fill a position this output has a placeholder for; hand the rest
@@ -103,10 +112,14 @@ readonly class PageLifecycle
             return $replacements === [] ? $output : strtr($output, $replacements);
         } catch (TemplateExitException) {
             // {% exit %} without a status code: return whatever has been
-            // rendered so far as a normal 200 response.
-            return (string) ob_get_clean();
+            // rendered so far as a normal 200 response. A listener can exit
+            // after the buffer is collected, so only end it if it’s still ours.
+            return $buffering ? (string) ob_get_clean() : $output;
         } catch (Throwable $exception) {
-            ob_end_clean();
+            // Listeners run after the buffer is collected, so only end it if it’s still ours
+            if ($buffering) {
+                ob_end_clean();
+            }
 
             throw $exception;
         }

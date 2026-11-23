@@ -214,6 +214,7 @@
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
+- Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
@@ -264,6 +265,8 @@
 
 #### Templates
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
+- Twig pages, and Blade pages whose layout prints `@craftHead`, now get a JSON-LD graph in their `<head>`. It describes the site’s publisher, the site, the page, the page’s breadcrumb trail, and the entry as its entry type’s schema.org type, filled from its mapped fields. The breadcrumb trail runs from the homepage, through the entry’s structure ancestors or the elements its URI starts with, to the entry.
+- Added the `jsonLd` Twig global and `JsonLd` facade. Templates change the page’s graph with `add()`, `merge()`, `remove()`, `disable()`, and `use()`, and `{% cache %}` tags replay those calls. Craft adds the graph to the `<head>` of Twig pages and of Blade pages whose layout prints `@craftHead`, and `breadcrumbs()` returns the breadcrumb trail for templates that show it.
 - It’s now possible to load Blade views within Twig templates. ([#19148](https://github.com/craftcms/cms/pull/19148))
 - Craft now registers several Blade directives, bringing near feature parity with Twig templating. ([#19148](https://github.com/craftcms/cms/pull/19148))
 - Improved Twig attribute access on Eloquent models to resolve missing and null attributes, casts, accessors, and relations through Eloquent property access, while preserving explicit method calls. ([#20165](https://github.com/craftcms/cms/pull/20165))
@@ -345,6 +348,11 @@
 - Added `CraftCms\Cms\Field\Field::tableAttributeAlignment()`, and element types’ table attributes can now set `align` to `end` to right-align their element index columns. ([#20782](https://github.com/craftcms/cms/pull/20782))
 
 #### Plugins
+- Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.
+- Added `CraftCms\Cms\JsonLd\Vocabulary`, for checking schema.org types and their properties.
+- Added `CraftCms\Cms\PageMeta\Events\BreadcrumbsResolving`, for changing a page’s breadcrumb trail.
+- Added `CraftCms\Cms\PageMeta\CallRecorders`, for page state that `{% cache %}` tags replay.
+- Added `CraftCms\Cms\View\Events\PagePlaceholdersReplacing`.
 - Added `CraftCms\Cms\Utility\Utility::contentMaxWidth()`, which utilities can override to cap their page’s content at the control panel’s readable width and center it, as the System Messages and Yii2 Loose Ends utilities now do.
 - Added `CraftCms\Cms\Field\Assets::getUploadVolume()`. ([#21151](https://github.com/craftcms/cms/pull/21151))
 - Any element type’s elements can be shown on the Compare screen, by linking to the `craft.cp.elements.compare` route. Each side gets a site menu when the element type is localized and a version menu when it supports drafts or revisions, listing only the sites and versions the user can view; with neither, it shows the element’s UI label. Each side can be edited when the user can save it. Two separate elements can be compared by linking to the `craft.cp.elements.compare-elements` route, and element indexes have a “Compare” action for them. ([#20384](https://github.com/craftcms/cms/pull/20384), [#20474](https://github.com/craftcms/cms/pull/20474))

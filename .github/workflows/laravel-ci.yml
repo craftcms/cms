@@ -280,7 +280,7 @@ jobs:
 
       - name: Build CP assets
         run: |
-          composer copy-icons
+          composer generate-assets
           vp run build:all
 
       - name: Install Chromium

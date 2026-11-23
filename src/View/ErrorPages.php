@@ -7,6 +7,7 @@ namespace CraftCms\Cms\View;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Responses\CpErrorPage;
+use CraftCms\Cms\PageMeta\PageContext;
 use CraftCms\Cms\Route\Events\Redirecting;
 use CraftCms\Cms\Route\RedirectRule;
 use CraftCms\Cms\Site\Sites;
@@ -109,6 +110,9 @@ readonly class ErrorPages
                     $httpException->getHeaders(),
                 );
             }
+
+            // The error page is served at the element's URL, but it isn't the element's page
+            app(PageContext::class)->markAsErrorPage();
 
             $response = response(Template::renderPageTemplate($siteTemplate, [
                 'message' => $httpException->getMessage(),
