@@ -58,6 +58,11 @@ abstract class SectionSitemapSource implements SitemapSourceInterface
         return $this->section->getUiLabel();
     }
 
+    public function enabledByDefault(): bool
+    {
+        return true;
+    }
+
     public function count(Site $site): int
     {
         $query = $this->query($site);

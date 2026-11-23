@@ -156,7 +156,8 @@ readonly class Sitemaps
 
     /**
      * Saves the Settings → Sitemaps settings to the `sitemaps` project config. Only settings that differ from the
-     * defaults are stored, and a source that `$sources` leaves out gets the defaults: included, with no condition.
+     * defaults are stored, and a source that `$sources` leaves out gets the defaults: its `enabledByDefault()` value,
+     * with no condition.
      *
      * @param  array<string, array{enabled?: bool, condition?: array<string, mixed>|null}>  $sources  Settings for each
      *                                                                                                source, keyed by handle
@@ -171,8 +172,10 @@ readonly class Sitemaps
         foreach ($this->sources->sources() as $handle => $source) {
             $sourceSetting = [];
 
-            if (! ($sources[$handle]['enabled'] ?? true)) {
-                $sourceSetting['enabled'] = false;
+            $sourceEnabled = $sources[$handle]['enabled'] ?? $source->enabledByDefault();
+
+            if ($sourceEnabled !== $source->enabledByDefault()) {
+                $sourceSetting['enabled'] = $sourceEnabled;
             }
 
             $config = $sources[$handle]['condition'] ?? null;
@@ -397,6 +400,10 @@ readonly class Sitemaps
         }
 
         ElementCaches::startCollectingCacheInfo();
+
+        // Saving Settings → Sitemaps invalidates all element caches, including when no element query ran, such as
+        // when every source is turned off
+        ElementCaches::collectCacheTags(['element']);
 
         try {
             $sitemap = $this->asGuest($build);

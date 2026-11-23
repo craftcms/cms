@@ -135,7 +135,7 @@ readonly class SettingsController
             enabled: $request->boolean('enabled'),
             pageSize: (int) $posted['pageSize'],
             sources: $sources->map(fn ($source, string $key) => array_filter([
-                'enabled' => $request->boolean("sources.$key.enabled", true),
+                'enabled' => $request->boolean("sources.$key.enabled", $source->enabledByDefault()),
                 'condition' => $posted['sources'][$key]['condition'] ?? null,
             ], fn (mixed $value) => $value !== null))->all(),
         );

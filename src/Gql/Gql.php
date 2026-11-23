@@ -547,7 +547,7 @@ class Gql
             SitemapQuery::COMPONENT.':read' => [
                 'label' => t('Query for XML sitemaps'),
                 'authenticated' => true,
-                'info' => t('Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries from every included section, including sections the schema can’t access.', [
+                'info' => t('Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries and files from every included section and volume, including ones the schema can’t access.', [
                     'query' => 'sitemap',
                 ]),
             ],

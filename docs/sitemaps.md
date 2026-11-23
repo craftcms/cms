@@ -1,6 +1,6 @@
 # XML sitemaps
 
-Craft serves [XML sitemaps](https://www.sitemaps.org/protocol.html) for every site that has URLs. They list live entries that have URLs, along with when each entry last changed, so search engines can find pages without crawling links. Sites need no templates or plugins for this.
+Craft serves [XML sitemaps](https://www.sitemaps.org/protocol.html) for every site that has URLs. They list live entries that have URLs, along with when each entry last changed, and can also list the files in volumes with public URLs, so search engines can find pages without crawling links. Sites need no templates or plugins for this.
 
 Each host gets one sitemap index at `sitemap.xml`. The index lists a sitemap for each site and section, split into pages:
 
@@ -11,7 +11,7 @@ https://example.com/sitemap-en-entries-blog-2.xml         second page of the Blo
 https://example.com/de/sitemap-de-entries-blog-1.xml      first page of the Blog section in the German site
 ```
 
-Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`, where `{site}` is a site handle, `{source}` is a sitemap source handle, and `{page}` starts at 1. Core registers one source for each section with URLs, using the handle `entries-{section}`. Each site's sitemaps sit under its base URL.
+Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`, where `{site}` is a site handle, `{source}` is a sitemap source handle, and `{page}` starts at 1. Core registers one source for each section with URLs, using the handle `entries-{section}`, and one for each volume with public URLs on a site's host, using the handle `assets-{volume}`. Each site's sitemaps sit under its base URL.
 
 ## How Craft serves a sitemap
 
@@ -62,6 +62,14 @@ Nested entries with their own URIs, such as Matrix entries with URLs, appear in 
 
 Each URL's `<lastmod>` is the later of the entry's last save and the last change to its URI in that site. Saving a nested entry also updates its owner's `<lastmod>`. The index gives each sitemap the newest `<lastmod>` among its URLs.
 
+### Asset files
+
+Sitemaps leave volumes out until an administrator includes them on Settings → Sitemaps. Most volumes hold images and other files that search engines find through the pages that use them, so listing them adds noise. Documents such as PDFs are a common reason to include a volume, using criteria such as "File Type is PDF".
+
+A volume's source lists each enabled asset in it that matches the volume's criteria, with the asset's last save as its `<lastmod>`.
+
+A sitemap can only list URLs on its own host, under its own folder, and an asset has the same URL in every site. So on each host, a volume's files go in the sitemap of the site whose base URL most closely contains the volume's URL. With sites at `example.com/` and `example.com/de/`, files at `example.com/uploads/` go in the first site's sitemap, and files at `example.com/de/uploads/` go in the second's. A root-relative volume URL, such as `/uploads`, is on every host that has a site. Settings → Sitemaps doesn't list volumes whose files are on a host without a site, such as a CDN, because no sitemap can list them.
+
 ## Settings → Sitemaps
 
 Administrators configure sitemaps on Settings → Sitemaps. Craft stores the settings in project config, so the page is read-only when `allowAdminChanges` is off.
@@ -71,15 +79,17 @@ Administrators configure sitemaps on Settings → Sitemaps. Craft stores the set
 | Enable sitemaps | On | Whether Craft serves sitemaps at all. |
 | URLs per Page | 1,000 | How many URLs each sitemap page lists, from 1 to 50,000. Smaller pages are faster to build and cache. |
 
-Below those, the page lists each sitemap source as a row: one per section with URLs, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter", or "Not included", and a switch to include or exclude the source. Expand a row to edit its criteria, a condition that limits which elements the source lists.
+Below those, the page lists each sitemap source as a row: one per section with URLs, one per volume with public URLs on a site's host, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter", or "Not included", and a switch to include or exclude the source. Expand a row to edit its criteria, a condition that limits which elements the source lists.
 
 Singles have only the switch. A single has one entry, so the switch already covers it, and turning the entry off for a site drops it from that site's sitemap.
 
 A section's criteria builder offers the same rules as entry conditions elsewhere, such as Entry Type, URI, and rules for custom fields. It leaves out the Section rule, because each section has its own criteria. A Lightswitch field such as "Hide from sitemap" works well for excluding individual entries.
 
+A volume's criteria builder offers the asset condition rules, such as File Type, Filename, and rules for custom fields. It leaves out the Volume rule, for the same reason.
+
 The criteria builder doesn't offer rules that depend on the logged-in user, such as "Viewable" and "Savable". Craft builds every sitemap as a logged-out visitor, so any such rule, including one from a plugin, gives the answer a crawler would get.
 
-Craft only writes settings that differ from the defaults to project config. It stores each source's settings under the source's handle, such as `entries-blog`. Changing a section's handle also changes its sitemap URLs, so its sitemap settings reset to the defaults:
+Craft only writes settings that differ from the defaults to project config. It stores each source's settings under the source's handle, such as `entries-blog`, so an included volume stores `enabled: true`. Changing a section's or volume's handle also changes its sitemap URLs, so its sitemap settings reset to the defaults:
 
 ```yaml
 sitemaps:
@@ -88,6 +98,8 @@ sitemaps:
   sources:
     entries-pages:
       enabled: false
+    assets-documents:
+      enabled: true
     entries-blog:
       condition:
         class: CraftCms\Cms\Entry\Conditions\EntryCondition
@@ -124,7 +136,7 @@ Sites on separate hosts, such as `example.com` and `example.de`, each get their 
 
 ## Caching
 
-Craft caches each sitemap file's XML and keeps it until an element it lists changes. Saving or deleting an entry, saving a section, and changing Settings → Sitemaps all clear the affected sitemaps. A cached sitemap also expires when the next pending entry's post date arrives or a listed entry's expiry date passes, so scheduled entries appear and disappear without a save. The `cacheDuration` config setting caps how long Craft keeps any sitemap.
+Craft caches each sitemap file's XML and keeps it until an element it lists changes. Saving or deleting an entry or asset, saving a section or volume, and changing Settings → Sitemaps all clear the affected sitemaps. A cached sitemap also expires when the next pending entry's post date arrives or a listed entry's expiry date passes, so scheduled entries appear and disappear without a save. The `cacheDuration` config setting caps how long Craft keeps any sitemap.
 
 Responses include headers that let CDNs and crawlers cache them:
 
@@ -155,7 +167,7 @@ query {
 
 The query returns the same XML Craft would serve outside headless mode, with URLs based on each site's base URL. It returns `null` when the file doesn't exist, sitemaps are turned off, `disallowRobots` is on, or the schema can't query the site.
 
-The schema needs the "Query for XML sitemaps" permission, under Sitemaps. The sitemaps list entries from every included section, including sections the schema can't otherwise query.
+The schema needs the "Query for XML sitemaps" permission, under Sitemaps. The sitemaps list entries and files from every included section and volume, including ones the schema can't otherwise query.
 
 ## Adding a sitemap source
 
@@ -193,11 +205,12 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 | --- | --- |
 | `handle()` | The handle used in the source's file names, such as `recipes` or `products-shirts`. Must start with a letter, contain only letters, numbers, underscores, and hyphens, and have a letter after each hyphen. |
 | `name()` | The name that labels the source's row on Settings → Sitemaps. |
+| `enabledByDefault()` | Whether the sitemaps include the source until an administrator changes its switch. Core's section sources return `true`, and its volume sources return `false`. |
 | `count($site)` | How many URLs the sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
 | `lastModified($site)` | When the sitemap's newest URL changed, or `null`. |
 | `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order, as an array or a generator. |
 
-Each method receives the site whose sitemap Craft is building, and should scope its results to that site. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share one.
+Each method receives the site whose sitemap Craft is building, and should scope its results to that site. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections and `assets-` for volumes. Craft throws an exception when two sources share one.
 
 A source that lists elements can implement `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` instead. It adds `elementType()`, which returns the element type the source lists. The source's row on Settings → Sitemaps then gets a criteria builder for that type, and the source applies the criteria with `SitemapSources::condition()`.
 
@@ -227,6 +240,11 @@ class RecipesSitemapSource implements ElementSitemapSourceInterface
     public function name(): string
     {
         return 'Recipes';
+    }
+
+    public function enabledByDefault(): bool
+    {
+        return true;
     }
 
     public function elementType(): string

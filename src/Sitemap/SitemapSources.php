@@ -8,6 +8,9 @@ use ArrayObject;
 use Closure;
 use CraftCms\Cms\Asset\Conditions\SavableConditionRule as AssetSavableConditionRule;
 use CraftCms\Cms\Asset\Conditions\ViewableConditionRule as AssetViewableConditionRule;
+use CraftCms\Cms\Asset\Conditions\VolumeConditionRule;
+use CraftCms\Cms\Asset\Data\Volume;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Entry\Conditions\SavableConditionRule as EntrySavableConditionRule;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
@@ -20,9 +23,11 @@ use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Sources\EntriesSitemapSource;
 use CraftCms\Cms\Sitemap\Sources\SingleSitemapSource;
+use CraftCms\Cms\Sitemap\Sources\VolumeSitemapSource;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Volumes;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -30,7 +35,9 @@ use InvalidArgumentException;
 /**
  * Registers the sources of sitemap URLs. Each source is one sitemap per site, split into pages. Core registers a source
  * for each section with URLs, with the handle `entries-{section}`: an {@see EntriesSitemapSource} for each channel and
- * structure, and a {@see SingleSitemapSource}, which has no condition, for each single.
+ * structure, and a {@see SingleSitemapSource}, which has no condition, for each single. It also registers a
+ * {@see VolumeSitemapSource} for each volume with public URLs on a site’s host, with the handle `assets-{volume}`,
+ * which the sitemaps leave out until an administrator includes it.
  *
  * Register a source, or a closure that returns sources when Craft builds sitemaps, for sets that change at runtime,
  * such as one source per product type:
@@ -54,8 +61,8 @@ class SitemapSources
 {
     /**
      * Rule types that sitemap conditions don’t offer. Most depend on the current user, and Craft builds sitemaps for
-     * crawlers, which aren’t logged in. Each section has its own source and condition, so the Section rule has nothing
-     * to choose between.
+     * crawlers, which aren’t logged in. Each section and volume has its own source and condition, so the Section and
+     * Volume rules have nothing to choose between.
      */
     public const array EXCLUDED_RULE_TYPES = [
         SectionConditionRule::class,
@@ -63,6 +70,7 @@ class SitemapSources
         EntrySavableConditionRule::class,
         AssetViewableConditionRule::class,
         AssetSavableConditionRule::class,
+        VolumeConditionRule::class,
     ];
 
     /** @var list<SitemapSourceInterface|Closure(): iterable<SitemapSourceInterface>> */
@@ -84,6 +92,18 @@ class SitemapSources
                 ->map(fn (Section $section) => $section->type === SectionType::Single
                     ? new SingleSitemapSource($section, $nestedEntryIds)
                     : new EntriesSitemapSource($section, $nestedEntryIds));
+        });
+
+        $this->register(function () {
+            // Saving a volume invalidates the asset type's caches, which changes the list of sources
+            if (ElementCaches::isCollectingCacheInfo()) {
+                ElementCaches::collectCacheTags(['element::'.Asset::class]);
+            }
+
+            return Volumes::getAllVolumes()
+                ->filter(fn (Volume $volume) => $volume->hasUrls && ! $volume->isTemporary())
+                ->map(fn (Volume $volume) => new VolumeSitemapSource($volume))
+                ->filter(fn (VolumeSitemapSource $source) => $source->hasSitemaps());
         });
     }
 
@@ -129,11 +149,12 @@ class SitemapSources
     }
 
     /**
-     * Returns whether Settings → Sitemaps includes a source in the sitemaps, which is the default.
+     * Returns whether Settings → Sitemaps includes a source in the sitemaps, or the source’s default if it hasn’t been
+     * changed.
      */
     public function enabled(SitemapSourceInterface $source): bool
     {
-        return (bool) (app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".sources.{$source->handle()}.enabled") ?? true);
+        return (bool) (app(ProjectConfig::class)->get(ProjectConfig::PATH_SITEMAPS.".sources.{$source->handle()}.enabled") ?? $source->enabledByDefault());
     }
 
     /**

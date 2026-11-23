@@ -201,7 +201,7 @@
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
-- Added Settings → Sitemaps, where administrators can enable or disable XML sitemaps, set the number of URLs per page, exclude sections or plugin sources, and filter channel and structure entries with a condition. Craft builds sitemaps as a logged-out visitor, so the condition doesn’t offer rules that depend on the current user, such as “Viewable”.
+- Added Settings → Sitemaps, where administrators can enable or disable XML sitemaps, set the number of URLs per page, exclude sections or plugin sources, include volumes, and filter channel and structure entries or volume assets with a condition. Craft builds sitemaps as a logged-out visitor, so the condition doesn’t offer rules that depend on the current user, such as “Viewable”.
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
@@ -222,7 +222,7 @@
 ### Development
 
 #### Routing & URLs
-- Added automatic XML sitemaps at `sitemap.xml`, with a shared index per host and per-site, paginated sitemaps for each section with URLs. Craft serves sitemaps only as a fallback when nothing else handles the URL, skips them when disabled or when `disallowRobots` or `headlessMode` is enabled, and exposes them to headless front ends through the `sitemap` GraphQL query (“Query for XML sitemaps”). Sitemap responses can be cached by CDNs for an hour.
+- Added automatic XML sitemaps at `sitemap.xml`, with a shared index per host and per-site, paginated sitemaps for each section with URLs and, once included, each volume with public URLs. Craft serves sitemaps only as a fallback when nothing else handles the URL, skips them when disabled or when `disallowRobots` or `headlessMode` is enabled, and exposes them to headless front ends through the `sitemap` GraphQL query (“Query for XML sitemaps”). Sitemap responses can be cached by CDNs for an hour.
 - Logging out now requires a CSRF-protected POST request. ([#19252](https://github.com/craftcms/cms/pull/19252))
 - Base site URLs, including `url('')`, `siteUrl('')`, and homepage URLs, now respect the `addTrailingSlashesToUrls` config setting, so they no longer end with a trailing slash by default. The `siteUrl` Twig variable still always ends with a trailing slash. ([#19723](https://github.com/craftcms/cms/pull/19723))
 - Updated paginated requests to resolve the current page from the configured `pageTrigger` query parameter rather than path-style pagination segments.

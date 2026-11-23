@@ -41,6 +41,12 @@ interface SitemapSourceInterface
     public function name(): string;
 
     /**
+     * Returns whether the sitemaps include the source until an administrator changes that on Settings → Sitemaps.
+     * Core’s section sources return `true`, and its volume sources return `false`.
+     */
+    public function enabledByDefault(): bool;
+
+    /**
      * Returns how many URLs the source’s sitemap has in a site, before `SitemapUrlResolving` listeners drop any. The
      * sitemap index uses it to list the sitemap’s pages.
      */

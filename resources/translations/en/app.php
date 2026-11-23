@@ -3751,7 +3751,7 @@ return [
     'Enable sitemaps' => 'Enable sitemaps',
     'Craft doesn’t serve sitemaps in headless mode. Front ends can get them with the {query} GraphQL query.' => 'Craft doesn’t serve sitemaps in headless mode. Front ends can get them with the {query} GraphQL query.',
     'Query for XML sitemaps' => 'Query for XML sitemaps',
-    'Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries from every included section, including sections the schema can’t access.' => 'Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries from every included section, including sections the schema can’t access.',
+    'Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries and files from every included section and volume, including ones the schema can’t access.' => 'Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries and files from every included section and volume, including ones the schema can’t access.',
     'Whether Craft serves XML sitemaps at `sitemap.xml`.' => 'Whether Craft serves XML sitemaps at `sitemap.xml`.',
     'How many URLs each sitemap page lists. Search engines accept up to 50,000, but Craft builds and caches smaller pages faster.' => 'How many URLs each sitemap page lists. Search engines accept up to 50,000, but Craft builds and caches smaller pages faster.',
     'Include {name} in sitemaps' => 'Include {name} in sitemaps',

@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
+use CraftCms\Cms\Asset\Conditions\FileTypeConditionRule;
+use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Models\Asset as AssetModel;
+use CraftCms\Cms\Asset\Models\Volume;
+use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -35,6 +41,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
@@ -106,6 +113,44 @@ function sitemapEntry(Section $section, string $slug, array $attributes = []): E
     expect(Elements::saveElement($entry))->toBeTrue();
 
     return Entry::find()->id($entry->id)->status(null)->one();
+}
+
+/**
+ * Creates a volume with public URLs at `$url`, on a local disk.
+ */
+function sitemapVolume(string $url): Volume
+{
+    $disk = 'sitemap-'.Str::random(8);
+    config()->set("filesystems.disks.$disk", ['driver' => 'local', 'root' => storage_path("framework/testing/$disk"), 'url' => $url]);
+    $volume = Volume::factory()->create(['disk' => $disk, 'hasUrls' => true]);
+    Volumes::reset();
+
+    return $volume;
+}
+
+/**
+ * Creates an asset in the volume's root folder, in the primary site and the given ones.
+ *
+ * @param  list<Site>  $sites
+ */
+function sitemapAsset(Volume $volume, string $filename, string $kind, array $sites = []): Asset
+{
+    $folder = VolumeFolder::query()->where('volumeId', $volume->id)->whereNull('parentId')->first()
+        ?? VolumeFolder::factory()->create(['volumeId' => $volume->id, 'parentId' => null, 'path' => '']);
+    $asset = AssetModel::factory()->create(['volumeId' => $volume->id, 'folderId' => $folder->id, 'filename' => $filename, 'kind' => $kind]);
+
+    foreach ($sites as $site) {
+        DB::table(Table::ELEMENTS_SITES)->insert([
+            'elementId' => $asset->id,
+            'siteId' => $site->id,
+            'enabled' => true,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => Str::uuid()->toString(),
+        ]);
+    }
+
+    return Asset::find()->id($asset->id)->one();
 }
 
 /**
@@ -348,6 +393,11 @@ it('lists the sources a plugin registers, with a sitemap per source and site', f
             return 'Recipe cards';
         }
 
+        public function enabledByDefault(): bool
+        {
+            return true;
+        }
+
         public function count(SiteData $site): int
         {
             return 2;
@@ -373,6 +423,51 @@ it('lists the sources a plugin registers, with a sitemap per source and site', f
         ->and(sitemapLocs($this->get('/sitemap-defaultSite-recipe-cards-2.xml')->assertOk()->getContent()))->toBe(['https://localhost/cards/defaultSite/b']);
     $this->get('/sitemap-defaultSite-recipe-cards-3.xml')->assertNotFound();
     $this->get('/sitemap-defaultSite-recipe-1.xml')->assertNotFound();
+});
+
+it('lists a volume’s files only once an administrator includes it, narrowed by its condition', function () {
+    $volume = sitemapVolume('https://localhost/files');
+    sitemapAsset($volume, 'report.pdf', 'pdf');
+    sitemapAsset($volume, 'photo.jpg', 'image');
+    $handle = "assets-$volume->handle";
+
+    expect(allSitemapLocs())->toBe([]);
+    $this->get("/sitemap-defaultSite-$handle-1.xml")->assertNotFound();
+
+    app(Sitemaps::class)->saveSettings(true, Sitemaps::DEFAULT_PAGE_SIZE, [$handle => ['enabled' => true]]);
+
+    expect(ProjectConfig::get("sitemaps.sources.$handle.enabled"))->toBeTrue()
+        ->and(allSitemapLocs())->toBe(['https://localhost/files/report.pdf', 'https://localhost/files/photo.jpg']);
+
+    app(Sitemaps::class)->saveSettings(true, Sitemaps::DEFAULT_PAGE_SIZE, [$handle => ['enabled' => true, 'condition' => [
+        'class' => AssetCondition::class,
+        'elementType' => Asset::class,
+        'conditionRules' => [
+            ['class' => FileTypeConditionRule::class, 'uid' => Str::uuid()->toString(), 'operator' => 'in', 'values' => ['pdf']],
+        ],
+    ]]]);
+
+    expect(allSitemapLocs())->toBe(['https://localhost/files/report.pdf']);
+
+    app(Sitemaps::class)->saveSettings(true, Sitemaps::DEFAULT_PAGE_SIZE, []);
+
+    expect(ProjectConfig::get('sitemaps'))->toBeNull()
+        ->and(allSitemapLocs())->toBe([]);
+});
+
+it('lists a volume’s files in the sitemap of the site whose base URL contains them, and leaves out volumes on other hosts', function () {
+    $fr = Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'hasUrls' => true, 'language' => 'fr-FR']);
+    Sites::refreshSites();
+    $volume = sitemapVolume('/fr/files');
+    sitemapAsset($volume, 'guide.pdf', 'pdf', [$fr]);
+    $cdn = sitemapVolume('https://cdn.example/files');
+    ProjectConfig::set("sitemaps.sources.assets-$volume->handle.enabled", true);
+
+    expect(app(SitemapSources::class)->sources()->keys()->all())->toContain("assets-$volume->handle")
+        ->not->toContain("assets-$cdn->handle")
+        ->and(sitemapLocs($this->get('/sitemap.xml')->assertOk()->getContent()))->toBe(["https://localhost/fr/sitemap-fr-assets-$volume->handle-1.xml"])
+        ->and(sitemapLocs($this->get("/fr/sitemap-fr-assets-$volume->handle-1.xml")->assertOk()->getContent()))->toBe(['https://localhost/fr/files/guide.pdf']);
+    $this->get("/sitemap-defaultSite-assets-$volume->handle-1.xml")->assertNotFound();
 });
 
 it('lets an entry at sitemap.xml answer instead of core', function () {
