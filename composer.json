@@ -235,6 +235,7 @@
         "JsonLd": "CraftCms\\Cms\\Support\\Facades\\JsonLd",
         "Markdown": "CraftCms\\Cms\\Support\\Facades\\Markdown",
         "OAuth": "CraftCms\\Cms\\Support\\Facades\\OAuth",
+        "Og": "CraftCms\\Cms\\Support\\Facades\\Og",
         "Path": "CraftCms\\Cms\\Support\\Facades\\Path",
         "Plugins": "CraftCms\\Cms\\Support\\Facades\\Plugins",
         "ProjectConfig": "CraftCms\\Cms\\Support\\Facades\\ProjectConfig",

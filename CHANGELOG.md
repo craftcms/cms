@@ -5,8 +5,11 @@
 - Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
 - Twig pages, and Blade pages whose layout prints `@craftHead`, now get a JSON-LD graph in their `<head>`. It describes the site’s publisher, the site, the page, the page’s breadcrumb trail, and the entry as its entry type’s schema.org type, filled from its mapped fields. The breadcrumb trail runs from the homepage, through the entry’s structure ancestors or the elements its URI starts with, to the entry.
 - Added the `jsonLd` Twig global and `JsonLd` facade. Templates change the page’s graph with `add()`, `merge()`, `remove()`, `disable()`, and `use()`, and `{% cache %}` tags replay those calls. Craft adds the graph to the `<head>` of Twig pages and of Blade pages whose layout prints `@craftHead`, and `breadcrumbs()` returns the breadcrumb trail for templates that show it.
+- Added the `og` Twig global and `Og` facade, for a page’s Open Graph and X card tags. Templates set values with `set()`, `tag()`, and `fromElement()`, which reads the entry type’s mapped fields, and `{% cache %}` tags replay those calls. Craft adds the tags to the `<head>` of pages that set any.
+- Added the `images.shareTransform` config setting, which sets the transform for Open Graph and X card images. It defaults to a 1200×630 crop.
 - Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.
 - Added `CraftCms\Cms\JsonLd\Vocabulary`, for checking schema.org types and their properties.
+- Added `CraftCms\Cms\OpenGraph\Events\OpenGraphTagsRendering`, for changing a page’s Open Graph and X card tags.
 - Added `CraftCms\Cms\PageMeta\Events\BreadcrumbsResolving`, for changing a page’s breadcrumb trail.
 - Added `CraftCms\Cms\PageMeta\CallRecorders`, for page state that `{% cache %}` tags replay.
 - Added `CraftCms\Cms\View\Events\PagePlaceholdersReplacing`.
