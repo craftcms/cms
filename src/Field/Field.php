@@ -782,7 +782,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /**
      * Returns the search keywords that should be associated with this field.
      *
-     * The keywords can be separated by commas and/or whitespace; it doesn’t really matter. [[\craft\services\Search]]
+     * The keywords can be separated by commas and/or whitespace; it doesn’t really matter. [[\CraftCms\Cms\Search\Search]]
      * will be able to find the individual keywords in whatever string is returned, and normalize them for you.
      *
      * @param  mixed  $value  The field’s value
@@ -820,6 +820,20 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         }
 
         return $this->getUiLabel();
+    }
+
+    /**
+     * Returns how the field's column should be aligned in element index tables.
+     *
+     * Fields whose values are quantities, such as amounts, counts and measurements, return `end`, so the digits
+     * of their values line up and can be compared down the column. Everything else, including numeric codes,
+     * reads like text and returns `start`.
+     *
+     * @return 'start'|'end'
+     */
+    public function tableAttributeAlignment(): string
+    {
+        return 'start';
     }
 
     /**

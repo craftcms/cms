@@ -87,6 +87,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB as DbFacade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use JsonSerializable;
 use LogicException;
 use Override;
 use Stringable;
@@ -114,7 +115,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(UserRules::class)]
-class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, MustVerifyEmailContract
+class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, JsonSerializable, MustVerifyEmailContract
 {
     use Authenticatable {
         getAuthPassword as getAuthPasswordAuthenticatable;
@@ -189,6 +190,16 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'photoId',
         'suspended',
         'unverifiedEmail',
+    ];
+
+    /**
+     * These attributes are left out of the user’s array and JSON representations.
+     */
+    public const array HIDDEN_ATTRIBUTES = [
+        'currentPassword',
+        'newPassword',
+        'password',
+        'remember_token',
     ];
 
     /**
@@ -376,15 +387,6 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function __construct($config = [])
     {
         parent::__construct($config);
-
-        // Is this user in cooldown mode, and are they past their window?
-        if (
-            $this->locked &&
-            Cms::config()->cooldownDuration &&
-            ! $this->getRemainingCooldownTime()
-        ) {
-            Users::unlockUser($this);
-        }
 
         // Convert IDNA ASCII to Unicode
         if ($this->username) {
@@ -942,6 +944,25 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return $names;
     }
 
+    /**
+     * Leaves [[HIDDEN_ATTRIBUTES]] out of the user’s array and JSON representations.
+     */
+    #[Override]
+    public function fields(): array
+    {
+        return Arr::except(parent::fields(), self::HIDDEN_ATTRIBUTES);
+    }
+
+    /**
+     * Encodes the user with [[fields()]], so `json_encode()` and Twig’s `json_encode` filter leave out its secrets too.
+     *
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
+
     #[Override]
     public function extraFields(): array
     {
@@ -1291,7 +1312,6 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return match (true) {
             $status !== self::STATUS_ENABLED => $status,
             $this->suspended => self::STATUS_SUSPENDED,
-            $this->archived => self::STATUS_ARCHIVED,
             $this->pending => self::STATUS_PENDING,
             $this->active => self::STATUS_ACTIVE,
             default => self::STATUS_INACTIVE,
@@ -1400,6 +1420,18 @@ XML;
         }
 
         return false;
+    }
+
+    /**
+     * Returns whether the user is locked out after too many failed logins.
+     *
+     * A user whose cooldown has ended counts as unlocked, even though their `locked` column stays set until
+     * {@see \CraftCms\Cms\User\Users::handleValidLogin()} or {@see \CraftCms\Cms\User\Users::handleInvalidLogin()}
+     * clears it.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked && (! Cms::config()->cooldownDuration || $this->getRemainingCooldownTime() !== null);
     }
 
     /**
@@ -1570,7 +1602,7 @@ XML;
 
             case self::STATUS_ACTIVE:
                 if (
-                    $this->locked &&
+                    $this->isLocked() &&
                     ! $isCurrentUser &&
                     ($currentUser->isAdmin() || ! $this->admin) &&
                     $currentUser->can('moderateUsers') &&
@@ -1769,7 +1801,7 @@ XML;
                     }
                     break;
                 case self::STATUS_ACTIVE:
-                    if ($this->locked) {
+                    if ($this->isLocked()) {
                         if (
                             ! $isCurrentUser &&
                             ($currentUser->isAdmin() || ! $this->admin) &&
@@ -2183,14 +2215,14 @@ XML;
                 return $formatter->asDatetime($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Last login fail') => function () use ($formatter) {
-                if (! $this->locked || ! $this->lastInvalidLoginDate) {
+                if (! $this->isLocked() || ! $this->lastInvalidLoginDate) {
                     return false;
                 }
 
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Login fail count') => function () use ($formatter) {
-                if (! $this->locked) {
+                if (! $this->isLocked()) {
                     return false;
                 }
 
