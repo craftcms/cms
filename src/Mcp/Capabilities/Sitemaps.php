@@ -27,12 +27,18 @@ readonly class Sitemaps
 {
     private const array SourcesSchema = [
         'type' => 'object',
-        'description' => 'Settings to change, keyed by source handle from sitemaps_get. Each value can set `enabled` (whether the sitemaps include the source) and, for sources with a conditionClass, `condition` (a condition config with that class and its `conditionRules`; null removes the condition, so the source lists all its elements). Omitted sources and keys keep their current settings.',
+        'description' => 'Source overrides keyed by handle from sitemaps_get. Omitted sources and keys keep their current values.',
         'additionalProperties' => [
             'type' => 'object',
             'properties' => [
-                'enabled' => ['type' => 'boolean'],
-                'condition' => ['type' => ['object', 'null']],
+                'enabled' => [
+                    'type' => 'boolean',
+                    'description' => 'Whether sitemaps include this source.',
+                ],
+                'condition' => [
+                    'type' => ['object', 'null'],
+                    'description' => 'For sources with a conditionClass: a condition config with class, elementType, and conditionRules. Pass null to clear the condition and include all elements.',
+                ],
             ],
             'additionalProperties' => false,
         ],
@@ -48,7 +54,7 @@ readonly class Sitemaps
     /** @return array<string, mixed> */
     #[McpTool(
         name: 'sitemaps_get',
-        description: 'Returns the XML sitemap settings from Settings → Sitemaps: whether sitemaps are on, how many URLs each page lists, the index URL of each site, and each source (one per section with URLs, plus those plugins register) with whether the sitemaps include it and the condition that limits which elements it lists. `served` is false while disallowRobots or headlessMode keeps Craft from serving sitemaps.',
+        description: 'Returns the XML sitemap settings: whether sitemaps are enabled, whether Craft currently serves them (served is false when sitemaps are disabled or when disallowRobots or headlessMode is on), URLs per page, each site’s index URL, and each sitemap source with its status and element condition.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     #[RequiresAdmin]
@@ -58,14 +64,14 @@ readonly class Sitemaps
     }
 
     /**
-     * @param  bool|null  $enabled  Whether Craft serves sitemaps.
-     * @param  int|null  $pageSize  How many URLs each sitemap page lists.
+     * @param  bool|null  $enabled  Whether sitemaps are enabled.
+     * @param  int|null  $pageSize  Number of URLs per sitemap page (1 to 50,000).
      * @param  array<string, array{enabled?: bool, condition?: array<string, mixed>|null}>|null  $sources
      * @return array<string, mixed>
      */
     #[McpTool(
         name: 'sitemaps_update',
-        description: 'Changes the XML sitemap settings, as Settings → Sitemaps does. Omitted values keep their current settings. Read sitemaps_get first. For a source condition, component_types_list with kind: condition-rule and scope set to the source’s conditionClass lists the rule types; sitemaps ignore the Section rule and rules that depend on the current user. Returns the saved settings.',
+        description: 'Updates the XML sitemap settings and returns the saved settings. Call sitemaps_get first; omitted parameters keep their current values. For a source condition, call component_types_list with kind: condition-rule and scope set to the source’s conditionClass to list available rule types. Sitemaps ignore the Section rule and rules that depend on the current user.',
         annotations: new ToolAnnotations(destructiveHint: false, idempotentHint: true),
     )]
     #[RequiresAdminChanges]
@@ -93,7 +99,7 @@ readonly class Sitemaps
 
             if (array_key_exists('condition', $changes)) {
                 if (! $source instanceof ElementSitemapSourceInterface) {
-                    throw new ToolCallException("The sitemap source [$handle] doesn’t take a condition.");
+                    throw new ToolCallException("Sitemap source [$handle] doesn’t support conditions.");
                 }
 
                 $condition = $changes['condition'];

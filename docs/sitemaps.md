@@ -1,6 +1,6 @@
 # XML sitemaps
 
-Craft serves [XML sitemaps](https://www.sitemaps.org/protocol.html) for every site that has URLs. They list the live entries with URLs, with the date each entry last changed, so search engines can find pages without crawling links. Sites need no templates or plugins for this.
+Craft serves [XML sitemaps](https://www.sitemaps.org/protocol.html) for every site that has URLs. They list live entries that have URLs, along with when each entry last changed, so search engines can find pages without crawling links. Sites need no templates or plugins for this.
 
 Each host gets one sitemap index at `sitemap.xml`. The index lists a sitemap for each site and section, split into pages:
 
@@ -11,7 +11,7 @@ https://example.com/sitemap-en-entries-blog-2.xml         second page of the Blo
 https://example.com/de/sitemap-de-entries-blog-1.xml      first page of the Blog section in the German site
 ```
 
-Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`. The site is a site handle, and page numbers start at 1. The source is the handle of a sitemap source. Core registers one source for each section with URLs, with the handle `entries-{section}`. Each site's sitemaps sit under the site's base URL.
+Sitemap file names follow `sitemap-{site}-{source}-{page}.xml`, where `{site}` is a site handle, `{source}` is a sitemap source handle, and `{page}` starts at 1. Core registers one source for each section with URLs, using the handle `entries-{section}`. Each site's sitemaps sit under its base URL.
 
 ## How Craft serves a sitemap
 
@@ -53,14 +53,14 @@ Craft doesn't add a stylesheet to sitemaps. Browsers show the raw XML.
 
 A section's source lists an entry when all of these are true:
 
-- It's live. It's enabled, its post date has passed, and its expiry date, if any, hasn't.
+- It's live: enabled, past its post date, and not yet expired.
 - It has a URI in the site.
 - It isn't a draft or revision.
 - It matches the section's criteria on Settings → Sitemaps, if there are any. Singles have no criteria.
 
 Nested entries with their own URIs, such as Matrix entries with URLs, appear in the sitemap of their root owner's section.
 
-Each URL's `<lastmod>` is the later of the entry's last save and the last change to its URI in that site. Saving a nested entry also moves its owner's `<lastmod>`. The index gives each sitemap the newest `<lastmod>` among its URLs.
+Each URL's `<lastmod>` is the later of the entry's last save and the last change to its URI in that site. Saving a nested entry also updates its owner's `<lastmod>`. The index gives each sitemap the newest `<lastmod>` among its URLs.
 
 ## Settings → Sitemaps
 
@@ -71,15 +71,15 @@ Administrators configure sitemaps on Settings → Sitemaps. Craft stores the set
 | Enable sitemaps | On | Whether Craft serves sitemaps at all. |
 | URLs per Page | 1,000 | How many URLs each sitemap page lists, from 1 to 50,000. Smaller pages are faster to build and cache. |
 
-Below those, the page lists each sitemap source as a row: one per section with URLs, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter" or "Not included", and a switch that leaves the source out of the sitemaps. Expand a row to edit its criteria, a condition that limits which elements the source lists.
+Below those, the page lists each sitemap source as a row: one per section with URLs, plus any that plugins register. Each row shows a summary, such as "All entries", "1 filter", or "Not included", and a switch to include or exclude the source. Expand a row to edit its criteria, a condition that limits which elements the source lists.
 
 Singles have only the switch. A single has one entry, so the switch already covers it, and turning the entry off for a site drops it from that site's sitemap.
 
-A section's criteria builder offers the same rules as entry conditions elsewhere, such as Entry Type, URI, and rules for custom fields. It leaves out the Section rule, because each section has its own criteria. A Lightswitch field such as "Hide from sitemap" works well for excluding single entries.
+A section's criteria builder offers the same rules as entry conditions elsewhere, such as Entry Type, URI, and rules for custom fields. It leaves out the Section rule, because each section has its own criteria. A Lightswitch field such as "Hide from sitemap" works well for excluding individual entries.
 
 The criteria builder doesn't offer rules that depend on the logged-in user, such as "Viewable" and "Savable". Craft builds every sitemap as a logged-out visitor, so any such rule, including one from a plugin, gives the answer a crawler would get.
 
-Craft only writes settings that differ from the defaults to project config. It stores each source's settings under the source's handle, such as `entries-blog`. Renaming a section moves its sitemap URLs too, so its settings start over:
+Craft only writes settings that differ from the defaults to project config. It stores each source's settings under the source's handle, such as `entries-blog`. Changing a section's handle also changes its sitemap URLs, so its sitemap settings reset to the defaults:
 
 ```yaml
 sitemaps:
@@ -101,7 +101,7 @@ sitemaps:
 
 ### From an MCP client
 
-The authenticated MCP server has two admin tools for the same settings. `sitemaps_get` returns them, along with each site's index URL and each source's handle, name and condition class. `sitemaps_update` changes them. It leaves out anything it isn't given, so a client can turn one source off without resending the rest:
+The authenticated MCP server has two admin tools for the same settings. `sitemaps_get` returns them, along with each site's index URL and each source's handle, name, and condition class. `sitemaps_update` updates them, keeping any omitted settings unchanged so a client can turn one source off without resending the rest:
 
 ```json
 {
@@ -112,13 +112,13 @@ The authenticated MCP server has two admin tools for the same settings. `sitemap
 }
 ```
 
-A `null` condition removes it, so the source lists all its elements. `sitemaps_update` needs `allowAdminChanges`, like the settings page.
+Passing `null` for `condition` clears the condition, so the source lists all its elements. `sitemaps_update` requires `allowAdminChanges`, like the settings page.
 
 ## Multi-site
 
 Each site gets its own sitemaps, so Search Console reports how many of each site's pages it indexed. A sitemap can only list URLs below its own directory, so Craft serves each site's sitemaps under the site's base URL. Requests for a site's sitemap at another site's path get a 404.
 
-Sites that share a host share one index. When `example.com/` and `example.com/de/` are both sites, `example.com/sitemap.xml` lists the sitemaps of both. When the sites on a host all sit under a common path, such as `example.com/en/` and `example.com/de/` with nothing at the root, the index sits under that path. Settings → Sitemaps shows the index URL for the primary site.
+Sites that share a host share one index. When `example.com/` and `example.com/de/` are both sites, `example.com/sitemap.xml` lists the sitemaps of both. When the sites on a host all sit under a common path, such as `example.com/shop/en/` and `example.com/shop/de/`, the index sits at `example.com/shop/sitemap.xml`. Settings → Sitemaps shows the index URL for the primary site.
 
 Sites on separate hosts, such as `example.com` and `example.de`, each get their own index.
 
@@ -155,7 +155,7 @@ query {
 
 The query returns the same XML Craft would serve outside headless mode, with URLs based on each site's base URL. It returns `null` when the file doesn't exist, sitemaps are turned off, `disallowRobots` is on, or the schema can't query the site.
 
-The schema needs the "Query for XML sitemaps" permission, under Sitemaps. The sitemaps list entries from every section, including sections the schema can't otherwise query.
+The schema needs the "Query for XML sitemaps" permission, under Sitemaps. The sitemaps list entries from every included section, including sections the schema can't otherwise query.
 
 ## Adding a sitemap source
 
@@ -191,13 +191,13 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 
 | Method | Returns |
 | --- | --- |
-| `handle()` | The handle in the source's file names, such as `recipes` or `products-shirts`. Letters, numbers, underscores and hyphens, and each part between hyphens starts with a letter. |
+| `handle()` | The handle used in the source's file names, such as `recipes` or `products-shirts`. Must start with a letter, contain only letters, numbers, underscores, and hyphens, and have a letter after each hyphen. |
 | `name()` | The name that labels the source's row on Settings → Sitemaps. |
 | `count($site)` | How many URLs the sitemap has. The index uses it to list the sitemap's pages, and leaves out sitemaps with none. |
 | `lastModified($site)` | When the sitemap's newest URL changed, or `null`. |
 | `urls($site, $offset, $limit)` | A page of `SitemapUrl` objects, in a stable order, as an array or a generator. |
 
-Each method receives the site whose sitemap Craft is building, and lists only that site's URLs. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share one.
+Each method receives the site whose sitemap Craft is building, and should scope its results to that site. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections. Craft throws an exception when two sources share one.
 
 A source that lists elements can implement `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` instead. It adds `elementType()`, which returns the element type the source lists. The source's row on Settings → Sitemaps then gets a criteria builder for that type, and the source applies the criteria with `SitemapSources::condition()`.
 
@@ -299,7 +299,7 @@ Event::listen(function (SitemapUrlResolving $event) {
 });
 ```
 
-The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod` and `element`, plus the `$source` handle, such as `entries-blog`, and the `$site`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
+The event has the URL as `$url`, a `SitemapUrl` with `loc`, `lastmod`, and `element`, plus the `$source` handle, such as `entries-blog`, and the `$site`. Dropping URLs leaves the page shorter than the page size. `count()` still includes them, so the index doesn't change.
 
 Craft dispatches `CraftCms\Cms\Sitemap\Events\SitemapRendering` before it serves the index or a page. A listener can serve its own response instead:
 
@@ -317,6 +317,6 @@ Event::listen(function (SitemapRendering $event) {
 });
 ```
 
-`$site`, `$source` and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` empty, Craft responds with a 404. Craft doesn't cache responses from listeners.
+`$site`, `$source`, and `$page` are `null` for the index. When a listener sets `$handled` to `true` and leaves `$response` as `null`, Craft responds with a 404. Craft doesn't cache responses from listeners.
 
 Both events run while Craft builds the sitemap as a logged-out visitor, so `currentUser()` returns `null` in listeners.

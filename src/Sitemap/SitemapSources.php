@@ -114,7 +114,7 @@ class SitemapSources
 
                 // Sitemap file names put the handle between the site handle and the page number
                 if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_]*(-[a-zA-Z][a-zA-Z0-9_]*)*$/', $handle)) {
-                    throw new InvalidArgumentException("The sitemap source handle [$handle] may only contain letters, numbers, underscores and hyphens, and each hyphen must be followed by a letter.");
+                    throw new InvalidArgumentException("Invalid sitemap source handle [$handle]. It must start with a letter, contain only letters, numbers, underscores, and hyphens, and have a letter after each hyphen.");
                 }
 
                 if (isset($sources[$handle])) {
@@ -170,7 +170,7 @@ class SitemapSources
         $condition = Conditions::createCondition(self::conditionConfig($config));
 
         if (! $condition instanceof ElementCondition || $condition->elementType !== $source->elementType()) {
-            throw new InvalidArgumentException("The condition isn’t a condition for {$source->elementType()} elements.");
+            throw new InvalidArgumentException("The condition must be an element condition for {$source->elementType()}.");
         }
 
         return $condition;

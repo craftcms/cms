@@ -190,12 +190,12 @@ readonly class SettingsController
             if ($elementType !== null) {
                 // Hidden rather than dropped, so turning the source back on keeps the condition
                 $group->add(Field::make(
-                    t('{type} Criteria', ['type' => $elementType::pluralDisplayName()]),
+                    t('{type} Criteria', ['type' => $elementType::displayName()]),
                     ConditionBuilder::make(['sources', $key, 'condition'])
                         ->conditionClass($elementType::createCondition()::class)
                         ->forProjectConfig()
                         ->addRuleLabel(t('Add a filter')),
-                )->instructions(t('The sitemap lists the live {type} with URLs that match these rules.', [
+                )->instructions(t('The sitemap includes live {type} that have URLs and match these rules.', [
                     'type' => $elementType::pluralLowerDisplayName(),
                 ]))->visible($enabled));
             }

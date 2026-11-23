@@ -40,7 +40,7 @@ class SitemapQuery extends Query
                         'name' => 'file',
                         'type' => Type::string(),
                         'defaultValue' => 'sitemap.xml',
-                        'description' => 'The file name: `sitemap.xml` for the index of the site’s host, or a sitemap file the index lists.',
+                        'description' => 'The sitemap file name: `sitemap.xml` for the host’s index, or a file listed in the index.',
                     ],
                     'site' => [
                         'name' => 'site',
@@ -49,7 +49,7 @@ class SitemapQuery extends Query
                     ],
                 ],
                 'resolve' => fn ($source, array $arguments) => self::xml($arguments['file'] ?? 'sitemap.xml', $arguments['site'] ?? null),
-                'description' => 'Returns the XML of a sitemap file for a site’s host, the same file Craft serves at that name outside headless mode. Its URLs use the sites’ base URLs. Returns `null` when the file doesn’t exist, sitemaps are turned off, or the `disallowRobots` config setting is on.',
+                'description' => 'Returns the XML of a sitemap file for the site’s host, using each site’s base URL. Returns `null` when the file doesn’t exist, sitemaps are disabled, `disallowRobots` is enabled, or the schema can’t query the site.',
                 'complexity' => GqlHelper::singleQueryComplexity(),
             ],
         ];
