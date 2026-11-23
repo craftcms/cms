@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Sitemap;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
@@ -61,7 +62,7 @@ readonly class Sitemaps
      */
     public function respond(Request $request): ?Response
     {
-        $path = trim($request->decodedPath(), '/');
+        $path = ResolveSite::requestPath($request);
 
         if (
             ! preg_match('/(^|\/)sitemap(-[^\/]+)?\.xml$/', $path) ||
