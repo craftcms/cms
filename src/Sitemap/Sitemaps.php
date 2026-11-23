@@ -113,12 +113,8 @@ readonly class Sitemaps
     }
 
     /**
-     * Returns whether Craft serves sitemaps at all: they’re turned on in Settings → Sitemaps, and `disallowRobots` is
-     * off.
-     */
-    /**
-     * Returns whether Craft serves sitemaps: they’re turned on, and `disallowRobots` is off. In headless mode, front ends
-     * serve them through the `sitemap` GraphQL query instead.
+     * Returns whether Craft serves sitemaps: they’re turned on in Settings → Sitemaps, and `disallowRobots` is off. In
+     * headless mode, front ends serve them through the `sitemap` GraphQL query instead.
      */
     public function served(): bool
     {
