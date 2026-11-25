@@ -5,6 +5,7 @@
 > [!WARNING]
 > Sites that set `CRAFT_EPHEMERAL` on a read-only filesystem should now turn off automatic project config YAML writes by calling `writeYamlAutomatically(false)` on `CraftCms\Cms\ProjectConfig\ProjectConfig` from a service provider, and make sure Laravel’s storage path is writable. With the Yii adapter installed, `resourceBasePath` should also point to a writable directory, or the `assetManager` component should serve resources published at build time.
 
+- Added critical notifications, which tell users with the new “Receive critical notifications” permission about critical Craft and plugin updates and debug mode being enabled in production, in the control panel and by email. ({PR})
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
@@ -56,6 +57,8 @@
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
 - While GraphQL caching is disabled, GraphQL requests don’t look up when entries go live or expire, so `CraftCms\Cms\Gql\Events\ExecutedGqlQuery::$cacheDuration` leaves those out.
+- Added `CraftCms\Cms\Cp\Notifications\CpNotification::viaUsing()` and `defaultChannels()`, and control panel notifications can now be sent by email and through macro-defined channels. ({PR})
+- Added `CraftCms\Cms\CriticalNotification\CriticalNotifications`, `CriticalNotification`, and `CriticalCheck`. ({PR})
 - Added `CraftCms\Cms\Http\ResponseHeaders::cacheControl()`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `CraftCms\Cms\Http\Events\LazySessionSaved`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Craft.Grid::queueRefreshCols()`. ([#21062](https://github.com/craftcms/cms/pull/21062))
