@@ -3,7 +3,9 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
 use craft\services\Mcp;
@@ -79,6 +81,39 @@ class ElementsCapabilityTest extends TestCase
         $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], expectError: true);
 
         self::assertStringContainsString('orderBy', $result['content'][0]['text']);
+    }
+
+    public function testApplyKeepsEagerLoadingHandleList(): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => ['assetField', 'matrixField.entries']]);
+
+        self::assertSame(['assetField', 'matrixField.entries'], $query->with);
+        self::assertSame(['assetField', 'matrixField.entries'], $criteria['with']);
+    }
+
+    /**
+     * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
+     *
+     * @dataProvider unsafeWithProvider
+     */
+    public function testApplyDropsUnsafeEagerLoading(mixed $with): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => $with]);
+
+        self::assertNull($query->with);
+        self::assertArrayNotHasKey('with', $criteria);
+    }
+
+    public static function unsafeWithProvider(): array
+    {
+        return [
+            'associative' => [['assetField' => 'assetField']],
+            'nested criteria' => [[['assetField', ['where' => '0=1']]]],
+            'mixed types' => [['assetField', 1]],
+            'string' => ['assetField'],
+        ];
     }
 
     private function call(string $tool, array $arguments, bool $expectError = false): array
