@@ -47,7 +47,41 @@ class ElementsCapabilityTest extends TestCase
         self::assertNotEmpty($this->call('elements_list', ['type' => 'entries'])['elements']);
     }
 
-    private function call(string $tool, array $arguments): array
+    public function testListIgnoresQueryBuilderCriteria(): void
+    {
+        $criteria = ['sectionId' => 1000, 'limit' => 1];
+
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'where' => '0=1']])['elements']);
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'having' => '0=1', 'groupBy' => ['elements.id']]])['elements']);
+        self::assertSame(
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'],
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'select' => ['title' => "'injected'"]]])['elements'],
+        );
+    }
+
+    public function testListAcceptsColumnOrderBy(): void
+    {
+        $ids = array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => 'elements.id desc', 'limit' => 2]])['elements'], 'id');
+
+        self::assertCount(2, $ids);
+        self::assertGreaterThan($ids[1], $ids[0]);
+    }
+
+    public function testListRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], expectError: true);
+
+        self::assertStringContainsString('orderBy', $result['content'][0]['text']);
+    }
+
+    public function testSearchRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], expectError: true);
+
+        self::assertStringContainsString('orderBy', $result['content'][0]['text']);
+    }
+
+    private function call(string $tool, array $arguments, bool $expectError = false): array
     {
         Craft::$app->get('mcp')->tokenScopes = [Mcp::SCOPE_READ];
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
@@ -72,7 +106,11 @@ class ElementsCapabilityTest extends TestCase
         $body = (string)$response->getBody();
         $result = json_decode($body, true)['result'] ?? null;
         self::assertIsArray($result, $body);
-        self::assertFalse($result['isError'] ?? false, $body);
+        self::assertSame($expectError, $result['isError'] ?? false, $body);
+
+        if ($expectError) {
+            return $result;
+        }
 
         return $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true);
     }

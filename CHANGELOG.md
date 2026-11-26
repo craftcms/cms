@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-7xq7-8wfg-687g)
+- The authenticated MCP server’s element listing and search tools now ignore query builder criteria such as `select`, `where`, and `groupBy`, and only accept `orderBy` values made of column names with an optional `asc` or `desc`. (GHSA-7xq7-8wfg-687g)
+
 ## 5.12.3 - 2026-11-24
 
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
