@@ -1505,15 +1505,71 @@ class Asset extends Element
         $volume = $this->getVolume();
 
         if ($this->uploaderId !== $user->id) {
-            return $user->can("savePeerAssets:$volume->uid");
+            $canSave = $user->can("savePeerAssets:$volume->uid");
+        } elseif (Assets::isTempUploadFs($volume->getFs())) {
+            // Users can save their own temporary uploads
+            $canSave = true;
+        } else {
+            $canSave = $user->can("saveAssets:$volume->uid");
         }
 
-        // Users can save their own temporary uploads
-        if (Assets::isTempUploadFs($volume->getFs())) {
-            return true;
+        if (!$canSave) {
+            return false;
         }
 
-        return $user->can("saveAssets:$volume->uid");
+        // Make sure the user can also save assets in the folder the file is in, if it’s in another volume,
+        // and in the folder it’s being moved to
+        if ($this->folderId && !$this->canSaveInFolder($user, $this->folderId, [$this->getVolumeId(), $this->_oldVolumeId])) {
+            return false;
+        }
+
+        if (isset($this->newLocation)) {
+            try {
+                [$newFolderId] = Assets::parseFileLocation($this->newLocation);
+            } catch (InvalidArgumentException) {
+                return false;
+            }
+        } else {
+            $newFolderId = $this->newFolderId;
+        }
+
+        if ($newFolderId && $newFolderId !== $this->folderId && !$this->canSaveInFolder($user, $newFolderId, [$this->getVolumeId()])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given folder.
+     *
+     * @param User $user
+     * @param int $folderId
+     * @param array $checkedVolumeIds The IDs of volumes the user is already known to be able to save the asset in
+     * @return bool
+     */
+    private function canSaveInFolder(User $user, int $folderId, array $checkedVolumeIds): bool
+    {
+        $assetsService = Craft::$app->getAssets();
+        $folder = $assetsService->getFolderById($folderId);
+
+        if (!$folder) {
+            return false;
+        }
+
+        if ($folder->volumeId !== null) {
+            return (
+                in_array($folder->volumeId, $checkedVolumeIds, true) ||
+                $user->can("saveAssets:{$folder->getVolume()->uid}")
+            );
+        }
+
+        // Temporary upload folders: only the user’s own, unless it’s the folder the temporary asset is already in
+        return (
+            $user->admin ||
+            ($this->getVolumeId() === null && $this->_oldVolumeId === null && $folderId === $this->folderId) ||
+            $folderId === $assetsService->getUserTemporaryUploadFolder($user)->id
+        );
     }
 
     /**

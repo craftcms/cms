@@ -135,6 +135,88 @@ class AssetElementTest extends TestCase
     }
 
     /**
+     * @dataProvider canSaveDataProvider
+     * @param bool $expected
+     * @param int|null $volumeId
+     * @param int $folderId
+     * @param string|null $newLocation
+     * @param string[] $permissions
+     * @param int|null $tamperedFolderId
+     */
+    public function testCanSave(
+        bool $expected,
+        ?int $volumeId,
+        int $folderId,
+        ?string $newLocation,
+        array $permissions,
+        ?int $tamperedFolderId = null,
+    ): void {
+        $volumes = [
+            1 => $this->make(Volume::class, ['id' => 1, 'uid' => 'volume-a', 'getFs' => $this->make(Local::class)]),
+            2 => $this->make(Volume::class, ['id' => 2, 'uid' => 'volume-b', 'getFs' => $this->make(Local::class)]),
+        ];
+        $this->tester->mockCraftMethods('volumes', [
+            'getVolumeById' => fn(int $id) => $volumes[$id] ?? null,
+        ]);
+
+        $folders = [
+            10 => new VolumeFolder(['id' => 10, 'volumeId' => 1, 'path' => '']),
+            11 => new VolumeFolder(['id' => 11, 'volumeId' => 1, 'path' => 'sub/']),
+            20 => new VolumeFolder(['id' => 20, 'volumeId' => 2, 'path' => '']),
+            30 => new VolumeFolder(['id' => 30, 'volumeId' => null, 'path' => 'user_5/']),
+            40 => new VolumeFolder(['id' => 40, 'volumeId' => null, 'path' => 'user_6/']),
+        ];
+        $this->tester->mockCraftMethods('assets', [
+            'getFolderById' => fn(int $id) => $folders[$id] ?? null,
+            'getUserTemporaryUploadFolder' => $folders[30],
+        ]);
+
+        $user = $this->make(User::class, [
+            'id' => 5,
+            'admin' => false,
+            'can' => fn(string $permission) => in_array($permission, $permissions, true),
+        ]);
+
+        $asset = new Asset([
+            'id' => 100,
+            'volumeId' => $volumeId,
+            'folderId' => $folderId,
+            'uploaderId' => 5,
+            'filename' => 'foo.txt',
+        ]);
+        $asset->newLocation = $newLocation;
+
+        if ($tamperedFolderId !== null) {
+            $asset->folderId = $tamperedFolderId;
+        }
+
+        self::assertSame($expected, $asset->canSave($user));
+    }
+
+    /**
+     * @return array
+     */
+    public static function canSaveDataProvider(): array
+    {
+        return [
+            'own temp upload' => [true, null, 30, null, []],
+            'own temp upload, renamed' => [true, null, 30, '{folder:30}bar.txt', []],
+            'own temp upload, moved to a volume without permission' => [false, null, 30, '{folder:20}foo.txt', []],
+            'own temp upload, moved to a volume with permission' => [true, null, 30, '{folder:20}foo.txt', ['saveAssets:volume-b']],
+            'own temp upload, moved to another user’s temp folder' => [false, null, 30, '{folder:40}foo.txt', []],
+            'own temp upload, invalid location' => [false, null, 30, 'foo.txt', []],
+            'own asset, no permission' => [false, 1, 10, null, []],
+            'own asset' => [true, 1, 10, null, ['saveAssets:volume-a']],
+            'own asset, moved within its volume' => [true, 1, 10, '{folder:11}foo.txt', ['saveAssets:volume-a']],
+            'own asset, moved to another volume without permission' => [false, 1, 10, '{folder:20}foo.txt', ['saveAssets:volume-a']],
+            'own asset, moved to another volume with permission' => [true, 1, 10, '{folder:20}foo.txt', ['saveAssets:volume-a', 'saveAssets:volume-b']],
+            'own asset, moved to own temp folder' => [true, 1, 10, '{folder:30}foo.txt', ['saveAssets:volume-a']],
+            'own asset, folder changed to another volume without permission' => [false, 1, 10, null, ['saveAssets:volume-a'], 20],
+            'own temp upload, folder changed to a volume without permission' => [false, null, 30, null, [], 20],
+        ];
+    }
+
+    /**
      * @return array
      */
     public static function renameKeepsExtensionDataProvider(): array
