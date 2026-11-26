@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-mgxq-8fxf-37q8)
+
 ## 5.12.3 - 2026-11-24
 
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
