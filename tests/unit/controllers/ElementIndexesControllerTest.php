@@ -64,7 +64,8 @@ class ElementIndexesControllerTest extends TestCase
                 ],
             ]);
             self::fail('Posting an element ID wasn’t rejected.');
-        } catch (BadRequestHttpException) {
+        } catch (BadRequestHttpException $e) {
+            self::assertSame('Changing an element’s ID is not allowed.', $e->getMessage());
         }
 
         // Neither entry was changed
@@ -92,6 +93,7 @@ class ElementIndexesControllerTest extends TestCase
     protected function _after(): void
     {
         Craft::$app->getUser()->logout(false);
+        Craft::$app->getRequest()->setIsCpRequest(null);
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);
         } else {
@@ -109,6 +111,7 @@ class ElementIndexesControllerTest extends TestCase
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
         $request->setBodyParams([
             'elementType' => Entry::class,
             'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
