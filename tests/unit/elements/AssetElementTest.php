@@ -13,6 +13,7 @@ use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\User;
 use craft\fs\Local;
+use craft\fs\Temp;
 use craft\imagetransforms\ImageTransformer;
 use craft\models\ImageTransform;
 use craft\models\Volume;
@@ -143,6 +144,7 @@ class AssetElementTest extends TestCase
      * @param string[] $permissions
      * @param int|null $tamperedFolderId
      * @param int|null $newFolderId
+     * @param int|false|null $tamperedVolumeId The volume ID to set after the asset is loaded, or `false` to leave it
      */
     public function testCanSave(
         bool $expected,
@@ -152,10 +154,13 @@ class AssetElementTest extends TestCase
         array $permissions,
         ?int $tamperedFolderId = null,
         ?int $newFolderId = null,
+        int|false|null $tamperedVolumeId = false,
     ): void {
         $volumes = [
             1 => $this->make(Volume::class, ['id' => 1, 'uid' => 'volume-a', 'getFs' => $this->make(Local::class)]),
             2 => $this->make(Volume::class, ['id' => 2, 'uid' => 'volume-b', 'getFs' => $this->make(Local::class)]),
+            // A real volume that shares the temporary upload filesystem
+            3 => $this->make(Volume::class, ['id' => 3, 'uid' => 'volume-c', 'getFs' => $this->make(Temp::class)]),
         ];
         $this->tester->mockCraftMethods('volumes', [
             'getVolumeById' => fn(int $id) => $volumes[$id] ?? null,
@@ -165,6 +170,7 @@ class AssetElementTest extends TestCase
             10 => new VolumeFolder(['id' => 10, 'volumeId' => 1, 'path' => '']),
             11 => new VolumeFolder(['id' => 11, 'volumeId' => 1, 'path' => 'sub/']),
             20 => new VolumeFolder(['id' => 20, 'volumeId' => 2, 'path' => '']),
+            50 => new VolumeFolder(['id' => 50, 'volumeId' => 3, 'path' => '']),
             30 => new VolumeFolder(['id' => 30, 'volumeId' => null, 'path' => 'user_5/']),
             40 => new VolumeFolder(['id' => 40, 'volumeId' => null, 'path' => 'user_6/']),
         ];
@@ -191,6 +197,10 @@ class AssetElementTest extends TestCase
 
         if ($tamperedFolderId !== null) {
             $asset->folderId = $tamperedFolderId;
+        }
+
+        if ($tamperedVolumeId !== false) {
+            $asset->setVolumeId($tamperedVolumeId);
         }
 
         self::assertSame($expected, $asset->canSave($user));
@@ -222,6 +232,12 @@ class AssetElementTest extends TestCase
             'own temp upload, new folder ID with permission' => [true, null, 30, null, ['saveAssets:volume-b'], null, 20],
             'own temp upload, permitted location but new folder ID without permission' => [false, null, 30, '{folder:20}foo.txt', ['saveAssets:volume-b'], null, 10],
             'own asset, permitted location but new folder ID without permission' => [false, 1, 10, '{folder:11}foo.txt', ['saveAssets:volume-a'], null, 20],
+            'own asset in a volume sharing the temporary upload filesystem, no permission' => [false, 3, 50, null, []],
+            'own asset in a volume sharing the temporary upload filesystem' => [true, 3, 50, null, ['saveAssets:volume-c']],
+            'own temp upload, volume changed to one sharing the temporary upload filesystem' => [false, null, 30, '{folder:50}foo.txt', [], null, null, 3],
+            'own asset, volume changed to a permitted one' => [false, 1, 10, null, ['saveAssets:volume-b'], null, null, 2],
+            'own asset, volume changed to the temporary volume' => [false, 1, 10, null, [], null, null, null],
+            'own asset, moved to another volume with its volume ID' => [true, 1, 10, null, ['saveAssets:volume-a', 'saveAssets:volume-b'], null, 20, 2],
         ];
     }
 

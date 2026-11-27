@@ -1508,19 +1508,20 @@ class Asset extends Element
             return true;
         }
 
-        $volume = $this->getVolume();
-
-        if ($this->uploaderId !== $user->id) {
-            $canSave = $user->can("savePeerAssets:$volume->uid");
-        } elseif (Assets::isTempUploadFs($volume->getFs())) {
-            // Users can save their own temporary uploads
-            $canSave = true;
-        } else {
-            $canSave = $user->can("saveAssets:$volume->uid");
+        if (!$this->canSaveInVolume($user, $this->getVolume())) {
+            return false;
         }
 
-        if (!$canSave) {
-            return false;
+        // If the volume ID was changed, make sure the user can save the asset in its original volume too
+        if ($this->id && $this->getVolumeId() !== $this->_oldVolumeId) {
+            $volumesService = Craft::$app->getVolumes();
+            $oldVolume = $this->_oldVolumeId !== null
+                ? $volumesService->getVolumeById($this->_oldVolumeId)
+                : $volumesService->getTemporaryVolume();
+
+            if (!$oldVolume || !$this->canSaveInVolume($user, $oldVolume)) {
+                return false;
+            }
         }
 
         // Make sure the user can also save assets in the folder the file is in, if it’s in another volume,
@@ -1548,6 +1549,23 @@ class Asset extends Element
         }
 
         return true;
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given volume.
+     */
+    private function canSaveInVolume(User $user, Volume $volume): bool
+    {
+        if ($this->uploaderId !== $user->id) {
+            return $user->can("savePeerAssets:$volume->uid");
+        }
+
+        // Users can save their own temporary uploads
+        if ($volume->id === null && Assets::isTempUploadFs($volume->getFs())) {
+            return true;
+        }
+
+        return $user->can("saveAssets:$volume->uid");
     }
 
     /**
