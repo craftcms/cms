@@ -142,6 +142,7 @@ class AssetElementTest extends TestCase
      * @param string|null $newLocation
      * @param string[] $permissions
      * @param int|null $tamperedFolderId
+     * @param int|null $newFolderId
      */
     public function testCanSave(
         bool $expected,
@@ -150,6 +151,7 @@ class AssetElementTest extends TestCase
         ?string $newLocation,
         array $permissions,
         ?int $tamperedFolderId = null,
+        ?int $newFolderId = null,
     ): void {
         $volumes = [
             1 => $this->make(Volume::class, ['id' => 1, 'uid' => 'volume-a', 'getFs' => $this->make(Local::class)]),
@@ -185,6 +187,7 @@ class AssetElementTest extends TestCase
             'filename' => 'foo.txt',
         ]);
         $asset->newLocation = $newLocation;
+        $asset->newFolderId = $newFolderId;
 
         if ($tamperedFolderId !== null) {
             $asset->folderId = $tamperedFolderId;
@@ -213,6 +216,12 @@ class AssetElementTest extends TestCase
             'own asset, moved to own temp folder' => [true, 1, 10, '{folder:30}foo.txt', ['saveAssets:volume-a']],
             'own asset, folder changed to another volume without permission' => [false, 1, 10, null, ['saveAssets:volume-a'], 20],
             'own temp upload, folder changed to a volume without permission' => [false, null, 30, null, [], 20],
+            'own temp upload, folder changed to another user’s temp folder' => [false, null, 30, null, [], 40],
+            'own temp upload, folder and location changed to another user’s temp folder' => [false, null, 30, '{folder:40}foo.txt', [], 40],
+            'own temp upload, new folder ID in a volume without permission' => [false, null, 30, null, [], null, 20],
+            'own temp upload, new folder ID with permission' => [true, null, 30, null, ['saveAssets:volume-b'], null, 20],
+            'own temp upload, permitted location but new folder ID without permission' => [false, null, 30, '{folder:20}foo.txt', ['saveAssets:volume-b'], null, 10],
+            'own asset, permitted location but new folder ID without permission' => [false, 1, 10, '{folder:11}foo.txt', ['saveAssets:volume-a'], null, 20],
         ];
     }
 

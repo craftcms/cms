@@ -1232,6 +1232,11 @@ class Asset extends Element
     private ?int $_oldVolumeId = null;
 
     /**
+     * @var int|null The folder ID the asset was loaded with
+     */
+    private ?int $_oldFolderId = null;
+
+    /**
      * @inheritdoc
      */
     public function __toString(): string
@@ -1308,6 +1313,7 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     /**
@@ -1523,18 +1529,22 @@ class Asset extends Element
             return false;
         }
 
+        // beforeSave() may use either of these as the destination, so check both
+        $newFolderIds = [$this->newFolderId];
+
         if (isset($this->newLocation)) {
             try {
-                [$newFolderId] = Assets::parseFileLocation($this->newLocation);
+                [$locationFolderId] = Assets::parseFileLocation($this->newLocation);
+                $newFolderIds[] = $locationFolderId;
             } catch (InvalidArgumentException) {
                 return false;
             }
-        } else {
-            $newFolderId = $this->newFolderId;
         }
 
-        if ($newFolderId && $newFolderId !== $this->folderId && !$this->canSaveInFolder($user, $newFolderId, [$this->getVolumeId()])) {
-            return false;
+        foreach ($newFolderIds as $newFolderId) {
+            if ($newFolderId && $newFolderId !== $this->folderId && !$this->canSaveInFolder($user, $newFolderId, [$this->getVolumeId()])) {
+                return false;
+            }
         }
 
         return true;
@@ -1567,7 +1577,7 @@ class Asset extends Element
         // Temporary upload folders: only the user’s own, unless it’s the folder the temporary asset is already in
         return (
             $user->admin ||
-            ($this->getVolumeId() === null && $this->_oldVolumeId === null && $folderId === $this->folderId) ||
+            ($this->getVolumeId() === null && $this->_oldVolumeId === null && $folderId === $this->_oldFolderId) ||
             $folderId === $assetsService->getUserTemporaryUploadFolder($user)->id
         );
     }
