@@ -1,5 +1,11 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
+- Asset filenames can no longer be changed by posting a `filename` param when saving an asset. Use `newFilename` instead. (GHSA-9p3q-pccj-957r)
+- `craft\services\Assets::replaceAssetFile()` now throws an exception if the filename’s extension isn’t allowed by the `allowedFileExtensions` config setting. (GHSA-9p3q-pccj-957r)
+
 ## 5.12.3 - 2026-11-24
 
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
