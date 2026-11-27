@@ -38,7 +38,7 @@
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
 - While GraphQL caching is disabled, GraphQL requests don’t look up when entries go live or expire, so `CraftCms\Cms\Gql\Events\ExecutedGqlQuery::$cacheDuration` leaves those out.
-- Added `CraftCms\Cms\Console\SchedulerHeartbeat` and `CraftCms\Cms\Support\Facades\SchedulerHeartbeat`, for checking whether Laravel’s scheduler is running.
+- Added `CraftCms\Cms\Console\SchedulerHeartbeat` and `CraftCms\Cms\Support\Facades\SchedulerHeartbeat`, for checking whether Laravel’s scheduler is running. ([#21166](https://github.com/craftcms/cms/pull/21166))
 - Added `CraftCms\Cms\Http\ResponseHeaders::cacheControl()`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `CraftCms\Cms\Http\Events\LazySessionSaved`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Craft.Grid::queueRefreshCols()`. ([#21062](https://github.com/craftcms/cms/pull/21062))
