@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Component\Concerns\ConfigurableComponent;
 use CraftCms\Cms\Component\Concerns\SavableComponent;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Component\Exceptions\MissingComponentException;
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\Dashboard;
@@ -32,6 +33,12 @@ abstract class Widget extends Component implements WidgetInterface
      * The widget’s color: a {@see Color} value, or `null` for none. Widgets are gray unless given another color.
      */
     public ?string $color = Color::Gray->value;
+
+    /**
+     * Whether the widget's settings will be kept in project config, as on the dashboards admins set up in
+     * Settings → Dashboard. Only widgets that implement {@see ProjectConfigCompatible} are.
+     */
+    public bool $forProjectConfig = false;
 
     abstract public function component(): ?string;
 
@@ -159,7 +166,7 @@ abstract class Widget extends Component implements WidgetInterface
             $config = $config->toArray();
         }
 
-        $config = Arr::except($config, ['uid', 'userId', 'sortOrder', 'enabled']);
+        $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden']);
 
         try {
             return ComponentHelper::createComponent($config, WidgetInterface::class);

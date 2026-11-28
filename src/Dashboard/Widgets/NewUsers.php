@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Str;
@@ -11,6 +12,7 @@ use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use Override;
 
@@ -20,7 +22,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class NewUsers extends Widget
+class NewUsers extends Widget implements ProjectConfigCompatible
 {
     #[Override]
     public static function displayName(): string
@@ -52,23 +54,48 @@ class NewUsers extends Widget
     }
 
     /**
-     * @var int|null The ID of the user group
-     */
-    public ?int $userGroupId = null;
-
-    /**
      * @var string|null The date range
      */
     public ?string $dateRange = null;
 
+    /**
+     * @var string|null The UID of the user group, or `null` for all users
+     */
+    public ?string $userGroupUid = null;
+
+    /**
+     * @var int|null The ID of the user group, or `null` for all users
+     *
+     * @deprecated in 6.0.0. {@see $userGroupUid} should be used instead.
+     */
+    public ?int $userGroupId {
+        get => $this->userGroup()?->id;
+        set(?int $value) {
+            $this->userGroupUid = $value !== null ? UserGroups::getGroupById($value)?->uid : null;
+        }
+    }
+
+    /** @param array<string, mixed> $config */
+    public function __construct(array $config = [])
+    {
+        if (isset($config['userGroupUid']) && $config['userGroupUid'] === '') {
+            unset($config['userGroupUid']);
+        }
+
+        parent::__construct($config);
+    }
+
+    /** The deprecated ID property is left out; {@see $userGroupUid} holds the same setting. */
+    #[Override]
+    public function settingsAttributes(): array
+    {
+        return array_values(array_diff(parent::settingsAttributes(), ['userGroupId']));
+    }
+
     #[Override]
     public function getTitle(): ?string
     {
-        if (! $groupId = $this->userGroupId) {
-            return parent::getTitle();
-        }
-
-        if ($userGroup = UserGroups::getGroupById($groupId)) {
+        if ($userGroup = $this->userGroup()) {
             return sprintf(
                 '%s – %s',
                 parent::getTitle(),
@@ -88,19 +115,24 @@ class NewUsers extends Widget
     public function props(): array
     {
         $dateRange = $this->dateRange ?? 'd7';
-        $userGroup = $this->userGroupId ? UserGroups::getGroupById($this->userGroupId) : null;
+        $userGroup = $this->userGroup();
         // Lowercased, as the total names it: “264 new members”. Group names
         // are usually plural, so they’re left as they are, and singularized
         // for a single new user.
         $userGroupName = $userGroup ? Str::lower(t($userGroup->name, category: 'site')) : null;
 
         return [
-            'userGroupId' => $this->userGroupId,
+            'userGroupId' => $userGroup?->id,
             'userGroupName' => $userGroupName,
             'userGroupNameSingular' => $userGroupName !== null ? Str::singular($userGroupName) : null,
             'dateRange' => $dateRange,
             'dateRangeLabel' => $this->dateRangeOptions()[$dateRange] ?? null,
         ];
+    }
+
+    private function userGroup(): ?UserGroup
+    {
+        return $this->userGroupUid !== null ? UserGroups::getGroupByUid($this->userGroupUid) : null;
     }
 
     /**
@@ -135,11 +167,11 @@ class NewUsers extends Widget
 
         return $ui->when($userGroups->isNotEmpty(), fn (Ui $ui) => $ui->add(
             Field::make(t('User Group'))
-                ->control(Choice::make('userGroupId')->value($this->userGroupId)->options([
+                ->control(Choice::make('userGroupUid')->value($this->userGroupUid)->options([
                     ['label' => t('All'), 'value' => ''],
                     ...$userGroups->map(fn ($userGroup): array => [
                         'label' => t($userGroup->name, category: 'site'),
-                        'value' => $userGroup->id,
+                        'value' => $userGroup->uid,
                     ])->all(),
                 ])),
         ));

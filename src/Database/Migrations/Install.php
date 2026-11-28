@@ -1072,11 +1072,13 @@ class Install extends Migration
         Schema::create(Table::WIDGETS, function (Blueprint $table) {
             $table->integer('id', true);
             $table->integer('userId');
+            $table->string('inheritedKey')->nullable();
             $table->string('type');
             $table->unsignedSmallInteger('sortOrder')->nullable();
             $table->tinyInteger('colspan')->nullable();
             $table->string('color')->nullable()->default('gray');
             $table->jsonb('settings')->nullable();
+            $table->boolean('hidden')->default(false);
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');

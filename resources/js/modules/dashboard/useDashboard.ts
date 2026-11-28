@@ -23,6 +23,7 @@ import {
   reorder as reorderWidgets,
   updateColspan,
   updateColor,
+  reset as resetWidgets,
 } from '@actions/Dashboard/WidgetsController';
 import type {DashboardWidget, WidgetType} from './types';
 import {widgetName} from './widgetName';
@@ -286,12 +287,19 @@ export function useDashboard(props: {
 
     try {
       const {data} = await actionClient.post(store.url(), {
+        id: deleted.value.id,
         type: deleted.value.type,
         settings: deleted.value.settings,
         color: deleted.value.color,
       });
 
-      if (data.info) widgets.value = [...widgets.value, data.info];
+      // An inherited widget comes back in its own place, so the dashboard
+      // reloads to show it there. Others are added at the end.
+      if (data.restored) {
+        reloadWidgets();
+      } else if (data.info) {
+        widgets.value = [...widgets.value, data.info];
+      }
       deleted.value = undefined;
       refreshTypes();
     } catch {
@@ -382,6 +390,36 @@ export function useDashboard(props: {
     }
   }
 
+  /** Puts the dashboard back to the one the user inherits, once they confirm. */
+  async function reset() {
+    if (
+      busy.value ||
+      !window.confirm(
+        t(
+          'Reset your dashboard to the default? Your own widgets and changes will be lost.'
+        )
+      )
+    ) {
+      return;
+    }
+
+    busy.value = true;
+
+    try {
+      await actionClient.post(resetWidgets.url());
+      deleted.value = undefined;
+      managing.value = false;
+      router.reload({
+        only: ['widgets', 'widgetTypes'],
+        onSuccess: () => announce(t('Dashboard reset.')),
+      });
+    } catch {
+      messages.error(t('Couldn’t reset dashboard.'));
+    } finally {
+      busy.value = false;
+    }
+  }
+
   return {
     widgets,
     savedWidgets,
@@ -399,6 +437,7 @@ export function useDashboard(props: {
     reorder,
     resize,
     recolor,
+    reset,
     refreshGrid,
     settingsToggled,
   };

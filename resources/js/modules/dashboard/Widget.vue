@@ -13,12 +13,17 @@
   import {useMessages} from '@/modules/messages/useMessages';
   import type {UiPayload} from '@/modules/ui/types';
   import WidgetSettings from './WidgetSettings.vue';
-  import type {DashboardWidget} from './types';
+  import type {DashboardWidget, WidgetPreview} from './types';
   import {loadSettingsUi} from './settingsUi';
   import {provideWidgetColor} from './useWidgetColor';
   import {provideWidgetHeader} from './useWidgetHeader';
 
-  const props = defineProps<{widget: DashboardWidget; ready: boolean}>();
+  const props = defineProps<{
+    widget: DashboardWidget;
+    ready: boolean;
+    /** Sends its settings here, unsaved, rather than saving them. */
+    preview?: WidgetPreview;
+  }>();
 
   // The component rendering the widget, and its settings face below, color
   // their cards with it.
@@ -75,7 +80,13 @@
 
     try {
       loadedSettingsUi.value = await loadSettingsUi(
-        {widgetId: props.widget.id},
+        props.preview
+          ? {
+              type: props.widget.type,
+              settings: props.widget.settings,
+              forProjectConfig: props.preview.forProjectConfig,
+            }
+          : {widgetId: props.widget.id},
         `widget${props.widget.id}-settings`
       );
       frontHeight.value = front.value?.offsetHeight;
@@ -272,6 +283,7 @@
             <WidgetSettings
               v-model:sending="settingsSending"
               :widget="settingsWidget"
+              :preview="preview"
               @saved="saved"
               @cancel="closeSettings"
             />

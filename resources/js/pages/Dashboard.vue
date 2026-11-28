@@ -36,6 +36,7 @@
     reorder,
     resize,
     recolor,
+    reset,
     refreshGrid,
     settingsToggled,
   } = useDashboard(props);
@@ -82,6 +83,7 @@
           @reorder="reorder"
           @resize="resize"
           @recolor="recolor"
+          @reset="reset"
         />
       </div>
     </LayoutSlot>

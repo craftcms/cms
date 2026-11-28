@@ -16,6 +16,8 @@
     busy: boolean;
     /** The colors a widget can have. */
     colors: CraftCms.Cms.Shared.Enums.Color[];
+    /** Whether to offer putting the dashboard back to the one the user inherits. */
+    resettable?: boolean;
   }>();
 
   /** The color select's value for "No color". */
@@ -31,6 +33,8 @@
       color: CraftCms.Cms.Shared.Enums.Color | null,
     ];
     reorder: [from: number, to: number];
+    /** Put the dashboard back to the one the user inherits. */
+    reset: [];
   }>();
 
   function recolor(widget: DashboardWidget, event: Event) {
@@ -190,6 +194,15 @@
           />
         </li>
       </ul>
+      <craft-button
+        v-if="resettable !== false"
+        type="button"
+        size="small"
+        class="mt-md"
+        .disabled="busy"
+        @click="emit('reset')"
+        >{{ t('Reset to default') }}</craft-button
+      >
     </div>
   </craft-popover>
 </template>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Dashboard;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Dashboard;
@@ -38,7 +39,13 @@ readonly class WidgetsController
             'settings' => ['nullable', 'array'],
             // Restoring a deleted widget passes its color back; a new widget is gray unless given one.
             'color' => ['sometimes', 'nullable', Rule::enum(Color::class)],
+            // Restoring a deleted inherited widget passes its ID, so it's brought back rather than copied.
+            'id' => ['sometimes', 'nullable', 'integer'],
         ]);
+
+        if (isset($data['id']) && ($restored = $this->dashboard->restoreInheritedWidget((int) $data['id']))) {
+            return new JsonResponse(['info' => $this->getWidgetData($restored), 'restored' => true]);
+        }
 
         $type = (string) $data['type'];
         $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType) => $widgetType === $type);
@@ -118,7 +125,9 @@ readonly class WidgetsController
      * Returns a widget's settings UI: a saved widget's, with its saved settings, or a widget type's, with the given
      * settings.
      *
-     * The dashboard loads it when a widget's settings are opened, and again when a reactive setting changes.
+     * The dashboard loads it when a widget's settings are opened, and again when a reactive setting changes. Settings
+     * that will be kept in project config, as in Settings → Dashboard, are `forProjectConfig`, for widget types that
+     * support it.
      */
     public function refreshSettings(Request $request): JsonResponse
     {
@@ -131,6 +140,7 @@ readonly class WidgetsController
             'type' => ['required_without:widgetId', 'nullable', 'string'],
             'settings' => ['nullable', 'array'],
             'namespace' => ['required', 'string'],
+            'forProjectConfig' => ['boolean'],
         ]);
 
         if (isset($data['widgetId'])) {
@@ -144,7 +154,12 @@ readonly class WidgetsController
         } else {
             $type = (string) $data['type'];
 
-            if (! $this->dashboard->isWidgetTypeAvailable($type)) {
+            $forProjectConfig = (bool) ($data['forProjectConfig'] ?? false);
+
+            if (
+                ! $this->dashboard->isWidgetTypeAvailable($type)
+                || ($forProjectConfig && ! is_subclass_of($type, ProjectConfigCompatible::class))
+            ) {
                 throw ValidationException::withMessages([
                     'type' => 'Invalid widget type.',
                 ]);
@@ -154,6 +169,7 @@ readonly class WidgetsController
             $widget = $this->dashboard->createWidget([
                 'type' => $type,
                 'settings' => $data['settings'] ?? [],
+                'forProjectConfig' => $forProjectConfig,
             ]);
         }
 
@@ -225,6 +241,16 @@ readonly class WidgetsController
         if (! $this->dashboard->deleteWidgetById($request->integer('id'))) {
             throw ValidationException::withMessages(['widget' => 'Couldn’t delete widget.']);
         }
+
+        return new JsonResponse;
+    }
+
+    /**
+     * Puts the user's dashboard back to the one they inherit.
+     */
+    public function reset(): JsonResponse
+    {
+        $this->dashboard->resetUserWidgets();
 
         return new JsonResponse;
     }

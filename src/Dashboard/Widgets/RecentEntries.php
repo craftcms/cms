@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\RequestedSite;
@@ -38,7 +39,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class RecentEntries extends Widget
+class RecentEntries extends Widget implements ProjectConfigCompatible
 {
     #[Override]
     public static function displayName(): string
@@ -147,6 +148,7 @@ class RecentEntries extends Widget
                 ...$config,
                 'class' => EntryCondition::class,
                 'elementType' => Entry::class,
+                'forProjectConfig' => $this->forProjectConfig,
             ]);
             $this->_condition = $condition;
         }
@@ -198,6 +200,7 @@ class RecentEntries extends Widget
             Field::make(t('{type} Criteria', ['type' => Entry::displayName()]))
                 ->control(ConditionBuilder::make('condition')
                     ->conditionClass(EntryCondition::class)
+                    ->forProjectConfig($this->forProjectConfig)
                     ->addRuleLabel(t('Add a filter'))
                     ->value($this->getCondition()->getConfig())
                     ->reactive()),

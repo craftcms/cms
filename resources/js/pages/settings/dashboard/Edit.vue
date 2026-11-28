@@ -1,0 +1,600 @@
+<script setup lang="ts">
+  import {
+    computed,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    shallowRef,
+    watch,
+  } from 'vue';
+  import {ButtonVariant, actionClient, t} from '@craftcms/ui';
+  import {router, useForm} from '@inertiajs/vue3';
+  import ActionMenu from '@/common/components/ActionMenu.vue';
+  import CreateActionButton from '@/modules/admin-table/components/CreateActionButton.vue';
+  import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
+  import type {TableNodePayload} from '@/modules/ui/table-types';
+  import type {UiPayload} from '@/modules/ui/types';
+  import CpContainer from '@/common/components/CpContainer.vue';
+  import LayoutSlot from '@/common/components/LayoutSlot.vue';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
+  import {useAppLayout} from '@/common/composables/useAppLayout';
+  import {Grid} from '@/modules/grid/grid';
+  import {useMessages} from '@/modules/messages/useMessages';
+  import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
+  import Widget from '@/modules/dashboard/Widget.vue';
+  import WidgetManager from '@/modules/dashboard/WidgetManager.vue';
+  import {provideHtmlWidgets} from '@/modules/dashboard/htmlWidgets';
+  import {loadSettingsUi} from '@/modules/dashboard/settingsUi';
+  import type {
+    DashboardWidget,
+    WidgetPreview,
+    WidgetType,
+  } from '@/modules/dashboard/types';
+  import {widgetName} from '@/modules/dashboard/widgetName';
+
+  /**
+   * A widget in the builder. Customizations know widgets by their keys; the
+   * widget's ID only tells them apart on the page, and is negative while a
+   * new widget's settings are first being filled in.
+   */
+  type BuilderWidget = {
+    key: string;
+    hidden: boolean;
+    /** Whether the dashboard's users can't have it, so it isn't rendered. */
+    unavailable: boolean;
+    widget: DashboardWidget;
+  };
+
+  const props = defineProps<{
+    isDefault: boolean;
+    /** The user group whose dashboard this is. */
+    groupName?: string | null;
+    groupUid?: string | null;
+    widgets: BuilderWidget[];
+    /** Craft's default widgets, with nothing customized, for resetting to. */
+    defaultWidgets: BuilderWidget[];
+    widgetTypes: Record<string, {info: WidgetType; single: boolean}>;
+    widgetColors: CraftCms.Cms.Shared.Enums.Color[];
+    readOnly: boolean;
+    saveUrl: string;
+    previewUrl: string;
+    /**
+     * The user group dashboards, for a tab beside the default dashboard's
+     * builder. Only the default dashboard has it, on editions with group
+     * dashboards.
+     */
+    groupsTable?: UiPayload | null;
+  }>();
+
+  const groupsTableNode = computed(
+    () => (props.groupsTable?.nodes[0] as TableNodePayload | undefined) ?? null
+  );
+
+  /**
+   * The table without its create menu, which is shown below it instead, as
+   * on the CP Navigation page.
+   */
+  const groupsTableWithoutCreate = computed((): TableNodePayload | null =>
+    groupsTableNode.value
+      ? {
+          ...groupsTableNode.value,
+          props: {
+            ...groupsTableNode.value.props,
+            createLabel: null,
+            createUrl: null,
+            createMenuItems: null,
+          },
+        }
+      : null
+  );
+
+  /**
+   * Whether the User Groups tab is showing, which has nothing to save, so the
+   * builder's Save and Reset buttons are left out of the footer.
+   */
+  const showingGroups = ref(
+    Boolean(props.groupsTable) && window.location.hash === '#dashboard-groups'
+  );
+
+  function onTabShow(event: Event): void {
+    showingGroups.value =
+      (event.target as HTMLElement & {selectedIndex: number}).selectedIndex ===
+      1;
+  }
+
+  function refreshGroupsTable(): void {
+    router.reload({only: ['groupsTable']});
+  }
+
+  const messages = useMessages();
+  const {announce} = useAnnouncer();
+
+  provideHtmlWidgets();
+
+  /** The builder's widgets, as it shows them. */
+  const items = shallowRef<BuilderWidget[]>(props.widgets);
+
+  type PostedWidget = {
+    key: string;
+    hidden: boolean;
+    type: string;
+    settings: DashboardWidget['settings'];
+    colspan: number;
+    color: string | null;
+  };
+
+  /** What the builder saves, leaving out new widgets still being set up. */
+  function posted(widgets: BuilderWidget[]): PostedWidget[] {
+    return widgets
+      .filter(({widget}) => widget.id > 0)
+      .map(({key, hidden, widget}) => ({
+        key,
+        hidden,
+        type: widget.type,
+        settings: widget.settings,
+        colspan: widget.colspan,
+        color: widget.color,
+      }));
+  }
+
+  // Kept as JSON, which the form compares to tell whether there are unsaved
+  // changes; Inertia's form types can't describe widget settings.
+  const form = useForm({widgets: JSON.stringify(posted(props.widgets))});
+  watch(items, (value) => {
+    form.widgets = JSON.stringify(posted(value));
+  });
+
+  const {save} = useSettingsSave(
+    form,
+    () => ({url: props.saveUrl, method: 'put'}),
+    {
+      transform: () => ({widgets: posted(items.value)}),
+      // The User Groups tab has nothing of its own to save.
+      keyboardShortcutEnabled: () => !showingGroups.value,
+    }
+  );
+
+  const isCustomized = computed(
+    () => form.widgets !== JSON.stringify(posted(props.defaultWidgets))
+  );
+
+  useAppLayout(() => ({
+    form,
+    hideFooter: showingGroups.value,
+    onSave: save,
+    // Kept when there's nothing to reset, so it never vanishes while focused.
+    formAdditionalButtons: props.readOnly
+      ? []
+      : [
+          {
+            label: t('Reset'),
+            variant: ButtonVariant.Plain,
+            disabled: !isCustomized.value,
+            disabledReason: isCustomized.value
+              ? null
+              : t('Nothing has been customized.'),
+            onClick: reset,
+          },
+        ],
+  }));
+
+  const shown = computed(() =>
+    items.value.filter(({hidden}) => !hidden).map(({widget}) => widget)
+  );
+  const removed = computed(() => items.value.filter(({hidden}) => hidden));
+  /** Shown widgets, without new ones whose settings are being filled in. */
+  const placed = computed(() => shown.value.filter(({id}) => id > 0));
+
+  const busy = ref(false);
+  const managing = ref(false);
+  const ready = ref(false);
+  const columns = ref(4);
+  const container = ref<HTMLElement>();
+  let grid: Grid | undefined;
+  let nextId = Math.max(0, ...props.widgets.map(({widget}) => widget.id)) + 1;
+  let nextNewId = -1;
+
+  onMounted(async () => {
+    grid = new Grid(container.value!, {
+      maxCols: 4,
+      onRefreshCols: () => {
+        columns.value = grid?.totalCols ?? 4;
+      },
+    });
+    ready.value = true;
+    await nextTick();
+    refreshGrid();
+  });
+
+  onUnmounted(() => {
+    ready.value = false;
+    grid?.destroy();
+  });
+
+  watch(items, async () => {
+    await nextTick();
+    refreshGrid();
+  });
+
+  function refreshGrid() {
+    if (!grid?.container) return;
+
+    grid.setItems(
+      Array.from(container.value!.children).filter((child) =>
+        child.matches('.item')
+      )
+    );
+    grid.refreshCols(true);
+    if (!grid.items.length) grid.container.style.height = 'auto';
+  }
+
+  function itemFor(widget: DashboardWidget): BuilderWidget {
+    return items.value.find((item) => item.widget.id === widget.id)!;
+  }
+
+  /** Where a widget's settings are sent to render it, unsaved. */
+  function preview(item: BuilderWidget): WidgetPreview {
+    return {
+      url: props.previewUrl,
+      forProjectConfig: true,
+      params: {
+        id: item.widget.id > 0 ? item.widget.id : nextId,
+        groupUid: props.groupUid,
+        key: item.key,
+        colspan: item.widget.colspan,
+        color: item.widget.color,
+      },
+    };
+  }
+
+  function saved(id: number, widget: DashboardWidget | false) {
+    if (!widget) return;
+    if (widget.id >= nextId) nextId = widget.id + 1;
+
+    items.value = items.value.map((item) =>
+      item.widget.id === id ? {...item, widget} : item
+    );
+  }
+
+  function cancel(id: number) {
+    items.value = items.value.filter((item) => item.widget.id !== id);
+  }
+
+  const actions = computed(() =>
+    Object.entries(props.widgetTypes)
+      .filter(
+        ([type, {single}]) =>
+          !single || !items.value.some(({widget}) => widget.type === type)
+      )
+      .map(([type, {info}]) => ({label: info.name, onClick: () => add(type)}))
+  );
+
+  /** A key for a widget the builder adds. */
+  function newKey(): string {
+    return `w-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  async function add(type: string) {
+    if (busy.value) return;
+
+    const info = props.widgetTypes[type]!.info;
+    const key = newKey();
+    busy.value = true;
+
+    try {
+      if (info.hasSettings) {
+        // Shown with its settings open, and rendered once they're filled in.
+        const id = nextNewId--;
+        const settingsUi = await loadSettingsUi(
+          {type},
+          `newwidget${-id}-settings`
+        );
+        items.value = [
+          ...items.value,
+          {
+            key,
+            hidden: false,
+            unavailable: false,
+            widget: {
+              id,
+              type,
+              name: info.name,
+              title: info.name,
+              subtitle: null,
+              colspan: 1,
+              maxColspan: info.maxColspan ?? 4,
+              color: 'gray',
+              settings: {},
+              hasSettings: true,
+              settingsUi,
+              component: null,
+              data: null,
+              fragment: {html: '', headHtml: '', bodyHtml: ''},
+            },
+          },
+        ];
+        return;
+      }
+
+      const {data} = await actionClient.post(props.previewUrl, {
+        id: nextId++,
+        groupUid: props.groupUid,
+        key,
+        type,
+        colspan: 1,
+        color: 'gray',
+      });
+      items.value = [
+        ...items.value,
+        {key, hidden: false, unavailable: false, widget: data.info},
+      ];
+      announce(t('Added {name}.', {name: info.name}));
+    } catch {
+      messages.error(t('Couldn’t add widget.'));
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /**
+   * A widget the builder added goes away. An inherited one is hidden, so it
+   * stays removed when Craft's default widgets change, and can be restored.
+   */
+  function remove(widget: DashboardWidget) {
+    const item = itemFor(widget);
+
+    items.value = item.key.startsWith('w-')
+      ? items.value.filter((current) => current !== item)
+      : items.value.map((current) =>
+          current === item ? {...current, hidden: true} : current
+        );
+    announce(t('“{name}” removed.', {name: widgetName(widget)}));
+  }
+
+  function restore(item: BuilderWidget) {
+    items.value = items.value.map((current) =>
+      current === item ? {...current, hidden: false} : current
+    );
+    announce(t('“{name}” restored.', {name: widgetName(item.widget)}));
+  }
+
+  function reorder(from: number, to: number) {
+    const order = [...placed.value];
+    order.splice(to, 0, order.splice(from, 1)[0]!);
+    const moved = order.map(itemFor);
+    items.value = [
+      ...moved,
+      ...items.value.filter((item) => !moved.includes(item)),
+    ];
+    announce(
+      t('Moved {name} to position {position}', {
+        name: widgetName(order[to]!),
+        position: to + 1,
+      })
+    );
+  }
+
+  function update(widget: DashboardWidget, changes: Partial<DashboardWidget>) {
+    items.value = items.value.map((item) =>
+      item.widget.id === widget.id
+        ? {...item, widget: {...item.widget, ...changes}}
+        : item
+    );
+  }
+
+  /** Only resets the builder; nothing changes until the dashboard is saved. */
+  function reset(): void {
+    if (
+      form.isDirty &&
+      !window.confirm(
+        t('Reset the dashboard? Your unsaved changes will be lost.')
+      )
+    ) {
+      return;
+    }
+
+    items.value = props.defaultWidgets;
+    announce(t('Dashboard reset. Save to keep it.'));
+  }
+
+  /** Remounts a widget whenever its settings, data, or markup change. */
+  const widgetKeys = computed(
+    () =>
+      new Map(
+        shown.value.map((widget) => [
+          widget.id,
+          JSON.stringify([
+            widget.id,
+            widget.settings,
+            widget.data,
+            widget.fragment,
+          ]),
+        ])
+      )
+  );
+</script>
+
+<template>
+  <div class="py-3">
+    <LayoutSlot v-if="groupsTableNode" name="content-tabs">
+      <craft-tabs :label="t('Dashboard')" @craft-tab-show="onTabShow">
+        <craft-tab slot="tab" controls="dashboard-default">{{
+          t('Default')
+        }}</craft-tab>
+        <craft-tab slot="tab" controls="dashboard-groups">{{
+          t('User Groups')
+        }}</craft-tab>
+      </craft-tabs>
+    </LayoutSlot>
+
+    <LayoutSlot v-if="!readOnly && !showingGroups" name="content-actions">
+      <div class="flex gap-2">
+        <ActionMenu :actions="actions" :label="t('New widget')"
+          ><template #invoker
+            ><craft-button
+              slot="invoker"
+              type="button"
+              icon="plus"
+              .disabled="busy"
+              >{{ t('New widget') }}</craft-button
+            ></template
+          ></ActionMenu
+        >
+        <WidgetManager
+          v-model:opened="managing"
+          :widgets="placed"
+          :columns="columns"
+          :busy="busy"
+          :colors="widgetColors"
+          :resettable="false"
+          @remove="remove"
+          @reorder="reorder"
+          @resize="(widget, colspan) => update(widget, {colspan})"
+          @recolor="(widget, color) => update(widget, {color})"
+        />
+      </div>
+    </LayoutSlot>
+
+    <CpContainer>
+      <section id="dashboard-default">
+        <p class="mb-lg">
+          {{
+            isDefault
+              ? t(
+                  'The dashboard everyone gets. Changes reach people’s dashboards, other than the widgets and settings they’ve changed themselves. User group dashboards build on it.'
+                )
+              : t(
+                  'Starts from the default dashboard, and shows widgets as members of {group} see them. Only what you change here differs for this group.',
+                  {group: groupName ?? ''}
+                )
+          }}
+        </p>
+
+        <craft-empty
+          v-if="!shown.length"
+          :label="t('The dashboard has no widgets.')"
+        ></craft-empty>
+        <div ref="container" class="dashboard-grid">
+          <template v-for="widget in shown" :key="widgetKeys.get(widget.id)">
+            <Widget
+              v-if="
+                (widget.component && !itemFor(widget).unavailable) ||
+                widget.id < 0
+              "
+              class="item"
+              :data-colspan="widget.colspan"
+              :widget="widget"
+              :ready="ready"
+              :preview="preview(itemFor(widget))"
+              @saved="saved(widget.id, $event)"
+              @cancel="cancel(widget.id)"
+              @resize="refreshGrid"
+            />
+            <craft-card
+              v-else
+              class="item block"
+              :class="{unavailable: itemFor(widget).unavailable}"
+              :data-colspan="widget.colspan"
+            >
+              <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
+              <p class="text-(--c-text-quiet)">
+                {{
+                  itemFor(widget).unavailable
+                    ? t(
+                        'Members of this group can’t use this widget, so it’s left off their dashboards.'
+                      )
+                    : t('This widget has nothing to show.')
+                }}
+              </p>
+            </craft-card>
+          </template>
+        </div>
+
+        <section v-if="removed.length" class="mt-xl">
+          <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
+          <p class="mb-md text-(--c-text-quiet)">
+            {{
+              isDefault
+                ? t(
+                    'Removed widgets stay removed when Craft’s default widgets change.'
+                  )
+                : t(
+                    'Removed widgets stay removed for this group when the default dashboard changes.'
+                  )
+            }}
+          </p>
+          <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
+            <li v-for="item in removed" :key="item.key">
+              <craft-button
+                type="button"
+                size="small"
+                icon="arrow-rotate-left"
+                .disabled="readOnly"
+                @click="restore(item)"
+                >{{
+                  t('Restore {name}', {name: widgetName(item.widget)})
+                }}</craft-button
+              >
+            </li>
+          </ul>
+        </section>
+      </section>
+
+      <section v-if="groupsTableNode" id="dashboard-groups" class="hidden">
+        <p class="mb-lg">
+          {{
+            t(
+              'People in more than one user group get the first of their groups’ dashboards below. Everyone else gets the default dashboard.'
+            )
+          }}
+        </p>
+
+        <AdminTableNode
+          :node="groupsTableWithoutCreate!"
+          :on-refresh="refreshGroupsTable"
+        />
+
+        <div v-if="groupsTableNode.props.createMenuItems?.length" class="mt-lg">
+          <CreateActionButton
+            :label="groupsTableNode.props.createLabel"
+            :menu-items="groupsTableNode.props.createMenuItems"
+            variant="dashed"
+          />
+        </div>
+      </section>
+    </CpContainer>
+  </div>
+</template>
+
+<style scoped>
+  .dashboard-grid {
+    position: relative;
+    margin-block-end: var(--c-spacing-lg);
+  }
+  .item {
+    margin-block-end: 14px;
+  }
+  /* A widget the group's members can't have isn't rendered, so it's drawn
+     dashed, like a placeholder. */
+  craft-card.unavailable::part(base) {
+    background: none;
+    border-style: dashed;
+  }
+  .dashboard-grid
+    :deep(craft-card:not([data-color]):not([active])::part(header)) {
+    background-color: var(--c-card-header-fill-neutral);
+  }
+  .dashboard-grid
+    :deep(craft-card[data-color='white']:not([active])::part(header)) {
+    background-color: var(--c-card-header-fill-white);
+  }
+  .dashboard-grid :deep(craft-card::part(header)) {
+    padding-block: var(--c-spacing-md);
+    padding-inline: clamp(
+      var(--c-spacing-lg),
+      2cqi + var(--c-spacing-md),
+      calc(var(--c-spacing) * 6)
+    );
+  }
+</style>

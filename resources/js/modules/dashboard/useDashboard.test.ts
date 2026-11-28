@@ -252,6 +252,23 @@ it('undo restores a deleted widget at the end', async () => {
   expect(dashboard.deleted.value).toBeUndefined();
 });
 
+it('undo reloads the dashboard when it brings back an inherited widget', async () => {
+  mount([widget(1), widget(2)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  await dashboard.remove(dashboard.widgets.value[0]!);
+
+  state.post.mockResolvedValueOnce({data: {info: widget(1), restored: true}});
+  await dashboard.undo();
+
+  expect(state.post).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({id: 1})
+  );
+  expect(state.reload).toHaveBeenCalledWith({only: ['widgets']});
+  expect(dashboard.widgets.value.map((item) => item.id)).toEqual([2]);
+  expect(dashboard.deleted.value).toBeUndefined();
+});
+
 it('keeps a widget and its undo state unchanged when deletion fails', async () => {
   mount([widget(1)]);
   state.post.mockRejectedValue(new Error('cancelled'));

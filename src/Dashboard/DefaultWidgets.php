@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Dashboard;
+
+use CraftCms\Cms\Dashboard\Data\CustomWidgetDefinition;
+use CraftCms\Cms\Dashboard\Widgets\AboutCraft;
+use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
+use CraftCms\Cms\Dashboard\Widgets\Custom;
+use CraftCms\Cms\Dashboard\Widgets\Feed;
+use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
+use Illuminate\Container\Attributes\Singleton;
+
+/**
+ * The widgets Craft puts on dashboards by default.
+ *
+ * Each one has a key that never changes, so dashboard customizations can
+ * refer to it. The order of the list is the dashboard's default order.
+ *
+ * @phpstan-import-type WidgetConfig from DashboardCustomizer
+ *
+ * @since 6.0.0
+ */
+#[Singleton]
+class DefaultWidgets
+{
+    public function __construct(
+        private readonly CustomWidgets $customWidgets,
+    ) {}
+
+    /**
+     * Every default widget, keyed by its key, whoever it's for.
+     *
+     * @return array<string, WidgetConfig>
+     */
+    public function all(): array
+    {
+        $widgets = [
+            'recent-entries' => ['type' => RecentEntries::class],
+            'craft-support' => ['type' => CraftSupport::class],
+            'craft-news' => [
+                'type' => Feed::class,
+                'settings' => [
+                    'url' => 'https://craftcms.com/news.rss',
+                    'title' => 'Craft News',
+                ],
+            ],
+        ];
+
+        $this->customWidgets->all()
+            ->filter(fn (CustomWidgetDefinition $definition) => $definition->showByDefault)
+            ->each(function (CustomWidgetDefinition $definition) use (&$widgets) {
+                $widgets[self::customWidgetKey($definition)] = [
+                    'type' => Custom::class,
+                    'settings' => ['definitionId' => $definition->id],
+                ];
+            });
+
+        // Last, since it also says whether updates are available.
+        $widgets['about-craft'] = ['type' => AboutCraft::class];
+
+        return $widgets;
+    }
+
+    /**
+     * The key of a custom widget's default widget, from its handle or file
+     * name. Handles have no hyphens, so the two never clash, and project
+     * config paths are dot-separated, so keys have no dots.
+     */
+    public static function customWidgetKey(CustomWidgetDefinition $definition): string
+    {
+        return $definition->handle
+            ? "custom-$definition->handle"
+            : 'custom-file-'.str_replace('.', '-', pathinfo($definition->filename, PATHINFO_FILENAME));
+    }
+}

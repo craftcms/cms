@@ -11,11 +11,15 @@
   } from '@actions/Dashboard/WidgetsController';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
   import type {UiPayload} from '@/modules/ui/types';
-  import type {DashboardWidget} from './types';
+  import type {DashboardWidget, WidgetPreview} from './types';
 
   const messages = useMessages();
 
-  const props = defineProps<{widget: DashboardWidget}>();
+  const props = defineProps<{
+    widget: DashboardWidget;
+    /** Sends the settings here, unsaved, rather than saving them. */
+    preview?: WidgetPreview;
+  }>();
   const emit = defineEmits<{
     saved: [widget: DashboardWidget | false];
     cancel: [];
@@ -57,6 +61,7 @@
       type: props.widget.type,
       settings: values,
       namespace: scope.join('.'),
+      forProjectConfig: props.preview?.forProjectConfig,
     });
     if (!data.ui) {
       throw new Error('The widget did not return a UI payload.');
@@ -72,16 +77,23 @@
     const namespace = props.widget.settingsUi?.scope[0];
 
     try {
+      const settings = namespace ? values[namespace] : props.widget.settings;
       const data = await form
-        .transform(() => ({
-          type: props.widget.type,
-          widgetId: props.widget.id,
-          settings: namespace ? values[namespace] : props.widget.settings,
-        }))
-        .submit(props.widget.id < 0 ? store() : update());
+        .transform(() =>
+          props.preview
+            ? {...props.preview.params, type: props.widget.type, settings}
+            : {type: props.widget.type, widgetId: props.widget.id, settings}
+        )
+        .submit(
+          props.preview
+            ? {url: props.preview.url, method: 'post'}
+            : props.widget.id < 0
+              ? store()
+              : update()
+        );
 
       emit('saved', data.info);
-      messages.success(t('Widget saved.'));
+      if (!props.preview) messages.success(t('Widget saved.'));
     } catch {
       if (!form.hasErrors) form.setError('widget', t('Couldn’t save widget.'));
     }
