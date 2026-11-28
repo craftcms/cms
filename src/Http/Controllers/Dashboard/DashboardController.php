@@ -15,6 +15,7 @@ use CraftCms\Cms\Dashboard\Widgets\Custom;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,9 +36,17 @@ readonly class DashboardController
         private WidgetTypes $widgetTypes,
     ) {}
 
-    public function index(): Response
+    /**
+     * The dashboard, showing one tab's widgets: the `tab` query param's, or
+     * the first tab's.
+     */
+    public function index(Request $request): Response
     {
         $widgets = $this->dashboard->getAllWidgets();
+        $tabs = $this->dashboard->getTabs();
+        $selectedTab = array_key_exists((string) $request->query('tab'), $tabs)
+            ? (string) $request->query('tab')
+            : (string) array_key_first($tabs);
 
         /** @var Collection<string, class-string<WidgetInterface>|array{type: class-string<Custom>, settings: array{definitionId: string}}> $widgetConfigs */
         $widgetConfigs = Collection::make();
@@ -96,11 +105,22 @@ readonly class DashboardController
                 new ActionItem()->label(t('Dashboard')),
             ],
             // Skip widgets the user is no longer allowed to use
-            'widgets' => fn () => $widgets
+            'widgets' => fn () => collect($tabs[$selectedTab]['widgets'])
                 ->filter(fn (WidgetInterface $widget) => $this->canUseWidget($widget))
                 ->map(fn (WidgetInterface $widget) => $this->getWidgetData($widget))
                 ->filter()
                 ->values(),
+            // Not `tabs`, which control panel screens use for their own.
+            'dashboardTabs' => array_values(array_map(
+                fn (string $key, array $tab) => [
+                    'key' => $key,
+                    'name' => $tab['name'],
+                    'own' => str_starts_with($key, Dashboard::OWN_TAB_PREFIX),
+                ],
+                array_keys($tabs),
+                $tabs,
+            )),
+            'selectedTab' => $selectedTab,
             'widgetTypes' => $widgetTypeInfo->map(fn (array $info) => new WidgetTypeData(...$info)),
             // Offered for widgets, as for entry types; the color select's own palette is wider.
             'widgetColors' => array_column(Color::cases(), 'value'),

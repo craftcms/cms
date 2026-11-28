@@ -222,6 +222,7 @@ return [
     'Couldn’t save changes' => 'Couldn’t save changes',
     'Couldn’t save draft.' => 'Couldn’t save draft.',
     'Couldn’t save permissions.' => 'Couldn’t save permissions.',
+    'Couldn’t save the dashboard’s tabs.' => 'Couldn’t save the dashboard’s tabs.',
     'Couldn’t save the new position.' => 'Couldn’t save the new position.',
     'Couldn’t save.' => 'Couldn’t save.',
     'Couldn’t search the Craft CMS documentation.' => 'Couldn’t search the Craft CMS documentation.',

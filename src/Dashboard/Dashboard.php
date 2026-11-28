@@ -13,6 +13,7 @@ use CraftCms\Cms\Dashboard\Widgets\Custom as CustomWidget;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Models\User;
 use DateTimeInterface;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Once;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Throwable;
 use Tpetry\QueryExpressions\Language\CaseGroup;
 use Tpetry\QueryExpressions\Language\CaseRule;
@@ -49,6 +51,12 @@ use function CraftCms\Cms\currentUser;
  * {@see LEGACY_DEFAULTS} and their dashboard was made before dashboards were
  * inherited, which copied those widgets into it.
  *
+ * Dashboards have tabs, which users change the same way: rows in the
+ * `dashboardtabs` table hold a user's changes to an inherited tab, or a tab
+ * of their own, whose key starts with {@see OWN_TAB_PREFIX}. A widget row's
+ * `tab` is set when the user moved it to another tab. Tabs an admin hides
+ * stay hidden.
+ *
  * @phpstan-import-type WidgetConfig from DashboardCustomizer
  *
  * @since 6.0.0
@@ -62,6 +70,9 @@ class Dashboard
      * don't inherit them, so the ones they removed stay removed.
      */
     private const array LEGACY_DEFAULTS = ['recent-entries', 'craft-support', 'craft-news', 'about-craft'];
+
+    /** What the keys of tabs users add start with, so they're never mistaken for inherited ones. */
+    public const string OWN_TAB_PREFIX = 'u-';
 
     /** Whether the current user's dashboard is being worked out. */
     private bool $resolving = false;
@@ -105,17 +116,137 @@ class Dashboard
      */
     public function getAllWidgets(): Collection
     {
-        $user = currentUser() ?? throw new Exception('No logged-in user');
+        return $this->resolveDashboard()['widgets'];
+    }
 
-        return once(function () use ($user) {
-            $this->resolving = true;
+    /**
+     * Returns the current user's dashboard tabs, in order, by key, each with
+     * its widgets, in order. Hidden tabs are left out, with their widgets.
+     *
+     * @return array<string, array{name: string, widgets: list<WidgetInterface>}>
+     *
+     * @throws Exception if no user is logged-in
+     */
+    public function getTabs(): array
+    {
+        $dashboard = $this->resolveDashboard();
+        $tabs = array_map(fn (array $tab) => ['name' => $tab['name'], 'widgets' => []], $dashboard['tabs']);
 
-            try {
-                return $this->resolveUserWidgets($user);
-            } finally {
-                $this->resolving = false;
+        foreach ($dashboard['widgets'] as $widget) {
+            $tabs[$dashboard['widgetTabs'][$widget->id]]['widgets'][] = $widget;
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * The tabs the current user inherits, in order, by key. Hidden ones are included.
+     *
+     * @return array<string, array{name: string, hidden: bool}>
+     */
+    public function getInheritedTabs(): array
+    {
+        return $this->customizer->resolveTabs($this->defaultWidgets->tabs(), ...$this->customDashboards->layersFor(currentUser()));
+    }
+
+    /**
+     * Adds a tab of the current user's own, after their other tabs.
+     *
+     * @return string The tab's key
+     */
+    public function createTab(string $name): string
+    {
+        $key = self::OWN_TAB_PREFIX.Str::lower(Str::random(8));
+
+        Models\DashboardTab::create([
+            'userId' => currentUser()->getCraftUserId(),
+            'key' => $key,
+            'name' => $name,
+        ]);
+        Once::flush();
+
+        return $key;
+    }
+
+    /**
+     * Renames one of the current user's tabs. Giving an inherited tab its
+     * inherited name back makes it follow that name again.
+     */
+    public function renameTab(string $key, string $name): void
+    {
+        $this->requireTab($key);
+        $inheritedName = str_starts_with($key, self::OWN_TAB_PREFIX) ? null : $this->getInheritedTabs()[$key]['name'];
+
+        $this->tabModel($key)->fill(['name' => $name === $inheritedName ? null : $name])->save();
+        Once::flush();
+    }
+
+    /**
+     * Puts the current user's tabs in order. Tabs left out follow, in their
+     * inherited order.
+     *
+     * @param  list<string>  $keys
+     */
+    public function reorderTabs(array $keys): void
+    {
+        $keys = array_values(array_intersect($keys, array_keys($this->getTabs())));
+
+        DB::transaction(function () use ($keys) {
+            foreach ($keys as $sortOrder => $key) {
+                $this->tabModel($key)->fill(['sortOrder' => $sortOrder])->save();
             }
         });
+        Once::flush();
+    }
+
+    /**
+     * Removes one of the current user's tabs. A tab of their own is deleted
+     * with the widgets they added to it, and widgets they moved onto it go
+     * back to their inherited tab. An inherited tab is hidden, with its
+     * widgets. The main tab can't be removed.
+     *
+     * @throws InvalidArgumentException if the user has no such tab, or it's the main tab
+     */
+    public function deleteTab(string $key): void
+    {
+        $this->requireTab($key);
+
+        if ($key === DashboardCustomizer::MAIN_TAB) {
+            throw new InvalidArgumentException('The main tab can’t be removed.');
+        }
+
+        $userId = currentUser()->getCraftUserId();
+
+        DB::transaction(function () use ($key, $userId) {
+            if (! str_starts_with($key, self::OWN_TAB_PREFIX)) {
+                $this->tabModel($key)->fill(['hidden' => true])->save();
+
+                return;
+            }
+
+            Models\DashboardTab::query()->where('userId', $userId)->where('key', $key)->delete();
+            $widgets = Models\Widget::query()->where('userId', $userId)->where('tab', $key);
+            (clone $widgets)->whereNull('inheritedKey')->delete();
+            $widgets->update(['tab' => null]);
+        });
+        Once::flush();
+    }
+
+    /**
+     * Moves one of the current user's widgets to another of their tabs.
+     *
+     * @throws InvalidArgumentException if the user has no such tab
+     */
+    public function moveWidgetToTab(int $widgetId, string $tab): void
+    {
+        $this->requireTab($tab);
+        $row = $this->getUserWidgetModelById($widgetId);
+        $inheritedTab = $row->inheritedKey === null
+            ? DashboardCustomizer::MAIN_TAB
+            : $this->getInheritedWidgets()[$row->inheritedKey]['tab'] ?? DashboardCustomizer::MAIN_TAB;
+
+        $row->update(['tab' => $tab === $inheritedTab ? null : $tab]);
+        Once::flush();
     }
 
     /**
@@ -155,6 +286,7 @@ class Dashboard
 
         DB::transaction(function () use ($userId) {
             Models\Widget::query()->where('userId', $userId)->delete();
+            Models\DashboardTab::query()->where('userId', $userId)->delete();
             User::where('id', $userId)->update(['hasDashboard' => false]);
         });
 
@@ -451,9 +583,32 @@ class Dashboard
     }
 
     /**
-     * @return Collection<int, WidgetInterface>
+     * The current user's dashboard: its visible widgets, in order, its
+     * visible tabs, and the tab each widget is on, by widget ID.
+     *
+     * @return array{widgets: Collection<int, WidgetInterface>, tabs: array<string, array{name: string, hidden: bool}>, widgetTabs: array<int, string>}
+     *
+     * @throws Exception if no user is logged-in
      */
-    private function resolveUserWidgets(CraftUser $user): Collection
+    private function resolveDashboard(): array
+    {
+        $user = currentUser() ?? throw new Exception('No logged-in user');
+
+        return once(function () use ($user) {
+            $this->resolving = true;
+
+            try {
+                return $this->resolveUserDashboard($user);
+            } finally {
+                $this->resolving = false;
+            }
+        });
+    }
+
+    /**
+     * @return array{widgets: Collection<int, WidgetInterface>, tabs: array<string, array{name: string, hidden: bool}>, widgetTabs: array<int, string>}
+     */
+    private function resolveUserDashboard(CraftUser $user): array
     {
         $inherited = $this->getInheritedWidgets();
         $rows = $this->getUserWidgetModels($user);
@@ -462,21 +617,87 @@ class Dashboard
             $rows = $this->getUserWidgetModels($user);
         }
 
+        $tabs = $this->resolveUserTabs($user);
         $inheritedOrder = array_flip(array_keys($inherited));
+        // A widget whose tab is gone is on the main tab.
+        $tabFor = function (Models\Widget $row) use ($inherited, $tabs): string {
+            $tab = $row->tab ?? $inherited[$row->inheritedKey]['tab'] ?? DashboardCustomizer::MAIN_TAB;
 
-        return $rows
-            ->filter(fn (Models\Widget $row) => $row->inheritedKey === null
+            return isset($tabs[$tab]) ? $tab : DashboardCustomizer::MAIN_TAB;
+        };
+
+        $rows = $rows
+            ->filter(fn (Models\Widget $row) => ($row->inheritedKey === null
                 || (! $row->hidden && isset($inherited[$row->inheritedKey]) && ! $inherited[$row->inheritedKey]['hidden']))
+                && ! $tabs[$tabFor($row)]['hidden'])
             // Widgets the user put in order first, then the inherited widgets they haven't, in their inherited order.
             ->sortBy(fn (Models\Widget $row) => [
                 $row->sortOrder === null ? 1 : 0,
                 $row->sortOrder ?? $inheritedOrder[$row->inheritedKey] ?? PHP_INT_MAX,
                 $row->id,
-            ])
-            ->map(fn (Models\Widget $row) => $row->inheritedKey === null
+            ]);
+
+        $widgets = new Collection;
+        $widgetTabs = [];
+
+        foreach ($rows as $row) {
+            $widgets->push($row->inheritedKey === null
                 ? Widget::fromConfig($row)
-                : $this->inheritedWidget($row, $inherited[$row->inheritedKey]))
-            ->values();
+                : $this->inheritedWidget($row, $inherited[$row->inheritedKey]));
+            $widgetTabs[$row->id] = $tabFor($row);
+        }
+
+        return [
+            'widgets' => $widgets,
+            'tabs' => array_filter($tabs, fn (array $tab) => ! $tab['hidden']),
+            'widgetTabs' => $widgetTabs,
+        ];
+    }
+
+    /**
+     * The user's tabs, with their changes over the inherited ones, in order.
+     * Hidden ones are included. Rows for inherited tabs that are gone are
+     * skipped, and the user can't bring back a tab an admin hides.
+     *
+     * @return array<string, array{name: string, hidden: bool}>
+     */
+    private function resolveUserTabs(CraftUser $user): array
+    {
+        $inherited = $this->getInheritedTabs();
+        $rows = Models\DashboardTab::query()->where('userId', $user->getCraftUserId())->get();
+        $changes = [];
+
+        foreach ($rows as $row) {
+            if (str_starts_with($row->key, self::OWN_TAB_PREFIX) || isset($inherited[$row->key])) {
+                $changes[$row->key] = array_filter(
+                    ['name' => $row->name, 'hidden' => $row->hidden ?: null],
+                    fn (mixed $value) => $value !== null,
+                );
+            }
+        }
+
+        return $this->customizer->resolveTabs($inherited, [
+            'tabs' => $changes,
+            'tabOrder' => $rows->whereNotNull('sortOrder')->sortBy('sortOrder')->pluck('key')->values()->all(),
+        ]);
+    }
+
+    /**
+     * @throws InvalidArgumentException if the current user has no such visible tab
+     */
+    private function requireTab(string $key): void
+    {
+        if (! isset($this->getTabs()[$key])) {
+            throw new InvalidArgumentException("No dashboard tab “{$key}”.");
+        }
+    }
+
+    private function tabModel(string $key): Models\DashboardTab
+    {
+        return Models\DashboardTab::query()->firstOrNew([
+            'userId' => currentUser()->getCraftUserId(),
+            'key' => $key,
+        ]);
     }
 
     /**

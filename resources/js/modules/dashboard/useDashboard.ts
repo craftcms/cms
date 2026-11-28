@@ -25,6 +25,7 @@ import {
   updateColor,
   reset as resetWidgets,
 } from '@actions/Dashboard/WidgetsController';
+import {moveWidget} from '@actions/Dashboard/DashboardTabsController';
 import type {DashboardWidget, WidgetType} from './types';
 import {widgetName} from './widgetName';
 import {loadSettingsUi} from './settingsUi';
@@ -32,6 +33,8 @@ import {loadSettingsUi} from './settingsUi';
 export function useDashboard(props: {
   widgets: DashboardWidget[];
   widgetTypes: Record<string, WidgetType>;
+  /** The tab being shown, which new widgets go on. */
+  selectedTab?: string;
 }) {
   const messages = useMessages();
   const {announce} = useAnnouncer();
@@ -57,7 +60,8 @@ export function useDashboard(props: {
     widgets.value.filter((widget) => widget.id > 0)
   );
 
-  onMounted(async () => {
+  /** Lays out a grid in the container, and tells plugins it's there. */
+  function mountGrid() {
     mountedElement = container.value!;
     grid = new Grid(mountedElement, {
       maxCols: 4,
@@ -83,6 +87,19 @@ export function useDashboard(props: {
         },
       })
     );
+  }
+
+  function unmountGrid() {
+    grid?.destroy();
+    window.dispatchEvent(
+      new CustomEvent('craft:dashboard-unmounted', {
+        detail: {element: mountedElement},
+      })
+    );
+  }
+
+  onMounted(async () => {
+    mountGrid();
     ready.value = true;
 
     await nextTick();
@@ -91,13 +108,20 @@ export function useDashboard(props: {
 
   onUnmounted(() => {
     ready.value = false;
-    grid?.destroy();
-    window.dispatchEvent(
-      new CustomEvent('craft:dashboard-unmounted', {
-        detail: {element: mountedElement},
-      })
-    );
+    unmountGrid();
   });
+
+  // Each dashboard tab's panel has a grid container of its own.
+  watch(
+    container,
+    (element) => {
+      if (!ready.value || !element || element === mountedElement) return;
+      unmountGrid();
+      mountGrid();
+      refreshGrid();
+    },
+    {flush: 'post'}
+  );
 
   /**
    * Widgets whose settings are open. Reloaded widgets remount where their
@@ -199,6 +223,14 @@ export function useDashboard(props: {
       current.id === id ? (widget ? [widget] : []) : [current]
     );
     refreshTypes();
+
+    // A new widget is saved by its settings form, which doesn't know the
+    // tab, so it's moved onto the tab it was added to once it's saved.
+    if (id < 0 && widget && props.selectedTab) {
+      actionClient
+        .post(moveWidget.url(), {id: widget.id, tab: props.selectedTab})
+        .catch(() => messages.error(t('Couldn’t save widget.')));
+    }
   }
 
   function cancel(id: number) {
@@ -252,7 +284,10 @@ export function useDashboard(props: {
     busy.value = true;
 
     try {
-      const {data} = await actionClient.post(store.url(), {type});
+      const {data} = await actionClient.post(store.url(), {
+        type,
+        tab: props.selectedTab,
+      });
       if (data.info) widgets.value = [...widgets.value, data.info];
       refreshTypes();
     } catch {
@@ -410,7 +445,7 @@ export function useDashboard(props: {
       deleted.value = undefined;
       managing.value = false;
       router.reload({
-        only: ['widgets', 'widgetTypes'],
+        only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
         onSuccess: () => announce(t('Dashboard reset.')),
       });
     } catch {

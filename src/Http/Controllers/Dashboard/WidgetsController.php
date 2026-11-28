@@ -41,6 +41,8 @@ readonly class WidgetsController
             'color' => ['sometimes', 'nullable', Rule::enum(Color::class)],
             // Restoring a deleted inherited widget passes its ID, so it's brought back rather than copied.
             'id' => ['sometimes', 'nullable', 'integer'],
+            // The tab a new widget goes on, if not the first one.
+            'tab' => ['sometimes', 'nullable', 'string', Rule::in($request->filled('tab') ? array_keys($this->dashboard->getTabs()) : [])],
         ]);
 
         if (isset($data['id']) && ($restored = $this->dashboard->restoreInheritedWidget((int) $data['id']))) {
@@ -85,7 +87,13 @@ readonly class WidgetsController
             $widget->color = $data['color'];
         }
 
-        return $this->saveAndReturnWidget($widget);
+        $response = $this->saveAndReturnWidget($widget);
+
+        if (isset($data['tab'])) {
+            $this->dashboard->moveWidgetToTab((int) $widget->id, $data['tab']);
+        }
+
+        return $response;
     }
 
     public function update(Request $request): JsonResponse
