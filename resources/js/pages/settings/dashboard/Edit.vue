@@ -428,34 +428,6 @@
       </craft-tabs>
     </LayoutSlot>
 
-    <LayoutSlot v-if="!readOnly && !showingGroups" name="content-actions">
-      <div class="flex gap-2">
-        <ActionMenu :actions="actions" :label="t('New widget')"
-          ><template #invoker
-            ><craft-button
-              slot="invoker"
-              type="button"
-              icon="plus"
-              .disabled="busy"
-              >{{ t('New widget') }}</craft-button
-            ></template
-          ></ActionMenu
-        >
-        <WidgetManager
-          v-model:opened="managing"
-          :widgets="placed"
-          :columns="columns"
-          :busy="busy"
-          :colors="widgetColors"
-          :resettable="false"
-          @remove="remove"
-          @reorder="reorder"
-          @resize="(widget, colspan) => update(widget, {colspan})"
-          @recolor="(widget, color) => update(widget, {color})"
-        />
-      </div>
-    </LayoutSlot>
-
     <CpContainer>
       <section id="dashboard-default">
         <p class="mb-lg">
@@ -471,74 +443,102 @@
           }}
         </p>
 
-        <craft-empty
-          v-if="!shown.length"
-          :label="t('The dashboard has no widgets.')"
-        ></craft-empty>
-        <div ref="container" class="dashboard-grid">
-          <template v-for="widget in shown" :key="widgetKeys.get(widget.id)">
-            <Widget
-              v-if="
-                (widget.component && !itemFor(widget).unavailable) ||
-                widget.id < 0
-              "
-              class="item"
-              :data-colspan="widget.colspan"
-              :widget="widget"
-              :ready="ready"
-              :preview="preview(itemFor(widget))"
-              @saved="saved(widget.id, $event)"
-              @cancel="cancel(widget.id)"
-              @resize="refreshGrid"
-            />
-            <craft-card
-              v-else
-              class="item block"
-              :class="{unavailable: itemFor(widget).unavailable}"
-              :data-colspan="widget.colspan"
+        <div class="dashboard-pane cp-workspace">
+          <div v-if="!readOnly" class="dashboard-toolbar">
+            <ActionMenu :actions="actions" :label="t('New widget')"
+              ><template #invoker
+                ><craft-button
+                  slot="invoker"
+                  type="button"
+                  icon="plus"
+                  .disabled="busy"
+                  >{{ t('New widget') }}</craft-button
+                ></template
+              ></ActionMenu
             >
-              <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
-              <p class="text-(--c-text-quiet)">
-                {{
-                  itemFor(widget).unavailable
-                    ? t(
-                        'Members of this group can’t use this widget, so it’s left off their dashboards.'
-                      )
-                    : t('This widget has nothing to show.')
-                }}
-              </p>
-            </craft-card>
-          </template>
-        </div>
+            <WidgetManager
+              v-model:opened="managing"
+              :widgets="placed"
+              :columns="columns"
+              :busy="busy"
+              :colors="widgetColors"
+              :resettable="false"
+              @remove="remove"
+              @reorder="reorder"
+              @resize="(widget, colspan) => update(widget, {colspan})"
+              @recolor="(widget, color) => update(widget, {color})"
+            />
+          </div>
 
-        <section v-if="removed.length" class="mt-xl">
-          <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
-          <p class="mb-md text-(--c-text-quiet)">
-            {{
-              isDefault
-                ? t(
-                    'Removed widgets stay removed when Craft’s default widgets change.'
-                  )
-                : t(
-                    'Removed widgets stay removed for this group when the default dashboard changes.'
-                  )
-            }}
-          </p>
-          <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
-            <li v-for="item in removed" :key="item.key">
-              <craft-button
-                type="button"
-                size="small"
-                icon="arrow-rotate-left"
-                .disabled="readOnly"
-                @click="restore(item)"
-                >{{
-                  t('Restore {name}', {name: widgetName(item.widget)})
-                }}</craft-button
+          <craft-empty
+            v-if="!shown.length"
+            :label="t('The dashboard has no widgets.')"
+          ></craft-empty>
+          <div ref="container" class="dashboard-grid">
+            <template v-for="widget in shown" :key="widgetKeys.get(widget.id)">
+              <Widget
+                v-if="
+                  (widget.component && !itemFor(widget).unavailable) ||
+                  widget.id < 0
+                "
+                class="item"
+                :data-colspan="widget.colspan"
+                :widget="widget"
+                :ready="ready"
+                :preview="preview(itemFor(widget))"
+                @saved="saved(widget.id, $event)"
+                @cancel="cancel(widget.id)"
+                @resize="refreshGrid"
+              />
+              <craft-card
+                v-else
+                class="item block"
+                :class="{unavailable: itemFor(widget).unavailable}"
+                :data-colspan="widget.colspan"
               >
-            </li>
-          </ul>
-        </section>
+                <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
+                <p class="text-(--c-text-quiet)">
+                  {{
+                    itemFor(widget).unavailable
+                      ? t(
+                          'Members of this group can’t use this widget, so it’s left off their dashboards.'
+                        )
+                      : t('This widget has nothing to show.')
+                  }}
+                </p>
+              </craft-card>
+            </template>
+          </div>
+
+          <section v-if="removed.length" class="mt-xl">
+            <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
+            <p class="mb-md text-(--c-text-quiet)">
+              {{
+                isDefault
+                  ? t(
+                      'Removed widgets stay removed when Craft’s default widgets change.'
+                    )
+                  : t(
+                      'Removed widgets stay removed for this group when the default dashboard changes.'
+                    )
+              }}
+            </p>
+            <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
+              <li v-for="item in removed" :key="item.key">
+                <craft-button
+                  type="button"
+                  size="small"
+                  icon="arrow-rotate-left"
+                  .disabled="readOnly"
+                  @click="restore(item)"
+                  >{{
+                    t('Restore {name}', {name: widgetName(item.widget)})
+                  }}</craft-button
+                >
+              </li>
+            </ul>
+          </section>
+        </div>
       </section>
 
       <section v-if="groupsTableNode" id="dashboard-groups" class="hidden">
@@ -568,6 +568,34 @@
 </template>
 
 <style scoped>
+  /* The dashboard being built sits in a pane over the field layout
+     designer's dot grid, so its toolbar, and the tabs it'll get, read as the
+     dashboard's own rather than the settings page's. */
+  .dashboard-pane.cp-workspace {
+    overflow: visible;
+    border-color: var(--fld-hairline);
+    border-radius: var(--c-radius-md);
+    box-shadow: none;
+    background-color: transparent;
+    background-image: var(--fld-dots);
+    background-position: 0 0;
+  }
+  .dashboard-pane.cp-workspace:dir(rtl) {
+    background-position: right 0 top 0;
+  }
+  /* Cards have no fill of their own, or a translucent one, so each widget
+     gets the page's surface under it, keeping the dots out of its content.
+     Placeholders for unavailable widgets let the grid show through. */
+  .dashboard-pane .item:not(.unavailable) {
+    border-radius: var(--c-card-radius, var(--c-radius-md));
+    background-color: var(--c-surface-default);
+  }
+  .dashboard-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--c-spacing-md);
+    margin-block-end: var(--c-spacing-lg);
+  }
   .dashboard-grid {
     position: relative;
     margin-block-end: var(--c-spacing-lg);
