@@ -18,6 +18,12 @@
     colors: CraftCms.Cms.Shared.Enums.Color[];
     /** Whether to offer putting the dashboard back to the one the user inherits. */
     resettable?: boolean;
+    /**
+     * The dashboard's tabs, which each widget can be moved between, and the
+     * tab each widget is on, by widget ID. Only offered with two or more.
+     */
+    tabs?: {key: string; name: string}[];
+    widgetTabs?: Record<number, string>;
   }>();
 
   /** The color select's value for "No color". */
@@ -33,6 +39,8 @@
       color: CraftCms.Cms.Shared.Enums.Color | null,
     ];
     reorder: [from: number, to: number];
+    /** Move a widget to another of the dashboard's tabs. */
+    move: [widget: DashboardWidget, tab: string];
     /** Put the dashboard back to the one the user inherits. */
     reset: [];
   }>();
@@ -137,6 +145,30 @@
             widgetName(widget)
           }}</span>
           <div class="flex items-center gap-3">
+            <craft-select
+              v-if="tabs && tabs.length > 1"
+              class="widget-manager__tab"
+              :label="`${t('Tab')} ${widgetName(widget)}`"
+              label-sr-only
+              small
+            >
+              <select
+                slot="input"
+                :disabled="busy"
+                :value="widgetTabs?.[widget.id]"
+                @change="
+                  emit(
+                    'move',
+                    widget,
+                    ($event.target as HTMLSelectElement).value
+                  )
+                "
+              >
+                <option v-for="tab in tabs" :key="tab.key" :value="tab.key">
+                  {{ tab.name }}
+                </option>
+              </select>
+            </craft-select>
             <craft-select-color
               class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
               .colors="colors"
@@ -210,6 +242,13 @@
 <style scoped>
   /* The widget being dragged stays where it was, faded, so you can see where
      it came from while the line shows where it's going. */
+  /* Sized like the row's label, and kept narrow so long tab names don't
+     crowd out the widget's name. */
+  .widget-manager__tab {
+    max-inline-size: 10rem;
+    font-size: var(--c-text-sm);
+  }
+
   .widget-manager__item--dragging {
     opacity: 0.4;
   }

@@ -76,6 +76,31 @@ it('saves only what changed, and users’ dashboards get it', function () {
         ->and($widgets->first(fn (WidgetInterface $widget) => $widget instanceof Feed)->limit)->toBe(2);
 });
 
+it('saves tabs and widgets moved onto them, and shows them in the builder', function () {
+    putJson(route('craft.cp.settings.dashboard.update-default'), [
+        'widgets' => builderWidgets(function (array $widgets) {
+            $widgets['craft-news']['tab'] = 't-news1';
+
+            return $widgets;
+        }),
+        'tabs' => [
+            ['key' => 'main', 'name' => 'General', 'hidden' => false],
+            ['key' => 't-news1', 'name' => 'News', 'hidden' => false],
+        ],
+    ])->assertOk();
+
+    expect(app(CustomDashboards::class)->getDefault())->toMatchArray([
+        'tabOrder' => ['main', 't-news1'],
+        'tabs' => ['t-news1' => ['name' => 'News']],
+        'widgets' => ['craft-news' => ['tab' => 't-news1']],
+    ]);
+
+    $page = get(route('craft.cp.settings.dashboard.index'));
+
+    expect(array_column($page->inertiaProps('dashboardTabs'), 'name', 'key'))->toBe(['main' => 'General', 't-news1' => 'News'])
+        ->and(collect($page->inertiaProps('widgets'))->firstWhere('key', 'craft-news')['tab'])->toBe('t-news1');
+});
+
 it('shows a saved dashboard’s changes in its builder', function () {
     app(CustomDashboards::class)->saveDefault(['widgets' => ['craft-news' => ['settings' => ['title' => 'Our News']]]]);
 

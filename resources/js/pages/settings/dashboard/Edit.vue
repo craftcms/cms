@@ -41,10 +41,17 @@
   type BuilderWidget = {
     key: string;
     hidden: boolean;
+    /** The dashboard tab it's on. */
+    tab: string;
     /** Whether the dashboard's users can't have it, so it isn't rendered. */
     unavailable: boolean;
     widget: DashboardWidget;
   };
+
+  type BuilderTab = {key: string; name: string; hidden: boolean};
+
+  /** The tab every dashboard has, which can't be removed. */
+  const MAIN_TAB = 'main';
 
   const props = defineProps<{
     isDefault: boolean;
@@ -54,6 +61,10 @@
     widgets: BuilderWidget[];
     /** Craft's default widgets, with nothing customized, for resetting to. */
     defaultWidgets: BuilderWidget[];
+    /** The dashboard's tabs, in order, hidden ones included. */
+    dashboardTabs: BuilderTab[];
+    /** The tabs the dashboard inherits, for resetting to. */
+    defaultDashboardTabs: BuilderTab[];
     widgetTypes: Record<string, {info: WidgetType; single: boolean}>;
     widgetColors: CraftCms.Cms.Shared.Enums.Color[];
     readOnly: boolean;
@@ -115,9 +126,27 @@
   /** The builder's widgets, as it shows them. */
   const items = shallowRef<BuilderWidget[]>(props.widgets);
 
+  /** The builder's tabs, as it shows them. */
+  const tabs = shallowRef<BuilderTab[]>(props.dashboardTabs);
+  const visibleTabs = computed(() => tabs.value.filter(({hidden}) => !hidden));
+  const removedTabs = computed(() => tabs.value.filter(({hidden}) => hidden));
+  const selectedTab = ref(MAIN_TAB);
+  const selectedTabInfo = computed(() =>
+    visibleTabs.value.find(({key}) => key === selectedTab.value)!
+  );
+  const selectedTabIndex = computed(() =>
+    visibleTabs.value.indexOf(selectedTabInfo.value)
+  );
+
+  /** The tab a widget is on. One whose tab is hidden goes with it. */
+  function tabOf(item: BuilderWidget): string {
+    return tabs.value.some(({key}) => key === item.tab) ? item.tab : MAIN_TAB;
+  }
+
   type PostedWidget = {
     key: string;
     hidden: boolean;
+    tab: string;
     type: string;
     settings: DashboardWidget['settings'];
     colspan: number;
@@ -128,9 +157,10 @@
   function posted(widgets: BuilderWidget[]): PostedWidget[] {
     return widgets
       .filter(({widget}) => widget.id > 0)
-      .map(({key, hidden, widget}) => ({
+      .map(({key, hidden, tab, widget}) => ({
         key,
         hidden,
+        tab,
         type: widget.type,
         settings: widget.settings,
         colspan: widget.colspan,
@@ -140,23 +170,31 @@
 
   // Kept as JSON, which the form compares to tell whether there are unsaved
   // changes; Inertia's form types can't describe widget settings.
-  const form = useForm({widgets: JSON.stringify(posted(props.widgets))});
+  const form = useForm({
+    widgets: JSON.stringify(posted(props.widgets)),
+    tabs: JSON.stringify(props.dashboardTabs),
+  });
   watch(items, (value) => {
     form.widgets = JSON.stringify(posted(value));
+  });
+  watch(tabs, (value) => {
+    form.tabs = JSON.stringify(value);
   });
 
   const {save} = useSettingsSave(
     form,
     () => ({url: props.saveUrl, method: 'put'}),
     {
-      transform: () => ({widgets: posted(items.value)}),
+      transform: () => ({widgets: posted(items.value), tabs: tabs.value}),
       // The User Groups tab has nothing of its own to save.
       keyboardShortcutEnabled: () => !showingGroups.value,
     }
   );
 
   const isCustomized = computed(
-    () => form.widgets !== JSON.stringify(posted(props.defaultWidgets))
+    () =>
+      form.widgets !== JSON.stringify(posted(props.defaultWidgets)) ||
+      form.tabs !== JSON.stringify(props.defaultDashboardTabs)
   );
 
   useAppLayout(() => ({
@@ -179,10 +217,17 @@
         ],
   }));
 
+  /** The selected tab's widgets. */
   const shown = computed(() =>
-    items.value.filter(({hidden}) => !hidden).map(({widget}) => widget)
+    items.value
+      .filter((item) => !item.hidden && tabOf(item) === selectedTab.value)
+      .map(({widget}) => widget)
   );
   const removed = computed(() => items.value.filter(({hidden}) => hidden));
+  /** The tab each widget is on, by widget ID, for the widget manager. */
+  const widgetTabs = computed(() =>
+    Object.fromEntries(items.value.map((item) => [item.widget.id, tabOf(item)]))
+  );
   /** Shown widgets, without new ones whose settings are being filled in. */
   const placed = computed(() => shown.value.filter(({id}) => id > 0));
 
@@ -195,15 +240,27 @@
   let nextId = Math.max(0, ...props.widgets.map(({widget}) => widget.id)) + 1;
   let nextNewId = -1;
 
-  onMounted(async () => {
+  function createGrid() {
     grid = new Grid(container.value!, {
       maxCols: 4,
       onRefreshCols: () => {
         columns.value = grid?.totalCols ?? 4;
       },
     });
+  }
+
+  onMounted(async () => {
+    createGrid();
     ready.value = true;
     await nextTick();
+    refreshGrid();
+  });
+
+  // Each tab's panel has a grid of its own, rendered only while it's shown.
+  watch(selectedTab, async () => {
+    grid?.destroy();
+    await nextTick();
+    createGrid();
     refreshGrid();
   });
 
@@ -296,6 +353,7 @@
             key,
             hidden: false,
             unavailable: false,
+            tab: selectedTab.value,
             widget: {
               id,
               type,
@@ -327,7 +385,13 @@
       });
       items.value = [
         ...items.value,
-        {key, hidden: false, unavailable: false, widget: data.info},
+        {
+          key,
+          hidden: false,
+          unavailable: false,
+          tab: selectedTab.value,
+          widget: data.info,
+        },
       ];
       announce(t('Added {name}.', {name: info.name}));
     } catch {
@@ -383,6 +447,146 @@
     );
   }
 
+  function move(widget: DashboardWidget, tab: string) {
+    items.value = items.value.map((item) =>
+      item.widget.id === widget.id ? {...item, tab} : item
+    );
+    announce(
+      t('Moved {name} to {tab}.', {
+        name: widgetName(widget),
+        tab: tabs.value.find(({key}) => key === tab)?.name ?? '',
+      })
+    );
+  }
+
+  function selectTab(event: Event) {
+    const index = (event.target as HTMLElement & {selectedIndex: number})
+      .selectedIndex;
+    selectedTab.value = visibleTabs.value[index]?.key ?? MAIN_TAB;
+  }
+
+  function askTabName(name: string): string | null {
+    const value = window.prompt(t('Tab name'), name)?.trim();
+
+    return value ? value : null;
+  }
+
+  function addTab() {
+    const name = askTabName('');
+    if (!name) return;
+
+    const key = `t-${Math.random().toString(36).slice(2, 10)}`;
+    tabs.value = [...tabs.value, {key, name, hidden: false}];
+    selectedTab.value = key;
+    announce(t('Added {name}.', {name}));
+  }
+
+  function renameTab() {
+    const tab = selectedTabInfo.value;
+    const name = askTabName(tab.name);
+    if (!name) return;
+
+    tabs.value = tabs.value.map((current) =>
+      current === tab ? {...current, name} : current
+    );
+  }
+
+  /** Moves the selected tab one place among the visible tabs. */
+  function moveTab(offset: -1 | 1) {
+    const order = [...visibleTabs.value];
+    const from = selectedTabIndex.value;
+    order.splice(from + offset, 0, order.splice(from, 1)[0]!);
+    tabs.value = [...order, ...removedTabs.value];
+  }
+
+  /**
+   * A tab the builder added goes away, with the widgets it added to it, and
+   * inherited widgets moved onto it go back to their inherited tab. An
+   * inherited tab is hidden, with its widgets, so it can be restored.
+   */
+  function removeTab() {
+    const tab = selectedTabInfo.value;
+    const count = shown.value.length;
+
+    if (
+      count &&
+      !window.confirm(
+        t(
+          'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.',
+          {name: tab.name, num: count}
+        )
+      )
+    ) {
+      return;
+    }
+
+    if (props.defaultDashboardTabs.some(({key}) => key === tab.key)) {
+      tabs.value = tabs.value.map((current) =>
+        current === tab ? {...current, hidden: true} : current
+      );
+    } else {
+      const inherited = new Map(
+        props.defaultWidgets.map((item) => [item.key, item.tab])
+      );
+      tabs.value = tabs.value.filter((current) => current !== tab);
+      items.value = items.value
+        .filter((item) => item.tab !== tab.key || inherited.has(item.key))
+        .map((item) =>
+          item.tab === tab.key
+            ? {...item, tab: inherited.get(item.key) ?? MAIN_TAB}
+            : item
+        );
+    }
+
+    selectedTab.value = MAIN_TAB;
+    announce(t('“{name}” removed.', {name: tab.name}));
+  }
+
+  function restoreTab(tab: BuilderTab) {
+    tabs.value = tabs.value.map((current) =>
+      current === tab ? {...current, hidden: false} : current
+    );
+    announce(t('“{name}” restored.', {name: tab.name}));
+  }
+
+  const tabActions = computed(() => {
+    const several = visibleTabs.value.length > 1;
+    const index = selectedTabIndex.value;
+
+    return [
+      {label: t('New tab'), icon: 'plus', onClick: addTab},
+      ...(several
+        ? [
+            {type: 'hr' as const},
+            {label: t('Rename'), icon: 'pencil', onClick: renameTab},
+            {
+              label: t('Move backward'),
+              icon: 'arrow-left',
+              disabled: index === 0,
+              onClick: () => moveTab(-1),
+            },
+            {
+              label: t('Move forward'),
+              icon: 'arrow-right',
+              disabled: index === visibleTabs.value.length - 1,
+              onClick: () => moveTab(1),
+            },
+            {
+              label: t('Remove'),
+              icon: 'trash',
+              variant: 'danger',
+              disabled: selectedTab.value === MAIN_TAB,
+              disabledReason:
+                selectedTab.value === MAIN_TAB
+                  ? t('The first tab can’t be removed.')
+                  : null,
+              onClick: removeTab,
+            },
+          ]
+        : []),
+    ];
+  });
+
   /** Only resets the builder; nothing changes until the dashboard is saved. */
   function reset(): void {
     if (
@@ -395,6 +599,8 @@
     }
 
     items.value = props.defaultWidgets;
+    tabs.value = props.defaultDashboardTabs;
+    selectedTab.value = MAIN_TAB;
     announce(t('Dashboard reset. Save to keep it.'));
   }
 
@@ -456,61 +662,98 @@
                 ></template
               ></ActionMenu
             >
+            <ActionMenu
+              :actions="tabActions"
+              :label="t('Tab actions')"
+              icon="ellipsis"
+            />
             <WidgetManager
               v-model:opened="managing"
               :widgets="placed"
+              :tabs="visibleTabs"
+              :widget-tabs="widgetTabs"
               :columns="columns"
               :busy="busy"
               :colors="widgetColors"
               :resettable="false"
               @remove="remove"
               @reorder="reorder"
+              @move="move"
               @resize="(widget, colspan) => update(widget, {colspan})"
               @recolor="(widget, color) => update(widget, {color})"
             />
           </div>
 
-          <craft-empty
-            v-if="!shown.length"
-            :label="t('The dashboard has no widgets.')"
-          ></craft-empty>
-          <div ref="container" class="dashboard-grid">
-            <template v-for="widget in shown" :key="widgetKeys.get(widget.id)">
-              <Widget
-                v-if="
-                  (widget.component && !itemFor(widget).unavailable) ||
-                  widget.id < 0
-                "
-                class="item"
-                :data-colspan="widget.colspan"
-                :widget="widget"
-                :ready="ready"
-                :preview="preview(itemFor(widget))"
-                @saved="saved(widget.id, $event)"
-                @cancel="cancel(widget.id)"
-                @resize="refreshGrid"
-              />
-              <craft-card
-                v-else
-                class="item block"
-                :class="{unavailable: itemFor(widget).unavailable}"
-                :data-colspan="widget.colspan"
-              >
-                <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
-                <p class="text-(--c-text-quiet)">
-                  {{
-                    itemFor(widget).unavailable
-                      ? t(
-                          'Members of this group can’t use this widget, so it’s left off their dashboards.'
-                        )
-                      : t('This widget has nothing to show.')
-                  }}
-                </p>
-              </craft-card>
+          <!-- The dashboard's own tabs, scoped to the pane. -->
+          <craft-tabs
+            v-if="visibleTabs.length > 1"
+            class="dashboard-tabs"
+            :label="t('Dashboard tabs')"
+            sync-location-hash="false"
+            .selectedIndex="selectedTabIndex"
+            @craft-tab-show="selectTab"
+          >
+            <craft-tab
+              v-for="tab in visibleTabs"
+              :key="tab.key"
+              slot="tab"
+              :controls="`dashboard-tab-${tab.key}`"
+              >{{ tab.name }}</craft-tab
+            >
+          </craft-tabs>
+          <section
+            v-for="tab in visibleTabs"
+            :id="`dashboard-tab-${tab.key}`"
+            :key="tab.key"
+            :class="{hidden: tab.key !== selectedTab}"
+          >
+            <template v-if="tab.key === selectedTab">
+              <craft-empty
+                v-if="!shown.length"
+                :label="t('The dashboard has no widgets.')"
+              ></craft-empty>
+              <div ref="container" class="dashboard-grid">
+                <template
+                  v-for="widget in shown"
+                  :key="widgetKeys.get(widget.id)"
+                >
+                  <Widget
+                    v-if="
+                      (widget.component && !itemFor(widget).unavailable) ||
+                      widget.id < 0
+                    "
+                    class="item"
+                    :data-colspan="widget.colspan"
+                    :widget="widget"
+                    :ready="ready"
+                    :preview="preview(itemFor(widget))"
+                    @saved="saved(widget.id, $event)"
+                    @cancel="cancel(widget.id)"
+                    @resize="refreshGrid"
+                  />
+                  <craft-card
+                    v-else
+                    class="item block"
+                    :class="{unavailable: itemFor(widget).unavailable}"
+                    :data-colspan="widget.colspan"
+                  >
+                    <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
+                    <p class="text-(--c-text-quiet)">
+                      {{
+                        itemFor(widget).unavailable
+                          ? t(
+                              'Members of this group can’t use this widget, so it’s left off their dashboards.'
+                            )
+                          : t('This widget has nothing to show.')
+                      }}
+                    </p>
+                  </craft-card>
+                </template>
+              </div>
             </template>
-          </div>
+          </section>
 
-          <section v-if="removed.length" class="mt-xl">
+          <section v-if="removed.length || removedTabs.length" class="mt-xl">
             <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
             <p class="mb-md text-(--c-text-quiet)">
               {{
@@ -524,6 +767,16 @@
               }}
             </p>
             <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
+              <li v-for="tab in removedTabs" :key="`tab-${tab.key}`">
+                <craft-button
+                  type="button"
+                  size="small"
+                  icon="arrow-rotate-left"
+                  .disabled="readOnly"
+                  @click="restoreTab(tab)"
+                  >{{ t('Restore {name}', {name: tab.name}) }}</craft-button
+                >
+              </li>
               <li v-for="item in removed" :key="item.key">
                 <craft-button
                   type="button"
@@ -589,6 +842,9 @@
   .dashboard-pane .item:not(.unavailable) {
     border-radius: var(--c-card-radius, var(--c-radius-md));
     background-color: var(--c-surface-default);
+  }
+  .dashboard-tabs {
+    margin-block-end: var(--c-spacing-lg);
   }
   .dashboard-toolbar {
     display: flex;

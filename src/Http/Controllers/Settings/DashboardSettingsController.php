@@ -24,6 +24,7 @@ use CraftCms\Cms\Http\Controllers\Dashboard\InteractsWithWidgets;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -172,6 +173,9 @@ class DashboardSettingsController
             ? $this->customDashboards->getDefault()
             : $this->customDashboards->getGroupDashboard((string) $group->uid)['dashboard'] ?? [];
         $defaults = $this->defaultWidgets->all();
+        $defaultTabs = $this->defaultWidgets->tabs();
+        $tabs = $this->customizer->resolveTabs($defaultTabs, ...[...$base, $own]);
+        $inheritedTabs = $this->customizer->resolveTabs($defaultTabs, ...$base);
 
         $response = new CpScreenResponse()
             ->title($title)
@@ -186,8 +190,10 @@ class DashboardSettingsController
             ->inertiaPage('settings/dashboard/Edit', [
                 'isDefault' => $group === null,
                 'groupName' => $group?->name,
-                'widgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...[...$base, $own]))),
-                'defaultWidgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...$base))),
+                'widgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...[...$base, $own]), $tabs)),
+                'defaultWidgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...$base), $inheritedTabs)),
+                'dashboardTabs' => $this->builderTabs($tabs),
+                'defaultDashboardTabs' => $this->builderTabs($inheritedTabs),
                 'widgetTypes' => fn () => $this->asGroup($group, fn () => $this->widgetTypeInfo()),
                 'widgetColors' => array_column(Color::cases(), 'value'),
                 'readOnly' => $this->readOnly,
@@ -244,7 +250,14 @@ class DashboardSettingsController
             'widgets.*.colspan' => ['nullable', 'integer', 'min:1', 'max:4'],
             'widgets.*.color' => ['nullable', Rule::enum(Color::class)],
             'widgets.*.hidden' => ['boolean'],
-        ])['widgets'];
+            'widgets.*.tab' => ['nullable', 'string', 'max:64'],
+            'tabs' => ['sometimes', 'array', 'max:50'],
+            'tabs.*.key' => ['required', 'string', 'max:64'],
+            'tabs.*.name' => ['nullable', 'string', 'max:255'],
+            'tabs.*.hidden' => ['boolean'],
+        ]);
+        $editedTabs = $posted['tabs'] ?? null;
+        $posted = $posted['widgets'];
 
         $edited = [];
 
@@ -256,7 +269,12 @@ class DashboardSettingsController
                 Validator::validate($instance->getSettings(), $instance->getRules());
             }
 
-            $edited[] = [...$this->normalize($config), 'key' => $widget['key'], 'hidden' => (bool) ($widget['hidden'] ?? false)];
+            $edited[] = [
+                ...$this->normalize($config),
+                'key' => $widget['key'],
+                'hidden' => (bool) ($widget['hidden'] ?? false),
+                'tab' => $widget['tab'] ?? DashboardCustomizer::MAIN_TAB,
+            ];
         }
 
         $inherited = array_map(
@@ -264,7 +282,9 @@ class DashboardSettingsController
             $this->customizer->resolve($this->defaultWidgets->all(), ...$this->baseLayers($group)),
         );
 
-        return $this->customizer->diff($inherited, $edited);
+        $inheritedTabs = $this->customizer->resolveTabs($this->defaultWidgets->tabs(), ...$this->baseLayers($group));
+
+        return $this->customizer->diff($inherited, $edited, $inheritedTabs, $editedTabs);
     }
 
     /**
@@ -360,7 +380,7 @@ class DashboardSettingsController
      * compare alike.
      *
      * @param  WidgetConfig  $config
-     * @return array{type: class-string<WidgetInterface>, settings: array<string, mixed>, colspan: int, color: string|null, hidden: bool}
+     * @return array{type: class-string<WidgetInterface>, settings: array<string, mixed>, colspan: int, color: string|null, hidden: bool, tab: string}
      */
     private function normalize(array $config): array
     {
@@ -372,6 +392,7 @@ class DashboardSettingsController
             'colspan' => $widget->colspan ?: 1,
             'color' => $widget->color,
             'hidden' => (bool) ($config['hidden'] ?? false),
+            'tab' => $config['tab'] ?? DashboardCustomizer::MAIN_TAB,
         ];
     }
 
@@ -391,22 +412,45 @@ class DashboardSettingsController
     }
 
     /**
-     * @param  array<string, WidgetConfig>  $widgets
-     * @return list<array{key: string, hidden: bool, unavailable: bool, widget: WidgetData}>
+     * @param  array<string, array{name: string, hidden: bool}>  $tabs
+     * @return list<array{key: string, name: string, hidden: bool}>
      */
-    private function builderWidgets(array $widgets): array
+    private function builderTabs(array $tabs): array
+    {
+        return array_values(array_map(
+            fn (string $key, array $tab) => ['key' => $key, 'name' => $tab['name'], 'hidden' => $tab['hidden']],
+            array_keys($tabs),
+            $tabs,
+        ));
+    }
+
+    /**
+     * The widgets for the builder, each with its tab. A widget whose tab is
+     * gone is on the main tab, as on people's dashboards.
+     *
+     * @param  array<string, WidgetConfig>  $widgets
+     * @param  array<string, array{name: string, hidden: bool}>  $tabs
+     * @return list<array{key: string, hidden: bool, unavailable: bool, tab: string, widget: WidgetData}>
+     */
+    private function builderWidgets(array $widgets, array $tabs): array
     {
         $builderWidgets = [];
         $id = 1;
 
         foreach ($widgets as $key => $config) {
-            $builderWidgets[] = $this->builderWidget(
+            $tab = $config['tab'] ?? DashboardCustomizer::MAIN_TAB;
+            $builderWidget = $this->builderWidget(
                 $this->widget($config),
                 $id++,
                 $key,
                 $config['hidden'] ?? false,
                 ! $this->dashboard->canInheritWidget($key, $config),
             );
+            $builderWidgets[] = [
+                ...Arr::except($builderWidget, ['widget']),
+                'tab' => isset($tabs[$tab]) ? $tab : DashboardCustomizer::MAIN_TAB,
+                'widget' => $builderWidget['widget'],
+            ];
         }
 
         return $builderWidgets;
