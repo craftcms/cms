@@ -60,7 +60,7 @@ it('queues garbage collection on a lottery', function () {
 
 it('skips the lottery while the scheduler is running', function () {
     Queue::fake();
-    Lottery::alwaysWin();
+    Lottery::fix([true]);
 
     app(SchedulerHeartbeat::class)->record();
     app(GarbageCollection::class)->queue();
