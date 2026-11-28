@@ -145,11 +145,17 @@ $.extend(Craft, {
         pos = close;
       }
       if (depth === 0) {
+        // Split at the first two commas only, like PHP's explode(',', $token, 3),
+        // so commas in plural and select options (including nested arguments)
+        // stay in the format
+        const parts = chars
+          .slice(start + 1, pos)
+          .join('')
+          .split(',');
         tokens.push(
-          chars
-            .slice(start + 1, pos)
-            .join('')
-            .split(',', 3)
+          parts.length > 3
+            ? parts.slice(0, 2).concat(parts.slice(2).join(','))
+            : parts
         );
         start = pos + 1;
         tokens.push(chars.slice(start, open).join(''));
@@ -2839,12 +2845,13 @@ $.extend(Craft, {
   filterInputVal: function (input, regex) {
     const $input = $(input);
     const val = $input.val();
-    let selectionStart = $input[0].selectionStart;
+    const start = $input[0].selectionStart;
+    let selectionStart = start;
     let newVal = '';
     for (let i = 0; i < val.length; i++) {
       if (val[i].match(regex)) {
         newVal += val[i];
-      } else if (i < selectionStart) {
+      } else if (i < start) {
         selectionStart--;
       }
     }
@@ -2857,10 +2864,16 @@ $.extend(Craft, {
   /**
    * Reduces an input’s value to numeric characters.
    * @param {jQuery|HTMLElement} input
-   * @param {RegExp} regex
+   * @param {boolean} [localized=false] Whether the value is formatted for a locale, which may write it with its own
+   * digits, spaces, separators, minus signs, and direction marks
    */
-  filterNumberInputVal: function (input) {
-    this.filterInputVal(input, /[0-9.,\-]/);
+  filterNumberInputVal: function (input, localized = false) {
+    this.filterInputVal(
+      input,
+      localized
+        ? /[\p{Nd}\p{Zs}.,'’\u066b\u066c\u061c\u200e\u200f\u2212-]/u
+        : /[0-9.,\-]/
+    );
   },
 
   /**
