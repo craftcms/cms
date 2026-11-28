@@ -41,7 +41,8 @@ class SchedulerHeartbeat
     {
         $timestamp = Cache::get(self::CACHE_KEY);
 
-        return is_int($timestamp) ? Date::createFromTimestamp($timestamp, date_default_timezone_get()) : null;
+        // Redis returns numbers as numeric strings
+        return is_numeric($timestamp) ? Date::createFromTimestamp((int) $timestamp, date_default_timezone_get()) : null;
     }
 
     /**
