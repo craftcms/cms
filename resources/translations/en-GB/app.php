@@ -3658,6 +3658,7 @@ return [
     '{num, number} {group}' => '{num, number} {group}',
     '{num, number} {num, plural, =1{char} other{chars}}' => '{num, number} {num, plural, =1{char} other{chars}}',
     '{num, number} {num, plural, =1{line} other{lines}}' => '{num, number} {num, plural, =1{line} other{lines}}',
+    '{num, number} {num, plural, =1{tab} other{tabs}} changed' => '{num, number} {num, plural, =1{tab} other{tabs}} changed',
     '{num, number} {num, plural, =1{user} other{users}}' => '{num, number} {num, plural, =1{user} other{users}}',
     '{num, number} {num, plural, =1{update} other{updates}} available' => '{num, number} {num, plural, =1{update} other{updates}} available',
     '{num, number} {num, plural, =1{word} other{words}}' => '{num, number} {num, plural, =1{word} other{words}}',

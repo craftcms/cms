@@ -3711,6 +3711,7 @@ return [
     '{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.' => '{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.',
     '{num, number} {num, plural, =1{line} other{lines}}' => '{num, number} {num, plural, =1{line} other{lines}}',
     '{num, number} {num, plural, =1{section is} other{sections are}} only enabled for this site.' => '{num, number} {num, plural, =1{section is} other{sections are}} only enabled for this site.',
+    '{num, number} {num, plural, =1{tab} other{tabs}} changed' => '{num, number} {num, plural, =1{tab} other{tabs}} changed',
     '{num, number} {num, plural, =1{user is} other{users are}} in the group.' => '{num, number} {num, plural, =1{user is} other{users are}} in the group.',
     '{num, number} {num, plural, =1{user} other{users}}' => '{num, number} {num, plural, =1{user} other{users}}',
     '{num, number} {num, plural, =1{update} other{updates}} available' => '{num, number} {num, plural, =1{update} other{updates}} available',

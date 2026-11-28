@@ -12,6 +12,8 @@ use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use Illuminate\Container\Attributes\Singleton;
 
+use function CraftCms\Cms\t;
+
 /**
  * The widgets Craft puts on dashboards by default.
  *
@@ -19,6 +21,7 @@ use Illuminate\Container\Attributes\Singleton;
  * refer to it. The order of the list is the dashboard's default order.
  *
  * @phpstan-import-type WidgetConfig from DashboardCustomizer
+ * @phpstan-import-type TabConfig from DashboardCustomizer
  *
  * @since 6.0.0
  */
@@ -61,6 +64,17 @@ class DefaultWidgets
         $widgets['about-craft'] = ['type' => AboutCraft::class];
 
         return $widgets;
+    }
+
+    /**
+     * Craft's default tabs, by key, in order. Widgets are on the main one
+     * unless they say otherwise.
+     *
+     * @return array<string, TabConfig>
+     */
+    public function tabs(): array
+    {
+        return [DashboardCustomizer::MAIN_TAB => ['name' => t('General')]];
     }
 
     /**

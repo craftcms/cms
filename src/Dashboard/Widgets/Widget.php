@@ -166,7 +166,7 @@ abstract class Widget extends Component implements WidgetInterface
             $config = $config->toArray();
         }
 
-        $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden']);
+        $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden', 'tab']);
 
         try {
             return ComponentHelper::createComponent($config, WidgetInterface::class);
