@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. (GHSA-v7q4-6hr7-77w6)
 
 ## 5.12.3 - 2026-11-24
 
