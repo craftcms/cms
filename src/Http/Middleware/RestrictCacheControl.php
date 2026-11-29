@@ -25,10 +25,12 @@ use Symfony\Component\HttpFoundation\Response;
  * middleware can’t tell that their response is private.
  *
  * On routes that use the `craft` middleware group, such as Craft’s and plugins’, it also sends no-cache headers for control
- * panel and preview requests, and for responses that contain the session’s CSRF token. Otherwise it caps the `max-age`,
- * `s-maxage` and `Expires` of successful, redirect and `304 Not Modified` responses at
- * {@see CacheInfo::getExpiryDate()}, so caches stop serving an expired entry on time. Only responses
- * {@see CollectCacheInfo} collected for have an expiry date, so it alone decides which responses can be capped.
+ * panel and preview requests, for responses that contain the session’s CSRF token, and for action responses that set no
+ * lifetime of their own. Some cache integrations give responses without a lifetime a default one, and an action’s
+ * response can be personal without setting a cookie. Otherwise it caps the `max-age`, `s-maxage` and `Expires` of
+ * successful, redirect and `304 Not Modified` responses at {@see CacheInfo::getExpiryDate()}, so caches stop serving an
+ * expired entry on time. Responses nothing collected cache info for, such as control panel and POST requests, have no
+ * expiry date and keep their lifetimes.
  *
  * Other routes keep the cache headers they set.
  *
@@ -73,6 +75,7 @@ readonly class RestrictCacheControl
         return $isCraftRoute && (
             $request->isCpRequest() ||
             $request->previewParam() !== null ||
+            ($request->isActionRequest() && $response->getMaxAge() === null) ||
             $this->containsCsrfToken($request, $response)
         );
     }
@@ -82,28 +85,19 @@ readonly class RestrictCacheControl
      */
     private function usesCraftMiddleware(mixed $route): bool
     {
-        if (! $route instanceof Route) {
-            return false;
-        }
+        return $route instanceof Route && $this->includesCraftGroup($route->gatherMiddleware());
+    }
 
+    /**
+     * @param  array<mixed>  $middleware
+     */
+    private function includesCraftGroup(array $middleware): bool
+    {
         $groups = $this->router->getMiddlewareGroups();
-        $pending = $route->gatherMiddleware();
-        $seen = [];
 
-        while ($pending !== []) {
-            $name = array_pop($pending);
-
-            if ($name === 'craft') {
-                return true;
-            }
-
-            if (is_string($name) && isset($groups[$name]) && ! isset($seen[$name])) {
-                $seen[$name] = true;
-                array_push($pending, ...$groups[$name]);
-            }
-        }
-
-        return false;
+        // Laravel rejects middleware groups that include themselves, so this always ends.
+        return array_any($middleware, fn (mixed $name): bool => $name === 'craft' ||
+            (is_string($name) && isset($groups[$name]) && $this->includesCraftGroup($groups[$name])));
     }
 
     /**

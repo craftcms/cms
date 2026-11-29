@@ -26,8 +26,8 @@ use Illuminate\Container\Attributes\Scoped;
  * stored with it and added again on a cache hit, and `ElementCaches::invalidateTags()` clears the blocks tagged with
  * them. Other responses have no cache info.
  *
- * Cache integrations that cache other requests, such as POST requests to the GraphQL API, call {@see start()} from
- * their middleware for them.
+ * First-party cache integrations that cache other requests, such as POST requests to the GraphQL API, can call the
+ * internal {@see start()} from their middleware for them.
  *
  * Craft doesn't send the tags anywhere itself. Cache integrations, such as `craftcms/http-cache` or a plugin, read
  * them with {@see getTags()} from wherever they run, and can cap their own lifetimes, such as `CDN-Cache-Control`,
