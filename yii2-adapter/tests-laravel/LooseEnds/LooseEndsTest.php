@@ -265,7 +265,7 @@ it('reports a Yii cache component until a Laravel cache store is configured', fu
         ->and($withConfigFile)->toBeNull();
 });
 
-it('reports Craft 5 environment variables with the values their replacements need', function(array $vars, string $expected): void {
+it('reports Craft 5 environment variables with the values their replacements need', function(array $vars, string $expected, bool $databaseConfig = true): void {
     $set = function(string $name, ?string $value): void {
         putenv($value === null ? $name : "$name=$value");
 
@@ -277,6 +277,17 @@ it('reports Craft 5 environment variables with the values their replacements nee
     };
     $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
 
+    $defaultConnection = Config::get('database.default');
+    $configPath = $this->app->configPath();
+    $emptyConfigPath = sys_get_temp_dir() . '/craft-config-' . bin2hex(random_bytes(8));
+    mkdir($emptyConfigPath);
+    Config::set('database.connections.primary', Config::get("database.connections.$defaultConnection"));
+    Config::set('database.default', 'primary');
+
+    if (!$databaseConfig) {
+        $this->app->useConfigPath($emptyConfigPath);
+    }
+
     foreach ($vars as $name => $value) {
         $set($name, $value);
     }
@@ -287,6 +298,10 @@ it('reports Craft 5 environment variables with the values their replacements nee
         foreach ($original as $name => $value) {
             $set($name, $value);
         }
+
+        $this->app->useConfigPath($configPath);
+        Config::set('database.default', $defaultConnection);
+        rmdir($emptyConfigPath);
     }
 
     expect($detail)->toContain($expected);
@@ -295,9 +310,14 @@ it('reports Craft 5 environment variables with the values their replacements nee
         ['CRAFT_DB_TABLE_PREFIX' => 'craft', 'DB_PREFIX' => ''],
         '`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`',
     ],
-    'driver, as the connection’s driver' => [
+    'driver, as the default connection with `config/database.php`' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        '`CRAFT_DB_DRIVER` → `DB_CONNECTION=primary`',
+    ],
+    'driver, as the connection’s driver without `config/database.php`' => [
         ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
         fn() => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
+        false,
     ],
 ]);
 
