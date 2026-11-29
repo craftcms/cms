@@ -81,7 +81,9 @@ class ElementServiceProvider extends ServiceProvider
                 })
                 ->name('craft:update-element-statuses')
                 ->everyMinute()
-                ->withoutOverlapping();
+                // Expire the lock after 15 minutes, as the command’s isolation lock does, so a crashed run doesn’t
+                // stop updates for a day. A manual run can overlap a scheduled one; the row locks keep that safe.
+                ->withoutOverlapping(15);
         });
 
         if (! $this->app->runningInConsole()) {

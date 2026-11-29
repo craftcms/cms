@@ -70,6 +70,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
@@ -100,7 +101,6 @@ use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
 use Deprecated;
 use GraphQL\Type\Definition\Type;
-use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Date;
@@ -108,13 +108,6 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Override;
 use RuntimeException;
-use Tpetry\QueryExpressions\Language\Alias;
-use Tpetry\QueryExpressions\Language\CaseGroup;
-use Tpetry\QueryExpressions\Language\CaseRule;
-use Tpetry\QueryExpressions\Operator\Comparison\GreaterThan;
-use Tpetry\QueryExpressions\Operator\Comparison\IsNull;
-use Tpetry\QueryExpressions\Operator\Comparison\LessThanOrEqual;
-use Tpetry\QueryExpressions\Operator\Logical\CondOr;
 use Tpetry\QueryExpressions\Value\Value;
 
 use function CraftCms\Cms\currentUser;
@@ -1606,23 +1599,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
-     * Returns an SQL expression for whether an `entries` row is pending, live or expired right now, based on its post
-     * and expiry dates. It matches {@see statusForDates()}.
-     */
-    private static function statusForDatesSql(): Expression
-    {
-        $now = new Value(Query::prepareDateForDb(now()->endOfMinute()));
-
-        return new CaseGroup(
-            when: [
-                new CaseRule(new Value(self::STATUS_PENDING), new CondOr(new IsNull('postDate'), new GreaterThan('postDate', $now))),
-                new CaseRule(new Value(self::STATUS_EXPIRED), new LessThanOrEqual('expiryDate', $now)),
-            ],
-            else: new Value(self::STATUS_LIVE),
-        );
-    }
-
-    /**
      * @return Builder A query for the `entries` rows of entries that aren’t drafts, revisions or deleted
      */
     private static function canonicalEntryRows(): Builder
@@ -1675,9 +1651,18 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $row = DB::table(Table::ENTRIES)
                 ->where('id', $elementId)
                 ->lockForUpdate()
-                ->first(['status', new Alias(self::statusForDatesSql(), 'dateStatus')]);
+                ->first(['status', 'postDate', 'expiryDate']);
 
-            if ($row === null || $row->status === $row->dateStatus) {
+            if ($row === null) {
+                return null;
+            }
+
+            $dateStatus = self::statusForDates(
+                $row->postDate !== null ? (DateTimeHelper::toDateTime($row->postDate) ?: null) : null,
+                $row->expiryDate !== null ? (DateTimeHelper::toDateTime($row->expiryDate) ?: null) : null,
+            );
+
+            if ($row->status === $dateStatus) {
                 return null;
             }
 
@@ -1685,9 +1670,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
             DB::table(Table::ENTRIES)
                 ->where('id', $elementId)
-                ->update(['status' => $row->dateStatus]);
+                ->update(['status' => $dateStatus]);
 
-            return ['before' => $before, 'status' => $row->dateStatus];
+            return ['before' => $before, 'status' => $dateStatus];
         });
     }
 

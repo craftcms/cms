@@ -48,7 +48,9 @@ return new class extends Migration
             else: new Value('live'),
         );
 
+        // Drafts and revisions are never compared. Trashed entries are, since restoring an entry doesn’t save it.
         DB::table(Table::ENTRIES)
+            ->whereIn('id', DB::table(Table::ELEMENTS)->select('id')->whereNull('draftId')->whereNull('revisionId'))
             ->where('status', '!=', $status)
             ->update(['status' => $status]);
     }

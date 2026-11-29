@@ -23,7 +23,7 @@ use WeakMap;
  * @since 6.0.0
  */
 #[Singleton]
-readonly class ElementStatuses
+class ElementStatuses
 {
     /**
      * The statuses by site ID of elements being saved, read before each save. `siteId` is set when the save only
@@ -31,21 +31,20 @@ readonly class ElementStatuses
      *
      * @var WeakMap<ElementInterface, array{statuses: array<int, string>, siteId: int|null}>
      */
-    private WeakMap $statusesBeforeSave;
+    private readonly WeakMap $statusesBeforeSave;
 
     /**
-     * Saved elements whose statuses will be compared when their transaction commits. Saving an element with the same
-     * ID again in that transaction joins its comparison, so the change is announced once, from the first save’s
-     * statuses.
+     * Comparisons waiting for their transaction to commit, by element type and ID. Saving the element again in that
+     * transaction joins its comparison, so the change is announced once, from the first save’s statuses. `siteIds`
+     * lists the sites to compare, or is `null` for every site.
      *
-     * @var WeakMap<ElementInterface, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteId: int|null, write: array{replaced: string|null, written: string}|null}>
+     * @var array<string, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteIds: list<int>|null, write: array{replaced: string|null, written: string}|null}>
      */
-    private WeakMap $comparingAfterCommit;
+    private array $comparingAfterCommit = [];
 
     public function __construct()
     {
         $this->statusesBeforeSave = new WeakMap;
-        $this->comparingAfterCommit = new WeakMap;
     }
 
     /**
@@ -109,7 +108,7 @@ readonly class ElementStatuses
             // the element is being propagated on its own, such as to a newly added site.
             $from = $element->propagatingFrom;
 
-            if ($from !== null && (isset($this->statusesBeforeSave[$from]) || isset($this->comparingAfterCommit[$from]))) {
+            if ($from !== null && (isset($this->statusesBeforeSave[$from]) || isset($this->comparingAfterCommit[self::key($from)]))) {
                 return;
             }
 
@@ -144,33 +143,44 @@ readonly class ElementStatuses
 
         // Wait until every site is written. Applying a draft, for example, saves the other sites after this one.
         // The save already invalidated the element’s caches.
-        foreach ($this->comparingAfterCommit as $registeredBy => $pending) {
-            if ($registeredBy::class === $element::class && $registeredBy->id === $element->id) {
-                $this->comparingAfterCommit[$registeredBy] = [
-                    'element' => $element,
-                    'before' => $pending['before'] + $before,
-                    'siteId' => $pending['siteId'] === $siteId ? $siteId : null,
-                    'write' => $write ?? $pending['write'],
-                ];
+        $key = self::key($element);
+        $siteIds = $siteId !== null ? [$siteId] : null;
 
-                return;
-            }
+        if (isset($this->comparingAfterCommit[$key])) {
+            $previous = $this->comparingAfterCommit[$key];
+            $this->comparingAfterCommit[$key] = [
+                'element' => $element,
+                'before' => $previous['before'] + $before,
+                'siteIds' => $previous['siteIds'] !== null && $siteIds !== null
+                    ? array_values(array_unique([...$previous['siteIds'], ...$siteIds]))
+                    : null,
+                'write' => $write ?? $previous['write'],
+            ];
+
+            // If this save’s savepoint rolls back, the comparison goes back to what it was before this save
+            DB::afterRollBack(function () use ($key, $previous): void {
+                if (isset($this->comparingAfterCommit[$key])) {
+                    $this->comparingAfterCommit[$key] = $previous;
+                }
+            });
+
+            return;
         }
 
-        $this->comparingAfterCommit[$element] = ['element' => $element, 'before' => $before, 'siteId' => $siteId, 'write' => $write];
+        $this->comparingAfterCommit[$key] = ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write];
 
-        DB::afterRollBack(function () use ($element): void {
-            unset($this->comparingAfterCommit[$element]);
+        DB::afterRollBack(function () use ($key): void {
+            unset($this->comparingAfterCommit[$key]);
         });
 
-        DB::afterCommit(function () use ($element): void {
-            ['element' => $element, 'before' => $before, 'siteId' => $siteId, 'write' => $write] = $this->comparingAfterCommit[$element];
-            unset($this->comparingAfterCommit[$element]);
+        DB::afterCommit(function () use ($key): void {
+            ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write] = $this->comparingAfterCommit[$key];
+            unset($this->comparingAfterCommit[$key]);
 
             $after = $element::storedStatuses([$element->id])[$element->id] ?? [];
 
-            if ($siteId !== null) {
-                $after = array_intersect_key($after, [$siteId => true]);
+            if ($siteIds !== null) {
+                $after = array_intersect_key($after, array_flip($siteIds));
             }
 
             if ($write !== null) {
@@ -240,6 +250,11 @@ readonly class ElementStatuses
                 event(new ElementStatusChanged($siteElement, $oldStatus, $status));
             }
         }
+    }
+
+    private static function key(ElementInterface $element): string
+    {
+        return $element::class.':'.$element->id;
     }
 
     /**

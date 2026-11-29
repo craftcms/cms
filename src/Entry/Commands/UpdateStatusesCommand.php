@@ -49,7 +49,8 @@ final class UpdateStatusesCommand extends Command implements Isolatable
     {
         Deprecator::log('craft:update-statuses', 'The `craft:update-statuses` command and the `staticStatuses` config setting are deprecated. Turn `staticStatuses` off and run Laravel’s scheduler. Entry queries will get statuses from post and expiry dates, and Craft will clear caches and dispatch `ElementStatusChanged` when those dates pass.');
 
-        $now = Query::prepareDateForDb(now());
+        // Entry queries and saves consider “now” to be the end of the current minute
+        $now = Query::prepareDateForDb(now()->endOfMinute());
 
         foreach ($this->conditions($now) as $status => $condition) {
             $this->components->task(

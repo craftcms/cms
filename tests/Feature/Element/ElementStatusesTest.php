@@ -117,6 +117,48 @@ it('announces a status change once when one transaction saves the entry more tha
     expect($this->changes)->toBe([[$entry->id, Entry::STATUS_LIVE, Entry::STATUS_DISABLED]]);
 });
 
+it('doesn’t announce a save whose savepoint rolled back', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 11:00:00');
+
+    DB::transaction(function () use ($entry) {
+        expect(Elements::saveElement($entry))->toBeTrue();
+
+        try {
+            DB::transaction(function () use ($entry) {
+                $entry->postDate = Date::parse('2026-10-01 13:00:00');
+                expect(Elements::saveElement($entry))->toBeTrue();
+
+                throw new RuntimeException;
+            });
+        } catch (RuntimeException) {
+        }
+    });
+
+    expect($this->changes)->toBe([])
+        ->and(Entry::find()->id($entry->id)->status(Entry::STATUS_LIVE)->exists())->toBeTrue();
+});
+
+it('announces an entry propagated to a new site in that site only', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 11:00:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+    // As if the section was just enabled for the other site
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
+
+    $siteChanges = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+        $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
+    });
+
+    Elements::propagateElement($entry, $otherSite->id);
+
+    expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
+});
+
 it('announces a disabled entry going live when it’s enabled, not when its post date passes', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00', enabled: false);
 
