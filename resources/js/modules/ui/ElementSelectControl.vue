@@ -154,6 +154,11 @@
   );
   /** Elements fetched since the server last rendered the field. */
   const loaded = new Set<number>();
+  /**
+   * Elements chosen in the selector modal, which only reports their labels, so
+   * they're fetched in full, such as with an “Edited” badge.
+   */
+  const labelOnly = new Set<number>();
   watch(
     () => props.control.props.elements,
     (elements, previous) => {
@@ -208,7 +213,9 @@
           !loaded.has(id) &&
           !cached.get(id, siteOf(id)) &&
           !providedPresentations.value.has(id) &&
-          !presentations.has(id)
+          (!presentations.has(id) ||
+            // A hierarchy refetches what's chosen itself, in structure order
+            (labelOnly.has(id) && !maintainHierarchy.value))
       );
 
       if (missing.length) {
@@ -361,6 +368,7 @@
         label: String(element.label ?? id),
         siteId: (element.siteId as number | null) ?? null,
       });
+      labelOnly.add(id);
 
       return id;
     });

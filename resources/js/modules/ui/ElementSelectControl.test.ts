@@ -23,7 +23,9 @@ const stub = vi.hoisted(() => {
     async (
       _action: string,
       _body: Record<string, unknown>
-    ): Promise<{data: {elements: Array<{id: number; label: string}>}}> => ({
+    ): Promise<{
+      data: {elements: Array<{id: number; label: string; edited?: boolean}>};
+    }> => ({
       data: {elements: []},
     })
   );
@@ -996,6 +998,43 @@ describe('ElementSelectControl', () => {
     await vi.waitFor(() =>
       expect(container!.textContent).toContain('Pasted entry')
     );
+  });
+
+  it('fetches elements chosen in the selector, which only reports their labels', async () => {
+    const value = ref<number[] | number | null>([5]);
+    container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({
+      render: () =>
+        h(ElementSelectControl, {
+          control: control(),
+          value: value.value,
+          editable: true,
+          'onUpdate:value': (next: number[] | number | null) => {
+            value.value = next;
+          },
+        }),
+    });
+    app.mount(container);
+    await nextTick();
+    stub.post.mockResolvedValue({
+      data: {elements: [{id: 9, label: 'Edited title', edited: true}]},
+    });
+
+    (
+      container.querySelector('[data-element-select-add]') as HTMLElement
+    ).click();
+    await flushSelector();
+    const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+    settings.onSelect([{id: 9, label: 'Edited title', siteId: 1}]);
+
+    await vi.waitFor(() =>
+      expect(
+        container!.querySelector('craft-chip[data-id="9"] craft-badge')
+          ?.textContent
+      ).toContain('Edited')
+    );
+    expect(stub.post.mock.calls[0]![1]).toMatchObject({elementIds: [9]});
   });
 
   it('keeps focus on a card’s link when its refetched card remounts', async () => {
