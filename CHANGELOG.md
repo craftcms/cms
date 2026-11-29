@@ -81,6 +81,8 @@
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Fixed a bug where drafts couldn’t be saved while a field had a value that wasn’t valid yet, such as an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed an error that occurred when saving an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
+- Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
+- Fixed a bug where each `queue/run` request kept running the queue after its response, until the site stopped responding. ([#21208](https://github.com/craftcms/cms/issues/21208), [#21212](https://github.com/craftcms/cms/pull/21212))
 - Fixed a bug where `{% cache %}` tags and cached GraphQL results built with element queries’ `exists()`, `ids()`, `pluck()`, or aggregate methods weren’t refreshed when elements were saved.
 - Fixed a bug where control panel alerts weren’t shown on Inertia pages. ([#21083](https://github.com/craftcms/cms/issues/21083), [#21108](https://github.com/craftcms/cms/pull/21108))
 - Fixed a bug where licensing and critical update alerts could be missing from the control panel once the cached update info expired. ([#21108](https://github.com/craftcms/cms/pull/21108))
@@ -194,6 +196,8 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed an error that occurred when loading entry type settings, if an Assets field limited to images was a card attribute. ([#21198](https://github.com/craftcms/cms/issues/21198), [#21202](https://github.com/craftcms/cms/pull/21202))
 - Fixed a bug where modals showed an empty scrollbar track with classic scrollbars. ([#21196](https://github.com/craftcms/cms/issues/21196), [#21201](https://github.com/craftcms/cms/pull/21201))
 - Fixed a bug where choosing a new page size on element indexes could switch back to the previous one. ([#21183](https://github.com/craftcms/cms/issues/21183), [#21193](https://github.com/craftcms/cms/pull/21193))
+- Fixed an error that occurred when querying categories with the `staticStatuses` config setting enabled. ([#21136](https://github.com/craftcms/cms/pull/21136))
+- Fixed a bug where retrying an upload after its file couldn’t be fully read could save a truncated asset. ([#21206](https://github.com/craftcms/cms/issues/21206), [#21207](https://github.com/craftcms/cms/pull/21207))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 
