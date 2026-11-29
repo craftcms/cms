@@ -12,13 +12,16 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\Controllers\App\RenderController;
+use CraftCms\Cms\Http\Controllers\RelationalFieldsController;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Section\Data\Section as SectionData;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Symfony\Component\DomCrawler\Crawler;
@@ -26,6 +29,8 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -332,3 +337,28 @@ test('render markdown renders GFM tables', function () {
         'html' => "<h2>Heading</h2>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n",
     ]);
 });
+
+test('refetching elements leaves messages flashed for the next page', function (array $action, Closure $body) {
+    $entry = EntryModel::factory()->create();
+    Route::middleware('web')->post('/test-save', function () {
+        request()->attributes->set('isCpRequest', true);
+        Flash::success('Entry saved.');
+
+        return back();
+    });
+    Route::middleware('web')->get('/test-next-page', fn () => Flash::all());
+
+    // Pages refetch an element's chips as soon as they hear it was saved, which can be before the save's redirect lands
+    post('/test-save')->assertRedirect();
+    postJson(action($action), $body($entry->id))->assertOk();
+
+    get('/test-next-page')->assertJsonPath('0.message', 'Entry saved.');
+})->with([
+    'chips rendered by the server' => [[RenderController::class, 'elements'], fn (int $id) => [
+        'elements' => [['type' => Entry::class, 'id' => $id, 'siteId' => Sites::getPrimarySite()->id, 'instances' => [[]]]],
+    ]],
+    'chips drawn by relation fields' => [[RelationalFieldsController::class, 'structuredElements'], fn (int $id) => [
+        'elementType' => Entry::class,
+        'elementIds' => [$id],
+    ]],
+]);
