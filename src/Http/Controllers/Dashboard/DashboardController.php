@@ -116,6 +116,21 @@ readonly class DashboardController
                     'key' => $key,
                     'name' => $tab['name'],
                     'own' => str_starts_with($key, Dashboard::OWN_TAB_PREFIX),
+                    // Enough for the widget settings to list each tab's widgets, without rendering them.
+                    'widgets' => collect($tab['widgets'])
+                        ->filter(fn (WidgetInterface $widget) => $this->canUseWidget($widget))
+                        ->map(fn (WidgetInterface $widget) => [
+                            'id' => $widget->id,
+                            'type' => $widget->getType(),
+                            'name' => $widget->getDisplayName(),
+                            'title' => $widget->getTitle(),
+                            'colspan' => min($widget->colspan ?: 1, $widget->getMaxColspan() ?: 4),
+                            'maxColspan' => $widget->getMaxColspan() ?: 4,
+                            'color' => Color::tryFrom((string) $widget->color)?->value,
+                            'settings' => $widget->getSettings(),
+                        ])
+                        ->values()
+                        ->all(),
                 ],
                 array_keys($tabs),
                 $tabs,

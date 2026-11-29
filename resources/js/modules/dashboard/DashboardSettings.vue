@@ -1,0 +1,679 @@
+<script setup lang="ts">
+  /**
+   * The dashboard's settings, drawn like a field layout designer's sidebar:
+   * each tab with a handle to reorder it, a heading that shows or hides its
+   * widgets, and a menu to rename or remove it, then buttons to add a tab and
+   * reset the dashboard. Shown in a page's details column, beside the button
+   * that opens it, or, without an `anchor`, always open beside a dashboard
+   * being built.
+   *
+   * Like the designer's, the tabs' outlines fall on the grid of dots behind
+   * them, so the gaps between them are a pixel wider than a grid cell, and
+   * each tab's widgets are padded out to whole cells.
+   */
+  import {t} from '@craftcms/ui';
+  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
+  import {useEventListener, useResizeObserver} from '@vueuse/core';
+  import {
+    computed,
+    nextTick,
+    onMounted,
+    ref,
+    shallowRef,
+    useTemplateRef,
+    watch,
+  } from 'vue';
+  import ActionMenu from '@/common/components/ActionMenu.vue';
+  import DropIndicator from '@/common/components/DropIndicator.vue';
+  import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {isRtl} from '@/common/craft/direction';
+  import type {DashboardWidget, WidgetPreview} from './types';
+  import WidgetManager from './WidgetManager.vue';
+  import WidgetSettings from './WidgetSettings.vue';
+  import {widgetName} from './widgetName';
+
+  export type DashboardSettingsTab = {
+    key: string;
+    name: string;
+    widgets: DashboardWidget[];
+  };
+
+  const props = withDefaults(
+    defineProps<{
+      tabs: DashboardSettingsTab[];
+      /** The tab the dashboard is showing, which starts out expanded. */
+      selectedTab: string;
+      columns: number;
+      busy: boolean;
+      colors: CraftCms.Cms.Shared.Enums.Color[];
+      /**
+       * The button that opens the settings, which they and their divider
+       * start level with. Without one, the settings are always open, with no
+       * Close button, and their divider runs their full height.
+       */
+      anchor?: HTMLElement | null;
+      /** Whether to offer putting the dashboard back to the one inherited. */
+      resettable?: boolean;
+      /**
+       * Whether the dashboard can only be looked at, such as when admin
+       * changes aren't allowed. Widgets' settings can still be opened.
+       */
+      readOnly?: boolean;
+      /** Where a widget's settings are sent instead of being saved. */
+      preview?: (widget: DashboardWidget) => WidgetPreview | undefined;
+    }>(),
+    {
+      anchor: null,
+      resettable: true,
+      readOnly: false,
+      preview: () => undefined,
+    }
+  );
+
+  const emit = defineEmits<{
+    remove: [widget: DashboardWidget, tab: string];
+    resize: [widget: DashboardWidget, colspan: number, tab: string];
+    recolor: [
+      widget: DashboardWidget,
+      color: CraftCms.Cms.Shared.Enums.Color | null,
+      tab: string,
+    ];
+    reorder: [tab: string, from: number, to: number];
+    move: [widget: DashboardWidget, to: string, from: string];
+    addTab: [];
+    renameTab: [key: string];
+    removeTab: [key: string];
+    reorderTabs: [from: number, to: number];
+    reset: [];
+    close: [];
+    /** A widget's settings were saved, giving the widget as saved. */
+    saved: [
+      widget: DashboardWidget,
+      saved: DashboardWidget | false,
+      tab: string,
+    ];
+    /** A widget's settings were cancelled. */
+    cancel: [widget: DashboardWidget, tab: string];
+    /** A widget's settings form showed or went away. */
+    settingsToggled: [widget: DashboardWidget, open: boolean];
+  }>();
+
+  /** Whether changes can't be made, for now or at all. */
+  const locked = computed(() => props.busy || props.readOnly);
+
+  const heading = useTemplateRef<HTMLElement>('heading');
+  const root = useTemplateRef<HTMLElement>('root');
+
+  /**
+   * The widget whose settings are shown in place of the tabs, as a view to
+   * go back from, like a slideout over Live Preview's editor.
+   */
+  const editingId = ref<number | null>(null);
+  const editing = computed(() => {
+    for (const tab of props.tabs) {
+      const widget = tab.widgets.find(({id}) => id === editingId.value);
+      if (widget) return {widget, tab: tab.key};
+    }
+
+    return null;
+  });
+
+  /**
+   * Whether the settings were opened just for this widget's settings, so
+   * there are no tabs to go back to: saving, cancelling or going back
+   * closes them instead.
+   */
+  const standalone = ref(false);
+
+  /**
+   * What the settings show. Closing them standalone keeps the widget's
+   * settings showing as they slide out, even once a new widget is saved and
+   * has another ID.
+   */
+  const pinned = shallowRef<typeof editing.value>(null);
+  const view = computed(() => pinned.value ?? editing.value);
+
+  function finishStandalone() {
+    pinned.value = editing.value;
+    emit('close');
+  }
+
+  /**
+   * Shows a widget's settings, keeping its tab expanded to go back to, or
+   * with `alone`, as all the settings show.
+   */
+  async function edit(id: number, alone = false) {
+    const tab = props.tabs.find(({widgets}) =>
+      widgets.some((widget) => widget.id === id)
+    );
+
+    if (!tab) return;
+
+    expanded.value = new Set([...expanded.value, tab.key]);
+    standalone.value = alone;
+    editingId.value = id;
+    await nextTick();
+    heading.value?.scrollIntoView({block: 'nearest'});
+  }
+
+  /**
+   * Goes back to the tabs, focusing the button the settings were opened
+   * from. A new widget isn't added unless its settings were saved.
+   */
+  async function back() {
+    const current = editing.value;
+
+    if (!current) return;
+
+    if (current.widget.id < 0) {
+      emit('cancel', current.widget, current.tab);
+    }
+
+    if (standalone.value) {
+      finishStandalone();
+      return;
+    }
+
+    editingId.value = null;
+
+    await nextTick();
+    (
+      document.getElementById(`widget-edit-${current.widget.id}`) ??
+      heading.value
+    )?.focus();
+  }
+
+  /** The widget whose settings form is showing, to say when it goes. */
+  let formWidget: DashboardWidget | undefined;
+
+  function formToggled(open: boolean) {
+    if (open) formWidget = view.value!.widget;
+    if (formWidget) emit('settingsToggled', formWidget, open);
+  }
+
+  function saved(result: DashboardWidget | false) {
+    const current = editing.value!;
+
+    if (standalone.value) {
+      pinned.value = current;
+      emit('saved', current.widget, result, current.tab);
+      emit('close');
+      return;
+    }
+
+    editingId.value = null;
+    emit('saved', current.widget, result, current.tab);
+    nextTick(() =>
+      document
+        .getElementById(`widget-edit-${(result || current.widget).id}`)
+        ?.focus()
+    );
+  }
+
+  defineExpose({
+    /**
+     * Shows a widget's settings in place of the tabs, or with `alone`, as
+     * all the settings show, with no tabs to go back to.
+     */
+    openWidget: edit,
+    /** Goes back from a widget's settings to the tabs. */
+    closeWidget(id: number) {
+      if (editingId.value === id) back();
+    },
+    /**
+     * Slides the column the settings are in out of view, resolving with a
+     * function that puts it back once the settings are gone, as the column
+     * stays in the page.
+     */
+    async leave(): Promise<() => void> {
+      const column = root.value?.closest<HTMLElement>('.cp-content__details');
+
+      if (!column || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return () => {};
+      }
+
+      const animation = column.animate(
+        {
+          translate: [
+            '0 0',
+            getComputedStyle(column).direction === 'rtl' ? '-100% 0' : '100% 0',
+          ],
+        },
+        {duration: 200, easing: 'ease-in', fill: 'forwards'}
+      );
+      await animation.finished.catch(() => {});
+
+      return () => animation.cancel();
+    },
+  });
+
+  const tabContents = useTemplateRef<HTMLElement[]>('tabContents');
+
+  /**
+   * Pads each tab's widgets out to whole grid cells, less a pixel for the
+   * outline, so the next tab's outline lands on the grid too.
+   */
+  useResizeObserver(
+    () => tabContents.value ?? [],
+    (entries) => {
+      // A grid cell, as the inline padding is one.
+      const cell = parseFloat(getComputedStyle(root.value!).paddingInlineStart);
+
+      for (const {target} of entries) {
+        const content = target.parentElement!;
+        const style = getComputedStyle(content);
+        const height =
+          target.getBoundingClientRect().height +
+          parseFloat(style.paddingBlockStart) +
+          parseFloat(style.paddingBlockEnd);
+        content.style.minBlockSize = cell
+          ? `${Math.ceil((height + 1) / cell) * cell - 1}px`
+          : '';
+      }
+    }
+  );
+
+  /** How far below the top of the settings the anchor is. */
+  const top = ref(0);
+
+  function measureTop() {
+    if (!props.anchor) return;
+
+    top.value =
+      props.anchor && root.value
+        ? Math.max(
+            0,
+            props.anchor.getBoundingClientRect().top -
+              root.value.getBoundingClientRect().top
+          )
+        : 0;
+  }
+
+  useEventListener(window, 'resize', measureTop);
+
+  // Settings opened from a button come after the dashboard in the page, so
+  // focus goes to them rather than leaving keyboard users to Tab past every
+  // widget. The shell only shows the details column once its next render
+  // lands.
+  onMounted(() => {
+    if (!props.anchor) return;
+
+    requestAnimationFrame(() => {
+      measureTop();
+      // Unless they opened at a widget's settings, which focused a field.
+      if (!root.value?.contains(document.activeElement)) {
+        heading.value?.focus();
+      }
+    });
+  });
+
+  const expanded = ref(new Set([props.selectedTab]));
+
+  // A tab the dashboard switches to, such as one just added, is opened too.
+  watch(
+    () => props.selectedTab,
+    (key) => {
+      expanded.value = new Set([...expanded.value, key]);
+    }
+  );
+
+  function toggle(key: string) {
+    const keys = new Set(expanded.value);
+
+    if (!keys.delete(key)) {
+      keys.add(key);
+    }
+
+    expanded.value = keys;
+  }
+
+  const collapsedIcon = computed(() =>
+    isRtl() ? 'chevron-left' : 'chevron-right'
+  );
+
+  /** The other tabs a widget on `tab` can be moved to. */
+  function movesFrom(tab: DashboardSettingsTab) {
+    return props.tabs
+      .filter(({key}) => key !== tab.key)
+      .map(({key, name}) => ({
+        value: key,
+        label: t('Move to {place}', {place: name}),
+        icon: 'arrow-right',
+      }));
+  }
+
+  function tabActions(tab: DashboardSettingsTab) {
+    return [
+      {
+        label: t('Rename'),
+        icon: 'pencil',
+        onClick: () => emit('renameTab', tab.key),
+      },
+      {
+        label: t('Remove'),
+        icon: 'trash',
+        variant: 'danger',
+        disabled: tab.key === 'main',
+        disabledReason:
+          tab.key === 'main' ? t('The first tab can’t be removed.') : null,
+        onClick: () => emit('removeTab', tab.key),
+      },
+    ];
+  }
+
+  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
+    useReorderableItems({
+      getItemIds: () => props.tabs.map(({key}) => key),
+      enabled: () => !locked.value,
+      onReorder: (from, to) => emit('reorderTabs', from, to),
+    });
+
+  const draggingIndex = computed(() =>
+    props.tabs.findIndex(({key}) => getDragState(key).type !== 'idle')
+  );
+
+  /** Which edge of this tab carries the drop line, as in `WidgetManager`. */
+  function dropEdge(index: number): Edge | null {
+    const gap = getDropIndex();
+    const from = draggingIndex.value;
+
+    if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
+      return null;
+    }
+
+    if (gap === index) return 'top';
+    if (gap === index + 1 && index === props.tabs.length - 1) return 'bottom';
+
+    return null;
+  }
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="dashboard-settings"
+    :class="{
+      'dashboard-settings--embedded': !anchor,
+      'dashboard-settings--view': view,
+    }"
+    role="region"
+    aria-labelledby="dashboard-settings-heading"
+    :style="{'--dashboard-settings-top': `${top}px`}"
+  >
+    <div class="dashboard-settings__header">
+      <div class="flex items-center gap-md min-w-0">
+        <craft-button
+          v-if="view && !standalone"
+          type="button"
+          size="small"
+          variant="plain"
+          icon="arrow-left"
+          flush="inline-start"
+          @click="back"
+          >{{ t('Back') }}</craft-button
+        >
+        <h2
+          id="dashboard-settings-heading"
+          ref="heading"
+          class="cp-h4 m-0 truncate"
+          tabindex="-1"
+        >
+          {{ view ? widgetName(view.widget) : t('Dashboard Settings') }}
+        </h2>
+      </div>
+      <craft-button
+        v-if="anchor"
+        type="button"
+        size="small"
+        variant="plain"
+        icon
+        @click="emit('close')"
+      >
+        <craft-icon name="xmark" :label="t('Close')"></craft-icon>
+      </craft-button>
+    </div>
+    <div v-if="view" class="dashboard-settings__widget">
+      <WidgetSettings
+        :key="view.widget.id"
+        :widget="view.widget"
+        :preview="preview(view.widget)"
+        :read-only="readOnly"
+        autofocus
+        @saved="saved"
+        @cancel="back"
+        @vue:mounted="formToggled(true)"
+        @vue:before-unmount="formToggled(false)"
+      />
+    </div>
+    <!-- Kept while hidden, so the tabs stay padded to the grid (see above). -->
+    <div v-show="!view">
+      <ul class="dashboard-settings__tabs">
+        <li
+          v-for="(tab, index) in tabs"
+          :key="tab.key"
+          :ref="(el) => setItemRef(el, tab.key)"
+          class="fld-tab dashboard-settings__tab"
+          :class="{
+            'dashboard-settings__tab--collapsed': !expanded.has(tab.key),
+            'dashboard-settings__tab--dragging':
+              getDragState(tab.key).type !== 'idle',
+          }"
+        >
+          <div class="tabs">
+            <div class="tab">
+              <craft-reorder-button
+                :ref="
+                  (el: Parameters<typeof setHandleRef>[0]) =>
+                    setHandleRef(el, tab.key)
+                "
+                :label="`${t('Reorder')} ${tab.name}`"
+                :position="getRowPosition(index)"
+                flush="inline"
+                .disabled="locked"
+                @craft-reorder="
+                  emit(
+                    'reorderTabs',
+                    index,
+                    index + ($event.detail.direction === 'up' ? -1 : 1)
+                  )
+                "
+              ></craft-reorder-button>
+              <h3 class="fld-tab__name dashboard-settings__tab-name">
+                <craft-button
+                  type="button"
+                  variant="plain"
+                  flush="inline"
+                  icon-position="suffix"
+                  :icon="expanded.has(tab.key) ? 'chevron-down' : collapsedIcon"
+                  :aria-expanded="expanded.has(tab.key)"
+                  :aria-controls="`dashboard-settings-tab-${tab.key}`"
+                  @click="toggle(tab.key)"
+                  >{{ tab.name }}</craft-button
+                >
+              </h3>
+              <ActionMenu
+                v-if="!readOnly"
+                icon="gear"
+                flush="inline"
+                :label="`${t('Settings')} ${tab.name}`"
+                :actions="tabActions(tab)"
+              />
+            </div>
+          </div>
+          <div
+            v-show="expanded.has(tab.key)"
+            :id="`dashboard-settings-tab-${tab.key}`"
+            class="fld-tabcontent"
+          >
+            <div ref="tabContents">
+              <WidgetManager
+                :widgets="tab.widgets.filter(({id}) => id > 0)"
+                :moves="movesFrom(tab)"
+                :columns="columns"
+                :busy="locked"
+                :colors="colors"
+                :empty-label="t('This tab has no widgets.')"
+                @remove="(widget) => emit('remove', widget, tab.key)"
+                @resize="
+                  (widget, colspan) => emit('resize', widget, colspan, tab.key)
+                "
+                @recolor="
+                  (widget, color) => emit('recolor', widget, color, tab.key)
+                "
+                @reorder="(from, to) => emit('reorder', tab.key, from, to)"
+                @move="(widget, to) => emit('move', widget, to, tab.key)"
+                @edit-settings="(widget) => edit(widget.id)"
+              />
+            </div>
+          </div>
+          <DropIndicator contained :edge="dropEdge(index)" />
+        </li>
+      </ul>
+      <div v-if="!readOnly" class="dashboard-settings__footer">
+        <craft-button
+          type="button"
+          class="fld-new-tab-btn"
+          icon="plus"
+          .disabled="busy"
+          @click="emit('addTab')"
+          >{{ t('New tab') }}</craft-button
+        >
+        <craft-button
+          v-if="resettable"
+          type="button"
+          size="small"
+          variant="plain"
+          flush="inline-end"
+          .disabled="busy"
+          @click="emit('reset')"
+          >{{ t('Reset to defaults') }}</craft-button
+        >
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+  .dashboard-settings {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-block-size: 100%;
+    padding-block: var(--dashboard-settings-top) var(--c-spacing-lg);
+    padding-inline: var(--c-spacing-lg);
+  }
+
+  .dashboard-settings--embedded {
+    --dashboard-settings-top: 0px;
+    padding-block-start: var(--c-spacing-lg);
+  }
+
+  .dashboard-settings::before,
+  .dashboard-settings::after {
+    content: '';
+    position: absolute;
+    inset-block: var(--dashboard-settings-top) var(--c-spacing-lg);
+    inset-inline-start: 0;
+  }
+
+  .dashboard-settings--embedded::before,
+  .dashboard-settings--embedded::after {
+    inset-block-end: 0;
+  }
+
+  .dashboard-settings::before {
+    border-inline-start: 1px solid var(--fld-hairline);
+  }
+
+  /* A dot a pixel before the padding, where the outlines of what's in it
+     fall. */
+  .dashboard-settings::after {
+    z-index: -1;
+    inset-inline-end: 0;
+    background-image: var(--fld-dots);
+    background-size: var(--workspace-bg-size);
+    background-position: calc(var(--c-spacing-lg) - 1px)
+      calc(var(--c-spacing-lg) - 1px);
+  }
+
+  /* A widget's settings are a form, not something to arrange on the grid. */
+  .dashboard-settings--view::after {
+    display: none;
+  }
+
+  /* Spaced like other compact forms, not like the full-page forms the
+     content pane is otherwise set up for. */
+  .dashboard-settings__widget {
+    --c-field-group-gap: initial;
+  }
+
+  .dashboard-settings:dir(rtl)::after {
+    background-position: right calc(var(--c-spacing-lg) - 1px) top
+      calc(var(--c-spacing-lg) - 1px);
+  }
+
+  /* Two grid cells tall, with one below it, so the tabs start on the grid. */
+  .dashboard-settings__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-spacing-sm);
+    block-size: calc(var(--c-spacing-lg) * 2);
+    margin-block-end: var(--c-spacing-lg);
+  }
+
+  .dashboard-settings__tabs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dashboard-settings__tab {
+    position: relative;
+    width: 100%;
+    padding-block-end: calc(var(--c-spacing-lg) + 1px);
+    padding-inline-end: 0;
+  }
+
+  .dashboard-settings__tab .tab {
+    padding-inline: var(--c-spacing-md);
+  }
+
+  /* Whole grid cells wide, less a pixel, so both side outlines are on it. */
+  .dashboard-settings__tab .fld-tabcontent {
+    inline-size: calc(round(down, 100% + 1px, var(--c-spacing-lg)) - 1px);
+  }
+
+  .dashboard-settings__tab-name {
+    min-inline-size: 0;
+    flex: 1;
+  }
+
+  /* With its widgets hidden, the tab stands on its own, rounded all round,
+     and a pixel shorter, so its bottom outline is on the grid too. */
+  .dashboard-settings__tab--collapsed .tab {
+    max-width: 100%;
+    block-size: calc(var(--c-spacing-lg) * 2 - 1px);
+    border-radius: var(--c-radius-md);
+  }
+
+  .dashboard-settings__tab--collapsed .tab::before {
+    clip-path: none;
+  }
+
+  .dashboard-settings__tab--collapsed .tabs {
+    margin-block-end: -10px;
+    padding-block-end: 10px;
+  }
+
+  .dashboard-settings__tab--dragging {
+    opacity: 0.4;
+  }
+
+  .dashboard-settings__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-spacing-sm);
+  }
+</style>

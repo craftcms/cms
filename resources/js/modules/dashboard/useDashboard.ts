@@ -30,12 +30,21 @@ import type {DashboardWidget, WidgetType} from './types';
 import {widgetName} from './widgetName';
 import {loadSettingsUi} from './settingsUi';
 
-export function useDashboard(props: {
-  widgets: DashboardWidget[];
-  widgetTypes: Record<string, WidgetType>;
-  /** The tab being shown, which new widgets go on. */
-  selectedTab?: string;
-}) {
+export function useDashboard(
+  props: {
+    widgets: DashboardWidget[];
+    widgetTypes: Record<string, WidgetType>;
+    /** The tab being shown, which new widgets go on. */
+    selectedTab?: string;
+  },
+  options: {
+    /**
+     * Shows a new widget's settings, which are filled in before it's added.
+     * It's in `widgets` with a negative ID until then.
+     */
+    showNewSettings?: (id: number) => void;
+  } = {}
+) {
   const messages = useMessages();
   const {announce} = useAnnouncer();
 
@@ -180,6 +189,58 @@ export function useDashboard(props: {
     if (!grid.items.length) grid.container.style.height = 'auto';
   }
 
+  /**
+   * Makes a change to the dashboard's width, such as showing its settings
+   * beside it. If that changes how many columns it has, its widgets slide
+   * from where they were into their new places.
+   *
+   * The grid lays itself out again from a resize observer created before
+   * this one, so by the time this one reports, the widgets are in their new
+   * places but not yet painted there.
+   */
+  function reflow(change: () => void) {
+    const element = container.value;
+
+    if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      change();
+      return;
+    }
+
+    const items = () =>
+      Array.from(element.children).filter((child): child is HTMLElement =>
+        child.matches('.item')
+      );
+    const before = new Map(
+      items().map((item) => [item, item.getBoundingClientRect()])
+    );
+    const cols = columns.value;
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+
+      if (columns.value === cols) return;
+
+      for (const item of items()) {
+        const from = before.get(item);
+        const to = item.getBoundingClientRect();
+
+        if (from && (from.left !== to.left || from.top !== to.top)) {
+          item.animate(
+            {
+              translate: [
+                `${from.left - to.left}px ${from.top - to.top}px`,
+                '0 0',
+              ],
+            },
+            {duration: 250, easing: 'ease-out'}
+          );
+        }
+      }
+    });
+
+    observer.observe(element);
+    change();
+  }
+
   function refreshTypes() {
     router.reload({only: ['widgetTypes']});
   }
@@ -243,7 +304,7 @@ export function useDashboard(props: {
     if (info.hasSettings) {
       if (busy.value) return;
 
-      // Shown with its settings open, once they've loaded.
+      // Its settings are shown once they've loaded.
       busy.value = true;
       const id = nextId--;
       let settingsUi;
@@ -276,6 +337,7 @@ export function useDashboard(props: {
           fragment: {html: '', headHtml: '', bodyHtml: ''},
         },
       ];
+      options.showNewSettings?.(id);
       return;
     }
 
@@ -297,7 +359,16 @@ export function useDashboard(props: {
     }
   }
 
-  async function remove(widget: DashboardWidget) {
+  /** The tab the deleted widget was on, which Undo puts it back on. */
+  let deletedTab: string | undefined;
+
+  /** Whether `tab` is another tab than the one shown, whose widgets aren't loaded. */
+  function isOtherTab(tab?: string): tab is string {
+    return !!tab && tab !== props.selectedTab;
+  }
+
+  /** Deletes a widget, from the tab shown or, given `tab`, another one. */
+  async function remove(widget: DashboardWidget, tab?: string) {
     if (busy.value) return;
 
     busy.value = true;
@@ -305,8 +376,13 @@ export function useDashboard(props: {
     try {
       await actionClient.post(deleteMethod.url(), {id: widget.id});
 
-      cancel(widget.id);
+      if (isOtherTab(tab)) {
+        router.reload({only: ['dashboardTabs']});
+      } else {
+        cancel(widget.id);
+      }
       deleted.value = widget;
+      deletedTab = tab;
       refreshTypes();
     } catch {
       messages.error(t('Couldn’t delete widget.'));
@@ -326,12 +402,14 @@ export function useDashboard(props: {
         type: deleted.value.type,
         settings: deleted.value.settings,
         color: deleted.value.color,
+        tab: deletedTab,
       });
 
-      // An inherited widget comes back in its own place, so the dashboard
-      // reloads to show it there. Others are added at the end.
-      if (data.restored) {
-        reloadWidgets();
+      // An inherited widget comes back in its own place, and one from another
+      // tab goes back there, so the dashboard reloads to show it. Others are
+      // added at the end.
+      if (data.restored || isOtherTab(deletedTab)) {
+        if (!left) router.reload({only: ['widgets', 'dashboardTabs']});
       } else if (data.info) {
         widgets.value = [...widgets.value, data.info];
       }
@@ -474,6 +552,7 @@ export function useDashboard(props: {
     recolor,
     reset,
     refreshGrid,
+    reflow,
     settingsToggled,
   };
 }

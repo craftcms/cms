@@ -1,0 +1,237 @@
+import '../../../css/cp.css';
+import '@craftcms/ui/components/button/button';
+import '@craftcms/ui/components/reorder-button/reorder-button';
+import {createApp, h, nextTick, ref} from 'vue';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {page} from 'vite-plus/test/browser/context';
+import DashboardSettings from './DashboardSettings.vue';
+import type {DashboardWidget} from './types';
+
+const state = vi.hoisted(() => ({loadSettingsUi: vi.fn()}));
+vi.mock('./settingsUi', () => ({loadSettingsUi: state.loadSettingsUi}));
+
+let app: ReturnType<typeof createApp> | undefined;
+
+beforeEach(() => {
+  state.loadSettingsUi.mockResolvedValue({
+    scope: ['widget2-settings'],
+    nodes: [],
+    values: {},
+    errors: [],
+    globalErrors: [],
+    refreshable: false,
+  });
+});
+
+afterEach(() => {
+  app?.unmount();
+  document.body.innerHTML = '';
+});
+
+function widget(id: number, title: string): DashboardWidget {
+  return {id, title, name: title, colspan: 1, maxColspan: 2} as DashboardWidget;
+}
+
+it('opens with only the tab being shown expanded', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+          {key: 't-news', name: 'News', widgets: [widget(2, 'Updates')]},
+          {key: 'u-mine', name: 'Mine', widgets: []},
+        ],
+        selectedTab: 't-news',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  for (const [name, expanded] of [
+    ['General', 'false'],
+    ['News', 'true'],
+    ['Mine', 'false'],
+  ]) {
+    await expect
+      .element(page.getByRole('button', {name, exact: true}))
+      .toHaveAttribute('aria-expanded', expanded);
+  }
+  await expect
+    .element(page.elementLocator(document.getElementById('widget-label-2')!))
+    .toBeVisible();
+  await expect
+    .element(page.elementLocator(document.getElementById('widget-label-1')!))
+    .not.toBeVisible();
+});
+
+it('moves a widget to another tab from its handle’s menu', async () => {
+  const moves: [number, string, string][] = [];
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+          {key: 'u-mine', name: 'Mine', widgets: []},
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        onMove: (moved: DashboardWidget, to: string, from: string) =>
+          moves.push([moved.id, to, from]),
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await page.getByRole('button', {name: 'Reorder Feed', exact: true}).click();
+  await page.getByRole('button', {name: 'Move to Mine'}).click();
+
+  await vi.waitFor(() => expect(moves).toEqual([[1, 'u-mine', 'main']]));
+});
+
+it('shows a widget’s settings in place of the tabs, and goes back to its tab', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const settings = ref<{openWidget: (id: number) => Promise<void>}>();
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: [
+          {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+          {
+            key: 't-news',
+            name: 'News',
+            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await settings.value!.openWidget(2);
+
+  await expect
+    .element(page.getByRole('heading', {name: 'Updates'}))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole('button', {name: 'Save', exact: true}))
+    .toBeVisible();
+  await expect
+    .element(page.elementLocator(document.getElementById('widget-label-1')!))
+    .not.toBeVisible();
+  expect(state.loadSettingsUi).toHaveBeenCalledWith(
+    {widgetId: 2},
+    'widget2-settings'
+  );
+
+  await page.getByRole('button', {name: 'Back'}).click();
+
+  await expect
+    .element(page.getByRole('button', {name: 'News', exact: true}))
+    .toHaveAttribute('aria-expanded', 'true');
+  await expect
+    .element(page.elementLocator(document.getElementById('widget-edit-2')!))
+    .toHaveFocus();
+});
+
+it('shows a widget’s settings read-only, with nothing else to change', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const settings = ref<{openWidget: (id: number) => Promise<void>}>();
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        readOnly: true,
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('button', {name: 'New tab'}))
+    .not.toBeInTheDocument();
+  await expect
+    .element(page.elementLocator(document.getElementById('widget-delete-2')!))
+    .toHaveAttribute('disabled');
+
+  await page.getByRole('button', {name: 'Settings Updates'}).click();
+
+  await expect
+    .element(page.getByRole('heading', {name: 'Updates'}))
+    .toBeVisible();
+  await expect.element(page.getByRole('button', {name: 'Back'})).toBeVisible();
+  await expect
+    .element(page.getByRole('button', {name: 'Save', exact: true}))
+    .not.toBeInTheDocument();
+});
+
+it('closes, rather than going back, when it was opened for a widget alone', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const settings = ref<{
+    openWidget: (id: number, alone?: boolean) => Promise<void>;
+  }>();
+  const onClose = vi.fn();
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        onClose,
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await settings.value!.openWidget(2, true);
+
+  await expect
+    .element(page.getByRole('heading', {name: 'Updates'}))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole('button', {name: 'Back'}))
+    .not.toBeInTheDocument();
+
+  await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+
+  expect(onClose).toHaveBeenCalledOnce();
+  await expect
+    .element(page.getByRole('heading', {name: 'Updates'}))
+    .toBeVisible();
+});

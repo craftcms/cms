@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {useMessages} from '@/modules/messages/useMessages';
-  import {computed, ref, useId, watch} from 'vue';
+  import {computed, nextTick, onMounted, ref, shallowRef, useId} from 'vue';
   import {useHttp} from '@inertiajs/vue3';
   import '@craftcms/ui/components/field-group/field-group';
   import {actionClient, t} from '@craftcms/ui';
@@ -12,13 +12,22 @@
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
   import type {UiPayload} from '@/modules/ui/types';
   import type {DashboardWidget, WidgetPreview} from './types';
+  import {loadSettingsUi} from './settingsUi';
 
   const messages = useMessages();
 
   const props = defineProps<{
+    /**
+     * The widget, with its settings UI, or without one (`undefined`) to load
+     * it, so it reflects the widget's saved settings.
+     */
     widget: DashboardWidget;
     /** Sends the settings here, unsaved, rather than saving them. */
     preview?: WidgetPreview;
+    /** Whether to focus the first field once the settings show. */
+    autofocus?: boolean;
+    /** Shows the settings without letting them be changed or saved. */
+    readOnly?: boolean;
   }>();
   const emit = defineEmits<{
     saved: [widget: DashboardWidget | false];
@@ -27,17 +36,48 @@
 
   const formId = useId();
 
+  const root = ref<HTMLFormElement>();
   const renderer = ref<InstanceType<typeof UiRenderer>>();
   const form = useHttp<Record<string, never>, {info: DashboardWidget | false}>(
     {}
   ).withAllErrors();
-  const sending = defineModel<boolean>('sending', {default: false});
-  watch(
-    () => form.processing,
-    (processing) => {
-      sending.value = processing;
-    }
+
+  const loadedSettingsUi = shallowRef<UiPayload | null>();
+  const settingsUi = computed(() =>
+    props.widget.settingsUi === undefined
+      ? loadedSettingsUi.value
+      : props.widget.settingsUi
   );
+
+  onMounted(async () => {
+    if (props.widget.settingsUi === undefined) {
+      try {
+        loadedSettingsUi.value = await loadSettingsUi(
+          props.preview
+            ? {
+                type: props.widget.type,
+                settings: props.widget.settings,
+                forProjectConfig: props.preview.forProjectConfig,
+              }
+            : {widgetId: props.widget.id},
+          `widget${props.widget.id}-settings`
+        );
+      } catch {
+        messages.error(t('Couldn’t load widget settings.'));
+        emit('cancel');
+        return;
+      }
+    }
+
+    if (props.autofocus) {
+      await nextTick();
+      root.value
+        ?.querySelector<HTMLElement>(
+          'craft-input, craft-select, input, textarea, select, button'
+        )
+        ?.focus();
+    }
+  });
   const errors = computed(() =>
     Object.fromEntries(
       Object.entries(form.errors).map(([path, messages]) => [
@@ -48,7 +88,7 @@
   );
   const uiErrors = computed(() =>
     Object.entries(errors.value).map(([path, messages]) => ({
-      path: [...(props.widget.settingsUi?.scope ?? []), ...path.split('.')],
+      path: [...(settingsUi.value?.scope ?? []), ...path.split('.')],
       messages,
     }))
   );
@@ -71,10 +111,10 @@
   }
 
   async function save() {
-    if (form.processing) return;
+    if (form.processing || props.readOnly) return;
 
     const values = renderer.value?.currentValues() ?? {};
-    const namespace = props.widget.settingsUi?.scope[0];
+    const namespace = settingsUi.value?.scope[0];
 
     try {
       const settings = namespace ? values[namespace] : props.widget.settings;
@@ -101,12 +141,17 @@
 </script>
 
 <template>
-  <form :id="formId" @submit.prevent="save">
+  <craft-spinner
+    v-if="settingsUi === undefined"
+    :label="t('Loading')"
+  ></craft-spinner>
+  <form v-else :id="formId" ref="root" @submit.prevent="save">
     <craft-field-group>
       <UiRenderer
-        v-if="widget.settingsUi"
+        v-if="settingsUi"
         ref="renderer"
-        :payload="widget.settingsUi"
+        :payload="settingsUi"
+        :read-only="readOnly"
         :refresh="refresh"
         :errors="uiErrors"
       />
@@ -124,7 +169,10 @@
       </ul></craft-callout
     >
   </form>
-  <div class="widget-settings-footer">
+  <div
+    v-if="settingsUi !== undefined && !readOnly"
+    class="widget-settings-footer"
+  >
     <craft-button
       type="submit"
       :form="formId"
@@ -143,27 +191,11 @@
 </template>
 
 <style scoped>
-  /* A footer band across the bottom of the card, with a hairline above,
-     like the header band at its top (see Widget.vue). It reaches past the
-     card body's padding (see card.styles.ts) to the card's edges, and is a
-     footer bar's height, 46px. */
   .widget-settings-footer {
-    --_card-padding: clamp(
-      var(--c-spacing-lg),
-      2cqi + var(--c-spacing-md),
-      calc(var(--c-spacing) * 6)
-    );
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--c-spacing-md);
-    box-sizing: border-box;
-    min-block-size: calc(46rem / 16 + 1px);
-    margin-block: var(--_card-padding) calc(var(--_card-padding) * -1);
-    margin-inline: calc(var(--_card-padding) * -1);
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--_card-padding);
-    border-block-start: 1px solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
+    gap: var(--c-spacing-sm);
+    margin-block-start: var(--c-spacing-lg);
   }
 </style>

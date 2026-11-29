@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import {computed} from 'vue';
+  import {computed, nextTick, useTemplateRef} from 'vue';
   import {actionClient, t} from '@craftcms/ui';
   import {router} from '@inertiajs/vue3';
   import {index as dashboardIndex} from '@actions/Dashboard/DashboardController';
@@ -10,20 +10,34 @@
     deleteMethod as deleteTabAction,
     moveWidget,
   } from '@actions/Dashboard/DashboardTabsController';
+  import {
+    reorder as reorderWidgets,
+    updateColspan,
+    updateColor,
+  } from '@actions/Dashboard/WidgetsController';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import {useMessages} from '@/modules/messages/useMessages';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import Widget from '@/modules/dashboard/Widget.vue';
-  import WidgetManager from '@/modules/dashboard/WidgetManager.vue';
+  import DashboardSettings from '@/modules/dashboard/DashboardSettings.vue';
   import {useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import CpContainer from '@/common/components/CpContainer.vue';
 
   /** A tab of the user's dashboard. `own` is set for tabs they added. */
-  type DashboardTab = {key: string; name: string; own: boolean};
+  type DashboardTab = {
+    key: string;
+    name: string;
+    own: boolean;
+    /** The tab's widgets, without their content. */
+    widgets: Omit<
+      DashboardWidget,
+      'subtitle' | 'component' | 'data' | 'fragment' | 'hasSettings'
+    >[];
+  };
 
   const props = defineProps<{
     /** The selected tab's widgets. */
@@ -34,7 +48,7 @@
     selectedTab: string;
   }>();
 
-  useAppLayout({title: t('Dashboard')});
+  useAppLayout({title: t('Dashboard'), plainDetails: true});
 
   const {
     widgets,
@@ -55,8 +69,9 @@
     recolor,
     reset,
     refreshGrid,
+    reflow,
     settingsToggled,
-  } = useDashboard(props);
+  } = useDashboard(props, {showNewSettings: openWidgetSettings});
 
   const messages = useMessages();
   const {announce} = useAnnouncer();
@@ -64,13 +79,21 @@
   const selectedIndex = computed(() =>
     props.dashboardTabs.findIndex(({key}) => key === props.selectedTab)
   );
-  const selected = computed(() => props.dashboardTabs[selectedIndex.value]!);
 
-  /** Each widget manager row's tab: the selected one, as only its widgets are shown. */
-  const widgetTabs = computed(() =>
-    Object.fromEntries(
-      savedWidgets.value.map((widget) => [widget.id, props.selectedTab])
-    )
+  /**
+   * Each tab with its widgets, for the settings. The tab shown lists the
+   * widgets on screen, which change as they're edited, then any new one
+   * whose settings are being filled in.
+   */
+  const settingsTabs = computed(() =>
+    props.dashboardTabs.map((tab) => ({
+      key: tab.key,
+      name: tab.name,
+      widgets:
+        tab.key === props.selectedTab
+          ? widgets.value
+          : (tab.widgets as DashboardWidget[]),
+    }))
   );
 
   /**
@@ -81,7 +104,10 @@
     router.get(
       dashboardIndex.url(
         undefined,
-        key === props.dashboardTabs[0]?.key ? {} : {query: {tab: key}}
+        // Which tab is first can change with the reload, so it's named then.
+        key === props.dashboardTabs[0]?.key && !reloadTabs
+          ? {}
+          : {query: {tab: key}}
       ),
       {},
       {
@@ -139,23 +165,35 @@
     }
   }
 
-  async function renameTab() {
-    const name = askTabName(selected.value.name);
+  function tabByKey(key: string) {
+    return settingsTabs.value.find((tab) => tab.key === key)!;
+  }
+
+  async function renameTab(key: string) {
+    const name = askTabName(tabByKey(key).name);
     if (name) {
-      await changeTabs(renameTabAction.url(), {key: selected.value.key, name});
+      await changeTabs(renameTabAction.url(), {key, name});
     }
   }
 
-  function moveTab(offset: -1 | 1) {
+  async function moveTab(from: number, to: number) {
+    if (from === to) return;
+
     const keys = props.dashboardTabs.map(({key}) => key);
-    const from = selectedIndex.value;
-    keys.splice(from + offset, 0, keys.splice(from, 1)[0]!);
-    changeTabs(reorderTabs.url(), {keys});
+    const [key] = keys.splice(from, 1);
+    keys.splice(to, 0, key!);
+    const name = tabByKey(key!).name;
+
+    if (await changeTabs(reorderTabs.url(), {keys})) {
+      announce(
+        t('Moved {name} to position {position}', {name, position: to + 1})
+      );
+    }
   }
 
-  async function removeTab() {
-    const tab = selected.value;
-    const count = savedWidgets.value.length;
+  async function removeTab(key: string) {
+    const tab = tabByKey(key);
+    const count = tab.widgets.length;
 
     if (
       count &&
@@ -172,70 +210,203 @@
     if (
       await changeTabs(
         deleteTabAction.url(),
-        {key: tab.key},
-        props.dashboardTabs.find(({key}) => key !== tab.key)?.key
+        {key},
+        key === props.selectedTab
+          ? props.dashboardTabs.find((other) => other.key !== key)?.key
+          : props.selectedTab
       )
     ) {
       announce(t('“{name}” removed.', {name: tab.name}));
     }
   }
 
-  const tabActions = computed(() => {
-    const several = props.dashboardTabs.length > 1;
-
-    return [
-      {label: t('New tab'), icon: 'plus', onClick: addTab},
-      ...(several
-        ? [
-            {type: 'hr' as const},
-            {label: t('Rename'), icon: 'pencil', onClick: renameTab},
-            {
-              label: t('Move backward'),
-              icon: 'arrow-left',
-              disabled: selectedIndex.value === 0,
-              onClick: () => moveTab(-1),
-            },
-            {
-              label: t('Move forward'),
-              icon: 'arrow-right',
-              disabled: selectedIndex.value === props.dashboardTabs.length - 1,
-              onClick: () => moveTab(1),
-            },
-            {
-              label: t('Remove'),
-              icon: 'trash',
-              variant: 'danger',
-              disabled: selected.value.key === 'main',
-              disabledReason:
-                selected.value.key === 'main'
-                  ? t('The first tab can’t be removed.')
-                  : null,
-              onClick: removeTab,
-            },
-          ]
-        : []),
-    ];
-  });
-
-  /** Moves a widget to another tab, which takes it off this one. */
-  async function move(widget: DashboardWidget, tab: string) {
-    if (busy.value || tab === props.selectedTab) return;
+  /**
+   * Saves a change to a widget on a tab that isn't shown, whose widgets
+   * aren't loaded, then reloads the tabs' widget lists.
+   */
+  async function changeOtherTab(
+    url: string,
+    data: Record<string, unknown>
+  ): Promise<boolean> {
+    if (busy.value) return false;
 
     busy.value = true;
 
     try {
-      await actionClient.post(moveWidget.url(), {id: widget.id, tab});
-      cancel(widget.id);
+      await actionClient.post(url, data);
+      router.reload({only: ['dashboardTabs']});
+
+      return true;
+    } catch {
+      messages.error(t('Couldn’t save widget.'));
+
+      return false;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  function resizeOn(widget: DashboardWidget, colspan: number, tab: string) {
+    if (tab === props.selectedTab) {
+      resize(widget, colspan);
+    } else {
+      changeOtherTab(updateColspan.url(), {id: widget.id, colspan});
+    }
+  }
+
+  function recolorOn(
+    widget: DashboardWidget,
+    color: CraftCms.Cms.Shared.Enums.Color | null,
+    tab: string
+  ) {
+    if (tab === props.selectedTab) {
+      recolor(widget, color);
+    } else {
+      changeOtherTab(updateColor.url(), {id: widget.id, color});
+    }
+  }
+
+  async function reorderOn(tab: string, from: number, to: number) {
+    if (tab === props.selectedTab) {
+      reorder(from, to);
+      return;
+    }
+
+    const order = [...tabByKey(tab).widgets];
+    const [moved] = order.splice(from, 1);
+    order.splice(to, 0, moved!);
+
+    if (
+      await changeOtherTab(reorderWidgets.url(), {
+        ids: JSON.stringify(order.map(({id}) => id)),
+      })
+    ) {
+      announce(
+        t('Moved {name} to position {position}', {
+          name: widgetName(moved!),
+          position: to + 1,
+        })
+      );
+    }
+  }
+
+  /** Moves a widget from one tab to another. */
+  async function move(widget: DashboardWidget, to: string, from: string) {
+    if (busy.value || to === from) return;
+
+    busy.value = true;
+
+    try {
+      await actionClient.post(moveWidget.url(), {id: widget.id, tab: to});
+
+      if (from === props.selectedTab) {
+        cancel(widget.id);
+        router.reload({only: ['dashboardTabs']});
+      } else {
+        router.reload({
+          only:
+            to === props.selectedTab
+              ? ['widgets', 'dashboardTabs']
+              : ['dashboardTabs'],
+        });
+      }
       announce(
         t('Moved {name} to {tab}.', {
           name: widgetName(widget),
-          tab: props.dashboardTabs.find(({key}) => key === tab)?.name ?? '',
+          tab: tabByKey(to).name,
         })
       );
     } catch {
       messages.error(t('Couldn’t save widget.'));
     } finally {
       busy.value = false;
+    }
+  }
+
+  const settingsButton = useTemplateRef<HTMLElement>('settingsButton');
+  const settings =
+    useTemplateRef<InstanceType<typeof DashboardSettings>>('settings');
+  let closing = false;
+
+  function openManager() {
+    reflow(() => (managing.value = true));
+  }
+
+  const newWidgetButton = useTemplateRef<HTMLElement>('newWidgetButton');
+
+  /**
+   * The button to put focus back on when the settings close, if they were
+   * opened just for a widget's settings.
+   */
+  let returnFocus: (() => HTMLElement | null | undefined) | null = null;
+
+  /** A widget's settings button, on its card. */
+  function widgetSettingsButton(id: number) {
+    return document.querySelector<HTMLElement>(
+      `#widget${id} .widget-settings-button`
+    );
+  }
+
+  /**
+   * Opens a widget's settings. If the settings were closed, they open just
+   * for it, and close again when it's saved or cancelled.
+   */
+  async function openWidgetSettings(id: number) {
+    const alone = !managing.value;
+
+    if (alone) {
+      returnFocus =
+        id < 0 ? () => newWidgetButton.value : () => widgetSettingsButton(id);
+      openManager();
+    }
+
+    await nextTick();
+    settings.value?.openWidget(id, alone);
+  }
+
+  /** A widget's settings were saved, on the tab shown or another one. */
+  function savedOn(
+    widget: DashboardWidget,
+    result: DashboardWidget | false,
+    tab: string
+  ) {
+    if (tab === props.selectedTab) {
+      saved(widget.id, result);
+
+      // A new widget, now on the dashboard, is where focus goes back to.
+      if (returnFocus && widget.id < 0 && result) {
+        returnFocus = () => widgetSettingsButton(result.id);
+      }
+    } else {
+      router.reload({only: ['dashboardTabs']});
+    }
+  }
+
+  /**
+   * Slides the settings out, then closes them, putting focus back on the
+   * button that opened them.
+   */
+  async function closeManager() {
+    if (closing) return;
+
+    closing = true;
+    const target = returnFocus;
+    returnFocus = null;
+    (target?.() ?? settingsButton.value)?.focus();
+
+    try {
+      const restore = (await settings.value?.leave()) ?? (() => {});
+      // A new widget isn't added unless its settings are saved.
+      for (const {id} of widgets.value) {
+        if (id < 0) cancel(id);
+      }
+      reflow(() => (managing.value = false));
+      await nextTick();
+      restore();
+      // A saved widget's card is drawn again, with a new settings button.
+      target?.()?.focus();
+    } finally {
+      closing = false;
     }
   }
 
@@ -263,6 +434,7 @@
         <ActionMenu :actions="actions" :label="t('New widget')"
           ><template #invoker
             ><craft-button
+              ref="newWidgetButton"
               slot="invoker"
               type="button"
               icon="plus"
@@ -271,27 +443,42 @@
             ></template
           ></ActionMenu
         >
-        <ActionMenu
-          :actions="tabActions"
-          :label="t('Tab actions')"
-          icon="ellipsis"
-        />
-        <WidgetManager
-          v-model:opened="managing"
-          :widgets="savedWidgets"
-          :tabs="dashboardTabs"
-          :widget-tabs="widgetTabs"
-          :columns="columns"
-          :busy="busy"
-          :colors="widgetColors"
-          @remove="remove"
-          @reorder="reorder"
-          @move="move"
-          @resize="resize"
-          @recolor="recolor"
-          @reset="reset"
-        />
+        <craft-button
+          ref="settingsButton"
+          type="button"
+          icon="gear"
+          :aria-label="t('Settings')"
+          :aria-expanded="managing"
+          :aria-controls="managing ? 'widget-settings' : undefined"
+          @click="managing ? closeManager() : openManager()"
+        ></craft-button>
       </div>
+    </LayoutSlot>
+    <LayoutSlot v-if="managing" name="content-details">
+      <DashboardSettings
+        id="widget-settings"
+        ref="settings"
+        :anchor="settingsButton"
+        :tabs="settingsTabs"
+        :selected-tab="selectedTab"
+        :columns="columns"
+        :busy="busy"
+        :colors="widgetColors"
+        @close="closeManager"
+        @remove="remove"
+        @reorder="reorderOn"
+        @move="move"
+        @resize="resizeOn"
+        @recolor="recolorOn"
+        @add-tab="addTab"
+        @rename-tab="renameTab"
+        @remove-tab="removeTab"
+        @reorder-tabs="moveTab"
+        @reset="reset"
+        @saved="savedOn"
+        @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
+        @settings-toggled="(widget, open) => settingsToggled(widget.id, open)"
+      />
     </LayoutSlot>
     <craft-tabs
       v-if="dashboardTabs.length > 1"
@@ -327,21 +514,25 @@
           >
         </craft-callout>
         <craft-empty
-          v-if="!widgets.length"
+          v-if="!savedWidgets.length"
           :label="t('You don’t have any widgets yet.')"
         ></craft-empty>
-        <div id="dashboard-grid" ref="container" class="dashboard-grid">
+        <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
+        <div
+          id="dashboard-grid"
+          :ref="(el) => (container = (el as HTMLElement) ?? undefined)"
+          class="dashboard-grid"
+        >
           <Widget
-            v-for="widget in widgets"
+            v-for="widget in savedWidgets"
             :key="widgetKeys.get(widget.id)"
             class="item"
             :data-colspan="widget.colspan"
             :widget="widget"
             :ready="ready"
-            @saved="saved(widget.id, $event)"
-            @cancel="cancel(widget.id)"
             @resize="refreshGrid"
-            @settings="settingsToggled(widget.id, $event)"
+            @open-settings="openWidgetSettings(widget.id)"
+            @close-settings="settings?.closeWidget(widget.id)"
           />
         </div>
       </template>
@@ -385,6 +576,16 @@
       var(--c-spacing-lg),
       2cqi + var(--c-spacing-md),
       calc(var(--c-spacing) * 6)
+    );
+  }
+</style>
+
+<style>
+  /* The dashboard's settings are two grid cells wider than other details. */
+  .cp-content:has(> .cp-content__details #widget-settings) {
+    --cp-content-details-width: min(
+      90vw,
+      calc(400rem / 16 + var(--c-spacing-lg) * 2)
     );
   }
 </style>

@@ -6,6 +6,7 @@
     onUnmounted,
     ref,
     shallowRef,
+    useTemplateRef,
     watch,
   } from 'vue';
   import {ButtonVariant, actionClient, t} from '@craftcms/ui';
@@ -23,7 +24,7 @@
   import {useMessages} from '@/modules/messages/useMessages';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import Widget from '@/modules/dashboard/Widget.vue';
-  import WidgetManager from '@/modules/dashboard/WidgetManager.vue';
+  import DashboardSettings from '@/modules/dashboard/DashboardSettings.vue';
   import {provideHtmlWidgets} from '@/modules/dashboard/htmlWidgets';
   import {loadSettingsUi} from '@/modules/dashboard/settingsUi';
   import type {
@@ -217,22 +218,33 @@
         ],
   }));
 
-  /** The selected tab's widgets. */
+  /** The selected tab's widgets, without new ones whose settings are being filled in. */
   const shown = computed(() =>
     items.value
-      .filter((item) => !item.hidden && tabOf(item) === selectedTab.value)
+      .filter(
+        (item) =>
+          !item.hidden &&
+          tabOf(item) === selectedTab.value &&
+          item.widget.id > 0
+      )
       .map(({widget}) => widget)
   );
   const removed = computed(() => items.value.filter(({hidden}) => hidden));
-  /** The tab each widget is on, by widget ID, for the widget manager. */
-  const widgetTabs = computed(() =>
-    Object.fromEntries(items.value.map((item) => [item.widget.id, tabOf(item)]))
+  /** Each visible tab's widgets, for the settings. */
+  const settingsTabs = computed(() =>
+    visibleTabs.value.map(({key, name}) => ({
+      key,
+      name,
+      widgets: items.value
+        .filter((item) => !item.hidden && tabOf(item) === key)
+        .map(({widget}) => widget),
+    }))
   );
-  /** Shown widgets, without new ones whose settings are being filled in. */
-  const placed = computed(() => shown.value.filter(({id}) => id > 0));
+
+  const settings =
+    useTemplateRef<InstanceType<typeof DashboardSettings>>('settings');
 
   const busy = ref(false);
-  const managing = ref(false);
   const ready = ref(false);
   const columns = ref(4);
   const container = ref<HTMLElement>();
@@ -341,7 +353,7 @@
 
     try {
       if (info.hasSettings) {
-        // Shown with its settings open, and rendered once they're filled in.
+        // Its settings are shown, and it's rendered once they're filled in.
         const id = nextNewId--;
         const settingsUi = await loadSettingsUi(
           {type},
@@ -372,6 +384,8 @@
             },
           },
         ];
+        await nextTick();
+        settings.value?.openWidget(id);
         return;
       }
 
@@ -423,8 +437,8 @@
     announce(t('“{name}” restored.', {name: widgetName(item.widget)}));
   }
 
-  function reorder(from: number, to: number) {
-    const order = [...placed.value];
+  function reorder(tab: string, from: number, to: number) {
+    const order = [...settingsTabs.value.find(({key}) => key === tab)!.widgets];
     order.splice(to, 0, order.splice(from, 1)[0]!);
     const moved = order.map(itemFor);
     items.value = [
@@ -481,8 +495,12 @@
     announce(t('Added {name}.', {name}));
   }
 
-  function renameTab() {
-    const tab = selectedTabInfo.value;
+  function tabInfo(key: string): BuilderTab {
+    return visibleTabs.value.find((tab) => tab.key === key)!;
+  }
+
+  function renameTab(key: string) {
+    const tab = tabInfo(key);
     const name = askTabName(tab.name);
     if (!name) return;
 
@@ -491,12 +509,17 @@
     );
   }
 
-  /** Moves the selected tab one place among the visible tabs. */
-  function moveTab(offset: -1 | 1) {
+  /** Moves a tab among the visible tabs. */
+  function moveTab(from: number, to: number) {
     const order = [...visibleTabs.value];
-    const from = selectedTabIndex.value;
-    order.splice(from + offset, 0, order.splice(from, 1)[0]!);
+    order.splice(to, 0, order.splice(from, 1)[0]!);
     tabs.value = [...order, ...removedTabs.value];
+    announce(
+      t('Moved {name} to position {position}', {
+        name: order[to]!.name,
+        position: to + 1,
+      })
+    );
   }
 
   /**
@@ -504,9 +527,11 @@
    * inherited widgets moved onto it go back to their inherited tab. An
    * inherited tab is hidden, with its widgets, so it can be restored.
    */
-  function removeTab() {
-    const tab = selectedTabInfo.value;
-    const count = shown.value.length;
+  function removeTab(key: string) {
+    const tab = tabInfo(key);
+    const count =
+      settingsTabs.value.find((current) => current.key === key)?.widgets
+        .length ?? 0;
 
     if (
       count &&
@@ -538,7 +563,7 @@
         );
     }
 
-    selectedTab.value = MAIN_TAB;
+    if (selectedTab.value === key) selectedTab.value = MAIN_TAB;
     announce(t('“{name}” removed.', {name: tab.name}));
   }
 
@@ -548,44 +573,6 @@
     );
     announce(t('“{name}” restored.', {name: tab.name}));
   }
-
-  const tabActions = computed(() => {
-    const several = visibleTabs.value.length > 1;
-    const index = selectedTabIndex.value;
-
-    return [
-      {label: t('New tab'), icon: 'plus', onClick: addTab},
-      ...(several
-        ? [
-            {type: 'hr' as const},
-            {label: t('Rename'), icon: 'pencil', onClick: renameTab},
-            {
-              label: t('Move backward'),
-              icon: 'arrow-left',
-              disabled: index === 0,
-              onClick: () => moveTab(-1),
-            },
-            {
-              label: t('Move forward'),
-              icon: 'arrow-right',
-              disabled: index === visibleTabs.value.length - 1,
-              onClick: () => moveTab(1),
-            },
-            {
-              label: t('Remove'),
-              icon: 'trash',
-              variant: 'danger',
-              disabled: selectedTab.value === MAIN_TAB,
-              disabledReason:
-                selectedTab.value === MAIN_TAB
-                  ? t('The first tab can’t be removed.')
-                  : null,
-              onClick: removeTab,
-            },
-          ]
-        : []),
-    ];
-  });
 
   /** Only resets the builder; nothing changes until the dashboard is saved. */
   function reset(): void {
@@ -622,7 +609,7 @@
 </script>
 
 <template>
-  <div class="py-3">
+  <div>
     <LayoutSlot v-if="groupsTableNode" name="content-tabs">
       <craft-tabs :label="t('Dashboard')" @craft-tab-show="onTabShow">
         <craft-tab slot="tab" controls="dashboard-default">{{
@@ -635,8 +622,8 @@
     </LayoutSlot>
 
     <CpContainer>
-      <section id="dashboard-default">
-        <p class="mb-lg">
+      <section id="dashboard-default" class="dashboard-default">
+        <p class="dashboard-default__intro max-w-prose">
           {{
             isDefault
               ? t(
@@ -649,153 +636,170 @@
           }}
         </p>
 
-        <div class="dashboard-pane cp-workspace">
-          <div v-if="!readOnly" class="dashboard-toolbar">
-            <ActionMenu :actions="actions" :label="t('New widget')"
-              ><template #invoker
-                ><craft-button
-                  slot="invoker"
-                  type="button"
-                  icon="plus"
-                  .disabled="busy"
-                  >{{ t('New widget') }}</craft-button
-                ></template
-              ></ActionMenu
-            >
-            <ActionMenu
-              :actions="tabActions"
-              :label="t('Tab actions')"
-              icon="ellipsis"
-            />
-            <WidgetManager
-              v-model:opened="managing"
-              :widgets="placed"
-              :tabs="visibleTabs"
-              :widget-tabs="widgetTabs"
-              :columns="columns"
-              :busy="busy"
-              :colors="widgetColors"
-              :resettable="false"
-              @remove="remove"
-              @reorder="reorder"
-              @move="move"
-              @resize="(widget, colspan) => update(widget, {colspan})"
-              @recolor="(widget, color) => update(widget, {color})"
-            />
-          </div>
-
-          <!-- The dashboard's own tabs, scoped to the pane. -->
-          <craft-tabs
-            v-if="visibleTabs.length > 1"
-            class="dashboard-tabs"
-            :label="t('Dashboard tabs')"
-            sync-location-hash="false"
-            .selectedIndex="selectedTabIndex"
-            @craft-tab-show="selectTab"
-          >
-            <craft-tab
-              v-for="tab in visibleTabs"
-              :key="tab.key"
-              slot="tab"
-              :controls="`dashboard-tab-${tab.key}`"
-              >{{ tab.name }}</craft-tab
-            >
-          </craft-tabs>
-          <section
-            v-for="tab in visibleTabs"
-            :id="`dashboard-tab-${tab.key}`"
-            :key="tab.key"
-            :class="{hidden: tab.key !== selectedTab}"
-          >
-            <template v-if="tab.key === selectedTab">
-              <craft-empty
-                v-if="!shown.length"
-                :label="t('The dashboard has no widgets.')"
-              ></craft-empty>
-              <div ref="container" class="dashboard-grid">
-                <template
-                  v-for="widget in shown"
-                  :key="widgetKeys.get(widget.id)"
+        <div class="dashboard-default__workspace">
+          <div class="dashboard-default__main">
+            <div class="dashboard-pane">
+              <div v-if="!readOnly" class="dashboard-toolbar">
+                <ActionMenu :actions="actions" :label="t('New widget')"
+                  ><template #invoker
+                    ><craft-button
+                      slot="invoker"
+                      type="button"
+                      icon="plus"
+                      .disabled="busy"
+                      >{{ t('New widget') }}</craft-button
+                    ></template
+                  ></ActionMenu
                 >
-                  <Widget
-                    v-if="
-                      (widget.component && !itemFor(widget).unavailable) ||
-                      widget.id < 0
-                    "
-                    class="item"
-                    :data-colspan="widget.colspan"
-                    :widget="widget"
-                    :ready="ready"
-                    :preview="preview(itemFor(widget))"
-                    @saved="saved(widget.id, $event)"
-                    @cancel="cancel(widget.id)"
-                    @resize="refreshGrid"
-                  />
-                  <craft-card
-                    v-else
-                    class="item block"
-                    :class="{unavailable: itemFor(widget).unavailable}"
-                    :data-colspan="widget.colspan"
-                  >
-                    <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
-                    <p class="text-(--c-text-quiet)">
-                      {{
-                        itemFor(widget).unavailable
-                          ? t(
-                              'Members of this group can’t use this widget, so it’s left off their dashboards.'
-                            )
-                          : t('This widget has nothing to show.')
-                      }}
-                    </p>
-                  </craft-card>
-                </template>
               </div>
-            </template>
-          </section>
 
-          <section v-if="removed.length || removedTabs.length" class="mt-xl">
-            <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
-            <p class="mb-md text-(--c-text-quiet)">
-              {{
-                isDefault
-                  ? t(
-                      'Removed widgets stay removed when Craft’s default widgets change.'
-                    )
-                  : t(
-                      'Removed widgets stay removed for this group when the default dashboard changes.'
-                    )
-              }}
-            </p>
-            <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
-              <li v-for="tab in removedTabs" :key="`tab-${tab.key}`">
-                <craft-button
-                  type="button"
-                  size="small"
-                  icon="arrow-rotate-left"
-                  .disabled="readOnly"
-                  @click="restoreTab(tab)"
-                  >{{ t('Restore {name}', {name: tab.name}) }}</craft-button
+              <!-- The dashboard's own tabs. -->
+              <craft-tabs
+                v-if="visibleTabs.length > 1"
+                class="dashboard-tabs"
+                :label="t('Dashboard tabs')"
+                sync-location-hash="false"
+                .selectedIndex="selectedTabIndex"
+                @craft-tab-show="selectTab"
+              >
+                <craft-tab
+                  v-for="tab in visibleTabs"
+                  :key="tab.key"
+                  slot="tab"
+                  :controls="`dashboard-tab-${tab.key}`"
+                  >{{ tab.name }}</craft-tab
                 >
-              </li>
-              <li v-for="item in removed" :key="item.key">
-                <craft-button
-                  type="button"
-                  size="small"
-                  icon="arrow-rotate-left"
-                  .disabled="readOnly"
-                  @click="restore(item)"
-                  >{{
-                    t('Restore {name}', {name: widgetName(item.widget)})
-                  }}</craft-button
-                >
-              </li>
-            </ul>
-          </section>
+              </craft-tabs>
+              <section
+                v-for="tab in visibleTabs"
+                :id="`dashboard-tab-${tab.key}`"
+                :key="tab.key"
+                :class="{hidden: tab.key !== selectedTab}"
+              >
+                <template v-if="tab.key === selectedTab">
+                  <craft-empty
+                    v-if="!shown.length"
+                    :label="t('The dashboard has no widgets.')"
+                  ></craft-empty>
+                  <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
+                  <div
+                    :ref="
+                      (el) => (container = (el as HTMLElement) ?? undefined)
+                    "
+                    class="dashboard-grid"
+                  >
+                    <template
+                      v-for="widget in shown"
+                      :key="widgetKeys.get(widget.id)"
+                    >
+                      <Widget
+                        v-if="widget.component && !itemFor(widget).unavailable"
+                        class="item"
+                        :data-colspan="widget.colspan"
+                        :widget="widget"
+                        :ready="ready"
+                        @resize="refreshGrid"
+                        @open-settings="settings?.openWidget(widget.id)"
+                        @close-settings="settings?.closeWidget(widget.id)"
+                      />
+                      <craft-card
+                        v-else
+                        class="item block"
+                        :class="{unavailable: itemFor(widget).unavailable}"
+                        :data-colspan="widget.colspan"
+                      >
+                        <h2 class="cp-h3">{{ widgetName(widget) }}</h2>
+                        <p class="text-(--c-text-quiet)">
+                          {{
+                            itemFor(widget).unavailable
+                              ? t(
+                                  'Members of this group can’t use this widget, so it’s left off their dashboards.'
+                                )
+                              : t('This widget has nothing to show.')
+                          }}
+                        </p>
+                      </craft-card>
+                    </template>
+                  </div>
+                </template>
+              </section>
+
+              <section
+                v-if="removed.length || removedTabs.length"
+                class="mt-xl"
+              >
+                <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
+                <p class="mb-md text-(--c-text-quiet)">
+                  {{
+                    isDefault
+                      ? t(
+                          'Removed widgets stay removed when Craft’s default widgets change.'
+                        )
+                      : t(
+                          'Removed widgets stay removed for this group when the default dashboard changes.'
+                        )
+                  }}
+                </p>
+                <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
+                  <li v-for="tab in removedTabs" :key="`tab-${tab.key}`">
+                    <craft-button
+                      type="button"
+                      size="small"
+                      icon="arrow-rotate-left"
+                      .disabled="readOnly"
+                      @click="restoreTab(tab)"
+                      >{{ t('Restore {name}', {name: tab.name}) }}</craft-button
+                    >
+                  </li>
+                  <li v-for="item in removed" :key="item.key">
+                    <craft-button
+                      type="button"
+                      size="small"
+                      icon="arrow-rotate-left"
+                      .disabled="readOnly"
+                      @click="restore(item)"
+                      >{{
+                        t('Restore {name}', {name: widgetName(item.widget)})
+                      }}</craft-button
+                    >
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </div>
+          <DashboardSettings
+            id="widget-settings"
+            ref="settings"
+            class="dashboard-default__settings"
+            :tabs="settingsTabs"
+            :selected-tab="selectedTab"
+            :columns="columns"
+            :busy="busy"
+            :colors="widgetColors"
+            :resettable="false"
+            :read-only="readOnly"
+            :preview="(widget) => preview(itemFor(widget))"
+            @remove="remove"
+            @reorder="reorder"
+            @move="move"
+            @resize="(widget, colspan) => update(widget, {colspan})"
+            @recolor="(widget, color) => update(widget, {color})"
+            @add-tab="addTab"
+            @rename-tab="renameTab"
+            @remove-tab="removeTab"
+            @reorder-tabs="moveTab"
+            @saved="(widget, result) => saved(widget.id, result)"
+            @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
+          />
         </div>
       </section>
 
-      <section v-if="groupsTableNode" id="dashboard-groups" class="hidden">
-        <p class="mb-lg">
+      <section
+        v-if="groupsTableNode"
+        id="dashboard-groups"
+        class="hidden py-md"
+      >
+        <p class="mb-xl max-w-prose">
           {{
             t(
               'People in more than one user group get the first of their groups’ dashboards below. Everyone else gets the default dashboard.'
@@ -821,28 +825,41 @@
 </template>
 
 <style scoped>
-  /* The dashboard being built sits in a pane over the field layout
-     designer's dot grid, so its toolbar, and the tabs it'll get, read as the
-     dashboard's own rather than the settings page's. */
-  .dashboard-pane.cp-workspace {
-    overflow: visible;
-    border-color: var(--fld-hairline);
+  .dashboard-default__intro {
+    margin-block: var(--c-spacing-md) var(--c-spacing-xl);
+  }
+
+  /* The builder, with its settings beside it, divided by a hairline that
+     runs the pane's full height. */
+  .dashboard-default__workspace {
+    container: dashboard-default / inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--c-spacing-lg) * 26);
+    border: 1px solid var(--fld-hairline);
     border-radius: var(--c-radius-md);
-    box-shadow: none;
-    background-color: transparent;
-    background-image: var(--fld-dots);
-    background-position: 0 0;
+    overflow: clip;
   }
-  .dashboard-pane.cp-workspace:dir(rtl) {
-    background-position: right 0 top 0;
+
+  .dashboard-default__main {
+    padding: var(--c-spacing-lg);
   }
-  /* Cards have no fill of their own, or a translucent one, so each widget
-     gets the page's surface under it, keeping the dots out of its content.
-     Placeholders for unavailable widgets let the grid show through. */
-  .dashboard-pane .item:not(.unavailable) {
-    border-radius: var(--c-card-radius, var(--c-radius-md));
-    background-color: var(--c-surface-default);
+
+  /* Too narrow for both side by side, so the settings go below, divided by
+     a hairline along their top instead. */
+  @container dashboard-default (width < 60rem) {
+    .dashboard-default__main,
+    .dashboard-default__settings {
+      grid-column: 1 / -1;
+    }
+
+    .dashboard-default__settings::before {
+      inset-block: 0 auto;
+      inset-inline: 0;
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--fld-hairline);
+    }
   }
+
   .dashboard-tabs {
     margin-block-end: var(--c-spacing-lg);
   }

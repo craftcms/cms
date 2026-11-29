@@ -29,6 +29,8 @@ export interface UseAppLayoutOptions {
   contentMaxWidth?: boolean | string;
   /** Ends the content header with a rule. See `ScreenProps.headerRule`. */
   headerRule?: boolean;
+  /** Details on the content's own surface. See `ScreenProps.plainDetails`. */
+  plainDetails?: boolean;
   /** The screen's own edit page. See `ScreenProps.editUrl`. */
   editUrl?: string | null;
   /**

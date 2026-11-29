@@ -85,6 +85,12 @@ export interface ScreenProps {
    */
   headerRule?: boolean;
   /**
+   * Draws the details column on the content's own surface, without the edge
+   * that divides it from the content, for a page whose details draw their own
+   * divider. Full pages only.
+   */
+  plainDetails?: boolean;
+  /**
    * Fits the shell to the viewport instead of letting the document scroll,
    * so `page-main` gets a definite height to fill (e.g. a full-bleed editor).
    * Full pages only; a slideout is bounded already.

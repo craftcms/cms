@@ -264,7 +264,9 @@ it('undo reloads the dashboard when it brings back an inherited widget', async (
     expect.anything(),
     expect.objectContaining({id: 1})
   );
-  expect(state.reload).toHaveBeenCalledWith({only: ['widgets']});
+  expect(state.reload).toHaveBeenCalledWith({
+    only: ['widgets', 'dashboardTabs'],
+  });
   expect(dashboard.widgets.value.map((item) => item.id)).toEqual([2]);
   expect(dashboard.deleted.value).toBeUndefined();
 });
