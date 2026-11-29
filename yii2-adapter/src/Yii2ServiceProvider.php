@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter;
 
+use Closure;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\events\ExceptionEvent;
@@ -101,7 +102,10 @@ use CraftCms\Yii2Adapter\User\LegacyUserPermissions;
 use CraftCms\Yii2Adapter\Utility\LegacyUtilityTypes;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Database\Connection;
+use Illuminate\Database\MariaDbConnection;
 use Illuminate\Database\Migrations\MigrationRepositoryInterface;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Queue\Events\JobAttempted;
@@ -113,6 +117,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Override;
+use PDO;
 use PDOException;
 use ReflectionMethod;
 use ReflectionObject;
@@ -263,6 +268,10 @@ class Yii2ServiceProvider extends ServiceProvider
 
         if (!file_exists(config_path('database.php'))) {
             Config::set('database.default', Env::get('DB_CONNECTION', Env::get('CRAFT_DB_DRIVER', 'mysql')));
+
+            if (Env::get('DB_CONNECTION') === null && Config::get('database.default') === 'mysql') {
+                $this->useMariaDbDriverForMariaDbServers();
+            }
         }
 
         /**
@@ -276,6 +285,23 @@ class Yii2ServiceProvider extends ServiceProvider
         if (!Config::get("database.connections.{$connection}.prefix") && $legacyPrefix) {
             Config::set("database.connections.{$connection}.prefix", Str::finish($legacyPrefix, '_'));
         }
+    }
+
+    /**
+     * Craft 5 used its `mysql` driver for MySQL and MariaDB alike, but Laravel has a `mariadb` driver for MariaDB.
+     * This gives sites still configured with `CRAFT_DB_DRIVER=mysql` a MariaDB connection when the server is MariaDB.
+     */
+    protected function useMariaDbDriverForMariaDbServers(): void
+    {
+        Connection::resolverFor('mysql', function(Closure|PDO $pdo, string $database, string $prefix, array $config): MySqlConnection {
+            $connection = new MySqlConnection($pdo, $database, $prefix, $config);
+
+            if (!$connection->isMaria()) {
+                return $connection;
+            }
+
+            return new MariaDbConnection($connection->getPdo(), $database, $prefix, ['driver' => 'mariadb'] + $config);
+        });
     }
 
     protected function registerExceptionHandling(): void

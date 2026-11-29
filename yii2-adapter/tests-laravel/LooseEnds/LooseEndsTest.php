@@ -265,7 +265,7 @@ it('reports a Yii cache component until a Laravel cache store is configured', fu
         ->and($withConfigFile)->toBeNull();
 });
 
-it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscore Craft 5 added', function(): void {
+it('reports Craft 5 environment variables with the values their replacements need', function(array $vars, string $expected): void {
     $set = function(string $name, ?string $value): void {
         putenv($value === null ? $name : "$name=$value");
 
@@ -275,9 +275,11 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
     };
-    $original = ['CRAFT_DB_TABLE_PREFIX' => getenv('CRAFT_DB_TABLE_PREFIX') ?: null, 'DB_PREFIX' => getenv('DB_PREFIX') ?: null];
-    $set('CRAFT_DB_TABLE_PREFIX', 'craft');
-    $set('DB_PREFIX', '');
+    $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
+
+    foreach ($vars as $name => $value) {
+        $set($name, $value);
+    }
 
     try {
         $detail = app(LooseEndsChecks::class)->legacyEnvVars()[0]->detail ?? '';
@@ -287,8 +289,17 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
         }
     }
 
-    expect($detail)->toContain('`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`');
-});
+    expect($detail)->toContain($expected);
+})->with([
+    'table prefix, with the underscore Craft 5 added, when `DB_PREFIX` is empty' => [
+        ['CRAFT_DB_TABLE_PREFIX' => 'craft', 'DB_PREFIX' => ''],
+        '`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`',
+    ],
+    'driver, as the connection’s driver' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        fn() => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
+    ],
+]);
 
 it('reports sites whose base URL uses `@web`, including through an environment variable', function(): void {
     $original = getenv('LOOSE_ENDS_SITE_URL');

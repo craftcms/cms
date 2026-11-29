@@ -334,7 +334,10 @@ class LooseEndsChecks
                     $vars[$legacy] = sprintf('DB_PREFIX=%s', Str::finish((string)$value, '_'));
                 }
             } elseif ($value !== null && Env::get($replacement) === null) {
-                $vars[$legacy] = $replacement;
+                // The adapter connects to MariaDB servers with the `mariadb` driver, which `DB_CONNECTION` should name.
+                $vars[$legacy] = $replacement === 'DB_CONNECTION'
+                    ? sprintf('DB_CONNECTION=%s', DB::connection()->getDriverName())
+                    : $replacement;
             }
         }
 
