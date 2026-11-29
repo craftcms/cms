@@ -106,6 +106,13 @@ class Structures
         usort($elements, fn (ElementInterface $a, ElementInterface $b) => $a->lft <=> $b->lft);
 
         foreach ($elements as $i => $element) {
+            // An element that isn’t in a structure has no ancestors to fill in
+            if ($element->structureId === null) {
+                $patchedElements[] = $element;
+
+                continue;
+            }
+
             // Did we just skip any elements?
             if (
                 $element->level !== 1 &&
