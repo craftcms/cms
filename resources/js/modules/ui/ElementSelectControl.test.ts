@@ -1160,7 +1160,10 @@ describe('ElementSelectControl', () => {
     const clubNews = {id: 2, label: 'Club news', level: 2};
     const events = {id: 3, label: 'Events', level: 1};
 
-    async function mountHierarchy(ids: number[]): Promise<HTMLElement> {
+    async function mountHierarchy(
+      ids: number[],
+      props: Record<string, unknown> = {}
+    ): Promise<HTMLElement> {
       const value = ref<number[]>(ids);
       updates = [];
       container = document.createElement('div');
@@ -1172,6 +1175,7 @@ describe('ElementSelectControl', () => {
               maintainHierarchy: true,
               branchLimit: null,
               elements: [news, clubNews, events],
+              ...props,
             }),
             value: value.value,
             editable: true,
@@ -1260,6 +1264,38 @@ describe('ElementSelectControl', () => {
         ).toContain('Edited')
       );
       expect(root.textContent).not.toMatch(/\bEvents\b/);
+    });
+
+    it('draws chosen elements in the field’s view mode', async () => {
+      const root = await mountHierarchy([1, 2], {viewMode: 'cards'});
+      stub.post.mockImplementation((_action, body) =>
+        Promise.resolve({
+          data: {
+            elements: [news, clubNews, events].map((element) => ({
+              ...element,
+              siteId: 1,
+              ...(body.viewMode === 'cards'
+                ? {
+                    cardHeaderHtml: `<a class="card-link">${element.label}</a>`,
+                  }
+                : {}),
+            })),
+          },
+        })
+      );
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Events', siteId: 1}]);
+
+      await vi.waitFor(() =>
+        expect(
+          [...root.querySelectorAll('craft-card a.card-link')].map(
+            (link) => link.textContent
+          )
+        ).toEqual(['News', 'Club news', 'Events'])
+      );
     });
 
     it('keeps a newer refetch over an older answer about the hierarchy', async () => {

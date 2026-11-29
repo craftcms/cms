@@ -306,6 +306,7 @@
         elementIds: next,
         siteId: siteId ?? null,
         branchLimit: props.control.props.branchLimit ?? null,
+        viewMode: viewMode.value,
         thumbSize: props.control.props.thumbSize ?? null,
       });
       elements = data.elements ?? [];
