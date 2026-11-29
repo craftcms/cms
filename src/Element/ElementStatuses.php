@@ -109,7 +109,8 @@ class ElementStatuses
             // the element is being propagated on its own, such as to a newly added site.
             $from = $element->propagatingFrom;
 
-            if ($from !== null && (isset($this->statusesBeforeSave[$from]) || isset($this->comparingAfterCommit[self::key($from)]))) {
+            // A pending comparison that covers only some sites doesn’t cover this one, so this save joins it instead
+            if ($from !== null && (isset($this->statusesBeforeSave[$from]) || (isset($this->comparingAfterCommit[self::key($from)]) && $this->comparingAfterCommit[self::key($from)]['siteIds'] === null))) {
                 return;
             }
 

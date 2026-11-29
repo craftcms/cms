@@ -222,6 +222,34 @@ it('announces an entry propagated to a new site in that site only', function () 
     expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
 });
 
+it('announces every site when one transaction propagates an entry to two new sites', function () {
+    $sites = [Site::factory()->create(), Site::factory()->create()];
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites(...$sites)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 11:00:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $siteIds = [$sites[0]->id, $sites[1]->id];
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->whereIn('siteId', $siteIds)->delete();
+
+    $siteChanges = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+        $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
+    });
+
+    DB::transaction(function () use ($entry, $siteIds) {
+        foreach ($siteIds as $siteId) {
+            Elements::propagateElement($entry, $siteId);
+        }
+    });
+
+    expect($siteChanges)->toBe([
+        [$siteIds[0], null, Entry::STATUS_LIVE],
+        [$siteIds[1], null, Entry::STATUS_LIVE],
+    ]);
+});
+
 it('announces a disabled entry going live when it’s enabled, not when its post date passes', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00', enabled: false);
 
