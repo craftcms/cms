@@ -25,13 +25,19 @@ class BroadcastElementChanges
     {
         $element = $event->element;
 
-        if ($element->getIsDraft() || $element->getIsRevision() || $element->propagating || $element->resaving) {
+        if ($element->getIsRevision() || $element->propagating || $element->resaving) {
+            return;
+        }
+
+        // Saving a provisional or unpublished draft changes how the user’s chips and cards for the element look,
+        // such as with an “Edited” badge
+        if ($element->getIsDraft() && ! $element->isProvisionalDraft && ! $element->getIsUnpublishedDraft()) {
             return;
         }
 
         session()->broadcastToJs([
             'event' => 'saveElement',
-            'id' => $element->id,
+            'id' => $element->getCanonicalId(),
         ]);
     }
 
