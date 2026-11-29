@@ -322,6 +322,10 @@
     }
 
     updateValue(elements.map((element) => element.id));
+    // Newer than what the server rendered, which may be drawn otherwise
+    cached.seed(elements, siteId ?? props.control.props.criteria.siteId, {
+      replace: true,
+    });
   }
 
   /** `remove`, plus the descendants of each, which can't stay without their ancestor. */

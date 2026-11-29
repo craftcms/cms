@@ -24,7 +24,14 @@ const stub = vi.hoisted(() => {
       _action: string,
       _body: Record<string, unknown>
     ): Promise<{
-      data: {elements: Array<{id: number; label: string; edited?: boolean}>};
+      data: {
+        elements: Array<{
+          id: number;
+          label: string;
+          edited?: boolean;
+          siteId?: number;
+        }>;
+      };
     }> => ({
       data: {elements: []},
     })
@@ -1225,6 +1232,34 @@ describe('ElementSelectControl', () => {
       expect(chip(root, 4).closest('ul')?.closest('li')).toBe(
         chip(root, 1).closest('li')
       );
+    });
+
+    it('draws an element the server rendered as the server returns it when it’s chosen again', async () => {
+      const root = await mountHierarchy([1, 2, 3]);
+      menuItem(menus(root)[2], 'Remove').click();
+      await nextTick();
+      // Edited while it wasn't related
+      stub.post.mockResolvedValue({
+        data: {
+          elements: [
+            {...news, siteId: 1},
+            {...clubNews, siteId: 1},
+            {...events, siteId: 1, label: 'Edited events', edited: true},
+          ],
+        },
+      });
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Edited events', siteId: 1}]);
+
+      await vi.waitFor(() =>
+        expect(
+          chip(root, 3)?.querySelector('craft-badge')?.textContent
+        ).toContain('Edited')
+      );
+      expect(root.textContent).not.toMatch(/\bEvents\b/);
     });
   });
 
