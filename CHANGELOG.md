@@ -194,7 +194,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where choosing a new page size on element indexes could switch back to the previous one. ([#21183](https://github.com/craftcms/cms/issues/21183), [#21193](https://github.com/craftcms/cms/pull/21193))
 - Fixed an error that occurred when querying categories with the `staticStatuses` config setting enabled. ([#21136](https://github.com/craftcms/cms/pull/21136))
 - Fixed a bug where retrying an upload after its file couldn’t be fully read could save a truncated asset. ([#21206](https://github.com/craftcms/cms/issues/21206), [#21207](https://github.com/craftcms/cms/pull/21207))
-- Fixed a bug where responses to token requests didn’t have an `X-Robots-Tag` header when the token was passed as a query parameter.
+- Fixed a bug where responses to token requests didn’t have an `X-Robots-Tag` header when the token was passed as a query parameter. ([#21217](https://github.com/craftcms/cms/pull/21217))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 
