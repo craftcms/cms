@@ -25,14 +25,16 @@ use Symfony\Component\HttpFoundation\Response;
  * middleware can’t tell that their response is private.
  *
  * On routes that use the `craft` middleware group, such as Craft’s and plugins’, it also sends no-cache headers for control
- * panel and preview requests, for responses that contain the session’s CSRF token, and for action responses that set no
- * lifetime of their own. Some cache integrations give responses without a lifetime a default one, and an action’s
- * response can be personal without setting a cookie. Otherwise it caps the `max-age`, `s-maxage` and `Expires` of
- * successful, redirect and `304 Not Modified` responses at {@see CacheInfo::getExpiryDate()}, so caches stop serving an
- * expired entry on time. Responses nothing collected cache info for, such as control panel and POST requests, have no
- * expiry date and keep their lifetimes.
+ * panel and preview requests, and for responses that contain the session’s CSRF token. Otherwise it caps the `max-age`,
+ * `s-maxage` and `Expires` of successful, redirect and `304 Not Modified` responses at
+ * {@see CacheInfo::getExpiryDate()}, so caches stop serving an expired entry on time. Responses nothing collected cache
+ * info for, such as control panel and POST requests, have no expiry date and keep their lifetimes.
  *
  * Other routes keep the cache headers they set.
+ *
+ * Responses that set no lifetime, such as most action responses, keep Symfony’s `no-cache, private`. A cache
+ * integration that gives them a default lifetime decides which requests get it. An action’s response can be personal
+ * without setting a cookie, so most should get none.
  *
  * @since 6.0.0
  */
@@ -75,7 +77,6 @@ readonly class RestrictCacheControl
         return $isCraftRoute && (
             $request->isCpRequest() ||
             $request->previewParam() !== null ||
-            ($request->isActionRequest() && $response->getMaxAge() === null) ||
             $this->containsCsrfToken($request, $response)
         );
     }
