@@ -56,13 +56,13 @@ it('tags a page with the elements it queried and their earliest expiry until it 
 it('collects GET requests to actions', function () {
     $entry = EntryFactory::new()->create();
 
-    Route::get('/actions/foo/bar', function () use ($entry) {
+    Route::get(Cms::config()->actionTrigger.'/foo/bar', function () use ($entry) {
         Entry::find()->id($entry->id)->one();
 
         return response('ok');
     });
 
-    $this->get('/actions/foo/bar')->assertOk();
+    $this->get('/'.Cms::config()->actionTrigger.'/foo/bar')->assertOk();
 
     expect($this->cacheInfo['tags'])->toContain('element::'.Entry::class);
 });

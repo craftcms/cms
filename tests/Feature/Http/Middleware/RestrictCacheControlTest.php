@@ -9,6 +9,7 @@ use CraftCms\Cms\Http\Middleware\CollectCacheInfo;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\CacheInfo;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 
 // Tests that check a cap freeze time at the start of a minute, since element expiry dates can be rounded down to one.
 
-it('runs after the request is rewritten and outside the session middleware, before cache integrations', function () {
+it('runs after the request is rewritten, outside Craft’s route middleware', function () {
     $global = app(Kernel::class)->getGlobalMiddleware();
     $position = array_search(RestrictCacheControl::class, $global, true);
 
@@ -91,18 +92,30 @@ it('keeps cache headers for responses without the CSRF token', function () {
     expect($response->headers->get('Cache-Control'))->toBe('max-age=3600, public');
 });
 
-it('prevents caching site token responses', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('site-token-page', function () {
-        ResponseHeaders::setCache(3600);
+it('prevents caching token, site token and saved session responses on every route', function (string $kind) {
+    Route::middleware('web')->withLazySession()->get('host-page', function () use ($kind) {
+        if ($kind === 'saved session') {
+            session()->flash('notice', 'Saved');
+        }
 
-        return 'page';
+        return response('page')->setPublic()->setMaxAge(3600);
     });
 
-    $response = $this->get('/site-token-page?'.http_build_query([
-        Cms::config()->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
-    ]))->assertOk();
+    $response = match ($kind) {
+        'token' => $this->get('/?'.Cms::config()->tokenParam.'='.app(RouteTokens::class)->createToken('host-page')),
+        'site token' => $this->get('/host-page', ['X-Craft-Site-Token' => Crypt::encrypt((string) Sites::getPrimarySite()->id)]),
+        'saved session' => $this->get('/host-page'),
+    };
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+})->with(['token', 'site token', 'saved session']);
+
+it('prevents caching action responses without a lifetime of their own, even without cookies', function () {
+    // A core action that sends no cookies, since it reads the session without saving it
+    $response = $this->get('/'.Cms::config()->actionTrigger.'/users/get-elevated-session-timeout')->assertOk();
+
+    expect($response->headers->getCookies())->toBe([])
+        ->and($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
 });
 
 it('prevents caching control panel responses on Craft’s routes without SetHeaders', function () {
