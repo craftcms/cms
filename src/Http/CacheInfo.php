@@ -14,8 +14,8 @@ use Illuminate\Container\Attributes\Scoped;
 /**
  * The tags the current response depends on and the earliest expiry date among them.
  *
- * For GET and HEAD site requests outside the control panel and actions, {@see CollectCacheInfo} collects the tags and
- * expiry dates of the elements the request queries for the whole request. Templates, controllers and plugins add their
+ * For GET and HEAD requests outside the control panel, {@see CollectCacheInfo} collects the tags and expiry dates of the
+ * elements the request queries for the whole request. Templates, controllers and plugins add their
  * own through the `CacheInfo` facade, which is also a Twig global:
  *
  * ```twig
@@ -26,8 +26,8 @@ use Illuminate\Container\Attributes\Scoped;
  * stored with it and added again on a cache hit, and `ElementCaches::invalidateTags()` clears the blocks tagged with
  * them. Other responses have no cache info.
  *
- * Action requests aren't collected, including the GraphQL API at `actions/graphql/api`. GraphQL queries run inside a
- * site request, such as from a template, add their tags to that request's response.
+ * Cache integrations that cache other requests, such as POST requests to the GraphQL API, call {@see start()} from
+ * their middleware for them.
  *
  * Craft doesn't send the tags anywhere itself. Cache integrations, such as `craftcms/http-cache` or a plugin, read
  * them with {@see getTags()} from wherever they run, and can cap their own lifetimes, such as `CDN-Cache-Control`,
