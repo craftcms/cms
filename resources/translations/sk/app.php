@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Keď niekto vyžiada zmeny:',
     'Where' => 'Kde',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Či má Craft generovať verejné URL pre súbory v tomto zväzku.',
-    'Widget Settings' => 'Nastavenia miniaplikácie',
     'Width Unit' => 'Jednotka šírky',
     'Workflow' => 'Pracovný postup',
     'Workflow approval overridden.' => 'Schválenie v pracovnom postupe bolo prepísané.',

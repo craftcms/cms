@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Kada se zatraže izmjene:',
     'Where' => 'Gdje',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Treba li Craft generirati javne URL-ove za resurse u ovom spremištu.',
-    'Widget Settings' => 'Postavke widgeta',
     'Width Unit' => 'Jedinica širine',
     'Workflow' => 'Tijek rada',
     'Workflow approval overridden.' => 'Odobrenje tijeka rada je nadjačano.',

@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Değişiklik istendiğinde:',
     'Where' => 'Koşul',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Craft’ın bu birimdeki varlıklar için herkese açık URL’ler oluşturup oluşturmayacağı.',
-    'Widget Settings' => 'Bileşen Ayarları',
     'Width Unit' => 'Genişlik Birimi',
     'Workflow' => 'İş akışı',
     'Workflow approval overridden.' => 'İş akışı onayı geçersiz kılındı.',

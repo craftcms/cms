@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => '변경이 요청될 때:',
     'Where' => '조건',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Craft가 이 볼륨의 에셋에 대해 공개 URL을 생성할지 여부입니다.',
-    'Widget Settings' => '위젯 설정',
     'Width Unit' => '너비 단위',
     'Workflow' => '워크플로',
     'Workflow approval overridden.' => '워크플로 승인이 강제 적용되었습니다.',

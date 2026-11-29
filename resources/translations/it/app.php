@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Quando vengono richieste modifiche:',
     'Where' => 'Dove',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Se Craft deve generare URL pubblici per le risorse di questo volume.',
-    'Widget Settings' => 'Impostazioni widget',
     'Width Unit' => 'Unità larghezza',
     'Workflow' => 'Flusso di lavoro',
     'Workflow approval overridden.' => 'Approvazione del flusso di lavoro forzata.',

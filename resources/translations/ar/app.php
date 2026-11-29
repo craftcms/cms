@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'عند طلب تغييرات:',
     'Where' => 'حيث',
     'Whether Craft should generate public URLs for assets in this volume.' => 'ما إذا كان يجب أن يُنشئ Craft عناوين URL عامة للأصول في وحدة التخزين هذه.',
-    'Widget Settings' => 'إعدادات الأداة',
     'Width Unit' => 'وحدة العرض',
     'Workflow' => 'سير العمل',
     'Workflow approval overridden.' => 'تم تجاوز الموافقة على سير العمل.',

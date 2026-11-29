@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Saat perubahan diminta:',
     'Where' => 'Di mana',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Apakah Craft harus membuat URL publik untuk aset di volume ini.',
-    'Widget Settings' => 'Pengaturan Widget',
     'Width Unit' => 'Satuan Lebar',
     'Workflow' => 'Alur Kerja',
     'Workflow approval overridden.' => 'Persetujuan alur kerja diabaikan.',

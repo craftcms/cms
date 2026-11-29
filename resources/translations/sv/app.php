@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'När ändringar begärs:',
     'Where' => 'Där',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Om Craft ska generera offentliga URL:er för mediefiler i den här volymen.',
-    'Widget Settings' => 'Widgetinställningar',
     'Width Unit' => 'Breddenhet',
     'Workflow' => 'Arbetsflöde',
     'Workflow approval overridden.' => 'Arbetsflödets godkännande har åsidosatts.',

@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Өзгөртүүлөр суралганда:',
     'Where' => 'Кайда',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Craft бул сактагычтагы ресурстар үчүн ачык URL даректерин түзүшү керекпи.',
-    'Widget Settings' => 'Виджеттин жөндөөлөрү',
     'Width Unit' => 'Туурасынын бирдиги',
     'Workflow' => 'Иш агымы',
     'Workflow approval overridden.' => 'Иш агымын бекитүү талабы айланып өтүлдү.',

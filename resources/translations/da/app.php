@@ -843,7 +843,6 @@ return [
     'When changes are requested:' => 'Når der anmodes om ændringer:',
     'Where' => 'Hvor',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Om Craft skal generere offentlige URL’er til filer i denne diskenhed.',
-    'Widget Settings' => 'Widgetindstillinger',
     'Width Unit' => 'Breddeenhed',
     'Workflow' => 'Arbejdsgang',
     'Workflow approval overridden.' => 'Godkendelse i arbejdsgang tilsidesat.',
