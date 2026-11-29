@@ -34,9 +34,11 @@ readonly class ElementStatuses
     private WeakMap $statusesBeforeSave;
 
     /**
-     * Saved elements whose statuses will be compared when their transaction commits
+     * Saved elements whose statuses will be compared when their transaction commits. Saving an element with the same
+     * ID again in that transaction joins its comparison, so the change is announced once, from the first save’s
+     * statuses.
      *
-     * @var WeakMap<ElementInterface, true>
+     * @var WeakMap<ElementInterface, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteId: int|null, write: array{replaced: string|null, written: string}|null}>
      */
     private WeakMap $comparingAfterCommit;
 
@@ -142,9 +144,27 @@ readonly class ElementStatuses
 
         // Wait until every site is written. Applying a draft, for example, saves the other sites after this one.
         // The save already invalidated the element’s caches.
-        $this->comparingAfterCommit[$element] = true;
+        foreach ($this->comparingAfterCommit as $registeredBy => $pending) {
+            if ($registeredBy::class === $element::class && $registeredBy->id === $element->id) {
+                $this->comparingAfterCommit[$registeredBy] = [
+                    'element' => $element,
+                    'before' => $pending['before'] + $before,
+                    'siteId' => $pending['siteId'] === $siteId ? $siteId : null,
+                    'write' => $write ?? $pending['write'],
+                ];
 
-        DB::afterCommit(function () use ($element, $before, $siteId, $write): void {
+                return;
+            }
+        }
+
+        $this->comparingAfterCommit[$element] = ['element' => $element, 'before' => $before, 'siteId' => $siteId, 'write' => $write];
+
+        DB::afterRollBack(function () use ($element): void {
+            unset($this->comparingAfterCommit[$element]);
+        });
+
+        DB::afterCommit(function () use ($element): void {
+            ['element' => $element, 'before' => $before, 'siteId' => $siteId, 'write' => $write] = $this->comparingAfterCommit[$element];
             unset($this->comparingAfterCommit[$element]);
 
             $after = $element::storedStatuses([$element->id])[$element->id] ?? [];

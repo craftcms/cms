@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Database\Migrations\Migration;
@@ -17,12 +18,26 @@ use Tpetry\QueryExpressions\Value\Value;
 
 /**
  * Updates entries’ stored statuses, so the first run of `craft:update-element-statuses` doesn’t dispatch
- * `ElementStatusChanged` for entries that went live or expired before the upgrade. Also adds the indexes that the
- * command uses to find entries whose dates passed.
+ * `ElementStatusChanged` for entries that went live or expired before the upgrade. Sites using the deprecated
+ * `staticStatuses` config setting keep their stored statuses, so `craft:update-statuses` still re-saves those entries.
+ * Also adds the indexes that the command uses to find entries whose dates passed.
  */
 return new class extends Migration
 {
     public function up(): void
+    {
+        if (! Cms::config()->staticStatuses) {
+            $this->updateStatuses();
+        }
+
+        foreach ([['status', 'postDate'], ['status', 'expiryDate']] as $columns) {
+            if (! Schema::hasIndex(Table::ENTRIES, $columns)) {
+                Schema::createIndex(Table::ENTRIES, $columns);
+            }
+        }
+    }
+
+    private function updateStatuses(): void
     {
         $now = new Value(Query::prepareDateForDb(now()->endOfMinute()));
         $status = new CaseGroup(
@@ -36,12 +51,6 @@ return new class extends Migration
         DB::table(Table::ENTRIES)
             ->where('status', '!=', $status)
             ->update(['status' => $status]);
-
-        foreach ([['status', 'postDate'], ['status', 'expiryDate']] as $columns) {
-            if (! Schema::hasIndex(Table::ENTRIES, $columns)) {
-                Schema::createIndex(Table::ENTRIES, $columns);
-            }
-        }
     }
 
     public function down(): void {}

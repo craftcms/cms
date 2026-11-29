@@ -105,6 +105,18 @@ it('announces a save that changes the status, and not again from the next run', 
         ->and($this->changes)->toHaveCount(1);
 });
 
+it('announces a status change once when one transaction saves the entry more than once', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 11:00:00');
+
+    DB::transaction(function () use ($entry) {
+        expect(Elements::saveElement($entry))->toBeTrue();
+        $entry->enabled = false;
+        expect(Elements::saveElement($entry))->toBeTrue();
+    });
+
+    expect($this->changes)->toBe([[$entry->id, Entry::STATUS_LIVE, Entry::STATUS_DISABLED]]);
+});
+
 it('announces a disabled entry going live when it’s enabled, not when its post date passes', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00', enabled: false);
 
