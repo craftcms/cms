@@ -37,7 +37,8 @@ class BroadcastElementChanges
 
         session()->broadcastToJs([
             'event' => 'saveElement',
-            'id' => $element->getCanonicalId(),
+            // Other derivatives, such as nested elements in an owner’s draft, are drawn with their own IDs
+            'id' => $element->getIsDraft() ? $element->getCanonicalId() : $element->id,
         ]);
     }
 
