@@ -222,6 +222,29 @@ it('announces an entry propagated to a new site in that site only', function () 
     expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
 });
 
+it('announces an entry being archived in every site', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 11:00:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $siteChanges = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+        $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
+    });
+
+    $entry->archived = true;
+    expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
+
+    expect($siteChanges)->toEqualCanonicalizing([
+        [Sites::getPrimarySite()->id, Entry::STATUS_LIVE, Entry::STATUS_ARCHIVED],
+        [$otherSite->id, Entry::STATUS_LIVE, Entry::STATUS_ARCHIVED],
+    ]);
+});
+
 it('announces every site when one transaction propagates an entry to two new sites', function () {
     $sites = [Site::factory()->create(), Site::factory()->create()];
     Sites::refreshSites();

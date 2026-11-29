@@ -11,7 +11,7 @@ use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementStatusChanged;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
-use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 use WeakMap;
@@ -22,7 +22,7 @@ use WeakMap;
  *
  * @since 6.0.0
  */
-#[Singleton]
+#[Scoped]
 class ElementStatuses
 {
     /**
@@ -238,9 +238,20 @@ class ElementStatuses
             return;
         }
 
-        $find = fn (int $siteId): ?ElementInterface => $element?->siteId === $siteId
-            ? $element
-            : $elementType::find()->id($elementId)->siteId($siteId)->status(null)->one();
+        // `status(null)` still leaves out archived elements, so ask for them when that’s the new status
+        $find = function (int $siteId) use ($element, $elementType, $elementId, $after): ?ElementInterface {
+            if ($element?->siteId === $siteId) {
+                return $element;
+            }
+
+            $query = $elementType::find()->id($elementId)->siteId($siteId)->status(null);
+
+            if ($after[$siteId] === Element::STATUS_ARCHIVED) {
+                $query->archived();
+            }
+
+            return $query->one();
+        };
         $firstSiteElement = $find(array_key_first($after));
 
         // Scheduled runs find nested elements added or edited in drafts, because their rows have no draft ID
