@@ -24,7 +24,7 @@ use RuntimeException;
 class DependencyCollector implements CacheCollectorInterface
 {
     /**
-     * @var array<int, array{tags: array<string, bool>, expiryTimestamp: int|null, collectsStatusChanges: bool}>
+     * @var array<int, array{tags: array<string, bool>, elementIds: array<int, bool>, expiryTimestamp: int|null, collectsStatusChanges: bool}>
      */
     private array $buffers = [];
 
@@ -32,6 +32,14 @@ class DependencyCollector implements CacheCollectorInterface
      * @var array<string, bool>|null
      */
     private ?array $tags = null;
+
+    /**
+     * The elements this collection has collected, so Twig's repeated attribute reads skip them. Tags can't tell:
+     * ID queries and `CacheInfo::addTags()` can add an element's tag before the element itself is collected.
+     *
+     * @var array<int, bool>
+     */
+    private array $elementIds = [];
 
     private ?int $expiryTimestamp = null;
 
@@ -47,12 +55,14 @@ class DependencyCollector implements CacheCollectorInterface
         if ($this->isCollecting()) {
             $this->buffers[] = [
                 'tags' => $this->tags,
+                'elementIds' => $this->elementIds,
                 'expiryTimestamp' => $this->expiryTimestamp,
                 'collectsStatusChanges' => $this->collectsStatusChanges,
             ];
         }
 
         $this->tags = [];
+        $this->elementIds = [];
         $this->expiryTimestamp = null;
         $this->collectsStatusChanges = true;
     }
@@ -249,8 +259,12 @@ class DependencyCollector implements CacheCollectorInterface
     public function collectElement(ElementInterface $element): void
     {
         // Twig collects an element on every attribute read, so skip elements this collection already has.
-        if (! $this->isCollecting() || isset($this->tags["element::{$element->id}"])) {
+        if (! $this->isCollecting() || ($element->id !== null && isset($this->elementIds[$element->id]))) {
             return;
+        }
+
+        if ($element->id !== null) {
+            $this->elementIds[$element->id] = true;
         }
 
         $class = $element::class;
@@ -289,6 +303,7 @@ class DependencyCollector implements CacheCollectorInterface
         if (! empty($this->buffers)) {
             $parent = array_pop($this->buffers);
             $this->tags = $parent['tags'];
+            $this->elementIds = $parent['elementIds'];
             $this->expiryTimestamp = $parent['expiryTimestamp'];
             $this->collectsStatusChanges = $parent['collectsStatusChanges'];
             $this->collectTags($tags);
@@ -298,6 +313,7 @@ class DependencyCollector implements CacheCollectorInterface
             }
         } else {
             $this->tags = null;
+            $this->elementIds = [];
             $this->expiryTimestamp = null;
             $this->collectsStatusChanges = true;
         }
