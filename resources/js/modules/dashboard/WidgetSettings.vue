@@ -13,6 +13,7 @@
   import type {UiPayload} from '@/modules/ui/types';
   import type {DashboardWidget, WidgetPreview} from './types';
   import {loadSettingsUi} from './settingsUi';
+  import {firstFocusableWithin} from '@/common/utils/dom';
 
   const messages = useMessages();
 
@@ -71,13 +72,48 @@
 
     if (props.autofocus) {
       await nextTick();
-      root.value
-        ?.querySelector<HTMLElement>(
-          'craft-input, craft-select, input, textarea, select, button'
-        )
-        ?.focus();
+      focusFirstField();
     }
   });
+
+  /**
+   * Focuses the first field's control. Some controls, such as Recent
+   * Entries' condition builder, load after the form renders, so this waits
+   * for one to show up, unless focus has already gone into the form.
+   */
+  function focusFirstField() {
+    const field = root.value?.querySelector<HTMLElement>('craft-field');
+    const target = () =>
+      field
+        ? firstFocusableWithin(field)
+        : root.value && firstFocusableWithin(root.value);
+    const focus = (element: HTMLElement) => {
+      if (!root.value?.contains(document.activeElement)) element.focus();
+    };
+
+    const found = target();
+    if (found || !field) {
+      if (found) focus(found);
+      return;
+    }
+
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timeout);
+    };
+    // Checked a frame later too, as a custom element renders after it's added.
+    const check = () =>
+      requestAnimationFrame(() => {
+        const element = target();
+        if (element) {
+          stop();
+          focus(element);
+        }
+      });
+    const observer = new MutationObserver(check);
+    const timeout = setTimeout(stop, 2000);
+    observer.observe(field, {childList: true, subtree: true});
+  }
   const errors = computed(() =>
     Object.fromEntries(
       Object.entries(form.errors).map(([path, messages]) => [
