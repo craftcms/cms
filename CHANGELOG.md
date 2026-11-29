@@ -8,6 +8,7 @@
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
+- OAuth access tokens now expire after one hour, and refresh tokens after 30 days, rather than one year. ([#21165](https://github.com/craftcms/cms/pull/21165))
 - Improved the performance of searching and filtering element indexes. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Improved the performance of entry indexes and of element indexes with thumbnails. ([#21181](https://github.com/craftcms/cms/issues/21181), [#21188](https://github.com/craftcms/cms/pull/21188), [#21190](https://github.com/craftcms/cms/pull/21190), [#21191](https://github.com/craftcms/cms/pull/21191))
 - Improved the performance of edit pages with many fields or nested entries. ([#21077](https://github.com/craftcms/cms/pull/21077))
@@ -196,6 +197,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where choosing a new page size on element indexes could switch back to the previous one. ([#21183](https://github.com/craftcms/cms/issues/21183), [#21193](https://github.com/craftcms/cms/pull/21193))
 - Fixed an error that occurred when querying categories with the `staticStatuses` config setting enabled. ([#21136](https://github.com/craftcms/cms/pull/21136))
 - Fixed a bug where retrying an upload after its file couldn’t be fully read could save a truncated asset. ([#21206](https://github.com/craftcms/cms/issues/21206), [#21207](https://github.com/craftcms/cms/pull/21207))
+- Fixed a bug where POST requests with a `token` body param could return a 400 error. ([#21165](https://github.com/craftcms/cms/pull/21165))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 
