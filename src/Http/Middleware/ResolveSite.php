@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Update\Updates;
@@ -15,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -41,20 +39,14 @@ readonly class ResolveSite
         if (($site = $this->requestedSite($request)) !== null) {
             $this->sites->setCurrentSite($site);
 
-            // requestedSite() rejects invalid site tokens, so a token selected this site
+            // requestedSite() rejects invalid site tokens, so a token selected this site. It can select a disabled
+            // site, so RestrictCacheControl keeps caches from serving the response to visitors without the token.
             if (filled($request->siteToken())) {
                 Context::addHidden(self::HAD_SITE_TOKEN_KEY, true);
             }
         }
 
-        $response = $next($request);
-
-        // A site token can select a disabled site, so caches must not serve its response to visitors without the token.
-        if ($response instanceof Response && Context::getHidden(self::HAD_SITE_TOKEN_KEY) === true) {
-            ResponseHeaders::setNoCacheHeaders($response);
-        }
-
-        return $response;
+        return $next($request);
     }
 
     /**

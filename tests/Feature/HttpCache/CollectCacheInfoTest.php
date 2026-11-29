@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 use function CraftCms\Cms\renderString;
 
-// Tests that check a cap freeze time at the start of a minute, since element expiry dates can be rounded down to one.
+// Tests that check an expiry freeze time at the start of a minute, since element expiry dates can be rounded down to one.
 beforeEach(function () {
     // Where cache integrations such as craftcms/http-cache read the response's cache info: outermost global middleware.
     $this->cacheInfo = new ArrayObject;
@@ -36,84 +36,36 @@ readonly class RecordCacheInfo
     }
 }
 
-it('tags a page with the elements it queried until it terminates, and caps its lifetimes at the earliest expiry', function () {
+it('tags a page with the elements it queried and their earliest expiry until it terminates', function () {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
     Route::get('/page', function () use ($entry) {
         Entry::find()->id($entry->id)->one();
 
-        return response('ok')->setPublic()->setMaxAge(3600)->setSharedMaxAge(86400)->setExpires(now()->addHour());
+        return response('ok');
     });
 
-    $response = $this->get('/page');
+    $this->get('/page');
 
     expect($this->cacheInfo['tags'])->toContain('element', 'element::'.Entry::class)
         ->and($this->cacheInfo['expiry'])->toBe(now()->addMinutes(10)->getTimestamp())
-        ->and(CacheInfo::getTags())->toBe([])
-        ->and($response->headers->getCacheControlDirective('max-age'))->toBe('600')
-        ->and($response->headers->getCacheControlDirective('s-maxage'))->toBe('600')
-        ->and($response->getExpires()->getTimestamp())->toBe(now()->addMinutes(10)->getTimestamp());
+        ->and(CacheInfo::getTags())->toBe([]);
 });
 
-it('keeps a private response private when capping its lifetimes', function () {
-    $this->travelTo(now()->startOfMinute());
-    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
+it('collects GET requests to actions', function () {
+    $entry = EntryFactory::new()->create();
 
-    Route::get('/page', function () use ($entry) {
+    Route::get('/actions/foo/bar', function () use ($entry) {
         Entry::find()->id($entry->id)->one();
 
-        $response = response('ok')->setPrivate()->setMaxAge(3600);
-        $response->headers->addCacheControlDirective('s-maxage', '86400');
-
-        return $response;
+        return response('ok');
     });
 
-    $response = $this->get('/page');
+    $this->get('/actions/foo/bar')->assertOk();
 
-    expect($response->headers->hasCacheControlDirective('private'))->toBeTrue()
-        ->and($response->headers->hasCacheControlDirective('public'))->toBeFalse()
-        ->and($response->headers->getCacheControlDirective('max-age'))->toBe('600')
-        ->and($response->headers->getCacheControlDirective('s-maxage'))->toBe('600');
+    expect($this->cacheInfo['tags'])->toContain('element::'.Entry::class);
 });
-
-it('caps lifetimes at expiry dates added through the facade', function () {
-    $this->travelTo(now()->startOfMinute());
-
-    Route::get('/page', function () {
-        CacheInfo::addExpiryDate(now()->addMinutes(5));
-
-        return response('ok')->setPublic()->setMaxAge(3600);
-    });
-
-    expect($this->get('/page')->headers->getCacheControlDirective('max-age'))->toBe('300');
-});
-
-it('caps the lifetimes of successful responses, 304s and redirects only', function (Closure $respond, array $headers, int $status, string $maxAge) {
-    $this->travelTo(now()->startOfMinute());
-    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
-
-    Route::get('/page', function (Request $request) use ($entry, $respond) {
-        Entry::find()->id($entry->id)->one();
-
-        return $respond($request);
-    });
-
-    $response = $this->get('/page', $headers);
-
-    expect($response->getStatusCode())->toBe($status)
-        ->and($response->headers->getCacheControlDirective('max-age'))->toBe($maxAge);
-})->with([
-    '304' => [function (Request $request) {
-        $response = response('ok')->setPublic()->setMaxAge(3600)->setEtag('abc');
-        $response->isNotModified($request);
-
-        return $response;
-    }, ['If-None-Match' => '"abc"'], 304, '600'],
-    'redirect' => [fn () => redirect('/elsewhere', 301)->setPublic()->setMaxAge(3600), [], 301, '600'],
-    'error' => [fn () => response('gone', 410)->setPublic()->setMaxAge(3600), [], 410, '3600'],
-    'shorter lifetime' => [fn () => response('ok')->setPublic()->setMaxAge(60), [], 200, '60'],
-]);
 
 it('doesn’t look up when pending entries go live, unless a cached block does', function () {
     $this->travelTo(now()->startOfMinute());
@@ -149,7 +101,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
     Route::get('/page', fn () => response(renderString(
         "{% cache globally using key 'nav' %}{% do CacheInfo.addTags(['nav']) %}"
         ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
-    ))->setPublic()->setMaxAge(3600));
+    )));
 
     $first = $this->get('/page');
     expect($this->cacheInfo['tags'])->toContain('nav', 'template', 'element::'.Entry::class);
@@ -159,8 +111,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
 
     expect($second->getContent())->toBe($first->getContent())
         ->and($this->cacheInfo['tags'])->toContain('nav', 'template', 'element::'.Entry::class)
-        ->and($this->cacheInfo['expiry'])->toBe(now()->addMinutes(10)->getTimestamp())
-        ->and($second->headers->getCacheControlDirective('max-age'))->toBe('600');
+        ->and($this->cacheInfo['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
 it('clears cached blocks that added a tag when the tag is invalidated', function () {
@@ -213,5 +164,4 @@ it('only collects element tags for eligible requests', function (string $method,
 })->with([
     'POST' => ['POST', '/page'],
     'control panel' => ['GET', 'cp'],
-    'action' => ['GET', '/actions/foo/bar'],
 ]);
