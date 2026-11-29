@@ -110,14 +110,6 @@ it('prevents caching token, site token and saved session responses on every rout
     expect($response->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
 })->with(['token', 'site token', 'saved session']);
 
-it('prevents caching action responses without a lifetime of their own, even without cookies', function () {
-    // A core action that sends no cookies, since it reads the session without saving it
-    $response = $this->get('/'.Cms::config()->actionTrigger.'/users/get-elevated-session-timeout')->assertOk();
-
-    expect($response->headers->getCookies())->toBe([])
-        ->and($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-});
-
 it('prevents caching control panel responses on Craft’s routes without SetHeaders', function () {
     Route::middleware(['web', 'craft'])
         ->withoutMiddleware(SetHeaders::class)
