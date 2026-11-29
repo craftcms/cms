@@ -155,8 +155,9 @@
   /** Elements fetched since the server last rendered the field. */
   const loaded = new Set<number>();
   /**
-   * Elements chosen in the selector modal, which only reports their labels, so
-   * they're fetched in full, such as with an “Edited” badge.
+   * Elements chosen in the selector modal or found by the search input, which
+   * only report their labels, so they're fetched in full, such as with an
+   * “Edited” badge.
    */
   const labelOnly = new Set<number>();
   watch(
@@ -507,6 +508,7 @@
     }
 
     presentations.set(element.id, element);
+    labelOnly.add(element.id);
     void relate(
       withinLimit([...(replacesBranch.value ? [] : ids.value), element.id]),
       element.siteId

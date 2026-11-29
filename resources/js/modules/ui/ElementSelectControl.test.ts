@@ -778,6 +778,57 @@ describe('ElementSelectControl', () => {
       expect(container.textContent).toContain('Jane Doe');
     });
 
+    it('fetches a related result in full, as results only have labels', async () => {
+      stub.post.mockImplementation(async (action: string) =>
+        action.includes('structured-elements')
+          ? {data: {elements: [{id: 9, label: 'Edited title', edited: true}]}}
+          : ({
+              data: {
+                elements: [
+                  {
+                    id: 9,
+                    title: 'Live title',
+                    label: 'Live title',
+                    html: 'Live title',
+                    exclude: false,
+                  },
+                ],
+                exactMatch: false,
+              },
+            } as never)
+      );
+      const value = ref<number[] | number | null>([5]);
+      container = document.createElement('div');
+      document.body.append(container);
+      app = createApp({
+        render: () =>
+          h(ElementSelectControl, {
+            control: control({search}),
+            value: value.value,
+            editable: true,
+            'onUpdate:value': (next: number[] | number | null) => {
+              value.value = next;
+            },
+          }),
+      });
+      app.mount(container);
+      await vi.dynamicImportSettled();
+      await nextTick();
+      const input = await type(container, 'Live');
+
+      press(input, 'Enter');
+
+      await vi.waitFor(() =>
+        expect(
+          container!.querySelector('craft-chip[data-id="9"]')?.textContent
+        ).toContain('Edited title')
+      );
+      expect(
+        container.querySelector('craft-chip[data-id="9"] craft-badge')
+          ?.textContent
+      ).toContain('Edited');
+    });
+
     it('makes a result available once its relation is removed, without searching again', async () => {
       stub.post.mockResolvedValue({
         data: {
