@@ -1261,6 +1261,51 @@ describe('ElementSelectControl', () => {
       );
       expect(root.textContent).not.toMatch(/\bEvents\b/);
     });
+
+    it('keeps a newer refetch over an older answer about the hierarchy', async () => {
+      const root = await mountHierarchy([1, 2, 3]);
+      menuItem(menus(root)[2], 'Remove').click();
+      await nextTick();
+      let answerHierarchy: (label: string) => void = () => {};
+      stub.post.mockImplementation((_action, body) =>
+        'branchLimit' in body
+          ? new Promise((resolve) => {
+              answerHierarchy = (label) =>
+                resolve({
+                  data: {
+                    elements: [
+                      {...news, siteId: 1},
+                      {...clubNews, siteId: 1},
+                      {...events, siteId: 1, label},
+                    ],
+                  },
+                });
+            })
+          : Promise.resolve({
+              data: {
+                elements: [
+                  {...events, siteId: 1, label: 'Newer events', edited: true},
+                ],
+              },
+            })
+      );
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Events', siteId: 1}]);
+      // Saved elsewhere while the hierarchy is fetched
+      broadcast({event: 'saveElement', id: 3});
+      await vi.waitFor(() =>
+        expect(chip(root, 3)?.textContent).toContain('Newer events')
+      );
+      answerHierarchy('Older events');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTick();
+
+      expect(chip(root, 3)?.textContent).toContain('Newer events');
+      expect(chip(root, 3)?.querySelector('craft-badge')).not.toBeNull();
+    });
   });
 
   it('opens a photo selector with its folder restrictions', async () => {

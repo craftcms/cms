@@ -322,10 +322,9 @@
     }
 
     updateValue(elements.map((element) => element.id));
-    // Newer than what the server rendered, which may be drawn otherwise
-    cached.seed(elements, siteId ?? props.control.props.criteria.siteId, {
-      replace: true,
-    });
+    // Drawn ahead of what the server rendered, which may be older. Only gaps are
+    // filled, as a refetch since the request was sent is newer still.
+    cached.seed(elements, siteId ?? props.control.props.criteria.siteId);
   }
 
   /** `remove`, plus the descendants of each, which can't stay without their ancestor. */
