@@ -80,6 +80,7 @@
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
 - Fixed a bug where each `queue/run` request kept running the queue after its response, until the site stopped responding. ([#21208](https://github.com/craftcms/cms/issues/21208), [#21212](https://github.com/craftcms/cms/pull/21212))
+- Fixed a bug where relation field chips didn’t show related elements’ unsaved changes or an “Edited” label. ([#21209](https://github.com/craftcms/cms/issues/21209), [#21220](https://github.com/craftcms/cms/pull/21220))
 - Fixed a bug where `{% cache %}` tags and cached GraphQL results built with element queries’ `exists()`, `ids()`, `pluck()`, or aggregate methods weren’t refreshed when elements were saved.
 - Fixed a bug where control panel alerts weren’t shown on Inertia pages. ([#21083](https://github.com/craftcms/cms/issues/21083), [#21108](https://github.com/craftcms/cms/pull/21108))
 - Fixed a bug where licensing and critical update alerts could be missing from the control panel once the cached update info expired. ([#21108](https://github.com/craftcms/cms/pull/21108))
