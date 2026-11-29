@@ -213,14 +213,16 @@
         (id) =>
           !loaded.has(id) &&
           !cached.get(id, siteOf(id)) &&
-          !providedPresentations.value.has(id) &&
-          (!presentations.has(id) ||
-            // A hierarchy refetches what's chosen itself, in structure order
-            (labelOnly.has(id) && !maintainHierarchy.value))
+          // A hierarchy refetches what's chosen itself, in structure order
+          ((labelOnly.has(id) && !maintainHierarchy.value) ||
+            (!providedPresentations.value.has(id) && !presentations.has(id)))
       );
 
       if (missing.length) {
-        missing.forEach((id) => loaded.add(id));
+        missing.forEach((id) => {
+          loaded.add(id);
+          labelOnly.delete(id);
+        });
         cached
           .load(missing.map((id) => ({id, siteId: Number(siteOf(id)) || null})))
           .catch(() => {});
