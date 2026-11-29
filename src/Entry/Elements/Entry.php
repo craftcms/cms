@@ -1587,7 +1587,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
-     * Returns the status that the given post and expiry dates give an entry.
+     * Returns whether an entry with the given post and expiry dates is pending, live or expired right now.
      *
      * “Now” is the end of the current minute, as in entry queries, so an entry’s status, its stored status and the
      * results of entry queries all change in the same minute.
@@ -1606,7 +1606,8 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
-     * Returns an SQL expression for the status that an `entries` row’s dates give it, matching {@see statusForDates()}.
+     * Returns an SQL expression for whether an `entries` row is pending, live or expired right now, based on its post
+     * and expiry dates. It matches {@see statusForDates()}.
      */
     private static function statusForDatesSql(): Expression
     {
@@ -1647,10 +1648,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         $now = Query::prepareDateForDb(now()->endOfMinute());
 
-        // Saving an entry stores the status its dates give it. After that, its stored status only goes out of date
-        // when its post date or expiry date passes. So this only looks for pending entries whose post date passed
-        // and live entries whose expiry date passed, which the (status, postDate) and (status, expiryDate) indexes
-        // cover.
+        // Saving an entry stores whether its dates make it pending, live or expired. After that, its stored status
+        // only goes out of date when its post date or expiry date passes. So this only looks for pending entries
+        // whose post date passed and live entries whose expiry date passed, which the (status, postDate) and
+        // (status, expiryDate) indexes cover.
         return self::canonicalEntryRows()
             ->where(fn (Builder $query) => $query
                 ->where(fn (Builder $query) => $query
