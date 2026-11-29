@@ -138,6 +138,69 @@ it('doesn’t announce a save whose savepoint rolled back', function () {
         ->and(Entry::find()->id($entry->id)->status(Entry::STATUS_LIVE)->exists())->toBeTrue();
 });
 
+it('announces a save whose later saves rolled back with their savepoint', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 13:00:00');
+
+    DB::transaction(function () use ($entry) {
+        $entry->postDate = Date::parse('2026-10-01 11:00:00');
+        expect(Elements::saveElement($entry))->toBeTrue();
+
+        try {
+            DB::transaction(function () use ($entry) {
+                $entry->postDate = Date::parse('2026-10-01 13:00:00');
+                expect(Elements::saveElement($entry))->toBeTrue()
+                    ->and(Elements::saveElement($entry))->toBeTrue();
+
+                throw new RuntimeException;
+            });
+        } catch (RuntimeException) {
+        }
+    });
+
+    expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
+});
+
+it('announces a new entry saved twice in one transaction as new', function () {
+    $existing = ($this->scheduledEntry)('2026-10-01 11:00:00');
+    $entry = new Entry([
+        'sectionId' => $existing->sectionId,
+        'typeId' => $existing->typeId,
+        'title' => 'New',
+        'postDate' => Date::parse('2026-10-01 11:00:00'),
+    ]);
+
+    DB::transaction(function () use ($entry) {
+        expect(Elements::saveElement($entry))->toBeTrue()
+            ->and(Elements::saveElement($entry))->toBeTrue();
+    });
+
+    expect($this->changes)->toBe([[$entry->id, null, Entry::STATUS_LIVE]]);
+});
+
+it('still announces other entries’ changes after a listener throws', function () {
+    $first = ($this->scheduledEntry)('2026-10-01 13:00:00');
+    $second = ($this->scheduledEntry)('2026-10-01 13:00:00');
+    $thrown = false;
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+        if (! $thrown) {
+            $thrown = true;
+            throw new RuntimeException;
+        }
+    });
+
+    DB::transaction(function () use ($first, $second) {
+        foreach ([$first, $second] as $entry) {
+            $entry->postDate = Date::parse('2026-10-01 11:00:00');
+            expect(Elements::saveElement($entry))->toBeTrue();
+        }
+    });
+
+    expect($this->changes)->toBe([
+        [$first->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE],
+        [$second->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE],
+    ]);
+});
+
 it('announces an entry propagated to a new site in that site only', function () {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();

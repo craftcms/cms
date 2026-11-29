@@ -36,9 +36,10 @@ class ElementStatuses
     /**
      * Comparisons waiting for their transaction to commit, by element type and ID. Saving the element again in that
      * transaction joins its comparison, so the change is announced once, from the first save’s statuses. `siteIds`
-     * lists the sites to compare, or is `null` for every site.
+     * lists the sites to compare, or is `null` for every site. `joins` counts the saves that joined, so a rollback only
+     * ever restores an earlier state.
      *
-     * @var array<string, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteIds: list<int>|null, write: array{replaced: string|null, written: string}|null}>
+     * @var array<string, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteIds: list<int>|null, write: array{replaced: string|null, written: string}|null, joins: int}>
      */
     private array $comparingAfterCommit = [];
 
@@ -150,16 +151,19 @@ class ElementStatuses
             $previous = $this->comparingAfterCommit[$key];
             $this->comparingAfterCommit[$key] = [
                 'element' => $element,
-                'before' => $previous['before'] + $before,
+                // The first save read every site, so a site it didn’t have is new to the element
+                'before' => $previous['before'],
                 'siteIds' => $previous['siteIds'] !== null && $siteIds !== null
                     ? array_values(array_unique([...$previous['siteIds'], ...$siteIds]))
                     : null,
                 'write' => $write ?? $previous['write'],
+                'joins' => $previous['joins'] + 1,
             ];
 
-            // If this save’s savepoint rolls back, the comparison goes back to what it was before this save
+            // If this save’s savepoint rolls back, the comparison goes back to what it was before this save. When
+            // several joined saves roll back together, their callbacks can run in any order, so keep the earliest.
             DB::afterRollBack(function () use ($key, $previous): void {
-                if (isset($this->comparingAfterCommit[$key])) {
+                if (isset($this->comparingAfterCommit[$key]) && $this->comparingAfterCommit[$key]['joins'] > $previous['joins']) {
                     $this->comparingAfterCommit[$key] = $previous;
                 }
             });
@@ -167,7 +171,7 @@ class ElementStatuses
             return;
         }
 
-        $this->comparingAfterCommit[$key] = ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write];
+        $this->comparingAfterCommit[$key] = ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write, 'joins' => 0];
 
         DB::afterRollBack(function () use ($key): void {
             unset($this->comparingAfterCommit[$key]);
@@ -177,24 +181,29 @@ class ElementStatuses
             ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write] = $this->comparingAfterCommit[$key];
             unset($this->comparingAfterCommit[$key]);
 
-            $after = $element::storedStatuses([$element->id])[$element->id] ?? [];
+            // Report a listener exception, so Laravel still runs the other elements’ comparisons
+            try {
+                $after = $element::storedStatuses([$element->id])[$element->id] ?? [];
 
-            if ($siteIds !== null) {
-                $after = array_intersect_key($after, array_flip($siteIds));
+                if ($siteIds !== null) {
+                    $after = array_intersect_key($after, array_flip($siteIds));
+                }
+
+                if ($write !== null) {
+                    $after = self::withDateStatus($after, $write['written']);
+                }
+
+                $this->dispatchChanges(
+                    $element::class,
+                    $element->id,
+                    $before,
+                    $after,
+                    invalidateCaches: false,
+                    element: $element,
+                );
+            } catch (Throwable $exception) {
+                report($exception);
             }
-
-            if ($write !== null) {
-                $after = self::withDateStatus($after, $write['written']);
-            }
-
-            $this->dispatchChanges(
-                $element::class,
-                $element->id,
-                $before,
-                $after,
-                invalidateCaches: false,
-                element: $element,
-            );
         });
     }
 
