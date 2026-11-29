@@ -5,6 +5,9 @@
 > [!WARNING]
 > Sites that set `CRAFT_EPHEMERAL` on a read-only filesystem should now turn off automatic project config YAML writes by calling `writeYamlAutomatically(false)` on `CraftCms\Cms\ProjectConfig\ProjectConfig` from a service provider, and make sure Laravel’s storage path is writable. With the Yii adapter installed, `resourceBasePath` should also point to a writable directory, or the `assetManager` component should serve resources published at build time.
 
+- Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
@@ -34,6 +37,13 @@
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
 - Added the `output` argument to the `@formatDateTime` GraphQL directive. It can be set to `date` or `time` to output only the date or time, using the locale’s date or time format for `short`, `medium`, `long`, and `full`. ([#21084](https://github.com/craftcms/cms/pull/21084))
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
+- Added `CraftCms\Cms\Component\Contracts\ProjectConfigCompatible`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\CustomDashboards`, `CraftCms\Cms\Dashboard\DashboardCustomizer`, and `CraftCms\Cms\Dashboard\DefaultWidgets`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\Widget::$forProjectConfig`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteUid`, `$sectionUid`, and `$entryTypeUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Deprecated `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupId`. `$userGroupUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Deprecated `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteId`, `$section`, and `$entryType`. `$siteUid`, `$sectionUid`, and `$entryTypeUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters`. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
