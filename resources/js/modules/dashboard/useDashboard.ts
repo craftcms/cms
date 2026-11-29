@@ -279,26 +279,44 @@ export function useDashboard(
     )
   );
 
+  /** The tabs new widgets whose settings are being filled in were added to. */
+  const newWidgetTabs = new Map<number, string>();
+
+  /** The tab a new widget whose settings are being filled in goes on. */
+  function newWidgetTab(id: number): string | undefined {
+    return newWidgetTabs.get(id) ?? props.selectedTab;
+  }
+
   function saved(id: number, widget: DashboardWidget | false) {
+    const tab = id < 0 ? newWidgetTab(id) : undefined;
+    newWidgetTabs.delete(id);
+    // One added to a tab that isn't shown goes there, not on screen.
+    const elsewhere = isOtherTab(tab);
+
     widgets.value = widgets.value.flatMap((current) =>
-      current.id === id ? (widget ? [widget] : []) : [current]
+      current.id === id ? (widget && !elsewhere ? [widget] : []) : [current]
     );
     refreshTypes();
 
     // A new widget is saved by its settings form, which doesn't know the
     // tab, so it's moved onto the tab it was added to once it's saved.
-    if (id < 0 && widget && props.selectedTab) {
+    if (widget && tab) {
       actionClient
-        .post(moveWidget.url(), {id: widget.id, tab: props.selectedTab})
+        .post(moveWidget.url(), {id: widget.id, tab})
+        .then(() => {
+          if (elsewhere && !left) router.reload({only: ['dashboardTabs']});
+        })
         .catch(() => messages.error(t('Couldn’t save widget.')));
     }
   }
 
   function cancel(id: number) {
+    newWidgetTabs.delete(id);
     widgets.value = widgets.value.filter((widget) => widget.id !== id);
   }
 
-  async function add(type: string) {
+  /** Adds a widget to the tab shown, or given `tab`, another one. */
+  async function add(type: string, tab = props.selectedTab) {
     const info = props.widgetTypes[type]!;
 
     if (info.hasSettings) {
@@ -337,6 +355,7 @@ export function useDashboard(
           fragment: {html: '', headHtml: '', bodyHtml: ''},
         },
       ];
+      if (tab) newWidgetTabs.set(id, tab);
       options.showNewSettings?.(id);
       return;
     }
@@ -346,11 +365,12 @@ export function useDashboard(
     busy.value = true;
 
     try {
-      const {data} = await actionClient.post(store.url(), {
-        type,
-        tab: props.selectedTab,
-      });
-      if (data.info) widgets.value = [...widgets.value, data.info];
+      const {data} = await actionClient.post(store.url(), {type, tab});
+      if (isOtherTab(tab)) {
+        router.reload({only: ['dashboardTabs']});
+      } else if (data.info) {
+        widgets.value = [...widgets.value, data.info];
+      }
       refreshTypes();
     } catch {
       messages.error(t('Couldn’t save widget.'));
@@ -554,5 +574,7 @@ export function useDashboard(
     refreshGrid,
     reflow,
     settingsToggled,
+    newWidgetTab,
+    add,
   };
 }

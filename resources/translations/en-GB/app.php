@@ -590,6 +590,7 @@ return [
     'Remove stage' => 'Remove stage',
     'Remove this comment?' => 'Remove this comment?',
     'Remove this group and all its rules?' => 'Remove this group and all its rules?',
+    'Remove widget' => 'Remove widget',
     'Remove {label}' => 'Remove {label}',
     'Remove {title}' => 'Remove {title}',
     'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.' => 'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.',

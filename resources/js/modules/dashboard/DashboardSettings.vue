@@ -59,6 +59,8 @@
        * changes aren't allowed. Widgets' settings can still be opened.
        */
       readOnly?: boolean;
+      /** The widgets each tab's New widget menu offers. */
+      widgetTypes?: {type: string; label: string}[];
       /** Where a widget's settings are sent instead of being saved. */
       preview?: (widget: DashboardWidget) => WidgetPreview | undefined;
     }>(),
@@ -66,6 +68,7 @@
       anchor: null,
       resettable: true,
       readOnly: false,
+      widgetTypes: () => [],
       preview: () => undefined,
     }
   );
@@ -81,6 +84,8 @@
     reorder: [tab: string, from: number, to: number];
     move: [widget: DashboardWidget, to: string, from: string];
     addTab: [];
+    /** Add a widget of a type to a tab. */
+    addWidget: [type: string, tab: string];
     renameTab: [key: string];
     removeTab: [key: string];
     reorderTabs: [from: number, to: number];
@@ -177,10 +182,14 @@
     editingId.value = null;
 
     await nextTick();
-    (
-      document.getElementById(`widget-edit-${current.widget.id}`) ??
-      heading.value
-    )?.focus();
+    (widgetActionsButton(current.widget.id) ?? heading.value)?.focus();
+  }
+
+  /** The button that opens a widget's menu in its row. */
+  function widgetActionsButton(id: number) {
+    return document.querySelector<HTMLElement>(
+      `[data-widget-actions="${id}"] [slot="invoker"]`
+    );
   }
 
   /** The widget whose settings form is showing, to say when it goes. */
@@ -203,11 +212,7 @@
 
     editingId.value = null;
     emit('saved', current.widget, result, current.tab);
-    nextTick(() =>
-      document
-        .getElementById(`widget-edit-${(result || current.widget).id}`)
-        ?.focus()
-    );
+    nextTick(() => widgetActionsButton((result || current.widget).id)?.focus());
   }
 
   defineExpose({
@@ -340,6 +345,14 @@
         label: t('Move to {place}', {place: name}),
         icon: 'arrow-right',
       }));
+  }
+
+  /** A tab's New widget menu items. */
+  function newWidgetActions(tab: DashboardSettingsTab) {
+    return props.widgetTypes.map(({type, label}) => ({
+      label,
+      onClick: () => emit('addWidget', type, tab.key),
+    }));
   }
 
   function tabActions(tab: DashboardSettingsTab) {
@@ -524,6 +537,25 @@
                 @move="(widget, to) => emit('move', widget, to, tab.key)"
                 @edit-settings="(widget) => edit(widget.id)"
               />
+              <!-- Like a field layout designer tab's Add button. -->
+              <ActionMenu
+                v-if="!readOnly && widgetTypes.length"
+                class="dashboard-settings__new-widget"
+                :label="t('New widget')"
+                :actions="newWidgetActions(tab)"
+                ><template #invoker
+                  ><craft-button
+                    slot="invoker"
+                    type="button"
+                    class="w-full fld-add-btn"
+                    variant="dashed"
+                    size="small"
+                    icon="plus"
+                    .disabled="busy"
+                    >{{ t('New widget') }}</craft-button
+                  ></template
+                ></ActionMenu
+              >
             </div>
           </div>
           <DropIndicator contained :edge="dropEdge(index)" />
@@ -668,6 +700,11 @@
 
   .dashboard-settings__tab--dragging {
     opacity: 0.4;
+  }
+
+  .dashboard-settings__new-widget {
+    display: block;
+    margin-block-start: var(--c-spacing-sm);
   }
 
   .dashboard-settings__footer {

@@ -4,6 +4,7 @@
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {computed} from 'vue';
+  import ActionMenu from '@/common/components/ActionMenu.vue';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
@@ -44,6 +45,28 @@
     /** Show a widget's settings, in place of the list. */
     editSettings: [widget: DashboardWidget];
   }>();
+
+  /** A widget's menu, at the end of its row. */
+  function widgetActions(widget: DashboardWidget) {
+    return [
+      ...(widget.hasSettings
+        ? [
+            {
+              label: t('Widget settings'),
+              icon: 'gear',
+              onClick: () => emit('editSettings', widget),
+            },
+          ]
+        : []),
+      {
+        label: t('Remove widget'),
+        icon: 'trash',
+        variant: 'danger',
+        disabled: props.busy,
+        onClick: () => emit('remove', widget),
+      },
+    ];
+  }
 
   function recolor(widget: DashboardWidget, event: Event) {
     const value = String((event.target as CraftSelectColor).value ?? '');
@@ -134,18 +157,6 @@
           </div>
         </div>
         <div class="flex items-center gap-sm">
-          <craft-button
-            v-if="widget.hasSettings"
-            :id="`widget-edit-${widget.id}`"
-            type="button"
-            size="small"
-            variant="plain"
-            icon
-            :aria-labelledby="`widget-edit-${widget.id} widget-label-${widget.id}`"
-            @click="emit('editSettings', widget)"
-          >
-            <craft-icon name="gear" :label="t('Settings')"></craft-icon>
-          </craft-button>
           <craft-select-color
             class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
             .colors="colors"
@@ -182,19 +193,13 @@
               )
             "
           ></craft-slide-picker-button>
-          <craft-button
-            :id="`widget-delete-${widget.id}`"
-            type="button"
-            size="small"
-            variant="danger-plain"
+          <ActionMenu
+            :data-widget-actions="widget.id"
+            :label="`${t('Actions')} ${widgetName(widget)}`"
+            :actions="widgetActions(widget)"
             flush="inline-start"
-            icon
-            :aria-labelledby="`widget-delete-${widget.id} widget-label-${widget.id}`"
-            .disabled="busy"
-            @click="emit('remove', widget)"
-          >
-            <craft-icon name="trash" :label="t('Delete')"></craft-icon>
-          </craft-button>
+            lazy
+          />
         </div>
         <DropIndicator
           contained

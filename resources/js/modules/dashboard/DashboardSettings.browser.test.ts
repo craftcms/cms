@@ -144,7 +144,11 @@ it('shows a widget’s settings in place of the tabs, and goes back to its tab',
     .element(page.getByRole('button', {name: 'News', exact: true}))
     .toHaveAttribute('aria-expanded', 'true');
   await expect
-    .element(page.elementLocator(document.getElementById('widget-edit-2')!))
+    .element(
+      page.elementLocator(
+        document.querySelector('[data-widget-actions="2"] [slot="invoker"]')!
+      )
+    )
     .toHaveFocus();
 });
 
@@ -176,11 +180,12 @@ it('shows a widget’s settings read-only, with nothing else to change', async (
   await expect
     .element(page.getByRole('button', {name: 'New tab'}))
     .not.toBeInTheDocument();
-  await expect
-    .element(page.elementLocator(document.getElementById('widget-delete-2')!))
-    .toHaveAttribute('disabled');
 
-  await page.getByRole('button', {name: 'Settings Updates'}).click();
+  await page.getByRole('button', {name: 'Actions Updates'}).click();
+  await expect
+    .element(page.getByRole('button', {name: 'Remove widget'}))
+    .toBeDisabled();
+  await page.getByRole('button', {name: 'Widget settings'}).click();
 
   await expect
     .element(page.getByRole('heading', {name: 'Updates'}))

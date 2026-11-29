@@ -610,6 +610,7 @@ return [
     'Remove stage' => 'Remove stage',
     'Remove this comment?' => 'Remove this comment?',
     'Remove this group and all its rules?' => 'Remove this group and all its rules?',
+    'Remove widget' => 'Remove widget',
     'Remove {label}' => 'Remove {label}',
     'Remove {num, plural, =1{user} other{users}} from the group' => 'Remove {num, plural, =1{user} other{users}} from the group',
     'Remove {title}' => 'Remove {title}',

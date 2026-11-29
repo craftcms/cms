@@ -131,7 +131,7 @@ function rowOf(title: string): HTMLLIElement {
   )!;
 }
 
-it('names each widget’s reorder and delete buttons after the widget, and describes its column picker by it', async () => {
+it('names each widget’s reorder and actions buttons after the widget, and describes its column picker by it', async () => {
   await mountManager();
   const row = rowOf('Updates');
   const reorder = row.querySelector('craft-reorder-button')!;
@@ -148,7 +148,7 @@ it('names each widget’s reorder and delete buttons after the widget, and descr
     )
     .toHaveAccessibleDescription('Updates');
   await expect
-    .element(page.getByRole('button', {name: 'Delete Updates', exact: true}))
+    .element(page.getByRole('button', {name: 'Actions Updates', exact: true}))
     .toBeInTheDocument();
 });
 

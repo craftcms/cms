@@ -11,7 +11,6 @@
   } from 'vue';
   import {ButtonVariant, actionClient, t} from '@craftcms/ui';
   import {router, useForm} from '@inertiajs/vue3';
-  import ActionMenu from '@/common/components/ActionMenu.vue';
   import CreateActionButton from '@/modules/admin-table/components/CreateActionButton.vue';
   import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
   import type {TableNodePayload} from '@/modules/ui/table-types';
@@ -330,13 +329,14 @@
     items.value = items.value.filter((item) => item.widget.id !== id);
   }
 
-  const actions = computed(() =>
+  /** The widgets each tab's New widget menu offers. */
+  const newWidgetTypes = computed(() =>
     Object.entries(props.widgetTypes)
       .filter(
         ([type, {single}]) =>
           !single || !items.value.some(({widget}) => widget.type === type)
       )
-      .map(([type, {info}]) => ({label: info.name, onClick: () => add(type)}))
+      .map(([type, {info}]) => ({type, label: info.name}))
   );
 
   /** A key for a widget the builder adds. */
@@ -344,7 +344,8 @@
     return `w-${Math.random().toString(36).slice(2, 10)}`;
   }
 
-  async function add(type: string) {
+  /** Adds a widget to a tab, the one shown unless given another. */
+  async function add(type: string, tab: string = selectedTab.value) {
     if (busy.value) return;
 
     const info = props.widgetTypes[type]!.info;
@@ -365,7 +366,7 @@
             key,
             hidden: false,
             unavailable: false,
-            tab: selectedTab.value,
+            tab,
             widget: {
               id,
               type,
@@ -403,7 +404,7 @@
           key,
           hidden: false,
           unavailable: false,
-          tab: selectedTab.value,
+          tab,
           widget: data.info,
         },
       ];
@@ -639,20 +640,6 @@
         <div class="dashboard-default__workspace">
           <div class="dashboard-default__main">
             <div class="dashboard-pane">
-              <div v-if="!readOnly" class="dashboard-toolbar">
-                <ActionMenu :actions="actions" :label="t('New widget')"
-                  ><template #invoker
-                    ><craft-button
-                      slot="invoker"
-                      type="button"
-                      icon="plus"
-                      .disabled="busy"
-                      >{{ t('New widget') }}</craft-button
-                    ></template
-                  ></ActionMenu
-                >
-              </div>
-
               <!-- The dashboard's own tabs. -->
               <craft-tabs
                 v-if="visibleTabs.length > 1"
@@ -778,6 +765,8 @@
             :colors="widgetColors"
             :resettable="false"
             :read-only="readOnly"
+            :widget-types="newWidgetTypes"
+            @add-widget="(type, tab) => add(type, tab)"
             :preview="(widget) => preview(itemFor(widget))"
             @remove="remove"
             @reorder="reorder"
@@ -861,12 +850,6 @@
   }
 
   .dashboard-tabs {
-    margin-block-end: var(--c-spacing-lg);
-  }
-  .dashboard-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--c-spacing-md);
     margin-block-end: var(--c-spacing-lg);
   }
   .dashboard-grid {

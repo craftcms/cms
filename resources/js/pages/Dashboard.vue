@@ -71,6 +71,8 @@
     refreshGrid,
     reflow,
     settingsToggled,
+    newWidgetTab,
+    add,
   } = useDashboard(props, {showNewSettings: openWidgetSettings});
 
   const messages = useMessages();
@@ -82,18 +84,31 @@
 
   /**
    * Each tab with its widgets, for the settings. The tab shown lists the
-   * widgets on screen, which change as they're edited, then any new one
-   * whose settings are being filled in.
+   * widgets on screen, which change as they're edited, and each tab ends
+   * with any new widget added to it whose settings are being filled in.
    */
   const settingsTabs = computed(() =>
-    props.dashboardTabs.map((tab) => ({
-      key: tab.key,
-      name: tab.name,
-      widgets:
-        tab.key === props.selectedTab
-          ? widgets.value
-          : (tab.widgets as DashboardWidget[]),
-    }))
+    props.dashboardTabs.map((tab) => {
+      const added = widgets.value.filter(
+        ({id}) => id < 0 && newWidgetTab(id) === tab.key
+      );
+
+      return {
+        key: tab.key,
+        name: tab.name,
+        widgets:
+          tab.key === props.selectedTab
+            ? [...savedWidgets.value, ...added]
+            : [...(tab.widgets as DashboardWidget[]), ...added],
+      };
+    })
+  );
+
+  /** The widgets each tab's New widget menu offers. */
+  const newWidgetTypes = computed(() =>
+    Object.entries(props.widgetTypes)
+      .filter(([, info]) => info.selectable)
+      .map(([type, info]) => ({type, label: info.name}))
   );
 
   /**
@@ -370,11 +385,12 @@
     result: DashboardWidget | false,
     tab: string
   ) {
-    if (tab === props.selectedTab) {
+    // A new widget is put on its tab by `saved()`, wherever it is.
+    if (widget.id < 0 || tab === props.selectedTab) {
       saved(widget.id, result);
 
       // A new widget, now on the dashboard, is where focus goes back to.
-      if (returnFocus && widget.id < 0 && result) {
+      if (returnFocus && widget.id < 0 && result && tab === props.selectedTab) {
         returnFocus = () => widgetSettingsButton(result.id);
       }
     } else {
@@ -475,6 +491,8 @@
         @remove-tab="removeTab"
         @reorder-tabs="moveTab"
         @reset="reset"
+        :widget-types="newWidgetTypes"
+        @add-widget="(type, tab) => add(type, tab)"
         @saved="savedOn"
         @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
         @settings-toggled="(widget, open) => settingsToggled(widget.id, open)"
