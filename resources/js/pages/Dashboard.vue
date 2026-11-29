@@ -25,6 +25,7 @@
   import {useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
+  import {askTabName} from '@/modules/dashboard/askTabName';
   import CpContainer from '@/common/components/CpContainer.vue';
 
   /** A tab of the user's dashboard. `own` is set for tabs they added. */
@@ -167,14 +168,8 @@
     }
   }
 
-  function askTabName(name: string): string | null {
-    const value = window.prompt(t('Tab name'), name)?.trim();
-
-    return value ? value : null;
-  }
-
   async function addTab() {
-    const name = askTabName('');
+    const name = await askTabName();
     if (name && (await changeTabs(storeTab.url(), {name}))) {
       announce(t('Added {name}.', {name}));
     }
@@ -185,7 +180,7 @@
   }
 
   async function renameTab(key: string) {
-    const name = askTabName(tabByKey(key).name);
+    const name = await askTabName(tabByKey(key).name);
     if (name) {
       await changeTabs(renameTabAction.url(), {key, name});
     }

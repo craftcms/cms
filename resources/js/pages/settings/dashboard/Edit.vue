@@ -32,6 +32,7 @@
     WidgetType,
   } from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
+  import {askTabName} from '@/modules/dashboard/askTabName';
 
   /**
    * A widget in the builder. Customizations know widgets by their keys; the
@@ -480,14 +481,8 @@
     selectedTab.value = visibleTabs.value[index]?.key ?? MAIN_TAB;
   }
 
-  function askTabName(name: string): string | null {
-    const value = window.prompt(t('Tab name'), name)?.trim();
-
-    return value ? value : null;
-  }
-
-  function addTab() {
-    const name = askTabName('');
+  async function addTab() {
+    const name = await askTabName();
     if (!name) return;
 
     const key = `t-${Math.random().toString(36).slice(2, 10)}`;
@@ -500,9 +495,9 @@
     return visibleTabs.value.find((tab) => tab.key === key)!;
   }
 
-  function renameTab(key: string) {
+  async function renameTab(key: string) {
     const tab = tabInfo(key);
-    const name = askTabName(tab.name);
+    const name = await askTabName(tab.name);
     if (!name) return;
 
     tabs.value = tabs.value.map((current) =>

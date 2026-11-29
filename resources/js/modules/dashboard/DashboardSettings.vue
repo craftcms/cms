@@ -439,6 +439,7 @@
         type="button"
         size="small"
         variant="plain"
+        flush="inline-end block"
         icon
         @click="emit('close')"
       >
