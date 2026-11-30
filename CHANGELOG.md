@@ -235,6 +235,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where responses to token requests didn’t have an `X-Robots-Tag` header when the token was passed as a query parameter. ([#21217](https://github.com/craftcms/cms/pull/21217))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
+- Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
 
 ## 6.0.0-beta.2 - 2026-11-20
 
