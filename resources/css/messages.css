@@ -22,7 +22,8 @@
   position: fixed;
   z-index: var(--c-layer-notification);
   inset-block-end: calc(
-    var(--cp-messages-inset) + var(--cp-debug-bar-height, 0px)
+    var(--cp-messages-inset) + var(--cp-debug-bar-height, 0px) +
+      var(--cp-messages-footer-offset, 0px)
   );
   inset-inline-start: var(--cp-messages-inset);
   width: calc(356rem / 16);
