@@ -49,7 +49,7 @@ class AsciiFilenamesCommand extends Command
 
         match (DB::connection()->getDriverName()) {
             // h/t https://stackoverflow.com/a/11741314/1688568
-            'mysql' => $query->whereRaw('filename <> CONVERT(filename USING ASCII)'),
+            'mysql', 'mariadb' => $query->whereRaw('filename <> CONVERT(filename USING ASCII)'),
             // h/t https://dba.stackexchange.com/a/167571/205387
             'pgsql' => $query->whereRaw("filename ~ '[^[:ascii:]]'"),
             default => throw new Exception('Invalid driver name: '.DB::connection()->getDriverName().'.')

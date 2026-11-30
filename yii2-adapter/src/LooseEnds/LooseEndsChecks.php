@@ -334,7 +334,13 @@ class LooseEndsChecks
                     $vars[$legacy] = sprintf('DB_PREFIX=%s', Str::finish((string)$value, '_'));
                 }
             } elseif ($value !== null && Env::get($replacement) === null) {
-                $vars[$legacy] = $replacement;
+                /**
+                 * `DB_CONNECTION` names a connection in `config/database.php`. Without that file, the adapter connects to
+                 * MariaDB servers with Laravel’s `mariadb` connection, so it should name the connection’s driver.
+                 */
+                $vars[$legacy] = $replacement === 'DB_CONNECTION'
+                    ? sprintf('DB_CONNECTION=%s', file_exists(config_path('database.php')) ? Config::get('database.default') : DB::connection()->getDriverName())
+                    : $replacement;
             }
         }
 
