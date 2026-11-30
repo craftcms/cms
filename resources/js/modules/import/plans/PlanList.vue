@@ -674,7 +674,6 @@
     align-items: center;
     gap: var(--c-spacing-md);
     margin-block: 0;
-    font-size: var(--c-text-lg);
   }
 
   .plan-list__code {
