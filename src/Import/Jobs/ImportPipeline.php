@@ -68,7 +68,7 @@ class ImportPipeline extends Job
                 ->name($step['name'] ?? 'Importing step data')
                 ->allowFailures()
                 // batched jobs are pushed onto the batch's queue, rather than the one each job was given
-                ->onQueue(Cms::config()->queueName)
+                ->onQueue(Cms::config()->queue->name)
                 // runs once, after every job in this step has run (failed ones included)
                 ->finally(function (Batch $batch) use ($importPlan, $stepUid, $runId) {
                     // the step's stored items aren't needed anymore, even if the batch was canceled and FinishImport won't run
@@ -92,7 +92,7 @@ class ImportPipeline extends Job
 
         // runs only after the last step's batch has finished, and never if a batch was canceled
         Bus::chain([...$steps, new FinishImport($importPlan, $runId)])
-            ->onQueue(Cms::config()->queueName)
+            ->onQueue(Cms::config()->queue->name)
             ->when($this->connection !== null, fn (PendingChain $chain) => $chain->onConnection($this->connection))
             ->dispatch();
     }

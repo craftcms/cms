@@ -1377,8 +1377,16 @@ describe('previewing a step', function () {
         $response->assertOk();
         $errors = collect($response->json('comparison.to.ui.errors'));
 
+        $requiredPaths = (fn (array $nodes): array => collect($nodes)->flatMap(fn (array $node) => [
+            ...(($node['props']['required'] ?? false) ? [end($node['control']['path'])] : []),
+            ...$requiredPaths($node['children'] ?? []),
+        ])->all());
+
         expect($response->json('result'))->toBe('problem')
             ->and($response->json('title'))->toBeNull()
-            ->and($errors->pluck('path')->map(fn (array $path) => end($path))->all())->toBe(['title']);
+            ->and($errors->pluck('path')->map(fn (array $path) => end($path))->all())->toBe(['title'])
+            // the sides are read-only, but show which fields the import has to fill
+            ->and($requiredPaths($response->json('comparison.from.ui.nodes')))->toBe(['title'])
+            ->and($requiredPaths($response->json('comparison.to.ui.nodes')))->toBe(['title']);
     });
 });

@@ -188,6 +188,41 @@ it('skips an entry that omits authorIds in a section requiring an author when no
     Event::assertNotDispatched(ItemImported::class);
 });
 
+it('erases a disabled entry’s authors when the plan erases them, even in a section requiring an author', function () {
+    $author = User::factory()->admin()->create();
+    actingAs(User::factory()->admin()->create());
+
+    $this->import->importItem($this->importer, ($this->entryData)([
+        'sectionId' => $this->sectionRequiringAnAuthor->handle,
+        'authorIds' => [$author->id],
+        'enabled' => false,
+    ]));
+
+    $this->import->importItem((clone $this->importer)->clearableItems(['authorIds']), ($this->entryData)([
+        'sectionId' => $this->sectionRequiringAnAuthor->handle,
+    ]));
+
+    expect(($this->importedEntry)()->enabled)->toBeFalse()
+        ->and(($this->importedEntry)()->getAuthorIds())->toBe([]);
+});
+
+it('gives an enabled entry the logged-in user as its author when the plan erases its authors in a section requiring one', function () {
+    $author = User::factory()->admin()->create();
+    $user = User::factory()->admin()->create();
+    actingAs($user);
+
+    $this->import->importItem($this->importer, ($this->entryData)([
+        'sectionId' => $this->sectionRequiringAnAuthor->handle,
+        'authorIds' => [$author->id],
+    ]));
+
+    $this->import->importItem((clone $this->importer)->clearableItems(['authorIds']), ($this->entryData)([
+        'sectionId' => $this->sectionRequiringAnAuthor->handle,
+    ]));
+
+    expect(($this->importedEntry)()->getAuthorIds())->toBe([$user->id]);
+});
+
 it('passes the newly saved entry to the item imported event', function () {
     Event::fake([ItemImported::class]);
 

@@ -405,7 +405,7 @@ it('fires only the chunk events from a later chunk’s import job', function () 
 });
 
 it('queues every step batch on the configured queue', function () {
-    Cms::config()->queueName('craft');
+    Cms::config()->queue->name('craft');
 
     new ImportPipeline([($this->step)('step-1'), ($this->step)('step-2')], $this->importPlan, 'run-id')->handle();
 

@@ -13,7 +13,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     actingAs(User::findOne());
-    Cms::config()->cpTrigger = 'admin';
+    Cms::config()->routing->cpTrigger = 'admin';
     app()->instance('request', Request::create('/admin/content'));
 });
 

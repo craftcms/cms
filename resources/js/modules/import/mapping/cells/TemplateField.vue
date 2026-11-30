@@ -74,11 +74,19 @@
       :for="inputId"
       .triggers="context.templateTextExpanderTriggers"
     />
-    <span
-      v-if="context.editable"
-      slot="tip"
-      v-html="t('Type <kbd>{</kbd> to choose an object template variable.')"
-    ></span>
+    <span v-if="context.editable" slot="tip">
+      <span
+        v-html="t('Type <kbd>{</kbd> to choose an object template variable.')"
+      ></span>
+      {{ ' ' }}
+      <span
+        v-html="
+          t(
+            'A template can’t be just a number, <code>true</code>, <code>false</code> or <code>null</code>.'
+          )
+        "
+      ></span>
+    </span>
     <ul v-if="errors.length" slot="feedback" class="error-list">
       <li v-for="error in errors" :key="error">{{ error }}</li>
     </ul>

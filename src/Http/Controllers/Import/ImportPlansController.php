@@ -567,7 +567,7 @@ class ImportPlansController
         // the import makes the changes
         $comparison = $comparisons->compareElements($from, $element, ['from' => false, 'to' => true], [
             'to' => ElementImporter::errorsByField($element),
-        ]);
+        ], showRequired: true);
         $side = fn (string $label, mixed $ui): array => [
             'label' => $label,
             'edited' => false,

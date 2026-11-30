@@ -247,6 +247,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     private ?array $_oldAuthorIds = null;
 
     /**
+     * Whether an import gave the entry no authors, so it shouldn't get a default author if it can be saved without one.
+     *
+     * @see maybeSetDefaultAttributes()
+     */
+    private bool $_authorsErasedByImport = false;
+
+    /**
      * @var User[]|null Entry authors
      *
      * @see getAuthors()
@@ -1105,6 +1112,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             isset($this->sectionId)
         ) {
             $authorIds = $this->normalizeAuthorIds($authorIds ?? $authorId);
+            $this->_authorsErasedByImport = $this->importing && $authorIds === [];
             $oldAuthorIds = $this->getAuthorIds();
             if (
                 $authorIds !== $oldAuthorIds &&
@@ -2770,6 +2778,8 @@ JS;
         if ($section?->type !== SectionType::Single
             && $section?->minAuthors === 1
             && empty($this->getAuthors())
+            // authors are only required in the live scenario (see EntryRules)
+            && ! ($this->_authorsErasedByImport && ! $this->ruleset->inScenarios(ElementRules::SCENARIO_LIVE))
             && $user = currentUserElement()
         ) {
             $this->setAuthor($user);
@@ -3108,7 +3118,7 @@ JS;
             $templates[] = [
                 'template' => sprintf(
                     '%s/%s/%s',
-                    Cms::config()->partialTemplatesPath,
+                    Cms::config()->templates->partialsPath,
                     self::refHandle(),
                     $entryType->original->handle,
                 ),

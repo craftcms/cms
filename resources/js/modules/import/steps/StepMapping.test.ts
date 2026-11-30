@@ -1114,8 +1114,13 @@ it('explains how to insert a variable in a tip below the template', async () => 
 
   const field = cell('preview').querySelector('craft-field')!;
 
-  expect(field.querySelector('[slot="tip"]')!.textContent!.trim()).toBe(
-    'Type { to choose an object template variable.'
+  expect(
+    field
+      .querySelector('[slot="tip"]')!
+      .textContent!.replace(/\s+/g, ' ')
+      .trim()
+  ).toBe(
+    'Type { to choose an object template variable. A template can’t be just a number, true, false or null.'
   );
   expect(field.querySelector('craft-info-icon')).toBeNull();
 });

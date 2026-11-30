@@ -138,7 +138,7 @@ Multi-select), and `ElementTransformer` for properties marked `#[Importable(...,
 (`authorIds`, User `groups`). A value can't contain the separator, as there's no escaping.
 
 URLs are checked with `BaseImporter::urlValidator()`, which rejects URLs resolving to private IP
-addresses unless the host is listed in the `allowedPrivateHosts` general config setting
+addresses unless the host is listed in the `security.allowedPrivateHosts` config setting
 (exact hostnames or `*.` wildcards). Loopback, link-local and cloud metadata addresses are always
 rejected. The download
 (`downloadFile()`) pins the connection to the validated IPs to guard against SSRF and DNS
@@ -742,5 +742,5 @@ Registries (register from a service provider's `boot()`; see `Component\TypeRegi
   `ElementTransformer` also supports convention-based `normalize{PropName}()` methods, and
   auto-matches incoming keys that don't match exactly (`ImportHelper::prepKeyForAutoMatching()`,
   e.g. `Plain Text` / `plain_text` → `plainText`).
-- General config: `importDisk` (where multi-chunk steps store their parsed items; see §3) and
-  `allowedPrivateHosts` (hosts a source URL may resolve to private IPs for; see §2).
+- Config settings: `importDisk` (where multi-chunk steps store their parsed items; see §3) and
+  `security.allowedPrivateHosts` (hosts a source URL may resolve to private IPs for; see §2).

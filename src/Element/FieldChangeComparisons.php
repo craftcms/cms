@@ -180,9 +180,11 @@ readonly class FieldChangeComparisons
      * @param  array{from?: array<string, list<string>>, to?: array<string, list<string>>}  $errors  The errors each side's
      *                                                                                               fields show, by path, when
      *                                                                                               not the versions' own.
+     * @param  bool  $showRequired  Whether required fields' labels show they're required, as an editable form's do,
+     *                              though the two sides are read-only.
      * @return array{from: UiPayload, to: UiPayload, rows: list<FieldComparisonRow>, badged: array{from: bool, to: bool}, counterparts: array{from: array<string, string>, to: array<string, string>}}
      */
-    public function compareElements(ElementInterface $from, ElementInterface $to, ?array $badged = null, array $errors = []): array
+    public function compareElements(ElementInterface $from, ElementInterface $to, ?array $badged = null, array $errors = [], bool $showRequired = false): array
     {
         $namespace = 'compare'.Str::random(8);
         $fromPayload = $this->previews->compile($from, $from, "{$namespace}From", ControlMode::ReadOnly, $errors['from'] ?? $from->uiErrors());
@@ -236,11 +238,11 @@ readonly class FieldChangeComparisons
             );
 
             if ($fromNode) {
-                $paneNodes['from'][] = $this->paneNode($fromNode, $badged['from'] && $changed === true);
+                $paneNodes['from'][] = $this->paneNode($fromNode, $badged['from'] && $changed === true, $showRequired && $this->isRequired($from, $fromNode));
             }
 
             if ($toNode) {
-                $paneNodes['to'][] = $this->paneNode($toNode, $badged['to'] && $changed === true);
+                $paneNodes['to'][] = $this->paneNode($toNode, $badged['to'] && $changed === true, $showRequired && $this->isRequired($to, $toNode));
             }
         }
 
@@ -326,6 +328,16 @@ readonly class FieldChangeComparisons
         };
     }
 
+    /**
+     * Returns whether the field a node shows is required in the element's field layout.
+     */
+    private function isRequired(ElementInterface $element, NodePayload $node): bool
+    {
+        $layoutElement = $element->getFieldLayout()?->getElementByUid($this->nodeUid($node));
+
+        return $layoutElement instanceof BaseField && $layoutElement->required;
+    }
+
     private function nodeUid(NodePayload $node): string
     {
         return (string) ($node->props['layoutUid'] ?? $node->uid);
@@ -363,9 +375,9 @@ readonly class FieldChangeComparisons
     /**
      * Returns a field’s node as one side of the Compare screen shows it: full width, so it can line up with the other
      * side’s, without the version’s own status, badged when it’s the newer version’s and changed, and with nothing to
-     * act on.
+     * act on. A required field's label shows it's required when `$required` is set, which a read-only form's doesn't.
      */
-    private function paneNode(NodePayload $node, bool $badged): NodePayload
+    private function paneNode(NodePayload $node, bool $badged, bool $required = false): NodePayload
     {
         $node = $this->previews->withoutActionMenus($node);
 
@@ -378,6 +390,7 @@ readonly class FieldChangeComparisons
                 'status' => null,
                 'statusLabel' => null,
                 'labelBadge' => $badged ? t('Changed') : null,
+                ...($required ? ['required' => true] : []),
             ],
             uid: $node->uid,
             control: $node->control,
