@@ -86,7 +86,7 @@ readonly class Notifications
             $message = $notification->toNotificationMessage();
 
             foreach ($destinations as $handle) {
-                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle));
+                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type));
             }
         }
 

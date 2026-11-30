@@ -149,6 +149,27 @@ it('skips a queued delivery when its channel now sends through another Laravel c
     expect($notification->shouldSend(new DestinationNotifiable, 'capture'))->toBeFalse();
 });
 
+it('skips a queued delivery when its notification type was turned off or taken off the channel', function () {
+    $ops = ['ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']]];
+    $notification = new DestinationNotification(
+        new NotificationMessage('Build failed', 'It failed.'),
+        'ops',
+        notificationType: DestinationChannelsTestType::class,
+    );
+
+    destinationSettings($ops, ['test:destination' => ['channels' => ['ops']]]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'mail'))->toBeTrue();
+
+    destinationSettings($ops, ['test:destination' => ['enabled' => false, 'channels' => ['ops']]]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'mail'))->toBeFalse();
+
+    destinationSettings($ops, ['test:destination' => ['channels' => ['cp']]]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'mail'))->toBeFalse();
+});
+
 it('emails a notification’s buttons as its actions', function () {
     destinationSettings(
         ['ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']]],

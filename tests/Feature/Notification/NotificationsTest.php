@@ -164,6 +164,23 @@ it('takes notifiables only for notifications that aren’t site-wide', function 
     Notification::assertNothingSent();
 });
 
+it('rechecks a type’s channels when a queued notification is delivered', function () {
+    $notification = new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class);
+    notificationSettings(['test:personal' => ['channels' => ['cp', 'email']]]);
+
+    expect($notification->shouldSend($this->admin, MailChannel::class))->toBeTrue();
+
+    notificationSettings(['test:personal' => ['channels' => ['cp']]]);
+
+    expect($notification->shouldSend($this->admin, MailChannel::class))->toBeFalse()
+        ->and($notification->shouldSend($this->admin, DatabaseChannel::class))->toBeTrue()
+        ->and(new CraftNotification('Untyped')->shouldSend($this->admin, DatabaseChannel::class))->toBeTrue();
+
+    notificationSettings(['test:personal' => ['enabled' => false, 'channels' => ['cp']]]);
+
+    expect($notification->shouldSend($this->admin, DatabaseChannel::class))->toBeFalse();
+});
+
 it('only registers types whose handles the control panel can route to', function () {
     $type = fn (string $handle): string => (new class extends NotificationType
     {

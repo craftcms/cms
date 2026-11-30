@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Notification;
 use BadMethodCallException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
+use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -31,11 +32,13 @@ class DestinationNotification extends Notification implements ShouldQueueAfterCo
     /**
      * @param  string|null  $channelHandle  The channel to send to, resolved from the notification settings when sent
      * @param  ChannelTypeInterface|null  $unsavedChannel  A channel to send to right away instead, such as for a test
+     * @param  class-string<NotificationTypeInterface>|null  $notificationType  The type the notification was sent for
      */
     public function __construct(
         public readonly NotificationMessage $message,
         public readonly ?string $channelHandle = null,
         private readonly ?ChannelTypeInterface $unsavedChannel = null,
+        public readonly ?string $notificationType = null,
     ) {
         $this->queue = Cms::config()->queue->name;
     }
@@ -60,12 +63,23 @@ class DestinationNotification extends Notification implements ShouldQueueAfterCo
     }
 
     /**
-     * Skips a queued delivery when its channel was deleted, or its type changed to one that sends through another
-     * Laravel channel, after the notification was queued.
+     * Skips a queued delivery when, after it was queued, its channel was deleted or changed to a type that sends
+     * through another Laravel channel, or its notification type was turned off or taken off the channel.
      */
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return $this->channel()?->laravelChannel() === $channel;
+        if ($this->channel()?->laravelChannel() !== $channel) {
+            return false;
+        }
+
+        if ($this->unsavedChannel !== null || $this->notificationType === null) {
+            return true;
+        }
+
+        $settings = app(Settings::class);
+
+        return $settings->isEnabled($this->notificationType)
+            && in_array($this->channelHandle, $settings->destinations($this->notificationType), true);
     }
 
     /** @param array<array-key, mixed> $arguments */

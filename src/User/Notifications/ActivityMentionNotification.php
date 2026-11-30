@@ -53,7 +53,8 @@ class ActivityMentionNotification extends CraftNotification implements ShouldQue
             ->one();
         $subject = $this->subject();
 
-        return $recipient !== null
+        return parent::shouldSend($notifiable, $channel)
+            && $recipient !== null
             && $subject !== null
             && app(ActivityComments::class)->canMention($recipient, $subject);
     }

@@ -76,6 +76,16 @@ class CraftNotification extends Notification
         return app(Notifications::class)->channels($this->notificationType);
     }
 
+    /**
+     * Rechecks the type’s settings when a queued notification is delivered, so a type turned off, or taken off a
+     * channel, after it was queued doesn’t still send there.
+     */
+    public function shouldSend(CraftUser $notifiable, string $channel): bool
+    {
+        return $this->notificationType === null
+            || in_array($channel, app(Notifications::class)->channels($this->notificationType), true);
+    }
+
     /** Returns the email sent to recipients through the Email channel, from the `cp_notification` system message. */
     public function toMail(CraftUser $notifiable): SystemMessageMailable
     {

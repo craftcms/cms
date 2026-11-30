@@ -160,7 +160,7 @@ it('rechecks complete mention eligibility before sending', function () {
             'icon' => 'comment',
             'url' => $this->entry->getCpEditUrl(),
         ])
-        ->and($notification->shouldSend($notifiable, 'mail'))->toBeTrue();
+        ->and($notification->shouldSend($notifiable, MailChannel::class))->toBeTrue();
 
     UserPermissions::saveUserPermissions(
         $this->mentioned->id,
@@ -168,7 +168,7 @@ it('rechecks complete mention eligibility before sending', function () {
     );
     UserPermissions::reset();
 
-    expect($notification->shouldSend($notifiable, 'mail'))->toBeFalse();
+    expect($notification->shouldSend($notifiable, MailChannel::class))->toBeFalse();
 });
 
 it('notifies users added by comment edits', function () {
