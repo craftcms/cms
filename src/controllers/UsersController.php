@@ -1983,8 +1983,9 @@ JS, ['users/token-modal']);
         if ($isPublicRegistration) {
             // set the default group on the user, so that any content
             // based on user group condition can be validated and saved against them
+            // (an existing inactive user doesn't keep the groups they had before)
             $groups = Craft::$app->getUsers()->getDefaultUserGroups($user);
-            if (!empty($groups)) {
+            if (!empty($groups) || $isInactiveUserRegistration) {
                 $user->setGroups($groups);
             }
 
@@ -2067,8 +2068,10 @@ JS, ['users/token-modal']);
         $this->_processUserPhoto($user);
 
         if (Craft::$app->edition->value >= CmsEdition::Pro->value) {
-            // If an existing inactive user was just registered, clear out any permissions they had
+            // If an existing inactive user was just registered, clear out any permissions and groups they had
             if ($isInactiveUserRegistration) {
+                // (remove the groups first, so the permissions cached by saveUserPermissions() don't include theirs)
+                Craft::$app->getUsers()->assignUserToGroups($user->id, []);
                 Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
             }
 
