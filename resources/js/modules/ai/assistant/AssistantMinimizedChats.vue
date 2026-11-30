@@ -51,8 +51,16 @@
   const {arrivedState, measure} = useScroll(list);
 
   // Which edges have more past them changes with the list's room and its
-  // conversations, not only as it scrolls.
-  useResizeObserver(list, () => measure());
+  // conversations, not only as it scrolls. One that was scrolled to its end,
+  // or had room for them all, keeps the latest in view as it narrows.
+  useResizeObserver(list, () => {
+    const atEnd = arrivedState.right;
+    measure();
+
+    if (atEnd && !arrivedState.right) {
+      showLatest();
+    }
+  });
   watch(chats, () => nextTick(measure), {flush: 'post'});
 
   /** How far the list fades out at an edge with more of it past that edge. */

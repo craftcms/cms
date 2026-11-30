@@ -586,6 +586,30 @@ it('shows every minimized conversation, scrolling them beside Ask AI when there 
   expect(list.scrollLeft).toBeGreaterThan(0);
 });
 
+it('keeps the latest minimized conversation in view beside Ask AI as the footer narrows', async () => {
+  await mount();
+  const footer = document.querySelector<HTMLElement>('.cp-global-footer')!;
+  footer.style.display = 'flex';
+  footer.style.width = '1200px';
+  const list = document.querySelector<HTMLElement>(
+    '.assistant-minimized-chats'
+  )!;
+  const latest = () => list.lastElementChild!.getBoundingClientRect();
+  await vi.waitFor(() => expect(list.scrollWidth).toBe(list.clientWidth));
+
+  footer.style.width = `${askAiButton().getBoundingClientRect().width + latest().width * 1.5}px`;
+
+  await vi.waitFor(() =>
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+  );
+  await vi.waitFor(() =>
+    expect(latest().right).toBeLessThanOrEqual(
+      list.getBoundingClientRect().right + 1
+    )
+  );
+  expect(list.scrollLeft).toBeGreaterThan(0);
+});
+
 it('scrolls a conversation minimized while the footer’s full into view beside Ask AI', async () => {
   history.stored = true;
   await mount();
