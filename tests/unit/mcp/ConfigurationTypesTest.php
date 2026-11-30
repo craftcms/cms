@@ -25,6 +25,7 @@ class ConfigurationTypesTest extends TestCase
         McpTestNotes::$notes = [];
         McpTestNotes::$locked = false;
         McpTestNotes::$lockedDuringUpdate = null;
+        McpTestNotes::$onRelease = null;
         McpTestBags::$created = null;
         Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event) {
             $event->types[] = new McpTestNotesType();
@@ -86,6 +87,16 @@ class ConfigurationTypesTest extends TestCase
         self::assertSame(['uid' => $identifier['uid'], 'storeId' => 1, 'name' => 'Shipping', 'body' => 'C'], $updated['structuredContent']['item']);
         self::assertTrue(McpTestNotes::$lockedDuringUpdate, 'The type’s lock is held while the checked change is saved.');
         self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the change.');
+
+        // Another writer that was waiting on the lock changes the record as soon as it's released.
+        McpTestNotes::$onRelease = fn() => McpTestNotes::$notes[1][$identifier['uid']]['body'] = 'E';
+        $racing = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'D'], 'expectedRevision' => $updated['structuredContent']['revision']])['structuredContent'];
+        self::assertSame('D', $racing['item']['body']);
+        McpTestNotes::$onRelease = null;
+
+        $stale = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'F'], 'expectedRevision' => $racing['revision']]);
+        $this->assertToolError($stale, 'The test-notes record has changed since revision');
+        self::assertSame('E', McpTestNotes::$notes[1][$identifier['uid']]['body']);
     }
 
     public function testArgumentsStillAcceptFiveArguments(): void
@@ -198,6 +209,10 @@ class McpTestNotesType implements ConfigurationTypeInterface
     public function releaseLock(): void
     {
         McpTestNotes::$locked = false;
+
+        if (McpTestNotes::$onRelease) {
+            (McpTestNotes::$onRelease)();
+        }
     }
 
     public function revisionData(array $item): mixed
@@ -223,6 +238,8 @@ class McpTestNotes
     public static array $notes = [];
     public static bool $locked = false;
     public static ?bool $lockedDuringUpdate = null;
+    /** @var callable|null */
+    public static $onRelease = null;
 
     public function list(int $storeId): array
     {

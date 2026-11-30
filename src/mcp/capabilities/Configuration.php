@@ -284,7 +284,7 @@ class Configuration
         }
 
         if ($expectedRevision === null) {
-            $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope));
+            return $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
         } else {
             // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
             $type->acquireLock();
@@ -296,11 +296,21 @@ class Configuration
                     throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
                 }
 
-                $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope));
+                // Compute the response's revision before another writer can change the record.
+                return $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
             } finally {
                 $type->releaseLock();
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @return array<string, mixed>
+     */
+    private function respond(ConfigurationTypeInterface $type, ConfigurationOperation $operation, array $result): array
+    {
+        $handle = $type->handle();
 
         return match ($operation) {
             ConfigurationOperation::List => ['type' => $handle, 'count' => $result['count'], 'items' => array_map(
