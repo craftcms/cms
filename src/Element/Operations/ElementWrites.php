@@ -890,7 +890,7 @@ readonly class ElementWrites
         $siteInfo = $supportedSites[$siteId];
 
         if ($siteElement === null && $element->id) {
-            // The element’s archived state may not be saved yet
+            // The element’s archived state may not be saved yet, so also check the other one
             $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
                 ?? $this->siteElement($element, $siteInfo['siteId'], ! $element->archived);
         } elseif (! $siteElement) {
