@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteStaleNotifications;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
@@ -19,9 +19,9 @@ it('deletes control panel notifications read over a week ago', function () {
         'read_at' => $readAt,
     ]);
 
-    $notification(CpNotification::TYPE, now()->subDays(7)->subSecond());
-    $recentlyRead = $notification(CpNotification::TYPE, now()->subDays(6));
-    $unread = $notification(CpNotification::TYPE, null);
+    $notification(CraftNotification::TYPE, now()->subDays(7)->subSecond());
+    $recentlyRead = $notification(CraftNotification::TYPE, now()->subDays(6));
+    $unread = $notification(CraftNotification::TYPE, null);
     $otherType = $notification('other', now()->subDays(8));
 
     app(DeleteStaleNotifications::class)();

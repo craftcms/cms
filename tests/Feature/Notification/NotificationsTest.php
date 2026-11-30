@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\Settings;
@@ -67,9 +67,9 @@ function notificationSettings(array $types): void
     app()->instance(Settings::class, new Settings(['types' => $types]));
 }
 
-function siteWideNotification(): CpNotification
+function siteWideNotification(): CraftNotification
 {
-    return new CpNotification('Something happened.')->notificationType(NotificationsTestSiteWideType::class);
+    return new CraftNotification('Something happened.')->notificationType(NotificationsTestSiteWideType::class);
 }
 
 beforeEach(function () {
@@ -86,8 +86,8 @@ beforeEach(function () {
 });
 
 it('sends notifications through the channels chosen for their type', function () {
-    $notification = new CpNotification('Hello')->notificationType(NotificationsTestPersonalType::class);
-    $untyped = new CpNotification('Hello');
+    $notification = new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class);
+    $untyped = new CraftNotification('Hello');
 
     expect($notification->via($this->admin))->toBe([DatabaseChannel::class])
         ->and($untyped->via($this->admin))->toBe([DatabaseChannel::class]);
@@ -105,8 +105,8 @@ it('sends notifications through the channels chosen for their type', function ()
 it('sends site-wide notifications to their default recipients until admins choose groups', function () {
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue();
 
-    Notification::assertSentTo($this->defaultRecipient, CpNotification::class);
-    Notification::assertNotSentTo([$this->admin, $this->groupMember], CpNotification::class);
+    Notification::assertSentTo($this->defaultRecipient, CraftNotification::class);
+    Notification::assertNotSentTo([$this->admin, $this->groupMember], CraftNotification::class);
 });
 
 it('sends site-wide notifications to the groups and admins an admin chose instead of the defaults', function () {
@@ -114,8 +114,8 @@ it('sends site-wide notifications to the groups and admins an admin chose instea
 
     app(Notifications::class)->send(siteWideNotification());
 
-    Notification::assertSentTo([$this->groupMember, $this->admin], CpNotification::class);
-    Notification::assertNotSentTo($this->defaultRecipient, CpNotification::class);
+    Notification::assertSentTo([$this->groupMember, $this->admin], CraftNotification::class);
+    Notification::assertNotSentTo($this->defaultRecipient, CraftNotification::class);
 });
 
 it('falls back to default recipients when every chosen group was deleted', function () {
@@ -124,8 +124,8 @@ it('falls back to default recipients when every chosen group was deleted', funct
 
     app(Notifications::class)->send(siteWideNotification());
 
-    Notification::assertSentTo($this->defaultRecipient, CpNotification::class);
-    Notification::assertNotSentTo($this->groupMember, CpNotification::class);
+    Notification::assertSentTo($this->defaultRecipient, CraftNotification::class);
+    Notification::assertNotSentTo($this->groupMember, CraftNotification::class);
 });
 
 it('doesn’t send site-wide notifications of disabled types', function () {
@@ -138,7 +138,7 @@ it('doesn’t send site-wide notifications of disabled types', function () {
 
 it('only sends site-wide notifications through Notifications::send()', function () {
     expect(fn () => app(Notifications::class)->send(
-        new CpNotification('Hello')->notificationType(NotificationsTestPersonalType::class),
+        new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class),
     ))->toThrow(InvalidArgumentException::class);
 });
 
@@ -151,7 +151,7 @@ it('rejects recipients for types that choose their own', function () {
 
 it('emails notifications with the control panel notification system message', function () {
     $notifiable = UserModel::query()->findOrFail($this->admin->id);
-    $message = new CpNotification('Something is wrong.')
+    $message = new CraftNotification('Something is wrong.')
         ->title('Problem')
         ->url('https://example.com/fix')
         ->toMail($notifiable)

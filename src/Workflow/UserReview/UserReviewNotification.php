@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Workflow\UserReview;
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
 use CraftCms\Cms\SystemMessage\SystemMessages;
@@ -16,7 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 /**
  * @since 6.0.0
  */
-class UserReviewNotification extends CpNotification implements ShouldQueueAfterCommit
+class UserReviewNotification extends CraftNotification implements ShouldQueueAfterCommit
 {
     use Queueable;
 

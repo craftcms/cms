@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Http\Controllers\NotificationsController;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -15,7 +15,7 @@ beforeEach(function () {
 });
 
 it('marks selected notifications as read', function () {
-    $this->user->notify(new CpNotification('Test Body')->title('Test Heading'));
+    $this->user->notify(new CraftNotification('Test Body')->title('Test Heading'));
     $notification = $this->user->unreadNotifications()->firstOrFail();
 
     postJson(action([NotificationsController::class, 'markRead']), [

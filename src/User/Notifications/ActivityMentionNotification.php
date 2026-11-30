@@ -7,8 +7,8 @@ namespace CraftCms\Cms\User\Notifications;
 use CraftCms\Cms\Activity\ActivityComments;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Support\Url;
@@ -23,7 +23,7 @@ use LogicException;
 /**
  * @since 6.0.0
  */
-class ActivityMentionNotification extends CpNotification implements ShouldQueueAfterCommit
+class ActivityMentionNotification extends CraftNotification implements ShouldQueueAfterCommit
 {
     use Queueable;
 

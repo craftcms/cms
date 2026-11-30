@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Notification\ChannelTypes;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\Notification\DestinationNotifiable;
 use CraftCms\Cms\Notification\DestinationNotification;
@@ -47,9 +47,9 @@ function destinationSettings(array $channels, array $types = []): void
     app()->instance(Settings::class, new Settings(['channels' => $channels, 'types' => $types]));
 }
 
-function destinationTestNotification(): CpNotification
+function destinationTestNotification(): CraftNotification
 {
-    return new CpNotification('The **build** failed.')
+    return new CraftNotification('The **build** failed.')
         ->notificationType(DestinationChannelsTestType::class)
         ->title('Build failed')
         ->url('https://example.com/builds/7');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\GarbageCollection\Actions;
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Notification\CraftNotification;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
@@ -17,7 +17,7 @@ class DeleteStaleNotifications extends GarbageCollectionAction
         $this->components->task(
             'deleting stale notifications',
             fn () => DatabaseNotification::query()
-                ->where('type', CpNotification::TYPE)
+                ->where('type', CraftNotification::TYPE)
                 // Laravel writes notifications, in the system time zone
                 ->where('read_at', '<', now()->subDays(7)->toDateTimeString())
                 ->delete(),

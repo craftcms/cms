@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Notification;
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
@@ -40,7 +39,7 @@ readonly class Notifications
      *
      * @return bool Whether the notification was sent to anyone
      */
-    public function send(CpNotification $notification): bool
+    public function send(CraftNotification $notification): bool
     {
         $type = $notification->getNotificationType();
 

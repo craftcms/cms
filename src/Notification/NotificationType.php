@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Notification;
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
 
@@ -37,7 +36,7 @@ use CraftCms\Cms\Notification\Enums\RecipientChannel;
  * }
  * ```
  *
- * Notifications name their type with {@see CpNotification::notificationType()}.
+ * Notifications name their type with {@see CraftNotification::notificationType()}.
  *
  * @since 6.0.0
  */

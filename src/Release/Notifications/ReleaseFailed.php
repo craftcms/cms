@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Release\Notifications;
 
-use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Release\Models\Release;
 
 use function CraftCms\Cms\t;
@@ -12,7 +12,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class ReleaseFailed extends CpNotification
+class ReleaseFailed extends CraftNotification
 {
     public function __construct(Release $release, string $error)
     {
