@@ -244,7 +244,6 @@
     flex: 1 1 auto;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--c-spacing-xs);
     min-inline-size: 0;
     margin: 0;
     padding: 0;

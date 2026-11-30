@@ -35,7 +35,9 @@
   import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
   import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
+  import AssistantHistoryButton from '@/modules/ai/assistant/AssistantHistoryButton.vue';
   import AssistantToggle from '@/modules/ai/assistant/AssistantToggle.vue';
+  import {useConversations} from '@/modules/ai/assistant/history';
   import CpTopBar from '@/common/components/CpHeaderBar.vue';
   import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
   import type {BreadcrumbItem} from '@/common/components/Breadcrumbs.vue';
@@ -145,6 +147,10 @@
   const AssistantPopover = defineAsyncComponent(
     () => import('@/modules/ai/assistant/AssistantPopover.vue')
   );
+  const {conversations: chatHistory} = useConversations();
+  /** Whether the footer has the chat history menu, after Ask AI. */
+  const hasChatHistory = computed(() => chatHistory.value.length > 0);
+
   const AssistantRecentChats = defineAsyncComponent(
     () => import('@/modules/ai/assistant/AssistantRecentChats.vue')
   );
@@ -627,7 +633,10 @@
     <div
       ref="globalFooter"
       class="cp-global-footer"
-      :class="{'cp-global-footer--collapsed': sidebarCollapsed}"
+      :class="{
+        'cp-global-footer--collapsed': sidebarCollapsed,
+        'cp-global-footer--history': assistantEnabled && hasChatHistory,
+      }"
     >
       <div class="cp-global-footer__start">
         <GlobalSidebarToggle />
@@ -637,6 +646,7 @@
       <div v-if="assistantEnabled && isLarge" class="cp-global-footer__end">
         <AssistantRecentChats />
         <AssistantToggle labelled />
+        <AssistantHistoryButton v-if="hasChatHistory" />
       </div>
     </div>
   </div>
@@ -728,13 +738,21 @@ Shell
       var(--c-spacing-md);
   }
 
-  /* The assistant's chats, with Ask AI at the end. */
+  /* The assistant's chats, with Ask AI and the chat history menu at the end,
+     spaced only by their padding. */
   .cp-global-footer__end {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--c-spacing-xs);
     min-inline-size: 0;
+  }
+
+  /* With the chat history menu at the end, the footer's end padding centers
+     its button where the avatar is, in a cell as wide as the details rail. */
+  .cp-global-footer--history {
+    padding-inline-end: calc(
+      (var(--cp-rail-width) - var(--c-size-control-sm)) / 2
+    );
   }
 
   .cp {

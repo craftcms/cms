@@ -17,7 +17,7 @@
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
 - Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
-- The global footer now has buttons for the user’s latest AI chats, which open in their own popovers. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- The global footer now has buttons for the user’s latest AI chats, which open in their own popovers, and a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - The About Craft CMS menu now opens from Craft’s version in the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Control panel pages’ content panes now scroll on their own, between the header and the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Content footers now stay at the bottom of the content pane on pages with little content. ([#21226](https://github.com/craftcms/cms/pull/21226))
