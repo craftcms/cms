@@ -239,7 +239,9 @@ abstract class BatchedJob extends Job
      * so it must be safe to call more than once. A failed batch can still be retried
      * from the Queue Manager, which resumes the run, so `after()` may be called after this.
      *
-     * It isn't called when a batch times out or its worker dies.
+     * It isn't called when a first batch is cancelled before it runs, when a batch times out,
+     * its worker dies, or it's failed for exceeding its tries or `retryUntil()`, or when the Queue
+     * Manager's “Cancel all” clears batches that are waiting to run.
      */
     protected function stopped(): void {}
 
@@ -258,6 +260,8 @@ abstract class BatchedJob extends Job
 
     /**
      * Called by Laravel when a batch fails, on a copy of the job rebuilt from its queued payload.
+     *
+     * Subclasses that override this must call `parent::failed($e)`.
      */
     public function failed(?Throwable $e): void
     {

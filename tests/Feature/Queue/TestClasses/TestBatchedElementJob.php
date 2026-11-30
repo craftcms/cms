@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Tests\Feature\Queue\TestClasses;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Queue\BatchedElementJob;
+use CraftCms\Cms\Queue\JobProgress;
 use RuntimeException;
 
 class TestBatchedElementJob extends BatchedElementJob
@@ -42,11 +43,9 @@ class TestBatchedElementJob extends BatchedElementJob
         }
 
         $this->processedElementIds[] = $element->id;
-    }
 
-    #[\Override]
-    public function shouldStillRun(): bool
-    {
-        return $this->cancelAfterElements === null || count($this->processedElementIds) < $this->cancelAfterElements;
+        if ($this->cancelAfterElements !== null && count($this->processedElementIds) >= $this->cancelAfterElements) {
+            app(JobProgress::class)->cancel($this->job->uuid());
+        }
     }
 }

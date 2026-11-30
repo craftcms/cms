@@ -223,7 +223,8 @@ abstract class BaseBatchedJob extends BaseJob
      * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
      * may be called after this.
      *
-     * It isn't called if the process running the job crashes or exceeds its TTR.
+     * It isn't called if the process running the job crashes or exceeds its TTR. Releasing a job
+     * between items only calls it when Yii’s queue runs the job, not Laravel’s.
      *
      * @since 5.13.0
      */

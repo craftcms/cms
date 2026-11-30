@@ -110,6 +110,28 @@ it('dispatches after event before cleaning up persisted rows', function () {
         ->and($this->bulkOpConnection->table(Table::ELEMENTS_BULKOPS)->where('key', $key)->count())->toBe(0);
 });
 
+it('ignores ending a bulk op that already ended', function () {
+    Event::fake([BulkOpCompleted::class]);
+
+    $key = $this->bulkOps->start();
+    $this->bulkOps->end($key);
+    $this->bulkOps->end($key);
+
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 1);
+});
+
+it('ends a bulk op again after it was restarted', function () {
+    Event::fake([BulkOpCompleted::class]);
+
+    $this->bulkOps->start('restarted');
+    $this->bulkOps->end('restarted');
+    $this->bulkOps->start('restarted');
+    $this->bulkOps->end('restarted');
+
+    expect($this->bulkOps->activeKeys())->toBe([]);
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 2);
+});
+
 it('ensures a bulk op around a callback when none is active', function () {
     Event::fake([
         BulkOpStarting::class,
