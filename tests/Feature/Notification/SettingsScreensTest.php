@@ -15,6 +15,7 @@ use function Pest\Laravel\delete;
 use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 beforeEach(function (): void {
     actingAs(User::find()->one());
@@ -178,6 +179,22 @@ it('sends a test with unsaved settings and returns to the form with them', funct
     expect($messages)->toHaveCount(1)
         ->and($messages[0]->getOriginalMessage()->getTo()[0]->getAddress())->toBe('unsaved@example.com')
         ->and(savedNotificationConfig()['channels'])->toEqual(['ops' => opsChannel()]);
+});
+
+it('answers a test sent from the form with JSON, leaving its values unflashed', function (): void {
+    notificationConfig(['channels' => ['ops' => opsChannel()]]);
+
+    postJson(route('craft.cp.settings.notifications.channels.test'), [
+        'originalHandle' => 'ops',
+        'name' => 'Ops',
+        'handle' => 'ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'unsaved@example.com'],
+    ])->assertOk()
+        ->assertJsonPath('message', 'Test notification sent.')
+        ->assertSessionMissing('_old_input');
+
+    expect(app(Mailer::class)->getSymfonyTransport()->messages())->toHaveCount(1);
 });
 
 it('deletes a channel and stops routing types to it', function (): void {

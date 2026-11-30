@@ -25,6 +25,9 @@
   } from '@/modules/ui/types';
   import {useInertiaUiRenderer} from '@/modules/ui/useInertiaUiRenderer';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
+  import {isHttpError} from '@craftcms/ui/utilities/api/http';
+  import {firstMessages} from '@/common/slideouts/errors';
+  import {showMessagesFromResponse} from '@/modules/messages';
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
@@ -198,6 +201,12 @@
     }
 
     const url = action.action;
+
+    if (url && action.keepsChanges) {
+      void submitKeepingChanges(url, action);
+      return;
+    }
+
     save({
       action: url
         ? {
@@ -215,6 +224,40 @@
         !action.action &&
         (!!action.shortcut || action.label === t('Save and continue editing')),
     });
+  }
+
+  /**
+   * Posts the current values to an action without an Inertia visit, so the
+   * page keeps its values and their saved baseline.
+   */
+  async function submitKeepingChanges(
+    url: string,
+    action: FormSubmissionAction
+  ): Promise<void> {
+    inertiaForm.clearErrors();
+    inertiaForm.processing = true;
+
+    try {
+      const response = await actionClient.post(url, {
+        ...currentValues(),
+        ...action.params,
+      });
+      showMessagesFromResponse(response.data);
+    } catch (error) {
+      if (!isHttpError<{errors?: Record<string, string | string[]>}>(error)) {
+        throw error;
+      }
+
+      const data = error.response?.data;
+
+      if (data?.errors) {
+        inertiaForm.setError(firstMessages(data.errors));
+      }
+
+      showMessagesFromResponse(data);
+    } finally {
+      inertiaForm.processing = false;
+    }
   }
 
   const isBareTable = computed(() => {

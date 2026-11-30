@@ -129,6 +129,10 @@ readonly class ChannelsController
             return $this->asFailure(t('Couldn’t send the test notification: {error}', ['error' => $exception->getMessage()]));
         }
 
+        if ($request->expectsJson()) {
+            return $this->asJsonSuccess(t('Test notification sent.'));
+        }
+
         // Go back to the form with its unsaved values, rather than the screen’s save redirect
         $request->flash();
 
@@ -229,6 +233,7 @@ readonly class ChannelsController
                     'label' => t('Send test'),
                     'action' => route('craft.cp.settings.notifications.channels.test'),
                     'retainScroll' => true,
+                    'keepsChanges' => true,
                 ]],
             ]);
     }

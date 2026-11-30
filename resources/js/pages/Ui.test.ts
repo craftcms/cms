@@ -33,6 +33,7 @@ const state = vi.hoisted<{
   change?: (change: UiChange, values: UiPayload['values']) => void;
   currentValues: UiPayload['values'];
   confirmElevation: ReturnType<typeof vi.fn>;
+  advanceBaseline: ReturnType<typeof vi.fn>;
 }>(() => ({
   layout: vi.fn(),
   post: vi.fn(),
@@ -44,6 +45,7 @@ const state = vi.hoisted<{
   change: undefined,
   currentValues: {siteId: 42, name: 'Changed', live: '1'},
   confirmElevation: vi.fn(),
+  advanceBaseline: vi.fn(),
 }));
 
 interface FormSubmitAction {
@@ -102,7 +104,7 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
       state.refresh = props.refresh;
       state.change = (change, values) => emit('change', change, values);
       expose({
-        advanceBaseline: vi.fn(),
+        advanceBaseline: state.advanceBaseline,
         currentValues: () => structuredClone(state.currentValues),
         setValue: state.setValue,
       });
@@ -140,6 +142,7 @@ beforeEach(() => {
   state.formErrors = {};
   state.submit.mockClear();
   state.confirmElevation.mockReset();
+  state.advanceBaseline.mockClear();
   state.currentValues = {siteId: 42, name: 'Changed', live: '1'};
   container = document.createElement('div');
   document.body.append(container);
@@ -223,6 +226,37 @@ it('accepts reactive Inertia ui values', () => {
   });
 
   expect(() => app.mount(container)).not.toThrow();
+});
+
+it('posts actions that keep changes without saving or advancing the saved baseline', async () => {
+  state.post.mockResolvedValueOnce({
+    data: {message: 'Test notification sent.'},
+  });
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/notifications/channels'},
+    formAdditionalButtons: [
+      {
+        label: 'Send test',
+        action: '/settings/notifications/channels/test',
+        keepsChanges: true,
+      },
+    ],
+  });
+  app.mount(container);
+  await nextTick();
+
+  const layoutCall = state.layout.mock.calls.at(-1);
+  if (!layoutCall) throw new Error('Expected the layout registration.');
+  layoutCall[0].formAdditionalButtons[0].onClick();
+  await vi.waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
+
+  expect(state.post).toHaveBeenCalledWith(
+    '/settings/notifications/channels/test',
+    expect.objectContaining({siteId: 42, name: 'Changed', live: '1'})
+  );
+  expect(state.submit).not.toHaveBeenCalled();
+  expect(state.advanceBaseline).not.toHaveBeenCalled();
 });
 
 it('confirms elevated field changes once per saved baseline', async () => {
