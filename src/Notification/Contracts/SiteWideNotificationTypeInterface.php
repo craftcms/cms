@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 /**
  * A notification type about the whole site, such as a failed release, whose recipients admins can choose.
  *
- * Send notifications of these types with {@see Notifications::send()}, which picks the recipients.
+ * {@see Notifications::send()} sends notifications of these types to the recipients admins chose, without notifiables.
  *
  * @since 6.0.0
  */

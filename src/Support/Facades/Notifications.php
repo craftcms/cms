@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Facade;
 use Override;
 
 /**
- * @method static bool send(\CraftCms\Cms\Notification\CraftNotification $notification)
+ * @method static bool send(\CraftCms\Cms\Notification\CraftNotification $notification, mixed $notifiables = null)
  * @method static array channels(string $type)
  * @method static \Illuminate\Support\Collection recipients(string $type)
  *

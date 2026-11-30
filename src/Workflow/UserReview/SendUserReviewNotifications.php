@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Workflow\UserReview;
 
+use CraftCms\Cms\Support\Facades\Notifications;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Workflow\Data\WorkflowStageContext;
@@ -14,7 +15,6 @@ use CraftCms\Cms\Workflow\Events\WorkflowCommented;
 use CraftCms\Cms\Workflow\Events\WorkflowTransitioned;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Uri;
 
 use function CraftCms\Cms\t;
@@ -166,7 +166,7 @@ class SendUserReviewNotifications
             return;
         }
 
-        Notification::send($recipients, new UserReviewNotification(
+        Notifications::send(new UserReviewNotification(
             messageKey: $messageKey,
             title: $title,
             message: $message,
@@ -176,6 +176,6 @@ class SendUserReviewNotifications
             stageName: $stage === null ? null : t($stage->name),
             note: $event->note,
             userName: $event->actor === null ? null : $this->actorName($event),
-        ));
+        ), $recipients);
     }
 }

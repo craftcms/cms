@@ -136,10 +136,31 @@ it('doesn’t send site-wide notifications of disabled types', function () {
     Notification::assertNothingSent();
 });
 
-it('only sends site-wide notifications through Notifications::send()', function () {
-    expect(fn () => app(Notifications::class)->send(
-        new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class),
-    ))->toThrow(InvalidArgumentException::class);
+it('sends other notifications to the notifiables it’s given, unless their type is disabled', function () {
+    $personal = fn () => new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class);
+
+    expect(app(Notifications::class)->send($personal(), $this->groupMember))->toBeTrue()
+        ->and(app(Notifications::class)->send(new CraftNotification('Untyped'), [$this->admin]))->toBeTrue()
+        ->and(app(Notifications::class)->send($personal(), []))->toBeFalse();
+
+    Notification::assertSentTo($this->groupMember, CraftNotification::class);
+    Notification::assertSentTo($this->admin, CraftNotification::class, fn (CraftNotification $sent): bool => $sent->getNotificationType() === null);
+    Notification::assertNotSentTo($this->defaultRecipient, CraftNotification::class);
+
+    notificationSettings(['test:personal' => ['enabled' => false]]);
+
+    expect(app(Notifications::class)->send($personal(), $this->defaultRecipient))->toBeFalse();
+
+    Notification::assertNotSentTo($this->defaultRecipient, CraftNotification::class);
+});
+
+it('takes notifiables only for notifications that aren’t site-wide', function () {
+    expect(fn () => app(Notifications::class)->send(siteWideNotification(), $this->admin))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => app(Notifications::class)->send(
+            new CraftNotification('Hello')->notificationType(NotificationsTestPersonalType::class),
+        ))->toThrow(InvalidArgumentException::class);
+
+    Notification::assertNothingSent();
 });
 
 it('rejects recipients for types that choose their own', function () {

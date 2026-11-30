@@ -33,22 +33,46 @@ readonly class Notifications
     ) {}
 
     /**
-     * Sends a notification of a site-wide type to the type’s recipients.
+     * Sends a notification through the channels admins chose for its type.
      *
-     * Notifications of other types are sent the usual Laravel way, such as with `$user->notify()`.
+     * Notifications of site-wide types go to the recipients admins chose, and to the type’s destination channels, so
+     * they take no notifiables. Other notifications go to the given notifiables:
      *
+     * ```php
+     * Notifications::send(new ReleaseFailed($release, $error));
+     * Notifications::send(new OrderAssigned($order), $user);
+     * ```
+     *
+     * @param  mixed  $notifiables  A notifiable or a list of them, such as users. Required unless the notification’s
+     *                              type is site-wide.
      * @return bool Whether the notification was sent to anyone
      */
-    public function send(CraftNotification $notification): bool
+    public function send(CraftNotification $notification, mixed $notifiables = null): bool
     {
         $type = $notification->getNotificationType();
+        $isSiteWide = $type !== null && is_subclass_of($type, SiteWideNotificationTypeInterface::class);
 
-        if ($type === null || ! is_subclass_of($type, SiteWideNotificationTypeInterface::class)) {
-            throw new InvalidArgumentException(sprintf('Only notifications of site-wide types can be sent with %s::send().', self::class));
+        if ($isSiteWide && $notifiables !== null) {
+            throw new InvalidArgumentException(sprintf('Notifications of site-wide types go to the recipients admins chose, so %s::send() doesn’t take notifiables for them.', self::class));
         }
 
-        if (! $this->settings()->isEnabled($type)) {
+        if (! $isSiteWide && $notifiables === null) {
+            throw new InvalidArgumentException(sprintf('%s::send() needs notifiables for notifications of types that aren’t site-wide.', self::class));
+        }
+
+        if ($type !== null && ! $this->settings()->isEnabled($type)) {
             return false;
+        }
+
+        if (! $isSiteWide) {
+            // Like Laravel, only arrays and collections are lists. Elements are iterable over their attributes.
+            $notifiables = is_array($notifiables) || $notifiables instanceof Collection ? collect($notifiables) : collect([$notifiables]);
+
+            if ($notifiables->isNotEmpty()) {
+                Notification::send($notifiables, $notification);
+            }
+
+            return $notifiables->isNotEmpty();
         }
 
         $recipients = $this->recipients($type);
