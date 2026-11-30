@@ -63,6 +63,18 @@ it('saves one notification’s settings, ignoring recipients for personal types 
         ]);
 });
 
+it('reports a channel deleted while a notification was being edited as a channels error', function (): void {
+    post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
+        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'], 'recipients' => [],
+    ])->assertSessionHasErrors(['channels.1']);
+
+    postJson(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
+        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'], 'recipients' => [],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['channels.1']);
+
+    expect(savedNotificationConfig()['types'] ?? [])->not->toHaveKey('craft:releaseFailed');
+});
+
 it('lists each notification with a summary of where it goes', function (): void {
     notificationConfig([
         'channels' => ['ops' => opsChannel()],

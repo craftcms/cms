@@ -18,6 +18,7 @@ use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\UiContext;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\t;
@@ -58,7 +59,7 @@ readonly class SettingsController
         return $this->screen($this->type($typeHandle), $settings);
     }
 
-    public function store(Request $request, Settings $settings, string $typeHandle): Response|CpScreenResponse
+    public function store(Request $request, Settings $settings, string $typeHandle): Response
     {
         $type = $this->type($typeHandle);
 
@@ -74,8 +75,15 @@ readonly class SettingsController
             ],
         ]]);
 
+        // A validation exception, rather than the screen again, so a slideout keeps itself open and shows the errors
         if (! $settings->validate()) {
-            return $this->screen($type, $settings);
+            $prefix = "types.{$typeHandle}.";
+
+            throw ValidationException::withMessages(collect($settings->errors()->getMessages())
+                ->mapWithKeys(fn (array $messages, string $key): array => [
+                    str_starts_with($key, $prefix) ? substr($key, strlen($prefix)) : $key => $messages,
+                ])
+                ->all());
         }
 
         $this->projectConfig->set(ProjectConfig::PATH_NOTIFICATIONS, $settings->toConfig(), 'Update notification settings.');
