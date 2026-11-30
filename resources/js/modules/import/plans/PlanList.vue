@@ -567,7 +567,8 @@
     --_run-inset: var(--c-spacing-lg);
     container-type: inline-size;
     display: grid;
-    gap: var(--c-spacing-sm);
+    gap: var(--_gap);
+    padding-block-start: var(--_gap);
   }
 
   .plan-list__toggle,

@@ -316,7 +316,19 @@
 <template>
   <!-- the add button stays when there are no steps, so the first one can be added -->
   <div class="step-list">
-    <craft-empty v-if="!steps.length" :label="t('No steps yet.')"></craft-empty>
+    <craft-empty v-if="!steps.length" :label="t('No steps yet.')">
+      <craft-button
+        ref="addButton"
+        type="button"
+        icon="plus"
+        variant="dashed"
+        .loading="openingFor('new') !== null"
+        @click="add"
+        class="step-list__add w-full"
+      >
+        {{ t('Add a step') }}
+      </craft-button>
+    </craft-empty>
     <ol v-else class="grid gap-md" role="list">
       <StepCard
         v-for="(step, index) in steps"
@@ -365,7 +377,7 @@
       <li v-for="error in listErrors" :key="error">{{ error }}</li>
     </ul>
 
-    <div v-if="editable">
+    <div v-if="editable && steps.length">
       <craft-button
         ref="addButton"
         type="button"
