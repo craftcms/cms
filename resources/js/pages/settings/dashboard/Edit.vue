@@ -232,6 +232,23 @@
       .map(({widget}) => widget)
   );
   const removed = computed(() => items.value.filter(({hidden}) => hidden));
+
+  /**
+   * Removed widgets, for a group dashboard's New widget menus: each one in
+   * its own tab's, or the first tab's if that tab isn't shown. The default
+   * dashboard leaves them out, since resetting it brings them back.
+   */
+  const removedWidgets = computed(() =>
+    props.isDefault
+      ? []
+      : removed.value.map((item) => ({
+          key: item.key,
+          label: widgetName(item.widget),
+          tab: visibleTabs.value.some(({key}) => key === item.tab)
+            ? item.tab
+            : MAIN_TAB,
+        }))
+  );
   /** Each visible tab's widgets, for the settings. */
   const settingsTabs = computed(() =>
     visibleTabs.value.map(({key, name}) => ({
@@ -438,9 +455,10 @@
     announce(t('“{name}” removed.', {name: widgetName(widget)}));
   }
 
-  function restore(item: BuilderWidget) {
+  /** Brings back a removed inherited widget, on the tab it's restored to. */
+  function restore(item: BuilderWidget, tab = tabOf(item)) {
     items.value = items.value.map((current) =>
-      current === item ? {...current, hidden: false} : current
+      current === item ? {...current, hidden: false, tab} : current
     );
     announce(t('“{name}” restored.', {name: widgetName(item.widget)}));
   }
@@ -714,48 +732,6 @@
                   </div>
                 </template>
               </section>
-
-              <section
-                v-if="removed.length || removedTabs.length"
-                class="mt-xl"
-              >
-                <h2 class="cp-h4 mb-sm">{{ t('Removed') }}</h2>
-                <p class="mb-md text-(--c-text-quiet)">
-                  {{
-                    isDefault
-                      ? t(
-                          'Removed widgets stay removed when Craft’s default widgets change.'
-                        )
-                      : t(
-                          'Removed widgets stay removed for this group when the default dashboard changes.'
-                        )
-                  }}
-                </p>
-                <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
-                  <li v-for="tab in removedTabs" :key="`tab-${tab.key}`">
-                    <craft-button
-                      type="button"
-                      size="small"
-                      icon="arrow-rotate-left"
-                      .disabled="readOnly"
-                      @click="restoreTab(tab)"
-                      >{{ t('Restore {name}', {name: tab.name}) }}</craft-button
-                    >
-                  </li>
-                  <li v-for="item in removed" :key="item.key">
-                    <craft-button
-                      type="button"
-                      size="small"
-                      icon="arrow-rotate-left"
-                      .disabled="readOnly"
-                      @click="restore(item)"
-                      >{{
-                        t('Restore {name}', {name: widgetName(item.widget)})
-                      }}</craft-button
-                    >
-                  </li>
-                </ul>
-              </section>
             </div>
           </div>
           <DashboardSettings
@@ -770,6 +746,14 @@
             :resettable="false"
             :read-only="readOnly"
             :widget-types="newWidgetTypes"
+            :removed-widgets="removedWidgets"
+            @restore-widget="
+              (key, tab) =>
+                restore(
+                  items.find((item) => item.key === key)!,
+                  tab
+                )
+            "
             @add-widget="(type, tab) => add(type, tab)"
             :preview="(widget) => preview(itemFor(widget))"
             @remove="remove"
@@ -783,7 +767,31 @@
             @reorder-tabs="moveTab"
             @saved="(widget, result) => saved(widget.id, result)"
             @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
-          />
+          >
+            <!-- Removed widgets are in the New widget menus instead. -->
+            <template v-if="!isDefault && removedTabs.length" #removed>
+              <section
+                class="dashboard-removed"
+                aria-labelledby="dashboard-removed-heading"
+              >
+                <h3 id="dashboard-removed-heading" class="cp-h4 mb-sm">
+                  {{ t('Removed tabs') }}
+                </h3>
+                <ul class="m-0 p-0 flex flex-wrap gap-sm list-none">
+                  <li v-for="tab in removedTabs" :key="tab.key">
+                    <craft-button
+                      type="button"
+                      size="small"
+                      icon="arrow-rotate-left"
+                      .disabled="readOnly"
+                      @click="restoreTab(tab)"
+                      >{{ t('Restore {name}', {name: tab.name}) }}</craft-button
+                    >
+                  </li>
+                </ul>
+              </section>
+            </template>
+          </DashboardSettings>
         </div>
       </section>
 
@@ -818,6 +826,12 @@
 </template>
 
 <style scoped>
+  /* Over the sidebar's dots, which would run through its text. */
+  .dashboard-removed {
+    margin-block-start: var(--c-spacing-xl);
+    background-color: var(--c-surface-default);
+  }
+
   .dashboard-default__intro {
     margin-block: var(--c-spacing-md) var(--c-spacing-xl);
   }

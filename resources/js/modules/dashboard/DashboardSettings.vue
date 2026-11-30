@@ -24,6 +24,7 @@
     watch,
   } from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
+  import type {ActionItems} from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
   import {isRtl} from '@/common/craft/direction';
@@ -61,6 +62,11 @@
       readOnly?: boolean;
       /** The widgets each tab's New widget menu offers. */
       widgetTypes?: {type: string; label: string; iconSvg: string | null}[];
+      /**
+       * Inherited widgets that were removed, which each tab's New widget menu
+       * offers to restore, by the tab they'd return to.
+       */
+      removedWidgets?: {key: string; label: string; tab: string}[];
       /** Where a widget's settings are sent instead of being saved. */
       preview?: (widget: DashboardWidget) => WidgetPreview | undefined;
     }>(),
@@ -69,6 +75,7 @@
       resettable: true,
       readOnly: false,
       widgetTypes: () => [],
+      removedWidgets: () => [],
       preview: () => undefined,
     }
   );
@@ -86,6 +93,8 @@
     addTab: [];
     /** Add a widget of a type to a tab. */
     addWidget: [type: string, tab: string];
+    /** Restore a removed inherited widget to a tab. */
+    restoreWidget: [key: string, tab: string];
     renameTab: [key: string];
     removeTab: [key: string];
     reorderTabs: [from: number, to: number];
@@ -348,12 +357,31 @@
   }
 
   /** A tab's New widget menu items. */
-  function newWidgetActions(tab: DashboardSettingsTab) {
-    return props.widgetTypes.map(({type, label, iconSvg}) => ({
-      label,
-      iconSvg: iconSvg ?? undefined,
-      onClick: () => emit('addWidget', type, tab.key),
-    }));
+  function newWidgetActions(tab: DashboardSettingsTab): ActionItems {
+    const removed = props.removedWidgets.filter(
+      ({tab: key}) => key === tab.key
+    );
+
+    return [
+      ...props.widgetTypes.map(({type, label, iconSvg}) => ({
+        label,
+        iconSvg: iconSvg ?? undefined,
+        onClick: () => emit('addWidget', type, tab.key),
+      })),
+      ...(removed.length
+        ? [
+            {
+              type: 'group' as const,
+              heading: t('Removed'),
+              items: removed.map(({key, label}) => ({
+                label,
+                icon: 'arrow-rotate-left',
+                onClick: () => emit('restoreWidget', key, tab.key),
+              })),
+            },
+          ]
+        : []),
+    ];
   }
 
   function tabActions(tab: DashboardSettingsTab) {
@@ -541,7 +569,7 @@
               />
               <!-- Like a field layout designer tab's Add button. -->
               <ActionMenu
-                v-if="!readOnly && widgetTypes.length"
+                v-if="!readOnly && newWidgetActions(tab).length"
                 class="dashboard-settings__new-widget"
                 :label="t('New widget')"
                 :actions="newWidgetActions(tab)"
@@ -583,6 +611,8 @@
           >{{ t('Reset to defaults') }}</craft-button
         >
       </div>
+      <!-- What's been removed from the dashboard, to restore it from. -->
+      <slot name="removed" />
     </div>
   </div>
 </template>
