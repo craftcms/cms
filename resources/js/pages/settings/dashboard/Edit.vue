@@ -59,6 +59,8 @@
     /** The user group whose dashboard this is. */
     groupName?: string | null;
     groupUid?: string | null;
+    /** Whether user groups can have their own dashboards, and any exist. */
+    hasUserGroups: boolean;
     widgets: BuilderWidget[];
     /** Craft's default widgets, with nothing customized, for resetting to. */
     defaultWidgets: BuilderWidget[];
@@ -621,14 +623,17 @@
       <section id="dashboard-default" class="dashboard-default">
         <p class="dashboard-default__intro max-w-prose">
           {{
-            isDefault
-              ? t(
-                  'The dashboard everyone gets. Changes reach people’s dashboards, other than the widgets and settings they’ve changed themselves. User group dashboards build on it.'
-                )
-              : t(
-                  'Starts from the default dashboard, and shows widgets as members of {group} see them. Only what you change here differs for this group.',
-                  {group: groupName ?? ''}
-                )
+            !isDefault
+              ? t('Dashboard overrides for the “{group}” user group.', {
+                  group: groupName ?? '',
+                })
+              : hasUserGroups
+                ? t(
+                    'The default dashboard everyone gets. User group dashboards and individual users’ dashboards build on it.'
+                  )
+                : t(
+                    'The default dashboard everyone gets. Individual users’ dashboards build on it.'
+                  )
           }}
         </p>
 
@@ -786,7 +791,7 @@
         <p class="mb-xl max-w-prose">
           {{
             t(
-              'People in more than one user group get the first of their groups’ dashboards below. Everyone else gets the default dashboard.'
+              'User group overrides, building on the default dashboard. Users in more than one user group get the first matching dashboard.'
             )
           }}
         </p>

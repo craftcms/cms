@@ -202,6 +202,7 @@ class DashboardSettingsController
                     : route('craft.cp.settings.dashboard.update', ['groupUid' => $group->uid]),
                 'previewUrl' => route('craft.cp.settings.dashboard.preview'),
                 'groupUid' => $group?->uid,
+                'hasUserGroups' => Edition::isAtLeast(Edition::Pro) && $this->userGroups->getAllGroups()->isNotEmpty(),
                 // Group dashboards get a tab beside the default one's builder.
                 'groupsTable' => $group === null && Edition::isAtLeast(Edition::Pro)
                     ? $this->groupsTable(...)
