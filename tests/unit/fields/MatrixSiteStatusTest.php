@@ -10,7 +10,10 @@ namespace crafttests\unit\fields;
 use Craft;
 use craft\base\Element;
 use craft\base\FieldInterface;
+use craft\controllers\ElementsController;
 use craft\controllers\MatrixController;
+use craft\elements\conditions\ElementCondition;
+use craft\elements\conditions\StatusConditionRule;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
@@ -443,6 +446,76 @@ class MatrixSiteStatusTest extends TestCase
         return [
             'no propagation' => [PropagationMethod::None],
             'different languages' => [PropagationMethod::Language],
+        ];
+    }
+
+    /**
+     * @dataProvider fieldLayoutStatusChanges
+     */
+    public function testUpdateFieldLayoutUsesPostedBlockStatus(bool $initiallyEnabled, array $status, bool $expectedLive): void
+    {
+        $fieldElement = $this->blockType->getFieldLayout()->getCustomFieldElements()[0];
+        $fieldElement->setElementCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [['class' => StatusConditionRule::class, 'values' => [Entry::STATUS_LIVE]]],
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->blockType));
+
+        $owner = $this->createOwner();
+        $block = $this->block($owner);
+        $block->enabled = $initiallyEnabled;
+        self::assertTrue(Craft::$app->getElements()->saveElement($block));
+
+        $request = Craft::$app->getRequest();
+        $request->setIsConsoleRequest(false);
+        $request->setIsCpRequest(true);
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        $originalMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $originalBody = $request->getBodyParams();
+        $headers = $request->getHeaders();
+        $originalAccept = $headers->get('Accept');
+        try {
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $headers->set('Accept', 'application/json');
+            $request->setBodyParams($status + [
+                'elementType' => Entry::class,
+                'elementUid' => $block->uid,
+                'fieldId' => $this->matrixField->id,
+                'ownerId' => $owner->id,
+                'siteId' => $owner->siteId,
+                'typeId' => $this->blockType->id,
+            ]);
+            $controller = new ElementsController('elements', Craft::$app);
+            $controller->enableCsrfValidation = false;
+            $response = $controller->runAction('update-field-layout');
+        } finally {
+            if ($originalMethod === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $originalMethod;
+            }
+            $request->setBodyParams($originalBody);
+            $headers->remove('Accept');
+            if ($originalAccept !== null) {
+                $headers->set('Accept', $originalAccept);
+            }
+        }
+
+        self::assertSame(200, $response->getStatusCode());
+        $tabs = array_column($response->data['missingElements'], 'elements', 'uid');
+        $tabUid = $this->blockType->getFieldLayout()->getTabs()[0]->uid;
+        $htmlByUid = array_column($tabs[$tabUid] ?? [], 'html', 'uid');
+        self::assertSame($expectedLive, is_string($htmlByUid[$fieldElement->uid] ?? null));
+        self::assertSame($expectedLive, $response->data['element']['enabled']);
+    }
+
+    public static function fieldLayoutStatusChanges(): array
+    {
+        return [
+            'global Enable' => [false, ['enabled' => '1', 'enabledForSite' => '1'], true],
+            'global Disable' => [true, ['enabled' => '', 'enabledForSite' => '1'], false],
+            'site-only Enable' => [false, ['enabledForSite' => '1'], false],
         ];
     }
 
