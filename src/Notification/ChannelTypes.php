@@ -117,13 +117,14 @@ class ChannelTypes
      * Masks the channel settings that hold credentials, or every setting when no type has the handle.
      *
      * @param  array<string, mixed>  $settings
+     * @param  (Closure(string): string)|null  $mask  Returns the mask for a value. Defaults to one bullet per character.
      * @return array<string, mixed>
      */
-    public function redactSettings(string $handle, #[SensitiveParameter] array $settings): array
+    public function redactSettings(string $handle, #[SensitiveParameter] array $settings, ?Closure $mask = null): array
     {
         foreach ($this->make($handle, $settings)?->sensitiveSettings() ?? array_keys($settings) as $name) {
             if (is_string($settings[$name] ?? null)) {
-                $settings[$name] = str_repeat('•', mb_strlen($settings[$name]));
+                $settings[$name] = $mask !== null ? $mask($settings[$name]) : str_repeat('•', mb_strlen($settings[$name]));
             }
         }
 

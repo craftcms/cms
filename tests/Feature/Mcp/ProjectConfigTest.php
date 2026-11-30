@@ -80,3 +80,38 @@ it('redacts notification channel settings their type says hold credentials', fun
         ]))->not->toContain('hooks.slack.com')
         ->and($capability->diff()['diff'])->toContain('opsSlack');
 });
+
+it('shows rotated channel credentials as changed, and redacts past values by the type they were saved with', function () {
+    app(ChannelTypes::class)->extend(
+        handle: 'mcpWebhook',
+        label: 'Webhook',
+        channel: 'mcpWebhook',
+        settings: ['url' => 'Webhook URL'],
+        message: fn (NotificationMessage $message): string => $message->title,
+    );
+    $projectConfig = app(ProjectConfig::class);
+    $capability = app(ProjectConfigCapability::class);
+    $projectConfig->set('notifications.channels.opsSlack', [
+        'name' => 'Ops Slack',
+        'type' => 'mcpWebhook',
+        'settings' => ['url' => 'https://hooks.slack.com/services/T000/B000/secret'],
+    ]);
+    $capability->write(force: true);
+    $projectConfig->set('notifications.channels.opsSlack.settings.url', 'https://hooks.slack.com/services/T000/B000/rotate');
+
+    $diff = $capability->diff()['diff'];
+
+    expect($diff)->toMatch('/^- +•{49}$/mu')
+        ->toMatch('/^\+ +•{49}$/mu')
+        ->not->toContain('hooks.slack.com');
+
+    $projectConfig->set('notifications.channels.opsSlack', [
+        'name' => 'Ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'ops@example.com'],
+    ]);
+
+    expect(Json::encode($capability->status()['status']['appliedChanges']))
+        ->not->toContain('hooks.slack.com')
+        ->toContain('ops@example.com');
+});
