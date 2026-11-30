@@ -48,7 +48,8 @@
        * `ScreenProps.contentMaxWidth`.
        */
       contentMaxWidth?: boolean;
-      formAdditionalButtons?: ActionItemButton[];
+      /** Buttons beside Save. Like `formActions`, those with an `action` URL submit the form to it. */
+      formAdditionalButtons?: FormAction[];
       /**
        * Leaves the form actions out of the footer, for a page that renders its
        * own Save button in the `sidebar-actions` slot, which receives them.
@@ -160,22 +161,28 @@
   const submissionActions = computed(() =>
     (props.formActions ?? []).filter(isSubmissionAction)
   );
-  const translatedFormActions = computed<ActionItem[]>(() =>
-    (props.formActions ?? []).map((action) => {
-      if (!isSubmissionAction(action)) {
-        return action;
-      }
+  function translateFormAction(action: FormAction): ActionItem {
+    if (!isSubmissionAction(action)) {
+      return action;
+    }
 
-      return {
-        ...action,
-        action: undefined,
-        variant: action.variant ?? (action.destructive ? 'danger' : undefined),
-        shortcut: action.shortcut
-          ? {key: 'S', shift: !!action.shift}
-          : undefined,
-        onClick: () => submitAction(action),
-      };
-    })
+    return {
+      ...action,
+      action: undefined,
+      variant: action.variant ?? (action.destructive ? 'danger' : undefined),
+      shortcut: action.shortcut ? {key: 'S', shift: !!action.shift} : undefined,
+      onClick: () => submitAction(action),
+    };
+  }
+
+  const translatedFormActions = computed<ActionItem[]>(() =>
+    (props.formActions ?? []).map(translateFormAction)
+  );
+  const translatedAdditionalButtons = computed(
+    () =>
+      (props.formAdditionalButtons ?? []).map(
+        translateFormAction
+      ) as ActionItemButton[]
   );
 
   function submitAction(action: FormSubmissionAction): void {
@@ -234,7 +241,7 @@
         ? []
         : props.defaultFormActions,
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
-    formAdditionalButtons: props.formAdditionalButtons,
+    formAdditionalButtons: translatedAdditionalButtons.value,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: save,

@@ -110,7 +110,7 @@ it('sends site-wide notifications to their default recipients until admins choos
 });
 
 it('sends site-wide notifications to the groups and admins an admin chose instead of the defaults', function () {
-    notificationSettings(['test:siteWide' => ['recipients' => [$this->group->uid, Settings::ADMINS]]]);
+    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipients' => [$this->group->uid, Settings::ADMINS]]]);
 
     app(Notifications::class)->send(siteWideNotification());
 
@@ -119,7 +119,7 @@ it('sends site-wide notifications to the groups and admins an admin chose instea
 });
 
 it('falls back to default recipients when every chosen group was deleted', function () {
-    notificationSettings(['test:siteWide' => ['recipients' => [$this->group->uid]]]);
+    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipients' => [$this->group->uid]]]);
     $this->group->delete();
 
     app(Notifications::class)->send(siteWideNotification());

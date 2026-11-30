@@ -1,0 +1,161 @@
+<script setup lang="ts">
+  /**
+   * Settings → Notifications. Lists each notification type like the System
+   * Messages utility does: a card summarizing where it goes, with a switch and
+   * an Edit button that opens the type's settings in a slideout.
+   */
+  import {t} from '@craftcms/ui';
+  import {router} from '@inertiajs/vue3';
+  import CpContainer from '@/common/components/CpContainer.vue';
+  import SummaryCard from '@/common/components/SummaryCard.vue';
+  import {useSlideoutOpener} from '@/common/slideouts';
+
+  interface NotificationSummary {
+    handle: string;
+    label: string;
+    description: string | null;
+    plugin: string | null;
+    /** An environment variable's name when the status comes from one. */
+    enabled: boolean | string;
+    recipients: string;
+    channels: Array<{label: string; icon: string}>;
+    editUrl: string;
+    statusUrl: string;
+  }
+
+  defineProps<{
+    notifications: NotificationSummary[];
+    readOnly: boolean;
+  }>();
+
+  const {open} = useSlideoutOpener();
+
+  function edit(notification: NotificationSummary, event: MouseEvent): void {
+    void open(notification.editUrl, {
+      opener: event.currentTarget as HTMLElement,
+      onSaved: () => router.reload({only: ['notifications']}),
+    });
+  }
+
+  function setEnabled(notification: NotificationSummary, event: Event): void {
+    const enabled = (event.currentTarget as HTMLInputElement).checked;
+    notification.enabled = enabled;
+
+    router.post(
+      notification.statusUrl,
+      {enabled},
+      {
+        only: ['notifications'],
+        preserveScroll: true,
+        // Put the switch back if the change didn't save.
+        onError: () => router.reload({only: ['notifications']}),
+      }
+    );
+  }
+</script>
+
+<template>
+  <CpContainer>
+    <p class="mb-lg text-quiet">
+      {{
+        t(
+          'Craft and plugins send these notifications. Choose who receives each one and the channels it goes to, or disable it.'
+        )
+      }}
+    </p>
+
+    <div class="grid gap-lg">
+      <SummaryCard
+        v-for="notification in notifications"
+        :key="notification.handle"
+        :heading-id="`notification-${notification.handle}`"
+      >
+        <template #title>{{ notification.label }}</template>
+        <template v-if="notification.plugin" #badge>
+          <craft-badge size="small">{{ notification.plugin }}</craft-badge>
+        </template>
+        <template v-if="notification.description" #subtitle>
+          {{ notification.description }}
+        </template>
+
+        <template #actions>
+          <!-- A status from an environment variable can't change here. -->
+          <span
+            v-if="typeof notification.enabled === 'string'"
+            class="flex items-center gap-sm"
+          >
+            <craft-indicator fill="success"></craft-indicator>
+            <code>{{ notification.enabled }}</code>
+          </span>
+          <craft-switch
+            v-else
+            size="small"
+            :labelled-by="`notification-${notification.handle}`"
+            .checked="notification.enabled"
+            .disabled="readOnly"
+            @change="setEnabled(notification, $event)"
+          ></craft-switch>
+          <craft-button
+            type="button"
+            variant="plain"
+            icon
+            size="small"
+            @click="edit(notification, $event)"
+          >
+            <craft-icon
+              :name="readOnly ? 'eye' : 'pencil'"
+              :label="
+                readOnly
+                  ? t('View “{name}”', {name: notification.label})
+                  : t('Edit “{name}”', {name: notification.label})
+              "
+            ></craft-icon>
+          </craft-button>
+        </template>
+
+        <dl class="notification-summary m-0">
+          <div class="contents">
+            <dt class="text-quiet">{{ t('Recipients') }}</dt>
+            <dd class="m-0">{{ notification.recipients }}</dd>
+          </div>
+          <div class="contents">
+            <dt class="text-quiet">{{ t('Channels') }}</dt>
+            <dd class="m-0">
+              <ul
+                v-if="notification.channels.length"
+                class="m-0 flex list-none flex-wrap gap-sm p-0"
+              >
+                <li
+                  v-for="channel in notification.channels"
+                  :key="channel.label"
+                >
+                  <craft-chip :icon="channel.icon" size="small">
+                    {{ channel.label }}
+                  </craft-chip>
+                </li>
+              </ul>
+              <span v-else class="text-quiet">{{ t('No channels') }}</span>
+            </dd>
+          </div>
+        </dl>
+      </SummaryCard>
+    </div>
+  </CpContainer>
+</template>
+
+<style scoped>
+  /* Lines the labels up in one column, and stacks them on narrow screens. */
+  .notification-summary {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: var(--c-spacing-sm) var(--c-spacing-lg);
+  }
+
+  @media (width < 30rem) {
+    .notification-summary {
+      grid-template-columns: 1fr;
+      row-gap: var(--c-spacing-xs);
+    }
+  }
+</style>

@@ -65,6 +65,15 @@ class EmailAddressesChannelType extends ChannelType
         ];
     }
 
+    /** @return array<string, string> */
+    #[\Override]
+    public function attributeLabels(): array
+    {
+        return [
+            'addresses' => t('Email Addresses'),
+        ];
+    }
+
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
         return Ui::make([

@@ -84,6 +84,8 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Notification\Http\Controllers\ChannelsController as NotificationChannelsController;
+use CraftCms\Cms\Notification\Http\Controllers\SettingsController as NotificationSettingsController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -355,6 +357,32 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::post('settings/mcp/render-ui', [McpSettingsController::class, 'renderUi'])
             ->middleware(RequireAdminChanges::class)
             ->name('settings.mcp.render-ui');
+
+        // Notifications
+        Route::prefix('settings/notifications')->name('settings.notifications.')->group(function () {
+            Route::get('/', [NotificationSettingsController::class, 'index'])->name('index');
+            Route::get('channels', [NotificationChannelsController::class, 'index'])->name('channels.index');
+            Route::get('{typeHandle}', [NotificationSettingsController::class, 'edit'])
+                ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                ->name('edit');
+            Route::get('channels/{channelHandle}', [NotificationChannelsController::class, 'edit'])
+                ->where('channelHandle', '(?!new$)[a-zA-Z][a-zA-Z0-9_]*')
+                ->name('channels.edit');
+
+            Route::middleware(RequireAdminChanges::class)->group(function () {
+                Route::get('channels/new', [NotificationChannelsController::class, 'create'])->name('channels.create');
+                Route::post('channels', [NotificationChannelsController::class, 'store'])->name('channels.store');
+                Route::post('channels/render-ui', [NotificationChannelsController::class, 'renderUi'])->name('channels.render-ui');
+                Route::post('channels/test', [NotificationChannelsController::class, 'test'])->name('channels.test');
+                Route::delete('channels/{channelHandle}', [NotificationChannelsController::class, 'destroy'])->name('channels.destroy');
+                Route::post('{typeHandle}/status', [NotificationSettingsController::class, 'status'])
+                    ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                    ->name('status');
+                Route::post('{typeHandle}', [NotificationSettingsController::class, 'store'])
+                    ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                    ->name('store');
+            });
+        });
 
         // Entry types
         Route::prefix('settings/entry-types')->name('settings.entry-types.')->group(function () {

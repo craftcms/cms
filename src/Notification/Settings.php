@@ -123,20 +123,21 @@ class Settings extends Component
     /**
      * Returns the recipient channels a type goes to, ignoring any that no longer exist.
      *
+     * Only a type with no settings uses its default channels. Project config drops empty arrays, so a saved type
+     * without `channels` goes to none.
+     *
      * @param  class-string<NotificationTypeInterface>  $type
      * @return list<RecipientChannel>
      */
     public function channels(string $type): array
     {
-        $handles = $this->types[$type::handle()]['channels'] ?? null;
-
-        if ($handles === null) {
+        if (! isset($this->types[$type::handle()])) {
             return $type::defaultChannels();
         }
 
         return array_values(array_filter(array_map(
             RecipientChannel::tryFrom(...),
-            $handles,
+            $this->types[$type::handle()]['channels'] ?? [],
         )));
     }
 

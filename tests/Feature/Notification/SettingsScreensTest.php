@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Notification\Notifications;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use Illuminate\Mail\Mailer;
+use Inertia\Testing\AssertableInertia;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\delete;
+use function Pest\Laravel\from;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
+
+beforeEach(function (): void {
+    actingAs(User::find()->one());
+});
+
+/** @param array<string, mixed> $config */
+function notificationConfig(array $config): void
+{
+    app(ProjectConfig::class)->set(ProjectConfig::PATH_NOTIFICATIONS, $config);
+    app()->forgetScopedInstances();
+}
+
+/** @return array<string, mixed> */
+function savedNotificationConfig(): array
+{
+    return app(ProjectConfig::class)->get(ProjectConfig::PATH_NOTIFICATIONS) ?? [];
+}
+
+function opsChannel(string $addresses = 'ops@example.com'): array
+{
+    return ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => $addresses]];
+}
+
+it('saves one notification’s settings, ignoring recipients for personal types and keeping the other types', function (): void {
+    notificationConfig([
+        'channels' => ['ops' => opsChannel()],
+        'types' => ['plugin:gone' => ['enabled' => false, 'channels' => ['ops'], 'recipients' => null]],
+    ]);
+
+    post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:mention']), [
+        'enabled' => '0', 'channels' => ['email'], 'recipients' => ['admins'],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    app()->forgetScopedInstances();
+
+    post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
+        'enabled' => '1', 'channels' => ['cp', 'ops'], 'recipients' => ['admins'],
+    ])->assertSessionHasNoErrors();
+
+    expect(savedNotificationConfig()['types'])
+        ->toMatchArray([
+            'craft:mention' => ['enabled' => false, 'channels' => ['email'], 'recipients' => null],
+            'craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => ['admins']],
+            'plugin:gone' => ['enabled' => false, 'channels' => ['ops'], 'recipients' => null],
+        ]);
+});
+
+it('lists each notification with a summary of where it goes', function (): void {
+    notificationConfig([
+        'channels' => ['ops' => opsChannel()],
+        'types' => ['craft:releaseFailed' => ['enabled' => false, 'channels' => ['ops', 'cp'], 'recipients' => ['admins']]],
+    ]);
+
+    get(route('craft.cp.settings.notifications.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('settings/notifications/Index')
+            ->where('notifications', fn ($notifications): bool => collect($notifications)->contains(fn (array $notification): bool => $notification['handle'] === 'craft:releaseFailed'
+                && $notification['enabled'] === false
+                && $notification['recipients'] === 'Admins'
+                && array_column($notification['channels'], 'label') === ['Control panel', 'Ops']
+                && $notification['editUrl'] === route('craft.cp.settings.notifications.edit', ['typeHandle' => 'craft:releaseFailed']))));
+
+    get(route('craft.cp.settings.notifications.edit', ['typeHandle' => 'craft:releaseFailed']))->assertOk();
+    get(route('craft.cp.settings.notifications.edit', ['typeHandle' => 'plugin:missing']))->assertNotFound();
+});
+
+it('creates a channel, and a renamed handle keeps the types that route to it', function (): void {
+    post(route('craft.cp.settings.notifications.channels.store'), [
+        'name' => 'Ops',
+        'handle' => 'ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'ops@example.com'],
+    ])->assertSessionHasNoErrors()->assertRedirect(route('craft.cp.settings.notifications.channels.index'));
+
+    expect(savedNotificationConfig()['channels'])->toEqual([
+        'ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']],
+    ]);
+
+    notificationConfig([
+        ...savedNotificationConfig(),
+        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => null]],
+    ]);
+
+    post(route('craft.cp.settings.notifications.channels.store'), [
+        'originalHandle' => 'ops',
+        'name' => 'On-call',
+        'handle' => 'onCall',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'oncall@example.com'],
+    ])->assertSessionHasNoErrors();
+
+    $config = savedNotificationConfig();
+
+    expect(array_keys($config['channels']))->toBe(['onCall'])
+        ->and($config['types']['craft:releaseFailed']['channels'])->toBe(['cp', 'onCall']);
+});
+
+it('reports the channel’s own setting errors along with the form’s', function (): void {
+    notificationConfig(['channels' => ['ops' => opsChannel()]]);
+
+    post(route('craft.cp.settings.notifications.channels.store'), [
+        'name' => 'Ops',
+        'handle' => 'ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'not-an-email'],
+    ])->assertSessionHasErrors(['handle', 'settings.addresses']);
+
+    expect(savedNotificationConfig()['channels'])->toEqual(['ops' => opsChannel()]);
+});
+
+it('sends a test with unsaved settings and returns to the form with them', function (): void {
+    notificationConfig(['channels' => ['ops' => opsChannel()]]);
+    $editUrl = route('craft.cp.settings.notifications.channels.edit', ['channelHandle' => 'ops']);
+
+    from($editUrl)->post(route('craft.cp.settings.notifications.channels.test'), [
+        'originalHandle' => 'ops',
+        'name' => 'Ops',
+        'handle' => 'ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'unsaved@example.com'],
+        'redirect' => 'settings/notifications',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect($editUrl)
+        ->assertSessionHasInput('settings', ['addresses' => 'unsaved@example.com']);
+
+    $messages = app(Mailer::class)->getSymfonyTransport()->messages();
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0]->getOriginalMessage()->getTo()[0]->getAddress())->toBe('unsaved@example.com')
+        ->and(savedNotificationConfig()['channels'])->toEqual(['ops' => opsChannel()]);
+});
+
+it('deletes a channel and stops routing types to it', function (): void {
+    notificationConfig([
+        'channels' => ['ops' => opsChannel()],
+        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => null]],
+    ]);
+
+    delete(route('craft.cp.settings.notifications.channels.destroy', ['channelHandle' => 'ops']))
+        ->assertSessionHasNoErrors();
+
+    $config = savedNotificationConfig();
+
+    expect($config['channels'] ?? [])->toBe([])
+        ->and($config['types']['craft:releaseFailed']['channels'])->toBe(['cp']);
+});
+
+it('keeps a type with every channel removed off all channels, rather than back on its defaults', function (): void {
+    post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:mention']), [
+        'enabled' => '1', 'channels' => [''],
+    ])->assertSessionHasNoErrors();
+
+    app()->forgetScopedInstances();
+
+    expect(app(Notifications::class)->channels(MentionNotificationType::class))->toBe([]);
+});
+
+it('switches a notification off from its card without changing where it goes', function (): void {
+    notificationConfig(['types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['email'], 'recipients' => ['admins']]]]);
+
+    post(route('craft.cp.settings.notifications.status', ['typeHandle' => 'craft:releaseFailed']), ['enabled' => '0'])
+        ->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    // A type with nothing saved yet keeps its default channels rather than losing them all
+    post(route('craft.cp.settings.notifications.status', ['typeHandle' => 'craft:mention']), ['enabled' => '0'])
+        ->assertSessionHasNoErrors();
+
+    expect(savedNotificationConfig()['types'])->toMatchArray([
+        'craft:releaseFailed' => ['enabled' => false, 'channels' => ['email'], 'recipients' => ['admins']],
+        'craft:mention' => ['enabled' => false, 'channels' => ['cp', 'email'], 'recipients' => null],
+    ]);
+});
