@@ -80,7 +80,7 @@ class ReplaceRelations extends BaseBatchedElementJob
                 ->relatedTo(['targetElement' => $oldTargetIds])
                 ->status(null)
                 ->drafts(null)
-                ->withProvisionalDrafts()
+                ->provisionalDrafts(null)
                 ->revisions(null)
                 ->ids(),
             'oldTargetIds' => $oldTargetIds,
