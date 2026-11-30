@@ -226,6 +226,32 @@ describe('craft-breadcrumbs', () => {
     ).toBeLessThanOrEqual(ROW_GAP + 1);
   });
 
+  it('keeps the current crumb whole in a content-sized container when the crumbs’ widths aren’t whole pixels', async () => {
+    const crumb =
+      '<span style="display: inline-block; inline-size: 40.3px"></span>';
+    const {container, element, items} = await trail(
+      '2000px',
+      `
+      <craft-breadcrumb-item href="#a">${crumb}</craft-breadcrumb-item>
+      <craft-breadcrumb-item href="#b">${crumb}</craft-breadcrumb-item>
+      <craft-breadcrumb-item href="#c">${crumb}</craft-breadcrumb-item>
+      <craft-breadcrumb-item>${crumb}</craft-breadcrumb-item>`
+    );
+    container.style.display = 'flex';
+    await resize(container, '2000px');
+    const current = items.at(-1)!;
+    const label = current.shadowRoot!.querySelector('.label')!;
+    const content = current.querySelector('span')!;
+
+    expect(
+      items.map((item) => item.getBoundingClientRect().width % 1)
+    ).not.toContain(0);
+    expect(element.getBoundingClientRect().width).toBeLessThan(2000);
+    expect(label.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+      content.getBoundingClientRect().width - 0.01
+    );
+  });
+
   it('keeps a padded trail inside its container on a page without a box-sizing reset', async () => {
     const {container, element} = await trail('300px');
     expect(getComputedStyle(container).boxSizing).toBe('content-box');
