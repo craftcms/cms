@@ -60,6 +60,15 @@ A clean run is a real, required gate — but it is not proof of conformance.
 Automated tools reliably catch maybe a third to half of real-world WCAG
 issues; the rest need a deliberate, manual pass.
 
+Control panel screens get the same check from the browser tests in
+`tests/Browser/Cp`. When you add a screen, such as an index, edit page, or
+settings page, add a row for it to the `assertCpPageRenders()` dataset in the
+test file for that area (`Settings/SettingsTest.php` for settings,
+`PagesTest.php` for pages no other file covers). It checks the page for
+JavaScript errors and runs axe on it. Give a slideout or modal that holds the
+screen's main controls its own test that opens it and calls
+`assertNoAccessibilityIssues()`.
+
 Done when: axe is clean, the component's `.a11y.md` items are each verified
 by a test, and you've reported a keyboard and forced-colors check of the
 changed UI.
