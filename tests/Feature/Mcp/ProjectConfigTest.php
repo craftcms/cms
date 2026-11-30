@@ -86,7 +86,7 @@ it('shows rotated channel credentials as changed, and redacts past values by the
         handle: 'mcpWebhook',
         label: 'Webhook',
         channel: 'mcpWebhook',
-        settings: ['url' => 'Webhook URL'],
+        settings: ['url' => 'Webhook URL', 'chatId' => 'Chat ID'],
         message: fn (NotificationMessage $message): string => $message->title,
     );
     $projectConfig = app(ProjectConfig::class);
@@ -94,7 +94,7 @@ it('shows rotated channel credentials as changed, and redacts past values by the
     $projectConfig->set('notifications.channels.opsSlack', [
         'name' => 'Ops Slack',
         'type' => 'mcpWebhook',
-        'settings' => ['url' => 'https://hooks.slack.com/services/T000/B000/secret'],
+        'settings' => ['url' => 'https://hooks.slack.com/services/T000/B000/secret', 'chatId' => '123456789'],
     ]);
     $capability->write(force: true);
     $projectConfig->set('notifications.channels.opsSlack.settings.url', 'https://hooks.slack.com/services/T000/B000/rotate');
@@ -103,7 +103,8 @@ it('shows rotated channel credentials as changed, and redacts past values by the
 
     expect($diff)->toMatch('/^- +•{49}$/mu')
         ->toMatch('/^\+ +•{49}$/mu')
-        ->not->toContain('hooks.slack.com');
+        ->not->toContain('hooks.slack.com')
+        ->not->toContain('123456789');
 
     $projectConfig->set('notifications.channels.opsSlack', [
         'name' => 'Ops',

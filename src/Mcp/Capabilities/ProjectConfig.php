@@ -84,18 +84,20 @@ readonly class ProjectConfig
         // Each distinct credential gets its own placeholder, so a rotated one still shows as changed, even when the new
         // value is as long as the old one.
         $placeholders = [];
-        $placeholder = function (#[SensitiveParameter] string $value) use (&$placeholders): string {
-            return $placeholders[$value] ??= '__redacted'.count($placeholders).'__';
+        $masks = [];
+        $placeholder = function (#[SensitiveParameter] string $value) use (&$placeholders, &$masks): string {
+            if (! isset($placeholders[$value])) {
+                $token = '__redacted'.count($placeholders).'__';
+                $placeholders[$value] = $token;
+                $masks[$token] = str_repeat('•', mb_strlen($value));
+            }
+
+            return $placeholders[$value];
         };
 
         $current = $this->redactChannelSettings(ProjectConfigHelper::cleanupConfig($this->projectConfig->get()), '', false, $placeholder);
         $pending = $this->redactChannelSettings(ProjectConfigHelper::cleanupConfig($this->projectConfig->get(null, true)), '', true, $placeholder);
         $diff = $invert ? Diff::diff($pending, $current) : Diff::diff($current, $pending);
-        $masks = [];
-
-        foreach ($placeholders as $value => $token) {
-            $masks[$token] = str_repeat('•', mb_strlen($value));
-        }
 
         return [
             'invert' => $invert,
