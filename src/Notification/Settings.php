@@ -10,6 +10,7 @@ use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
+use CraftCms\Cms\Validation\Rules\HandleRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -38,6 +39,17 @@ class Settings extends Component
      */
     public array $types = [];
 
+    /**
+     * Destination channels, indexed by channel handle.
+     *
+     * - `name` is shown to admins.
+     * - `type` is a channel type handle from {@see ChannelTypes}.
+     * - `settings` are the channel type’s settings, which may reference environment variables.
+     *
+     * @var array<string, array{name?: string, type?: string, settings?: array<string, mixed>}>
+     */
+    public array $channels = [];
+
     /** @return array<string, mixed> */
     public function getRules(): array
     {
@@ -46,16 +58,51 @@ class Settings extends Component
             'types.*' => ['array'],
             'types.*.enabled' => new EnvValueRule(['nullable', 'boolean']),
             'types.*.channels' => ['nullable', 'array'],
-            'types.*.channels.*' => ['string', Rule::in(array_column(RecipientChannel::cases(), 'value'))],
+            'types.*.channels.*' => ['string', Rule::in([
+                ...array_column(RecipientChannel::cases(), 'value'),
+                ...array_map(strval(...), array_keys($this->channels)),
+            ])],
             'types.*.recipients' => ['nullable', 'array'],
             'types.*.recipients.*' => ['string', 'max:255'],
+            'channels' => ['array'],
+            'channels.*' => ['array'],
+            'channels.*.name' => ['required', 'string', 'max:255'],
+            'channels.*.type' => ['required', 'string'],
+            'channels.*.settings' => ['nullable', 'array'],
         ];
     }
 
     public function afterValidate(?Validator $validator = null): void
     {
+        foreach ($this->channels as $handle => $channel) {
+            $handle = (string) $handle;
+
+            if (RecipientChannel::tryFrom($handle) !== null || ! preg_match(sprintf('/^%s$/', HandleRule::$handlePattern), $handle)) {
+                $this->errors()->add("channels.{$handle}", "[{$handle}] isn’t a valid channel handle.");
+
+                continue;
+            }
+
+            $channelType = app(ChannelTypes::class)->make((string) ($channel['type'] ?? ''), $channel['settings'] ?? []);
+
+            if ($channelType === null) {
+                $this->errors()->add("channels.{$handle}.type", sprintf('Unknown channel type [%s].', $channel['type'] ?? ''));
+            } elseif (! $channelType->validate()) {
+                foreach ($channelType->errors()->toArray() as $attribute => $messages) {
+                    foreach ($messages as $message) {
+                        $this->errors()->add("channels.{$handle}.settings.{$attribute}", $message);
+                    }
+                }
+            }
+        }
+
         foreach ($this->types as $handle => $type) {
             $class = app(NotificationTypes::class)->getTypeByHandle($handle);
+            $isSiteWide = $class !== null && is_subclass_of($class, SiteWideNotificationTypeInterface::class);
+
+            if ($class !== null && ! $isSiteWide && array_diff($type['channels'] ?? [], array_column(RecipientChannel::cases(), 'value')) !== []) {
+                $this->errors()->add("types.{$handle}.channels", "The [{$handle}] notification type is personal, so it can only go to the control panel and email.");
+            }
 
             if (
                 $class !== null
@@ -74,7 +121,7 @@ class Settings extends Component
     }
 
     /**
-     * Returns the channels a type goes to, ignoring any that no longer exist.
+     * Returns the recipient channels a type goes to, ignoring any that no longer exist.
      *
      * @param  class-string<NotificationTypeInterface>  $type
      * @return list<RecipientChannel>
@@ -94,6 +141,26 @@ class Settings extends Component
     }
 
     /**
+     * Returns the handles of the destination channels a site-wide type goes to, ignoring any that no longer exist.
+     *
+     * Personal types never go to destination channels.
+     *
+     * @param  class-string<NotificationTypeInterface>  $type
+     * @return list<string>
+     */
+    public function destinations(string $type): array
+    {
+        if (! is_subclass_of($type, SiteWideNotificationTypeInterface::class)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->types[$type::handle()]['channels'] ?? [],
+            fn (string $handle): bool => RecipientChannel::tryFrom($handle) === null && isset($this->channels[$handle]),
+        ));
+    }
+
+    /**
      * Returns the user group UIDs and {@see ADMINS} a site-wide type goes to, or `null` for its default recipients.
      *
      * @param  class-string<SiteWideNotificationTypeInterface>  $type
@@ -109,7 +176,7 @@ class Settings extends Component
     /**
      * Returns the settings for storage in project config.
      *
-     * @return array{types: array<string, array{enabled: bool|string, channels: list<string>|null, recipients: list<string>|null}>}
+     * @return array{types: array<string, array{enabled: bool|string, channels: list<string>|null, recipients: list<string>|null}>, channels: array<string, array{name: string, type: string, settings: array<string, mixed>}>}
      */
     public function toConfig(): array
     {
@@ -119,6 +186,12 @@ class Settings extends Component
                 'channels' => isset($type['channels']) ? array_values($type['channels']) : null,
                 'recipients' => isset($type['recipients']) && $type['recipients'] !== [] ? array_values($type['recipients']) : null,
             ], $this->types),
+            'channels' => array_map(static fn (array $channel): array => [
+                'name' => (string) ($channel['name'] ?? ''),
+                'type' => (string) ($channel['type'] ?? ''),
+                'settings' => app(ChannelTypes::class)->make((string) ($channel['type'] ?? ''), $channel['settings'] ?? [])?->getSettings()
+                    ?? $channel['settings'] ?? [],
+            ], $this->channels),
         ];
     }
 

@@ -7,13 +7,16 @@ namespace CraftCms\Cms\Cp\Notifications;
 use Closure;
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
+use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\Notification\Notifications;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
 use Laravel\SerializableClosure\SerializableClosure;
+use LogicException;
 use UnexpectedValueException;
 
 /**
@@ -86,6 +89,36 @@ class CpNotification extends Notification
     public function databaseType(CraftUser $notifiable): string
     {
         return self::TYPE;
+    }
+
+    /**
+     * Returns the notification’s content for destination channels, such as Slack, which don’t send to a user.
+     *
+     * Its title, message, and URL must be strings rather than closures, since there’s no user to resolve them for.
+     */
+    public function toNotificationMessage(): NotificationMessage
+    {
+        foreach (['title' => $this->title, 'message' => $this->message, 'url' => $this->url, 'buttons' => $this->buttons] as $name => $value) {
+            if ($value instanceof SerializableClosure) {
+                throw new LogicException("Notifications sent to destination channels need a string {$name}, not a closure.");
+            }
+        }
+
+        $type = $this->notificationType;
+
+        return new NotificationMessage(
+            title: $this->title ?? ($type !== null ? $type::label() : ''),
+            message: $this->message,
+            url: $this->url !== null ? Url::url($this->url) : null,
+            typeLabel: $type !== null ? $type::label() : '',
+            buttons: array_map(static fn (NotificationButtonData $button): NotificationButtonData => new NotificationButtonData(
+                label: $button->label,
+                url: Url::url($button->url),
+                target: $button->target,
+                icon: $button->icon,
+                variant: $button->variant,
+            ), array_values($this->buttons)),
+        );
     }
 
     /** @return class-string<NotificationTypeInterface>|null */

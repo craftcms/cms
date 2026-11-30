@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Notification;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
+use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserGroups;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+
+use function CraftCms\Cms\t;
 
 /**
  * Routes notifications to the channels and recipients admins chose for their types.
@@ -47,14 +53,51 @@ readonly class Notifications
         }
 
         $recipients = $this->recipients($type);
+        $destinations = $this->settings()->destinations($type);
 
-        if ($recipients->isEmpty()) {
-            return false;
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, $notification);
         }
 
-        Notification::send($recipients, $notification);
+        if ($destinations !== []) {
+            $message = $notification->toNotificationMessage();
 
-        return true;
+            foreach ($destinations as $handle) {
+                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle));
+            }
+        }
+
+        return $recipients->isNotEmpty() || $destinations !== [];
+    }
+
+    /**
+     * Sends a test notification through a channel right away, so admins can check its settings before saving them.
+     */
+    public function sendTest(ChannelTypeInterface $channel): void
+    {
+        Notification::sendNow(new DestinationNotifiable, new DestinationNotification(
+            new NotificationMessage(
+                title: t('Test notification'),
+                message: t('This channel can send notifications from {site}.', ['site' => Cms::systemName()]),
+                url: Url::cpUrl('settings/notifications'),
+            ),
+            unsavedChannel: $channel,
+        ));
+    }
+
+    /**
+     * Returns a destination channel configured with its saved settings, or `null` when it doesn’t exist or its
+     * type isn’t registered.
+     */
+    public function destination(string $handle): ?ChannelTypeInterface
+    {
+        $channel = $this->settings()->channels[$handle] ?? null;
+
+        if ($channel === null) {
+            return null;
+        }
+
+        return app(ChannelTypes::class)->make((string) ($channel['type'] ?? ''), $channel['settings'] ?? []);
     }
 
     /**
