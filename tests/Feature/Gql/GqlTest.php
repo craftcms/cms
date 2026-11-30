@@ -52,7 +52,7 @@ use function Pest\Laravel\travelTo;
 beforeEach(function () {
     app(Gql::class)->flushCaches();
     app(Gql::class)->setActiveSchema(new GqlSchema);
-    Cms::config()->enableGraphqlCaching = false;
+    Cms::config()->gql->enableCaching = false;
 });
 
 it('creates a schema definition', function () {
@@ -197,7 +197,7 @@ it('allows post-execution listeners to replace the result', function () {
 });
 
 it('fills the cache when querying through the new service', function () {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
@@ -218,7 +218,7 @@ it('fills the cache when querying through the new service', function () {
 });
 
 it('does not create cache keys for mutations', function (string $query, ?string $operationName) {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
@@ -527,7 +527,7 @@ it('does not read or write cached results with pending invalidations', function 
 });
 
 it('refreshes cached results when a pending entry goes live', function () {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
     $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
@@ -554,7 +554,7 @@ it('refreshes cached results when a pending entry goes live', function () {
 });
 
 it('only looks up when entries go live when results are cached', function (bool $caching, ?int $cacheDuration) {
-    Cms::config()->enableGraphqlCaching = $caching;
+    Cms::config()->gql->enableCaching = $caching;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
     $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
@@ -580,7 +580,7 @@ it('only looks up when entries go live when results are cached', function (bool 
 ]);
 
 it('looks up when entries go live for an enclosing cache when results are not cached', function () {
-    Cms::config()->enableGraphqlCaching = false;
+    Cms::config()->gql->enableCaching = false;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
     $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
