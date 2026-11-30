@@ -2062,9 +2062,8 @@ class Elements extends Component
                 // Propagate it
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
                 if ($element->id && !empty($otherSiteIds)) {
-                    $siteElements = $this->_localizedElementQuery($element)
+                    $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
-                        ->status(null)
                         ->all();
 
                     foreach ($siteElements as $siteElement) {
