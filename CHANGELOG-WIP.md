@@ -86,7 +86,7 @@
 - Added `craft\web\assets\uploads\UploadsAsset`.
 - Added `Craft.UploadSessionUploader` and `Craft.Uploads.FileUpload`.
 - `Craft.createUploader()` now returns a `Craft.UploadSessionUploader` for filesystems that implement `craft\base\TemporaryUploadUrlInterface`.
-- Added `craft\queue\BaseBatchedJob::stopped()`.
+- Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
 
 ### Performance
@@ -98,7 +98,7 @@
 
 ### System
 
-- Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed.
+- Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Fixed a bug where eager-loading maps that covered more than one element type, or were returned as a list of maps, only loaded the elements from one of them.
 
 ### Dependencies
