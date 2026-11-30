@@ -24,6 +24,7 @@ use CraftCms\Cms\Support\Url;
 use DateTime;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
+use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
@@ -592,6 +593,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function handleError(ExecEvent $event): bool
     {
+        $executedJobId = $this->_executingJobId;
         $this->_executingJobId = null;
 
         // Have we given up?
@@ -609,6 +611,16 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                     'id' => $event->id,
                 ], [], false, $this->db);
             });
+
+            // Only clean up after jobs this process ran. When a worker's isolated subprocess
+            // crashes or times out, the worker reports a fresh copy of the job instead.
+            if ($event->job instanceof BaseBatchedJob && (string)$event->id === $executedJobId) {
+                try {
+                    $event->job->handleFailure();
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
         }
 
         // Don't tell run() to release the job

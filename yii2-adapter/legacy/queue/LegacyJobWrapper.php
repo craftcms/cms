@@ -17,7 +17,9 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /**
  * Wraps legacy Craft queue jobs (implementing JobInterface) as Laravel ShouldQueue jobs.
@@ -53,6 +55,22 @@ class LegacyJobWrapper implements DescribableJob, ShouldQueue
     public function handle(): void
     {
         $this->legacyJob->execute(Craft::$app->getQueue());
+    }
+
+    /**
+     * Called by Laravel when the job fails, on a copy of the job rebuilt from its queued payload.
+     */
+    public function failed(?Throwable $e): void
+    {
+        // A timed-out job is failed from the worker's timeout handler, and one whose worker died
+        // is failed by the next worker, where cleanup would run without a time limit
+        if ($e instanceof MaxAttemptsExceededException) {
+            return;
+        }
+
+        if ($this->legacyJob instanceof BaseBatchedJob) {
+            $this->legacyJob->handleFailure();
+        }
     }
 
     public function getDescription(): string

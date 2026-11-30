@@ -25,6 +25,11 @@ class BulkOps
      */
     private array $activeKeys = [];
 
+    /**
+     * @var array<string, true>
+     */
+    private array $endedKeys = [];
+
     public function __construct(
         private readonly ConnectionInterface $connection,
     ) {}
@@ -37,9 +42,9 @@ class BulkOps
         return $this->activeKeys;
     }
 
-    public function start(): string
+    public function start(?string $key = null): string
     {
-        $key = Str::random(10);
+        $key ??= Str::random(10);
 
         event(new BulkOpStarting($key));
 
@@ -59,6 +64,12 @@ class BulkOps
 
     public function end(string $key): void
     {
+        // A batched job can end its bulk op again after a completion listener throws
+        if (isset($this->endedKeys[$key])) {
+            return;
+        }
+
+        $this->endedKeys[$key] = true;
         $this->activeKeys = Arr::exceptValues($this->activeKeys, $key, true);
 
         event(new BulkOpCompleted($key));

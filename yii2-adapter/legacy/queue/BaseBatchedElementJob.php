@@ -48,4 +48,15 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     {
         BulkOps::end($this->bulkOpKey);
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function stopped(): void
+    {
+        // The key isn't set if the job failed before the bulk operation began
+        if (isset($this->bulkOpKey)) {
+            BulkOps::end($this->bulkOpKey);
+        }
+    }
 }

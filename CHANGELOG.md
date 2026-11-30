@@ -67,6 +67,10 @@
 - Added `CraftCms\Cms\Queue\CsvBatcher`. ([#21164](https://github.com/craftcms/cms/pull/21164))
 - Added `CraftCms\Cms\Queue\JsonlBatcher`. ([#21171](https://github.com/craftcms/cms/pull/21171))
 - Added `CraftCms\Cms\Queue\QueryBatcher`. ([#21164](https://github.com/craftcms/cms/pull/21164))
+- Added `CraftCms\Cms\Queue\BatchedJob::failed()` and `stopped()`.
+- Added `CraftCms\Cms\Queue\Job::cancelled()`.
+- Added `craft\queue\BaseBatchedJob::stopped()`.
+- Added the `$key` argument to `CraftCms\Cms\Element\BulkOp\BulkOps::start()`.
 - Deprecated `craft\base\Batchable`. `CraftCms\Cms\Queue\Contracts\Batchable` should be used instead. ([#21164](https://github.com/craftcms/cms/pull/21164))
 - Added `CraftCms\Cms\DeletionBlocker\BlockerRegistry` and `SubjectTypeRegistry`. ([#21104](https://github.com/craftcms/cms/pull/21104), [#21141](https://github.com/craftcms/cms/pull/21141))
 - Added `CraftCms\Cms\DeletionBlocker\BaseResolvableDeletionBlocker` and `CraftCms\Cms\DeletionBlocker\Contracts\ResolvableDeletionBlockerInterface`. ([#21104](https://github.com/craftcms/cms/pull/21104), [#21141](https://github.com/craftcms/cms/pull/21141))
@@ -272,6 +276,7 @@
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - Fixed a bug where the “Replace relations” deletion action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
 - Fixed a bug where the “Replace” action on `Craft.ComponentSelectInput` chips could add the new component instead of replacing the old one. ([#21116](https://github.com/craftcms/cms/issues/21116), [#21124](https://github.com/craftcms/cms/pull/21124))
+- Fixed a bug where batched element jobs didn’t end their bulk operation when they were cancelled or failed.
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
