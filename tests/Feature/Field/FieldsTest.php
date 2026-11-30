@@ -345,6 +345,29 @@ it('localizes a saved relation field’s relations only when it becomes translat
     Queue::assertPushed(LocalizeRelations::class, 1);
 });
 
+it('saves the scrub setting to project config and the fields table', function () {
+    $field = $this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Phone',
+        'handle' => 'phone',
+        'scrub' => true,
+    ]);
+    $this->fields->saveField($field);
+
+    expect(ProjectConfig::get("fields.$field->uid.scrub"))->toBeTrue()
+        ->and(FieldModel::where('uid', $field->uid)->value('scrub'))->toBeTrue();
+
+    $this->fields->refreshFields();
+    $field = $this->fields->getFieldByHandle('phone');
+    expect($field->scrub)->toBeTrue();
+
+    $field->scrub = false;
+    $this->fields->saveField($field);
+
+    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('scrub')
+        ->and(FieldModel::where('uid', $field->uid)->value('scrub'))->toBeFalse();
+});
+
 it('rejects a field handle that another field in the same context uses', function () {
     $this->fields->saveField($existing = $this->fields->createField([
         'type' => PlainText::class,
