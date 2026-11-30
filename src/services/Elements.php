@@ -1825,7 +1825,7 @@ class Elements extends Component
                         foreach ($elementSiteIds as $siteId) {
                             if ($siteId != $element->siteId) {
                                 // Make sure the site element wasn't updated more recently than the main one
-                                $siteElement = $this->_otherSiteElements($element)->siteId($siteId)->one();
+                                $siteElement = $this->_siteElement($element, $siteId, $element->archived);
                                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                                     $siteElement ??= false;
                                     $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
@@ -4650,24 +4650,34 @@ class Elements extends Component
      * Returns a query for an element’s copies in its other sites, whatever their status.
      *
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
-     * states, so it follows the saved state, which may differ from the element’s unsaved `archived` value;
-     * `trashed(null)` matches either.
+     * states, so it follows this element’s; `trashed(null)` matches either.
      *
      * @param ElementInterface $element
      * @return ElementQueryInterface
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
     {
-        $archived = (bool)(new Query())
-            ->select('archived')
-            ->from(Table::ELEMENTS)
-            ->where(['id' => $element->id])
-            ->scalar();
-
         return $this->_localizedElementQuery($element)
             ->status(null)
-            ->archived($archived)
+            ->archived($element->archived)
             ->trashed(null);
+    }
+
+    /**
+     * Returns an element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @param ElementInterface $element
+     * @param int $siteId
+     * @param bool $archived
+     * @return ElementInterface|null
+     * @see _otherSiteElements()
+     */
+    private function _siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->getElementById($element->id, get_class($element), $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
     }
 
     /**
@@ -4702,7 +4712,10 @@ class Elements extends Component
 
         // Try to fetch the element in this site
         if ($siteElement === null && $element->id) {
-            $siteElement = $this->_otherSiteElements($element)->siteId($siteInfo['siteId'])->one();
+            // The element’s archived state may not be saved yet
+            /** @phpstan-ignore-next-line */
+            $siteElement = $this->_siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->_siteElement($element, $siteInfo['siteId'], !$element->archived);
         } elseif (!$siteElement) {
             /** @phpstan-ignore-next-line */
             $siteElement = null;
