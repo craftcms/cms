@@ -4650,16 +4650,23 @@ class Elements extends Component
      * Returns a query for an element’s copies in its other sites, whatever their status.
      *
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
-     * states, so it follows this element’s; `trashed(null)` matches either.
+     * states, so it follows the saved state, which may differ from the element’s unsaved `archived` value;
+     * `trashed(null)` matches either.
      *
      * @param ElementInterface $element
      * @return ElementQueryInterface
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
     {
+        $archived = (bool)(new Query())
+            ->select('archived')
+            ->from(Table::ELEMENTS)
+            ->where(['id' => $element->id])
+            ->scalar();
+
         return $this->_localizedElementQuery($element)
             ->status(null)
-            ->archived($element->archived)
+            ->archived($archived)
             ->trashed(null);
     }
 

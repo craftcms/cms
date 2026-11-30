@@ -492,8 +492,16 @@ class ElementsTest extends TestCase
             },
         ];
 
+        $states = self::archivedOrTrashedEntryDataProvider();
+        $states['archived without saving'] = [
+            function(Entry $entry): Entry {
+                $entry->archived = true;
+                return $entry;
+            },
+        ];
+
         $data = [];
-        foreach (self::archivedOrTrashedEntryDataProvider() as $state => [$leaveEntry]) {
+        foreach ($states as $state => [$leaveEntry]) {
             foreach ($updates as $update => $updateOtherSite) {
                 $data["$state, $update"] = [$leaveEntry, $updateOtherSite];
             }
