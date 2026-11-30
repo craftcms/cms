@@ -163,15 +163,20 @@ class TestLegacyBatchedElementJob extends BaseBatchedElementJob
 it('ends a failed batched element job’s bulk operation', function() {
     BulkOps::spy();
 
-    (new LegacyJobWrapper(new TestLegacyBatchedElementJob(['bulkOpKey' => 'failedjob'])))->failed(new RuntimeException('Failed'));
+    $legacyJob = new TestLegacyBatchedElementJob();
+    $wrapper = unserialize(serialize(new LegacyJobWrapper($legacyJob)));
 
-    BulkOps::shouldHaveReceived('end')->once()->with('failedjob');
+    $wrapper->failed(new RuntimeException('Failed'));
+
+    BulkOps::shouldHaveReceived('end')->once()->with($legacyJob->bulkOpKey);
 });
 
-it('does not end a bulk operation that never began', function() {
+it('does not end a bulk operation for a job queued without its key', function() {
     BulkOps::spy();
+    $legacyJob = new TestLegacyBatchedElementJob();
+    unset($legacyJob->bulkOpKey);
 
-    (new LegacyJobWrapper(new TestLegacyBatchedElementJob()))->failed(new RuntimeException('Failed'));
+    (new LegacyJobWrapper($legacyJob))->failed(new RuntimeException('Failed'));
 
     BulkOps::shouldNotHaveReceived('end');
 });
