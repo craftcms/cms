@@ -639,22 +639,32 @@ it('makes Ask AI a panel of an open editor, its tab pinned to the bottom of the 
   ).not.toBeNull();
 });
 
-it('closes Ask AI’s panel as it minimizes its conversation, sending focus to its tab', async () => {
+it('leaves Ask AI’s panel in an editor without a Minimize button', async () => {
   history.stored = true;
   await mount();
-  const {registry} = await openEditor({withPanel: true});
+  const editor = await openEditor({withPanel: true});
   await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
   pressModI();
   await vi.waitFor(() =>
-    expect(registry.openPanelId.value).toBe('ai-assistant')
+    expect(editor.registry.openPanelId.value).toBe('ai-assistant')
+  );
+  const panelHeader = document.querySelector(
+    '.editor .assistant-popover__panel-header'
+  )!;
+  await vi.waitFor(() =>
+    expect(
+      panelHeader.querySelector('.assistant-chat-pane__actions')
+    ).not.toBeNull()
   );
 
-  headerButton(document.querySelector('.editor')!, 'Minimize')!.click();
+  expect(headerButton(panelHeader, 'Minimize')).toBeNull();
 
-  await vi.waitFor(() => expect(registry.openPanelId.value).toBeNull());
-  expect(useMinimizedChats().ids.value.at(-1)).toBe('current');
-  expect(useAssistantThread().value).not.toBe('current');
-  await vi.waitFor(() => expect(document.activeElement).toBe(askAiTab()));
+  // The same conversation has one in the page's popover.
+  editor.close();
+  await nextTick();
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  expect(headerButton(askAiPopover(), 'Minimize')).not.toBeNull();
 });
 
 it('keeps one chat as it moves from an editor’s panel to the page’s popover', async () => {

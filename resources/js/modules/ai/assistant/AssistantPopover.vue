@@ -12,8 +12,9 @@
    * popover waits for the chat to load, its conversation's messages and all,
    * before it opens, with a spinner on its button meanwhile.
    *
-   * Minimizing its conversation moves it to the global footer, and Ask AI
-   * starts a new one. A minimized conversation that's opened in Ask AI again,
+   * Minimizing its conversation, from the popover, moves it to the global
+   * footer, and Ask AI starts a new one. Its panel in an editor has no
+   * Minimize. A minimized conversation that's opened in Ask AI again,
    * such as from the chat history menu, leaves the footer, so each
    * conversation is in one place.
    */
@@ -215,16 +216,10 @@
     minimized.minimize(threadId.value);
     void conversations.refresh();
 
-    // The Minimize button goes with the conversation. A panel sends focus to
-    // its tab as it closes. The popover's goes to Ask AI's button, and once
-    // it's hidden, on to where it was before Ask AI opened.
-    const screen = panelScreen.value;
-    if (screen && panelOpen.value) {
-      screen.close(ASSISTANT_PANEL_ID);
-    } else {
-      popover.anchor.value?.focus();
-    }
-
+    // The Minimize button goes with the conversation, so focus goes to Ask
+    // AI's button, and once the popover's hidden, on to where it was before
+    // Ask AI opened.
+    popover.anchor.value?.focus();
     popover.openId.value = null;
     threadId.value = uuid();
   }
@@ -439,7 +434,7 @@
       ref="pane"
       :thread-id="threadId"
       switchable
-      minimizable
+      :minimizable="!inPanel"
       :header-target="inPanel ? panelHeader : null"
       @select="switchTo"
       @new="switchTo(uuid())"
