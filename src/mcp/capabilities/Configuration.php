@@ -9,6 +9,7 @@ use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\attributes\RequiresAdminChanges;
 use craft\mcp\CapabilityContainer;
+use craft\mcp\ConfigurationWarnings;
 use craft\mcp\enums\ConfigurationOperation;
 use craft\mcp\enums\ConfigurationType;
 use craft\mcp\McpActor;
@@ -50,6 +51,7 @@ class Configuration
         private SchemaValidator $validator,
         private CapabilityContainer $container,
         private ProjectConfig $projectConfig,
+        private ConfigurationWarnings $warnings,
     ) {
     }
 
@@ -165,7 +167,7 @@ class Configuration
      */
     #[McpTool(
         name: 'configuration_delete',
-        description: 'Deletes configuration using the selected type’s rules and content effects. Read configuration_schema for deletion effects and options. No configuration undo tool is provided.',
+        description: 'Deletes configuration using the selected type’s rules and content effects. Read configuration_schema for deletion effects and options. No configuration undo tool is provided. When something will be affected, such as entries moved to the trash or conditions left referring to what’s deleted, nothing is deleted: the result lists the blockers the control panel would show and an acknowledgement. Show the blockers to the user, and delete only if they confirm, passing the acknowledgement.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     #[RequiresAdminChanges]
@@ -178,8 +180,10 @@ class Configuration
         array $options = [],
         #[Schema(definition: ConfigurationSchema::ExpectedRevision)]
         ?string $expectedRevision = null,
+        #[Schema(definition: ConfigurationSchema::Acknowledgement)]
+        ?string $acknowledgement = null,
     ): array {
-        return $this->execute($context, $type, ConfigurationOperation::Delete, $identifier, options: $options, expectedRevision: $expectedRevision);
+        return $this->execute($context, $type, ConfigurationOperation::Delete, $identifier, options: $options, expectedRevision: $expectedRevision, acknowledgement: $acknowledgement);
     }
 
     /** @return array<string, mixed> */
@@ -212,6 +216,7 @@ class Configuration
         array $attributes = [],
         array $options = [],
         ?string $expectedRevision = null,
+        ?string $acknowledgement = null,
     ): array {
         $this->authorize($operation->writes());
         $values = ['type' => $type->value];
@@ -226,6 +231,10 @@ class Configuration
 
         if ($operation === ConfigurationOperation::Delete) {
             $values['options'] = (object) $options;
+
+            if ($acknowledgement !== null) {
+                $values['acknowledgement'] = $acknowledgement;
+            }
         }
 
         if ($expectedRevision !== null) {
@@ -240,26 +249,45 @@ class Configuration
             throw new ToolCallException("Invalid {$type->value} {$operation->value} input: " . implode('; ', $messages) . '. Call configuration_schema for accepted values.');
         }
 
+        $current = null;
+
         if ($expectedRevision !== null) {
             // Hold the project config lock from this check until the change is saved, so nothing can change the record in between.
             $this->projectConfig->acquireLock();
-            $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], []));
+            $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], []))[$type->itemKey()];
 
-            if ($this->revision($type, $current[$type->itemKey()]) !== $expectedRevision) {
+            if ($this->revision($type, $current) !== $expectedRevision) {
                 throw new ToolCallException("The {$type->value} record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
             }
         }
 
+        // Deletes and layout changes are described from the record as it was
+        if ($operation === ConfigurationOperation::Delete || array_key_exists('fieldLayout', $attributes)) {
+            $current ??= $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], []))[$type->itemKey()];
+        }
+
+        if ($operation === ConfigurationOperation::Delete) {
+            $blockers = $this->warnings->deletionBlockers($type, $current);
+            // Counts and descriptions are part of it, so it no longer matches once what the delete affects changes
+            $expected = $blockers !== [] ? substr(hash('sha256', json_encode([$type->value, $current['id'], $blockers], JSON_THROW_ON_ERROR)), 0, 16) : null;
+
+            if ($expected !== null && $acknowledgement !== $expected) {
+                return ['type' => $type->value, 'deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
+            }
+        }
+
+        $warnings = $operation === ConfigurationOperation::Update ? $this->warnings->layoutWarnings($type, $current ?? [], $attributes) : [];
         $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options));
 
-        return match ($operation) {
+        // Warnings go before the item, so clients that truncate long results still see them
+        return [...($warnings !== [] ? ['type' => $type->value, 'warnings' => $warnings] : []), ...match ($operation) {
             ConfigurationOperation::List => ['type' => $type->value, 'count' => $result['count'], 'items' => array_map(
                 fn(array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
                 $result[$type->itemsKey()],
             )],
             ConfigurationOperation::Delete => ['type' => $type->value, ...$result],
             default => ['type' => $type->value, 'item' => $result[$type->itemKey()], 'revision' => $this->revision($type, $result[$type->itemKey()])],
-        };
+        }];
     }
 
     /**

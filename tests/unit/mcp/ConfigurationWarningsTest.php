@@ -1,0 +1,242 @@
+<?php
+
+namespace crafttests\unit\mcp;
+
+use Craft;
+use craft\elements\conditions\entries\EntryCondition;
+use craft\elements\conditions\entries\SectionConditionRule;
+use craft\elements\conditions\users\GroupConditionRule;
+use craft\elements\conditions\users\UserCondition;
+use craft\elements\Entry;
+use craft\elements\User;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\conditions\TextFieldConditionRule;
+use craft\fields\Entries as EntriesField;
+use craft\fields\PlainText;
+use craft\mcp\ServerFactory;
+use craft\models\EntryType;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\models\UserGroup;
+use craft\test\TestCase;
+use Mcp\Server\Transport\StdioTransport;
+
+/** Configuration deletes and layout changes say what they’ll affect, such as conditions left naming something that’s gone. */
+class ConfigurationWarningsTest extends TestCase
+{
+    private PlainText $summary;
+    private PlainText $notes;
+    private EntryType $article;
+    private EntryType $page;
+
+    protected function _before(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        $this->summary = new PlainText(['name' => 'Warning Summary', 'handle' => 'warningSummary']);
+        $this->notes = new PlainText(['name' => 'Warning Notes', 'handle' => 'warningNotes']);
+        Craft::$app->getFields()->saveField($this->summary);
+        Craft::$app->getFields()->saveField($this->notes);
+
+        foreach (['article' => 'Warning Article', 'page' => 'Warning Page'] as $property => $name) {
+            $entryType = new EntryType(['name' => $name, 'handle' => 'warning' . ucfirst($property)]);
+            $entryType->setFieldLayout(Craft::$app->getFields()->createLayout(['type' => Entry::class, 'tabs' => [
+                ['name' => 'Content', 'elements' => [
+                    ['type' => CustomField::class, 'fieldUid' => $this->summary->uid],
+                    ['type' => CustomField::class, 'fieldUid' => $this->notes->uid],
+                ]],
+            ]]));
+            self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
+            $this->$property = $entryType;
+        }
+    }
+
+    protected function _after(): void
+    {
+        foreach ([$this->article, $this->page] as $entryType) {
+            Craft::$app->getEntries()->deleteEntryType($entryType);
+        }
+        Craft::$app->getFields()->deleteField($this->summary);
+        Craft::$app->getFields()->deleteField($this->notes);
+        Craft::$app->getUser()->setIdentity(null);
+    }
+
+    public function testDeletesWaitForTheirBlockersToBeAcknowledged(): void
+    {
+        $group = new UserGroup(['name' => 'Warning Group', 'handle' => 'warningGroup']);
+        $unused = new UserGroup(['name' => 'Warning Unused', 'handle' => 'warningUnused']);
+        foreach ([$group, $unused] as $userGroup) {
+            self::assertTrue(Craft::$app->getUserGroups()->saveGroup($userGroup), json_encode($userGroup->getErrors()));
+        }
+
+        // Only the group can see the Article layout's Notes field
+        $this->article->setFieldLayout(Craft::$app->getFields()->createLayout(['type' => Entry::class, 'tabs' => [
+            ['name' => 'Content', 'elements' => [
+                ['type' => CustomField::class, 'fieldUid' => $this->summary->uid],
+                ['type' => CustomField::class, 'fieldUid' => $this->notes->uid, 'userCondition' => [
+                    'class' => UserCondition::class,
+                    'conditionRules' => [['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid]]],
+                ]],
+            ]],
+        ]]));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->article), json_encode($this->article->getErrors()));
+
+        $section = new Section([
+            'name' => 'Warning Blog',
+            'handle' => 'warningBlog',
+            'type' => Section::TYPE_CHANNEL,
+            'siteSettings' => [new Section_SiteSettings(['siteId' => Craft::$app->getSites()->getPrimarySite()->id, 'hasUrls' => false])],
+        ]);
+        $section->setEntryTypes([$this->page]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
+
+        $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->page->id, 'title' => 'Warning Entry']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
+
+        $relatedFields = [];
+        $relationField = function(string $handle) use ($section, &$relatedFields): EntriesField {
+            $field = $relatedFields[] = new EntriesField(['name' => $handle, 'handle' => $handle, 'sources' => ['singles']]);
+            $field->setSelectionCondition(['class' => EntryCondition::class, 'conditionRules' => [
+                ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section->uid]],
+            ]]);
+            self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
+            return $field;
+        };
+        $related = $relationField('warningRelated');
+        $selectionItem = fn(EntriesField $field) => [
+            'label' => $field->name,
+            'description' => 'The field’s selection condition will no longer limit entries to Warning Blog.',
+            'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $field->uid]],
+        ];
+        $delete = fn(string $type, string $handle, ?string $acknowledgement = null) => $this->structured('configuration_delete', array_filter([
+            'type' => $type,
+            'identifier' => ['handle' => $handle],
+            'acknowledgement' => $acknowledgement,
+        ]));
+
+        try {
+            // Nothing is deleted until the blockers are acknowledged
+            $refused = $delete('user-groups', 'warningGroup');
+            self::assertSame([[
+                'key' => 'conditions',
+                'summary' => '1 condition refers to it.',
+                'items' => [[
+                    'label' => 'Warning Article › Content › Warning Notes',
+                    'description' => 'The field will be hidden from everyone, including admins, because its current user condition only allows Warning Group.',
+                    'fix' => ['tool' => 'configuration_update', 'type' => 'entry-types', 'identifier' => ['uid' => $this->article->uid]],
+                ]],
+            ]], $refused['blockers']);
+            self::assertFalse($refused['deleted']);
+            self::assertNotNull(Craft::$app->getUserGroups()->getGroupByHandle('warningGroup'));
+            self::assertFalse($delete('user-groups', 'warningGroup', 'made-up')['deleted']);
+            self::assertSame(['type' => 'user-groups', 'deleted' => true], $delete('user-groups', 'warningGroup', $refused['acknowledgement']));
+
+            // Every blocker the control panel shows is listed, not just conditions
+            $refused = $delete('sections', 'warningBlog');
+            self::assertSame([
+                [
+                    'key' => 'elements',
+                    'summary' => 'The section contains 1 entry.',
+                    'items' => [['label' => 'Entries', 'count' => 1, 'description' => 'The section contains 1 entry.']],
+                ],
+                ['key' => 'conditions', 'summary' => '1 condition refers to it.', 'items' => [$selectionItem($related)]],
+            ], $refused['blockers']);
+
+            // An acknowledgement only covers the blockers it was returned with
+            $other = $relationField('warningOtherRelated');
+            $changed = $delete('sections', 'warningBlog', $refused['acknowledgement']);
+            self::assertFalse($changed['deleted']);
+            self::assertEqualsCanonicalizing([$selectionItem($related), $selectionItem($other)], $changed['blockers'][1]['items']);
+            self::assertSame(['type' => 'sections', 'deleted' => true], $delete('sections', 'warningBlog', $changed['acknowledgement']));
+
+            self::assertSame(['type' => 'user-groups', 'deleted' => true], $delete('user-groups', 'warningUnused'));
+        } finally {
+            foreach ($relatedFields as $field) {
+                Craft::$app->getFields()->deleteField($field);
+            }
+            if ($section = Craft::$app->getEntries()->getSectionByHandle('warningBlog')) {
+                Craft::$app->getEntries()->deleteSection($section);
+            }
+            foreach (['warningGroup', 'warningUnused'] as $handle) {
+                if ($userGroup = Craft::$app->getUserGroups()->getGroupByHandle($handle)) {
+                    Craft::$app->getUserGroups()->deleteGroup($userGroup);
+                }
+            }
+        }
+    }
+
+    public function testLayoutChangesWarnOnceAFieldLeavesEveryLayoutItsConditionsCanFindItIn(): void
+    {
+        // Relation field selection conditions find fields in any entry type's layout
+        $related = new EntriesField(['name' => 'Warning Related', 'handle' => 'warningRelated']);
+        $related->setSelectionCondition(['class' => EntryCondition::class, 'elementType' => Entry::class, 'conditionRules' => [
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $this->summary->uid, 'operator' => '=', 'value' => 'Yes'],
+        ]]);
+        self::assertTrue(Craft::$app->getFields()->saveField($related), json_encode($related->getErrors()));
+        // The Page layout's own condition for Warning Notes goes away with it
+        $this->page->setFieldLayout(Craft::$app->getFields()->createLayout(['type' => Entry::class, 'tabs' => [
+            ['name' => 'Content', 'elements' => [
+                ['type' => CustomField::class, 'fieldUid' => $this->summary->uid],
+                ['type' => CustomField::class, 'fieldUid' => $this->notes->uid, 'elementCondition' => [
+                    'class' => EntryCondition::class,
+                    'elementType' => Entry::class,
+                    'conditionRules' => [['class' => TextFieldConditionRule::class, 'fieldUid' => $this->summary->uid, 'operator' => '=', 'value' => 'Yes']],
+                ]],
+            ]],
+        ]]));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->page), json_encode($this->page->getErrors()));
+        $withoutSummary = ['tabs' => [['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $this->notes->uid]]]]];
+
+        try {
+            // The Page layout still has Warning Summary
+            self::assertArrayNotHasKey('warnings', $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningArticle'], 'attributes' => ['fieldLayout' => $withoutSummary]]));
+
+            self::assertSame([[
+                'label' => 'Warning Related',
+                'description' => 'The field’s selection condition will no longer filter by Warning Summary.',
+                'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+            ]], $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningPage'], 'attributes' => ['fieldLayout' => $withoutSummary]])['warnings'] ?? null);
+
+            self::assertArrayNotHasKey('warnings', $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningPage'], 'attributes' => ['name' => 'Warning Page 2']]));
+        } finally {
+            Craft::$app->getFields()->deleteField($related);
+        }
+    }
+
+    private function structured(string $name, array $arguments): array
+    {
+        $result = $this->callTool($name, $arguments);
+        self::assertFalse($result['isError'] ?? false, json_encode($result));
+
+        return $result['structuredContent'];
+    }
+
+    private function callTool(string $name, array $arguments): array
+    {
+        $input = tmpfile();
+        foreach ([
+            ['jsonrpc' => '2.0', 'id' => 'init', 'method' => 'initialize', 'params' => [
+                'protocolVersion' => '2025-06-18',
+                'capabilities' => (object)[],
+                'clientInfo' => ['name' => 'configuration-warnings-test', 'version' => '1.0'],
+            ]],
+            ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
+            ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]],
+        ] as $message) {
+            fwrite($input, json_encode($message) . "\n");
+        }
+        rewind($input);
+        $outputPath = tempnam(sys_get_temp_dir(), 'craft-mcp-stdio-');
+
+        Craft::$app->get('mcp')->getCapabilityContainer()->get(ServerFactory::class)->stdio()->run(new StdioTransport($input, fopen($outputPath, 'w')));
+
+        foreach (array_filter(explode("\n", (string)file_get_contents($outputPath))) as $line) {
+            $response = json_decode($line, true);
+            if (($response['id'] ?? null) === 'call') {
+                unlink($outputPath);
+                return $response['result'] ?? $response;
+            }
+        }
+
+        self::fail("$name returned no response.");
+    }
+}

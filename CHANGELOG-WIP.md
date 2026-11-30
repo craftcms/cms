@@ -40,6 +40,8 @@
 - Added the `condition_schema` MCP tool, which lists the rules a condition accepts for custom sources, field layout visibility, and relation field selection. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - MCP tools now reject condition rules that Craft would otherwise drop when saving field layouts and relation fields. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - MCP tools now return field settings as plain objects, and accept field layouts in the shape `configuration_get` returns them. ([#21112](https://github.com/craftcms/cms/pull/21112))
+- The `configuration_delete` MCP tool now returns deletion blockers, and only deletes once they’re acknowledged.
+- The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts.
 
 ### Extensibility
 
