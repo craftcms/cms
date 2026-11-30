@@ -9,6 +9,7 @@ use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\attributes\RequiresAdminChanges;
 use craft\mcp\CapabilityContainer;
+use craft\mcp\ChangeWarnings;
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\enums\ConfigurationOperation;
@@ -64,6 +65,7 @@ class Configuration
         private SchemaValidator $validator,
         private CapabilityContainer $container,
         private ConfigurationTypeRegistry $types,
+        private ChangeWarnings $warnings,
     ) {
     }
 
@@ -198,7 +200,7 @@ class Configuration
      */
     #[McpTool(
         name: 'configuration_delete',
-        description: 'Deletes configuration using the selected type’s rules and content effects. Read configuration_schema for deletion effects and options. No configuration undo tool is provided.',
+        description: 'Deletes configuration using the selected type’s rules and content effects. Read configuration_schema for deletion effects and options. No configuration undo tool is provided. When something will be affected, such as entries moved to the trash or conditions left referring to what’s deleted, nothing is deleted: the result lists the blockers the control panel would show and an acknowledgement. Show the blockers to the user, and delete only if they confirm, passing the acknowledgement.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     #[RequiresAdminChanges]
@@ -214,8 +216,10 @@ class Configuration
         ?string $expectedRevision = null,
         #[Schema(definition: self::ScopeSchema)]
         array $scope = [],
+        #[Schema(definition: ConfigurationSchema::Acknowledgement)]
+        ?string $acknowledgement = null,
     ): array {
-        return $this->execute($context, $type, ConfigurationOperation::Delete, $identifier, options: $options, scope: $scope, expectedRevision: $expectedRevision);
+        return $this->execute($context, $type, ConfigurationOperation::Delete, $identifier, options: $options, scope: $scope, expectedRevision: $expectedRevision, acknowledgement: $acknowledgement);
     }
 
     /** @return array<string, mixed> */
@@ -250,6 +254,7 @@ class Configuration
         array $options = [],
         array $scope = [],
         ?string $expectedRevision = null,
+        ?string $acknowledgement = null,
     ): array {
         $this->authorize($operation->writes());
         $type = $this->type($handle);
@@ -269,6 +274,10 @@ class Configuration
 
         if ($operation === ConfigurationOperation::Delete) {
             $values['options'] = (object) $options;
+
+            if ($acknowledgement !== null) {
+                $values['acknowledgement'] = $acknowledgement;
+            }
         }
 
         if ($expectedRevision !== null) {
@@ -284,24 +293,66 @@ class Configuration
         }
 
         if ($expectedRevision === null) {
-            return $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
+            return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement);
         } else {
             // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
             $type->acquireLock();
 
             try {
-                $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope));
+                $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
 
-                if ($this->revision($type, $current[$type->itemKey()]) !== $expectedRevision) {
+                if ($this->revision($type, $current) !== $expectedRevision) {
                     throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
                 }
 
                 // Compute the response's revision before another writer can change the record.
-                return $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
+                return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement, $current);
             } finally {
                 $type->releaseLock();
             }
         }
+    }
+
+    /**
+     * Runs the operation, unless it's a delete with blockers that weren't acknowledged.
+     *
+     * @param  array<string, mixed>  $identifier
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $options
+     * @param  array<string, mixed>  $scope
+     * @param  array<string, mixed>|null  $current The record as it was, if it's already been read
+     * @return array<string, mixed>
+     */
+    private function change(
+        RequestContext $context,
+        ConfigurationTypeInterface $type,
+        ConfigurationOperation $operation,
+        array $identifier,
+        array $attributes,
+        array $options,
+        array $scope,
+        ?string $acknowledgement,
+        ?array $current = null,
+    ): array {
+        // Deletes and layout changes are described from the record as it was
+        if ($operation === ConfigurationOperation::Delete || ($operation === ConfigurationOperation::Update && array_key_exists('fieldLayout', $attributes))) {
+            $current ??= $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
+        }
+
+        if ($operation === ConfigurationOperation::Delete) {
+            $blockers = $this->warnings->configurationBlockers($type, $current);
+            $expected = $this->warnings->acknowledgement($blockers, [$type->handle(), $current['uid'] ?? $current['id'] ?? $identifier]);
+
+            if ($expected !== null && $acknowledgement !== $expected) {
+                return ['type' => $type->handle(), 'deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
+            }
+        }
+
+        $warnings = $operation === ConfigurationOperation::Update ? $this->warnings->layoutWarnings($type, $current ?? [], $attributes) : [];
+        $result = $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
+
+        // Warnings go before the item, so clients that truncate long results still see them
+        return $warnings !== [] ? ['type' => $result['type'], 'warnings' => $warnings, ...$result] : $result;
     }
 
     /**
