@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace craft\mcp\elements\adapters;
 
 use Craft;
-use craft\base\Element;
 use craft\base\ElementInterface;
-use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\DateTimeHelper;
@@ -16,7 +14,6 @@ use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
 use craft\mcp\serializers\ElementSerializer;
-use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
 use Mcp\Exception\ToolCallException;
 use yii\base\InvalidConfigException;
@@ -139,30 +136,6 @@ class EntryAdapter extends BaseElementAdapter
         return $this->lifecycle->duplicate($element, asUnpublishedDraft: $mode === 'unpublished');
     }
 
-    public function createUnpublishedDraft(array $attributes, array $fields, User $actor, ?string $draftName = null, ?string $draftNotes = null): array
-    {
-        $entry = $this->prepareCreate($attributes, $fields, $actor);
-
-        if (!Authorization::allows($actor, 'createDrafts', $entry)) {
-            throw new ToolCallException('You are not authorized to create drafts of this entry.');
-        }
-
-        $entry->setScenario(Element::SCENARIO_ESSENTIALS);
-
-        if (!Craft::$app->getDrafts()->saveElementAsDraft($entry, $actor->id, $draftName, $draftNotes, markAsSaved: true)) {
-            throw $this->saveFailed($entry);
-        }
-
-        Craft::$app->getElements()->trackActivity($entry, ElementActivity::TYPE_SAVE, $actor);
-
-        return $this->draftResult($entry, "The entry was saved as an unpublished draft (ID {$entry->id}). It is not live until the draft is applied.");
-    }
-
-    protected function findQuery(): ElementQueryInterface
-    {
-        return Entry::find()->drafts(null)->status(null);
-    }
-
     protected function newElement(array $context, User $actor): ElementInterface
     {
         $entry = new Entry();
@@ -224,59 +197,6 @@ class EntryAdapter extends BaseElementAdapter
         }
 
         parent::authorizeSave($actor, $element);
-    }
-
-    protected function save(ElementInterface $element, User $actor): array
-    {
-        if (!$element->getIsDraft()) {
-            return parent::save($element, $actor);
-        }
-
-        $this->saveDraft($element, $actor);
-
-        $summary = $element->getIsUnpublishedDraft()
-            ? "Your changes were saved to unpublished draft {$element->id}. It is not live until the draft is applied."
-            : "Your changes were saved to draft {$element->id}. Entry {$element->getCanonicalId()} is unchanged until the draft is applied.";
-
-        return $this->draftResult($element, $summary);
-    }
-
-    /**
-     * Saves changes to an existing draft without creating another draft, as the control panel does.
-     */
-    private function saveDraft(ElementInterface $draft, User $actor): void
-    {
-        $lockKey = "element:$draft->id";
-        $mutex = Craft::$app->getMutex();
-
-        if (!$mutex->acquire($lockKey, 15)) {
-            throw new ToolCallException('Could not acquire a lock to save the entry.');
-        }
-
-        try {
-            $draft->setScenario(Element::SCENARIO_ESSENTIALS);
-            $saved = Craft::$app->getElements()->saveElement($draft);
-        } finally {
-            $mutex->release($lockKey);
-        }
-
-        if (!$saved) {
-            throw $this->saveFailed($draft);
-        }
-
-        Craft::$app->getElements()->trackActivity($draft, ElementActivity::TYPE_SAVE, $actor);
-    }
-
-    /**
-     * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string}
-     */
-    private function draftResult(ElementInterface $draft, string $summary): array
-    {
-        return [
-            'element' => $this->serialize($draft),
-            'savedAsDraft' => true,
-            'instructions' => "$summary Use the draft ID with elements_get, elements_update, and the drafts_* tools. Publish it with drafts_apply when it is ready.",
-        ];
     }
 
     /**

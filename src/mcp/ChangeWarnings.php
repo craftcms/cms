@@ -13,6 +13,7 @@ use craft\elements\deletionblockers\RelationDeletionBlocker;
 use craft\elements\deletionblockers\ResolvableDeletionBlockerInterface;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
+use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\enums\ConfigurationType;
 use craft\queue\jobs\ReplaceRelations;
 use craft\services\DeletionBlockers;
@@ -38,7 +39,7 @@ class ChangeWarnings
      * @param array<string, mixed> $item The record as configuration_get returns it
      * @return list<array<string, mixed>>
      */
-    public function configurationBlockers(ConfigurationType $type, array $item): array
+    public function configurationBlockers(ConfigurationTypeInterface $type, array $item): array
     {
         [$subjectType, $id] = match ($type) {
             ConfigurationType::Sections => ['section', $item['id']],
@@ -51,7 +52,14 @@ class ChangeWarnings
             ConfigurationType::ImageTransforms => ['image-transform', $item['id']],
             // Routes are found by their UID, which is their key in project config
             ConfigurationType::Routes => ['route', $item['uid']],
+            // Types that plugins register have no deletion blockers
+            default => [null, null],
         };
+
+        if ($subjectType === null) {
+            return [];
+        }
+
         $subject = $this->deletionBlockers->findSubject($subjectType, $id);
 
         return $subject !== null ? $this->format($this->deletionBlockers->getBlockers($subjectType, $subject)) : [];
@@ -141,7 +149,7 @@ class ChangeWarnings
      * @param array<string, mixed> $attributes The attributes the update changes
      * @return list<array<string, mixed>>
      */
-    public function layoutWarnings(ConfigurationType $type, array $item, array $attributes): array
+    public function layoutWarnings(ConfigurationTypeInterface $type, array $item, array $attributes): array
     {
         $elementType = match ($type) {
             ConfigurationType::EntryTypes => Entry::class,
