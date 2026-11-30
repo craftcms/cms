@@ -65,6 +65,10 @@ class ReplaceRelations extends BaseBatchedElementJob
         $query = $this->sourceElementType::find()
             ->id($this->sourceIds)
             ->siteId('*')
+            // Drafts and disabled elements are collected as sources too. Revisions are left as they were saved.
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->status(null)
             ->orderBy([
                 'elements.id' => SORT_ASC,
                 'elements_sites.siteId' => SORT_ASC,
