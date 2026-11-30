@@ -123,7 +123,7 @@ it('clones a new site element and saves it with propagated state', function () {
         ->and($siteElement->getDirtyAttributes())->toContain('enabled')
         ->and($element->newSiteIds)->toBe([2]);
 
-    expect($this->elements->getElementByIdCalls)->toHaveCount(1)
+    expect($this->elements->getElementByIdCalls)->toHaveCount(2)
         ->and($this->uris->setElementUriCalls)->toHaveCount(1)
         ->and($this->executor->saveCalls)->toHaveCount(1)
         ->and($this->executor->saveCalls[0]['siteElement'])->toBe($siteElement)

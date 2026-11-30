@@ -313,7 +313,7 @@ readonly class ElementWrites
                                     continue;
                                 }
 
-                                $siteElement = $this->otherSiteElements($element)->siteId($siteId)->one();
+                                $siteElement = $this->siteElement($element, $siteId, $element->archived);
                                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                                     $siteElement ??= false;
                                     $this->propagate($element, $supportedSites, $siteId, $siteElement);
@@ -844,17 +844,27 @@ readonly class ElementWrites
      * Returns a query for the element’s copies in its other sites, whatever their status.
      *
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
-     * states, so it follows the saved state, which may differ from the element’s unsaved `archived` value;
-     * `trashed(null)` matches either.
+     * states, so it follows this element’s; `trashed(null)` matches either.
      */
     private function otherSiteElements(ElementInterface $element): ElementQueryInterface
     {
-        $archived = (bool) DB::table(Table::ELEMENTS)->where('id', $element->id)->value('archived');
-
         return $element->getLocalizedQuery()
             ->status(null)
-            ->archived($archived)
+            ->archived($element->archived)
             ->trashed(null);
+    }
+
+    /**
+     * Returns the element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @see otherSiteElements()
+     */
+    private function siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->elements->getElementById($element->id, $element::class, $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
     }
 
     /**
@@ -880,8 +890,9 @@ readonly class ElementWrites
         $siteInfo = $supportedSites[$siteId];
 
         if ($siteElement === null && $element->id) {
-            $existingSiteElement = $this->otherSiteElements($element)->siteId($siteInfo['siteId'])->one();
-            $siteElement = $existingSiteElement instanceof ElementInterface ? $existingSiteElement : null;
+            // The element’s archived state may not be saved yet
+            $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->siteElement($element, $siteInfo['siteId'], ! $element->archived);
         } elseif (! $siteElement) {
             $siteElement = null;
         }
