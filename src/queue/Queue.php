@@ -597,6 +597,10 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                     'id' => $event->id,
                 ], [], false, $this->db);
             });
+
+            if ($event->job instanceof BaseBatchedJob) {
+                $event->job->handleFailure();
+            }
         }
 
         // Don't tell run() to release the job
