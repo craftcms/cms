@@ -11,6 +11,7 @@ use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use CraftCms\Cms\Validation\Rules\HandleRule;
+use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -72,12 +73,21 @@ class Settings extends Component
         ];
     }
 
+    /**
+     * The rule channel handles follow. `cp` and `email` name the recipient channels, and `new` is the URL of the
+     * New Channel screen.
+     */
+    public static function channelHandleRule(): HandleRule
+    {
+        return new HandleRule([...array_column(RecipientChannel::cases(), 'value'), 'new']);
+    }
+
     public function afterValidate(?Validator $validator = null): void
     {
         foreach ($this->channels as $handle => $channel) {
             $handle = (string) $handle;
 
-            if (RecipientChannel::tryFrom($handle) !== null || ! preg_match(sprintf('/^%s$/', HandleRule::$handlePattern), $handle)) {
+            if (ValidatorFacade::make(['handle' => $handle], ['handle' => [self::channelHandleRule()]])->fails()) {
                 $this->errors()->add("channels.{$handle}", "[{$handle}] isn’t a valid channel handle.");
 
                 continue;
@@ -85,9 +95,9 @@ class Settings extends Component
 
             $channelType = app(ChannelTypes::class)->make((string) ($channel['type'] ?? ''), $channel['settings'] ?? []);
 
-            if ($channelType === null) {
-                $this->errors()->add("channels.{$handle}.type", sprintf('Unknown channel type [%s].', $channel['type'] ?? ''));
-            } elseif (! $channelType->validate()) {
+            // A channel whose type isn’t registered, such as after its plugin was uninstalled, is skipped when
+            // sending. It shouldn’t keep other settings from being saved.
+            if ($channelType !== null && ! $channelType->validate()) {
                 foreach ($channelType->errors()->toArray() as $attribute => $messages) {
                     foreach ($messages as $message) {
                         $this->errors()->add("channels.{$handle}.settings.{$attribute}", $message);

@@ -58,6 +58,16 @@ it('creates, renames, and deletes notification channels, keeping the notificatio
         ->and(savedNotifications()['types']['craft:releaseFailed']['channels'])->toBe(['cp']);
 });
 
+it('refuses channels with unknown types or reserved handles', function (): void {
+    expect(($this->fails)('create', 'notification-channels', ['attributes' => [
+        'name' => 'Telegram', 'handle' => 'telegram', 'type' => 'telegram', 'settings' => ['chatId' => '123'],
+    ]]))->toContain('Unknown channel type [telegram]')
+        ->and(($this->fails)('create', 'notification-channels', ['attributes' => [
+            'name' => 'Id', 'handle' => 'id', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com'],
+        ]]))->toContain('[id] isn’t a valid channel handle')
+        ->and(savedNotifications()['channels'] ?? [])->toBe([]);
+});
+
 it('routes notifications, keeping omitted settings and refusing what their kind doesn’t allow', function (): void {
     UserGroup::factory()->create(['handle' => 'editors']);
 

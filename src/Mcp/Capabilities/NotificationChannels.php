@@ -120,6 +120,10 @@ readonly class NotificationChannels
     /** @param array<string, mixed> $settings */
     private function save(string $handle, string $name, string $type, array $settings, ?string $originalHandle = null): void
     {
+        if ($this->channelTypes->make($type) === null) {
+            throw new ToolCallException(sprintf('Unknown channel type [%s]. List them with component_types_list and kind: notification-channel.', $type));
+        }
+
         $this->settings->setChannel($handle, ['name' => $name, 'type' => $type, 'settings' => $settings], $originalHandle);
         $this->write();
     }

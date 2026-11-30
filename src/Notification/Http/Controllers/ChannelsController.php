@@ -10,7 +10,6 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Notification\ChannelTypes;
 use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
-use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Notification\SettingsUi;
@@ -19,7 +18,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
-use CraftCms\Cms\Validation\Rules\HandleRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -162,7 +160,7 @@ readonly class ChannelsController
                 'required',
                 'string',
                 'max:255',
-                new HandleRule(array_column(RecipientChannel::cases(), 'value')),
+                Settings::channelHandleRule(),
                 Rule::notIn($taken),
             ],
             'type' => ['required', 'string', Rule::in(array_keys($this->channelTypes->all()))],

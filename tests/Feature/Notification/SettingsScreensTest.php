@@ -113,6 +113,35 @@ it('creates a channel, and a renamed handle keeps the types that route to it', f
         ->and($config['types']['craft:releaseFailed']['channels'])->toBe(['cp', 'onCall']);
 });
 
+it('saves other settings while a channel’s type is no longer registered', function (): void {
+    notificationConfig(['channels' => ['gone' => ['name' => 'Gone', 'type' => 'uninstalledPlugin']]]);
+
+    post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
+        'enabled' => '1', 'channels' => ['cp'], 'recipients' => [],
+    ])->assertSessionHasNoErrors();
+
+    post(route('craft.cp.settings.notifications.channels.store'), [
+        'name' => 'Ops',
+        'handle' => 'ops',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'ops@example.com'],
+    ])->assertSessionHasNoErrors();
+
+    expect(savedNotificationConfig()['types']['craft:releaseFailed']['channels'])->toBe(['cp'])
+        ->and(array_keys(savedNotificationConfig()['channels']))->toEqualCanonicalizing(['gone', 'ops']);
+});
+
+it('doesn’t create a channel with the New Channel screen’s handle', function (): void {
+    post(route('craft.cp.settings.notifications.channels.store'), [
+        'name' => 'New',
+        'handle' => 'new',
+        'type' => 'emailAddresses',
+        'settings' => ['addresses' => 'ops@example.com'],
+    ])->assertSessionHasErrors(['handle']);
+
+    expect(savedNotificationConfig()['channels'] ?? [])->toBe([]);
+});
+
 it('reports the channel’s own setting errors along with the form’s', function (): void {
     notificationConfig(['channels' => ['ops' => opsChannel()]]);
 

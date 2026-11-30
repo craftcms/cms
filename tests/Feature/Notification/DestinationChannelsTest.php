@@ -180,12 +180,17 @@ it('validates destination channels with their type’s rules', function () {
         'ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com, not-an-address']],
         'gone' => ['name' => 'Gone', 'type' => 'missing'],
         'email' => ['name' => 'Clash', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
+        'new' => ['name' => 'New', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
+        'id' => ['name' => 'Id', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
     ]]);
 
     expect($settings->validate())->toBeFalse()
-        ->and($settings->errors()->has('channels.ops.settings.addresses'))->toBeTrue()
-        ->and($settings->errors()->has('channels.gone.type'))->toBeTrue()
-        ->and($settings->errors()->has('channels.email'))->toBeTrue();
+        ->and(array_keys($settings->errors()->toArray()))->toEqualCanonicalizing([
+            'channels.ops.settings.addresses',
+            'channels.email',
+            'channels.new',
+            'channels.id',
+        ]);
 });
 
 it('skips destination channels whose type is no longer registered', function () {
