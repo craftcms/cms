@@ -7,7 +7,9 @@ use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\mail\transportadapters\Smtp;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\View\TemplateMode;
@@ -263,7 +265,7 @@ it('reports a Yii cache component until a Laravel cache store is configured', fu
         ->and($withConfigFile)->toBeNull();
 });
 
-it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscore Craft 5 added', function(): void {
+it('reports Craft 5 environment variables with the values their replacements need', function(array $vars, string $expected, bool $databaseConfig = true): void {
     $set = function(string $name, ?string $value): void {
         putenv($value === null ? $name : "$name=$value");
 
@@ -273,9 +275,22 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
     };
-    $original = ['CRAFT_DB_TABLE_PREFIX' => getenv('CRAFT_DB_TABLE_PREFIX') ?: null, 'DB_PREFIX' => getenv('DB_PREFIX') ?: null];
-    $set('CRAFT_DB_TABLE_PREFIX', 'craft');
-    $set('DB_PREFIX', '');
+    $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
+
+    $defaultConnection = Config::get('database.default');
+    $configPath = $this->app->configPath();
+    $emptyConfigPath = sys_get_temp_dir() . '/craft-config-' . bin2hex(random_bytes(8));
+    mkdir($emptyConfigPath);
+    Config::set('database.connections.primary', Config::get("database.connections.$defaultConnection"));
+    Config::set('database.default', 'primary');
+
+    if (!$databaseConfig) {
+        $this->app->useConfigPath($emptyConfigPath);
+    }
+
+    foreach ($vars as $name => $value) {
+        $set($name, $value);
+    }
 
     try {
         $detail = app(LooseEndsChecks::class)->legacyEnvVars()[0]->detail ?? '';
@@ -283,9 +298,54 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
         foreach ($original as $name => $value) {
             $set($name, $value);
         }
+
+        $this->app->useConfigPath($configPath);
+        Config::set('database.default', $defaultConnection);
+        rmdir($emptyConfigPath);
     }
 
-    expect($detail)->toContain('`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`');
+    expect($detail)->toContain($expected);
+})->with([
+    'table prefix, with the underscore Craft 5 added, when `DB_PREFIX` is empty' => [
+        ['CRAFT_DB_TABLE_PREFIX' => 'craft', 'DB_PREFIX' => ''],
+        '`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`',
+    ],
+    'driver, as the default connection with `config/database.php`' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        '`CRAFT_DB_DRIVER` → `DB_CONNECTION=primary`',
+    ],
+    'driver, as the connection’s driver without `config/database.php`' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        fn() => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
+        false,
+    ],
+]);
+
+it('reports sites whose base URL uses `@web`, including through an environment variable', function(): void {
+    $original = getenv('LOOSE_ENDS_SITE_URL');
+    putenv('LOOSE_ENDS_SITE_URL=@web');
+    $_ENV['LOOSE_ENDS_SITE_URL'] = $_SERVER['LOOSE_ENDS_SITE_URL'] = '@web';
+
+    try {
+        foreach ([
+            'French' => '@web/fr/',
+            'German' => '$LOOSE_ENDS_SITE_URL/de/',
+            'Dutch' => '$APP_URL/nl/',
+            'Spanish' => '@webroot/es/',
+            'Italian' => 'https://example.test/it/',
+        ] as $name => $baseUrl) {
+            Site::factory()->create(['name' => $name, 'baseUrl' => $baseUrl, 'enabled' => $name !== 'German']);
+        }
+        Sites::refreshSites();
+
+        $findings = app(LooseEndsChecks::class)->siteBaseUrls();
+    } finally {
+        putenv($original === false ? 'LOOSE_ENDS_SITE_URL' : "LOOSE_ENDS_SITE_URL=$original");
+        unset($_ENV['LOOSE_ENDS_SITE_URL'], $_SERVER['LOOSE_ENDS_SITE_URL']);
+    }
+
+    expect($findings)->toHaveCount(1)
+        ->and(explode("\n", $findings[0]->detail))->toEqualCanonicalizing(['French: `@web/fr/`', 'German: `$LOOSE_ENDS_SITE_URL/de/`']);
 });
 
 it('reports a Craft 5 mail transport adapter until a Laravel mailer is chosen', function(): void {

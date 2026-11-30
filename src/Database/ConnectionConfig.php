@@ -125,7 +125,8 @@ class ConnectionConfig
         }
 
         return implode('', [
-            $connection->getDriverName(),
+            // PDO connects to MariaDB with its MySQL driver
+            $connection->isMysql() ? 'mysql' : $connection->getDriverName(),
             // Read/write connections can list several hosts; Laravel connects to one of them
             ':host='.Arr::first(Arr::wrap($connection->getConfig('host'))),
             ';port='.$connection->getConfig('port'),
