@@ -615,6 +615,7 @@ return [
     'Reset the navigation? Your unsaved changes will be lost.' => 'Reset the navigation? Your unsaved changes will be lost.',
     'Reset to original' => 'Reset to original',
     'Resize' => 'Resize',
+    'Resize chat' => 'Resize chat',
     'Resize details' => 'Resize details',
     'Resize slideout' => 'Resize slideout',
     'Resolves to' => 'Resolves to',

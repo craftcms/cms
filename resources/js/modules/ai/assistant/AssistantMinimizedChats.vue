@@ -254,6 +254,7 @@
             :thread-id="conversation.id"
             minimizable
             closable
+            resize-edge="block-start"
             @deleted="onDeleted(conversation.id)"
             @ready="onReady(conversation.id)"
             @minimize="onHide(conversation.id)"

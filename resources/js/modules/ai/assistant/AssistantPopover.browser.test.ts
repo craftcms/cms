@@ -1,6 +1,7 @@
 import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/popover/popover';
 import {actionClient} from '@craftcms/ui';
+import type {LitElement} from 'lit';
 import {detectPlatform} from '@tanstack/hotkeys';
 import {
   createApp,
@@ -26,6 +27,7 @@ import {
   ScreenPanelsKey,
   createScreenPanels,
 } from '@/common/composables/screenPanels';
+import {prefixedKey} from '@/common/composables/useStorage';
 import {registerShortcut} from '@/common/shortcuts';
 import AssistantPopover from './AssistantPopover.vue';
 import AssistantMinimizedChats from './AssistantMinimizedChats.vue';
@@ -54,6 +56,8 @@ const chat = vi.hoisted(() => ({
   italic: () => {},
   /** Resolves once the chat's stored messages are in. */
   loaded: Promise.resolve(),
+  /** How tall its conversation is, in px, or its own height without one. */
+  height: null as number | null,
 }));
 
 // The pane loads the chat on demand, and Vue's async loader only unwraps
@@ -65,9 +69,14 @@ vi.mock('./AssistantChat.vue', () => ({
     emits: ['ready'],
     setup: (props, {expose, emit}) => {
       const input = useTemplateRef<HTMLTextAreaElement>('input');
+      const history = useTemplateRef<HTMLElement>('history');
       expose({
         focus: () => input.value?.focus(),
         focusTarget: () => input.value,
+        overflow: () =>
+          history.value
+            ? history.value.scrollHeight - history.value.clientHeight
+            : 0,
       });
 
       onMounted(async () => {
@@ -85,11 +94,31 @@ vi.mock('./AssistantChat.vue', () => ({
       });
 
       return () =>
-        h('div', {class: 'chat', 'data-thread': props.threadId}, [
-          h('div', {class: 'assistant-chat__message-box'}, [
-            h('textarea', {ref: 'input'}),
-          ]),
-        ]);
+        h(
+          'div',
+          {
+            class: 'chat',
+            'data-thread': props.threadId,
+            style: {
+              display: 'flex',
+              flexDirection: 'column',
+              flex: 1,
+              minBlockSize: 0,
+            },
+          },
+          [
+            h(
+              'div',
+              {ref: 'history', style: {overflowY: 'auto', minBlockSize: 0}},
+              chat.height === null
+                ? []
+                : [h('div', {style: {blockSize: `${chat.height}px`}})]
+            ),
+            h('div', {class: 'assistant-chat__message-box'}, [
+              h('textarea', {ref: 'input'}),
+            ]),
+          ]
+        );
     },
   }),
 }));
@@ -109,6 +138,8 @@ vi.mock('./AssistantHistory.vue', () => ({
 vi.mock('./AssistantConversationMenu.vue', () => ({
   default: defineComponent({render: () => h('div')}),
 }));
+
+const CHAT_HEIGHT_KEY = prefixedKey('AiAssistant.chatHeight');
 
 function conversation(id: string, title: string) {
   return {id, title, updatedAt: '2026-11-29T00:00:00Z'};
@@ -149,6 +180,8 @@ afterEach(() => {
   document.body.innerHTML = '';
   chat.italic = () => {};
   chat.loaded = Promise.resolve();
+  chat.height = null;
+  localStorage.removeItem(CHAT_HEIGHT_KEY);
   vi.restoreAllMocks();
 });
 
@@ -612,6 +645,176 @@ async function openEditor({
 function askAiTab(): HTMLElement | null {
   return document.querySelector('.editor #editor-ai-assistant');
 }
+
+/** The footer along the bottom of the window, as it is in the control panel. */
+function pinFooter(): void {
+  chat.height ??= 1000;
+  Object.assign(
+    document.querySelector<HTMLElement>('.cp-global-footer')!.style,
+    {position: 'fixed', insetInline: '0', insetBlockEnd: '0'}
+  );
+}
+
+function chatPane(popover: Element): HTMLElement {
+  return popover.querySelector('.assistant-chat-pane')!;
+}
+
+function resizeHandle(popover: Element): HTMLElement {
+  return popover.querySelector('.resize-handle')!;
+}
+
+/**
+ * Drags a resize handle by `dy` px, down for a positive one, after the pixel
+ * it takes to start dragging.
+ */
+async function dragHandle(handle: HTMLElement, dy: number): Promise<void> {
+  const rect = handle.getBoundingClientRect();
+  const clientX = rect.left + rect.width / 2;
+  const startY = rect.top + rect.height / 2 + Math.sign(dy);
+  const pointer = {bubbles: true, pointerId: 1, isPrimary: true, clientX};
+
+  handle.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      ...pointer,
+      button: 0,
+      clientY: startY - Math.sign(dy),
+    })
+  );
+  for (const step of [0, 0.25, 0.5, 0.75, 1]) {
+    document.dispatchEvent(
+      new PointerEvent('pointermove', {...pointer, clientY: startY + dy * step})
+    );
+    await new Promise(requestAnimationFrame);
+  }
+  document.dispatchEvent(
+    new PointerEvent('pointerup', {...pointer, clientY: startY + dy})
+  );
+  handle.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+}
+
+function paneHeight(popover: Element): number {
+  return Math.round(chatPane(popover).getBoundingClientRect().height);
+}
+
+it('leaves Ask AI below the header bar’s button without a Minimize button, resized from its bottom edge', async () => {
+  history.stored = true;
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({
+    render: () => [
+      h('header', {class: 'cp-header-bar'}, [h(AssistantToggle)]),
+      h(AssistantPopover),
+    ],
+  });
+  app.mount(host);
+  unmount = () => app.unmount();
+  await nextTick();
+  await (askAiPopover() as unknown as LitElement).updateComplete;
+
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  await vi.waitFor(() =>
+    expect(
+      askAiPopover().querySelector('.assistant-chat-pane__actions')
+    ).not.toBeNull()
+  );
+
+  expect(askAiPopover().placement).toBe('bottom-end');
+  expect(headerButton(askAiPopover(), 'Minimize')).toBeNull();
+  expect(resizeHandle(askAiPopover()).classList).toContain(
+    'resize-handle--block-end'
+  );
+});
+
+it('resizes a chat’s popover from its top edge, and remembers the height for every chat’s popover', async () => {
+  await mount();
+  pinFooter();
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(500));
+  const bottom = chatPane(askAiPopover()).getBoundingClientRect().bottom;
+
+  await dragHandle(resizeHandle(askAiPopover()), -100);
+
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(600));
+  expect(chatPane(askAiPopover()).getBoundingClientRect().bottom).toBe(bottom);
+  expect(localStorage.getItem(CHAT_HEIGHT_KEY)).toBe('600');
+
+  const {popover} = await openMinimized('Alpha');
+
+  await vi.waitFor(() => expect(paneHeight(popover)).toBe(600));
+});
+
+it('resizes a chat’s popover from the keyboard, as a splitter named for the chat', async () => {
+  await mount();
+  pinFooter();
+  askAiButton().click();
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(500));
+  const handle = resizeHandle(askAiPopover());
+  expect(handle.getAttribute('role')).toBe('separator');
+  expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+  expect(handle.getAttribute('aria-label')).toBe('Resize chat');
+  handle.focus();
+  const press = (key: string, shiftKey = false) =>
+    handle.dispatchEvent(
+      new KeyboardEvent('keydown', {key, shiftKey, bubbles: true})
+    );
+
+  press('ArrowUp');
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(516));
+  expect(handle.getAttribute('aria-valuenow')).toBe('516');
+
+  press('ArrowDown', true);
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(452));
+
+  press('Enter');
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(500));
+  expect(localStorage.getItem(CHAT_HEIGHT_KEY)).toBeNull();
+});
+
+it('stops resizing a chat’s popover at its conversation’s height, keeping the remembered height', async () => {
+  localStorage.setItem(CHAT_HEIGHT_KEY, '600');
+  chat.height = 300;
+  await mount();
+  pinFooter();
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  await vi.waitFor(() =>
+    expect(paneHeight(askAiPopover())).toBeGreaterThan(300)
+  );
+  const fitted = paneHeight(askAiPopover());
+  expect(fitted).toBeLessThan(600);
+  const handle = resizeHandle(askAiPopover());
+
+  await dragHandle(handle, -150);
+  await new Promise(requestAnimationFrame);
+
+  expect(paneHeight(askAiPopover())).toBe(fitted);
+  expect(handle.getAttribute('aria-valuemax')).toBe(String(fitted));
+  expect(localStorage.getItem(CHAT_HEIGHT_KEY)).toBe('600');
+
+  await dragHandle(handle, 100);
+
+  await vi.waitFor(() => expect(paneHeight(askAiPopover())).toBe(fitted - 100));
+  expect(localStorage.getItem(CHAT_HEIGHT_KEY)).toBe(String(fitted - 100));
+});
+
+it('leaves Ask AI’s panel in an editor without a resize handle', async () => {
+  await mount();
+  const editor = await openEditor({withPanel: true});
+  await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
+  pressModI();
+  await vi.waitFor(() =>
+    expect(editor.registry.openPanelId.value).toBe('ai-assistant')
+  );
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('.editor .assistant-chat-pane')
+    ).not.toBeNull()
+  );
+
+  expect(document.querySelector('.editor .resize-handle')).toBeNull();
+});
 
 it('makes Ask AI a panel of an open editor, its tab pinned to the bottom of the rail', async () => {
   await mount();

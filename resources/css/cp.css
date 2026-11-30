@@ -643,15 +643,21 @@ target — folder rows, sidebar sources, and breadcrumb crumbs alike. Garnish ad
 }
 
 /**
-Column resizing
+Column and box resizing
 
-`useResizable` puts this on <html> for the duration of a pointer drag, so the
-resize cursor sticks even when the pointer outruns the handle, and the drag
-doesn't leave a trail of selected text behind it.
+`useResizable` puts one of these on <html> for the duration of a pointer drag,
+so the resize cursor sticks even when the pointer outruns the handle, and the
+drag doesn't leave a trail of selected text behind it.
  */
 .is-resizing-inline,
 .is-resizing-inline * {
   cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.is-resizing-block,
+.is-resizing-block * {
+  cursor: row-resize !important;
   user-select: none !important;
 }
 

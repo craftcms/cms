@@ -17,7 +17,7 @@
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
 - Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
-- AI chats can now be minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- AI chats can now be resized, and minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - The About Craft CMS menu now opens from Craft’s version in the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Control panel pages’ content panes now scroll on their own, between the header and the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Content footers now stay at the bottom of the content pane on pages with little content. ([#21226](https://github.com/craftcms/cms/pull/21226))
@@ -206,6 +206,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed an error that occurred when querying categories with the `staticStatuses` config setting enabled. ([#21136](https://github.com/craftcms/cms/pull/21136))
 - Fixed a bug where retrying an upload after its file couldn’t be fully read could save a truncated asset. ([#21206](https://github.com/craftcms/cms/issues/21206), [#21207](https://github.com/craftcms/cms/pull/21207))
 - Fixed a bug where POST requests with a `token` body param could return a 400 error. ([#21165](https://github.com/craftcms/cms/pull/21165))
+- Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 

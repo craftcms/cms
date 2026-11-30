@@ -6,16 +6,29 @@
    * which switches conversations. A stored conversation can be minimized to
    * the global footer, and a minimized one's can be closed, which takes it
    * out of the footer.
+   *
+   * In a popover, it can be resized by its height from the edge away from the
+   * popover's button, up to its conversation's height. The height is
+   * remembered for every chat's popover, as the tallest they get: a shorter
+   * conversation still shrinks to fit.
    */
   import {
     computed,
     defineAsyncComponent,
     nextTick,
+    shallowRef,
     useId,
     useTemplateRef,
     watch,
   } from 'vue';
   import {ButtonVariant, t} from '@craftcms/ui';
+  import {useEventListener, useResizeObserver} from '@vueuse/core';
+  import ResizeHandle from '@/common/components/ResizeHandle.vue';
+  import {
+    useResizable,
+    type ResizeDetail,
+  } from '@/common/composables/useResizable';
+  import {useLocalStorage} from '@/common/composables/useStorage';
   import type AssistantChatComponent from './AssistantChat.vue';
   import AssistantConversationMenu from './AssistantConversationMenu.vue';
   import AssistantHistory from './AssistantHistory.vue';
@@ -40,6 +53,12 @@
     minimizable?: boolean;
     /** Whether it has a Close button, as a minimized conversation does. */
     closable?: boolean;
+    /**
+     * The edge it's resized from, away from its popover's button: `block-start`
+     * above a button in the footer, `block-end` below one in the header. Not
+     * resizable without one, as in a panel.
+     */
+    resizeEdge?: 'block-start' | 'block-end';
   }>();
 
   const emit = defineEmits<{
@@ -63,6 +82,76 @@
     useTemplateRef<InstanceType<typeof AssistantHistory>>('history');
   const conversations = useConversations();
   const id = useId();
+
+  /** The shortest a resized chat can be, in px. */
+  const MIN_HEIGHT = 200;
+
+  const root = useTemplateRef<HTMLElement>('root');
+  const frame = useTemplateRef<HTMLElement>('frame');
+
+  /** The height picked, as the tallest any chat's popover gets, in px. */
+  const height = useLocalStorage<number | null>('AiAssistant.chatHeight', null);
+  /** The tallest the window lets it be, in px. */
+  const windowCap = shallowRef(Infinity);
+  /** How tall its conversation is, all of it, in px. */
+  const contentHeight = shallowRef(Infinity);
+
+  function measure(): void {
+    windowCap.value =
+      (root.value
+        ? parseFloat(getComputedStyle(root.value).maxBlockSize)
+        : NaN) || window.innerHeight;
+    contentHeight.value = frame.value
+      ? Math.round(
+          frame.value.getBoundingClientRect().height +
+            (chat.value?.overflow() ?? 0)
+        )
+      : Infinity;
+  }
+
+  useResizeObserver(frame, measure);
+  // Before the handle acts on a press or a key, as the conversation may have
+  // grown since.
+  useEventListener(root, ['pointerdown', 'keydown'], measure, {capture: true});
+
+  const maxHeight = computed(() =>
+    Math.min(windowCap.value, contentHeight.value)
+  );
+
+  const resizer = useResizable({
+    target: frame,
+    edge: () => props.resizeEdge ?? 'block-start',
+    minSize: () => Math.min(MIN_HEIGHT, maxHeight.value),
+    maxSize: maxHeight,
+    onResize: keepHeight,
+    onReset: () => (height.value = null),
+  });
+
+  /**
+   * Keeps a resized height, unless it would only lower the tallest a chat's
+   * popover gets to this conversation's height by pushing past it, which
+   * changes nothing here.
+   */
+  function keepHeight({size, requestedSize}: ResizeDetail): void {
+    const current = frame.value
+      ? parseFloat(getComputedStyle(frame.value).maxBlockSize)
+      : NaN;
+
+    if (
+      requestedSize >= contentHeight.value &&
+      current >= contentHeight.value
+    ) {
+      return;
+    }
+
+    height.value = size;
+  }
+
+  const frameStyle = computed(() =>
+    height.value === null
+      ? {}
+      : {'--assistant-chat-pane-height': `${height.value}px`}
+  );
 
   const conversation = computed(
     () =>
@@ -142,72 +231,92 @@
 
 <template>
   <div
+    ref="root"
     class="assistant-chat-pane"
     :class="{'assistant-chat-pane--in-panel': headerTarget}"
   >
-    <Teleport :to="headerTarget" :disabled="!headerTarget">
-      <div
-        class="assistant-chat-pane__header"
-        :class="{'assistant-chat-pane__header--in-panel': headerTarget}"
-      >
-        <AssistantHistory
-          v-if="switchable"
-          ref="history"
-          :thread-id="threadId"
-          @select="emit('select', $event)"
-          @new="emit('new')"
-        />
-        <p v-else class="assistant-chat-pane__title">{{ title }}</p>
-        <div class="assistant-chat-pane__actions">
-          <AssistantConversationMenu
+    <ResizeHandle
+      v-if="resizeEdge === 'block-start'"
+      :resizer="resizer"
+      :label="t('Resize chat')"
+      :controls="`${id}-frame`"
+    />
+    <div
+      :id="`${id}-frame`"
+      ref="frame"
+      class="assistant-chat-pane__frame"
+      :style="frameStyle"
+    >
+      <Teleport :to="headerTarget" :disabled="!headerTarget">
+        <div
+          class="assistant-chat-pane__header"
+          :class="{'assistant-chat-pane__header--in-panel': headerTarget}"
+        >
+          <AssistantHistory
+            v-if="switchable"
+            ref="history"
             :thread-id="threadId"
-            :title="title"
-            :stored="stored"
-            @renamed="refresh()"
-            @deleted="onDeleted"
+            @select="emit('select', $event)"
+            @new="emit('new')"
           />
-          <craft-button
-            v-if="minimizable && stored"
-            type="button"
-            size="small"
-            icon="minus"
-            :variant="ButtonVariant.Plain"
-            :id="`${id}-minimize`"
-            @click="emit('minimize')"
-          ></craft-button>
-          <craft-tooltip
-            v-if="minimizable && stored"
-            :for="`${id}-minimize`"
-            invoker-relation="label"
-          >
-            {{ t('Minimize') }}
-          </craft-tooltip>
-          <craft-button
-            v-if="closable"
-            type="button"
-            size="small"
-            icon="xmark"
-            :variant="ButtonVariant.Plain"
-            :id="`${id}-close`"
-            @click="emit('close')"
-          ></craft-button>
-          <craft-tooltip
-            v-if="closable"
-            :for="`${id}-close`"
-            invoker-relation="label"
-          >
-            {{ t('Close') }}
-          </craft-tooltip>
+          <p v-else class="assistant-chat-pane__title">{{ title }}</p>
+          <div class="assistant-chat-pane__actions">
+            <AssistantConversationMenu
+              :thread-id="threadId"
+              :title="title"
+              :stored="stored"
+              @renamed="refresh()"
+              @deleted="onDeleted"
+            />
+            <craft-button
+              v-if="minimizable && stored"
+              type="button"
+              size="small"
+              icon="minus"
+              :variant="ButtonVariant.Plain"
+              :id="`${id}-minimize`"
+              @click="emit('minimize')"
+            ></craft-button>
+            <craft-tooltip
+              v-if="minimizable && stored"
+              :for="`${id}-minimize`"
+              invoker-relation="label"
+            >
+              {{ t('Minimize') }}
+            </craft-tooltip>
+            <craft-button
+              v-if="closable"
+              type="button"
+              size="small"
+              icon="xmark"
+              :variant="ButtonVariant.Plain"
+              :id="`${id}-close`"
+              @click="emit('close')"
+            ></craft-button>
+            <craft-tooltip
+              v-if="closable"
+              :for="`${id}-close`"
+              invoker-relation="label"
+            >
+              {{ t('Close') }}
+            </craft-tooltip>
+          </div>
         </div>
-      </div>
-    </Teleport>
-    <AssistantChat
-      ref="chat"
-      :key="threadId"
-      :thread-id="threadId"
-      :stored="conversations.mayBeStored(threadId)"
-      @finish="onFinish"
-      @ready="emit('ready')"
+      </Teleport>
+      <AssistantChat
+        ref="chat"
+        :key="threadId"
+        :thread-id="threadId"
+        :stored="conversations.mayBeStored(threadId)"
+        @finish="onFinish"
+        @ready="emit('ready')"
+      />
+    </div>
+    <ResizeHandle
+      v-if="resizeEdge === 'block-end'"
+      :resizer="resizer"
+      :label="t('Resize chat')"
+      :controls="`${id}-frame`"
     />
   </div>
 </template>
@@ -216,20 +325,32 @@
   /* As tall as the conversation, up to a cap, and its history scrolls past
      that. The popover is the viewport's height at most, too. */
   .assistant-chat-pane {
+    position: relative;
     display: flex;
     flex-direction: column;
     inline-size: min(calc(420rem / 16), calc(100vw - var(--c-spacing-lg) * 2));
-    max-block-size: min(
-      calc(500rem / 16),
-      calc(100dvh - var(--cp-rail-width, 0px) - var(--c-spacing-lg) * 2)
+    max-block-size: calc(
+      100dvh - var(--cp-rail-width, 0px) - var(--c-spacing-lg) * 2
     );
   }
 
-  /* A panel sizes it, and its header holds the title. */
+  .assistant-chat-pane__frame {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    max-block-size: var(--assistant-chat-pane-height, calc(500rem / 16));
+  }
+
   .assistant-chat-pane--in-panel {
     flex: 1;
     min-block-size: 0;
     inline-size: auto;
+    max-block-size: none;
+  }
+
+  .assistant-chat-pane--in-panel .assistant-chat-pane__frame {
+    flex: 1;
     max-block-size: none;
   }
 

@@ -801,7 +801,15 @@
     }
   });
 
-  defineExpose({focus, focusTarget});
+  defineExpose({
+    focus,
+    focusTarget,
+    /** How much taller the conversation is than the room it has, in px. */
+    overflow: (): number =>
+      history.value
+        ? history.value.scrollHeight - history.value.clientHeight
+        : 0,
+  });
 </script>
 
 <template>

@@ -12,9 +12,9 @@
    * popover waits for the chat to load, its conversation's messages and all,
    * before it opens, with a spinner on its button meanwhile.
    *
-   * Minimizing its conversation, from the popover, moves it to the global
-   * footer, and Ask AI starts a new one. Its panel in an editor has no
-   * Minimize. A minimized conversation that's opened in Ask AI again,
+   * Minimizing its conversation, from the footer's popover, moves it to the
+   * global footer, and Ask AI starts a new one. The header bar's popover,
+   * below `lg`, and its panel in an editor have no Minimize. A minimized conversation that's opened in Ask AI again,
    * such as from the chat history menu, leaves the footer, so each
    * conversation is in one place.
    */
@@ -61,12 +61,17 @@
   // The footer's minimized chats' titles.
   void conversations.refresh();
 
-  /** Above the footer's button, and below the header bar's. */
-  const placement = computed(() =>
-    popover.anchor.value?.closest('.cp-global-footer')
-      ? 'top-end'
-      : 'bottom-end'
+  /**
+   * Whether it opens from the global footer's button, from `lg` up, rather
+   * than the header bar's below that, where there's no footer to minimize
+   * a conversation to.
+   */
+  const inFooter = computed(
+    () => !!popover.anchor.value?.closest('.cp-global-footer')
   );
+
+  /** Above the footer's button, and below the header bar's. */
+  const placement = computed(() => (inFooter.value ? 'top-end' : 'bottom-end'));
 
   /**
    * The editor whose column Ask AI is a panel of: the latest open one, once
@@ -434,7 +439,10 @@
       ref="pane"
       :thread-id="threadId"
       switchable
-      :minimizable="!inPanel"
+      :minimizable="inFooter && !inPanel"
+      :resize-edge="
+        inPanel ? undefined : inFooter ? 'block-start' : 'block-end'
+      "
       :header-target="inPanel ? panelHeader : null"
       @select="switchTo"
       @new="switchTo(uuid())"
