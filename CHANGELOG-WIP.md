@@ -41,7 +41,7 @@
 - MCP tools now reject condition rules that Craft would otherwise drop when saving field layouts and relation fields. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - MCP tools now return field settings as plain objects, and accept field layouts in the shape `configuration_get` returns them. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - The `configuration_delete` and `elements_delete` MCP tools now return deletion blockers, and only delete once they’re acknowledged. ([#21230](https://github.com/craftcms/cms/pull/21230))
-- Added the `transferContentTo` argument to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
 
 ### Extensibility
@@ -58,6 +58,8 @@
 - Added `craft\elements\deletionblockers\EntryTypeUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\FieldUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\FilesystemUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\RelationDeletionBlocker::getSourceElementType()`. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added `craft\queue\jobs\ReplaceRelations::create()`. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Added `craft\elements\deletionblockers\ResolvableDeletionBlockerInterface`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\SiteSectionsBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\SourceUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))

@@ -9,10 +9,12 @@ use craft\elements\Asset;
 use craft\elements\deletionblockers\ConditionReferencesBlocker;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\deletionblockers\EntryAuthorsBlocker;
+use craft\elements\deletionblockers\RelationDeletionBlocker;
 use craft\elements\deletionblockers\ResolvableDeletionBlockerInterface;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\mcp\enums\ConfigurationType;
+use craft\queue\jobs\ReplaceRelations;
 use craft\services\DeletionBlockers;
 use craft\services\Fields;
 
@@ -60,16 +62,40 @@ class ChangeWarnings
      *
      * @param bool $transfersContent Whether a user’s entries will be transferred to another user, which takes care of
      * the blocker for the entries they author
+     * @param bool $replacesRelations Whether relations to the element will be replaced, which takes care of the
+     * blockers for elements that relate to it
      * @return list<array<string, mixed>>
      */
-    public function elementBlockers(ElementInterface $element, bool $hardDelete, bool $transfersContent = false): array
+    public function elementBlockers(ElementInterface $element, bool $hardDelete, bool $transfersContent = false, bool $replacesRelations = false): array
     {
-        $blockers = $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete);
-
         return $this->format(array_filter(
-            $blockers,
-            fn(DeletionBlockerInterface $blocker) => !$transfersContent || !$blocker instanceof EntryAuthorsBlocker,
+            $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete),
+            fn(DeletionBlockerInterface $blocker) => (
+                (!$transfersContent || !$blocker instanceof EntryAuthorsBlocker) &&
+                (!$replacesRelations || !$blocker instanceof RelationDeletionBlocker)
+            ),
         ));
+    }
+
+    /**
+     * Returns the jobs that replace relations to an element with another element, as the control panel’s “Replace
+     * relations” action does. Call it before the element is deleted, while its relations can still be found.
+     *
+     * @return list<ReplaceRelations>
+     */
+    public function relationReplacements(ElementInterface $element, bool $hardDelete, int $newTargetId): array
+    {
+        $jobs = [];
+
+        foreach ($this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete) as $blocker) {
+            if (!$blocker instanceof RelationDeletionBlocker || !$blocker->isActive()) {
+                continue;
+            }
+
+            $jobs[] = ReplaceRelations::create($blocker->getSourceElementType(), $element::class, [$element->id], $newTargetId);
+        }
+
+        return $jobs;
     }
 
     /**

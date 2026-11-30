@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace craft\mcp\capabilities;
 
 use craft\elements\User;
+use craft\helpers\Queue;
 use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\ChangeWarnings;
 use craft\mcp\ElementLifecycle;
@@ -303,6 +304,8 @@ readonly class Elements
         bool $hardDelete = false,
         #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
         ?int $transferContentTo = null,
+        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in relation and Link fields of every element that relates to it, including drafts and revisions. The relations are replaced in a queued job.')]
+        ?int $replaceRelationsWith = null,
         #[Schema(definition: ConfigurationSchema::Acknowledgement)]
         ?string $acknowledgement = null,
     ): array {
@@ -331,15 +334,30 @@ readonly class Elements
             $element->inheritorOnDelete = $inheritor;
         }
 
-        $blockers = $this->warnings->elementBlockers($element, $hardDelete, $transferContentTo !== null);
+        if ($replaceRelationsWith !== null) {
+            $replacement = $replaceRelationsWith !== $element->id ? $adapter->find($replaceRelationsWith, null, null) : null;
+
+            if ($replacement === null || !$adapter->canView($this->actor->user(), $replacement)) {
+                throw new ToolCallException('replaceRelationsWith: No other ' . $element::lowerDisplayName() . " exists with the ID $replaceRelationsWith.");
+            }
+        }
+
+        $blockers = $this->warnings->elementBlockers($element, $hardDelete, $transferContentTo !== null, $replaceRelationsWith !== null);
         $expected = $this->warnings->acknowledgement($blockers, [$element::class, $element->id, $hardDelete]);
 
         if ($expected !== null && $acknowledgement !== $expected) {
             return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
         }
 
+        // Relations are found before the deletion, which removes them from the relations table when it's permanent
+        $replacements = $replaceRelationsWith !== null ? $this->warnings->relationReplacements($element, $hardDelete, $replaceRelationsWith) : [];
+
         if (!$this->elements->deleteElement($element, $hardDelete)) {
             throw new ToolCallException($element::displayName() . ' could not be deleted.');
+        }
+
+        foreach ($replacements as $job) {
+            Queue::push($job);
         }
 
         return ['deleted' => true];

@@ -21,6 +21,7 @@ use craft\models\ImageTransform;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\UserGroup;
+use craft\queue\QueueInterface;
 use craft\services\DeletionBlockers;
 use craft\test\TestCase;
 use Mcp\Server\Transport\StdioTransport;
@@ -198,8 +199,10 @@ class ChangeWarningsTest extends TestCase
             return $entry;
         };
         $target = $entry('Warning Target');
+        $replaced = $entry('Warning Replaced');
+        $replacement = $entry('Warning Replacement');
         $source = $entry('Warning Source');
-        $source->setFieldValue('warningLinks', [$target->id]);
+        $source->setFieldValue('warningLinks', [$target->id, $replaced->id]);
         self::assertTrue(Craft::$app->getElements()->saveElement($source), json_encode($source->getErrors()));
         $authored = $entry('Warning Authored', ['authorId' => $author->id]);
 
@@ -210,6 +213,14 @@ class ChangeWarningsTest extends TestCase
             self::assertFalse($refused['deleted']);
             self::assertNotNull(Entry::find()->id($target->id)->status(null)->one());
             self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => $refused['acknowledgement']]));
+
+            // Replacing the relations takes care of them, as the control panel’s “Replace relations” action does
+            self::assertTrue($this->callTool('elements_delete', ['type' => 'entries', 'id' => $replaced->id, 'replaceRelationsWith' => $replaced->id])['isError'] ?? false);
+            self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $replaced->id, 'replaceRelationsWith' => $replacement->id]));
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(QueueInterface::class, $queue);
+            $queue->run();
+            self::assertSame([$replacement->id], Entry::find()->id($source->id)->status(null)->one()->getFieldValue('warningLinks')->status(null)->ids());
 
             // So do the entries a user authors, unless they're transferred to another user
             $refused = $this->structured('elements_delete', ['type' => 'users', 'id' => $author->id]);
