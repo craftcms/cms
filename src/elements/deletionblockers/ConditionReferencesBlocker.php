@@ -13,6 +13,7 @@ use craft\base\FieldLayoutComponent;
 use craft\base\FieldLayoutElement;
 use craft\elements\conditions\entries\AuthorGroupConditionRule;
 use craft\elements\conditions\SiteConditionRule;
+use craft\elements\conditions\SiteGroupConditionRule;
 use craft\elements\conditions\users\AffiliatedSiteConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
 use craft\fieldlayoutelements\BaseField;
@@ -243,7 +244,9 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                 (
                     (is_a($class, GroupConditionRule::class, true) || is_a($class, AuthorGroupConditionRule::class, true)) &&
                     array_column(Craft::$app->getUserGroups()->getAllGroups(), 'uid') === [$this->uid]
-                )
+                ) ||
+                // Site group rules can only be used while there’s more than one site group
+                (is_a($class, SiteGroupConditionRule::class, true) && count(Craft::$app->getSites()->getAllGroups()) === 2)
             ) {
                 // Field rules for fields that don’t exist are ignored
                 $descriptions[] = Craft::t('app', '{context, select, tab{The tab’s condition will ignore {name}, so the tab may be shown more often.} field{The field’s condition will ignore {name}, so the field may be shown more often.} selection{The field’s selection condition will no longer filter by {name}.} other{The source’s condition will no longer filter by {name}.}}', [

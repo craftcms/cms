@@ -12,6 +12,7 @@ use craft\base\Event;
 use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\conditions\entries\SectionConditionRule;
 use craft\elements\conditions\SiteConditionRule;
+use craft\elements\conditions\SiteGroupConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
 use craft\elements\conditions\users\UserCondition;
 use craft\elements\deletionblockers\ConditionReferencesBlocker;
@@ -43,6 +44,7 @@ use craft\models\EntryType;
 use craft\models\ImageTransform;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\models\SiteGroup;
 use craft\models\TagGroup;
 use craft\models\UserGroup;
 use craft\models\Volume;
@@ -484,6 +486,36 @@ class DeletionBlockersTest extends TestCase
             Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class, $savedSources);
             Craft::$app->getFields()->deleteField($field);
             Craft::$app->getUserGroups()->deleteGroup($group);
+        }
+    }
+
+    public function testConditionBlockerAccountsForSiteGroupRulesCraftDrops(): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $group = new SiteGroup(['name' => 'Blocker Sites']);
+        self::assertTrue($sitesService->saveGroup($group), json_encode($group->getErrors()));
+        self::assertCount(2, $sitesService->getAllGroups());
+        $otherGroup = $sitesService->getPrimarySite()->getGroup();
+
+        $savedSources = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class);
+        Craft::$app->getElementSources()->saveSources(Entry::class, [
+            ['type' => 'native', 'key' => '*'],
+            ['type' => 'custom', 'key' => 'custom:1', 'label' => 'Both Groups', 'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [['class' => SiteGroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid, $otherGroup->uid]]],
+            ]],
+        ]);
+
+        try {
+            // With one site group left, Craft drops site group rules, so the other group no longer limits anything
+            self::assertSame(
+                ['Entries › Both Groups' => 'The source’s condition will no longer filter by Blocker Sites.'],
+                array_column($this->activeBlocker($this->blockers('site-group', $group), ConditionReferencesBlocker::class)->getItems(), 'description', 'label'),
+            );
+        } finally {
+            Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class, $savedSources);
+            $sitesService->deleteGroup($group);
         }
     }
 
