@@ -32,6 +32,7 @@ class ClosureChannelType extends Component implements ChannelTypeInterface
      * @param  array<string, string>  $fields  Setting labels, indexed by setting name
      * @param  Closure(NotificationMessage, array<string, string|null>): mixed  $messageCallback
      * @param  (Closure(array<string, string|null>): mixed)|null  $routeCallback
+     * @param  list<string>|null  $sensitiveFields  Settings that hold credentials, or `null` for all of them
      * @param  array<string, mixed>  $settings
      */
     public function __construct(
@@ -42,6 +43,7 @@ class ClosureChannelType extends Component implements ChannelTypeInterface
         private readonly Closure $messageCallback,
         private readonly ?Closure $routeCallback,
         private readonly string $typeIcon,
+        private readonly ?array $sensitiveFields = null,
         private array $settings = [],
     ) {
         parent::__construct();
@@ -97,6 +99,12 @@ class ClosureChannelType extends Component implements ChannelTypeInterface
     public function getSettings(): array
     {
         return $this->settings;
+    }
+
+    /** @return list<string> */
+    public function sensitiveSettings(): array
+    {
+        return $this->sensitiveFields ?? array_keys($this->fields);
     }
 
     public function route(): mixed

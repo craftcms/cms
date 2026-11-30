@@ -57,4 +57,15 @@ abstract class ChannelType extends Component implements ChannelTypeInterface
 
         return $settings;
     }
+
+    /**
+     * Treats every setting as a credential, since a destination, such as a webhook URL, is often enough to send to
+     * it. Override this to list only the settings that are.
+     *
+     * @return list<string>
+     */
+    public function sensitiveSettings(): array
+    {
+        return array_keys($this->getSettings());
+    }
 }

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Notification\ChannelTypes;
+use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Models\User;
@@ -56,6 +58,36 @@ it('creates, renames, and deletes notification channels, keeping the notificatio
     expect(($this->operate)('delete', 'notification-channels', ['identifier' => ['handle' => 'oncall']]))->toBe(['type' => 'notification-channels', 'deleted' => true])
         ->and(savedNotifications()['channels'] ?? [])->toBe([])
         ->and(savedNotifications()['types']['craft:releaseFailed']['channels'])->toBe(['cp']);
+});
+
+it('redacts the channel settings their type says hold credentials, and keeps them when sent back redacted', function (): void {
+    app(ChannelTypes::class)->extend(
+        handle: 'mcpWebhook',
+        label: 'Webhook',
+        channel: 'mcpWebhook',
+        settings: ['url' => 'Webhook URL'],
+        message: fn (NotificationMessage $message): string => $message->title,
+    );
+    $url = 'https://hooks.slack.com/services/T000/B000/secret';
+
+    $created = ($this->operate)('create', 'notification-channels', ['attributes' => [
+        'name' => 'Ops Slack', 'handle' => 'opsSlack', 'type' => 'mcpWebhook', 'settings' => ['url' => $url],
+    ]]);
+    $listed = ($this->operate)('list', 'notification-channels');
+
+    expect($created['item']['settings']['url'])->toBe(str_repeat('•', mb_strlen($url)))
+        ->and(json_encode($listed))->not->toContain('hooks.slack.com');
+
+    ($this->operate)('update', 'notification-channels', ['identifier' => ['handle' => 'opsSlack'], 'attributes' => [
+        'name' => 'Ops', 'settings' => $created['item']['settings'],
+    ]]);
+    ($this->operate)('create', 'notification-channels', ['attributes' => [
+        'name' => 'Ops inbox', 'handle' => 'opsInbox', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com'],
+    ]]);
+
+    expect(savedNotifications()['channels']['opsSlack']['settings']['url'])->toBe($url)
+        ->and(($this->operate)('get', 'notification-channels', ['identifier' => ['handle' => 'opsInbox']])['item']['settings'])
+        ->toBe(['addresses' => 'ops@example.com']);
 });
 
 it('refuses channels with unknown types or reserved handles', function (): void {

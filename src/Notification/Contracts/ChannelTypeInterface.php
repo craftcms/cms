@@ -55,6 +55,14 @@ interface ChannelTypeInterface extends Validatable
     public function getSettings(): array;
 
     /**
+     * Returns the names of the settings that hold credentials, such as a webhook URL or an API token. MCP clients
+     * get them redacted.
+     *
+     * @return list<string>
+     */
+    public function sensitiveSettings(): array;
+
+    /**
      * Returns where the Laravel channel sends to, such as a webhook URL or a phone number.
      */
     public function route(): mixed;

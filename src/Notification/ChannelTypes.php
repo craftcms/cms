@@ -75,6 +75,7 @@ class ChannelTypes
      * @param  Closure(NotificationMessage, array<string, string|null>): mixed  $message  Builds the Laravel channel’s message, from the notification and the parsed settings
      * @param  (Closure(array<string, string|null>): mixed)|null  $route  Returns where to send, from the parsed settings. Defaults to the first setting’s value.
      * @param  string  $icon  A Craft icon name, such as `telegram`
+     * @param  list<string>|null  $sensitive  The settings that hold credentials, which MCP clients get redacted. Defaults to all of them.
      */
     public function extend(
         string $handle,
@@ -84,6 +85,7 @@ class ChannelTypes
         Closure $message,
         ?Closure $route = null,
         string $icon = 'paper-plane',
+        ?array $sensitive = null,
     ): void {
         $this->add($handle, static fn (array $values): ClosureChannelType => new ClosureChannelType(
             typeHandle: $handle,
@@ -93,6 +95,7 @@ class ChannelTypes
             messageCallback: $message,
             routeCallback: $route,
             typeIcon: $icon,
+            sensitiveFields: $sensitive,
             settings: $values,
         ));
     }

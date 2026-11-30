@@ -12,6 +12,7 @@ use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
+use SensitiveParameter;
 
 /**
  * The destination channels that notifications can go to, such as an email address list or a Slack channel.
@@ -137,6 +138,26 @@ readonly class NotificationChannels
         $this->projectConfig->set(ProjectConfig::PATH_NOTIFICATIONS, $this->settings->toConfig(), 'Update notification channels.');
     }
 
+    /**
+     * Redacts the settings the channel type says hold credentials, or every setting when its type isn’t registered,
+     * along with any that look sensitive by name.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function redactSettings(string $type, #[SensitiveParameter] array $settings, string $handle): array
+    {
+        $sensitive = $this->channelTypes->make($type, $settings)?->sensitiveSettings() ?? array_keys($settings);
+
+        foreach ($sensitive as $name) {
+            if (is_string($settings[$name] ?? null)) {
+                $settings[$name] = str_repeat('•', mb_strlen($settings[$name]));
+            }
+        }
+
+        return $this->sensitiveValues->redact($settings, ProjectConfig::PATH_NOTIFICATIONS.".channels.$handle.settings");
+    }
+
     /** @return array<string, mixed> */
     private function serialize(string $handle): array
     {
@@ -148,7 +169,7 @@ readonly class NotificationChannels
             'name' => (string) ($channel['name'] ?? ''),
             'type' => $type,
             'typeLabel' => $this->channelTypes->make($type)?->label(),
-            'settings' => $this->sensitiveValues->redact($channel['settings'] ?? [], ProjectConfig::PATH_NOTIFICATIONS.".channels.$handle.settings"),
+            'settings' => $this->redactSettings($type, $channel['settings'] ?? [], $handle),
             'usedBy' => array_keys(array_filter(
                 $this->settings->types,
                 static fn (array $settings): bool => in_array($handle, $settings['channels'] ?? [], true),
