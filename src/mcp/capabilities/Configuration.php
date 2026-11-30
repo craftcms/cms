@@ -283,17 +283,24 @@ class Configuration
             throw new ToolCallException("Invalid $handle {$operation->value} input: " . implode('; ', $messages) . '. Call configuration_schema for accepted values.');
         }
 
-        if ($expectedRevision !== null) {
+        if ($expectedRevision === null) {
+            $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope));
+        } else {
             // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
             $type->acquireLock();
-            $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope));
 
-            if ($this->revision($type, $current[$type->itemKey()]) !== $expectedRevision) {
-                throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
+            try {
+                $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope));
+
+                if ($this->revision($type, $current[$type->itemKey()]) !== $expectedRevision) {
+                    throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
+                }
+
+                $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope));
+            } finally {
+                $type->releaseLock();
             }
         }
-
-        $result = $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope));
 
         return match ($operation) {
             ConfigurationOperation::List => ['type' => $handle, 'count' => $result['count'], 'items' => array_map(

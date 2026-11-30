@@ -92,7 +92,7 @@
 - Added `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\configuration\ConfigurationTypeRegistry`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\elements\BaseElementAdapter::savedDraftResult()` and `saveExistingDraft()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
-- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `handle()`, `lookupParameters()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `handle()`, `lookupParameters()`, `releaseLock()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\events\RegisteringConfigurationTypes`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\services\Mcp::getConfigurationTypeRegistry()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))

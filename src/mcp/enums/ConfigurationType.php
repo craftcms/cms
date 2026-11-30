@@ -122,6 +122,15 @@ enum ConfigurationType : string implements ConfigurationTypeInterface
         Craft::$app->getProjectConfig()->acquireLock();
     }
 
+    /**
+     * Leaves the project config lock held, as the project config releases it once it saves the change.
+     *
+     * @since 5.13.0
+     */
+    public function releaseLock(): void
+    {
+    }
+
     /** @since 5.13.0 */
     public function revisionData(array $item): mixed
     {

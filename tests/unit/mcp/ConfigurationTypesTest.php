@@ -7,7 +7,9 @@ use craft\elements\User;
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\enums\ConfigurationOperation;
+use craft\mcp\enums\ConfigurationType;
 use craft\mcp\events\RegisteringConfigurationTypes;
+use craft\mcp\schema\ConfigurationSchema;
 use craft\mcp\ServerFactory;
 use craft\test\TestCase;
 use Mcp\Exception\ToolCallException;
@@ -76,12 +78,22 @@ class ConfigurationTypesTest extends TestCase
         $refused = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'C'], 'expectedRevision' => $read['revision']]);
         $this->assertToolError($refused, 'The test-notes record has changed since revision');
         self::assertSame('B', McpTestNotes::$notes[1][$identifier['uid']]['body']);
+        self::assertFalse(McpTestNotes::$locked, 'A refused change releases the type’s lock.');
 
         $current = $this->callTool('configuration_get', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier])['structuredContent'];
         $updated = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'C'], 'expectedRevision' => $current['revision']]);
         self::assertFalse($updated['isError'] ?? false, json_encode($updated));
         self::assertSame(['uid' => $identifier['uid'], 'storeId' => 1, 'name' => 'Shipping', 'body' => 'C'], $updated['structuredContent']['item']);
         self::assertTrue(McpTestNotes::$lockedDuringUpdate, 'The type’s lock is held while the checked change is saved.');
+        self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the change.');
+    }
+
+    public function testArgumentsStillAcceptFiveArguments(): void
+    {
+        $arguments = Craft::$app->get('mcp')->getCapabilityContainer()->get(ConfigurationSchema::class)
+            ->arguments(ConfigurationType::Sections, ConfigurationOperation::Update, ['handle' => 'news'], ['name' => 'News'], []);
+
+        self::assertSame(['currentHandle' => 'news', 'name' => 'News'], $arguments);
     }
 
     public function testArrayAttributesParametersReceiveTheAttributes(): void
@@ -181,6 +193,11 @@ class McpTestNotesType implements ConfigurationTypeInterface
     public function acquireLock(): void
     {
         McpTestNotes::$locked = true;
+    }
+
+    public function releaseLock(): void
+    {
+        McpTestNotes::$locked = false;
     }
 
     public function revisionData(array $item): mixed

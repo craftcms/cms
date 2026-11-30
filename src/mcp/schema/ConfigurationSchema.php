@@ -99,7 +99,7 @@ class ConfigurationSchema
      * @param  array<string, mixed>  $scope
      * @return array<string, mixed>
      */
-    public function arguments(ConfigurationTypeInterface $type, ConfigurationOperation $operation, array $identifier, array $attributes, array $options, array $scope): array
+    public function arguments(ConfigurationTypeInterface $type, ConfigurationOperation $operation, array $identifier, array $attributes, array $options, array $scope = []): array
     {
         if (array_key_exists('handle', $identifier) && in_array('currentHandle', $type->lookupParameters($operation), true)) {
             $identifier['currentHandle'] = $identifier['handle'];
