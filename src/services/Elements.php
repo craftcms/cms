@@ -1817,7 +1817,6 @@ class Elements extends Component
                     $supportedSites = ArrayHelper::index(ElementHelper::supportedSitesForElement($element), 'siteId');
                     $supportedSiteIds = array_keys($supportedSites);
                     $elementSiteIds = $siteIds !== null ? array_intersect($siteIds, $supportedSiteIds) : $supportedSiteIds;
-                    $elementType = get_class($element);
 
                     $e = null;
                     try {
@@ -1826,7 +1825,7 @@ class Elements extends Component
                         foreach ($elementSiteIds as $siteId) {
                             if ($siteId != $element->siteId) {
                                 // Make sure the site element wasn't updated more recently than the main one
-                                $siteElement = $this->getElementById($element->id, $elementType, $siteId);
+                                $siteElement = $this->_siteElement($element, $siteId, $element->archived);
                                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                                     $siteElement ??= false;
                                     $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
@@ -2063,9 +2062,8 @@ class Elements extends Component
                 // Propagate it
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
                 if ($element->id && !empty($otherSiteIds)) {
-                    $siteElements = $this->_localizedElementQuery($element)
+                    $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
-                        ->status(null)
                         ->all();
 
                     foreach ($siteElements as $siteElement) {
@@ -4349,9 +4347,8 @@ class Elements extends Component
 
                     if (!empty($otherSiteIds)) {
                         if (!$isNewElement) {
-                            $siteElements = $this->_localizedElementQuery($element)
+                            $siteElements = $this->_otherSiteElements($element)
                                 ->siteId($otherSiteIds)
-                                ->status(null)
                                 ->indexBy('siteId')
                                 ->all();
                         }
@@ -4649,6 +4646,40 @@ class Elements extends Component
     }
 
     /**
+     * Returns a query for an element’s copies in its other sites, whatever their status.
+     *
+     * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
+     * states, so it follows this element’s; `trashed(null)` matches either.
+     *
+     * @param ElementInterface $element
+     * @return ElementQueryInterface
+     */
+    private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
+    {
+        return $this->_localizedElementQuery($element)
+            ->status(null)
+            ->archived($element->archived)
+            ->trashed(null);
+    }
+
+    /**
+     * Returns an element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @param ElementInterface $element
+     * @param int $siteId
+     * @param bool $archived
+     * @return ElementInterface|null
+     * @see _otherSiteElements()
+     */
+    private function _siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->getElementById($element->id, get_class($element), $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
+    }
+
+    /**
      * Propagates an element to a different site
      *
      * @param ElementInterface $element
@@ -4680,8 +4711,10 @@ class Elements extends Component
 
         // Try to fetch the element in this site
         if ($siteElement === null && $element->id) {
+            // The element’s archived state may not be saved yet, so also check the other one
             /** @phpstan-ignore-next-line */
-            $siteElement = $this->getElementById($element->id, get_class($element), $siteInfo['siteId']);
+            $siteElement = $this->_siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->_siteElement($element, $siteInfo['siteId'], !$element->archived);
         } elseif (!$siteElement) {
             /** @phpstan-ignore-next-line */
             $siteElement = null;
