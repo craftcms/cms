@@ -80,6 +80,7 @@ readonly class Fields
         string $handle,
         ?string $instructions = null,
         bool $searchable = true,
+        bool $scrub = false,
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -99,6 +100,7 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
+            'scrub' => $scrub,
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
             'settings' => $settings,
@@ -117,6 +119,7 @@ readonly class Fields
      * @param  string|null  $handle  New field handle.
      * @param  string|null  $instructions  Field instructions.
      * @param  bool  $searchable  Whether the field contributes search keywords.
+     * @param  bool  $scrub  Whether `craft:db:scrub` removes the field's values.
      * @param  TranslationMethod  $translationMethod  Field translation method.
      * @param  string|null  $translationKeyFormat  Custom translation key format.
      * @param  array<string, mixed>  $settings  Type-specific field settings to update.
@@ -133,6 +136,7 @@ readonly class Fields
         ?string $handle = null,
         ?string $instructions = null,
         bool $searchable = true,
+        bool $scrub = false,
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -152,6 +156,7 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
+            'scrub' => $scrub,
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
         ], $request->arguments);

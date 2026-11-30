@@ -33,6 +33,7 @@ class Field extends BaseModel
         return [
             'settings' => 'json',
             'searchable' => 'boolean',
+            'scrub' => 'boolean',
         ];
     }
 

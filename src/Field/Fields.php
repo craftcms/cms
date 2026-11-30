@@ -74,6 +74,7 @@ use function CraftCms\Cms\t;
  *     tip?:string|null,
  *     warning?:string|null,
  *     searchable?:bool,
+ *     scrub?:bool,
  *     translationMethod:string,
  *     translationKeyFormat:string|null,
  *     type:string,
@@ -613,6 +614,8 @@ class Fields
             'tip' => $field->tip,
             'warning' => $field->warning,
             'searchable' => $field->searchable,
+            // Only written when enabled, so existing fields' project config doesn't change.
+            ...($field instanceof Field && $field->scrub ? ['scrub' => true] : []),
             'translationMethod' => $field->translationMethod,
             'translationKeyFormat' => $field->translationKeyFormat,
             'type' => $field instanceof MissingField ? $field->expectedType : $field::class,
@@ -1598,6 +1601,9 @@ class Fields
                 $fieldRecord->warning = $data['warning'] ?? null;
             }
             $fieldRecord->searchable = (bool) $searchable;
+            if ($this->hasScrubColumn()) {
+                $fieldRecord->scrub = (bool) ($data['scrub'] ?? false);
+            }
             $fieldRecord->translationMethod = $data['translationMethod'];
             $fieldRecord->translationKeyFormat = $data['translationKeyFormat'];
             $fieldRecord->type = $data['type'];
@@ -1795,7 +1801,18 @@ class Fields
             ->when($this->hasTipAndWarningColumns(), fn (Builder $query) => $query->addSelect([
                 'fields.tip',
                 'fields.warning',
-            ]));
+            ]))
+            ->when($this->hasScrubColumn(), fn (Builder $query) => $query->addSelect('fields.scrub'));
+    }
+
+    /**
+     * Returns whether the `fields` table has its `scrub` column yet.
+     *
+     * @todo Remove after the next breakpoint.
+     */
+    private function hasScrubColumn(): bool
+    {
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'scrub');
     }
 
     /**

@@ -653,6 +653,7 @@ class Install extends Migration
             $table->text('tip')->nullable();
             $table->text('warning')->nullable();
             $table->boolean('searchable')->default(true);
+            $table->boolean('scrub')->default(false);
             $table->string('translationMethod')->default(TranslationMethod::None->value);
             $table->text('translationKeyFormat')->nullable();
             $table->string('type');
