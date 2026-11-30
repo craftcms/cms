@@ -99,6 +99,10 @@
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
 
+### Fields
+
+- Matrix blocks can now be enabled or disabled for an individual site or globally. ([#15093](https://github.com/craftcms/cms/issues/15093))
+
 ### Performance
 
 - Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))
