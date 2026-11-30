@@ -26,7 +26,11 @@
   import {Head, usePage} from '@inertiajs/vue3';
   import {Garnish} from '@craftcms/garnish';
   import {useCpBreakpoints} from '@/common/composables/useCpBreakpoints';
-  import {useElementBounding, useElementSize} from '@vueuse/core';
+  import {
+    useElementBounding,
+    useElementSize,
+    useWindowSize,
+  } from '@vueuse/core';
   import {useDebugBarHeight} from '@/common/composables/useDebugBarHeight';
   import {useDetailsOverlay} from '@/common/composables/useDetailsOverlay';
   import CalloutReadOnly from '@/common/components/CalloutReadOnly.vue';
@@ -224,12 +228,30 @@
   const {height: globalFooterHeight} = useElementSize(globalFooter, undefined, {
     box: 'border-box',
   });
+  // From `lg` up the document doesn't scroll: the content column does, or the
+  // panel itself when a page takes over `page-main`. Garnish's menus and HUDs
+  // and legacy element indexes listen to whichever that is. Set as each one
+  // renders, before the page's own scripts start up and look for it.
+  const isLarge = useCpBreakpoints().greaterOrEqual('lg');
   // Messages render outside the page, so they get the footer's height from the
-  // root, where nothing else picks it up.
+  // root, where nothing else picks it up. From `lg` up, the content footer
+  // stays at the bottom of the pane, just above the global footer, so they
+  // clear it too rather than cover its buttons.
+  const contentFooterBar = useTemplateRef<HTMLElement>('contentFooterBar');
+  const {top: contentFooterBarTop, height: contentFooterBarHeight} =
+    useElementBounding(contentFooterBar);
+  const {height: windowHeight} = useWindowSize();
   watchEffect(() => {
+    const offset =
+      isLarge.value && contentFooterBarHeight.value > 0
+        ? windowHeight.value -
+          contentFooterBarTop.value -
+          (debugBarHeight.value ?? 0)
+        : 0;
+
     document.documentElement.style.setProperty(
       '--cp-messages-footer-offset',
-      `${globalFooterHeight.value}px`
+      `${Math.max(globalFooterHeight.value, offset)}px`
     );
   });
   onBeforeUnmount(() => {
@@ -237,11 +259,6 @@
       '--cp-messages-footer-offset'
     );
   });
-  // From `lg` up the document doesn't scroll: the content column does, or the
-  // panel itself when a page takes over `page-main`. Garnish's menus and HUDs
-  // and legacy element indexes listen to whichever that is. Set as each one
-  // renders, before the page's own scripts start up and look for it.
-  const isLarge = useCpBreakpoints().greaterOrEqual('lg');
   const panelElement = shallowRef<HTMLElement | null>(null);
   const contentMainElement = shallowRef<HTMLElement | null>(null);
 
@@ -535,6 +552,7 @@
                           the view is constrained; the row itself keeps to the content's
                           column through `contained`. -->
                           <div
+                            ref="contentFooterBar"
                             v-show="hasNotices() || hasFooter()"
                             class="sticky bottom-0 z-sticky bg-default/70 backdrop-blur-md mt-lg"
                           >
