@@ -55,6 +55,13 @@ class CpNotificationCenter extends LitElement {
       max-width: none;
       max-height: none;
       overflow: hidden;
+      /* Edged like the content pane, with a ring rather than a border. The
+         outline shows in forced colors, which drop the shadow. */
+      border: none;
+      outline: 1px solid transparent;
+      box-shadow:
+        0 0 0 1px var(--c-color-neutral-border-quiet),
+        var(--c-shadow-overlay);
     }
 
     .notification-header {
@@ -138,7 +145,7 @@ class CpNotificationCenter extends LitElement {
     }
 
     return html`
-      <craft-popover placement="bottom-end" .distance=${8}>
+      <craft-popover placement="bottom-end" .distance=${4}>
         <craft-button
           slot="invoker"
           id="notification-trigger"

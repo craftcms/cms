@@ -415,6 +415,7 @@
         <craft-disclosure
           v-for="panel in visiblePanels"
           :key="panel.id"
+          :class="{'details-panels__tab--end': panel.atRailEnd}"
           :state="openPanelId === panel.id ? 'expanded' : 'collapsed'"
           @click.capture="rememberClick(panel.id)"
           @craft-show="onShow(panel.id)"
@@ -424,6 +425,11 @@
             :id="triggerId(panel.id)"
             type="button"
             class="details-panels__trigger"
+            :style="
+              panel.iconColor
+                ? {'--_trigger-color': panel.iconColor}
+                : undefined
+            "
             :aria-controls="panelElementId(panel.id)"
             :data-unlisted-in-palette="panel.unlistedInPalette || undefined"
           >
@@ -490,14 +496,17 @@
     gap: var(--c-spacing-xs);
     box-sizing: border-box;
     inline-size: var(--cp-rail-width);
-    padding: var(--c-spacing-md);
-    padding-block-start: calc(var(--c-spacing-md) + 2px);
+    padding-block: calc(var(--c-spacing-md) + 2px) var(--c-spacing-md);
+    /* The border comes out of the leading padding, so the tabs sit where a
+       detached rail's do, on whole pixels, under the header's avatar. */
+    padding-inline: calc(var(--cp-rail-padding) - 1px) var(--cp-rail-padding);
     border-inline-start: 1px solid var(--c-color-border-quiet);
     background-color: var(--c-surface-sunken);
   }
 
   .details-panels__rail--detached {
     padding-block-start: var(--cp-header-touch-target-offset);
+    padding-inline: var(--cp-rail-padding);
     border-inline-start: none;
     background-color: transparent;
   }
@@ -526,7 +535,7 @@
     border: 1px solid transparent;
     border-radius: var(--c-radius-md);
     background-color: transparent;
-    color: var(--cp-chrome-icon-color);
+    color: var(--_trigger-color, var(--cp-chrome-icon-color));
     font-size: var(--c-text-base);
     cursor: pointer;
   }
@@ -543,6 +552,15 @@
     background-color: var(--c-color-danger-fill-loud);
   }
 
+  /* Pinned to the bottom of the rail; the next one pinned stacks below it. */
+  .details-panels__tab--end {
+    margin-block-start: auto;
+
+    & ~ .details-panels__tab--end {
+      margin-block-start: 0;
+    }
+  }
+
   .details-panels__trigger :deep(craft-icon > svg) {
     fill: currentColor;
   }
@@ -553,7 +571,7 @@
 
   .details-panels__trigger:not([aria-expanded='true']):hover {
     background-color: color-mix(in srgb, currentColor, transparent 95%);
-    color: inherit;
+    color: var(--_trigger-color, inherit);
   }
 
   .details-panels__trigger:not([aria-expanded='true']):active {

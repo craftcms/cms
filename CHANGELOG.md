@@ -16,6 +16,13 @@
 - Improved the performance of edit pages with many callouts, button groups, and Button Group fields. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21065](https://github.com/craftcms/cms/pull/21065))
 - Improved the responsiveness of large control panel pages, which no longer restyle every element whenever content is added or a class or inline style changes. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21150](https://github.com/craftcms/cms/issues/21150), [#21125](https://github.com/craftcms/cms/pull/21125))
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
+- Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- AI chats can now be resized, and minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- The About Craft CMS menu now opens from Craft’s version in the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Control panel pages’ content panes now scroll on their own, between the header and the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Content footers now stay at the bottom of the content pane on pages with little content. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- The collapsed global navigation is now narrower. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Element indexes now load their rows along with the page, rather than showing placeholders first. ([#21156](https://github.com/craftcms/cms/pull/21156))
 - Slideouts now slide in, and step aside for the next one, smoothly while their content renders, easing into place. ([#21155](https://github.com/craftcms/cms/issues/21155), [#21157](https://github.com/craftcms/cms/pull/21157))
 - Element selector modals are now taller by default. ([#21067](https://github.com/craftcms/cms/pull/21067))
@@ -37,6 +44,7 @@
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
 - Added the `output` argument to the `@formatDateTime` GraphQL directive. It can be set to `date` or `time` to output only the date or time, using the locale’s date or time format for `short`, `medium`, `long`, and `full`. ([#21084](https://github.com/craftcms/cms/pull/21084))
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
+- `Garnish.$scrollContainer` is now the content pane, rather than the window, from the `lg` breakpoint up. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Added `CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters`. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
@@ -236,6 +244,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where responses to token requests didn’t have an `X-Robots-Tag` header when the token was passed as a query parameter. ([#21217](https://github.com/craftcms/cms/pull/21217))
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21223](https://github.com/craftcms/cms/pull/21223))
 - Fixed a bug where Laravel Octane workers kept the PHP memory and execution time limits that a previous request raised. ([#21238](https://github.com/craftcms/cms/pull/21238))
+- Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))

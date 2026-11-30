@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import type CraftButton from '../button/button.js';
 import type CraftSelectRich from '../select-rich/select-rich.js';
@@ -497,6 +497,39 @@ it('flips to the side with more room when its content grows after it opens', asy
     .poll(() => pane.getBoundingClientRect().bottom)
     .toBeLessThanOrEqual(invoker.getBoundingClientRect().top);
   expect(pane.scrollHeight).toBe(pane.clientHeight);
+});
+
+it('settles on its size when its content overflows a pane with no room on its side', async () => {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset-block-start: 40px; inset-inline-start: 8px">
+      <craft-popover placement="top-start">
+        <craft-button slot="invoker" type="button">Open</craft-button>
+        <div slot="content" style="position: relative; block-size: 0">
+          <div style="position: absolute; inset-block-start: 0; block-size: 8px; inline-size: 40px"></div>
+        </div>
+      </craft-popover>
+    </div>`;
+  const setProperty = CSSStyleDeclaration.prototype.setProperty;
+  let fits = 0;
+  vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(
+    function (this: CSSStyleDeclaration, property: string, ...rest) {
+      if (property === '--_popover-available-block-size' && ++fits > 50) {
+        throw new Error('The popover kept refitting itself.');
+      }
+
+      return setProperty.call(this, property, ...rest);
+    }
+  );
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+
+  await popover.show();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  expect(fits).toBeGreaterThan(0);
+  expect(fits).toBeLessThan(10);
+  vi.restoreAllMocks();
 });
 
 it('keeps to an explicit --popover-max-block-size', async () => {
