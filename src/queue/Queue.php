@@ -111,6 +111,11 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     private ?string $_executingJobId = null;
 
     /**
+     * @var object|null The job this process is executing
+     */
+    private ?object $_executingJob = null;
+
+    /**
      * @var int|null The timestamp the last job was reserved
      */
     private ?int $_reserveTime = null;
@@ -148,6 +153,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
         $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e) {
             $this->_executingJobId = $e->id;
+            $this->_executingJob = $e->job;
 
             // Batched jobs should split based on the TTR the queue is actually enforcing,
             // which could differ from the serialized value if it was changed via EVENT_BEFORE_PUSH,
@@ -159,6 +165,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
         $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e) {
             $this->_executingJobId = null;
+            $this->_executingJob = null;
         });
     }
 
@@ -582,6 +589,8 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     public function handleError(ExecEvent $event): bool
     {
         $this->_executingJobId = null;
+        $executedJob = $this->_executingJob;
+        $this->_executingJob = null;
 
         // Have we given up?
         if (parent::handleError($event)) {
@@ -599,7 +608,9 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                 ], [], false, $this->db);
             });
 
-            if ($event->job instanceof BaseBatchedJob) {
+            // Only clean up after jobs this process ran. When a worker's isolated subprocess
+            // crashes or times out, the worker reports a fresh copy of the job instead.
+            if ($event->job instanceof BaseBatchedJob && $event->job === $executedJob) {
                 try {
                     $event->job->handleFailure();
                 } catch (Throwable $e) {

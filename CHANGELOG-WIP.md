@@ -86,8 +86,9 @@
 - Added `craft\web\assets\uploads\UploadsAsset`.
 - Added `Craft.UploadSessionUploader` and `Craft.Uploads.FileUpload`.
 - `Craft.createUploader()` now returns a `Craft.UploadSessionUploader` for filesystems that implement `craft\base\TemporaryUploadUrlInterface`.
-- Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
+- Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
+- `craft\services\Elements::EVENT_AFTER_BULK_OP` is now triggered when a batched element job is released or fails partway through. ([#21224](https://github.com/craftcms/cms/pull/21224))
 
 ### Performance
 

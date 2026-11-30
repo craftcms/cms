@@ -142,6 +142,9 @@ class Elements extends Component
      *
      * Note that this won’t necessarily fire from the same request as [[EVENT_BEFORE_BULK_OP]].
      *
+     * Batched element jobs also trigger it when they’re released or fail partway through. If a failed
+     * job is retried from the Queue Manager, it can be triggered again for the same key.
+     *
      * @since 5.0.0
      */
     public const EVENT_AFTER_BULK_OP = 'afterBulkOp';

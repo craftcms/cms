@@ -16,6 +16,8 @@ use craft\services\Elements;
 use craft\test\TestCase;
 use RuntimeException;
 use yii\base\Event;
+use yii\queue\ExecEvent;
+use yii\queue\RetryableJobInterface;
 
 /**
  * Verifies that batched element jobs end their bulk operation however they stop.
@@ -38,6 +40,7 @@ class BaseBatchedElementJobTest extends TestCase
     {
         parent::_before();
 
+        BaseBatchedElementJobTestJob::$processedItems = 0;
         Event::on(Elements::class, Elements::EVENT_BEFORE_BULK_OP, [$this, 'recordStart']);
         Event::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, [$this, 'recordEnd']);
     }
@@ -46,7 +49,7 @@ class BaseBatchedElementJobTest extends TestCase
     {
         Event::off(Elements::class, Elements::EVENT_BEFORE_BULK_OP, [$this, 'recordStart']);
         Event::off(Elements::class, Elements::EVENT_AFTER_BULK_OP, [$this, 'recordEnd']);
-        self::queue()->releaseAll();
+        $this->queue()->releaseAll();
 
         parent::_after();
     }
@@ -67,18 +70,29 @@ class BaseBatchedElementJobTest extends TestCase
 
     public function testEndsBulkOpWhenReleasedMidBatch(): void
     {
-        $this->runJob(new BaseBatchedElementJobTestJob(['releaseAfterItems' => 1]));
+        $this->runJob(new BaseBatchedElementJobTestJob(['releaseAfterFirstItem' => true]));
 
+        self::assertSame(1, BaseBatchedElementJobTestJob::$processedItems);
         self::assertCount(1, $this->startedKeys);
         self::assertSame($this->startedKeys, $this->endedKeys);
     }
 
     public function testEndsBulkOpWhenFailed(): void
     {
-        $this->runJob(new BaseBatchedElementJobTestJob(['failAfterItems' => 1]));
+        $id = $this->runJob(new BaseBatchedElementJobTestJob(['failOnSecondItem' => true]));
 
+        self::assertTrue($this->queue()->isFailed($id));
         self::assertCount(1, $this->startedKeys);
         self::assertSame($this->startedKeys, $this->endedKeys);
+    }
+
+    public function testDoesNotEndBulkOpWhenFailedJobWillBeRetried(): void
+    {
+        $id = $this->runJob(new RetryableBaseBatchedElementJobTestJob(['failOnSecondItem' => true]));
+
+        self::assertFalse($this->queue()->isFailed($id));
+        self::assertCount(1, $this->startedKeys);
+        self::assertSame([], $this->endedKeys);
     }
 
     public function testEndsBulkOpOnceWhenEndingItFails(): void
@@ -90,25 +104,41 @@ class BaseBatchedElementJobTest extends TestCase
         self::assertSame($this->startedKeys, $this->endedKeys);
     }
 
-    public function testDoesNotEndBulkOpWhenFailedBeforeItBegan(): void
+    public function testDoesNotEndBulkOpForJobItDidNotRun(): void
     {
-        $this->runJob(new BaseBatchedElementJobTestJob(['failToLoad' => true]));
+        $queue = $this->queue();
+        $job = new BaseBatchedElementJobTestJob(['batchIndex' => 1, 'bulkOpKey' => 'crashedjob']);
+        $id = $queue->push($job);
 
-        self::assertSame([], $this->startedKeys);
+        // How a worker reports an isolated subprocess that crashed or timed out
+        $queue->handleError(new ExecEvent([
+            'id' => $id,
+            'job' => $job,
+            'ttr' => 300,
+            'attempt' => 1,
+            'error' => new RuntimeException('Subprocess crashed'),
+        ]));
+
+        self::assertTrue($queue->isFailed($id));
         self::assertSame([], $this->endedKeys);
     }
 
-    private function runJob(BaseBatchedElementJobTestJob $job): void
+    public function testDoesNotEndBulkOpThatNeverBegan(): void
     {
-        $queue = self::queue();
-        $id = $queue->push($job);
-        $queue->executeJob($id);
+        (new BaseBatchedElementJobTestJob())->handleFailure();
+
+        self::assertSame([], $this->endedKeys);
     }
 
-    /**
-     * Returns Craft's queue, which the tests run jobs through.
-     */
-    public static function queue(): Queue
+    private function runJob(BaseBatchedElementJobTestJob $job): string
+    {
+        $queue = $this->queue();
+        $id = $queue->push($job);
+        $queue->executeJob($id);
+        return $id;
+    }
+
+    private function queue(): Queue
     {
         $queue = Craft::$app->getQueue();
         self::assertInstanceOf(Queue::class, $queue);
@@ -117,27 +147,21 @@ class BaseBatchedElementJobTest extends TestCase
 }
 
 /**
- * A batched element job that processes integers and can be released or fail partway through.
+ * A batched element job that processes three integers and can be released or fail partway through.
  */
 class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
 {
-    public ?int $releaseAfterItems = null;
-    public ?int $failAfterItems = null;
-    public bool $failToLoad = false;
-    private int $processed = 0;
+    public static int $processedItems = 0;
+
+    public bool $releaseAfterFirstItem = false;
+    public bool $failOnSecondItem = false;
 
     /**
      * @inheritdoc
      */
     protected function loadData(): Batchable
     {
-        $failToLoad = $this->failToLoad;
-
-        return new class($failToLoad) implements Batchable {
-            public function __construct(private bool $failToLoad)
-            {
-            }
-
+        return new class() implements Batchable {
             public function count(): int
             {
                 return 3;
@@ -145,10 +169,6 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
 
             public function getSlice(int $offset, int $limit): iterable
             {
-                if ($this->failToLoad) {
-                    throw new RuntimeException('Loading failed');
-                }
-
                 return array_slice([1, 2, 3], $offset, $limit);
             }
         };
@@ -159,15 +179,32 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
      */
     protected function processItem(mixed $item): void
     {
-        if ($this->failAfterItems !== null && $this->processed >= $this->failAfterItems) {
+        if ($this->failOnSecondItem && self::$processedItems === 1) {
             throw new RuntimeException('Item failed');
         }
 
-        $this->processed++;
+        self::$processedItems++;
 
-        if ($this->releaseAfterItems !== null && $this->processed >= $this->releaseAfterItems) {
-            $queue = BaseBatchedElementJobTest::queue();
+        if ($this->releaseAfterFirstItem) {
+            /** @var Queue $queue */
+            $queue = Craft::$app->getQueue();
             $queue->release($queue->getJobId());
         }
+    }
+}
+
+/**
+ * A batched element job that the queue retries when it fails.
+ */
+class RetryableBaseBatchedElementJobTestJob extends BaseBatchedElementJobTestJob implements RetryableJobInterface
+{
+    public function getTtr(): int
+    {
+        return 300;
+    }
+
+    public function canRetry($attempt, $error): bool
+    {
+        return true;
     }
 }

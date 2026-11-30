@@ -215,9 +215,11 @@ abstract class BaseBatchedJob extends BaseJob
      * Does things when the job stops before the last item of the last batch, because
      * it was released between items or failed without being retried automatically.
      *
-     * It can be called for a job whose [[before()]] never ran, such as when the first batch
-     * fails while counting its items. A failed job can still be retried from the Queue
-     * Manager, which resumes it, so [[after()]] may be called after this.
+     * It can be called before [[before()]] if the first batch fails while loading its items.
+     * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
+     * may be called after this.
+     *
+     * It isn't called if the process running the job crashes or exceeds its TTR.
      *
      * @since 5.13.0
      */
@@ -226,7 +228,7 @@ abstract class BaseBatchedJob extends BaseJob
     }
 
     /**
-     * Handles the job failing without being retried automatically.
+     * Called by [[Queue::handleError()]] once the job has failed and won’t be retried automatically.
      *
      * @internal
      */
