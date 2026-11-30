@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Markdown as MarkdownParser;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Controls\IconPicker;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Number;
@@ -134,7 +135,10 @@ class Markdown extends Widget implements ProjectConfigCompatible
     #[Override]
     public function props(): array
     {
-        return ['html' => HtmlSanitizers::sanitize(MarkdownParser::parse(t($this->content, category: 'site')))];
+        // Styled like the Markdown field layout element's content.
+        return ['html' => Html::tag('div', HtmlSanitizers::sanitize(MarkdownParser::parse(t($this->content, category: 'site'))), [
+            'class' => ['markdown', 'prose'],
+        ])];
     }
 
     #[Override]
