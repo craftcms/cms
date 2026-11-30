@@ -47,6 +47,7 @@ class CreateCommand extends Command
         {--entryTypes=* : Comma-separated list of entry type handles to assign to the section.}
         {--uriFormat= : The entry URI format to set for each site.}
         {--template= : The template to load when an entry’s URL is requested.}
+        {--force : Force the operation to run when project config changes aren’t allowed.}
     ';
 
     #[\Override]
@@ -55,12 +56,16 @@ class CreateCommand extends Command
     #[\Override]
     protected $aliases = ['sections/create'];
 
-    public function handle(ProjectConfig $projectConfig, EntryTypes $entryTypesService): void
+    public function handle(ProjectConfig $projectConfig, EntryTypes $entryTypesService): int
     {
-        $this->confirmToProceed(
+        if (! $this->confirmToProceed(
             warning: 'Project config changes aren’t allowed on this environment.',
             callback: fn () => $projectConfig->readOnly,
-        );
+        )) {
+            return self::FAILURE;
+        }
+
+        $projectConfig->readOnly = false;
 
         $rules = new Section()->ruleset->getValidator()->getRules();
 
@@ -210,5 +215,7 @@ class CreateCommand extends Command
                 return TaskResult::Success;
             }
         );
+
+        return self::SUCCESS;
     }
 }

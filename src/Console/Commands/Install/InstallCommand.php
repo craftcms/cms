@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -40,7 +39,6 @@ use function Laravel\Prompts\warning;
  */
 class InstallCommand extends Command
 {
-    use ConfirmableTrait;
     use CraftCommand;
     use SiteDefaults;
 
@@ -70,10 +68,6 @@ class InstallCommand extends Command
             warning('Craft is already installed!');
 
             return self::SUCCESS;
-        }
-
-        if (! $this->confirmToProceed()) {
-            return 1;
         }
 
         try {
@@ -207,9 +201,7 @@ class InstallCommand extends Command
         info('Installing Craft CMS...');
 
         PromptTask::run('Running initial migrations', function (Logger $logger) {
-            $this->callSilent(MigrateCommand::class, [
-                '--force' => true,
-            ]);
+            $this->callSilent(MigrateCommand::class);
             $logger->success('Initial migrations completed.');
         }, keepSummary: true, output: $this->output);
 

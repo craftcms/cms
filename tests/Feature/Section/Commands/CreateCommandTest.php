@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Database\UniqueConstraintViolationException;
 
@@ -84,4 +85,29 @@ it('preserves rejection of duplicate entry type assignments', function () {
         ->expectsQuestion('Section type', 'channel')
         ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
         ->run())->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('creates a section when project config is read-only and --force is passed', function () {
+    EntryType::factory()->create(['handle' => 'article']);
+    app(ProjectConfig::class)->readOnly = true;
+
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['article'], '--force' => true])
+        ->expectsQuestion('Section name', 'News')
+        ->expectsQuestion('Section handle', 'news')
+        ->expectsQuestion('Section type', 'channel')
+        ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
+        ->assertSuccessful();
+
+    expect(Sections::getSectionByHandle('news'))->not->toBeNull();
+});
+
+it('stops when the read-only project config confirmation is declined', function () {
+    EntryType::factory()->create(['handle' => 'article']);
+    app(ProjectConfig::class)->readOnly = true;
+
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['article']])
+        ->expectsConfirmation('Are you sure you want to run this command?', 'no')
+        ->assertFailed();
+
+    expect(Sections::getAllSections())->toBeEmpty();
 });

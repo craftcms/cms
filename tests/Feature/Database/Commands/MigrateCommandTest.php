@@ -41,6 +41,16 @@ it('runs migrations', function () {
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
 });
 
+it('runs migrations without prompting in an environment named production', function () {
+    app()->detectEnvironment(fn () => 'production');
+    DB::table(Table::MIGRATIONS)->delete();
+
+    artisan('craft:migrate:all', ['--no-backup' => true, '--no-interaction' => true])
+        ->assertSuccessful();
+
+    expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
+});
+
 it('adds the migration track column before checking pending migrations', function () {
     Schema::dropIfExists(Table::MIGRATIONS);
     Schema::create(Table::MIGRATIONS, function (Blueprint $table) {
