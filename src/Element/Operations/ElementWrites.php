@@ -846,7 +846,7 @@ readonly class ElementWrites
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
      * states, so it follows this element’s; `trashed(null)` matches either.
      */
-    private function otherSiteElements(ElementInterface $element): ElementQueryInterface
+    public function otherSiteElements(ElementInterface $element): ElementQueryInterface
     {
         return $element->getLocalizedQuery()
             ->status(null)
