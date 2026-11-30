@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
@@ -187,4 +188,34 @@ it('switches a notification off from its card without changing where it goes', f
         'craft:releaseFailed' => ['enabled' => false, 'channels' => ['email'], 'recipients' => ['admins']],
         'craft:mention' => ['enabled' => false, 'channels' => ['cp', 'email'], 'recipients' => null],
     ]);
+});
+
+it('lists the email messages a notification uses, the way the System Messages utility does', function (): void {
+    Edition::set(Edition::Pro);
+
+    $messageKeys = function (string $url, string $uid): array {
+        $keys = [];
+
+        get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use ($uid, &$keys): void {
+            $node = collect($page->toArray()['props']['ui']['nodes'] ?? [])->firstWhere('uid', $uid);
+            $keys = array_column($node['props']['messages'] ?? [], 'key');
+        });
+
+        return $keys;
+    };
+    $notificationMessages = fn (string $typeHandle): array => $messageKeys(
+        route('craft.cp.settings.notifications.edit', ['typeHandle' => $typeHandle]),
+        'notification-system-messages',
+    );
+
+    expect($notificationMessages('craft:releaseFailed'))->toBe(['cp_notification'])
+        ->and($notificationMessages('craft:userReview'))->toBe([
+            'workflow_review_requested',
+            'workflow_review_commented',
+            'workflow_changes_requested',
+            'workflow_approved',
+            'workflow_invalidated',
+        ])
+        ->and($messageKeys(route('craft.cp.utilities.show', ['id' => 'system-messages']), 'system-messages'))
+        ->toContain('cp_notification', 'comment_mention', 'forgot_password');
 });

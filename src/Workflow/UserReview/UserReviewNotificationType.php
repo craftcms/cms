@@ -41,4 +41,16 @@ class UserReviewNotificationType extends NotificationType
     {
         return [RecipientChannel::ControlPanel, RecipientChannel::Email];
     }
+
+    #[\Override]
+    public static function systemMessages(): array
+    {
+        return [
+            'workflow_review_requested',
+            'workflow_review_commented',
+            'workflow_changes_requested',
+            'workflow_approved',
+            'workflow_invalidated',
+        ];
+    }
 }

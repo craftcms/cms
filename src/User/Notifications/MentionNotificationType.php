@@ -41,4 +41,10 @@ class MentionNotificationType extends NotificationType
     {
         return [RecipientChannel::ControlPanel, RecipientChannel::Email];
     }
+
+    #[\Override]
+    public static function systemMessages(): array
+    {
+        return ['comment_mention'];
+    }
 }

@@ -51,4 +51,9 @@ abstract class NotificationType implements NotificationTypeInterface
     {
         return [RecipientChannel::ControlPanel];
     }
+
+    public static function systemMessages(): array
+    {
+        return ['cp_notification'];
+    }
 }

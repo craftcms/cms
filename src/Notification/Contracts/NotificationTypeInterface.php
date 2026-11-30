@@ -46,4 +46,13 @@ interface NotificationTypeInterface
      * @return list<RecipientChannel>
      */
     public static function defaultChannels(): array;
+
+    /**
+     * Returns the keys of the system messages its emails use, which admins can edit from the type’s settings.
+     *
+     * Notifications without their own `toMail()` method use the shared `cp_notification` message.
+     *
+     * @return list<string>
+     */
+    public static function systemMessages(): array;
 }

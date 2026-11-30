@@ -6,11 +6,13 @@ namespace CraftCms\Cms\Notification;
 
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\BooleanMenu;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Combobox;
@@ -20,12 +22,16 @@ use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\Nodes\Callout;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
 use CraftCms\Cms\Ui\Nodes\Scope;
+use CraftCms\Cms\Ui\Nodes\SystemMessages;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\UserGroups;
+use CraftCms\Cms\Utility\Utilities;
+use CraftCms\Cms\Utility\Utilities\SystemMessages as SystemMessagesUtility;
 
 use function CraftCms\Cms\t;
 
@@ -43,6 +49,7 @@ readonly class SettingsUi
         private ChannelTypes $channelTypes,
         private UserGroups $userGroups,
         private Plugins $plugins,
+        private Utilities $utilities,
     ) {}
 
     /**
@@ -97,6 +104,18 @@ readonly class SettingsUi
         $isSiteWide = is_subclass_of($type, SiteWideNotificationTypeInterface::class);
 
         return Ui::make([
+            ...$this->notificationFields($type, $settings, $isSiteWide),
+            ...$this->systemMessages($type),
+        ]);
+    }
+
+    /**
+     * @param  class-string<NotificationTypeInterface>  $type
+     * @return list<Node>
+     */
+    private function notificationFields(string $type, Settings $settings, bool $isSiteWide): array
+    {
+        return [
             Field::make(t('Status'), BooleanMenu::make('enabled')
                 ->yesLabel(t('Enabled'))
                 ->noLabel(t('Disabled'))
@@ -117,7 +136,30 @@ readonly class SettingsUi
                 ->instructions($isSiteWide
                     ? t('Control panel and Email go to each recipient. Other channels send to one fixed destination.')
                     : t('Personal notifications only go to each recipient, never to a shared destination.')),
-        ]);
+        ];
+    }
+
+    /**
+     * Lists the system messages a type’s emails use, the way the System Messages utility does.
+     *
+     * Messages are saved in the database for each language, so admins can edit them even when admin changes are
+     * disallowed.
+     *
+     * @param  class-string<NotificationTypeInterface>  $type
+     * @return list<Node>
+     */
+    private function systemMessages(string $type): array
+    {
+        if (Edition::get()->value < Edition::Pro->value || ! $this->utilities->checkAuthorization(SystemMessagesUtility::class)) {
+            return [];
+        }
+
+        return [
+            Heading::make('notification-system-messages-heading', t('Email Messages'))
+                ->description(t('Emails sent through the Email channel. Changes apply to every notification that uses the message.')),
+            SystemMessages::make('notification-system-messages', $type::systemMessages())
+                ->headingLevel(3),
+        ];
     }
 
     /**
