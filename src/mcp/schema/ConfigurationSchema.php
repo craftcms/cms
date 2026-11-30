@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace craft\mcp\schema;
 
+use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\enums\ConfigurationOperation;
-use craft\mcp\enums\ConfigurationType;
 use Mcp\Capability\Discovery\SchemaGenerator;
 use Mcp\Schema\Tool;
 use ReflectionMethod;
@@ -29,18 +29,16 @@ class ConfigurationSchema
     }
 
     /** @return array<string, mixed> */
-    public function for(ConfigurationType $type, ConfigurationOperation $operation): array
+    public function for(ConfigurationTypeInterface $type, ConfigurationOperation $operation): array
     {
-        $method = new ReflectionMethod($type->capability(), $operation->value);
-        $original = $this->generator->generate($method);
-        $parameters = (array) $original['properties'];
-        $properties = ['type' => ['const' => $type->value]];
+        [$parameters, $requiredParameters] = $this->parameters($type, $operation);
+        $properties = ['type' => ['const' => $type->handle()]];
         $required = ['type'];
 
         if ($operation->needsIdentifier()) {
             $identifier = [];
 
-            foreach ($this->lookupParameters($type, $operation) as $name) {
+            foreach ($type->lookupParameters($operation) as $name) {
                 $property = $parameters[$name];
                 $types = array_values(array_diff((array) $property['type'], ['null']));
                 $property['type'] = count($types) === 1 ? $types[0] : $types;
@@ -57,10 +55,21 @@ class ConfigurationSchema
             $required[] = 'identifier';
         }
 
+        if ($type->scopeParameters() !== []) {
+            $scope = array_intersect_key($parameters, array_flip($type->scopeParameters()));
+            $scopeRequired = array_values(array_intersect($requiredParameters, array_keys($scope)));
+            $properties['scope'] = $this->object($scope, $scopeRequired);
+            $parameters = array_diff_key($parameters, $scope);
+
+            if ($scopeRequired !== []) {
+                $required[] = 'scope';
+            }
+        }
+
         if (in_array($operation, [ConfigurationOperation::Create, ConfigurationOperation::Update], true)) {
-            $properties['attributes'] = $type === ConfigurationType::Sites
+            $properties['attributes'] = $this->takesAttributesArray($parameters)
                 ? $parameters['attributes']
-                : $this->object($parameters, array_values(array_intersect($original['required'] ?? [], array_keys($parameters))));
+                : $this->object($parameters, array_values(array_intersect($requiredParameters, array_keys($parameters))));
             $required[] = 'attributes';
         }
 
@@ -81,40 +90,54 @@ class ConfigurationSchema
         ))->inputSchema;
     }
 
-    /** @return list<string> */
-    private function lookupParameters(ConfigurationType $type, ConfigurationOperation $operation): array
-    {
-        if ($type === ConfigurationType::Routes) {
-            return ['uid', 'uri'];
-        }
-
-        if ($type === ConfigurationType::SiteGroups) {
-            return ['id', 'uid'];
-        }
-
-        return ['id', 'uid', $operation === ConfigurationOperation::Update && $type !== ConfigurationType::Sites ? 'currentHandle' : 'handle'];
-    }
-
     /**
+     * Maps configuration tool input to the capability method’s arguments.
+     *
      * @param  array<string, mixed>  $identifier
      * @param  array<string, mixed>  $attributes
      * @param  array<string, mixed>  $options
+     * @param  array<string, mixed>  $scope
      * @return array<string, mixed>
      */
-    public function arguments(ConfigurationType $type, ConfigurationOperation $operation, array $identifier, array $attributes, array $options): array
+    public function arguments(ConfigurationTypeInterface $type, ConfigurationOperation $operation, array $identifier, array $attributes, array $options, array $scope): array
     {
-        if ($operation === ConfigurationOperation::Update && array_key_exists('handle', $identifier) && $type !== ConfigurationType::Sites) {
+        if (array_key_exists('handle', $identifier) && in_array('currentHandle', $type->lookupParameters($operation), true)) {
             $identifier['currentHandle'] = $identifier['handle'];
             unset($identifier['handle']);
         }
 
         if (in_array($operation, [ConfigurationOperation::Create, ConfigurationOperation::Update], true)) {
-            return $type === ConfigurationType::Sites
-                ? [...$identifier, 'attributes' => $attributes]
-                : [...$identifier, ...$attributes];
+            $lookupParameters = $operation->needsIdentifier() ? $type->lookupParameters($operation) : [];
+            $parameters = array_diff_key($this->parameters($type, $operation)[0], array_flip([...$lookupParameters, ...$type->scopeParameters()]));
+
+            return $this->takesAttributesArray($parameters)
+                ? [...$identifier, ...$scope, 'attributes' => $attributes]
+                : [...$identifier, ...$scope, ...$attributes];
         }
 
-        return [...$identifier, ...$options];
+        return [...$identifier, ...$scope, ...$options];
+    }
+
+    /**
+     * Returns the schemas of the capability method’s parameters, and the names of the required ones.
+     *
+     * @return array{array<string, array<string, mixed>>, list<string>}
+     */
+    private function parameters(ConfigurationTypeInterface $type, ConfigurationOperation $operation): array
+    {
+        $schema = $this->generator->generate(new ReflectionMethod($type->capability(), $operation->value));
+
+        return [(array) $schema['properties'], $schema['required'] ?? []];
+    }
+
+    /**
+     * Returns whether a create or update method takes its attributes as a single `array $attributes` parameter.
+     *
+     * @param  array<string, mixed>  $parameters  The parameters besides lookup and scope parameters
+     */
+    private function takesAttributesArray(array $parameters): bool
+    {
+        return array_keys($parameters) === ['attributes'];
     }
 
     /**

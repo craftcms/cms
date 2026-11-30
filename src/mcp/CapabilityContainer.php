@@ -4,6 +4,7 @@ namespace craft\mcp;
 
 use Craft;
 use craft\config\GeneralConfig;
+use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\contentmodel\CheckRegistry;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\services\Security;
@@ -41,6 +42,7 @@ class CapabilityContainer implements ContainerInterface
         $this->container->set(Settings::class, static fn() => Craft::$app->get('mcp')->getSettings());
         $this->container->set(CapabilityRegistry::class, static fn() => Craft::$app->get('mcp')->getCapabilityRegistry());
         $this->container->set(ElementAdapterRegistry::class, static fn() => Craft::$app->get('mcp')->getElementAdapterRegistry());
+        $this->container->set(ConfigurationTypeRegistry::class, static fn() => Craft::$app->get('mcp')->getConfigurationTypeRegistry());
         $this->container->set(CheckRegistry::class, static fn() => Craft::$app->get('mcp')->getCheckRegistry());
         $this->container->set(CapabilityContainer::class, fn() => $this);
     }

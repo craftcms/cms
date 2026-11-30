@@ -140,9 +140,37 @@ Craft provides method attributes `RequiresPermission`, `RequiresAdmin`, `Require
 Additional extension points are:
 
 - `Craft::$app->get('mcp')->getElementAdapterRegistry()->register(MyAdapter::class)` for adapters implementing `craft\mcp\elements\ElementAdapter`.
+- `craft\mcp\elements\BaseElementAdapter` handles drafts for element types whose `hasDrafts()` returns `true`. `elements_get` and `elements_update` load and save drafts by their own IDs, and `elements_create` with `asUnpublishedDraft` creates unpublished drafts.
+- `craft\mcp\configuration\ConfigurationTypeRegistry::EVENT_REGISTER_TYPES`, with `craft\mcp\events\RegisteringConfigurationTypes`, to add configuration types to the `configuration_*` tools. See [Configuration types](#configuration-types).
 - `Craft::$app->get('mcp')->getCheckRegistry()->register(MyCheck::class)` for content-model checks implementing `craft\mcp\contentmodel\Check`.
 - `craft\mcp\serializers\ElementSerializer::EVENT_SERIALIZING`, with `craft\mcp\events\ElementSerializing`, to change serialized data. Check the event's `public` flag before adding fields.
 - `craft\base\InputSchemaFieldInterface` on custom field types to describe the values they accept with `getInputSchema()`.
 - `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS`, with `craft\mcp\events\CollectingAdminInstructions`, to append plugin guidance to `info_get`.
 - `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS`, with `craft\mcp\events\CollectingServerInstructions`, to append short guidance to the instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these.
 - `craft\services\Mcp::EVENT_DISCOVERING_CAPABILITY`, with `craft\mcp\events\DiscoveringCapability`, to hide a tool, resource, or prompt from the current user on the authenticated and stdio servers. It fires only for capabilities that already passed Craft's permission and token scope checks; set `allowed` to `false` to hide one. It can't hide capabilities approved for the public server.
+
+### Configuration types
+
+Plugins add configuration types to `configuration_schema`, `configuration_list`, `configuration_get`, `configuration_create`, `configuration_update`, and `configuration_delete` by registering objects that implement `craft\mcp\configuration\ConfigurationTypeInterface`. A backed enum can implement it for a set of related types, as `craft\mcp\enums\ConfigurationType` does for Craft's own.
+
+```php
+use craft\mcp\configuration\ConfigurationTypeRegistry;
+use craft\mcp\events\RegisteringConfigurationTypes;
+use yii\base\Event;
+
+Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event) {
+    array_push($event->types, ...MyConfigurationType::cases());
+});
+```
+
+Prefix each type's `handle()` with your plugin handle, such as `my-plugin-widgets`.
+
+`capability()` returns a class with `list`, `get`, `create`, `update`, and `delete` methods. Craft calls the method named after the operation and builds the operation's input schema from its parameters:
+
+- `lookupParameters()` names the parameters that identify a record. Clients pass exactly one of them in `identifier`. A `currentHandle` parameter is passed as `handle`.
+- `scopeParameters()` names parameters that select where records live, such as `storeId`. Clients pass them in `scope` for every operation.
+- The remaining parameters of `create` and `update` are the `attributes`, and those of `delete` are the `options`. If the only remaining parameter is `array $attributes`, the method receives the attributes as that array.
+
+`list` returns the records under `itemsKey()` along with their `count`. `get`, `create`, and `update` return the record under `itemKey()`.
+
+Each record's revision is a hash of `revisionData()`, which returns the record's complete stored configuration. For project config records, return the record's project config. Records stored elsewhere, such as in their own database table, can return their saved values. When a client passes `expectedRevision`, Craft acquires the project config lock, reads the record again, and refuses the change if its revision differs.
