@@ -9888,7 +9888,8 @@
                 "issues": "https://github.com/mspirkov/yii2-phpstan/issues",
                 "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.21.0"
             },
-            "time": "2026-11-30T12:34:19+00:00"
+            "time": "2026-11-30T12:34:19+00:00",
+            "published-time": "2026-11-30T12:37:09+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -12383,5 +12384,5 @@
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
