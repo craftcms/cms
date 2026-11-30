@@ -200,7 +200,7 @@ public function boot(NotificationTypes $types): void
 
 | Method | Required | Description |
 | --- | --- | --- |
-| `handle()` | Yes | Globally unique handle. Prefix it with your plugin handle and a colon, such as `commerce:orderPlaced` (the control panel's edit screens only work for handles that contain a colon). Handles must start with a letter and contain only letters, numbers, underscores, hyphens, and colons. Duplicate handles throw `InvalidArgumentException`. |
+| `handle()` | Yes | Globally unique handle. A prefix, such as your plugin handle, then a colon and a name, such as `commerce:orderPlaced`. Handles must start with a letter and contain only letters, numbers, underscores, hyphens, and colons. Handles without a colon and a name throw `InvalidArgumentException`. Duplicate handles throw `InvalidArgumentException`. |
 | `label()` | Yes | Display name shown on the Notifications screen and in the slideout. |
 | `recipientsLabel()` | Yes | Describes who receives the notification. Shown as read-only for personal types and as the default recipient summary for site-wide types. |
 | `description()` | No | Short explanation shown under the label. Defaults to `null`. |
@@ -444,6 +444,7 @@ Parameters of `ChannelTypes::extend()`:
 | `message` | `Closure(NotificationMessage, array<string, string\|null>): mixed` | Builds the Laravel channel's message object or payload from the `NotificationMessage` and env-parsed settings. |
 | `route` | `?Closure(array<string, string\|null>): mixed` | Optional. Returns the route value for `routeNotificationFor()` from the env-parsed settings. Defaults to the first setting's parsed value. |
 | `icon` | `string` | Optional Craft icon name. Defaults to `'paper-plane'`. |
+| `sensitive` | `?list<string>` | Optional. The settings that hold credentials, such as a webhook URL or a bot token, which Craft redacts for MCP clients. Defaults to every setting. |
 
 You can also wrap a custom Laravel channel class this way (see `workbench/app/Notifications/WebhookChannel.php` and `workbench/app/Providers/WorkbenchServiceProvider.php` for a working webhook example).
 
@@ -561,12 +562,14 @@ public function boot(ChannelTypes $channelTypes): void
 
 Craft stores settings as they were entered, so `$ENV_VAR` references stay intact in project config. Wrap the rules of settings that accept environment variables with `EnvValueRule` in `getRules()`, so they validate the parsed value, and parse them with `Env::parse()` in `route()` and `message()`.
 
+A destination, such as a webhook URL, is often enough to send to it, so Craft redacts every setting of a `ChannelType` subclass for MCP clients. Override `sensitiveSettings()` to return only the names of the settings that hold credentials, or `[]` when none do, as the built-in **Email addresses** type does.
+
 ## MCP tools
 
 Craft exposes notification routing and destination channels through its [MCP configuration tools](mcp.md#configuration-tools):
 
 - **`notifications` configuration type**: supports `list`, `get`, and `update` (notification types are registered in code, so `create` and `delete` are not supported). Identify a type with `{"handle": "craft:releaseFailed"}`. Updates accept `enabled` (`true`, `false`, or an environment variable string such as `"$SEND_RELEASE_FAILURES"`), `channels` (an array of channel handles; an empty list stops sending), and `recipients` (for site-wide types: user group handles or UIDs plus `"admins"`; an empty list restores default recipients).
-- **`notification-channels` configuration type**: supports `list`, `get`, `create`, `update`, and `delete`. Identify a channel with `{"handle": "opsInbox"}`. Renaming a channel's `handle` keeps existing notification routing intact, and deleting a channel removes it from routed notification types. Craft redacts sensitive setting values on read and keeps their stored values when you leave them redacted on update.
+- **`notification-channels` configuration type**: supports `list`, `get`, `create`, `update`, and `delete`. Identify a channel with `{"handle": "opsInbox"}`. Renaming a channel's `handle` keeps existing notification routing intact, and deleting a channel removes it from routed notification types. Craft redacts the settings each channel type marks as sensitive, and other values whose names look sensitive, on read, and keeps their stored values when you leave them redacted on update.
 - **Channel type schemas**: call `component_types_list` with `kind: "notification-channel"` to list registered channel types, and `component_types_get` with `kind: "notification-channel"` and a channel type handle to inspect its settings schema.
 
 ## Testing
