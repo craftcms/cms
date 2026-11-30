@@ -30,6 +30,12 @@ use InvalidArgumentException;
 #[Singleton]
 class NotificationTypes extends TypeRegistry
 {
+    /**
+     * The pattern notification type handles follow: a prefix, such as a plugin handle, then a colon and a name.
+     * The control panel’s notification routes accept only these handles.
+     */
+    public const string HANDLE_PATTERN = '[a-zA-Z][a-zA-Z0-9_\-]*:[a-zA-Z0-9_\-:]+';
+
     protected const string CONTRACT = NotificationTypeInterface::class;
 
     protected const array DEFAULT_TYPES = [
@@ -60,8 +66,8 @@ class NotificationTypes extends TypeRegistry
     {
         $handle = $type::handle();
 
-        if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_\-:]*$/', $handle)) {
-            throw new InvalidArgumentException("The notification type handle [{$handle}] may only contain letters, numbers, underscores, hyphens, and colons, and must start with a letter.");
+        if (! preg_match('/^'.self::HANDLE_PATTERN.'$/', $handle)) {
+            throw new InvalidArgumentException("The notification type handle [{$handle}] must be a prefix and a name separated by a colon, such as `commerce:orderPlaced`, with only letters, numbers, underscores, and hyphens, and must start with a letter.");
         }
 
         return $handle;

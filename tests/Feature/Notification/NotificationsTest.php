@@ -7,6 +7,7 @@ use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
+use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -161,6 +162,35 @@ it('takes notifiables only for notifications that aren’t site-wide', function 
         ))->toThrow(InvalidArgumentException::class);
 
     Notification::assertNothingSent();
+});
+
+it('only registers types whose handles the control panel can route to', function () {
+    $type = fn (string $handle): string => (new class extends NotificationType
+    {
+        public static string $testHandle = '';
+
+        public static function handle(): string
+        {
+            return self::$testHandle;
+        }
+
+        public static function label(): string
+        {
+            return 'Handle test';
+        }
+
+        public static function recipientsLabel(): string
+        {
+            return 'Nobody';
+        }
+    })::class;
+
+    foreach (['orders', 'orders:', 'channels'] as $handle) {
+        $class = $type($handle);
+        $class::$testHandle = $handle;
+
+        expect(fn () => app(NotificationTypes::class)->register($class))->toThrow(InvalidArgumentException::class);
+    }
 });
 
 it('rejects recipients for types that choose their own', function () {

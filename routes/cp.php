@@ -86,6 +86,7 @@ use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
 use CraftCms\Cms\Notification\Http\Controllers\ChannelsController as NotificationChannelsController;
 use CraftCms\Cms\Notification\Http\Controllers\SettingsController as NotificationSettingsController;
+use CraftCms\Cms\Notification\NotificationTypes;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -363,7 +364,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
             Route::get('/', [NotificationSettingsController::class, 'index'])->name('index');
             Route::get('channels', [NotificationChannelsController::class, 'index'])->name('channels.index');
             Route::get('{typeHandle}', [NotificationSettingsController::class, 'edit'])
-                ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                ->where('typeHandle', NotificationTypes::HANDLE_PATTERN)
                 ->name('edit');
             Route::get('channels/{channelHandle}', [NotificationChannelsController::class, 'edit'])
                 ->where('channelHandle', '(?!new$)[a-zA-Z][a-zA-Z0-9_]*')
@@ -376,10 +377,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
                 Route::post('channels/test', [NotificationChannelsController::class, 'test'])->name('channels.test');
                 Route::delete('channels/{channelHandle}', [NotificationChannelsController::class, 'destroy'])->name('channels.destroy');
                 Route::post('{typeHandle}/status', [NotificationSettingsController::class, 'status'])
-                    ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                    ->where('typeHandle', NotificationTypes::HANDLE_PATTERN)
                     ->name('status');
                 Route::post('{typeHandle}', [NotificationSettingsController::class, 'store'])
-                    ->where('typeHandle', '[a-zA-Z][a-zA-Z0-9_\\-]*:[a-zA-Z0-9_\\-:]+')
+                    ->where('typeHandle', NotificationTypes::HANDLE_PATTERN)
                     ->name('store');
             });
         });
