@@ -302,7 +302,6 @@ readonly class ElementWrites
                         $supportedSiteIds = array_keys($supportedSites);
                         $elementSiteIds = $siteIds !== null ? array_intersect($siteIds,
                             $supportedSiteIds) : $supportedSiteIds;
-                        $elementType = $element::class;
 
                         $throwable = null;
                         try {
@@ -314,7 +313,7 @@ readonly class ElementWrites
                                     continue;
                                 }
 
-                                $siteElement = $this->elements->getElementById($element->id, $elementType, $siteId);
+                                $siteElement = $this->otherSiteElements($element)->siteId($siteId)->one();
                                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                                     $siteElement ??= false;
                                     $this->propagate($element, $supportedSites, $siteId, $siteElement);
@@ -677,9 +676,8 @@ readonly class ElementWrites
 
                         if (! empty($otherSiteIds)) {
                             if (! $isNewElement) {
-                                $siteElements = $element->getLocalizedQuery()
+                                $siteElements = $this->otherSiteElements($element)
                                     ->siteId($otherSiteIds)
-                                    ->status(null)
                                     ->indexBy('siteId')
                                     ->all();
                             }
@@ -843,6 +841,23 @@ readonly class ElementWrites
     }
 
     /**
+     * Returns a query for the element’s copies in its other sites, whatever their status.
+     *
+     * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
+     * states, so it follows the saved state, which may differ from the element’s unsaved `archived` value;
+     * `trashed(null)` matches either.
+     */
+    private function otherSiteElements(ElementInterface $element): ElementQueryInterface
+    {
+        $archived = (bool) DB::table(Table::ELEMENTS)->where('id', $element->id)->value('archived');
+
+        return $element->getLocalizedQuery()
+            ->status(null)
+            ->archived($archived)
+            ->trashed(null);
+    }
+
+    /**
      * @throws UnsupportedSiteException
      */
     /**
@@ -865,7 +880,8 @@ readonly class ElementWrites
         $siteInfo = $supportedSites[$siteId];
 
         if ($siteElement === null && $element->id) {
-            $siteElement = $this->elements->getElementById($element->id, $element::class, $siteInfo['siteId']);
+            $existingSiteElement = $this->otherSiteElements($element)->siteId($siteInfo['siteId'])->one();
+            $siteElement = $existingSiteElement instanceof ElementInterface ? $existingSiteElement : null;
         } elseif (! $siteElement) {
             $siteElement = null;
         }
