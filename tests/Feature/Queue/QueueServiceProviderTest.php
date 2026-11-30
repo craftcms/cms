@@ -3,14 +3,20 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueServiceProvider;
+use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 it('keeps retry windows safely above Craft job timeouts', function () {
@@ -200,4 +206,20 @@ it('does not run cancelled jobs when the worker reserves them', function () {
         ->and($queue->size(Cms::config()->queue->name))->toBe(0)
         ->and(app(JobProgress::class)->exists($uid))->toBeFalse()
         ->and(app(JobProgress::class)->getByStatus(JobStatus::Cancelled))->toHaveCount(1);
+});
+
+it('saves a job’s project config changes and loads other processes’ changes before a worker’s next job', function () {
+    $projectConfig = app(ProjectConfig::class);
+    expect($projectConfig->get('system.name'))->not->toBeNull();
+    $projectConfig->set('queueTest.byJob', 'saved');
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'queueTest.byOtherProcess', 'value' => '"loaded"']);
+    Info::fetch()->update(['configVersion' => Str::random(12)]);
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'queueTest.byJob')->exists())->toBeFalse()
+        ->and($projectConfig->get('queueTest.byOtherProcess'))->toBeNull();
+
+    event(new Looping('database', 'default'));
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'queueTest.byJob')->value('value'))->toBe('"saved"')
+        ->and($projectConfig->get('queueTest.byOtherProcess'))->toBe('loaded');
 });

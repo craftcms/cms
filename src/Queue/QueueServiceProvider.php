@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Queue;
 
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Queue\Listeners\StoreCompleted;
 use CraftCms\Cms\Queue\Listeners\StoreFailed;
 use CraftCms\Cms\Queue\Listeners\StoreJob;
@@ -13,6 +16,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Queue\Events\JobRetryRequested;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -50,5 +54,17 @@ class QueueServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, StoreReserved::class);
         Event::listen(JobProcessed::class, StoreCompleted::class);
         Event::listen(JobFailed::class, StoreFailed::class);
+
+        // `queue:work` is one long-running command, so without this, each job would see the project config as the
+        // worker first loaded it, and changes jobs made would only be saved when the worker stops. Jobs run on the
+        // sync queue, within a request, don't fire this.
+        Event::listen(Looping::class, function (): void {
+            if (! Cms::isInstalled()) {
+                return;
+            }
+
+            $this->app->make(ProjectConfig::class)->flushChanges();
+            $this->app->make(PrepareCraftForNextOperation::class)->prepare($this->app);
+        });
     }
 }
