@@ -4712,7 +4712,7 @@ class Elements extends Component
 
         // Try to fetch the element in this site
         if ($siteElement === null && $element->id) {
-            // The element’s archived state may not be saved yet
+            // The element’s archived state may not be saved yet, so also check the other one
             /** @phpstan-ignore-next-line */
             $siteElement = $this->_siteElement($element, $siteInfo['siteId'], $element->archived)
                 ?? $this->_siteElement($element, $siteInfo['siteId'], !$element->archived);
