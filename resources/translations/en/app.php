@@ -1448,6 +1448,7 @@ return [
     'County' => 'County',
     'Cover' => 'Cover',
     'Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.' => 'Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.',
+    'Craft CMS {version}' => 'Craft CMS {version}',
     'Craft CMS edition changed.' => 'Craft CMS edition changed.',
     'Craft CMS is running in Dev Mode.' => '<span lang="en">Craft CMS</span> is running in Dev Mode.',
     'Craft Filesystems' => 'Craft Filesystems',

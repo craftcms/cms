@@ -31,6 +31,10 @@
     initialIcon?: boolean;
     /** Where the panel goes in the rail. Lower comes first. */
     order?: number;
+    /** See {@link DetailsPanel.atRailEnd}. */
+    atRailEnd?: boolean;
+    /** See {@link DetailsPanel.iconColor}. */
+    iconColor?: string;
     status?: DetailsPanelStatus | null;
     /** Stays from page to page. See {@link DetailsPanel.persistent}. */
     persistent?: boolean;
@@ -69,6 +73,8 @@
     iconSvg: props.iconSvg,
     initialIcon: props.initialIcon,
     order: props.order,
+    atRailEnd: props.atRailEnd,
+    iconColor: props.iconColor,
     statusData: props.status ?? null,
     persistent: props.persistent,
     scrollsItself: props.scrollsItself,

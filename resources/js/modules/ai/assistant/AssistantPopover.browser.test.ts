@@ -1,0 +1,564 @@
+import '@craftcms/ui/components/button/button';
+import '@craftcms/ui/components/popover/popover';
+import {actionClient} from '@craftcms/ui';
+import {detectPlatform} from '@tanstack/hotkeys';
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  useTemplateRef,
+} from 'vue';
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vite-plus/test';
+import DetailsPanels from '@/common/components/DetailsPanels.vue';
+import ScreenPanel from '@/common/components/ScreenPanel.vue';
+import {
+  ScreenPanelsKey,
+  createScreenPanels,
+} from '@/common/composables/screenPanels';
+import {registerShortcut} from '@/common/shortcuts';
+import AssistantPopover from './AssistantPopover.vue';
+import AssistantRecentChats from './AssistantRecentChats.vue';
+import AssistantToggle from './AssistantToggle.vue';
+import {
+  registerAssistantScreen,
+  useAssistantPopover,
+  useAssistantThread,
+} from './assistant';
+import {useConversations} from './history';
+
+vi.mock('@craftcms/ui', async () => ({
+  ...(await vi.importActual('@craftcms/ui')),
+  t: (message: string) => message,
+}));
+vi.mock('@inertiajs/vue3', async () => ({
+  ...(await vi.importActual('@inertiajs/vue3')),
+  usePage: () => ({props: {craft: {currentUser: {id: 1}}}}),
+}));
+
+const chat = vi.hoisted(() => ({
+  italic: () => {},
+  /** Resolves once the chat's stored messages are in. */
+  loaded: Promise.resolve(),
+}));
+
+// The pane loads the chat on demand, and Vue's async loader only unwraps
+// `default` from what it can tell is a module.
+vi.mock('./AssistantChat.vue', () => ({
+  __esModule: true,
+  default: defineComponent({
+    props: {threadId: String},
+    emits: ['ready'],
+    setup: (props, {expose, emit}) => {
+      const input = useTemplateRef<HTMLTextAreaElement>('input');
+      expose({
+        focus: () => input.value?.focus(),
+        focusTarget: () => input.value,
+      });
+
+      onMounted(async () => {
+        await chat.loaded;
+        emit('ready');
+      });
+
+      // The message box's Markdown field has an italic command on the same keys.
+      onMounted(() => {
+        const {unregister} = registerShortcut('Mod+I', () => chat.italic(), {
+          target: input.value!,
+          stopPropagation: true,
+        });
+        onBeforeUnmount(unregister);
+      });
+
+      return () =>
+        h('div', {class: 'chat', 'data-thread': props.threadId}, [
+          h('div', {class: 'assistant-chat__message-box'}, [
+            h('textarea', {ref: 'input'}),
+          ]),
+        ]);
+    },
+  }),
+}));
+vi.mock('./AssistantHistory.vue', () => ({
+  default: defineComponent({
+    setup: (_, {expose}) => {
+      expose({refresh: () => {}, title: 'New chat', stored: false});
+
+      return () => h('div', {class: 'history-menu'});
+    },
+  }),
+}));
+vi.mock('./AssistantConversationMenu.vue', () => ({
+  default: defineComponent({render: () => h('div')}),
+}));
+
+function conversation(id: string, title: string) {
+  return {id, title, updatedAt: '2026-11-29T00:00:00Z'};
+}
+
+let unmount = () => {};
+
+beforeEach(() => {
+  // Latest first, as the server lists them.
+  vi.spyOn(actionClient, 'get').mockResolvedValue({
+    data: {
+      groups: [
+        {
+          heading: 'Today',
+          conversations: [
+            conversation('current', 'Current chat'),
+            conversation('a', 'Alpha'),
+            conversation('b', 'Bravo'),
+            conversation('c', 'Charlie'),
+            conversation('d', 'Delta'),
+          ],
+        },
+      ],
+    },
+  } as never);
+  useAssistantThread().value = 'current';
+});
+
+afterEach(() => {
+  unmount();
+  useAssistantPopover().openId.value = null;
+  useConversations().conversations.value = [];
+  document.body.innerHTML = '';
+  chat.italic = () => {};
+  chat.loaded = Promise.resolve();
+  vi.restoreAllMocks();
+});
+
+/** Mounts the global footer's chats and Ask AI, and Ask AI's popover. */
+async function mount(): Promise<void> {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({
+    render: () => [
+      h('div', {class: 'cp-global-footer'}, [
+        h(AssistantRecentChats),
+        h(AssistantToggle, {labelled: true}),
+      ]),
+      h(AssistantPopover),
+    ],
+  });
+  app.mount(host);
+  unmount = () => app.unmount();
+  await vi.waitFor(() =>
+    expect(
+      document.querySelectorAll('.assistant-recent-chats li')
+    ).toHaveLength(3)
+  );
+}
+
+function askAiButton(): HTMLElement {
+  return document.getElementById('cp-assistant-toggle')!;
+}
+
+function askAiPopover(): HTMLElement & {open: boolean; placement: string} {
+  return document.querySelector('.assistant-popover')!;
+}
+
+function messageBox(within: Element): HTMLTextAreaElement | null {
+  return within.querySelector('.assistant-chat__message-box textarea');
+}
+
+function pressModI(): void {
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'i',
+      code: 'KeyI',
+      [detectPlatform() === 'mac' ? 'metaKey' : 'ctrlKey']: true,
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+}
+
+it('opens Ask AI above its button in the footer, with focus in its message box', async () => {
+  await mount();
+
+  askAiButton().click();
+
+  await vi.waitFor(() => {
+    expect(askAiPopover().open).toBe(true);
+    expect(document.activeElement).toBe(messageBox(askAiPopover()));
+  });
+  expect(askAiPopover().placement).toBe('top-end');
+  // With the chat history menu, which switches conversations.
+  expect(askAiPopover().querySelector('.history-menu')).not.toBeNull();
+});
+
+/**
+ * Checks that the spinner on a button takes the sparkle's place exactly: the
+ * button keeps its width, and the spinner's circle is centered on it.
+ */
+function expectSpinnerInPlace(button: HTMLElement, width: number): void {
+  const spinner = button.querySelector('craft-spinner')!;
+  const circle = spinner.shadowRoot!.querySelector('.spinner')!;
+  const buttonBox = button.getBoundingClientRect();
+  const circleBox = circle.getBoundingClientRect();
+  const spinnerBox = spinner.getBoundingClientRect();
+
+  expect(buttonBox.width).toBeCloseTo(width, 1);
+  expect(circleBox.top + circleBox.height / 2).toBeCloseTo(
+    buttonBox.top + buttonBox.height / 2,
+    0
+  );
+  expect(circleBox.left + circleBox.width / 2).toBeCloseTo(
+    spinnerBox.left + spinnerBox.width / 2,
+    0
+  );
+}
+
+/** Holds the chat's stored messages back until the returned function is called. */
+function holdChat(): () => void {
+  let release = () => {};
+  chat.loaded = new Promise((resolve) => (release = resolve));
+
+  return release;
+}
+
+it('opens Ask AI’s popover once its chat has loaded, with a spinner on its button meanwhile', async () => {
+  await mount();
+  const release = holdChat();
+  const width = askAiButton().getBoundingClientRect().width;
+
+  askAiButton().click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(askAiPopover().open).toBe(false);
+  expect(askAiButton().querySelector('craft-spinner')).not.toBeNull();
+  expectSpinnerInPlace(askAiButton(), width);
+
+  release();
+
+  await vi.waitFor(() => {
+    expect(askAiPopover().open).toBe(true);
+    expect(document.activeElement).toBe(messageBox(askAiPopover()));
+  });
+  expect(askAiButton().querySelector('craft-spinner')).toBeNull();
+});
+
+it('opens Ask AI straight away for a conversation that isn’t stored, which has nothing to load', async () => {
+  await mount();
+  useAssistantThread().value = 'fresh';
+  holdChat();
+
+  askAiButton().click();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  expect(askAiButton().querySelector('craft-spinner')).toBeNull();
+});
+
+it('calls off opening Ask AI when its button is clicked again while the chat loads', async () => {
+  await mount();
+  const release = holdChat();
+
+  askAiButton().click();
+  await vi.waitFor(() =>
+    expect(askAiButton().querySelector('craft-spinner')).not.toBeNull()
+  );
+  askAiButton().click();
+  await nextTick();
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(askAiPopover().open).toBe(false);
+  expect(askAiButton().querySelector('craft-spinner')).toBeNull();
+});
+
+it('closes Ask AI with Cmd+I straight after Cmd+I opened it, sending focus back', async () => {
+  await mount();
+  chat.italic = vi.fn();
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
+
+  pressModI();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(askAiPopover()))
+  );
+
+  pressModI();
+  await nextTick();
+
+  expect(useAssistantPopover().isOpen.value).toBe(false);
+  expect(document.activeElement).toBe(field);
+  expect(chat.italic).not.toHaveBeenCalled();
+});
+
+it('keeps an Escape keydown in an open chat from reaching the page', async () => {
+  await mount();
+  askAiButton().click();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(askAiPopover()))
+  );
+  // A slideout behind the chat closes on Escape's keydown at the body.
+  const pageEscape = vi.fn();
+  document.body.addEventListener('keydown', pageEscape);
+  onTestFinished(() =>
+    document.body.removeEventListener('keydown', pageEscape)
+  );
+
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keyup', {key: 'Escape', bubbles: true, cancelable: true})
+  );
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(false));
+  expect(pageEscape).not.toHaveBeenCalled();
+});
+
+it('keeps a chat open while a modal dialog is, such as the element picker it opened', async () => {
+  await mount();
+  askAiButton().click();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(askAiPopover()))
+  );
+
+  const dialog = document.createElement('dialog');
+  const button = document.createElement('button');
+  dialog.append(button);
+  document.body.append(dialog);
+  dialog.showModal();
+  button.focus();
+  button.click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(askAiPopover().open).toBe(true);
+  dialog.close();
+});
+
+it('offers the latest three conversations other than Ask AI’s, the latest beside it', async () => {
+  await mount();
+
+  expect(
+    [...document.querySelectorAll('.assistant-recent-chats li')].map((item) =>
+      item.textContent?.trim()
+    )
+  ).toEqual(['Charlie', 'Bravo', 'Alpha']);
+});
+
+it('opens a recent conversation in its own popover, without the chat history menu', async () => {
+  await mount();
+  const button = [
+    ...document.querySelectorAll<HTMLElement>(
+      '.assistant-recent-chats__button'
+    ),
+  ].find((candidate) => candidate.textContent?.includes('Bravo'))!;
+
+  button.click();
+
+  const popover = button.closest('craft-popover') as HTMLElement & {
+    open: boolean;
+  };
+  await vi.waitFor(() => {
+    expect(popover.open).toBe(true);
+    expect(document.activeElement).toBe(messageBox(popover));
+  });
+  expect(popover.querySelector('.chat')?.getAttribute('data-thread')).toBe('b');
+  expect(popover.querySelector('.history-menu')).toBeNull();
+  expect(
+    popover.querySelector('.assistant-chat-pane__title')?.textContent
+  ).toBe('Bravo');
+  // One chat's popover at a time.
+  expect(askAiPopover().open).toBe(false);
+});
+
+it('opens a recent conversation’s popover once its chat has loaded, with a spinner in place of its sparkle meanwhile', async () => {
+  await mount();
+  const release = holdChat();
+  const button = document.querySelector<HTMLElement>(
+    '.assistant-recent-chats__button'
+  )!;
+  const popover = button.closest('craft-popover') as HTMLElement & {
+    open: boolean;
+  };
+  const width = button.getBoundingClientRect().width;
+
+  button.click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(popover.open).toBe(false);
+  expect(button.querySelector('craft-spinner')).not.toBeNull();
+  expect(button.querySelector('craft-icon')).toBeNull();
+  expectSpinnerInPlace(button, width);
+
+  release();
+
+  await vi.waitFor(() => {
+    expect(popover.open).toBe(true);
+    expect(document.activeElement).toBe(messageBox(popover));
+  });
+  expect(button.querySelector('craft-spinner')).toBeNull();
+});
+
+it('shows as many of the latest conversations as fit beside Ask AI, and leaves the rest out of reach', async () => {
+  await mount();
+  const footer = document.querySelector<HTMLElement>('.cp-global-footer')!;
+  footer.style.display = 'flex';
+  const items = () => [
+    ...document.querySelectorAll<HTMLElement>('.assistant-recent-chats li'),
+  ];
+  const shown = () =>
+    items()
+      .filter((item) => getComputedStyle(item).visibility !== 'hidden')
+      .map((item) => item.textContent?.trim());
+  const askAiWidth = askAiButton().getBoundingClientRect().width;
+  const itemWidth = items().at(-1)!.getBoundingClientRect().width;
+
+  footer.style.width = '1200px';
+  await vi.waitFor(() =>
+    expect(shown()).toEqual(['Charlie', 'Bravo', 'Alpha'])
+  );
+
+  // Room for Ask AI and one more, just short of a second.
+  footer.style.width = `${askAiWidth + itemWidth * 1.5}px`;
+  await vi.waitFor(() => expect(shown()).toEqual(['Alpha']));
+  const list = document.querySelector('.assistant-recent-chats')!;
+  for (const item of items()) {
+    if (getComputedStyle(item).visibility !== 'hidden') {
+      expect(item.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        list.getBoundingClientRect().left
+      );
+    }
+  }
+  const leftOut = items().find((item) =>
+    item.textContent?.includes('Charlie')
+  )!;
+  leftOut.querySelector<HTMLElement>('craft-button')!.focus();
+  expect(leftOut.contains(document.activeElement)).toBe(false);
+});
+
+/**
+ * Opens an element editor's screen, with panels of its own if `withPanel`,
+ * as a slideout does, or as a page does if `onPage`.
+ */
+async function openEditor({
+  withPanel,
+  onPage = false,
+}: {
+  withPanel: boolean;
+  onPage?: boolean;
+}) {
+  const registry = createScreenPanels();
+  const host = document.createElement('div');
+  host.className = 'editor';
+  document.body.append(host);
+  const editor = createApp(
+    defineComponent({
+      setup() {
+        provide(ScreenPanelsKey, registry);
+        onBeforeUnmount(
+          registerAssistantScreen(
+            () => registry,
+            true,
+            () => !onPage
+          )
+        );
+
+        return () => [
+          h(DetailsPanels, {registry, idPrefix: 'editor'}),
+          withPanel
+            ? h(ScreenPanel, {id: 'info', label: 'Info', icon: 'info'}, () =>
+                h('p', 'Info')
+              )
+            : null,
+        ];
+      },
+    })
+  );
+  editor.mount(host);
+  onTestFinished(() => editor.unmount());
+
+  return {registry, close: () => editor.unmount()};
+}
+
+function askAiTab(): HTMLElement | null {
+  return document.querySelector('.editor #editor-ai-assistant');
+}
+
+it('makes Ask AI a panel of an open editor, its tab pinned to the bottom of the rail', async () => {
+  await mount();
+  const {registry} = await openEditor({withPanel: true});
+  await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
+
+  const tabs = [...document.querySelectorAll('.editor craft-disclosure')];
+  expect(tabs.at(-1)?.contains(askAiTab())).toBe(true);
+  expect(tabs.at(-1)?.classList).toContain('details-panels__tab--end');
+
+  pressModI();
+
+  await vi.waitFor(() => {
+    expect(registry.openPanelId.value).toBe('ai-assistant');
+    expect(document.activeElement).toBe(
+      messageBox(document.querySelector('.editor')!)
+    );
+  });
+  expect(askAiPopover().open).toBe(false);
+  // The chat history menu is in the panel's header.
+  expect(
+    document.querySelector(
+      '.editor .assistant-popover__panel-header .history-menu'
+    )
+  ).not.toBeNull();
+});
+
+it('keeps one chat as it moves from an editor’s panel to the page’s popover', async () => {
+  await mount();
+  const editor = await openEditor({withPanel: true});
+  await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
+  pressModI();
+  await vi.waitFor(() =>
+    expect(messageBox(document.querySelector('.editor')!)).not.toBeNull()
+  );
+  messageBox(document.querySelector('.editor')!)!.value = 'Half a thought';
+
+  editor.close();
+  await nextTick();
+  askAiButton().click();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  expect(messageBox(askAiPopover())?.value).toBe('Half a thought');
+});
+
+it('leaves Ask AI a popover for an editor without panels of its own, rather than bring out a rail for it', async () => {
+  await mount();
+  await openEditor({withPanel: false});
+  await nextTick();
+
+  pressModI();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  expect(askAiTab()).toBeNull();
+});
+
+it('leaves Ask AI in the footer’s popover for an editor on a page, which has a details column of its own', async () => {
+  await mount();
+  await openEditor({withPanel: true, onPage: true});
+  await vi.waitFor(() =>
+    expect(document.querySelector('.editor craft-disclosure')).not.toBeNull()
+  );
+
+  pressModI();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  expect(askAiTab()).toBeNull();
+});

@@ -3,7 +3,15 @@
   import {t} from '@craftcms/ui/utilities/translate';
   import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import UserMenu from '@/common/components/UserMenu.vue';
-  import {computed, type ComponentPublicInstance} from 'vue';
+  import {
+    computed,
+    nextTick,
+    shallowRef,
+    useTemplateRef,
+    watch,
+    type ComponentPublicInstance,
+  } from 'vue';
+  import {useResizeObserver} from '@vueuse/core';
   import {usePage} from '@inertiajs/vue3';
   import type {CraftData} from '@/common/composables/useCraftData';
   import Breadcrumbs, {
@@ -23,6 +31,14 @@
     hasContextMenu?: boolean;
   }>();
 
+  const emit = defineEmits<{
+    /**
+     * How far in from the bar's inline-start edge the breadcrumbs start, in
+     * pixels, from the `lg` breakpoint up. The global footer lines up with it.
+     */
+    (e: 'crumbs-start', inset: number): void;
+  }>();
+
   const isLarge = cpBreakpoints.greaterOrEqual('lg');
 
   type TopBarSection = 'start' | 'end' | 'breadcrumbs';
@@ -40,6 +56,76 @@
     collapsed: sidebarCollapsed,
     width: sidebarWidth,
   } = useGlobalSidebar();
+
+  const bar = useTemplateRef<HTMLElement>('bar');
+  // Function refs, as these sit in the sections' `v-for`, where a named ref
+  // would collect an array.
+  const systemElement = shallowRef<HTMLElement | null>(null);
+  const crumbsElement = shallowRef<HTMLElement | null>(null);
+  const separatorElement = shallowRef<HTMLElement | null>(null);
+
+  function elementOf(
+    ref: Element | ComponentPublicInstance | null
+  ): HTMLElement | null {
+    const element = ref instanceof Element ? ref : ref?.$el;
+    return element instanceof HTMLElement ? element : null;
+  }
+
+  /**
+   * Measures where the breadcrumbs start. Without any, it's where they would,
+   * so the footer holds still from page to page: past the system name by the
+   * gap, the collapsed sidebar's separator and its gap, and the crumbs' own
+   * indent (see `.cp-header-bar__crumbs`).
+   */
+  function measureCrumbsStart(): void {
+    const barElement = bar.value;
+    const system = systemElement.value;
+
+    if (!isLarge.value || !barElement || !system) {
+      return;
+    }
+
+    const barRect = barElement.getBoundingClientRect();
+    const rtl = getComputedStyle(barElement).direction === 'rtl';
+    const crumbs = crumbsElement.value;
+
+    if (crumbs?.isConnected && crumbs.checkVisibility()) {
+      const rect = crumbs.getBoundingClientRect();
+      emit(
+        'crumbs-start',
+        rtl ? barRect.right - rect.right : rect.left - barRect.left
+      );
+      return;
+    }
+
+    const rect = system.getBoundingClientRect();
+    const gap =
+      parseFloat(getComputedStyle(system.parentElement!).columnGap) || 0;
+    // Hidden along with the crumbs, so measured by its computed width.
+    const separator = separatorElement.value?.isConnected
+      ? parseFloat(getComputedStyle(separatorElement.value).inlineSize) || 0
+      : 0;
+    const indent = sidebarCollapsed.value ? separator + gap + 1 : gap * 2 + 1;
+    emit(
+      'crumbs-start',
+      (rtl ? barRect.right - rect.left : rect.right - barRect.left) +
+        gap +
+        indent
+    );
+  }
+
+  useResizeObserver(
+    () =>
+      [bar.value, systemElement.value, crumbsElement.value].filter(
+        (element): element is HTMLElement => element !== null
+      ),
+    measureCrumbsStart
+  );
+  watch(
+    [isLarge, sidebarCollapsed, systemElement, crumbsElement, separatorElement],
+    () => nextTick(measureCrumbsStart),
+    {immediate: true}
+  );
 
   // The composable returns focus here when the floating sidebar closes, and it
   // can't reach into a template of its own to find the button.
@@ -73,6 +159,7 @@
 
 <template>
   <header
+    ref="bar"
     class="cp-header-bar"
     :style="{'--cp-header-sidebar-width': sidebarWidth}"
   >
@@ -94,32 +181,35 @@
       <div class="cp-header-bar__end" v-else-if="section === 'end'">
         <div class="cp-header-bar__actions flex gap-sm items-center">
           <div class="cp-header-bar__icons flex items-center">
-            <craft-info-icon
-              v-if="devMode"
-              class="cp-header-bar__mode"
-              icon="code"
-              :label="t('Dev Mode')"
-              >{{ t('Dev Mode is enabled') }}</craft-info-icon
-            >
-            <craft-badge
-              v-if="devMode && bridged"
-              class="cp-header-bar__bridged"
-              fill="violet"
-              size="small"
-            >
-              <craft-icon name="bridge" slot="prefix"></craft-icon>
-              {{ bridged }}
-            </craft-badge>
-            <craft-info-icon
-              v-if="maintenanceMode"
-              class="cp-header-bar__mode"
-              icon="person-digging"
-              :label="t('Maintenance Mode')"
-              >{{ t('Maintenance Mode is enabled') }}</craft-info-icon
-            >
-            <AboutCraftMenu />
+            <!-- In the global footer from `lg` up. -->
+            <template v-if="!isLarge">
+              <craft-info-icon
+                v-if="devMode"
+                class="cp-header-bar__mode"
+                icon="code"
+                :label="t('Dev Mode')"
+                >{{ t('Dev Mode is enabled') }}</craft-info-icon
+              >
+              <craft-badge
+                v-if="devMode && bridged"
+                class="cp-header-bar__bridged"
+                fill="violet"
+                size="small"
+              >
+                <craft-icon name="bridge" slot="prefix"></craft-icon>
+                {{ bridged }}
+              </craft-badge>
+              <craft-info-icon
+                v-if="maintenanceMode"
+                class="cp-header-bar__mode"
+                icon="person-digging"
+                :label="t('Maintenance Mode')"
+                >{{ t('Maintenance Mode is enabled') }}</craft-info-icon
+              >
+              <AboutCraftMenu />
+            </template>
             <CommandPaletteTrigger />
-            <AssistantToggle v-if="hasAssistant" />
+            <AssistantToggle v-if="hasAssistant && !isLarge" />
             <cp-notification-center
               :notifications.prop="notifications"
             ></cp-notification-center>
@@ -137,6 +227,7 @@
         <div class="flex gap-md items-center">
           <SystemInfo
             v-if="isLarge"
+            :ref="(ref) => (systemElement = elementOf(ref))"
             class="cp-header-bar__system"
             :class="{'cp-header-bar__system--collapsed': sidebarCollapsed}"
           />
@@ -146,12 +237,14 @@
           >
             <span
               v-if="isLarge && sidebarCollapsed"
+              :ref="(ref) => (separatorElement = elementOf(ref))"
               class="cp-header-bar__separator"
               aria-hidden="true"
               >/</span
             >
             <Breadcrumbs
               v-if="crumbs"
+              :ref="(ref) => (crumbsElement = elementOf(ref))"
               :items="crumbs"
               class="cp-header-bar__crumbs"
               :class="{
@@ -201,10 +294,12 @@
     }
 
     @media (width >= var(--breakpoint-lg)) {
-      /* As tall as the collapsed sidebar and the details rail are wide, so the
-         system icon sits in the corner square they make. */
+      /* As tall as the details rail is wide, with the system icon, the tallest
+         thing in it, centered as a rail centers its tabs. */
       min-height: var(--cp-rail-width);
-      padding-inline-start: var(--c-spacing-md);
+      padding-block: var(--cp-rail-padding);
+      /* As the docked sidebar's items are, below. */
+      padding-inline-start: var(--cp-sidebar-padding);
       padding-inline-end: var(--cp-scrollbar-width, 0px);
       gap: calc(var(--spacing) * 3);
       grid-template-areas: 'breadcrumbs end';
@@ -234,7 +329,9 @@
     /* The bell sits as far from the avatar as the avatar does from the
        details panel's first tab. */
     .cp-header-bar__icons {
-      margin-inline-end: 17px;
+      /* Both gaps share the avatar's padding in its column; down to the tab,
+         the rail adds its top padding and the 1px over its top. */
+      margin-inline-end: calc(var(--cp-header-touch-target-offset) + 1px);
     }
 
     .cp-header-bar__user {
@@ -289,12 +386,17 @@
      content does. */
   .cp-header-bar__system {
     flex: none;
-    inline-size: calc(var(--cp-header-sidebar-width) - var(--c-spacing-md) * 2);
+    inline-size: calc(
+      var(--cp-header-sidebar-width) - var(--cp-sidebar-padding) -
+        var(--c-spacing-md)
+    );
   }
 
   .cp-header-bar__system--collapsed {
     inline-size: auto;
-    max-inline-size: calc(var(--cp-sidebar-width) - var(--c-spacing-md) * 2);
+    max-inline-size: calc(
+      var(--cp-sidebar-width) - var(--cp-sidebar-padding) - var(--c-spacing-md)
+    );
   }
 
   .cp-header-bar__crumbs {
@@ -303,9 +405,7 @@
 
   /* In line with a secondary nav's labels. */
   .cp-header-bar__crumbs--indented {
-    margin-inline-start: calc(
-      var(--cp-body-inset) + var(--c-spacing-md) * 2 + 1px
-    );
+    margin-inline-start: calc(var(--c-spacing-md) * 2 + 1px);
   }
 
   /* Matches craft-breadcrumb-item's separators. */

@@ -390,8 +390,9 @@
       Boolean(livePreviewTarget.value)
   );
 
-  // The AI assistant's panel goes in the screen the editor is shown in, such
-  // as a slideout, and in Live Preview's pane while it holds the content.
+  // The AI assistant's panel goes in the slideout the editor is shown in, and
+  // in Live Preview's pane while it holds the content. On a page, Ask AI stays
+  // in the global footer.
   const screenPanels = useScreenPanels();
   onBeforeUnmount(
     registerAssistantScreen(
@@ -399,7 +400,8 @@
         contentInPreview.value
           ? (livePreviewPane.value?.panels ?? null)
           : screenPanels,
-      Boolean(assistantParams)
+      Boolean(assistantParams),
+      () => isSlideout || contentInPreview.value
     )
   );
   // The content's height, kept while it's away so the page doesn't collapse

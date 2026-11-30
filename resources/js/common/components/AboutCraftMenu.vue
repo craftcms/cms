@@ -1,8 +1,11 @@
 <script setup lang="ts">
   /**
-   * The header's edition badge, which opens the “About Craft CMS” view in a
+   * Craft's edition badge, which opens the “About Craft CMS” view in a
    * popover. Its trials and updates are fetched each time it opens. A dot
    * marks it while there are updates or trials to act on.
+   *
+   * `labelled`, as in the global footer, it leads with “Craft CMS” and the
+   * version, and opens upward.
    */
   import {t} from '@craftcms/ui';
   import AboutCraft from '@/common/components/AboutCraft.vue';
@@ -10,22 +13,34 @@
   import useAboutCraftInfo from '@/common/composables/useAboutCraftInfo';
   import useCraftData from '@/common/composables/useCraftData';
 
+  const props = defineProps<{
+    labelled?: boolean;
+  }>();
+
   const {app} = useCraftData();
   const {info, load} = useAboutCraftInfo();
 </script>
 
 <template>
-  <craft-popover placement="bottom-end" .distance="8" @craft-show.self="load">
-    <!-- Named by the badge, “Pro edition”, and the dot's text, if it has
-      one; the tooltip says what it opens -->
+  <craft-popover
+    :placement="props.labelled ? 'top-start' : 'bottom-end'"
+    .distance="4"
+    @craft-show.self="load"
+  >
+    <!-- Named by the version, if it's labelled, the badge, “Pro edition”,
+      and the dot's text, if it has one; the tooltip says what it opens -->
     <craft-button
       slot="invoker"
       id="about-craft-trigger"
       class="about-craft-trigger"
+      :class="{'about-craft-trigger--labelled': props.labelled}"
       type="button"
       size="small"
       variant="plain"
     >
+      <span v-if="props.labelled" class="about-craft-trigger__version">
+        {{ t('Craft CMS {version}', {version: app.version}) }}
+      </span>
       <span class="about-craft-trigger__content">
         <EditionBadge
           :edition="info.edition"
@@ -53,6 +68,28 @@
     --c-color-neutral-on-quiet: var(--cp-chrome-text-color);
     padding-inline: 2px;
     margin-inline: -3px;
+  }
+
+  /* Pulled out by its padding and border, so its text lines up with the
+     breadcrumbs above. */
+  .about-craft-trigger--labelled {
+    --c-color-neutral-on-quiet: var(--c-text-quiet);
+    padding-inline: 0;
+    margin-inline: calc((var(--c-spacing-sm) + 1px) * -1) 0;
+    max-inline-size: 100%;
+
+    &::part(content) {
+      gap: var(--c-spacing-sm);
+      min-inline-size: 0;
+    }
+  }
+
+  .about-craft-trigger__version {
+    overflow: hidden;
+    font-size: var(--c-text-sm);
+    font-weight: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .about-craft-trigger__badge {
@@ -89,6 +126,13 @@
   craft-popover::part(popup) {
     width: min(24rem, calc(100vw - 2rem));
     max-width: none;
+    /* Edged like the content pane, with a ring rather than a border. The
+       outline shows in forced colors, which drop the shadow. */
+    border: none;
+    outline: 1px solid transparent;
+    box-shadow:
+      0 0 0 1px var(--c-color-neutral-border-quiet),
+      var(--c-shadow-overlay);
   }
 
   .about-craft-menu {

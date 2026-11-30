@@ -3,8 +3,7 @@
   import SystemInfo from '@/common/components/SystemInfo.vue';
   import MainNav from '@/common/components/MainNav.vue';
   import EditionInfo from '@/common/components/EditionInfo.vue';
-  import {computed, nextTick, ref, useTemplateRef, watch} from 'vue';
-  import {useResizeObserver} from '@vueuse/core';
+  import {computed, nextTick, useTemplateRef, watch} from 'vue';
   import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import {type CraftData} from '@/common/composables/useCraftData';
   import {usePage} from '@inertiajs/vue3';
@@ -52,49 +51,13 @@
     closeSidebar
   );
 
-  const collapseItem = useTemplateRef<HTMLElement>('collapseItem');
-
-  // Whether the nav overflows its body, so the footer can show it's floating
-  // above more of it. Watching the nav as well as the body catches branches
-  // expanding, which grow the nav without resizing the body.
-  const body = useTemplateRef<HTMLElement>('body');
-  const scrolling = ref(false);
-  useResizeObserver(
-    () =>
-      body.value
-        ? [
-            body.value,
-            ...Array.from(body.value.children).filter(
-              (child): child is HTMLElement => child instanceof HTMLElement
-            ),
-          ]
-        : [],
-    () => {
-      scrolling.value =
-        !!body.value && body.value.scrollHeight > body.value.clientHeight;
-    }
-  );
-
-  // The item re-renders as a different element when the nav collapses, which
-  // would otherwise drop focus to the page.
-  async function toggleCollapsed() {
-    toggleSidebar();
-    await nextTick();
-    await (
-      collapseItem.value as
-        | (HTMLElement & {updateComplete?: Promise<unknown>})
-        | null
-    )?.updateComplete;
-    collapseItem.value?.focus();
-  }
-
   const {announce} = useAnnouncer();
 
   /**
    * Docked, collapsing or expanding re-renders the nav's items, which drops
-   * focus to the page when it was on one. Focus goes back to that element, or
-   * to the Collapse item when it's no longer shown, such as a subnav item
-   * that moved into a flyout.
+   * focus to the page when it was on one. Focus goes back to that element, or,
+   * when it's no longer shown, such as a subnav item that moved into a flyout,
+   * to the toggle in the global footer.
    */
   async function restoreNavFocus(element: HTMLElement): Promise<void> {
     await nextTick();
@@ -104,7 +67,7 @@
     if (element.isConnected && element.checkVisibility()) {
       element.focus();
     } else {
-      collapseItem.value?.focus();
+      document.getElementById('global-sidebar-toggle')?.focus();
     }
   }
 
@@ -146,7 +109,6 @@
     :data-mode="sidebar.mode"
     :class="{
       'cp-sidebar--collapsed': collapsed,
-      'cp-sidebar--scrolling': scrolling,
     }"
     :inert="sidebar.mode === 'floating' && sidebar.visibility === 'hidden'"
     :aria-label="t('Primary')"
@@ -165,26 +127,13 @@
       >
       </craft-button>
     </div>
-    <div ref="body" class="cp-sidebar__body cp-inner-scroller">
+    <div class="cp-sidebar__body cp-inner-scroller">
       <!-- Floating, the sidebar overlays the page and there's nowhere for a
         flyout to go, so every branch expands in place instead. -->
       <MainNav
         :icon-only="collapsed"
         :mode="sidebar.mode === 'floating' ? 'inline' : 'trail'"
       />
-    </div>
-    <div v-if="sidebar.mode === 'docked'" class="cp-sidebar__footer">
-      <craft-nav-list>
-        <craft-nav-item
-          ref="collapseItem"
-          :button="true"
-          :icon="icon"
-          :icon-only="collapsed || undefined"
-          @click="toggleCollapsed"
-        >
-          {{ collapsed ? t('Expand') : t('Collapse') }}
-        </craft-nav-item>
-      </craft-nav-list>
     </div>
   </nav>
 </template>
@@ -203,16 +152,12 @@
 
   .cp-sidebar[data-mode='docked'] {
     --badge-border-color: var(--c-surface-page);
-    height: calc(
-      100dvh - var(--cp-top-bar-visible-height, 0px) - var(
-          --cp-debug-bar-height,
-          0px
-        )
-    );
-    max-height: 100%;
+    height: 100%;
     transform: none;
-    position: sticky;
-    inset-block-start: 0;
+
+    .cp-sidebar__body {
+      padding-inline: var(--cp-sidebar-padding);
+    }
   }
 
   .cp-sidebar[data-mode='floating'] {
@@ -280,23 +225,5 @@
     .cp-sidebar__body {
       padding-block-start: calc(var(--c-spacing-md) + 2px);
     }
-  }
-
-  .cp-sidebar__footer {
-    flex: 0 0 auto;
-    display: grid;
-    align-items: center;
-    margin-block-start: auto;
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--c-spacing-md);
-    min-height: calc(var(--cp-footer-height) + 1px);
-    position: sticky;
-    z-index: 1;
-    border-block-start: 1px solid transparent;
-    inset-block-end: var(--cp-debug-bar-height, 0px);
-  }
-
-  .cp-sidebar--scrolling .cp-sidebar__footer {
-    border-block-start-color: var(--c-color-border-quiet);
   }
 </style>

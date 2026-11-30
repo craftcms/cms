@@ -1,0 +1,217 @@
+<script setup lang="ts">
+  /**
+   * A conversation in one of the assistant's popovers, or in Ask AI's panel in
+   * an element editor: its title, with the menu that renames or deletes it,
+   * above the chat. Ask AI's has the chat history menu in place of the title,
+   * which switches conversations.
+   */
+  import {
+    computed,
+    defineAsyncComponent,
+    nextTick,
+    useTemplateRef,
+    watch,
+  } from 'vue';
+  import {t} from '@craftcms/ui';
+  import type AssistantChatComponent from './AssistantChat.vue';
+  import AssistantConversationMenu from './AssistantConversationMenu.vue';
+  import AssistantHistory from './AssistantHistory.vue';
+  import {useConversations} from './history';
+
+  // The chat brings the AI client and the Markdown renderer, so it loads the
+  // first time a popover opens rather than with every page.
+  const AssistantChat = defineAsyncComponent(
+    () => import('./AssistantChat.vue')
+  );
+
+  const props = defineProps<{
+    threadId: string;
+    /** Whether the title is the chat history menu, as it is in Ask AI's. */
+    switchable?: boolean;
+    /**
+     * Where the title and its menu go instead of above the chat, such as a
+     * panel's header, which also makes the chat fill the panel.
+     */
+    headerTarget?: HTMLElement | null;
+  }>();
+
+  const emit = defineEmits<{
+    /** A conversation was chosen from the chat history menu. */
+    select: [threadId: string];
+    /** A new conversation was asked for from the chat history menu. */
+    new: [];
+    /** The conversation was deleted. */
+    deleted: [];
+    /** The chat has loaded, with the conversation's stored messages. */
+    ready: [];
+  }>();
+
+  const chat =
+    useTemplateRef<InstanceType<typeof AssistantChatComponent>>('chat');
+  const history =
+    useTemplateRef<InstanceType<typeof AssistantHistory>>('history');
+  const conversations = useConversations();
+
+  const conversation = computed(
+    () =>
+      conversations.conversations.value.find(({id}) => id === props.threadId) ??
+      null
+  );
+  const title = computed(() =>
+    props.switchable
+      ? (history.value?.title ?? '')
+      : (conversation.value?.title ?? t('New chat'))
+  );
+  const stored = computed(() =>
+    props.switchable ? !!history.value?.stored : conversation.value !== null
+  );
+
+  // The title shows as soon as the popover does, and a new conversation's
+  // comes from its first message.
+  watch(history, (component) => void component?.refresh());
+
+  /** Fetches the conversations again, for the title and the footer's chats. */
+  async function refresh(): Promise<void> {
+    await Promise.all([history.value?.refresh(), conversations.refresh()]);
+  }
+
+  /**
+   * Shows the conversation's title as it is once a reply has finished. A new
+   * conversation's generated title is saved by a queued job, so it's looked
+   * for again a few times, until its title changes.
+   */
+  async function onFinish(first: boolean): Promise<void> {
+    await refresh();
+
+    const id = props.threadId;
+    const before = title.value;
+
+    for (const delay of first ? [1000, 2000, 4000, 8000] : []) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+
+      if (props.threadId !== id || title.value !== before) {
+        return;
+      }
+
+      await refresh();
+    }
+  }
+
+  async function onDeleted(): Promise<void> {
+    emit('deleted');
+    await refresh();
+  }
+
+  /** Whether focus goes to the message box once the chat has loaded. */
+  let focusOnLoad = false;
+
+  watch(chat, async (component) => {
+    if (component && focusOnLoad) {
+      focusOnLoad = false;
+      await nextTick();
+      component.focus();
+    }
+  });
+
+  defineExpose({
+    /** Moves focus to the message box, now or once the chat has loaded. */
+    focus(): void {
+      if (chat.value) {
+        chat.value.focus();
+      } else {
+        focusOnLoad = true;
+      }
+    },
+    /** The message box's own control, once the chat has loaded. */
+    focusTarget: (): HTMLElement | null => chat.value?.focusTarget() ?? null,
+    refresh,
+  });
+</script>
+
+<template>
+  <div
+    class="assistant-chat-pane"
+    :class="{'assistant-chat-pane--in-panel': headerTarget}"
+  >
+    <Teleport :to="headerTarget" :disabled="!headerTarget">
+      <div
+        class="assistant-chat-pane__header"
+        :class="{'assistant-chat-pane__header--in-panel': headerTarget}"
+      >
+        <AssistantHistory
+          v-if="switchable"
+          ref="history"
+          :thread-id="threadId"
+          @select="emit('select', $event)"
+          @new="emit('new')"
+        />
+        <p v-else class="assistant-chat-pane__title">{{ title }}</p>
+        <AssistantConversationMenu
+          :thread-id="threadId"
+          :title="title"
+          :stored="stored"
+          @renamed="refresh()"
+          @deleted="onDeleted"
+        />
+      </div>
+    </Teleport>
+    <AssistantChat
+      ref="chat"
+      :key="threadId"
+      :thread-id="threadId"
+      :stored="conversations.mayBeStored(threadId)"
+      @finish="onFinish"
+      @ready="emit('ready')"
+    />
+  </div>
+</template>
+
+<style scoped>
+  /* As tall as the conversation, up to a cap, and its history scrolls past
+     that. The popover is the viewport's height at most, too. */
+  .assistant-chat-pane {
+    display: flex;
+    flex-direction: column;
+    inline-size: min(calc(420rem / 16), calc(100vw - var(--c-spacing-lg) * 2));
+    max-block-size: min(
+      calc(500rem / 16),
+      calc(100dvh - var(--cp-rail-width, 0px) - var(--c-spacing-lg) * 2)
+    );
+  }
+
+  /* A panel sizes it, and its header holds the title. */
+  .assistant-chat-pane--in-panel {
+    flex: 1;
+    min-block-size: 0;
+    inline-size: auto;
+    max-block-size: none;
+  }
+
+  .assistant-chat-pane__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-spacing-sm);
+    flex: none;
+    padding-block: var(--c-spacing-sm);
+    padding-inline: var(--c-spacing-md) var(--c-spacing-sm);
+    border-block-end: 1px solid var(--c-color-border-quiet);
+  }
+
+  /* Beside the panel's own heading and close button. */
+  .assistant-chat-pane__header--in-panel {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .assistant-chat-pane__title {
+    margin: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

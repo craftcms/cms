@@ -18,6 +18,7 @@
   import '@craftcms/ui/components/text-expander/text-expander';
   import {
     computed,
+    nextTick,
     onBeforeUnmount,
     onMounted,
     shallowRef,
@@ -65,14 +66,24 @@
   } from './element-context';
   import './skill-context';
 
-  const props = defineProps<{
-    /** The conversation’s id, which the server stores it under. */
-    threadId: string;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      /** The conversation’s id, which the server stores it under. */
+      threadId: string;
+      /**
+       * Whether the conversation may have stored messages to load. One that
+       * hasn't shows the empty state and is ready straight away.
+       */
+      stored?: boolean;
+    }>(),
+    {stored: true}
+  );
 
   const emit = defineEmits<{
     /** A reply has finished, and whether it was the conversation’s first. */
     finish: [first: boolean];
+    /** The conversation's stored messages are in, if it has any. */
+    ready: [];
   }>();
 
   const draft = shallowRef('');
@@ -99,6 +110,7 @@
     messages,
     sendMessage,
     isLoading,
+    isHydrating,
     stop,
     error,
     interrupts,
@@ -763,6 +775,32 @@
     focusTarget()?.focus();
   }
 
+  /** Whether to wait for the stored messages before showing anything. */
+  const awaitsMessages = computed(() => props.stored && isHydrating.value);
+
+  // Ready once a stored conversation's messages are in, which starts as it
+  // mounts, or straight away for one with none to load.
+  let readied = false;
+  function ready(): void {
+    if (!readied) {
+      readied = true;
+      emit('ready');
+    }
+  }
+
+  onMounted(async () => {
+    await nextTick();
+
+    if (!awaitsMessages.value) {
+      ready();
+    }
+  });
+  watch(awaitsMessages, (awaits, was) => {
+    if (was && !awaits) {
+      ready();
+    }
+  });
+
   defineExpose({focus, focusTarget});
 </script>
 
@@ -944,8 +982,9 @@
           <p class="assistant-chat__activity">{{ t('Thinking…') }}</p>
         </li>
       </ol>
+      <!-- Not while a stored conversation's messages are on their way. -->
       <craft-empty
-        v-else
+        v-else-if="!awaitsMessages"
         class="assistant-chat__empty"
         icon="sparkles"
         :label="t('Ask about this site')"
