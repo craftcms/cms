@@ -165,8 +165,5 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/system-messages',
         'title' => 'System Messages',
-        'extraContent' => [
-            ['rendered' => '<SystemMessages'],
-        ],
     ],
 ]);

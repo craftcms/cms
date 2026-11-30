@@ -57,10 +57,6 @@ const pageComponents = {
     () =>
       import('@/modules/utilities/components/asset-indexes/AssetIndexes.vue')
   ),
-  SystemMessages: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/system-messages/SystemMessages.vue')
-  ),
   AiGuidance: defineAsyncComponent(
     () => import('@/modules/ai/guidance/AiGuidance.vue')
   ),

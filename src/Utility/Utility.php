@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Utility;
 
 use CraftCms\Cms\Component\Contracts\ComponentInterface;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * @since 6.0.0
@@ -43,8 +44,21 @@ abstract class Utility implements ComponentInterface
 
     /**
      * Returns the utility's content HTML.
+     *
+     * Utilities whose content is a {@see Ui} can return it from {@see Ui()} instead.
      */
-    abstract public static function contentHtml(): string;
+    public static function contentHtml(): string
+    {
+        return '';
+    }
+
+    /**
+     * Returns the utility’s content as a server-built UI, rendered above its {@see contentHtml()}.
+     */
+    public static function ui(): ?Ui
+    {
+        return null;
+    }
 
     /**
      * Returns the utility's content HTML.

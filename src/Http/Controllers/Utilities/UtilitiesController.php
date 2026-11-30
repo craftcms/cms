@@ -7,6 +7,8 @@ namespace CraftCms\Cms\Http\Controllers\Utilities;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\Updates;
 use CraftCms\Cms\Utility\Utility;
@@ -27,6 +29,7 @@ readonly class UtilitiesController
 {
     public function __construct(
         private Utilities $utilitiesService,
+        private UiResolver $uiResolver,
     ) {}
 
     /**
@@ -74,6 +77,7 @@ readonly class UtilitiesController
         // the `window.Craft` config) that `HandleInertiaRequests` registers for
         // every CP request, leaving `app.blade.php`'s `<head>` empty on the
         // initial page load.
+        $ui = $class::ui();
         $content = $htmlStack->capture(fn (): string => $class::contentHtml());
         $toolbar = $htmlStack->capture(fn (): string => $class::toolbarHtml());
         $footer = $htmlStack->capture(fn (): string => $class::footerHtml());
@@ -92,6 +96,7 @@ readonly class UtilitiesController
             // The HTML itself still renders through `DynamicHtmlRenderer`,
             // which compiles it as a Vue template — utility content can
             // reference Vue components (e.g. `<ProjectConfig>`).
+            'ui' => $ui !== null ? $this->uiResolver->resolve($ui, new UiContext) : null,
             'contentHtml' => $content->html,
             'toolbarHtml' => $toolbar->html,
             'footerHtml' => $footer->html,
