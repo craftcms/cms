@@ -42,7 +42,7 @@
         parts.push({text: template.slice(index, match.index)});
       }
 
-      parts.push({variable: match[1]});
+      parts.push({variable: match[1] ?? ''});
 
       index = match.index + match[0].length;
     }
@@ -149,10 +149,11 @@
   }
 
   .system-message-variable {
-    padding: 0 0.25em;
+    padding-block: 0;
+    padding-inline: 0.25em;
     border-radius: var(--c-radius-sm);
-    background-color: color-mix(in oklab, var(--c-text-link) 12%, transparent);
-    color: var(--c-text-link);
+    background-color: var(--c-color-blue-fill-quiet);
+    color: var(--c-color-blue-on-quiet);
     font-size: 0.9em;
     white-space: nowrap;
   }

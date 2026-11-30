@@ -113,38 +113,40 @@
           </craft-button>
         </template>
 
-        <dl class="notification-summary m-0">
-          <div class="contents">
-            <dt class="text-quiet">{{ t('Recipients') }}</dt>
-            <dd class="m-0">{{ notification.recipients }}</dd>
-          </div>
-          <div class="contents">
-            <dt class="text-quiet">{{ t('Channels') }}</dt>
-            <dd class="m-0">
-              <ul
-                v-if="notification.channels.length"
-                class="m-0 flex list-none flex-wrap gap-sm p-0"
-              >
-                <li
-                  v-for="channel in notification.channels"
-                  :key="channel.label"
+        <div class="@container">
+          <dl class="notification-summary m-0">
+            <div class="contents">
+              <dt class="text-quiet">{{ t('Recipients') }}</dt>
+              <dd class="m-0">{{ notification.recipients }}</dd>
+            </div>
+            <div class="contents">
+              <dt class="text-quiet">{{ t('Channels') }}</dt>
+              <dd class="m-0">
+                <ul
+                  v-if="notification.channels.length"
+                  class="m-0 flex list-none flex-wrap gap-sm p-0"
                 >
-                  <craft-chip :icon="channel.icon" size="small">
-                    {{ channel.label }}
-                  </craft-chip>
-                </li>
-              </ul>
-              <span v-else class="text-quiet">{{ t('No channels') }}</span>
-            </dd>
-          </div>
-        </dl>
+                  <li
+                    v-for="channel in notification.channels"
+                    :key="channel.label"
+                  >
+                    <craft-chip :icon="channel.icon" size="small">
+                      {{ channel.label }}
+                    </craft-chip>
+                  </li>
+                </ul>
+                <span v-else class="text-quiet">{{ t('No channels') }}</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </SummaryCard>
     </div>
   </CpContainer>
 </template>
 
 <style scoped>
-  /* Lines the labels up in one column, and stacks them on narrow screens. */
+  /* Lines the labels up in one column, and stacks them in narrow cards. */
   .notification-summary {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -152,7 +154,7 @@
     gap: var(--c-spacing-sm) var(--c-spacing-lg);
   }
 
-  @media (width < 30rem) {
+  @container (width < 30rem) {
     .notification-summary {
       grid-template-columns: 1fr;
       row-gap: var(--c-spacing-xs);
