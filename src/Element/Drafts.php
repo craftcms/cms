@@ -592,11 +592,12 @@ readonly class Drafts
         $elementsWithDrafts = $elements;
 
         foreach ($elements as $index => $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $draft->setCanonical($element);
 
             if ($element->structureId !== null) {
@@ -631,11 +632,12 @@ readonly class Drafts
         }
 
         foreach ($elements as $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $element->hasProvisionalChanges = true;
 
             foreach ($draft->getModifiedAttributes() as $name) {
@@ -652,7 +654,7 @@ readonly class Drafts
 
     /**
      * @param  ElementInterface[]  $elements
-     * @return ElementInterface[]
+     * @return array<int, array<int, ElementInterface>> The drafts, indexed by site ID and canonical ID
      */
     private function provisionalDrafts(array $elements, ?User $user = null): array
     {
@@ -676,15 +678,22 @@ readonly class Drafts
             return [];
         }
 
-        $first = reset($canonicalElements);
+        // Each element’s draft is loaded in the element’s own site
+        $drafts = [];
 
-        return $first::find()
-            ->draftOf($canonicalElements)
-            ->draftCreator($user)
-            ->provisionalDrafts()
-            ->siteId($first->siteId)
-            ->status(null)
-            ->indexBy('canonicalId')
-            ->all();
+        foreach (collect($canonicalElements)->groupBy('siteId') as $siteId => $siteElements) {
+            $first = $siteElements->first();
+
+            $drafts[$siteId] = $first::find()
+                ->draftOf($siteElements->all())
+                ->draftCreator($user)
+                ->provisionalDrafts()
+                ->siteId($siteId)
+                ->status(null)
+                ->indexBy('canonicalId')
+                ->all();
+        }
+
+        return $drafts;
     }
 }
