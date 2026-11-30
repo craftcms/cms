@@ -854,32 +854,6 @@ class GeneralConfig extends BaseConfig
     public RoutingConfig $routing;
 
     /**
-     * @var bool Whether site requests should run Craft’s due scheduled tasks, such as publishing scheduled releases,
-     *           when Laravel’s scheduler isn’t running.
-     *
-     * Craft runs its scheduled tasks every minute from Laravel’s scheduler:
-     *
-     * ```cron
-     * * * * * * php /path/to/project/craft schedule:run
-     * ```
-     *
-     * When the scheduler hasn’t run in the last three minutes, site requests check for due tasks at most once a minute,
-     * and run them after the response is sent.
-     *
-     * Disable this if web requests have short time limits or can’t write to the database, and make sure the
-     * scheduler runs instead.
-     *
-     * ```php
-     * ->runScheduledWorkAutomatically(false)
-     * ```
-     *
-     * @group System
-     *
-     * @since 6.0.0
-     */
-    public bool $runScheduledWorkAutomatically = true;
-
-    /**
      * @var bool Whether the system should run in Safe Mode.
      *
      * Safe Mode disables all plugins and application config that can alter Craft's expected default behavior.
@@ -891,6 +865,25 @@ class GeneralConfig extends BaseConfig
      * @group System
      */
     public bool $safeMode = false;
+
+    /**
+     * @var SchedulerConfig Settings for Craft’s scheduled tasks.
+     *
+     * Supported settings:
+     *
+     * - `runAutomatically` – Whether site requests should run Craft’s due scheduled tasks, such as publishing scheduled releases, when Laravel’s scheduler hasn’t run in the last three minutes. If disabled, run `php craft schedule:run` every minute. (Default is `true`.)
+     *
+     * ```php
+     * ->scheduler(\CraftCms\Cms\Config\SchedulerConfig::create()
+     *     ->runAutomatically(false)
+     * )
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public SchedulerConfig $scheduler;
 
     /**
      * @var SecurityConfig Settings for authentication, rate limits, and tokens.
@@ -1092,6 +1085,7 @@ class GeneralConfig extends BaseConfig
         $this->images = ImagesConfig::create();
         $this->queue = QueueConfig::create();
         $this->routing = RoutingConfig::create();
+        $this->scheduler = SchedulerConfig::create();
         $this->security = SecurityConfig::create();
         $this->slugs = SlugsConfig::create();
         $this->templates = TemplatesConfig::create();
@@ -1928,38 +1922,6 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
-     * Whether site requests should run Craft’s due scheduled tasks, such as publishing scheduled releases,
-     * when Laravel’s scheduler isn’t running.
-     *
-     * Craft runs its scheduled tasks every minute from Laravel’s scheduler:
-     *
-     * ```cron
-     * * * * * * php /path/to/project/craft schedule:run
-     * ```
-     *
-     * When the scheduler hasn’t run in the last three minutes, site requests check for due tasks at most once a minute,
-     * and run them after the response is sent.
-     *
-     * Disable this if web requests have short time limits or can’t write to the database, and make sure the
-     * scheduler runs instead.
-     *
-     * ```php
-     * ->runScheduledWorkAutomatically(false)
-     * ```
-     *
-     * @group System
-     *
-     * @since 6.0.0
-     * @see $runScheduledWorkAutomatically
-     */
-    public function runScheduledWorkAutomatically(bool $value = true): self
-    {
-        $this->runScheduledWorkAutomatically = $value;
-
-        return $this;
-    }
-
-    /**
      * Whether the system should run in Safe Mode.
      *
      * Safe Mode disables all plugins and application config that can alter Craft's expected default behavior.
@@ -1975,6 +1937,29 @@ class GeneralConfig extends BaseConfig
     public function safeMode(bool $value = true): self
     {
         $this->safeMode = $value;
+
+        return $this;
+    }
+
+    /**
+     * Settings for Craft’s scheduled tasks.
+     *
+     * ```php
+     * ->scheduler(\CraftCms\Cms\Config\SchedulerConfig::create()
+     *     ->runAutomatically(false)
+     * )
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $scheduler
+     *
+     * @param  SchedulerConfig|array<string, mixed>|string  $value
+     */
+    public function scheduler(SchedulerConfig|array|string $value): self
+    {
+        $this->scheduler->merge($value);
 
         return $this;
     }

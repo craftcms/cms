@@ -92,7 +92,7 @@ class ScheduledWork
     private function shouldRun(): bool
     {
         return Cms::isInstalled()
-            && Cms::config()->runScheduledWorkAutomatically
+            && Cms::config()->scheduler->runAutomatically
             && ! $this->heartbeat->isRunning();
     }
 

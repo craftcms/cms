@@ -98,8 +98,8 @@ it('takes over once the scheduler heartbeat is stale', function () {
     expect($this->release->fresh()->status)->toBe(ReleaseStatus::Published);
 });
 
-it('does not run scheduled work when runScheduledWorkAutomatically is disabled', function () {
-    Cms::config()->runScheduledWorkAutomatically(false);
+it('does not run scheduled work when scheduler.runAutomatically is disabled', function () {
+    Cms::config()->scheduler->runAutomatically(false);
 
     $this->get('/');
 
