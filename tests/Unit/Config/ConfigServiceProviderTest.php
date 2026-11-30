@@ -397,6 +397,13 @@ it('forwards the renamed routing, security, user, and garbage collection setting
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain('env:CRAFT_DISABLE_2FA', 'env:CRAFT_MAX_INVALID_LOGINS', GeneralConfig::class.'::storeUserIps');
 });
 
+it('forwards a renamed setting’s fluent method called in another case, as PHP allows', function () {
+    $config = app(GeneralConfig::class)->setPasswordpath('reset-password');
+
+    expect($config->routing->getSetPasswordPath())->toBe('reset-password')
+        ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain(GeneralConfig::class.'::setPasswordPath');
+});
+
 it('forwards the renamed control panel and user settings', function () {
     app(ConfigRepository::class)->set('craft.general', ['cpIconPath' => '@root/icon.svg']);
     app()->forgetInstance(GeneralConfig::class);
