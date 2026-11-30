@@ -581,9 +581,10 @@
     /* The focus ring's two tones, pure white and black as on cover cards,
        so one of them reaches 4.58:1 against any pixel of the image. There's
        no pure black token. They're declared here, not on the dark-themed
-       button, so its theme can't change them. */
-    --_focus-ring-outer: #fff;
-    --_focus-ring-inner: #000;
+       button, so its theme can't change them. White is inside, against the
+       dark handle, so focus reads as a ring rather than the handle growing. */
+    --_focus-ring-outer: #000;
+    --_focus-ring-inner: #fff;
   }
 
   :dir(rtl) .image-comparison__slider-handle {

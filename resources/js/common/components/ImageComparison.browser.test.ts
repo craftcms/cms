@@ -33,6 +33,7 @@ beforeEach(async () => {
 afterEach(() => {
   teardown?.();
   document.body.replaceChildren();
+  delete document.documentElement.dataset.theme;
 });
 
 const details: ComparedDetail[] = [
@@ -201,14 +202,20 @@ const solid = (fill: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="${fill}"/></svg>`
   )}`;
 
-it.each([
-  ['white', '#ffffff'],
-  ['black', '#000000'],
-  ['the focus outline’s blue', '#6c98f7'],
-  ['mid gray', '#777777'],
-])(
-  'rings the focused slider’s handle in two tones that show on %s',
-  async (_, fill) => {
+/** Each theme, with images the ring is hardest to see on, its focus blue among them. */
+const ringBackdrops = (['light', 'dark'] as const).flatMap((theme) =>
+  [
+    ['white', '#ffffff'],
+    ['black', '#000000'],
+    ['its focus blue', theme === 'light' ? '#3c75f1' : '#6c98f7'],
+    ['mid gray', '#777777'],
+  ].map(([name, fill]) => [theme, name!, fill!] as const)
+);
+
+it.each(ringBackdrops)(
+  'rings the focused slider’s handle in the %s theme in two tones that show on %s',
+  async (theme, _, fill) => {
+    document.documentElement.dataset.theme = theme;
     // Small enough that the test frame isn't scaled to fit, which pixels() needs.
     await page.viewport(414, 720);
     mount(image('a', 'Harbor', {}, {src: solid(fill)}), [
@@ -229,9 +236,10 @@ it.each([
       .toBe(true);
 
     /**
-     * The colors just outside the handle, at its vertical middle, on both
-     * sides, where the divider line doesn't cross: 1px out (the inner ring),
-     * 3px out (the outer ring) and 8px out (the image, past the ring).
+     * The colors across the handle's edge, at its vertical middle, on both
+     * sides, where the divider line doesn't cross: 2px in (the handle's
+     * fill, clear of its icon), 1px out (the inner ring), 3px out (the outer
+     * ring) and 8px out (the image, past the ring).
      */
     const bands = async () => {
       const handle = box
@@ -240,9 +248,15 @@ it.each([
       const shot = await pixels(box);
       const y = (handle.top + handle.bottom) / 2;
       return [
-        [handle.left - 1, handle.left - 3, handle.left - 8],
-        [handle.right + 1, handle.right + 3, handle.right + 8],
-      ].map(([inner, outer, image]) => ({
+        [handle.left + 2, handle.left - 1, handle.left - 3, handle.left - 8],
+        [
+          handle.right - 2,
+          handle.right + 1,
+          handle.right + 3,
+          handle.right + 8,
+        ],
+      ].map(([fill, inner, outer, image]) => ({
+        fill: shot.atPoint(fill!, y),
         inner: shot.atPoint(inner!, y),
         outer: shot.atPoint(outer!, y),
         image: shot.atPoint(image!, y),
@@ -268,6 +282,9 @@ it.each([
       ).toBeGreaterThanOrEqual(4.5);
       // Two tones, not one: the rings contrast with each other too.
       expect(contrast(side.inner, side.outer)).toBeGreaterThanOrEqual(4.5);
+      // The inner ring stands off the handle, so focus reads as a ring
+      // around it rather than the handle growing.
+      expect(contrast(side.inner, side.fill)).toBeGreaterThanOrEqual(3);
     }
   }
 );
