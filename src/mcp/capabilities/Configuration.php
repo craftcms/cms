@@ -341,7 +341,7 @@ class Configuration
 
         if ($operation === ConfigurationOperation::Delete) {
             $blockers = $this->warnings->configurationBlockers($type, $current);
-            $expected = $this->warnings->acknowledgement($blockers, [$type->handle(), $current['uid'] ?? $current['id']]);
+            $expected = $this->warnings->acknowledgement($blockers, [$type->handle(), $current['uid'] ?? $current['id'] ?? $identifier]);
 
             if ($expected !== null && $acknowledgement !== $expected) {
                 return ['type' => $type->handle(), 'deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];

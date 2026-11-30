@@ -101,11 +101,13 @@ class ConfigurationTypesTest extends TestCase
 
     public function testPluginTypesDeleteWithoutBlockers(): void
     {
+        // Plugin records don't need a `uid` or `id` field.
+        McpTestNotes::$notes[2]['returns'] = ['storeId' => 2, 'name' => 'Returns'];
         $scope = ['storeId' => 2];
-        $created = $this->callTool('configuration_create', ['type' => 'test-notes', 'scope' => $scope, 'attributes' => ['name' => 'Returns']])['structuredContent'];
-        $identifier = ['uid' => $created['item']['uid']];
+        $identifier = ['uid' => 'returns'];
+        $read = $this->callTool('configuration_get', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier])['structuredContent'];
 
-        $deleted = $this->callTool('configuration_delete', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'expectedRevision' => $created['revision']]);
+        $deleted = $this->callTool('configuration_delete', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'expectedRevision' => $read['revision']]);
         self::assertFalse($deleted['isError'] ?? false, json_encode($deleted));
         self::assertSame(['type' => 'test-notes', 'deleted' => true], $deleted['structuredContent']);
         self::assertSame([], McpTestNotes::$notes[2]);
