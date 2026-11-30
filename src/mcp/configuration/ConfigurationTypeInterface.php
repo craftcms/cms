@@ -73,6 +73,10 @@ interface ConfigurationTypeInterface
      * Include everything a change could affect, such as nested settings and layouts, so that any change to the record
      * changes its revision.
      *
+     * Derive it from `$item` when the item holds the complete record. Reads and unchecked changes don't hold
+     * {@see acquireLock()}, so if this reads the record again from storage, another writer can change it in between,
+     * and the item would be returned with the newer record’s revision.
+     *
      * @param array<string, mixed> $item The record as {@see capability()} returns it
      */
     public function revisionData(array $item): mixed;
