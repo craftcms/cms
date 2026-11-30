@@ -52,6 +52,14 @@ class ReplaceRelationsTest extends TestCase
             $draft->setFieldValue('replaceLinks', [$old->id]);
             self::assertTrue(Craft::$app->getElements()->saveElement($draft), json_encode($draft->getErrors()));
 
+            // Another user's unsaved changes to an entry
+            $editor = new User(['username' => 'replaceEditor', 'email' => 'replace-editor@example.com']);
+            self::assertTrue(Craft::$app->getElements()->saveElement($editor), json_encode($editor->getErrors()));
+            $provisionalSource = $entry('Provisional Source', [$other->id]);
+            $provisional = Craft::$app->getDrafts()->createDraft($provisionalSource, $editor->id, provisional: true);
+            $provisional->setFieldValue('replaceLinks', [$old->id]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($provisional), json_encode($provisional->getErrors()));
+
             // The same sources DeleteElementsController::actionReplaceRelations() collects
             $sourceIds = Entry::find()
                 ->siteId('*')
@@ -59,7 +67,7 @@ class ReplaceRelationsTest extends TestCase
                 ->relatedTo(['targetElement' => [$old->id]])
                 ->status(null)
                 ->drafts(null)
-                ->withProvisionalDrafts()
+                ->provisionalDrafts(null)
                 ->revisions(null)
                 ->ids();
             $queue = Craft::$app->getQueue();
@@ -76,11 +84,16 @@ class ReplaceRelationsTest extends TestCase
             $links = fn(Entry $entry) => $entry->getFieldValue('replaceLinks')->status(null)->ids();
             self::assertSame([$new->id], $links(Entry::find()->id($disabled->id)->status(null)->one()));
             self::assertSame([$new->id], $links(Entry::find()->draftId($draft->draftId)->status(null)->one()));
+            self::assertSame([$new->id], $links(Entry::find()->id($provisional->id)->drafts(null)->provisionalDrafts(null)->status(null)->one()));
+            self::assertSame([$other->id], $links(Entry::find()->id($provisionalSource->id)->status(null)->one()));
             self::assertSame([$other->id], $links(Entry::find()->id($draftSource->id)->status(null)->one()));
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
             Craft::$app->getEntries()->deleteEntryType($entryType);
             Craft::$app->getFields()->deleteField($field);
+            if ($editor = User::find()->username('replaceEditor')->status(null)->one()) {
+                Craft::$app->getElements()->deleteElement($editor, true);
+            }
         }
     }
 }
