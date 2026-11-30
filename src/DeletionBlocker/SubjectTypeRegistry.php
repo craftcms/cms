@@ -6,6 +6,7 @@ namespace CraftCms\Cms\DeletionBlocker;
 
 use Closure;
 use CraftCms\Cms\Component\Contracts\Chippable;
+use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -54,6 +55,11 @@ class SubjectTypeRegistry
         $this->register('graphql-schema', fn ($id) => Gql::getSchemaById((int) $id));
         $this->register('graphql-token', fn ($id) => Gql::getTokenById((int) $id));
         $this->register('image-transform', fn ($id) => ImageTransforms::getTransformById((int) $id));
+        $this->register(
+            'notification-channel',
+            fn ($handle) => isset(app(Settings::class)->channels[(string) $handle]) ? (string) $handle : null,
+            fn (string $handle) => (string) (app(Settings::class)->channels[$handle]['name'] ?? $handle),
+        );
         $this->register(
             'route',
             fn ($uid) => app(Routes::class)->getAllProjectConfigRoutes()->firstWhere('uid', (string) $uid),

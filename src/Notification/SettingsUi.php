@@ -293,7 +293,8 @@ readonly class SettingsUi
             ->unless($readOnly, fn (Table $table) => $table
                 ->createAction(t('New channel'), route('craft.cp.settings.notifications.channels.create'))
                 ->createActionInPageHeader()
-                ->deletable()),
+                ->deletable()
+                ->deletionBlockers('notification-channel')),
         ]);
     }
 
