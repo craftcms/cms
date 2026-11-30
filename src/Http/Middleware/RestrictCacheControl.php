@@ -25,10 +25,11 @@ use Symfony\Component\HttpFoundation\Response;
  * middleware can’t tell that their response is private.
  *
  * On routes that use the `craft` middleware group, such as Craft’s and plugins’, it also sends no-cache headers for control
- * panel and preview requests, and for responses that contain the session’s CSRF token. Otherwise it caps the `max-age`,
- * `s-maxage` and `Expires` of successful, redirect and `304 Not Modified` responses at
- * {@see CacheInfo::getExpiryDate()}, so caches stop serving an expired entry on time. Responses nothing collected cache
- * info for, such as control panel and POST requests, have no expiry date and keep their lifetimes.
+ * panel and preview requests, for responses that contain the session’s CSRF token, and for responses that link to
+ * transforms that haven’t been generated yet. Otherwise it caps the `max-age`, `s-maxage` and `Expires` of successful,
+ * redirect and `304 Not Modified` responses at {@see CacheInfo::getExpiryDate()}, so caches stop serving an expired
+ * entry on time. Responses nothing collected cache info for, such as control panel and POST requests, have no expiry
+ * date and keep their lifetimes.
  *
  * Other routes keep the cache headers they set.
  *
@@ -77,8 +78,22 @@ readonly class RestrictCacheControl
         return $isCraftRoute && (
             $request->isCpRequest() ||
             $request->previewParam() !== null ||
-            $this->containsCsrfToken($request, $response)
+            $this->containsCsrfToken($request, $response) ||
+            $this->containsTransformGenerationUrl($response)
         );
+    }
+
+    /**
+     * Whether the response links to transforms that haven't been generated yet. Each of those URLs is a request to
+     * Craft that generates the transform and redirects to it, so a stored copy would keep sending visitors through
+     * Craft for every image until it expires. The next render links to the generated files. Craft's template and
+     * GraphQL caches skip these responses too.
+     */
+    private function containsTransformGenerationUrl(Response $response): bool
+    {
+        $content = $response->getContent();
+
+        return is_string($content) && str_contains(stripslashes($content), 'assets/generate-transform');
     }
 
     /**
