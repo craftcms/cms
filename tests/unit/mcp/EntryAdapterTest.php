@@ -3,6 +3,7 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\base\ElementInterface;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\mcp\ElementLifecycle;
@@ -75,6 +76,23 @@ class EntryAdapterTest extends TestCase
             protected function updateAttributesSchema(): array
             {
                 return ['type' => 'object'];
+            }
+
+            // Adapters written before 5.13 copied these private helpers from EntryAdapter.
+            public function legacySave(ElementInterface $draft, User $actor): array
+            {
+                $this->saveDraft($draft, $actor);
+
+                return $this->draftResult($draft, '');
+            }
+
+            private function saveDraft(ElementInterface $draft, User $actor): void
+            {
+            }
+
+            private function draftResult(ElementInterface $draft, string $summary): array
+            {
+                return [];
             }
         };
         $admin = User::find()->admin()->one();

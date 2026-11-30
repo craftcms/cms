@@ -91,8 +91,8 @@
 - `Craft.createUploader()` now returns a `Craft.UploadSessionUploader` for filesystems that implement `craft\base\TemporaryUploadUrlInterface`.
 - Added `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\configuration\ConfigurationTypeRegistry`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
-- Added `craft\mcp\elements\BaseElementAdapter::draftResult()` and `saveDraft()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
-- Added `craft\mcp\enums\ConfigurationType::handle()`, `lookupParameters()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\elements\BaseElementAdapter::savedDraftResult()` and `saveExistingDraft()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `handle()`, `lookupParameters()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\events\RegisteringConfigurationTypes`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\services\Mcp::getConfigurationTypeRegistry()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))

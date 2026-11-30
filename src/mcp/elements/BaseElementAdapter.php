@@ -196,7 +196,7 @@ abstract class BaseElementAdapter implements ElementAdapter
 
         Craft::$app->getElements()->trackActivity($element, ElementActivity::TYPE_SAVE, $actor);
 
-        return $this->draftResult($element, sprintf('The %s was saved as an unpublished draft (ID %s). It is not live until the draft is applied.', $element::lowerDisplayName(), $element->id));
+        return $this->savedDraftResult($element, sprintf('The %s was saved as an unpublished draft (ID %s). It is not live until the draft is applied.', $element::lowerDisplayName(), $element->id));
     }
 
     public function update(ElementInterface $element, array $attributes, array $fields, User $actor): array
@@ -309,13 +309,13 @@ abstract class BaseElementAdapter implements ElementAdapter
             return ['element' => $this->serialize($this->saveElement($element, $actor))];
         }
 
-        $this->saveDraft($element, $actor);
+        $this->saveExistingDraft($element, $actor);
 
         $summary = $element->getIsUnpublishedDraft()
             ? "Your changes were saved to unpublished draft {$element->id}. It is not live until the draft is applied."
             : sprintf('Your changes were saved to draft %s. %s %s is unchanged until the draft is applied.', $element->id, $element::displayName(), $element->getCanonicalId());
 
-        return $this->draftResult($element, $summary);
+        return $this->savedDraftResult($element, $summary);
     }
 
     /**
@@ -335,7 +335,7 @@ abstract class BaseElementAdapter implements ElementAdapter
     /**
      * Saves changes to an existing draft without creating another draft, as the control panel does.
      */
-    protected function saveDraft(ElementInterface $draft, User $actor): void
+    protected function saveExistingDraft(ElementInterface $draft, User $actor): void
     {
         $lockKey = "element:$draft->id";
         $mutex = Craft::$app->getMutex();
@@ -363,7 +363,7 @@ abstract class BaseElementAdapter implements ElementAdapter
      *
      * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string}
      */
-    protected function draftResult(ElementInterface $draft, string $summary): array
+    protected function savedDraftResult(ElementInterface $draft, string $summary): array
     {
         return [
             'element' => $this->serialize($draft),

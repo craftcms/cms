@@ -21,8 +21,12 @@ class ConfigurationTypesTest extends TestCase
     {
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
         McpTestNotes::$notes = [];
+        McpTestNotes::$locked = false;
+        McpTestNotes::$lockedDuringUpdate = null;
+        McpTestBags::$created = null;
         Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event) {
             $event->types[] = new McpTestNotesType();
+            $event->types[] = new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []);
         });
     }
 
@@ -77,6 +81,18 @@ class ConfigurationTypesTest extends TestCase
         $updated = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'C'], 'expectedRevision' => $current['revision']]);
         self::assertFalse($updated['isError'] ?? false, json_encode($updated));
         self::assertSame(['uid' => $identifier['uid'], 'storeId' => 1, 'name' => 'Shipping', 'body' => 'C'], $updated['structuredContent']['item']);
+        self::assertTrue(McpTestNotes::$lockedDuringUpdate, 'The type’s lock is held while the checked change is saved.');
+    }
+
+    public function testArrayAttributesParametersReceiveTheAttributes(): void
+    {
+        $created = $this->callTool('configuration_create', ['type' => 'test-bags', 'attributes' => ['name' => 'Bag', 'size' => 3]]);
+        self::assertFalse($created['isError'] ?? false, json_encode($created));
+        self::assertSame(['name' => 'Bag', 'size' => 3], McpTestBags::$created);
+
+        // A scalar parameter named attributes is an attribute like any other.
+        $update = $this->callTool('configuration_schema', ['type' => 'test-bags', 'operation' => 'update'])['structuredContent']['inputSchema'];
+        self::assertSame('string', $update['properties']['attributes']['properties']['attributes']['type']);
     }
 
     private function assertToolError(array $result, string $message): void
@@ -119,24 +135,37 @@ class ConfigurationTypesTest extends TestCase
 
 class McpTestNotesType implements ConfigurationTypeInterface
 {
+    /**
+     * @param class-string $capability
+     * @param list<string> $scope
+     */
+    public function __construct(
+        private string $handle = 'test-notes',
+        private string $capability = McpTestNotes::class,
+        private string $itemKey = 'note',
+        private string $itemsKey = 'notes',
+        private array $scope = ['storeId'],
+    ) {
+    }
+
     public function handle(): string
     {
-        return 'test-notes';
+        return $this->handle;
     }
 
     public function capability(): string
     {
-        return McpTestNotes::class;
+        return $this->capability;
     }
 
     public function itemKey(): string
     {
-        return 'note';
+        return $this->itemKey;
     }
 
     public function itemsKey(): string
     {
-        return 'notes';
+        return $this->itemsKey;
     }
 
     public function lookupParameters(ConfigurationOperation $operation): array
@@ -146,12 +175,17 @@ class McpTestNotesType implements ConfigurationTypeInterface
 
     public function scopeParameters(): array
     {
-        return ['storeId'];
+        return $this->scope;
+    }
+
+    public function acquireLock(): void
+    {
+        McpTestNotes::$locked = true;
     }
 
     public function revisionData(array $item): mixed
     {
-        return McpTestNotes::$notes[$item['storeId']][$item['uid']] ?? null;
+        return McpTestNotes::$notes[$item['storeId'] ?? 0][$item['uid'] ?? ''] ?? null;
     }
 
     public function notes(): array
@@ -170,6 +204,8 @@ class McpTestNotes
 {
     /** @var array<int, array<string, array<string, mixed>>> */
     public static array $notes = [];
+    public static bool $locked = false;
+    public static ?bool $lockedDuringUpdate = null;
 
     public function list(int $storeId): array
     {
@@ -194,6 +230,7 @@ class McpTestNotes
     public function update(int $storeId, ?string $uid = null, ?string $name = null, ?string $body = null): array
     {
         $note = $this->get($storeId, $uid)['note'];
+        self::$lockedDuringUpdate = self::$locked;
         self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn($value) => $value !== null)];
 
         return $this->get($storeId, $uid);
@@ -205,5 +242,24 @@ class McpTestNotes
         unset(self::$notes[$storeId][$uid]);
 
         return ['deleted' => true];
+    }
+}
+
+/** Takes its attributes as a single array, like the Sites capability. */
+class McpTestBags
+{
+    /** @var array<string, mixed>|null */
+    public static ?array $created = null;
+
+    public function create(array $attributes = []): array
+    {
+        self::$created = $attributes;
+
+        return ['bag' => $attributes];
+    }
+
+    public function update(string $attributes, ?string $uid = null): array
+    {
+        return ['bag' => ['uid' => $uid, 'attributes' => $attributes]];
     }
 }

@@ -117,6 +117,12 @@ enum ConfigurationType : string implements ConfigurationTypeInterface
     }
 
     /** @since 5.13.0 */
+    public function acquireLock(): void
+    {
+        Craft::$app->getProjectConfig()->acquireLock();
+    }
+
+    /** @since 5.13.0 */
     public function revisionData(array $item): mixed
     {
         $path = $this->configPath($item);

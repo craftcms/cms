@@ -78,6 +78,14 @@ interface ConfigurationTypeInterface
     public function revisionData(array $item): mixed;
 
     /**
+     * Acquires the lock that writers of these records hold, until the request ends.
+     *
+     * Craft holds it from the revision check until the change is saved, so nothing that holds the same lock can change
+     * the record in between. Records stored outside project config need a lock that their own services acquire too.
+     */
+    public function acquireLock(): void;
+
+    /**
      * Returns guidance for MCP clients about this type.
      *
      * @return list<string>

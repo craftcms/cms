@@ -14,7 +14,6 @@ use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\enums\ConfigurationOperation;
 use craft\mcp\McpActor;
 use craft\mcp\schema\ConfigurationSchema;
-use craft\services\ProjectConfig;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Capability\Discovery\SchemaValidator;
@@ -64,7 +63,6 @@ class Configuration
         private ConfigurationSchema $schemas,
         private SchemaValidator $validator,
         private CapabilityContainer $container,
-        private ProjectConfig $projectConfig,
         private ConfigurationTypeRegistry $types,
     ) {
     }
@@ -286,8 +284,8 @@ class Configuration
         }
 
         if ($expectedRevision !== null) {
-            // Hold the project config lock from this check until the change is saved, so nothing can change the record in between.
-            $this->projectConfig->acquireLock();
+            // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
+            $type->acquireLock();
             $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope));
 
             if ($this->revision($type, $current[$type->itemKey()]) !== $expectedRevision) {

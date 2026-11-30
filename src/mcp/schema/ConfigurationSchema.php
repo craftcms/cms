@@ -68,7 +68,7 @@ class ConfigurationSchema
 
         if (in_array($operation, [ConfigurationOperation::Create, ConfigurationOperation::Update], true)) {
             $properties['attributes'] = $this->takesAttributesArray($parameters)
-                ? $parameters['attributes']
+                ? [...array_diff_key($parameters['attributes'], ['items' => true, 'default' => true]), 'type' => 'object']
                 : $this->object($parameters, array_values(array_intersect($requiredParameters, array_keys($parameters))));
             $required[] = 'attributes';
         }
@@ -137,7 +137,8 @@ class ConfigurationSchema
      */
     private function takesAttributesArray(array $parameters): bool
     {
-        return array_keys($parameters) === ['attributes'];
+        return array_keys($parameters) === ['attributes']
+            && array_intersect((array)($parameters['attributes']['type'] ?? []), ['array', 'object']) !== [];
     }
 
     /**
