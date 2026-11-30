@@ -360,7 +360,7 @@
         // Its settings are shown, and it's rendered once they're filled in.
         const id = nextNewId--;
         const settingsUi = await loadSettingsUi(
-          {type},
+          {type, forProjectConfig: true},
           `newwidget${-id}-settings`
         );
         items.value = [
