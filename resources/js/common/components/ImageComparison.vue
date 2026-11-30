@@ -291,9 +291,11 @@
                 "
                 :aria-valuetext="`${position}%`"
               />
-              <!-- Only shows where the range input above is; it's never focused itself. -->
+              <!-- Only shows where the range input above is; it's never focused itself.
+                   Light-themed, so its line is white and near-black in either theme. -->
               <span
                 class="image-comparison__slider-handle"
+                data-theme="light"
                 aria-hidden="true"
                 inert
               >
@@ -573,6 +575,8 @@
     align-items: center;
     justify-content: center;
     translate: -50% 0;
+    /* Not the fill that `[data-theme]` gives a themed subtree. */
+    background-color: transparent;
     pointer-events: none;
   }
 
@@ -586,8 +590,11 @@
     inset-block: 0;
     inset-inline-start: 50%;
     inline-size: 1px;
-    background: rgb(255 255 255 / 0.55);
-    box-shadow: 0 0 2px rgb(0 0 0 / 0.35);
+    /* Two tones, like a two-tone focus ring: whatever pixel is behind the
+       line, one of them contrasts with it by at least 3:1. The handle's
+       light theme keeps them white and near-black in the dark theme too. */
+    background: var(--c-color-white-fill-loud);
+    box-shadow: 0 0 0 1px var(--c-color-black-fill-loud);
   }
 
   .image-comparison__slider-handle craft-button {
