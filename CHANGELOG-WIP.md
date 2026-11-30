@@ -136,6 +136,7 @@
 - Added the `security.authGuard` and `security.authPasswordBroker` config settings, allowing Craft authentication to use a dedicated Laravel guard, provider, and password broker. ([#19598](https://github.com/craftcms/cms/issues/19598))
 - The `loginPath` config setting is now `false` by default.
 - Personal access tokens created on the **My Account** → **Tokens** screen are now Laravel Passport tokens.
+- Users who are required to set up two-step verification can no longer call controller actions, other than those needed to sign in, set up two-step verification, or log out, until they do. ([#21225](https://github.com/craftcms/cms/pull/21225))
 
 ### Conditions
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
@@ -765,6 +766,7 @@ Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://l
 #### Auth
 - Refactored the authentication system to use Laravel's authentication system.
 - Added `CraftCms\Cms\Auth\Events\SettingPassword`.
+- Added `CraftCms\Cms\Auth\Events\Resolving2faRequirement`. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Added `CraftCms\Cms\User\Notifications\ResetPasswordNotification`.
 - Deprecated `craft\services\Auth`. `CraftCms\Cms\Auth\AuthMethods` and `CraftCms\Cms\Auth\Passkeys\Passkeys` should be used instead.
 - Deprecated `craft\web\User`. `auth()->user()` or `CraftCms\Cms\User\Elements\User` methods should be used instead.

@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Events\Resolving2faRequirement;
 use CraftCms\Cms\Auth\Models\Authenticator;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
+use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -70,4 +75,48 @@ test('allows user through when 2fa is required and active', function () {
         ->get('/test-2fa')
         ->assertStatus(200)
         ->assertContent('ok');
+});
+
+test('returns a json error when 2fa is required but not active', function () {
+    $user = UserModel::factory()->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs($user)
+        ->getJson('/test-2fa')
+        ->assertForbidden()
+        ->assertJson(['twoFactorSetupRequired' => true]);
+});
+
+test('listeners can require 2fa', function () {
+    $user = UserModel::factory()->createElement();
+    Event::listen(Resolving2faRequirement::class, function (Resolving2faRequirement $event) use ($user) {
+        $event->required = $event->user->id === $user->id;
+    });
+
+    $this->actingAs($user)
+        ->get('/test-2fa')
+        ->assertViewIs('_special.setup-2fa');
+});
+
+test('gates actions but not 2fa setup or logout when 2fa is required but not active', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+    $cpActions = app(Routes::class)->cpActionTriggerUriPrefix();
+
+    $this->actingAs($user)
+        ->postJson("/$cpActions/users/save-user", ['userId' => $user->id, 'firstName' => 'Changed'])
+        ->assertForbidden()
+        ->assertJson(['twoFactorSetupRequired' => true]);
+
+    $this->actingAs($user)
+        ->postJson("/$cpActions/auth/method-listing-html")
+        ->assertOk()
+        ->assertJsonStructure(['html']);
+
+    $this->actingAs($user)
+        ->post('/'.Cms::config()->cpTrigger.'/logout')
+        ->assertRedirect();
+
+    $this->assertGuest();
 });

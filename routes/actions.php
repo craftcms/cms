@@ -97,6 +97,7 @@ use CraftCms\Cms\Http\Controllers\Users\SuspendController;
 use CraftCms\Cms\Http\Controllers\Users\UnlockController;
 use CraftCms\Cms\Http\Controllers\Utilities\AssetIndexesController;
 use CraftCms\Cms\Http\Controllers\Utilities\UtilitiesController;
+use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnsureTwoFactorChallengeIsRecent;
 use CraftCms\Cms\Http\Middleware\RequireAdmin;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
@@ -141,7 +142,8 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::allowDuringMaintenance()->get('app/health-check', HealthCheckController::class);
 
         // Auth
-        Route::allowDuringMaintenance()->group(function () use ($middleware) {
+        // Users who still need to set up two-step verification can sign in, check their session and verify themselves
+        Route::allowDuringMaintenance()->withoutMiddleware(Enforce2fa::class)->group(function () use ($middleware) {
             Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function () {
                 Route::post('auth/verify-totp', [TwoFactorAuthenticationController::class, 'verify']);
                 Route::post('auth/verify-recovery-code', [TwoFactorAuthenticationController::class, 'verifyRecoveryCode']);
@@ -166,8 +168,9 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         });
         Route::any('users/get-elevated-session-timeout', [SessionInfoController::class, 'confirmTimeout'])
             ->middleware(StartSessionWithoutPersistence::class)
-            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, Enforce2fa::class]);
         Route::post('users/confirm-password', [SessionInfoController::class, 'confirmPassword'])
+            ->withoutMiddleware(Enforce2fa::class)
             ->middleware(['auth', 'can:accessCp'])
             ->block();
         Route::post('users/save-user', SaveUserController::class);
@@ -239,21 +242,23 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('app/render-components', [RenderController::class, 'components']);
         Route::post('app/render-markdown', [RenderController::class, 'markdown']);
 
-        // Auth methods
-        Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
-        Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
-        Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
+        // Auth methods, which users who still need to set up two-step verification need in order to do so
+        Route::withoutMiddleware(Enforce2fa::class)->group(function () {
+            Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
+            Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
+            Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
 
-        Route::post('auth/passkey-creation-options', [UserPasskeysController::class, 'creationOptions']);
-        Route::post('auth/verify-passkey-creation', [UserPasskeysController::class, 'verifyCreation']);
-        Route::post('auth/delete-passkey', [UserPasskeysController::class, 'delete']);
+            Route::post('auth/passkey-creation-options', [UserPasskeysController::class, 'creationOptions']);
+            Route::post('auth/verify-passkey-creation', [UserPasskeysController::class, 'verifyCreation']);
+            Route::post('auth/delete-passkey', [UserPasskeysController::class, 'delete']);
+
+            Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
+            Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
+        });
 
         Route::post('users/create-token', [PersonalAccessTokensController::class, 'store']);
         Route::post('users/update-token', [PersonalAccessTokensController::class, 'update']);
         Route::post('users/revoke-token', [PersonalAccessTokensController::class, 'destroy']);
-
-        Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
-        Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
 
         // Conditions
         Route::post('conditions/render', [ConditionsController::class, 'show']);

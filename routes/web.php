@@ -11,6 +11,7 @@ use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Http\Controllers\SiteRouteController;
+use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Site\Sites;
@@ -47,7 +48,7 @@ if (Edition::get()->registersFrontendUserRoutes()) {
         }
 
         foreach ($routes->localizedConfigPaths('getLogoutPath') as $path) {
-            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout']);
+            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout'])->withoutMiddleware(Enforce2fa::class);
         }
     }
 }

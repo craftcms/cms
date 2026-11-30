@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Auth;
 
 use CraftCms\Cms\Auth\Enums\AuthError;
+use CraftCms\Cms\Auth\Events\Resolving2faRequirement;
 use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\Methods\AuthMethodInterface;
 use CraftCms\Cms\Auth\Methods\RecoveryCodes;
@@ -230,6 +231,13 @@ class AuthMethods
     {
         $user = $user->asElement();
 
+        event($event = new Resolving2faRequirement($user, $this->is2faRequiredByConfig($user)));
+
+        return $event->required;
+    }
+
+    private function is2faRequiredByConfig(User $user): bool
+    {
         if (Edition::get() === Edition::Solo) {
             return false;
         }
