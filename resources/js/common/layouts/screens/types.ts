@@ -91,6 +91,12 @@ export interface ScreenProps {
    */
   plainDetails?: boolean;
   /**
+   * Keeps the details column at the width the page's stylesheet gives it, with
+   * no handle to resize it and no width saved from resizing it on other pages.
+   * Full pages only.
+   */
+  fixedDetailsWidth?: boolean;
+  /**
    * Fits the shell to the viewport instead of letting the document scroll,
    * so `page-main` gets a definite height to fill (e.g. a full-bleed editor).
    * Full pages only; a slideout is bounded already.

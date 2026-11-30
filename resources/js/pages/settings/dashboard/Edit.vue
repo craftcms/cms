@@ -823,7 +823,7 @@
   .dashboard-default__workspace {
     container: dashboard-default / inline-size;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) calc(var(--c-spacing-lg) * 26);
+    grid-template-columns: minmax(0, 1fr) auto;
     border: 1px solid var(--fld-hairline);
     border-radius: var(--c-radius-md);
     overflow: clip;
@@ -833,9 +833,45 @@
     padding: var(--c-spacing-lg);
   }
 
-  /* Too narrow for both side by side, so the settings go below, divided by
-     a hairline along their top instead. */
-  @container dashboard-default (width < 60rem) {
+  /* The settings take the place of a widget column, and are about as wide
+     as one. Once the builder would have had three widget columns on its own
+     (3 × 320px of grid, plus its padding), they sit beside it, as wide as
+     one of those columns, rounded down to a whole number of dots and less a
+     pixel, so the outlines inside them fall on the dots and the builder
+     keeps room for the rest. They're a fourth or fifth of the width once
+     the builder would have had four or five; beside the settings, it has at
+     most four.
+
+     Container queries can't read custom properties, so the padding is
+     spelled out. The grid counts columns in whole pixels, rounded, hence
+     the half pixels. */
+  @container dashboard-default (width >= calc(3 * 320px + 2rem - 0.5px)) {
+    .dashboard-default__settings {
+      inline-size: calc(
+        round(down, (100cqi - 2rem) / 3, var(--c-spacing-lg)) - 1px
+      );
+    }
+  }
+
+  @container dashboard-default (width >= calc(4 * 320px + 2rem - 0.5px)) {
+    .dashboard-default__settings {
+      inline-size: calc(
+        round(down, (100cqi - 2rem) / 4, var(--c-spacing-lg)) - 1px
+      );
+    }
+  }
+
+  @container dashboard-default (width >= calc(5 * 320px + 2rem - 0.5px)) {
+    .dashboard-default__settings {
+      inline-size: calc(
+        round(down, (100cqi - 2rem) / 5, var(--c-spacing-lg)) - 1px
+      );
+    }
+  }
+
+  /* Narrower, the settings go below, divided by a hairline along their top
+     instead. */
+  @container dashboard-default (width < calc(3 * 320px + 2rem - 0.5px)) {
     .dashboard-default__main,
     .dashboard-default__settings {
       grid-column: 1 / -1;

@@ -90,6 +90,7 @@
     contentMaxWidth: false,
     headerRule: false,
     plainDetails: false,
+    fixedDetailsWidth: false,
     fillViewport: false,
   });
 
@@ -359,11 +360,16 @@
                           'cp-content--sidebar': hasSidebar(),
                           'cp-content--details': regions.hasDetails(),
                           'cp-content--plain-details': plainDetails,
+                          'cp-content--fixed-details': fixedDetailsWidth,
                           'cp-content--details-folded':
                             screenPanels.panels.value.length > 0 &&
                             screenPanels.openPanelId.value === null,
                         }"
-                        :style="detailsResizer.style.value"
+                        :style="
+                          fixedDetailsWidth
+                            ? undefined
+                            : detailsResizer.style.value
+                        "
                       >
                         <!-- Spans the secondary nav and the content, above both. -->
                         <div
@@ -852,6 +858,10 @@ Content: the secondary nav, content, and details panes
     /* No width of its own while it has a column: stretching to the track is what
        lets the track's range shrink it, and it survives the containment above. */
     justify-self: stretch;
+  }
+
+  .cp-content--fixed-details {
+    --resize-handle-display: none;
   }
 
   .cp-content--plain-details > .cp-content__details {

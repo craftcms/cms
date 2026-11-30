@@ -49,7 +49,11 @@
     selectedTab: string;
   }>();
 
-  useAppLayout({title: t('Dashboard'), plainDetails: true});
+  useAppLayout({
+    title: t('Dashboard'),
+    plainDetails: true,
+    fixedDetailsWidth: true,
+  });
 
   const {
     widgets,
@@ -594,11 +598,60 @@
 </style>
 
 <style>
-  /* The dashboard's settings are two grid cells wider than other details. */
+  /* The dashboard's settings take the place of a widget column, and are
+     about as wide as one: the grid's width without them, split into the
+     columns it would have had (one per 320px), rounded down to a whole
+     number of dots. Beside them, the grid keeps one column fewer, and at
+     most four.
+
+     The grid's width is the shell's, less the 8px the page panel is inset
+     on each side and the main column's gutters, which are 4% of its width,
+     between 16px and 48px. Container queries can't read custom properties,
+     so the widths each column count starts at are worked out from those. */
   .cp-content:has(> .cp-content__details #widget-settings) {
-    --cp-content-details-width: min(
-      90vw,
-      calc(400rem / 16 + var(--c-spacing-lg) * 2)
+    --dashboard-grid-width: calc(
+      100cqi - 16px - 2 *
+        clamp(
+          var(--c-spacing-lg),
+          (100cqi - 16px) * 0.04,
+          var(--c-spacing-lg) * 3
+        )
     );
+  }
+
+  @container cp-shell (width >= 711.5px) {
+    .cp-content:has(> .cp-content__details #widget-settings) {
+      --cp-content-details-width: min(
+        90vw,
+        round(down, var(--dashboard-grid-width) / 2, var(--c-spacing-lg))
+      );
+    }
+  }
+
+  @container cp-shell (width >= 1059.5px) {
+    .cp-content:has(> .cp-content__details #widget-settings) {
+      --cp-content-details-width: min(
+        90vw,
+        round(down, var(--dashboard-grid-width) / 3, var(--c-spacing-lg))
+      );
+    }
+  }
+
+  @container cp-shell (width >= 1392px) {
+    .cp-content:has(> .cp-content__details #widget-settings) {
+      --cp-content-details-width: min(
+        90vw,
+        round(down, var(--dashboard-grid-width) / 4, var(--c-spacing-lg))
+      );
+    }
+  }
+
+  @container cp-shell (width >= 1712px) {
+    .cp-content:has(> .cp-content__details #widget-settings) {
+      --cp-content-details-width: min(
+        90vw,
+        round(down, var(--dashboard-grid-width) / 5, var(--c-spacing-lg))
+      );
+    }
   }
 </style>

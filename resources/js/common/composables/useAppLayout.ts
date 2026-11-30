@@ -31,6 +31,8 @@ export interface UseAppLayoutOptions {
   headerRule?: boolean;
   /** Details on the content's own surface. See `ScreenProps.plainDetails`. */
   plainDetails?: boolean;
+  /** A details column that can't be resized. See `ScreenProps.fixedDetailsWidth`. */
+  fixedDetailsWidth?: boolean;
   /** The screen's own edit page. See `ScreenProps.editUrl`. */
   editUrl?: string | null;
   /**
