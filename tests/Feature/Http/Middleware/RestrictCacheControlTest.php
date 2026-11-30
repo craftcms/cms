@@ -18,6 +18,7 @@ use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Crypt;
@@ -84,7 +85,7 @@ it('prevents caching responses that link to transforms that haven’t been gener
     Route::middleware(['web', 'craft'])->get('transform-page', function () use ($url, $jsonEncoded) {
         ResponseHeaders::setCache(3600);
 
-        return $jsonEncoded ? response()->json(['src' => $url]) : "<img src=\"$url\">";
+        return $jsonEncoded ? new JsonResponse(['src' => $url]) : "<img src=\"$url\">";
     });
 
     expect($this->get('/transform-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
