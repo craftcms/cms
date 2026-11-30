@@ -304,6 +304,16 @@ class ChangeWarningsTest extends TestCase
             // The Page layout still has Warning Summary
             self::assertArrayNotHasKey('warnings', $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningArticle'], 'attributes' => ['fieldLayout' => $withoutSummary]]));
 
+            // Elements can be passed as JSON, and the Page layout keeps Warning Summary
+            self::assertArrayNotHasKey('warnings', $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningPage'], 'attributes' => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => json_encode([
+                ['type' => CustomField::class, 'fieldUid' => $this->summary->uid],
+                ['type' => CustomField::class, 'fieldUid' => $this->notes->uid],
+            ])]]]]]));
+
+            // Creates have no layout to compare against
+            $created = $this->structured('configuration_create', ['type' => 'entry-types', 'attributes' => ['name' => 'Warning Created', 'handle' => 'warningCreated', 'fieldLayout' => $withoutSummary]]);
+            self::assertArrayNotHasKey('warnings', $created);
+
             self::assertSame([[
                 'label' => 'Warning Related',
                 'description' => 'The field’s selection condition will no longer filter by Warning Summary.',
@@ -313,6 +323,9 @@ class ChangeWarningsTest extends TestCase
             self::assertArrayNotHasKey('warnings', $this->structured('configuration_update', ['type' => 'entry-types', 'identifier' => ['handle' => 'warningPage'], 'attributes' => ['name' => 'Warning Page 2']]));
         } finally {
             Craft::$app->getFields()->deleteField($related);
+            if ($created = Craft::$app->getEntries()->getEntryTypeByHandle('warningCreated')) {
+                Craft::$app->getEntries()->deleteEntryType($created);
+            }
         }
     }
 

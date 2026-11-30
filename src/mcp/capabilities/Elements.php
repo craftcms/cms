@@ -304,7 +304,7 @@ readonly class Elements
         bool $hardDelete = false,
         #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
         ?int $transferContentTo = null,
-        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in relation and Link fields of every element that relates to it, including drafts and revisions. The relations are replaced in a queued job.')]
+        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in the relation and Link fields of the elements that relate to it. The relations are replaced in a queued job.')]
         ?int $replaceRelationsWith = null,
         #[Schema(definition: ConfigurationSchema::Acknowledgement)]
         ?string $acknowledgement = null,

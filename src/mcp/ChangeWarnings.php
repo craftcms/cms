@@ -162,7 +162,10 @@ class ChangeWarnings
 
         // The layout hasn’t been validated yet, so this skips anything malformed and leaves it to the write to reject
         foreach (is_array($config['tabs'] ?? null) ? $config['tabs'] : [] as $tab) {
-            foreach (is_array($tab['elements'] ?? null) ? $tab['elements'] : [] as $element) {
+            // Elements can also be passed as JSON, as FieldLayoutConfig accepts them
+            $elements = is_string($tab['elements'] ?? null) ? json_decode($tab['elements'], true) : ($tab['elements'] ?? null);
+
+            foreach (is_array($elements) ? $elements : [] as $element) {
                 if (is_string($element['fieldUid'] ?? null)) {
                     $kept[] = $element['fieldUid'];
                 }
