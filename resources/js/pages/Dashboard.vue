@@ -113,7 +113,7 @@
   const newWidgetTypes = computed(() =>
     Object.entries(props.widgetTypes)
       .filter(([, info]) => info.selectable)
-      .map(([type, info]) => ({type, label: info.name}))
+      .map(([type, info]) => ({type, label: info.name, iconSvg: info.iconSvg}))
   );
 
   /**

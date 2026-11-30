@@ -63,7 +63,11 @@ export function useDashboard(
   const actions = computed(() =>
     Object.entries(props.widgetTypes)
       .filter(([, type]) => type.selectable)
-      .map(([type, info]) => ({label: info.name, onClick: () => add(type)}))
+      .map(([type, info]) => ({
+        label: info.name,
+        iconSvg: info.iconSvg ?? undefined,
+        onClick: () => add(type),
+      }))
   );
   const savedWidgets = computed(() =>
     widgets.value.filter((widget) => widget.id > 0)

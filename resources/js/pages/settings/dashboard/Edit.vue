@@ -339,7 +339,11 @@
         ([type, {single}]) =>
           !single || !items.value.some(({widget}) => widget.type === type)
       )
-      .map(([type, {info}]) => ({type, label: info.name}))
+      .map(([type, {info}]) => ({
+        type,
+        label: info.name,
+        iconSvg: info.iconSvg,
+      }))
   );
 
   /** A key for a widget the builder adds. */

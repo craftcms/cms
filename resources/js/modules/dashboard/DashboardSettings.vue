@@ -60,7 +60,7 @@
        */
       readOnly?: boolean;
       /** The widgets each tab's New widget menu offers. */
-      widgetTypes?: {type: string; label: string}[];
+      widgetTypes?: {type: string; label: string; iconSvg: string | null}[];
       /** Where a widget's settings are sent instead of being saved. */
       preview?: (widget: DashboardWidget) => WidgetPreview | undefined;
     }>(),
@@ -349,8 +349,9 @@
 
   /** A tab's New widget menu items. */
   function newWidgetActions(tab: DashboardSettingsTab) {
-    return props.widgetTypes.map(({type, label}) => ({
+    return props.widgetTypes.map(({type, label, iconSvg}) => ({
       label,
+      iconSvg: iconSvg ?? undefined,
       onClick: () => emit('addWidget', type, tab.key),
     }));
   }
