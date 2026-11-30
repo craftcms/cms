@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Ui\Controls;
 
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\ReadableValueControl;
@@ -52,6 +53,18 @@ class Link extends Control implements ReadableValueControl, WritableValueControl
     public function compact(bool $compact = true): static
     {
         $this->compact = $compact;
+
+        return $this;
+    }
+
+    /**
+     * @param  list<string>  $typeIds
+     *
+     * @deprecated in 6.0.0-beta.3. Links whose type isn’t available are always locked now.
+     */
+    public function registeredTypes(array $typeIds): static
+    {
+        Deprecator::log('Link::registeredTypes()', '`Link::registeredTypes()` is deprecated and no longer has any effect.');
 
         return $this;
     }
