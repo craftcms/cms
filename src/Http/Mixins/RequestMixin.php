@@ -151,7 +151,7 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->input(Cms::config()->routing->tokenParam, $request->header(HandleTokenRequest::TOKEN_HEADER));
+            return $request->query(Cms::config()->routing->tokenParam, $request->header(HandleTokenRequest::TOKEN_HEADER));
         };
     }
 

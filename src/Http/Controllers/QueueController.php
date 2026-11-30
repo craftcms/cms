@@ -48,7 +48,7 @@ readonly class QueueController
                     ->unique()
                     ->join(','),
                 '--memory' => Cms::config()->phpMaxMemoryLimit ?: '1536M',
-                '--once',
+                '--once' => true,
             ]);
         });
 

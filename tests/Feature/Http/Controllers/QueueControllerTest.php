@@ -92,7 +92,7 @@ it('runs one queued job after the response terminates', function () {
     Artisan::shouldReceive('call')->once()->with('queue:work', [
         '--queue' => 'high,low',
         '--memory' => '512M',
-        '--once',
+        '--once' => true,
     ])->andReturn(0);
 
     $callbackCount = count(terminatingCallbacks());
@@ -128,7 +128,7 @@ it('deduplicates queue names and falls back to the default memory limit', functi
     Artisan::shouldReceive('call')->once()->with('queue:work', [
         '--queue' => 'default',
         '--memory' => '1536M',
-        '--once',
+        '--once' => true,
     ])->andReturn(0);
 
     post(action([QueueController::class, 'run']))->assertOk();

@@ -687,7 +687,13 @@ class App
             $dbConfig = Craft::$app->getConfig()->getDb();
         }
 
-        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config('database.default');
+        $connection = config('database.default');
+        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config("database.connections.$connection.driver");
+
+        // Craft’s MySQL classes support MariaDB too
+        if ($driver === 'mariadb') {
+            $driver = Connection::DRIVER_MYSQL;
+        }
 
         if ($driver === Connection::DRIVER_MYSQL) {
             $schemaConfig = [
@@ -714,7 +720,7 @@ class App
             'username' => $dbConfig->user,
             'password' => $dbConfig->password,
             'charset' => $dbConfig->getCharset(),
-            'tablePrefix' => config("database.connections.$driver.prefix") ?: ($dbConfig->tablePrefix ?? ''),
+            'tablePrefix' => config("database.connections.$connection.prefix") ?: ($dbConfig->tablePrefix ?? ''),
             'enableLogging' => app()->hasDebugModeEnabled(),
             'enableProfiling' => app()->hasDebugModeEnabled(),
             'schemaMap' => [
