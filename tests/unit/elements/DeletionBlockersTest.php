@@ -11,6 +11,7 @@ use Craft;
 use craft\base\Event;
 use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\conditions\entries\SectionConditionRule;
+use craft\elements\conditions\SiteConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
 use craft\elements\conditions\users\UserCondition;
 use craft\elements\deletionblockers\ConditionReferencesBlocker;
@@ -37,6 +38,7 @@ use craft\fields\Entries as EntriesField;
 use craft\fields\PlainText;
 use craft\fields\Tags as TagsField;
 use craft\fs\Local;
+use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\ImageTransform;
 use craft\models\Section;
@@ -412,6 +414,76 @@ class DeletionBlockersTest extends TestCase
             foreach ([$group, $otherGroup] as $userGroup) {
                 Craft::$app->getUserGroups()->deleteGroup($userGroup);
             }
+        }
+    }
+
+    public function testConditionBlockerAccountsForEarlierDeletionsAndRulesCraftCantUse(): void
+    {
+        $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
+        self::assertTrue(Craft::$app->getUserGroups()->saveGroup($group), json_encode($group->getErrors()));
+        self::assertCount(1, Craft::$app->getUserGroups()->getAllGroups());
+        $deletedUid = StringHelper::UUID();
+
+        $layout = $this->page->getFieldLayout();
+        $layout->setTabs([['name' => 'Content', 'elements' => [
+            [
+                'type' => CustomField::class,
+                'fieldUid' => $this->summary->uid,
+                'userCondition' => ['class' => UserCondition::class, 'conditionRules' => [
+                    ['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid]],
+                ]],
+            ],
+        ]]]);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->page), json_encode($this->page->getErrors()));
+
+        // The selection condition still lists a section that was deleted before
+        $field = new EntriesField(['name' => 'Blocker Stale', 'handle' => 'blockerStale']);
+        $field->setSelectionCondition(['class' => EntryCondition::class, 'conditionRules' => [
+            ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$deletedUid, $this->blog->uid]],
+        ]]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
+        $savedField = Craft::$app->getFields()->getFieldById($field->id);
+        self::assertInstanceOf(EntriesField::class, $savedField);
+        self::assertSame([$deletedUid, $this->blog->uid], $savedField->getSelectionCondition()?->getConfig()['conditionRules'][0]['values']);
+
+        $sitesService = Craft::$app->getSites();
+        $savedSources = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class);
+        Craft::$app->getElementSources()->saveSources(Entry::class, [
+            ['type' => 'native', 'key' => '*'],
+            ['type' => 'custom', 'key' => 'custom:1', 'label' => 'Stale Group', 'userGroups' => [$deletedUid, $group->uid]],
+            ['type' => 'custom', 'key' => 'custom:2', 'label' => 'Primary Only', 'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [['class' => SiteConditionRule::class, 'operator' => 'in', 'values' => [$sitesService->getPrimarySite()->uid]]],
+            ]],
+        ]);
+
+        try {
+            $descriptions = fn(array $blockers) => array_column(
+                $this->activeBlocker($blockers, ConditionReferencesBlocker::class)->getItems(),
+                'description',
+                'label',
+            );
+
+            // Craft drops group rules once no groups are left, so the field shows up instead of being hidden
+            self::assertEquals([
+                'Blocker Page › Content › Blocker Summary' => 'The field’s condition will ignore Blocker Group, so the field may be shown more often.',
+                'Entries › Stale Group' => 'Only admins will see the source because Blocker Group is its only allowed user group.',
+            ], $descriptions($this->blockers('user-group', $group)));
+
+            self::assertSame([
+                'Blocker Stale' => 'The field’s selection condition will no longer limit entries to blockerBlog.',
+            ], $descriptions($this->blockers('section', $this->blog)));
+
+            // Site rules throw an error for sites that don't exist, so their effect isn't predicted
+            $primarySite = $sitesService->getPrimarySite();
+            self::assertSame([
+                'Entries › Primary Only' => "The source’s condition refers to {$primarySite->getName()}. Check how it behaves after the deletion.",
+            ], $descriptions([new ConditionReferencesBlocker($primarySite->uid, $primarySite->getName())]));
+        } finally {
+            Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class, $savedSources);
+            Craft::$app->getFields()->deleteField($field);
+            Craft::$app->getUserGroups()->deleteGroup($group);
         }
     }
 

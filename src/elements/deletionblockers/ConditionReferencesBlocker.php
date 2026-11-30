@@ -11,11 +11,16 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldLayoutComponent;
 use craft\base\FieldLayoutElement;
+use craft\elements\conditions\entries\AuthorGroupConditionRule;
+use craft\elements\conditions\SiteConditionRule;
+use craft\elements\conditions\users\AffiliatedSiteConditionRule;
+use craft\elements\conditions\users\GroupConditionRule;
 use craft\fieldlayoutelements\BaseField;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\BaseRelationField;
 use craft\helpers\Component as ComponentHelper;
 use craft\helpers\Html;
+use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\Volume;
@@ -43,6 +48,11 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      * @var array[] Buttons that edit what the conditions belong to, one per entry type, volume, or field
      */
     private array $editActions = [];
+
+    /**
+     * @var array<string, true> UIDs of the configuration that exists, apart from the subject
+     */
+    private array $existingUids;
 
     /**
      * Constructor
@@ -134,7 +144,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                 $userGroups = $source['userGroups'] ?? null;
 
                 if (is_array($userGroups) && in_array($this->uid, $userGroups, true)) {
-                    $descriptions[] = array_diff($userGroups, [$this->uid]) === []
+                    $descriptions[] = $this->remainingValues($userGroups) === []
                         ? Craft::t('app', 'Only admins will see the source because {name} is its only allowed user group.', ['name' => $this->name])
                         : Craft::t('app', 'The source will stay visible to its other allowed user groups.');
                 }
@@ -221,22 +231,41 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                 continue;
             }
 
-            if (($rule['fieldUid'] ?? null) === $this->uid) {
+            $class = $rule['class'] ?? '';
+
+            if (!$this->refersToSubject($rule)) {
+                continue;
+            }
+
+            if (
+                ($rule['fieldUid'] ?? null) === $this->uid ||
+                // Rules for user groups can’t be used once there are none, so Craft drops them
+                (
+                    (is_a($class, GroupConditionRule::class, true) || is_a($class, AuthorGroupConditionRule::class, true)) &&
+                    array_column(Craft::$app->getUserGroups()->getAllGroups(), 'uid') === [$this->uid]
+                )
+            ) {
                 // Field rules for fields that don’t exist are ignored
                 $descriptions[] = Craft::t('app', '{context, select, tab{The tab’s condition will ignore {name}, so the tab may be shown more often.} field{The field’s condition will ignore {name}, so the field may be shown more often.} selection{The field’s selection condition will no longer filter by {name}.} other{The source’s condition will no longer filter by {name}.}}', [
                     'context' => $context,
                     'name' => $this->name,
                 ]);
-            } elseif (is_array($rule['values'] ?? null) && in_array($this->uid, $rule['values'], true)) {
+            } elseif (
+                is_array($rule['values'] ?? null) &&
+                in_array($this->uid, $rule['values'], true) &&
+                // Site rules throw an error when they filter by a site that doesn’t exist
+                !is_a($class, SiteConditionRule::class, true) &&
+                !is_a($class, AffiliatedSiteConditionRule::class, true)
+            ) {
                 // Only an “is one of” rule left without values changes what it matches
-                $onlyThis = array_diff($rule['values'], [$this->uid]) === [];
+                $onlyThis = $this->remainingValues($rule['values']) === [];
                 $descriptions[] = $onlyThis && ($rule['operator'] ?? 'in') === 'in'
                     ? $onlyAllowed
                     : Craft::t('app', '{context, select, tab{The tab’s condition will still list {name}, which will have no effect.} field{The field’s condition will still list {name}, which will have no effect.} selection{The field’s selection condition will still list {name}, which will have no effect.} other{The source’s condition will still list {name}, which will have no effect.}}', [
                         'context' => $context,
                         'name' => $this->name,
                     ]);
-            } elseif ($this->refersToSubject($rule)) {
+            } else {
                 $descriptions[] = Craft::t('app', '{context, select, tab{The tab’s condition refers to {name}. Check how it behaves after the deletion.} field{The field’s condition refers to {name}. Check how it behaves after the deletion.} selection{The field’s selection condition refers to {name}. Check how it behaves after the deletion.} other{The source’s condition refers to {name}. Check how it behaves after the deletion.}}', [
                     'context' => $context,
                     'name' => $this->name,
@@ -258,6 +287,43 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
             'type' => $elementType::pluralLowerDisplayName(),
             'name' => $this->name,
         ]);
+    }
+
+    /**
+     * Returns the values a rule will still have once the subject is deleted, leaving out UIDs of configuration that
+     * was deleted before.
+     *
+     * @param array $values
+     * @return array
+     */
+    private function remainingValues(array $values): array
+    {
+        if (!isset($this->existingUids)) {
+            $uids = [];
+            foreach ([
+                Craft::$app->getEntries()->getAllSections(),
+                Craft::$app->getEntries()->getAllEntryTypes(),
+                Craft::$app->getVolumes()->getAllVolumes(),
+                Craft::$app->getSites()->getAllSites(true),
+                Craft::$app->getSites()->getAllGroups(),
+                Craft::$app->getUserGroups()->getAllGroups(),
+                Craft::$app->getCategories()->getAllGroups(),
+                Craft::$app->getTags()->getAllTagGroups(),
+                Craft::$app->getFields()->getAllFields(false),
+            ] as $models) {
+                foreach ($models as $model) {
+                    $uids[$model->uid] = true;
+                }
+            }
+            unset($uids[$this->uid]);
+            $this->existingUids = $uids;
+        }
+
+        // Values that aren’t UIDs, such as dropdown options, aren’t configuration that can be deleted
+        return array_values(array_filter(
+            $values,
+            fn($value) => !is_string($value) || !StringHelper::isUUID($value) || isset($this->existingUids[$value]),
+        ));
     }
 
     private function refersToSubject(array $rule): bool
