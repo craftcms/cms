@@ -7,22 +7,28 @@ use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\conditions\entries\SectionConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
 use craft\elements\conditions\users\UserCondition;
+use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\events\DefineDeletionBlockersEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\conditions\TextFieldConditionRule;
 use craft\fields\Entries as EntriesField;
 use craft\fields\PlainText;
 use craft\mcp\ServerFactory;
 use craft\models\EntryType;
+use craft\models\ImageTransform;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\UserGroup;
+use craft\services\DeletionBlockers;
 use craft\test\TestCase;
 use Mcp\Server\Transport\StdioTransport;
+use yii\base\BaseObject;
+use yii\base\Event;
 
-/** Configuration deletes and layout changes say what they’ll affect, such as conditions left naming something that’s gone. */
-class ConfigurationWarningsTest extends TestCase
+/** Deletes and field layout changes say what they’ll affect, such as entries that relate to an element or conditions left naming something that’s gone. */
+class ChangeWarningsTest extends TestCase
 {
     private PlainText $summary;
     private PlainText $notes;
@@ -164,6 +170,103 @@ class ConfigurationWarningsTest extends TestCase
         }
     }
 
+    public function testElementDeletesWaitForTheirBlockersToBeAcknowledged(): void
+    {
+        $links = new EntriesField(['name' => 'Warning Links', 'handle' => 'warningLinks', 'sources' => '*']);
+        self::assertTrue(Craft::$app->getFields()->saveField($links), json_encode($links->getErrors()));
+        $this->page->setFieldLayout(Craft::$app->getFields()->createLayout(['type' => Entry::class, 'tabs' => [
+            ['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $links->uid]]],
+        ]]));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->page), json_encode($this->page->getErrors()));
+
+        $section = new Section([
+            'name' => 'Warning Posts',
+            'handle' => 'warningPosts',
+            'type' => Section::TYPE_CHANNEL,
+            'siteSettings' => [new Section_SiteSettings(['siteId' => Craft::$app->getSites()->getPrimarySite()->id, 'hasUrls' => false])],
+        ]);
+        $section->setEntryTypes([$this->page]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
+
+        $author = new User(['username' => 'warningAuthor', 'email' => 'warning-author@example.com']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($author), json_encode($author->getErrors()));
+        $admin = User::find()->admin()->one();
+
+        $entry = function(string $title, array $attributes = []) use ($section): Entry {
+            $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->page->id, 'title' => $title, ...$attributes]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
+            return $entry;
+        };
+        $target = $entry('Warning Target');
+        $source = $entry('Warning Source');
+        $source->setFieldValue('warningLinks', [$target->id]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($source), json_encode($source->getErrors()));
+        $authored = $entry('Warning Authored', ['authorId' => $author->id]);
+
+        try {
+            // Entries that relate to an entry block its deletion until acknowledged
+            $refused = $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id]);
+            self::assertSame([['summary' => 'The entry is related by 1 other entry.']], $refused['blockers']);
+            self::assertFalse($refused['deleted']);
+            self::assertNotNull(Entry::find()->id($target->id)->status(null)->one());
+            self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => $refused['acknowledgement']]));
+
+            // So do the entries a user authors, unless they're transferred to another user
+            $refused = $this->structured('elements_delete', ['type' => 'users', 'id' => $author->id]);
+            self::assertSame('1 entry has the user assigned as an author.', $refused['blockers'][0]['summary']);
+            self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'users', 'id' => $author->id, 'transferContentTo' => $admin->id]));
+            self::assertSame([$admin->id], Entry::find()->id($authored->id)->status(null)->one()->getAuthorIds());
+
+            self::assertTrue($this->callTool('elements_delete', ['type' => 'entries', 'id' => $source->id, 'transferContentTo' => $admin->id])['isError'] ?? false);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getFields()->deleteField($links);
+            if ($user = User::find()->username('warningAuthor')->status(null)->trashed(null)->one()) {
+                Craft::$app->getElements()->deleteElement($user, true);
+            }
+        }
+    }
+
+    public function testEveryConfigurationTypeGetsHandlersBlockers(): void
+    {
+        $transform = new ImageTransform(['name' => 'Warning Thumb', 'handle' => 'warningThumb', 'width' => 100]);
+        self::assertTrue(Craft::$app->getImageTransforms()->saveTransform($transform), json_encode($transform->getErrors()));
+        $handler = function(DefineDeletionBlockersEvent $event) {
+            if ($event->type === 'image-transform') {
+                $event->blockers[] = new class() extends BaseObject implements DeletionBlockerInterface {
+                    public function isActive(): bool
+                    {
+                        return true;
+                    }
+
+                    public function getSummary(): string
+                    {
+                        return 'Templates use the transform.';
+                    }
+
+                    public function getDetails(): ?string
+                    {
+                        return null;
+                    }
+
+                    public function getActions(): array
+                    {
+                        return [];
+                    }
+                };
+            }
+        };
+        Event::on(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $handler);
+
+        try {
+            $refused = $this->structured('configuration_delete', ['type' => 'image-transforms', 'identifier' => ['handle' => 'warningThumb']]);
+            self::assertSame([['summary' => 'Templates use the transform.']], $refused['blockers']);
+        } finally {
+            Event::off(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $handler);
+            Craft::$app->getImageTransforms()->deleteTransform($transform);
+        }
+    }
+
     public function testLayoutChangesWarnOnceAFieldLeavesEveryLayoutItsConditionsCanFindItIn(): void
     {
         // Relation field selection conditions find fields in any entry type's layout
@@ -217,7 +320,7 @@ class ConfigurationWarningsTest extends TestCase
             ['jsonrpc' => '2.0', 'id' => 'init', 'method' => 'initialize', 'params' => [
                 'protocolVersion' => '2025-06-18',
                 'capabilities' => (object)[],
-                'clientInfo' => ['name' => 'configuration-warnings-test', 'version' => '1.0'],
+                'clientInfo' => ['name' => 'change-warnings-test', 'version' => '1.0'],
             ]],
             ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
             ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]],

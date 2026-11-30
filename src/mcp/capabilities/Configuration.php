@@ -9,7 +9,7 @@ use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\attributes\RequiresAdminChanges;
 use craft\mcp\CapabilityContainer;
-use craft\mcp\ConfigurationWarnings;
+use craft\mcp\ChangeWarnings;
 use craft\mcp\enums\ConfigurationOperation;
 use craft\mcp\enums\ConfigurationType;
 use craft\mcp\McpActor;
@@ -51,7 +51,7 @@ class Configuration
         private SchemaValidator $validator,
         private CapabilityContainer $container,
         private ProjectConfig $projectConfig,
-        private ConfigurationWarnings $warnings,
+        private ChangeWarnings $warnings,
     ) {
     }
 
@@ -267,9 +267,8 @@ class Configuration
         }
 
         if ($operation === ConfigurationOperation::Delete) {
-            $blockers = $this->warnings->deletionBlockers($type, $current);
-            // Counts and descriptions are part of it, so it no longer matches once what the delete affects changes
-            $expected = $blockers !== [] ? substr(hash('sha256', json_encode([$type->value, $current['id'], $blockers], JSON_THROW_ON_ERROR)), 0, 16) : null;
+            $blockers = $this->warnings->configurationBlockers($type, $current);
+            $expected = $this->warnings->acknowledgement($blockers, [$type->value, $current['uid'] ?? $current['id']]);
 
             if ($expected !== null && $acknowledgement !== $expected) {
                 return ['type' => $type->value, 'deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];

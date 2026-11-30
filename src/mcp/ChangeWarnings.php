@@ -4,22 +4,25 @@ declare(strict_types=1);
 
 namespace craft\mcp;
 
+use craft\base\ElementInterface;
 use craft\elements\Asset;
 use craft\elements\deletionblockers\ConditionReferencesBlocker;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
+use craft\elements\deletionblockers\EntryAuthorsBlocker;
 use craft\elements\deletionblockers\ResolvableDeletionBlockerInterface;
+use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\mcp\enums\ConfigurationType;
 use craft\services\DeletionBlockers;
 use craft\services\Fields;
 
 /**
- * Describes what configuration writes leave behind: the deletion blockers the control panel shows before a delete,
- * and the conditions a field layout change leaves referring to a field that’s gone.
+ * Describes what writes affect: the deletion blockers the control panel shows before configuration or elements are
+ * deleted, and the conditions a field layout change leaves referring to a field that’s gone.
  *
  * @since 5.13.0
  */
-class ConfigurationWarnings
+class ChangeWarnings
 {
     public function __construct(
         private DeletionBlockers $deletionBlockers,
@@ -33,29 +36,61 @@ class ConfigurationWarnings
      * @param array<string, mixed> $item The record as configuration_get returns it
      * @return list<array<string, mixed>>
      */
-    public function deletionBlockers(ConfigurationType $type, array $item): array
+    public function configurationBlockers(ConfigurationType $type, array $item): array
     {
-        $subjectType = match ($type) {
-            ConfigurationType::Sections => 'section',
-            ConfigurationType::EntryTypes => 'entry-type',
-            ConfigurationType::Fields => 'field',
-            ConfigurationType::Volumes => 'volume',
-            ConfigurationType::Sites => 'site',
-            ConfigurationType::SiteGroups => 'site-group',
-            ConfigurationType::UserGroups => 'user-group',
-            default => null,
+        [$subjectType, $id] = match ($type) {
+            ConfigurationType::Sections => ['section', $item['id']],
+            ConfigurationType::EntryTypes => ['entry-type', $item['id']],
+            ConfigurationType::Fields => ['field', $item['id']],
+            ConfigurationType::Volumes => ['volume', $item['id']],
+            ConfigurationType::Sites => ['site', $item['id']],
+            ConfigurationType::SiteGroups => ['site-group', $item['id']],
+            ConfigurationType::UserGroups => ['user-group', $item['id']],
+            ConfigurationType::ImageTransforms => ['image-transform', $item['id']],
+            // Routes are found by their UID, which is their key in project config
+            ConfigurationType::Routes => ['route', $item['uid']],
         };
-        $subject = $subjectType !== null ? $this->deletionBlockers->findSubject($subjectType, $item['id']) : null;
+        $subject = $this->deletionBlockers->findSubject($subjectType, $id);
 
-        if ($subject === null) {
-            return [];
-        }
+        return $subject !== null ? $this->format($this->deletionBlockers->getBlockers($subjectType, $subject)) : [];
+    }
 
-        $blockers = array_filter(
-            $this->deletionBlockers->getBlockers($subjectType, $subject),
-            fn(DeletionBlockerInterface $blocker) => $blocker->isActive(),
-        );
+    /**
+     * Returns the active deletion blockers for an element, as the control panel lists them before deleting it.
+     *
+     * @param bool $transfersContent Whether a user’s entries will be transferred to another user, which takes care of
+     * the blocker for the entries they author
+     * @return list<array<string, mixed>>
+     */
+    public function elementBlockers(ElementInterface $element, bool $hardDelete, bool $transfersContent = false): array
+    {
+        $blockers = $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete);
 
+        return $this->format(array_filter(
+            $blockers,
+            fn(DeletionBlockerInterface $blocker) => !$transfersContent || !$blocker instanceof EntryAuthorsBlocker,
+        ));
+    }
+
+    /**
+     * Returns the acknowledgement a delete with these blockers needs, or `null` when it needs none.
+     *
+     * Counts and descriptions are part of it, so it no longer matches once what the delete affects changes.
+     *
+     * @param list<array<string, mixed>> $blockers
+     * @param array<mixed> $subject What’s being deleted, such as its type and ID
+     */
+    public function acknowledgement(array $blockers, array $subject): ?string
+    {
+        return $blockers !== [] ? substr(hash('sha256', json_encode([$subject, $blockers], JSON_THROW_ON_ERROR)), 0, 16) : null;
+    }
+
+    /**
+     * @param DeletionBlockerInterface[] $blockers
+     * @return list<array<string, mixed>>
+     */
+    private function format(array $blockers): array
+    {
         // Details are control panel HTML, such as element indexes, so only resolvable blockers’ items are listed
         return array_values(array_map(fn(DeletionBlockerInterface $blocker): array => array_filter([
             'key' => $blocker instanceof ResolvableDeletionBlockerInterface ? $blocker->getKey() : null,
@@ -69,7 +104,7 @@ class ConfigurationWarnings
                 ], fn($value) => $value !== null), $blocker->getItems()),
                 default => null,
             },
-        ], fn($value) => $value !== null), $blockers));
+        ], fn($value) => $value !== null), array_filter($blockers, fn(DeletionBlockerInterface $blocker) => $blocker->isActive())));
     }
 
     /**
