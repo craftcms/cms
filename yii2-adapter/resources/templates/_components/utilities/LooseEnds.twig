@@ -117,15 +117,16 @@
               {# The footer isn’t sticky here: in a list of panes, a footer pinned to the viewport would cover the next pane’s content. #}
               <craft-pane appearance="outline" class="[&::part(footer)]:static [&::part(footer)]:bg-[var(--c-surface-sunken)]">
                 <div class="grid gap-2">
+                  {# The title takes the room the badge leaves, so the badge only wraps below it once the title would be narrower than 16rem. #}
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="flex min-w-0 items-center gap-3">
+                    <div class="flex min-w-0 flex-1 basis-64 items-center gap-3">
                       {% if item.iconSvg %}
                         <span class="size-8 shrink-0 text-quiet [&>svg]:size-full" aria-hidden="true">{{ svg(item.iconSvg, sanitize=true, namespace=true) }}</span>
                       {% endif %}
                       <h3 class="min-w-0 [overflow-wrap:anywhere]">{{ _self.text(item.title) }}</h3>
                     </div>
                     {% set badge = item.status ?? item.severity %}
-                    <craft-badge fill="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
+                    <craft-badge class="shrink-0" fill="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
                   </div>
 
                   {% if item.detail %}
