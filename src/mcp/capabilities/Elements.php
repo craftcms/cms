@@ -304,7 +304,7 @@ readonly class Elements
         bool $hardDelete = false,
         #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
         ?int $transferContentTo = null,
-        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in the relation and Link fields of the elements that relate to it. The relations are replaced in a queued job.')]
+        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in the relation and Link fields of the elements that relate to it. It must be an element you can edit, and can’t be combined with hardDelete. The relations are replaced in a queued job.')]
         ?int $replaceRelationsWith = null,
         #[Schema(definition: ConfigurationSchema::Acknowledgement)]
         ?string $acknowledgement = null,
@@ -335,10 +335,20 @@ readonly class Elements
         }
 
         if ($replaceRelationsWith !== null) {
+            // Hard deletes remove the relations before the queued job could replace them
+            if ($hardDelete) {
+                throw new ToolCallException('replaceRelationsWith can’t be combined with hardDelete.');
+            }
+
             $replacement = $replaceRelationsWith !== $element->id ? $adapter->find($replaceRelationsWith, null, null) : null;
 
             if ($replacement === null || !$adapter->canView($this->actor->user(), $replacement)) {
                 throw new ToolCallException('replaceRelationsWith: No other ' . $element::lowerDisplayName() . " exists with the ID $replaceRelationsWith.");
+            }
+
+            // The control panel only offers replacements the user can edit
+            if (!$this->elements->canSave($replacement, $this->actor->user())) {
+                throw new ToolCallException('replaceRelationsWith: You can’t edit the ' . $element::lowerDisplayName() . " with the ID $replaceRelationsWith.");
             }
         }
 

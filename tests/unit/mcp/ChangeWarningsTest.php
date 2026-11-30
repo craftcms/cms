@@ -222,6 +222,22 @@ class ChangeWarningsTest extends TestCase
             $queue->run();
             self::assertSame([$replacement->id], Entry::find()->id($source->id)->status(null)->one()->getFieldValue('warningLinks')->status(null)->ids());
 
+            // Hard deletes remove the relations before the queued job could replace them
+            $hard = $entry('Warning Hard');
+            self::assertTrue($this->callTool('elements_delete', ['type' => 'entries', 'id' => $hard->id, 'hardDelete' => true, 'replaceRelationsWith' => $replacement->id])['isError'] ?? false);
+            self::assertNotNull(Entry::find()->id($hard->id)->one());
+
+            // As in the control panel, the replacement must be an element the user can edit
+            $editor = new User(['username' => 'warningEditor', 'email' => 'warning-editor@example.com']);
+            self::assertTrue(Craft::$app->getElements()->saveElement($editor), json_encode($editor->getErrors()));
+            Craft::$app->getUserPermissions()->saveUserPermissions($editor->id, ['accessCp', ...array_map(fn($permission) => "$permission:$section->uid", ['viewEntries', 'viewPeerEntries', 'saveEntries', 'deleteEntries'])]);
+            $own = $entry('Warning Own', ['authorId' => $editor->id]);
+            $ownReplacement = $entry('Warning Own Replacement', ['authorId' => $editor->id]);
+            Craft::$app->getUser()->setIdentity($editor);
+            self::assertTrue($this->callTool('elements_delete', ['type' => 'entries', 'id' => $own->id, 'replaceRelationsWith' => $replacement->id])['isError'] ?? false);
+            self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $own->id, 'replaceRelationsWith' => $ownReplacement->id]));
+            Craft::$app->getUser()->setIdentity($admin);
+
             // So do the entries a user authors, unless they're transferred to another user
             $refused = $this->structured('elements_delete', ['type' => 'users', 'id' => $author->id]);
             self::assertSame('1 entry has the user assigned as an author.', $refused['blockers'][0]['summary']);
@@ -232,8 +248,11 @@ class ChangeWarningsTest extends TestCase
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
             Craft::$app->getFields()->deleteField($links);
-            if ($user = User::find()->username('warningAuthor')->status(null)->trashed(null)->one()) {
-                Craft::$app->getElements()->deleteElement($user, true);
+            Craft::$app->getUser()->setIdentity($admin);
+            foreach (['warningAuthor', 'warningEditor'] as $username) {
+                if ($user = User::find()->username($username)->status(null)->trashed(null)->one()) {
+                    Craft::$app->getElements()->deleteElement($user, true);
+                }
             }
         }
     }
