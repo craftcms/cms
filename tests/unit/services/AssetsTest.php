@@ -17,14 +17,12 @@ use craft\fs\Local;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\VolumeFolder;
+use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
-use UnitTester;
 
 class AssetsTest extends TestCase
 {
-    protected UnitTester $tester;
-
     public function _fixtures(): array
     {
         return ['folders' => ['class' => VolumesFolderFixture::class]];
@@ -93,9 +91,10 @@ class AssetsTest extends TestCase
      */
     public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
     {
-        $this->tester->mockCraftMethods('elements', [
+        // Created with make() so the expectation is verified when the test ends
+        Craft::$app->set('elements', $this->make(Elements::class, [
             'saveElement' => $allowed ? Expected::once(true) : Expected::never(),
-        ]);
+        ]));
 
         $tempPath = Craft::$app->getPath()->getTempPath() . '/replace-' . StringHelper::randomString(6) . '.txt';
         file_put_contents($tempPath, 'test');
