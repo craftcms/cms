@@ -33,6 +33,7 @@ return [
     'A server error occurred.' => 'A server error occurred.',
     'A subpath is required for this disk.' => 'A subpath is required for this disk.',
     'A subpath is required for this filesystem.' => 'A subpath is required for this filesystem.',
+    'A template can’t be just a number, <code>true</code>, <code>false</code> or <code>null</code>.' => 'A template can’t be just a number, <code>true</code>, <code>false</code> or <code>null</code>.',
     'A template name cannot contain NUL bytes.' => 'A template name cannot contain NUL bytes.',
     'AI Connections' => 'AI Connections',
     'AI assistants' => 'AI assistants',
