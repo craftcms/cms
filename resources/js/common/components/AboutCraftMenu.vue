@@ -71,12 +71,14 @@
   }
 
   /* Pulled out by its padding and border, so its text lines up with the
-     breadcrumbs above. */
+     breadcrumbs above, and as much wider than its room as it's pulled out,
+     or its text is cut short. */
   .about-craft-trigger--labelled {
+    --_pull: calc(var(--c-spacing-sm) + 1px);
     --c-color-neutral-on-quiet: var(--c-text-quiet);
     padding-inline: 0;
-    margin-inline: calc((var(--c-spacing-sm) + 1px) * -1) 0;
-    max-inline-size: 100%;
+    margin-inline: calc(var(--_pull) * -1) 0;
+    max-inline-size: calc(100% + var(--_pull));
 
     &::part(content) {
       gap: var(--c-spacing-sm);
