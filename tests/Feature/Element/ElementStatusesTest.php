@@ -237,7 +237,7 @@ it('announces an entry being archived in every site', function () {
     });
 
     $entry->archived = true;
-    expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
+    expect(Elements::saveElement($entry))->toBeTrue();
 
     expect($siteChanges)->toEqualCanonicalizing([
         [Sites::getPrimarySite()->id, Entry::STATUS_LIVE, Entry::STATUS_ARCHIVED],
