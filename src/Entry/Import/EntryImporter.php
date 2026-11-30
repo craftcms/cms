@@ -248,6 +248,11 @@ class EntryImporter extends ElementImporter
             unset($attributes['parentId']);
         }
 
+        // an erased value arrives as null, which Entry::setAttributesFromRequest() reads as no authors being given
+        if (array_key_exists('authorIds', $attributes) && $attributes['authorIds'] === null) {
+            $attributes['authorIds'] = [];
+        }
+
         parent::setAttributesForImport($element, $attributes, $data);
     }
 
