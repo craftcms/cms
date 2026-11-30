@@ -108,28 +108,6 @@ async function mountSidebar(
   return container;
 }
 
-it('keeps focus on the collapse item when the docked sidebar expands', async () => {
-  const container = await mountSidebar('docked', 'hidden');
-  const collapseItem = () =>
-    container.querySelector<HTMLElement>('.cp-sidebar__footer craft-nav-item')!;
-
-  collapseItem().click();
-
-  expect(state.sidebar.visibility).toBe('visible');
-  await vi.waitFor(() => expect(document.activeElement).toBe(collapseItem()));
-});
-
-it('keeps focus on the collapse item when the docked sidebar collapses', async () => {
-  const container = await mountSidebar('docked', 'visible');
-  const collapseItem = () =>
-    container.querySelector<HTMLElement>('.cp-sidebar__footer craft-nav-item')!;
-
-  collapseItem().click();
-
-  expect(state.sidebar.visibility).toBe('hidden');
-  await vi.waitFor(() => expect(document.activeElement).toBe(collapseItem()));
-});
-
 it('moves focus into the sidebar when it becomes visible while focus was on an external control', async () => {
   const container = await mountSidebar('floating', 'hidden');
   const externalControl = appendElement(document.createElement('button'));

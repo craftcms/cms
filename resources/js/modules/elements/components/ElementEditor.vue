@@ -164,14 +164,6 @@
       false
   );
 
-  /** Whether the content starts with a tab strip, which sits flush with its top. */
-  const hasContentTabs = computed(
-    () =>
-      (uiPayload.value?.nodes.filter(
-        (node) => node.component === 'craft:tab' && !isSidebarTab(node)
-      ).length ?? 0) > 1
-  );
-
   /** Field layout tabs that render as details panels, rather than tabs. */
   const sidebarTabs = computed(
     () => uiPayload.value?.nodes.filter(isSidebarTab) ?? []
@@ -390,8 +382,9 @@
       Boolean(livePreviewTarget.value)
   );
 
-  // The AI assistant's panel goes in the screen the editor is shown in, such
-  // as a slideout, and in Live Preview's pane while it holds the content.
+  // The AI assistant's panel goes in the slideout the editor is shown in, and
+  // in Live Preview's pane while it holds the content. On a page, Ask AI stays
+  // in the global footer.
   const screenPanels = useScreenPanels();
   onBeforeUnmount(
     registerAssistantScreen(
@@ -399,7 +392,8 @@
         contentInPreview.value
           ? (livePreviewPane.value?.panels ?? null)
           : screenPanels,
-      Boolean(assistantParams)
+      Boolean(assistantParams),
+      () => isSlideout || contentInPreview.value
     )
   );
   // The content's height, kept while it's away so the page doesn't collapse
@@ -946,8 +940,8 @@
     <craft-spinner :label="t('Loading')"></craft-spinner>
   </div>
   <Teleport :to="livePreviewTarget" :disabled="!contentInPreview" defer>
-    <div ref="content" :class="hasContentTabs ? 'pb-lg' : 'py-lg'">
-      <CpContainer>
+    <div ref="content" class="element-editor__content">
+      <CpContainer class="pt-md pb-lg">
         <component
           :is="formWrapper ?? 'div'"
           v-bind="formWrapper ? {editor, region: 'content'} : {}"

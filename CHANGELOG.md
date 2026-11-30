@@ -21,6 +21,13 @@
 - Improved the performance of edit pages with many callouts, button groups, and Button Group fields. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21065](https://github.com/craftcms/cms/pull/21065))
 - Improved the responsiveness of large control panel pages, which no longer restyle every element whenever content is added or a class or inline style changes. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21150](https://github.com/craftcms/cms/issues/21150), [#21125](https://github.com/craftcms/cms/pull/21125))
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
+- Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- AI chats can now be resized, and minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- The About Craft CMS menu now opens from Craft’s version in the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Control panel pages’ content panes now scroll on their own, between the header and the global footer. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Content footers now stay at the bottom of the content pane on pages with little content. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- The collapsed global navigation is now narrower. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Element indexes now load their rows along with the page, rather than showing placeholders first. ([#21156](https://github.com/craftcms/cms/pull/21156))
 - Slideouts now slide in, and step aside for the next one, smoothly while their content renders, easing into place. ([#21155](https://github.com/craftcms/cms/issues/21155), [#21157](https://github.com/craftcms/cms/pull/21157))
 - Element selector modals are now taller by default. ([#21067](https://github.com/craftcms/cms/pull/21067))
@@ -33,6 +40,8 @@
 - Full pages now remember when their sidebar was collapsed, and open later pages with it collapsed too, until a sidebar panel is opened again. ([#21160](https://github.com/craftcms/cms/pull/21160))
 - Command palette actions now show their keyboard shortcuts. ([#21194](https://github.com/craftcms/cms/pull/21194))
 - Keyboard shortcut keys now take their colors from what they’re in. ([#21194](https://github.com/craftcms/cms/pull/21194))
+- Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))
+- The Yii2 Loose Ends utility now lists adapter usage by plugins installed from a local path, such as a Composer `path` repository. ([#21241](https://github.com/craftcms/cms/pull/21241))
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - `csrfInput()` no longer sets no-cache headers itself. Responses containing the CSRF token get them instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added the `element_sources_get` and `element_sources_save` MCP tools, for reading and saving element index sidebars. ([#21112](https://github.com/craftcms/cms/pull/21112))
@@ -50,6 +59,7 @@
 - Added `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteUid`, `$sectionUid`, and `$entryTypeUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Deprecated `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupId`. `$userGroupUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Deprecated `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteId`, `$section`, and `$entryType`. `$siteUid`, `$sectionUid`, and `$entryTypeUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- `Garnish.$scrollContainer` is now the content pane, rather than the window, from the `lg` breakpoint up. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Added `CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters`. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
@@ -113,6 +123,7 @@
 - Added `CraftCms\Cms\Cp\Alerts::areCached()`. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
+- Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
 - Fixed a bug where drafts couldn’t be saved while a field had a value that wasn’t valid yet, such as an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed an error that occurred when saving an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
@@ -196,6 +207,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where updating a field layout with the MCP tools could orphan custom fields’ content. ([#21006](https://github.com/craftcms/cms/pull/21006))
 - Fixed a bug where existing entries weren’t updated when a section’s sites or propagation method were changed through project config while using the `sync` queue connection. ([#21005](https://github.com/craftcms/cms/pull/21005))
 - Fixed a bug where element indexes didn’t remember the chosen number of elements per page. ([#20979](https://github.com/craftcms/cms/issues/20979))
+- Fixed a bug where tabs had inconsistent heights and spacing across control panel screens. ([commerce#4454](https://github.com/craftcms/commerce/pull/4454))
 - Fixed a bug where routes defined in Settings → Routes, plugins’ `routes/web.php` files, and other routes in the `craft` middleware group returned a 404 error on sites whose base URL has a path. ([#20988](https://github.com/craftcms/cms/issues/20988), [#21015](https://github.com/craftcms/cms/pull/21015))
 - Fixed a bug where editing an element activity comment replaced its whole timeline item. Comments are now edited in place, with pill-shaped Cancel and Save buttons, and comment fields use the standard focus ring. ([#20955](https://github.com/craftcms/cms/issues/20955))
 - Fixed a bug where sites weren’t detected when Craft is installed in a folder and their base URLs are inside it, such as `https://example.com/craft/fr/`. ([#20988](https://github.com/craftcms/cms/issues/20988), [#21015](https://github.com/craftcms/cms/pull/21015))
@@ -246,8 +258,12 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where retrying an upload after its file couldn’t be fully read could save a truncated asset. ([#21206](https://github.com/craftcms/cms/issues/21206), [#21207](https://github.com/craftcms/cms/pull/21207))
 - Fixed a bug where POST requests with a `token` body param could return a 400 error. ([#21165](https://github.com/craftcms/cms/pull/21165))
 - Fixed a bug where responses to token requests didn’t have an `X-Robots-Tag` header when the token was passed as a query parameter. ([#21217](https://github.com/craftcms/cms/pull/21217))
+- Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21223](https://github.com/craftcms/cms/pull/21223))
+- Fixed a bug where Laravel Octane workers kept the PHP memory and execution time limits that a previous request raised. ([#21238](https://github.com/craftcms/cms/pull/21238))
+- Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
+- Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
 
 ## 6.0.0-beta.2 - 2026-11-20
 
