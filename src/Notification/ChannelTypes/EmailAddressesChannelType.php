@@ -87,6 +87,13 @@ class EmailAddressesChannelType extends ChannelType
     }
 
     /** @return list<string> */
+    #[\Override]
+    public function sensitiveSettings(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> */
     public function route(): array
     {
         $addresses = Env::parse($this->addresses) ?? '';
@@ -112,6 +119,10 @@ class EmailAddressesChannelType extends ChannelType
 
         if ($settings->fromEmail) {
             $mail->from($settings->fromEmail, $settings->fromName);
+        }
+
+        if ($settings->replyToEmail) {
+            $mail->replyTo($settings->replyToEmail);
         }
 
         if ($settings->mailer) {

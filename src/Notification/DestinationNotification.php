@@ -59,6 +59,15 @@ class DestinationNotification extends Notification implements ShouldQueueAfterCo
         return $channel !== null ? [$channel->laravelChannel()] : [];
     }
 
+    /**
+     * Skips a queued delivery when its channel was deleted, or its type changed to one that sends through another
+     * Laravel channel, after the notification was queued.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $this->channel()?->laravelChannel() === $channel;
+    }
+
     /** @param array<array-key, mixed> $arguments */
     public function __call(string $method, array $arguments): mixed
     {

@@ -51,6 +51,14 @@ class Settings extends Component
      */
     public array $channels = [];
 
+    /**
+     * The handles of channels {@see setChannel()} saved. Only their settings are validated, since a channel’s
+     * settings can reference environment variables that aren’t set in every environment.
+     *
+     * @var list<string>
+     */
+    private array $changedChannels = [];
+
     /** @return array<string, mixed> */
     public function getRules(): array
     {
@@ -97,7 +105,7 @@ class Settings extends Component
 
             // A channel whose type isn’t registered, such as after its plugin was uninstalled, is skipped when
             // sending. It shouldn’t keep other settings from being saved.
-            if ($channelType !== null && ! $channelType->validate()) {
+            if ($channelType !== null && in_array($handle, $this->changedChannels, true) && ! $channelType->validate()) {
                 foreach ($channelType->errors()->toArray() as $attribute => $messages) {
                     foreach ($messages as $message) {
                         $this->errors()->add("channels.{$handle}.settings.{$attribute}", $message);
@@ -184,6 +192,7 @@ class Settings extends Component
         }
 
         $this->channels[$handle] = $channel;
+        $this->changedChannels[] = $handle;
     }
 
     /**

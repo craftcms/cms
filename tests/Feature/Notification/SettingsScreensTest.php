@@ -113,8 +113,11 @@ it('creates a channel, and a renamed handle keeps the types that route to it', f
         ->and($config['types']['craft:releaseFailed']['channels'])->toBe(['cp', 'onCall']);
 });
 
-it('saves other settings while a channel’s type is no longer registered', function (): void {
-    notificationConfig(['channels' => ['gone' => ['name' => 'Gone', 'type' => 'uninstalledPlugin']]]);
+it('saves other settings while a channel’s type is no longer registered, or its environment variable isn’t set', function (): void {
+    notificationConfig(['channels' => [
+        'gone' => ['name' => 'Gone', 'type' => 'uninstalledPlugin'],
+        'unsetEnv' => ['name' => 'Unset', 'type' => 'emailAddresses', 'settings' => ['addresses' => '$SETTINGS_SCREENS_UNSET_ADDRESSES']],
+    ]]);
 
     post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
         'enabled' => '1', 'channels' => ['cp'], 'recipients' => [],
@@ -128,7 +131,7 @@ it('saves other settings while a channel’s type is no longer registered', func
     ])->assertSessionHasNoErrors();
 
     expect(savedNotificationConfig()['types']['craft:releaseFailed']['channels'])->toBe(['cp'])
-        ->and(array_keys(savedNotificationConfig()['channels']))->toEqualCanonicalizing(['gone', 'ops']);
+        ->and(array_keys(savedNotificationConfig()['channels']))->toEqualCanonicalizing(['gone', 'unsetEnv', 'ops']);
 });
 
 it('doesn’t create a channel with the New Channel screen’s handle', function (): void {

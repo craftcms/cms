@@ -12,6 +12,7 @@ use CraftCms\Cms\Notification\DestinationNotification;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\Settings;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
 use Illuminate\Mail\Mailer;
 use Illuminate\Notifications\Notification as LaravelNotification;
@@ -116,6 +117,38 @@ it('emails destination addresses with the notification’s content', function ()
         ->and($email->getHtmlBody())->toContain('https://example.com/builds/7');
 });
 
+it('sends destination emails with the Reply-To address from the email settings', function () {
+    ProjectConfig::set('email', [...ProjectConfig::get('email') ?? [], 'replyToEmail' => 'support@example.com']);
+    destinationSettings(
+        ['ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']]],
+        ['test:destination' => ['channels' => ['ops']]],
+    );
+
+    app(Notifications::class)->send(destinationTestNotification());
+
+    $email = app(Mailer::class)->getSymfonyTransport()->messages()[0]->getOriginalMessage();
+
+    expect(array_map(fn ($address) => $address->getAddress(), $email->getReplyTo()))->toBe(['support@example.com']);
+});
+
+it('skips a queued delivery when its channel now sends through another Laravel channel, or was deleted', function () {
+    defineCapturingChannelType();
+    $notification = new DestinationNotification(new NotificationMessage('Build failed', 'It failed.', null, 'Destination test'), 'ops');
+
+    destinationSettings(['ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']]]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'mail'))->toBeTrue();
+
+    destinationSettings(['ops' => ['name' => 'Ops', 'type' => 'capture', 'settings' => ['room' => '#ops', 'prefix' => '>']]]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'mail'))->toBeFalse()
+        ->and($notification->shouldSend(new DestinationNotifiable, 'capture'))->toBeTrue();
+
+    destinationSettings([]);
+
+    expect($notification->shouldSend(new DestinationNotifiable, 'capture'))->toBeFalse();
+});
+
 it('emails a notification’s buttons as its actions', function () {
     destinationSettings(
         ['ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']]],
@@ -175,14 +208,15 @@ it('never sends personal notifications to destination channels', function () {
         ->and($settings->errors()->has('types.craft:mention.channels'))->toBeTrue();
 });
 
-it('validates destination channels with their type’s rules', function () {
+it('validates the settings of the channels it saves, and the handles of every channel', function () {
     $settings = new Settings(['channels' => [
-        'ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com, not-an-address']],
+        'unsetEnv' => ['name' => 'Unset', 'type' => 'emailAddresses', 'settings' => ['addresses' => '$DESTINATION_TEST_UNSET_ADDRESSES']],
         'gone' => ['name' => 'Gone', 'type' => 'missing'],
         'email' => ['name' => 'Clash', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
         'new' => ['name' => 'New', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
         'id' => ['name' => 'Id', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'a@example.com']],
     ]]);
+    $settings->setChannel('ops', ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com, not-an-address']]);
 
     expect($settings->validate())->toBeFalse()
         ->and(array_keys($settings->errors()->toArray()))->toEqualCanonicalizing([
@@ -191,6 +225,11 @@ it('validates destination channels with their type’s rules', function () {
             'channels.new',
             'channels.id',
         ]);
+
+    $settings->setChannel('unsetEnv', $settings->channels['unsetEnv']);
+
+    expect($settings->validate())->toBeFalse()
+        ->and($settings->errors()->has('channels.unsetEnv.settings.addresses'))->toBeTrue();
 });
 
 it('skips destination channels whose type is no longer registered', function () {
