@@ -11,6 +11,7 @@ use Craft;
 use craft\base\Batchable;
 use craft\events\BulkOpEvent;
 use craft\queue\BaseBatchedElementJob;
+use craft\queue\Queue;
 use craft\services\Elements;
 use craft\test\TestCase;
 use RuntimeException;
@@ -43,7 +44,7 @@ class BaseBatchedElementJobTest extends TestCase
     {
         Event::off(Elements::class, Elements::EVENT_BEFORE_BULK_OP, [$this, 'recordStart']);
         Event::off(Elements::class, Elements::EVENT_AFTER_BULK_OP, [$this, 'recordEnd']);
-        Craft::$app->getQueue()->releaseAll();
+        self::queue()->releaseAll();
 
         parent::_after();
     }
@@ -84,9 +85,19 @@ class BaseBatchedElementJobTest extends TestCase
 
     private function runJob(BaseBatchedElementJobTestJob $job): void
     {
-        $queue = Craft::$app->getQueue();
+        $queue = self::queue();
         $id = $queue->push($job);
         $queue->executeJob($id);
+    }
+
+    /**
+     * Returns Craft's queue, which the tests run jobs through.
+     */
+    public static function queue(): Queue
+    {
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(Queue::class, $queue);
+        return $queue;
     }
 }
 
@@ -140,7 +151,7 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
         $this->processed++;
 
         if ($this->releaseAfterItems !== null && $this->processed >= $this->releaseAfterItems) {
-            $queue = Craft::$app->getQueue();
+            $queue = BaseBatchedElementJobTest::queue();
             $queue->release($queue->getJobId());
         }
     }
