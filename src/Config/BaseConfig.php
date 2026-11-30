@@ -162,6 +162,9 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
      */
     public function __call(string $name, array $arguments): static
     {
+        // Method names are case-insensitive, as the renamed settings' own methods were
+        $name = self::renamedSettingName($name) ?? $name;
+
         if (isset(static::$renamedSettings[$name])) {
             [$config, $setting] = $this->renamedSettingTarget($name);
 
@@ -228,6 +231,20 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
     public function toArray(): array
     {
         return get_object_vars($this);
+    }
+
+    /**
+     * Returns a renamed setting's name as it's listed, matching method names case-insensitively.
+     */
+    private static function renamedSettingName(string $method): ?string
+    {
+        foreach (array_keys(static::$renamedSettings) as $setting) {
+            if (strcasecmp($setting, $method) === 0) {
+                return $setting;
+            }
+        }
+
+        return null;
     }
 
     /**

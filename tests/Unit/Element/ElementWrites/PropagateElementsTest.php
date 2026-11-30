@@ -202,13 +202,13 @@ it('propagates elements to supported target sites and dispatches lifecycle event
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(100, TestPropagateElementsActionElement::class, 2)
+        ->with(100, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturn($olderSiteElement);
 
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(100, TestPropagateElementsActionElement::class, 3)
+        ->with(100, TestPropagateElementsActionElement::class, 3, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->elementCaches
@@ -276,7 +276,7 @@ it('filters requested site ids and skips the source site and newer localized ele
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(200, TestPropagateElementsActionElement::class, 3)
+        ->with(200, TestPropagateElementsActionElement::class, 3, ['archived' => false, 'trashed' => null])
         ->andReturn($newerSiteElement);
 
     $this->elementCaches
@@ -300,7 +300,7 @@ it('rethrows propagation errors when continueOnError is false', function () {
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(300, TestPropagateElementsActionElement::class, 2)
+        ->with(300, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->writes->exceptionToThrow = $exception;
@@ -328,7 +328,7 @@ it('continues after propagation errors when continueOnError is true', function (
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(400, TestPropagateElementsActionElement::class, 2)
+        ->with(400, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->writes->exceptionToThrow = $exception;
