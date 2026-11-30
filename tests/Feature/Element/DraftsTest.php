@@ -16,6 +16,8 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
@@ -219,6 +221,29 @@ it('can load provisional changes onto canonical elements', function () {
     expect($entry->hasProvisionalChanges)->toBeTrue()
         ->and($entry->title)->toBe('Draft title')
         ->and($entry->getFieldValue('testField'))->toBe('draft field value');
+});
+
+it('loads provisional changes for elements in different sites', function () {
+    $user = User::findOne();
+    $secondSite = Site::factory()->create();
+    $primary = Entry::factory()->createElement(['title' => 'Primary']);
+    $secondary = EntryElement::find()
+        ->id(Entry::factory()->forSection(Section::factory()->withSites($secondSite)->create())->enabledForSites($secondSite)->createElement()->id)
+        ->siteId($secondSite->id)
+        ->status(null)
+        ->one();
+
+    foreach ([$primary, $secondary] as $entry) {
+        $draft = $this->drafts->createDraft($entry, $user->id, provisional: true);
+        $draft->title = "$entry->title, edited";
+        Elements::saveElement($draft);
+    }
+
+    $this->drafts->loadProvisionalChanges([$primary, $secondary], $user);
+
+    expect($primary->title)->toBe('Primary, edited')
+        ->and($secondary->hasProvisionalChanges)->toBeTrue()
+        ->and($secondary->title)->toEndWith(', edited');
 });
 
 it('preserves matrix nested field values through draft apply', function () {

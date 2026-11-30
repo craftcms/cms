@@ -25,6 +25,8 @@ export type ElementPresentation = {
    * concern. `null` for types that don't show one.
    */
   status?: {fill: string; label: string; draft: boolean} | null;
+  /** Whether the user has unsaved edits to the element, shown as an “Edited” badge. */
+  edited?: boolean;
   /**
    * The element's own action menu, as the server describes it — including the
    * extras an element type adds (an asset's Preview file, Download, Show in
