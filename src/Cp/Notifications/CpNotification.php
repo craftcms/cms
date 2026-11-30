@@ -9,7 +9,10 @@ use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\Notification\Notifications;
+use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
+use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Notification;
@@ -18,6 +21,8 @@ use InvalidArgumentException;
 use Laravel\SerializableClosure\SerializableClosure;
 use LogicException;
 use UnexpectedValueException;
+
+use function CraftCms\Cms\t;
 
 /**
  * A notification shown in the control panel’s notification center, and sent through other channels.
@@ -68,6 +73,23 @@ class CpNotification extends Notification
         }
 
         return app(Notifications::class)->channels($this->notificationType);
+    }
+
+    /** Returns the email sent to recipients through the Email channel, from the `cp_notification` system message. */
+    public function toMail(CraftUser $notifiable): SystemMessageMailable
+    {
+        $url = $this->resolve($this->url, $notifiable);
+
+        return app(SystemMessages::class)->mailable(
+            key: 'cp_notification',
+            user: $notifiable->asElement(),
+            variables: [
+                // Titles and messages can be translation keys, which the control panel translates when it shows them
+                'title' => t($this->resolve($this->title, $notifiable) ?? ($this->notificationType !== null ? $this->notificationType::label() : '')),
+                'message' => t($this->resolve($this->message, $notifiable)),
+                'link' => $url !== null ? Template::raw(Url::url($url)) : null,
+            ],
+        );
     }
 
     /** @return array<string, mixed> */

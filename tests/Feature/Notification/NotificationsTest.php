@@ -148,3 +148,16 @@ it('rejects recipients for types that choose their own', function () {
     expect($settings->validate())->toBeFalse()
         ->and($settings->errors()->has('types.craft:mention.recipients'))->toBeTrue();
 });
+
+it('emails notifications with the control panel notification system message', function () {
+    $notifiable = UserModel::query()->findOrFail($this->admin->id);
+    $message = new CpNotification('Something is wrong.')
+        ->title('Problem')
+        ->url('https://example.com/fix')
+        ->toMail($notifiable)
+        ->renderedMessage();
+
+    expect($message->subject)->toBe('Problem')
+        ->and($message->textBody)->toContain('Something is wrong.')
+        ->and($message->textBody)->toContain('https://example.com/fix');
+});
