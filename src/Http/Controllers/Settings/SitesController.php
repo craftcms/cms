@@ -323,7 +323,7 @@ readonly class SitesController
             HiddenField::make('siteId'),
             $group,
             Field::make(t('Name'), Text::make('name')
-                ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers()))
+                ->suggestEnvVars())
                 ->required()
                 ->tip(sprintf(
                     '%s [%s](%s)',
@@ -375,7 +375,7 @@ readonly class SitesController
         if ($values['hasUrls'] ?? false) {
             $nodes[] = Group::make('site-url-settings', [
                 Field::make(t('Base URL'), Text::make('baseUrl')
-                    ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers(true, Str::isUrl(...))))
+                    ->suggestEnvVars(true, Str::isUrl(...)))
                     ->instructions(t('The base URL for the site.'))
                     ->tip(sprintf(
                         '%s [%s](%s)',

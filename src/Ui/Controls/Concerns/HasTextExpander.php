@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Ui\Controls\Concerns;
 
+use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\ControlPayload;
@@ -32,6 +33,17 @@ trait HasTextExpander
         $this->textExpanderTriggers = $triggers;
 
         return $this;
+    }
+
+    /**
+     * Suggests environment variables when the user types `$`, for settings that may reference one.
+     *
+     * @param  bool  $includeAliases  Whether to also suggest aliases when the user types `@`
+     * @param  callable|null  $filter  Narrows the suggestions by their values, such as to URLs
+     */
+    public function suggestEnvVars(bool $includeAliases = false, ?callable $filter = null): static
+    {
+        return $this->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers($includeAliases, $filter));
     }
 
     /** @return array{textExpanderTriggers: TextExpanderTriggers|null} */
