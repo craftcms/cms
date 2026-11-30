@@ -291,6 +291,7 @@
 - For GET and HEAD requests outside the control panel, Craft now records which elements the response queries, for cache integrations to read with `CacheInfo`. On Craft’s and plugins’ routes, it also caps the response’s `max-age`, `s-maxage` and `Expires` at the earliest expiry date of those elements, so caches stop serving an expired entry on time. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CacheInfo.addTags()`, which tags the response with arbitrary strings, such as `{% do CacheInfo.addTags(['nav']) %}`. Tags added inside `{% cache %}` blocks are added again on cache hits, and `CraftCms\Cms\Element\ElementCaches::invalidateTags()` clears the blocks that depend on them. Craft doesn’t send tags itself; cache integrations such as `craftcms/http-cache` do. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Invalidating tags with the Caches utility or `craft:invalidate-tags` now fires `ElementCachesInvalidated`, so cache integrations purge the responses tagged with them too. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Responses on Craft’s and plugins’ routes that link to transforms that haven’t been generated yet are now marked `no-cache`, like Craft’s template and GraphQL caches already skip them. To make those pages cacheable on their first render, give the `craft` transformer `generateTransformsBeforePageLoad`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 
 #### GraphQL
 - Added the `hasUrls` field to volumes in GraphQL queries.

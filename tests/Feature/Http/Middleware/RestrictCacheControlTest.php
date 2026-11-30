@@ -13,6 +13,7 @@ use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\CacheInfo;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Url as UrlHelper;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Http\Kernel;
@@ -75,6 +76,19 @@ it('prevents caching responses that contain the CSRF token', function (string $t
     'csrf_token() before expires' => '<meta name="csrf-token" content="{{ csrf_token() }}">{% expires in 1 hour %}',
     'token in a header' => '{% header "X-CSRF-Token: " ~ csrf_token() %}{% expires in 1 hour %}',
 ]);
+
+it('prevents caching responses that link to transforms that haven’t been generated', function (bool $jsonEncoded) {
+    // The URL Craft's image transformer links to before a transform is generated
+    $url = UrlHelper::actionUrl('assets/generate-transform', ['transformId' => 1]);
+
+    Route::middleware(['web', 'craft'])->get('transform-page', function () use ($url, $jsonEncoded) {
+        ResponseHeaders::setCache(3600);
+
+        return $jsonEncoded ? response()->json(['src' => $url]) : "<img src=\"$url\">";
+    });
+
+    expect($this->get('/transform-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+})->with(['HTML' => false, 'JSON with escaped slashes' => true]);
 
 it('keeps cache headers for responses without the CSRF token', function () {
     TemplateMode::set(TemplateMode::Site);
