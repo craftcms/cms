@@ -4,6 +4,8 @@
 
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. (GHSA-v7q4-6hr7-77w6)
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-8gcv-rgxx-7mqp)
+- `craft\elements\GlobalSet::canSave()` now returns `false` for users who don’t have permission to edit the global set. (GHSA-8gcv-rgxx-7mqp)
 
 ## 5.12.4 - 2026-11-25
 

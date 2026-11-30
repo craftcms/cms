@@ -112,7 +112,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
      */
     public function canSave(User $user): bool
     {
-        return true;
+        return $user->can("editGlobalSet:$this->uid");
     }
 
     /**
