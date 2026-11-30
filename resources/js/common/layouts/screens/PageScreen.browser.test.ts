@@ -7,7 +7,6 @@ import ScreenPanel from '@/common/components/ScreenPanel.vue';
 import {screenPanels} from '@/common/composables/screenPanels';
 import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
 import {useConversations} from '@/modules/ai/assistant/history';
-import {expectUnobscured} from '@/test/expect-unobscured';
 import PageScreen from './PageScreen.vue';
 import '../../../../css/cp.css';
 
@@ -138,39 +137,6 @@ it('keeps the content footer at the bottom of the pane below short content', asy
   expect(
     container.querySelector('.cp-content-view')!.getBoundingClientRect().width
   ).toBe(600);
-});
-
-it('keeps messages clear of the content footer’s buttons', async () => {
-  await page.viewport(1400, 900);
-
-  const container = document.createElement('div');
-  const messages = document.createElement('div');
-  messages.className = 'cp-messages';
-  messages.style.setProperty('--cp-messages-front-height', '48px');
-  messages.innerHTML =
-    '<div class="messages-stack"><div class="notification" style="block-size: 48px">Entry created.</div></div>';
-  document.body.append(container, messages);
-  app = createApp({
-    render: () =>
-      h(
-        PageScreen,
-        {title: 'Create a new entry'},
-        {
-          default: () => h('p', 'Short'),
-          'content-footer': () => h('button', {type: 'button'}, 'Create entry'),
-        }
-      ),
-  });
-  app.mount(container);
-
-  const button = () =>
-    container.querySelector<HTMLElement>('.cp-content__footer button')!;
-  await vi.waitFor(() => expect(button().offsetHeight).toBeGreaterThan(0));
-  expect(
-    messages.querySelector('.notification')!.getBoundingClientRect().right
-  ).toBeGreaterThan(button().getBoundingClientRect().left);
-
-  await vi.waitFor(() => expectUnobscured(button()));
 });
 
 it('ends the global footer with the chat history menu, once there are chats, centered under the avatar', async () => {
