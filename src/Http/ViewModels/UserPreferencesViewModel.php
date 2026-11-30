@@ -150,7 +150,7 @@ class UserPreferencesViewModel extends ViewModel
     /** @return array<string, mixed> */
     private function values(): array
     {
-        $a11yDefaults = Cms::config()->accessibilityDefaults;
+        $a11yDefaults = Cms::config()->cp->accessibilityDefaults;
         $pref = fn (string $key, mixed $default = null): mixed => $this->user->getPreference($key) ?? $a11yDefaults[$key] ?? $default;
         $checked = fn (array $keys): array => array_values(array_filter($keys, fn (string $key): bool => (bool) $pref($key, false)));
 
@@ -204,7 +204,7 @@ class UserPreferencesViewModel extends ViewModel
             ! $userLocale ||
             I18N::getAllLocales()->doesntContain(fn (Locale $locale) => $locale->id === Env::parse($userLocale))
         ) {
-            return Cms::config()->defaultCpLocale ?? app()->getLocale();
+            return Cms::config()->cp->defaultLocale ?? app()->getLocale();
         }
 
         return $userLocale;

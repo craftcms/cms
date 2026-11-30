@@ -40,7 +40,7 @@ beforeEach(function () {
         'elements' => $this->elements,
         'drafts' => Mockery::mock(Drafts::class),
         'elementUris' => $this->uris,
-        'elementCaches' => Mockery::mock(ElementCaches::class),
+        'elementCaches' => Mockery::mock(ElementCaches::class)->makePartial(),
         'search' => Mockery::mock(Search::class),
         'sites' => $this->sites,
         'workflows' => Mockery::mock(Workflows::class),
@@ -295,7 +295,7 @@ it('adds a plain validation error when a propagated save fails', function () {
 });
 
 it('adds a linked validation error when the current user can fix the propagated site', function () {
-    Cms::config()
+    Cms::config()->routing
         ->cpTrigger('admin')
         ->baseCpUrl('https://example.test/admin');
 

@@ -105,12 +105,19 @@ class Structures
         // don't assume that elements are in the top to bottom order
         usort($elements, fn (ElementInterface $a, ElementInterface $b) => $a->lft <=> $b->lft);
 
-        foreach ($elements as $i => $element) {
+        foreach ($elements as $element) {
+            // An element that isn’t in a structure has no ancestors to fill in
+            if ($element->structureId === null) {
+                $patchedElements[] = $element;
+
+                continue;
+            }
+
             // Did we just skip any elements?
             if (
                 $element->level !== 1 &&
                 (
-                    $i === 0 ||
+                    $prevElement === null ||
                     (! $element->isSiblingOf($prevElement) && ! $element->isChildOf($prevElement))
                 )
             ) {
