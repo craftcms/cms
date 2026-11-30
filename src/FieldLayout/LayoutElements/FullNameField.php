@@ -130,7 +130,7 @@ class FullNameField extends TextField implements ImportableFieldLayoutElementInt
     #[Override]
     public function getFieldsForMapping(FieldLayout $fieldLayout, ?FieldInterface $ownerField, mixed $provider, ?string $prefix = null): MappingColumn|CompoundMappingColumn|null
     {
-        if (! Cms::config()->showFirstAndLastNameFields) {
+        if (! Cms::config()->users->showFirstAndLastNameFields) {
             return self::traitGetFieldsForMapping($fieldLayout, $ownerField, $provider, $prefix);
         }
 

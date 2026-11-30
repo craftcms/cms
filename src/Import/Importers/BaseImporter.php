@@ -895,7 +895,7 @@ abstract class BaseImporter
     {
         return new UrlValidator($resolver, [
             // only the hosts listed in the allowedPrivateHosts config setting can resolve to private IP addresses
-            'allowedPrivateHosts' => Cms::config()->allowedPrivateHosts,
+            'allowedPrivateHosts' => Cms::config()->security->allowedPrivateHosts,
         ]);
     }
 

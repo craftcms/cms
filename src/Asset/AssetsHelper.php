@@ -982,7 +982,7 @@ class AssetsHelper
     public static function ensureImportExtensionAllowed(string $filename, ?array $fieldExtensions = null): void
     {
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $allowedSiteWide = in_array($extension, Cms::config()->allowedFileExtensions, true);
+        $allowedSiteWide = in_array($extension, Cms::config()->assets->allowedFileExtensions, true);
 
         if ($fieldExtensions === null) {
             if (! $allowedSiteWide) {

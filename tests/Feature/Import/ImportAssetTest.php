@@ -235,7 +235,7 @@ it('takes the field layout from the volume when the settings form refreshes', fu
 });
 
 it('rejects a file larger than the maximum upload size', function () {
-    Cms::config()->maxUploadFileSize = 5;
+    Cms::config()->assets->maxUploadFileSize = 5;
     $tempFilePath = ($this->makeTempFile)('txt', 'more than five bytes');
 
     expect(fn () => $this->import->importItem($this->importer, ['tempFilePath' => $tempFilePath]))
