@@ -122,15 +122,28 @@ class CustomDashboards
      */
     public function layersFor(?CraftUser $user): array
     {
-        $groupUids = $user === null || ! Edition::isAtLeast(Edition::Pro)
-            ? []
-            : array_map(fn (UserGroup $group) => $group->uid, $user->asElement()->getGroups());
-
-        $group = $groupUids === [] ? null : $this->getGroupDashboards()->first(
-            fn (array $dashboard) => in_array($dashboard['userGroup']->uid, $groupUids, true),
-        );
+        $group = $this->groupDashboardsFor($user)->first();
 
         return $group === null ? [$this->getDefault()] : [$this->getDefault(), $group['dashboard']];
+    }
+
+    /**
+     * The dashboards of the user groups a user is in (Craft Pro and up), in
+     * the order they're matched in.
+     *
+     * @return Collection<int, GroupDashboard>
+     */
+    public function groupDashboardsFor(?CraftUser $user): Collection
+    {
+        if ($user === null || ! Edition::isAtLeast(Edition::Pro)) {
+            return collect();
+        }
+
+        $groupUids = array_map(fn (UserGroup $group) => $group->uid, $user->asElement()->getGroups());
+
+        return $this->getGroupDashboards()
+            ->filter(fn (array $dashboard) => in_array($dashboard['userGroup']->uid, $groupUids, true))
+            ->values();
     }
 
     /**

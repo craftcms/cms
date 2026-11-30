@@ -12,6 +12,7 @@ use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Data\CustomWidgetDefinition;
 use CraftCms\Cms\Dashboard\Data\WidgetTypeData;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
+use CraftCms\Cms\Dashboard\Widgets\Markdown;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
 use Illuminate\Http\RedirectResponse;
@@ -48,7 +49,7 @@ readonly class DashboardController
             ? (string) $request->query('tab')
             : (string) array_key_first($tabs);
 
-        /** @var Collection<string, class-string<WidgetInterface>|array{type: class-string<Custom>, settings: array{definitionId: string}}> $widgetConfigs */
+        /** @var Collection<string, class-string<WidgetInterface>|array<string, mixed>> $widgetConfigs */
         $widgetConfigs = Collection::make();
 
         foreach ($this->widgetTypes->types() as $widgetType) {
@@ -69,6 +70,15 @@ readonly class DashboardController
                     ],
                 ]);
             });
+
+        // Markdown widgets admins added that the user can have, other than those on their dashboard.
+        foreach ($this->dashboard->getAvailableCustomWidgets() as $key => $config) {
+            $type = Markdown::class.':'.$key;
+
+            if ($widgets->doesntContain(fn (WidgetInterface $widget) => $widget->getType() === $type)) {
+                $widgetConfigs->put($type, [...$config, 'settings' => [...$config['settings'] ?? [], 'key' => $key]]);
+            }
+        }
 
         /** @var Collection<string, array<string, mixed>> $widgetTypeInfo */
         $widgetTypeInfo = Collection::make();

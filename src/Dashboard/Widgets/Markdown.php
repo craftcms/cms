@@ -48,6 +48,25 @@ class Markdown extends Widget implements ProjectConfigCompatible
 
     public string $content = '';
 
+    /**
+     * The widget's key on the dashboard that admins added it to, such as
+     * `w-7f3a2c`, which makes each Markdown widget a type of its own. Not a
+     * setting.
+     */
+    public ?string $key = null;
+
+    #[Override]
+    public function settingsAttributes(): array
+    {
+        return array_values(array_diff(parent::settingsAttributes(), ['key']));
+    }
+
+    #[Override]
+    public function getType(): string
+    {
+        return $this->key === null ? static::class : static::class.':'.$this->key;
+    }
+
     #[Override]
     public static function displayName(): string
     {

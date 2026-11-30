@@ -10,6 +10,7 @@ use CraftCms\Cms\Dashboard\Events\WidgetDeleting;
 use CraftCms\Cms\Dashboard\Events\WidgetSaved;
 use CraftCms\Cms\Dashboard\Events\WidgetSaving;
 use CraftCms\Cms\Dashboard\Widgets\Custom as CustomWidget;
+use CraftCms\Cms\Dashboard\Widgets\Markdown as MarkdownWidget;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Json;
@@ -243,7 +244,7 @@ class Dashboard
         $row = $this->getUserWidgetModelById($widgetId);
         $inheritedTab = $row->inheritedKey === null
             ? DashboardCustomizer::MAIN_TAB
-            : $this->getInheritedWidgets()[$row->inheritedKey]['tab'] ?? DashboardCustomizer::MAIN_TAB;
+            : $this->resolvableWidgets()[$row->inheritedKey]['tab'] ?? DashboardCustomizer::MAIN_TAB;
 
         $row->update(['tab' => $tab === $inheritedTab ? null : $tab]);
         Once::flush();
@@ -275,6 +276,108 @@ class Dashboard
             $config['type'] === CustomWidget::class => true,
             default => $this->isWidgetTypeAvailable($config['type']),
         };
+    }
+
+    /**
+     * The Markdown widgets admins added that the current user can have, by
+     * key: those added to the default dashboard, and to the dashboards of
+     * any of the user's groups (Craft Pro and up), even ones other than the
+     * group whose dashboard they get. Each is as the user would get it, and
+     * ones an admin hid from them are left out.
+     *
+     * @return array<string, WidgetConfig>
+     */
+    public function getAvailableCustomWidgets(): array
+    {
+        $user = currentUser();
+        $available = [];
+        $collect = function (array $layer, array $resolved) use (&$available): void {
+            foreach ($layer['widgets'] ?? [] as $key => $diff) {
+                if (
+                    is_a($diff['type'] ?? '', MarkdownWidget::class, true)
+                    && isset($resolved[$key])
+                    && ! ($resolved[$key]['hidden'] ?? false)
+                ) {
+                    $available[$key] ??= $resolved[$key];
+                }
+            }
+        };
+
+        $default = $this->customDashboards->getDefault();
+        $collect($default, $this->getInheritedWidgets());
+
+        foreach ($this->customDashboards->groupDashboardsFor($user) as $group) {
+            $collect($group['dashboard'], $this->customizer->resolve($this->defaultWidgets->all(), $default, $group['dashboard']));
+        }
+
+        return $available;
+    }
+
+    /**
+     * The widgets the current user's widget rows can stand for, by key: the
+     * ones they inherit, and the custom widgets they can add from their other
+     * groups' dashboards.
+     *
+     * @return array<string, WidgetConfig>
+     */
+    private function resolvableWidgets(): array
+    {
+        return $this->getInheritedWidgets() + $this->getAvailableCustomWidgets();
+    }
+
+    /**
+     * A widget config with its dashboard key, for widgets that are a type of
+     * their own for each key, as Markdown widgets are.
+     *
+     * @param  WidgetConfig  $config
+     * @return WidgetConfig
+     */
+    private function withKey(string $key, array $config): array
+    {
+        if (is_a($config['type'], MarkdownWidget::class, true)) {
+            $config['settings'] = [...$config['settings'] ?? [], 'key' => $key];
+        }
+
+        return $config;
+    }
+
+    /**
+     * Adds a custom widget the current user can have, by its key, to their
+     * dashboard: a deleted inherited one comes back, and one from another of
+     * their groups' dashboards gets a row of its own.
+     *
+     * @return WidgetInterface|null The widget, or `null` if the user can't add it
+     */
+    public function addCustomWidget(string $key): ?WidgetInterface
+    {
+        $config = $this->getAvailableCustomWidgets()[$key] ?? null;
+
+        if ($config === null || $this->getAllWidgets()->contains(fn (WidgetInterface $widget) => $widget->getType() === MarkdownWidget::class.':'.$key)) {
+            return null;
+        }
+
+        $userId = currentUser()->getCraftUserId();
+        $row = Models\Widget::query()->where('userId', $userId)->where('inheritedKey', $key)->first();
+
+        if ($row !== null) {
+            $row->update(['hidden' => false]);
+            Once::flush();
+
+            return $this->getWidgetById($row->id);
+        }
+
+        // It goes after the widgets the user sees now.
+        $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget) => $widget->id)->all());
+        $row = Models\Widget::create([
+            'userId' => $userId,
+            'inheritedKey' => $key,
+            'type' => $config['type'],
+            'color' => null,
+            'sortOrder' => Models\Widget::query()->where('userId', $userId)->max('sortOrder') + 1,
+        ]);
+        Once::flush();
+
+        return $this->getWidgetById($row->id);
     }
 
     /**
@@ -357,7 +460,7 @@ class Dashboard
             return Widget::fromConfig($row);
         }
 
-        $config = $this->getInheritedWidgets()[$row->inheritedKey]
+        $config = $this->resolvableWidgets()[$row->inheritedKey]
             ?? throw new ModelNotFoundException()->setModel(Models\Widget::class, [$id]);
 
         return $this->inheritedWidget($row, $config);
@@ -403,7 +506,7 @@ class Dashboard
             $widgetModel = $this->getUserWidgetModelById($widget->id);
             $inherited = $widgetModel->inheritedKey === null
                 ? null
-                : $this->getInheritedWidgets()[$widgetModel->inheritedKey] ?? null;
+                : $this->resolvableWidgets()[$widgetModel->inheritedKey] ?? null;
 
             if ($inherited !== null) {
                 // Only what differs from the inherited widget is kept.
@@ -615,12 +718,13 @@ class Dashboard
      */
     private function resolveUserDashboard(CraftUser $user): array
     {
-        $inherited = $this->getInheritedWidgets();
         $rows = $this->getUserWidgetModels($user);
 
-        if ($this->addInheritedWidgetModels($user, $inherited, $rows)) {
+        if ($this->addInheritedWidgetModels($user, $this->getInheritedWidgets(), $rows)) {
             $rows = $this->getUserWidgetModels($user);
         }
+
+        $inherited = $this->resolvableWidgets();
 
         $tabs = $this->resolveUserTabs($user);
         $inheritedOrder = array_flip(array_keys($inherited));
@@ -733,7 +837,7 @@ class Dashboard
         $added = false;
 
         foreach ($new as $key => $config) {
-            $type = $this->createWidget($config)->getType();
+            $type = $this->createWidget($this->withKey($key, $config))->getType();
             $duplicate = array_search($type, $ownTypes, true);
 
             if ($isLegacyDashboard && in_array($key, self::LEGACY_DEFAULTS, true)) {
@@ -769,12 +873,12 @@ class Dashboard
      */
     private function inheritedWidget(Models\Widget $row, array $config): WidgetInterface
     {
-        $widget = $this->createWidget([
+        $widget = $this->createWidget($this->withKey((string) $row->inheritedKey, [
             'id' => $row->id,
             'type' => $config['type'],
             'settings' => array_replace($config['settings'] ?? [], $row->settings ?? []),
             'colspan' => $row->colspan ?? $config['colspan'] ?? null,
-        ]);
+        ]));
 
         if ($row->color !== null) {
             $widget->color = $row->color === '' ? null : $row->color;

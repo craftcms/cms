@@ -9,6 +9,7 @@ use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
+use CraftCms\Cms\Dashboard\Widgets\Markdown;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
@@ -50,6 +51,19 @@ readonly class WidgetsController
         }
 
         $type = (string) $data['type'];
+
+        // A Markdown widget admins added, by its key.
+        if (str_starts_with($type, Markdown::class.':')) {
+            $widget = $this->dashboard->addCustomWidget(substr($type, strlen(Markdown::class) + 1))
+                ?? throw ValidationException::withMessages(['type' => 'This widget cannot be added.']);
+
+            if (isset($data['tab'])) {
+                $this->dashboard->moveWidgetToTab((int) $widget->id, $data['tab']);
+            }
+
+            return new JsonResponse(['info' => $this->getWidgetData($widget)]);
+        }
+
         $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType) => $widgetType === $type);
         $customDefinition = $widgetType ? null : $this->customWidgets->fromType($type);
 

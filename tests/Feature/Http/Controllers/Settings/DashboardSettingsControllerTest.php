@@ -166,7 +166,8 @@ it('lets admins add Markdown widgets, which users get sanitized but can’t add 
         ->and($widget['title'])->toBe('Our house style')
         ->and($widget['maxColspan'])->toBe(2)
         ->and($widget['fragment']['html'])->toContain('<strong>Be brief.</strong>')->not->toContain('<script')
-        ->and($page->inertiaProps('widgetTypes')[MarkdownWidget::class]['selectable'])->toBeFalse();
+        ->and($widget['type'])->toBe(MarkdownWidget::class.':w-md1')
+        ->and($page->inertiaProps('widgetTypes')[MarkdownWidget::class.':w-md1']['selectable'])->toBeFalse();
 
     postJson(action([WidgetsController::class, 'store']), ['type' => MarkdownWidget::class])->assertJsonValidationErrorFor('type');
 });
@@ -200,6 +201,62 @@ it('gives users the first matching group dashboard over the default one, on Craf
     Edition::set(Edition::Team);
 
     expect($news()->title)->toBe('Default news');
+});
+
+it('offers users the Markdown widgets of each of their groups, and those they deleted', function () {
+    Edition::set(Edition::Pro);
+    $dashboards = app(CustomDashboards::class);
+    $editors = UserGroup::factory()->create();
+    $writers = UserGroup::factory()->create();
+    $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
+    $editors->users()->attach($user->id);
+    $writers->users()->attach($user->id);
+
+    $markdown = fn (string $label) => ['type' => MarkdownWidget::class, 'settings' => ['label' => $label, 'content' => "_{$label}_"]];
+    $dashboards->saveDefault(['widgets' => ['w-all1' => $markdown('For everyone')]]);
+    // The editors' dashboard is the one the user gets; the writers' only adds a widget.
+    $dashboards->saveGroupDashboard(UserGroups::getGroupByUid($editors->uid), []);
+    $dashboards->saveGroupDashboard(UserGroups::getGroupByUid($writers->uid), ['widgets' => ['w-wri1' => $markdown('For writers')]]);
+    $outsiders = UserGroup::factory()->create();
+    $dashboards->saveGroupDashboard(UserGroups::getGroupByUid($outsiders->uid), ['widgets' => ['w-out1' => $markdown('For outsiders')]]);
+    actingAs($user);
+
+    $page = function () {
+        Once::flush();
+        $page = get(action([DashboardController::class, 'index']));
+
+        return [
+            collect($page->inertiaProps('widgets'))->pluck('id', 'name')->all(),
+            collect($page->inertiaProps('widgetTypes'))->filter(fn (array $info) => $info['selectable'])->keys()->all(),
+        ];
+    };
+    $add = fn (string $key) => postJson(action([WidgetsController::class, 'store']), ['type' => MarkdownWidget::class.':'.$key]);
+
+    [$widgets, $selectable] = $page();
+    expect($widgets)->toHaveKey('For everyone')->not->toHaveKey('For writers')
+        ->and($selectable)->toContain(MarkdownWidget::class.':w-wri1')
+        ->not->toContain(MarkdownWidget::class.':w-all1')
+        ->not->toContain(MarkdownWidget::class.':w-out1');
+
+    $add('w-out1')->assertJsonValidationErrorFor('type');
+    $add('w-wri1')->assertOk()->assertJsonPath('info.name', 'For writers');
+
+    [$widgets, $selectable] = $page();
+    expect($widgets)->toHaveKey('For writers')
+        ->and($selectable)->not->toContain(MarkdownWidget::class.':w-wri1');
+    $add('w-wri1')->assertJsonValidationErrorFor('type');
+
+    // Deleting either one offers it again, and adding it back restores it.
+    app(Dashboard::class)->deleteWidgetById($widgets['For writers']);
+    app(Dashboard::class)->deleteWidgetById($widgets['For everyone']);
+    [$widgets, $selectable] = $page();
+    expect($widgets)->not->toHaveKeys(['For writers', 'For everyone'])
+        ->and($selectable)->toContain(MarkdownWidget::class.':w-wri1', MarkdownWidget::class.':w-all1');
+
+    $add('w-all1')->assertOk();
+    $add('w-wri1')->assertOk();
+    [$widgets] = $page();
+    expect($widgets)->toHaveKeys(['For everyone', 'For writers']);
 });
 
 it('saves only what a group’s dashboard changes from the default one, including undoing it', function () {
