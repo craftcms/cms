@@ -108,10 +108,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // After every provider has booted, so it runs after Octane's own listeners give services the new sandbox.
-        $this->app->booted(fn () => Event::listen(
-            [RequestReceived::class, TaskReceived::class, TickReceived::class],
-            PrepareCraftForNextOperation::class,
-        ));
+        $this->app->booted(function () {
+            PrepareCraftForNextOperation::rememberStartingIniValues();
+
+            Event::listen(
+                [RequestReceived::class, TaskReceived::class, TickReceived::class],
+                PrepareCraftForNextOperation::class,
+            );
+        });
 
         Event::listen(LocaleUpdated::class, function (LocaleUpdated $event) {
             setlocale(
