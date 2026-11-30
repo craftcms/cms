@@ -86,6 +86,10 @@ readonly class ConfigurationSchema
             return ['uid', 'uri'];
         }
 
+        if (in_array($type, [ConfigurationType::Notifications, ConfigurationType::NotificationChannels], true)) {
+            return [$operation === ConfigurationOperation::Update ? 'currentHandle' : 'handle'];
+        }
+
         if ($type === ConfigurationType::CpNavigations) {
             return ['userGroup'];
         }

@@ -9,6 +9,8 @@ use CraftCms\Cms\Mcp\Capabilities\CpNavigations;
 use CraftCms\Cms\Mcp\Capabilities\EntryTypes;
 use CraftCms\Cms\Mcp\Capabilities\Fields;
 use CraftCms\Cms\Mcp\Capabilities\ImageTransforms;
+use CraftCms\Cms\Mcp\Capabilities\NotificationChannels;
+use CraftCms\Cms\Mcp\Capabilities\Notifications;
 use CraftCms\Cms\Mcp\Capabilities\Routes;
 use CraftCms\Cms\Mcp\Capabilities\Sections;
 use CraftCms\Cms\Mcp\Capabilities\SiteGroups;
@@ -34,6 +36,8 @@ enum ConfigurationType: string
     case Routes = 'routes';
     case Workflows = 'workflows';
     case CpNavigations = 'cp-navigations';
+    case Notifications = 'notifications';
+    case NotificationChannels = 'notification-channels';
 
     /** The Craft edition the type needs, if any. */
     public function requiredEdition(): ?Edition
@@ -53,6 +57,19 @@ enum ConfigurationType: string
         return $edition === null || Edition::isAtLeast($edition);
     }
 
+    /**
+     * The operations the type supports. Notifications are registered in code, so they can’t be created or deleted.
+     *
+     * @return list<ConfigurationOperation>
+     */
+    public function operations(): array
+    {
+        return match ($this) {
+            self::Notifications => [ConfigurationOperation::List, ConfigurationOperation::Get, ConfigurationOperation::Update],
+            default => ConfigurationOperation::cases(),
+        };
+    }
+
     /** @return class-string */
     public function capability(): string
     {
@@ -68,6 +85,8 @@ enum ConfigurationType: string
             self::Routes => Routes::class,
             self::Workflows => Workflows::class,
             self::CpNavigations => CpNavigations::class,
+            self::Notifications => Notifications::class,
+            self::NotificationChannels => NotificationChannels::class,
         };
     }
 
@@ -84,6 +103,8 @@ enum ConfigurationType: string
             self::Routes => 'route',
             self::Workflows => 'workflow',
             self::CpNavigations => 'navigation',
+            self::Notifications => 'notification',
+            self::NotificationChannels => 'channel',
         };
     }
 
@@ -94,6 +115,7 @@ enum ConfigurationType: string
             self::SiteGroups, self::UserGroups => 'groups',
             self::ImageTransforms => 'transforms',
             self::CpNavigations => 'navigations',
+            self::NotificationChannels => 'channels',
             default => $this->value,
         };
     }
@@ -112,6 +134,14 @@ enum ConfigurationType: string
             $default = ProjectConfig::PATH_CP_NAV.'.default';
 
             return $item['userGroupUid'] === null ? [$default] : [$default, ProjectConfig::PATH_CP_NAV.'.groups.'.$item['userGroupUid']];
+        }
+
+        if ($this === self::Notifications) {
+            return [ProjectConfig::PATH_NOTIFICATIONS.'.types.'.$item['handle']];
+        }
+
+        if ($this === self::NotificationChannels) {
+            return [ProjectConfig::PATH_NOTIFICATIONS.'.channels.'.$item['handle']];
         }
 
         return [match ($this) {
@@ -137,6 +167,13 @@ enum ConfigurationType: string
             self::UserGroups => ['Assign permissions separately with user_permissions_group_set, which replaces the complete permission list.'],
             self::Routes => ['Lookup accepts UID or computed URI. uriParts contains literal strings or [name, regex] tuples. Lists routes available to the current site.'],
             self::Workflows => ['Lookup accepts ID or UID. Workflows require Craft Pro. Assign a workflow to a section with the sections type’s `workflow` attribute, which takes the workflow’s ID or UID. component_types_list and component_types_get with kind: workflow-stage describe stage types and their settings. On update, supplied stages replace the current stages.'],
+            self::Notifications => [
+                'Lookup is the notification’s handle, as identifier: {"handle": "craft:mention"}. Notifications are registered by Craft and plugins, so they can’t be created or deleted.',
+                'enabled turns a notification off for everyone with false. To send it in some environments only, set enabled to an environment variable reference such as $SEND_REVIEWS, and have each environment’s .env set it to true or false. It’s sent while the variable is unset.',
+                'A personal notification (siteWide: false) goes to the users it concerns, such as the mentioned user, and only through the cp and email channels; its recipients can’t be set. A site-wide notification can also go to notification channels from configuration_list with type: notification-channels, and to the recipients set here: user group handles, and admins for every admin user. With no recipients set (null), it goes to the defaultRecipients it describes.',
+                'channels and recipients replace the current lists, so include the values to keep. Some notifications send emails whose text is a system message, editable in Utilities → System Messages.',
+            ],
+            self::NotificationChannels => ['Lookup is the channel’s handle, as identifier: {"handle": "opsInbox"}. A channel sends site-wide notifications to one destination, such as a list of email addresses. component_types_list with kind: notification-channel lists the channel types, and component_types_get describes each type’s settings. Settings can reference environment variables, such as $OPS_WEBHOOK_URL. Route notifications to a channel with the notifications type’s channels attribute. Renaming a channel’s handle keeps the notifications that go to it.'],
             self::CpNavigations => ['Lookup is userGroup: a user group’s handle or UID, or `default` for the default navigation, which everyone without a group navigation gets. User group navigations require Craft Pro, and build on the default navigation: they start from it and save only what they change, so later changes to the default carry through to them. A group can hide custom sections and links the default adds, but not remove them. A user in several groups gets the first of their groups’ navigations, by position. Read a navigation’s tree with configuration_get and pass the whole edited tree back on update, with every node it had; it replaces the current customization. Custom sections and links can have a `userCondition` (a user condition’s config), so only users who match it see them, admins included. Hiding is cosmetic: a navigation can leave items out but never grant access to them.'],
             default => [],
         };
@@ -156,6 +193,8 @@ enum ConfigurationType: string
             self::ImageTransforms => 'Removes the named image transform definition.',
             self::Routes => 'Removes the route from project config.',
             self::Workflows => 'Removes the workflow from project config. Refuses to delete a workflow that is assigned to a section.',
+            self::Notifications => 'Notifications can’t be deleted.',
+            self::NotificationChannels => 'Removes the channel and stops every notification going to it. A notification whose only channel it was stops being sent anywhere.',
             self::CpNavigations => 'Removes a user group’s navigation, so the group gets the default navigation unchanged. On `default`, resets the default navigation to the one Craft and plugins build.',
         }, 'No configuration undo tool is provided.'];
     }

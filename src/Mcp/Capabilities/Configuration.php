@@ -65,6 +65,10 @@ readonly class Configuration
     {
         $this->authorize();
         $operations = array_values(array_filter(ConfigurationOperation::cases(), fn (ConfigurationOperation $operation): bool => ! $operation->writes() || $this->config->allowAdminChanges));
+        $operationsFor = static fn (ConfigurationType $type): array => array_values(array_filter(
+            $operations,
+            static fn (ConfigurationOperation $operation): bool => in_array($operation, $type->operations(), true),
+        ));
 
         if ($type === null) {
             if ($operation !== null) {
@@ -73,7 +77,7 @@ readonly class Configuration
 
             return ['types' => array_map(static fn (ConfigurationType $type): array => $type->available() ? [
                 'type' => $type->value,
-                'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operations),
+                'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operationsFor($type)),
             ] : [
                 'type' => $type->value,
                 'operations' => [],
@@ -85,11 +89,12 @@ readonly class Configuration
 
         if ($operation !== null) {
             $this->authorize($operation->writes());
+            $this->authorizeOperation($type, $operation);
 
             return $this->operationSchema($type, $operation);
         }
 
-        return ['type' => $type->value, 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
+        return ['type' => $type->value, 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operationsFor($type))];
     }
 
     /** @return array<string, mixed> */
@@ -222,6 +227,7 @@ readonly class Configuration
     ): array {
         $this->authorize($operation->writes());
         $this->authorizeType($type);
+        $this->authorizeOperation($type, $operation);
         $values = ['type' => $type->value];
 
         if ($operation->needsIdentifier()) {
@@ -309,6 +315,13 @@ readonly class Configuration
             $current = EditionFeatures::name(Edition::get());
 
             throw new ToolCallException("The {$type->value} configuration type requires $required. This site runs $current.");
+        }
+    }
+
+    private function authorizeOperation(ConfigurationType $type, ConfigurationOperation $operation): void
+    {
+        if (! in_array($operation, $type->operations(), true)) {
+            throw new ToolCallException("The {$type->value} configuration type doesn’t support {$operation->value}.");
         }
     }
 
