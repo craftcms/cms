@@ -289,7 +289,7 @@ class DeleteElementsController extends Controller
             ->relatedTo(['targetElement' => $oldTargetIds])
             ->status(null)
             ->drafts(null)
-            ->withProvisionalDrafts()
+            ->provisionalDrafts(null)
             ->revisions(null)
             ->ids();
 
