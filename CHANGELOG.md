@@ -244,6 +244,7 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
+- Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
 
 ## 6.0.0-beta.2 - 2026-11-20
 

@@ -298,8 +298,11 @@ export default class CraftBreadcrumbs extends LitElement {
     nav.classList.add('breadcrumbs--measuring');
 
     const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
-    const widths = items.map((item) => item.offsetWidth);
-    const menuWidth = overflow.offsetWidth;
+    // Exact rather than offsetWidth's whole pixels, which can round each crumb
+    // down, leaving the trail narrower than its crumbs and the current one cut
+    // short.
+    const widths = items.map((item) => item.getBoundingClientRect().width);
+    const menuWidth = overflow.getBoundingClientRect().width;
     overflow.hidden = true;
     const available = nav.clientWidth;
     nav.classList.remove('breadcrumbs--measuring');
