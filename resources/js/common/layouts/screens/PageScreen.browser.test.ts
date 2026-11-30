@@ -5,15 +5,24 @@ import {afterEach, beforeAll, expect, it, vi} from 'vite-plus/test';
 import {page} from 'vite-plus/test/browser/context';
 import ScreenPanel from '@/common/components/ScreenPanel.vue';
 import {screenPanels} from '@/common/composables/screenPanels';
+import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
 import {useConversations} from '@/modules/ai/assistant/history';
 import PageScreen from './PageScreen.vue';
 import '../../../../css/cp.css';
 
-const {Stub, currentUser} = await vi.hoisted(async () => {
+const {Stub, HeaderBar, currentUser} = await vi.hoisted(async () => {
   const {h, shallowRef} = await import('vue');
 
   return {
     Stub: {render: () => h('div')},
+    // Its breadcrumbs start well in, past the sidebar's width.
+    HeaderBar: {
+      emits: ['crumbs-start'],
+      mounted(this: {$emit: (event: string, value: number) => void}) {
+        this.$emit('crumbs-start', 400);
+      },
+      render: () => h('div'),
+    },
     currentUser: shallowRef<{id: number; aiAssistant: boolean} | null>(null),
   };
 });
@@ -33,8 +42,10 @@ vi.mock('@/common/composables/useCraftData', () => ({
   }),
 }));
 vi.mock('@/common/components/CpSidebar.vue', () => ({default: Stub}));
-vi.mock('@/common/components/CpHeaderBar.vue', () => ({default: Stub}));
-vi.mock('@/common/components/GlobalFooterStatus.vue', () => ({default: Stub}));
+vi.mock('@/common/components/CpHeaderBar.vue', () => ({default: HeaderBar}));
+vi.mock('@/common/components/GlobalFooterStatus.vue', () => ({
+  default: {render: () => h('div', {class: 'footer-status'}, 'Craft CMS')},
+}));
 vi.mock('./page/ScreenOverlays.vue', () => ({default: Stub}));
 vi.mock('@/modules/ai/assistant/AssistantPopover.vue', () => ({default: Stub}));
 vi.mock('@/modules/ai/assistant/AssistantToggle.vue', () => ({default: Stub}));
@@ -155,4 +166,49 @@ it('ends the global footer with the chat history menu, once there are chats, cen
   // header's end.
   const rect = button()!.getBoundingClientRect();
   expect(rect.left + rect.width / 2).toBeCloseTo(window.innerWidth - 20, 0);
+});
+
+it('makes the global footer as tall as the header bar, with a hairline as far from the sidebar toggle’s label as from Craft’s version, whether the sidebar is collapsed or not', async () => {
+  await page.viewport(1400, 900);
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({render: () => h(PageScreen, {title: 'Dashboard'})});
+  app.mount(container);
+  const footer = () =>
+    container.querySelector<HTMLElement>('.cp-global-footer')!;
+  const status = () => container.querySelector<HTMLElement>('.footer-status')!;
+  await vi.waitFor(() => expect(status().offsetWidth).toBeGreaterThan(0));
+  const separator = container.querySelector<HTMLElement>(
+    '.cp-global-footer__separator'
+  )!;
+  /** The space either side of the hairline, from the toggle's label to the version. */
+  const spaces = (): [number, number] => {
+    const label = document.createRange();
+    label.selectNodeContents(
+      container.querySelector('.cp-global-footer__start > :first-child')!
+    );
+    const line = separator.getBoundingClientRect();
+
+    return [
+      line.left - label.getBoundingClientRect().right,
+      status().getBoundingClientRect().left - line.right,
+    ];
+  };
+  const sidebar = useGlobalSidebar();
+  expect(sidebar.collapsed.value).toBe(false);
+
+  expect(footer().getBoundingClientRect().height).toBe(40);
+  expect(separator.getAttribute('aria-hidden')).toBe('true');
+  expect(separator.getBoundingClientRect().width).toBe(1);
+  const [before, after] = spaces();
+  expect(after).toBe(parseFloat(getComputedStyle(footer()).columnGap));
+  expect(before).toBeCloseTo(after, 0);
+
+  sidebar.toggle();
+  await vi.waitFor(() => expect(sidebar.collapsed.value).toBe(true));
+  await nextTick();
+
+  expect(spaces()[0]).toBeCloseTo(before, 0);
+  expect(spaces()[1]).toBeCloseTo(after, 0);
+  sidebar.toggle();
 });

@@ -3,15 +3,7 @@
   import {t} from '@craftcms/ui/utilities/translate';
   import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import UserMenu from '@/common/components/UserMenu.vue';
-  import {
-    computed,
-    nextTick,
-    shallowRef,
-    useTemplateRef,
-    watch,
-    type ComponentPublicInstance,
-  } from 'vue';
-  import {useResizeObserver} from '@vueuse/core';
+  import {computed, type ComponentPublicInstance} from 'vue';
   import {usePage} from '@inertiajs/vue3';
   import type {CraftData} from '@/common/composables/useCraftData';
   import Breadcrumbs, {
@@ -31,14 +23,6 @@
     hasContextMenu?: boolean;
   }>();
 
-  const emit = defineEmits<{
-    /**
-     * How far in from the bar's inline-start edge the breadcrumbs start, in
-     * pixels, from the `lg` breakpoint up. The global footer lines up with it.
-     */
-    (e: 'crumbs-start', inset: number): void;
-  }>();
-
   const isLarge = cpBreakpoints.greaterOrEqual('lg');
 
   type TopBarSection = 'start' | 'end' | 'breadcrumbs';
@@ -56,76 +40,6 @@
     collapsed: sidebarCollapsed,
     width: sidebarWidth,
   } = useGlobalSidebar();
-
-  const bar = useTemplateRef<HTMLElement>('bar');
-  // Function refs, as these sit in the sections' `v-for`, where a named ref
-  // would collect an array.
-  const systemElement = shallowRef<HTMLElement | null>(null);
-  const crumbsElement = shallowRef<HTMLElement | null>(null);
-  const separatorElement = shallowRef<HTMLElement | null>(null);
-
-  function elementOf(
-    ref: Element | ComponentPublicInstance | null
-  ): HTMLElement | null {
-    const element = ref instanceof Element ? ref : ref?.$el;
-    return element instanceof HTMLElement ? element : null;
-  }
-
-  /**
-   * Measures where the breadcrumbs start. Without any, it's where they would,
-   * so the footer holds still from page to page: past the system name by the
-   * gap, the collapsed sidebar's separator and its gap, and the crumbs' own
-   * indent (see `.cp-header-bar__crumbs`).
-   */
-  function measureCrumbsStart(): void {
-    const barElement = bar.value;
-    const system = systemElement.value;
-
-    if (!isLarge.value || !barElement || !system) {
-      return;
-    }
-
-    const barRect = barElement.getBoundingClientRect();
-    const rtl = getComputedStyle(barElement).direction === 'rtl';
-    const crumbs = crumbsElement.value;
-
-    if (crumbs?.isConnected && crumbs.checkVisibility()) {
-      const rect = crumbs.getBoundingClientRect();
-      emit(
-        'crumbs-start',
-        rtl ? barRect.right - rect.right : rect.left - barRect.left
-      );
-      return;
-    }
-
-    const rect = system.getBoundingClientRect();
-    const gap =
-      parseFloat(getComputedStyle(system.parentElement!).columnGap) || 0;
-    // Hidden along with the crumbs, so measured by its computed width.
-    const separator = separatorElement.value?.isConnected
-      ? parseFloat(getComputedStyle(separatorElement.value).inlineSize) || 0
-      : 0;
-    const indent = sidebarCollapsed.value ? separator + gap + 1 : gap * 2 + 1;
-    emit(
-      'crumbs-start',
-      (rtl ? barRect.right - rect.left : rect.right - barRect.left) +
-        gap +
-        indent
-    );
-  }
-
-  useResizeObserver(
-    () =>
-      [bar.value, systemElement.value, crumbsElement.value].filter(
-        (element): element is HTMLElement => element !== null
-      ),
-    measureCrumbsStart
-  );
-  watch(
-    [isLarge, sidebarCollapsed, systemElement, crumbsElement, separatorElement],
-    () => nextTick(measureCrumbsStart),
-    {immediate: true}
-  );
 
   // The composable returns focus here when the floating sidebar closes, and it
   // can't reach into a template of its own to find the button.
@@ -159,7 +73,6 @@
 
 <template>
   <header
-    ref="bar"
     class="cp-header-bar"
     :style="{'--cp-header-sidebar-width': sidebarWidth}"
   >
@@ -227,7 +140,6 @@
         <div class="flex gap-md items-center min-w-0">
           <SystemInfo
             v-if="isLarge"
-            :ref="(ref) => (systemElement = elementOf(ref))"
             class="cp-header-bar__system"
             :class="{'cp-header-bar__system--collapsed': sidebarCollapsed}"
           />
@@ -237,14 +149,12 @@
           >
             <span
               v-if="isLarge && sidebarCollapsed"
-              :ref="(ref) => (separatorElement = elementOf(ref))"
               class="cp-header-bar__separator"
               aria-hidden="true"
               >/</span
             >
             <Breadcrumbs
               v-if="crumbs"
-              :ref="(ref) => (crumbsElement = elementOf(ref))"
               :items="crumbs"
               class="cp-header-bar__crumbs"
               :class="{

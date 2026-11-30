@@ -4,8 +4,8 @@
    * popover. Its trials and updates are fetched each time it opens. A dot
    * marks it while there are updates or trials to act on.
    *
-   * `labelled`, as in the global footer, it leads with “Craft CMS” and the
-   * version, and opens upward.
+   * `labelled`, as in the global footer, it reads “Craft CMS”, the edition
+   * badge, and the version, and opens upward.
    */
   import {t} from '@craftcms/ui';
   import AboutCraft from '@/common/components/AboutCraft.vue';
@@ -27,8 +27,9 @@
     .distance="4"
     @craft-show.self="load"
   >
-    <!-- Named by the version, if it's labelled, the badge, “Pro edition”,
-      and the dot's text, if it has one; the tooltip says what it opens -->
+    <!-- Named by “Craft CMS”, if it's labelled, the badge, “Pro edition”,
+      the version, and the dot's text, if it has one; the tooltip says what
+      it opens -->
     <craft-button
       slot="invoker"
       id="about-craft-trigger"
@@ -38,21 +39,34 @@
       size="small"
       variant="plain"
     >
-      <span v-if="props.labelled" class="about-craft-trigger__version">
-        {{ t('Craft CMS {version}', {version: app.version}) }}
-      </span>
+      <span v-if="props.labelled" class="about-craft-trigger__name"
+        >Craft CMS</span
+      >{{ props.labelled ? ' ' : '' }}
       <span class="about-craft-trigger__content">
         <EditionBadge
           :edition="info.edition"
           class="about-craft-trigger__badge"
-          :class="{'about-craft-trigger__badge--indicated': app.needsAttention}"
+          :class="{
+            'about-craft-trigger__badge--indicated':
+              app.needsAttention && !props.labelled,
+          }"
         />
         <craft-badge-indicator
-          v-if="app.needsAttention"
+          v-if="app.needsAttention && !props.labelled"
           class="about-craft-trigger__dot"
           :alt-text="t('Needs attention')"
         ></craft-badge-indicator>
       </span>
+      <template v-if="props.labelled">
+        {{ ' '
+        }}<span class="about-craft-trigger__version">{{ app.version }}</span>
+      </template>
+      <!-- After the version, rather than on the badge's corner. -->
+      <craft-badge-indicator
+        v-if="app.needsAttention && props.labelled"
+        class="about-craft-trigger__trailing-dot"
+        :alt-text="t('Needs attention')"
+      ></craft-badge-indicator>
     </craft-button>
     <div slot="content" class="about-craft-menu">
       <AboutCraft :info="info" />
@@ -86,21 +100,36 @@
     }
   }
 
+  .about-craft-trigger__name,
   .about-craft-trigger__version {
-    overflow: hidden;
     font-size: var(--c-text-sm);
     font-weight: normal;
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .about-craft-trigger__version {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .about-craft-trigger__badge {
     color: var(--c-text-quiet);
   }
 
+  /* In the label's own color, as it changes with the button's state. */
+  .about-craft-trigger--labelled .about-craft-trigger__badge {
+    color: inherit;
+  }
+
+  .about-craft-trigger__trailing-dot {
+    flex: none;
+    align-self: center;
+  }
+
   .about-craft-trigger__content {
     position: relative;
     display: inline-flex;
+    flex: none;
   }
 
   /* Mirrors badgeIndicatorCutoutStyles, which a scoped style can't import. */

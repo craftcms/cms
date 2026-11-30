@@ -68,6 +68,11 @@
 <template>
   <div class="global-footer-status">
     <AboutCraftMenu labelled />
+    <span
+      v-if="badges.length"
+      class="global-footer-status__separator"
+      aria-hidden="true"
+    ></span>
     <ul v-if="badges.length" class="global-footer-status__badges">
       <li v-for="badge in badges" :key="badge.id">
         <craft-badge
@@ -91,6 +96,16 @@
     align-items: center;
     gap: var(--c-spacing-md);
     min-inline-size: 0;
+  }
+
+  /* As the global footer's after the sidebar toggle. As far from the edition
+     badge, past the button's padding and border, as from the badges after it. */
+  .global-footer-status__separator {
+    flex: none;
+    inline-size: 1px;
+    margin-inline-start: calc((var(--c-spacing-sm) + 1px) * -1);
+    block-size: 1rem;
+    background: var(--c-color-border-quiet);
   }
 
   .global-footer-status__badges {

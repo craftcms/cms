@@ -33,7 +33,6 @@
   import CpAlerts from '@/common/components/CpAlerts.vue';
   import CpSidebar from '@/common/components/CpSidebar.vue';
   import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
-  import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
   import AssistantHistoryButton from '@/modules/ai/assistant/AssistantHistoryButton.vue';
   import AssistantToggle from '@/modules/ai/assistant/AssistantToggle.vue';
@@ -137,10 +136,6 @@
   // server's own switchers take their menus from the main nav, so a source's
   // switcher is the same on its index and on the pages beneath it.
   const {nav, siteCrumb, currentUser} = useCraftData();
-
-  // Where the header bar's breadcrumbs start, which the global footer's text
-  // lines up with.
-  const crumbsStart = shallowRef(0);
 
   // Loaded once they're shown, so the chat's modules, which open slideouts,
   // aren't imported by every screen, slideouts included.
@@ -247,7 +242,6 @@
   // and legacy element indexes listen to whichever that is. Set as each one
   // renders, before the page's own scripts start up and look for it.
   const isLarge = useCpBreakpoints().greaterOrEqual('lg');
-  const {collapsed: sidebarCollapsed} = useGlobalSidebar();
   const panelElement = shallowRef<HTMLElement | null>(null);
   const contentMainElement = shallowRef<HTMLElement | null>(null);
 
@@ -297,7 +291,6 @@
   );
 
   const pageScreenStyle = computed(() => ({
-    '--cp-crumbs-start': `${crumbsStart.value}px`,
     '--cp-visible-viewport-top': `${visibleViewport.top.value}px`,
     '--cp-visible-viewport-height': `${visibleViewport.height.value}px`,
     '--cp-details-offset': `${Math.max(
@@ -369,11 +362,7 @@
   >
     <div class="page-screen__header">
       <CpAlerts />
-      <CpTopBar
-        :crumbs="crumbs"
-        :has-context-menu="hasContextMenu()"
-        @crumbs-start="crumbsStart = $event"
-      />
+      <CpTopBar :crumbs="crumbs" :has-context-menu="hasContextMenu()" />
     </div>
     <div class="cp">
       <div class="cp__sidebar">
@@ -634,12 +623,12 @@
       ref="globalFooter"
       class="cp-global-footer"
       :class="{
-        'cp-global-footer--collapsed': sidebarCollapsed,
         'cp-global-footer--history': assistantEnabled && hasChatHistory,
       }"
     >
       <div class="cp-global-footer__start">
         <GlobalSidebarToggle />
+        <span class="cp-global-footer__separator" aria-hidden="true"></span>
       </div>
       <GlobalFooterStatus v-if="isLarge" />
       <!-- Only while the footer shows; the header bar has Ask AI otherwise. -->
@@ -694,40 +683,25 @@ Shell
 
     @media (width >= var(--breakpoint-lg)) {
       display: grid;
-      /* The text starts where the header bar's breadcrumbs do, unless the
-         toggle needs more room. The version and its badges keep their room,
-         and the assistant's buttons take what's left, the minimized chats
+      /* The version follows the sidebar toggle, as far from it as the badges
+         after it are from each other. It and its badges keep their room, and
+         the assistant's buttons take what's left, the minimized chats
          scrolling within it. */
-      grid-template-columns:
-        minmax(
-          max-content,
-          calc(var(--cp-crumbs-start, 0px) - var(--c-spacing-md))
-        )
-        max-content minmax(0, 1fr);
+      grid-template-columns: max-content max-content minmax(0, 1fr);
       column-gap: var(--c-spacing-md);
       align-items: center;
       flex: none;
       box-sizing: border-box;
-      block-size: calc(32rem / 16);
+      /* As tall as the header bar. */
+      block-size: var(--cp-rail-width);
       padding-inline-end: var(--c-spacing-md);
       background-color: var(--c-surface-page);
     }
   }
 
-  /* With the sidebar collapsed, the version follows the Expand button rather
-     than lining up with the breadcrumbs, which start further in, as far from
-     it as the badges after it are from each other. */
-  .cp-global-footer--collapsed {
-    @media (width >= var(--breakpoint-lg)) {
-      grid-template-columns: max-content max-content minmax(0, 1fr);
-
-      & .cp-global-footer__start {
-        padding-inline-end: 0;
-      }
-    }
-  }
-
   .cp-global-footer__start {
+    display: flex;
+    align-items: center;
     /* Puts the sidebar toggle's icon, pulled out to its edge, under the
        sidebar's own icons, each centered in a rail item. An icon's box is
        1.25 times its size across. */
@@ -735,7 +709,16 @@ Shell
         var(--cp-sidebar-padding) +
           (var(--cp-rail-item-size) - var(--cp-chrome-icon-size) * 1.25) / 2
       )
-      var(--c-spacing-md);
+      0;
+  }
+
+  /* As slideouts' is between their actions. As far from the toggle's label,
+     past its padding and border, as from the version after it. */
+  .cp-global-footer__separator {
+    inline-size: 1px;
+    block-size: 1rem;
+    margin-inline-start: calc(var(--c-spacing-md) - var(--c-spacing-sm) - 1px);
+    background: var(--c-color-border-quiet);
   }
 
   /* The assistant's chats, with Ask AI and the chat history menu at the end,

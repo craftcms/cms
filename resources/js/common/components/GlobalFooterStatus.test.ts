@@ -60,11 +60,19 @@ function badgeTexts(host: HTMLElement): string[] {
   );
 }
 
-it('leads with Craft’s version, on the button that opens About Craft CMS', async () => {
+it('leads with “Craft CMS”, its edition, and its version, on the button that opens About Craft CMS', async () => {
   const host = await mount();
   const button = host.querySelector('#about-craft-trigger')!;
+  const parts = [...button.children].map((part) => [
+    part.className,
+    part.textContent?.replace(/\s+/g, ' ').trim(),
+  ]);
 
-  expect(button.textContent).toContain('Craft CMS 6.0.0');
+  expect(parts).toEqual([
+    ['about-craft-trigger__name', 'Craft CMS'],
+    ['about-craft-trigger__content', expect.stringMatching(/^Pro\b/)],
+    ['about-craft-trigger__version', '6.0.0'],
+  ]);
   expect(button.closest('craft-popover')?.getAttribute('placement')).toBe(
     'top-start'
   );
