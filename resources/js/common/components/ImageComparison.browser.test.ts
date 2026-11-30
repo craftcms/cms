@@ -5,6 +5,8 @@ import '@craftcms/ui/components/button/button';
 import {createApp, h, ref} from 'vue';
 import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
+import {contrast} from '../../../../packages/craftcms-ui/test/contrast';
+import {pixels} from '../../../../packages/craftcms-ui/test/pixels';
 import ImageComparison from './ImageComparison.vue';
 import type {
   ComparedDetail,
@@ -192,6 +194,83 @@ it('slides a divider between the images, by keyboard or a single click', async (
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await expect.element(slider).toHaveValue(String(value - 2));
 });
+
+/** An image filled with one color. */
+const solid = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="${fill}"/></svg>`
+  )}`;
+
+it.each([
+  ['white', '#ffffff'],
+  ['black', '#000000'],
+  ['the focus outline’s blue', '#6c98f7'],
+  ['mid gray', '#777777'],
+])(
+  'rings the focused slider’s handle in two tones that show on %s',
+  async (_, fill) => {
+    // Small enough that the test frame isn't scaled to fit, which pixels() needs.
+    await page.viewport(414, 720);
+    mount(image('a', 'Harbor', {}, {src: solid(fill)}), [
+      image('b', 'Harbor copy', {}, {src: solid(fill)}),
+    ]);
+    await page.getByRole('button', {name: 'Slider'}).click();
+    const slider = page.getByRole('slider', {
+      name: 'Divider between Before and After',
+    });
+    await expect.element(slider).toBeVisible();
+    const box = document.querySelector<HTMLElement>(
+      '.image-comparison__slider'
+    )!;
+    await expect
+      .poll(() =>
+        [...box.querySelectorAll('img')].every((img) => img.naturalWidth > 0)
+      )
+      .toBe(true);
+
+    /**
+     * The colors just outside the handle, at its vertical middle, on both
+     * sides, where the divider line doesn't cross: 1px out (the inner ring),
+     * 3px out (the outer ring) and 8px out (the image, past the ring).
+     */
+    const bands = async () => {
+      const handle = box
+        .querySelector('.image-comparison__slider-handle craft-button')!
+        .getBoundingClientRect();
+      const shot = await pixels(box);
+      const y = (handle.top + handle.bottom) / 2;
+      return [
+        [handle.left - 1, handle.left - 3, handle.left - 8],
+        [handle.right + 1, handle.right + 3, handle.right + 8],
+      ].map(([inner, outer, image]) => ({
+        inner: shot.atPoint(inner!, y),
+        outer: shot.atPoint(outer!, y),
+        image: shot.atPoint(image!, y),
+      }));
+    };
+
+    // Unfocused, there's no ring: what's beside the handle is the image.
+    for (const side of await bands()) {
+      expect([side.inner, side.outer]).toEqual([side.image, side.image]);
+    }
+
+    for (let i = 0; i < 5 && document.activeElement !== slider.element(); i++) {
+      await userEvent.keyboard('{Tab}');
+    }
+    expect(document.activeElement).toBe(slider.element());
+
+    for (const side of await bands()) {
+      expect(
+        Math.max(
+          contrast(side.inner, side.image),
+          contrast(side.outer, side.image)
+        )
+      ).toBeGreaterThanOrEqual(4.5);
+      // Two tones, not one: the rings contrast with each other too.
+      expect(contrast(side.inner, side.outer)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+);
 
 it('offers no slider without a preview of each image', async () => {
   mount(image('a', 'Harbor'), [image('b', 'Harbor copy', {}, {src: null})]);

@@ -578,6 +578,12 @@
     /* Not the fill that `[data-theme]` gives a themed subtree. */
     background-color: transparent;
     pointer-events: none;
+    /* The focus ring's two tones, pure white and black as on cover cards,
+       so one of them reaches 4.58:1 against any pixel of the image. There's
+       no pure black token. They're declared here, not on the dark-themed
+       button, so its theme can't change them. */
+    --_focus-ring-outer: #fff;
+    --_focus-ring-inner: #000;
   }
 
   :dir(rtl) .image-comparison__slider-handle {
@@ -608,9 +614,11 @@
   .image-comparison__slider-input:focus-visible
     + .image-comparison__slider-handle
     craft-button {
-    outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
-      var(--c-color-focus-outline);
-    outline-offset: var(--c-focus-outline-offset);
+    /* Two rings that touch: the outline one width out, and a shadow filling
+       the gap between it and the handle. */
+    outline: var(--c-focus-outline-width) solid var(--_focus-ring-outer);
+    outline-offset: var(--c-focus-outline-width);
+    box-shadow: 0 0 0 var(--c-focus-outline-width) var(--_focus-ring-inner);
   }
 
   .image-comparison__slider-input {
