@@ -11,6 +11,7 @@ use Craft;
 use craft\controllers\UsersController;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\errors\ImageException;
 use craft\mail\Message;
 use craft\models\UserGroup;
 use craft\records\User as UserRecord;
@@ -228,6 +229,73 @@ class UsersControllerTest extends TestCase
             'no verification, default group' => [false, true],
             'verification required, no default group' => [true, false],
         ];
+    }
+
+    public function testPublicRegistrationResetsInactiveUserGroupsBeforePhotoProcessing(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        // A photo that isn't an image makes photo processing throw after the account was saved and activated
+        $thrown = false;
+        try {
+            $this->saveUser([
+                'username' => 'registrant',
+                'email' => self::EMAIL,
+                'password' => 'SuperSecret123!',
+                'photo' => [
+                    'data' => 'data:text/plain;base64,bm90IGFuIGltYWdl',
+                    'filename' => 'photo.txt',
+                ],
+            ]);
+        } catch (ImageException) {
+            $thrown = true;
+        }
+        self::assertTrue($thrown, 'Photo processing threw.');
+
+        self::assertSame([], $this->getGroupIds($existingUser->id));
+        Craft::$app->getUserPermissions()->reset();
+        self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
+    }
+
+    public function testPublicRegistrationAppliesDefaultGroupPermissionsToInactiveUser(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['editusers']);
+        $defaultGroup = $this->createGroup('members', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+            'defaultGroup' => $defaultGroup->uid,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame([$defaultGroup->id], $this->getGroupIds($existingUser->id));
+
+        // Checked in the same request, so stale cached permissions would fail this
+        $permissions = Craft::$app->getUserPermissions();
+        self::assertTrue($permissions->doesUserHavePermission($existingUser->id, 'accesscp'));
+        self::assertFalse($permissions->doesUserHavePermission($existingUser->id, 'editusers'));
     }
 
     /**

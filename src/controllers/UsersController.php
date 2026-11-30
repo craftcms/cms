@@ -2050,6 +2050,13 @@ JS, ['users/token-modal']);
             );
         }
 
+        // If an existing inactive user was just registered, clear out any permissions and groups they had
+        // right away, before anything else can fail and leave the account with them
+        if ($isInactiveUserRegistration && Craft::$app->edition->value >= CmsEdition::Pro->value) {
+            Craft::$app->getUsers()->assignUserToGroups($user->id, []);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        }
+
         // If this is a new user and email verification isn't required,
         // go ahead and activate them now.
         if ($isNewUser && !$requireEmailVerification && !$deactivateByDefault) {
@@ -2068,17 +2075,16 @@ JS, ['users/token-modal']);
         $this->_processUserPhoto($user);
 
         if (Craft::$app->edition->value >= CmsEdition::Pro->value) {
-            // If an existing inactive user was just registered, clear out any permissions and groups they had
-            if ($isInactiveUserRegistration) {
-                // (remove the groups first, so the permissions cached by saveUserPermissions() don't include theirs)
-                Craft::$app->getUsers()->assignUserToGroups($user->id, []);
-                Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
-            }
-
             // If this is public registration, assign the user to the default user group
             if ($isPublicRegistration) {
                 // Assign them to the default user group
                 Craft::$app->getUsers()->assignUserToDefaultGroup($user);
+
+                // Forget the permissions cached when an existing inactive user's permissions were cleared,
+                // so the default group's permissions apply for the rest of the request
+                if ($isInactiveUserRegistration) {
+                    Craft::$app->getUserPermissions()->reset();
+                }
             }
         }
 
