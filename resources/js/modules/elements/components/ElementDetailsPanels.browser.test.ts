@@ -58,19 +58,9 @@ async function settle(): Promise<void> {
   }
 }
 
-it('scrolls the activity timeline out to the edges of its panel', async () => {
+/** Renders the editor's panels in a details column, with Activity open. */
+async function openActivity(): Promise<void> {
   const detailsPanels = ref<{select: (panelId: string) => void} | null>(null);
-
-  // Scrollbars that take room, as on Windows, rather than overlay ones, which
-  // can't show a gutter. Styling them is what makes Chromium draw them so;
-  // standard scrollbar styles anywhere above would switch that off.
-  classicScrollbars = document.createElement('style');
-  classicScrollbars.textContent = `
-    * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
-    ::-webkit-scrollbar { inline-size: 12px; }
-    ::-webkit-scrollbar-thumb { background: gray; }
-  `;
-  document.head.append(classicScrollbars);
 
   container = document.createElement('div');
   container.style.cssText = 'inline-size: 480px; block-size: 400px';
@@ -96,10 +86,34 @@ it('scrolls the activity timeline out to the edges of its panel', async () => {
   await settle();
   detailsPanels.value?.select('activity');
   await settle();
+}
 
-  const section = container.querySelector<HTMLElement>(
-    'section:not([hidden])'
-  )!;
+/** The open panel's section, or a closed one's, by its heading. */
+function panelSection(label?: string): HTMLElement {
+  const sections = [...container!.querySelectorAll<HTMLElement>('section')];
+
+  return label
+    ? sections.find(
+        (section) => section.querySelector('h3')?.textContent?.trim() === label
+      )!
+    : sections.find((section) => !section.hidden)!;
+}
+
+it('scrolls the activity timeline out to the edges of its panel', async () => {
+  // Scrollbars that take room, as on Windows, rather than overlay ones, which
+  // can't show a gutter. Styling them is what makes Chromium draw them so;
+  // standard scrollbar styles anywhere above would switch that off.
+  classicScrollbars = document.createElement('style');
+  classicScrollbars.textContent = `
+    * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+    ::-webkit-scrollbar { inline-size: 12px; }
+    ::-webkit-scrollbar-thumb { background: gray; }
+  `;
+  document.head.append(classicScrollbars);
+
+  await openActivity();
+
+  const section = panelSection();
   const scroller = section.querySelector<HTMLElement>(
     '.activity-timeline__scroll'
   )!;
@@ -113,4 +127,30 @@ it('scrolls the activity timeline out to the edges of its panel', async () => {
   const scrollerRect = scroller.getBoundingClientRect();
   expect(scrollerRect.left).toBe(sectionRect.left);
   expect(scrollerRect.right).toBe(sectionRect.right);
+});
+
+it('gives the activity timeline the same scrollbar as other panels', async () => {
+  await openActivity();
+
+  const scroller = panelSection().querySelector<HTMLElement>(
+    '.activity-timeline__scroll'
+  )!;
+  // The Info panel's body, after its header, which scrolls the way every
+  // other panel's does.
+  const infoBody = panelSection('Info').children[1]!;
+  const info = getComputedStyle(infoBody);
+  // Its styles apply, rather than the defaults that would match anything.
+  expect(info.scrollbarWidth).toBe('thin');
+  expect(info.animationName).not.toBe('none');
+
+  const timeline = getComputedStyle(scroller);
+  for (const property of [
+    'scrollbarWidth',
+    'scrollbarColor',
+    'scrollbarGutter',
+    'animationName',
+    'animationTimeline',
+  ] as const) {
+    expect(timeline[property], property).toBe(info[property]);
+  }
 });

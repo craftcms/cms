@@ -111,7 +111,7 @@
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
-- Fixed a bug where element editors’ Activity panel’s scrollbar was inset from the panel’s edge. ([#21248](https://github.com/craftcms/cms/pull/21248))
+- Fixed a bug where element editors’ Activity panel’s scrollbar was inset from the panel’s edge, and didn’t match other panels’ scrollbars. ([#21248](https://github.com/craftcms/cms/pull/21248))
 - Fixed a bug where drafts couldn’t be saved while a field had a value that wasn’t valid yet, such as an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed an error that occurred when saving an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
