@@ -14,6 +14,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Category;
+use craft\elements\deletionblockers\ConditionReferencesBlocker;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\deletionblockers\EntryTypeUsageBlocker;
 use craft\elements\deletionblockers\FieldUsageBlocker;
@@ -180,6 +181,7 @@ class DeletionBlockers extends Component
                     ['groupId' => $subject->id],
                     fn(int $num) => Craft::t('app', 'The category group is selected as a source for {num, number} {num, plural, =1{Categories field} other{Categories fields}}.', ['num' => $num]),
                 ),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
             'entry-type' => [
                 new EntryTypeUsageBlocker($subject),
@@ -188,9 +190,11 @@ class DeletionBlockers extends Component
                     ['typeId' => $subject->id],
                     fn(int $num) => Craft::t('app', '{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
                 ),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
             'field' => [
                 new FieldUsageBlocker($subject),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
             ],
             'filesystem' => [
                 new FilesystemUsageBlocker($subject),
@@ -211,9 +215,14 @@ class DeletionBlockers extends Component
                     ['sectionId' => $subject->id],
                     fn(int $num) => Craft::t('app', 'The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
                 ),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
             ],
             'site' => [
                 new SiteSectionsBlocker($subject),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
+            ],
+            'site-group' => [
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
             ],
             'tag-group' => [
                 new TrashedElementsBlocker(
@@ -229,9 +238,11 @@ class DeletionBlockers extends Component
                     ['groupId' => $subject->id],
                     fn(int $num) => Craft::t('app', 'The tag group is selected as a source for {num, number} {num, plural, =1{Tags field} other{Tags fields}}.', ['num' => $num]),
                 ),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
             'user-group' => [
                 new UserGroupUsageBlocker($subject),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
             ],
             'volume' => [
                 new TrashedElementsBlocker(
@@ -248,6 +259,7 @@ class DeletionBlockers extends Component
                     fn(int $num) => Craft::t('app', 'The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
                 ),
                 new UserPhotoVolumeBlocker($subject),
+                new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
             default => [],
         };

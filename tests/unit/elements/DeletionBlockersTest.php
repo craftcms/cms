@@ -9,6 +9,11 @@ namespace crafttests\unit\elements;
 
 use Craft;
 use craft\base\Event;
+use craft\elements\conditions\entries\EntryCondition;
+use craft\elements\conditions\entries\SectionConditionRule;
+use craft\elements\conditions\users\GroupConditionRule;
+use craft\elements\conditions\users\UserCondition;
+use craft\elements\deletionblockers\ConditionReferencesBlocker;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\deletionblockers\EntryAuthorsBlocker;
 use craft\elements\deletionblockers\EntryTypeUsageBlocker;
@@ -27,6 +32,7 @@ use craft\events\DefineDeletionBlockersEvent;
 use craft\events\RegisterDeletionSubjectTypesEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Assets as AssetsField;
+use craft\fields\conditions\TextFieldConditionRule;
 use craft\fields\Entries as EntriesField;
 use craft\fields\PlainText;
 use craft\fields\Tags as TagsField;
@@ -39,6 +45,7 @@ use craft\models\TagGroup;
 use craft\models\UserGroup;
 use craft\models\Volume;
 use craft\services\DeletionBlockers;
+use craft\services\ProjectConfig;
 use craft\test\TestCase;
 use yii\base\InvalidArgumentException;
 
@@ -304,6 +311,107 @@ class DeletionBlockersTest extends TestCase
         } finally {
             $projectConfig->set('users.defaultGroup', $defaultGroup);
             Craft::$app->getUserGroups()->deleteGroup($group);
+        }
+    }
+
+    public function testConditionBlockerDescribesWhatConditionsDoOnceTheirSubjectIsDeleted(): void
+    {
+        $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
+        $otherGroup = new UserGroup(['name' => 'Blocker Other Group', 'handle' => 'blockerOtherGroup']);
+        foreach ([$group, $otherGroup] as $userGroup) {
+            self::assertTrue(Craft::$app->getUserGroups()->saveGroup($userGroup), json_encode($userGroup->getErrors()));
+        }
+
+        // Only the Page layout's Related field has conditions: a user condition that only allows the group, and an
+        // element condition that checks the Summary field
+        $layout = $this->page->getFieldLayout();
+        $layout->setTabs([['name' => 'Content', 'elements' => [
+            ['type' => CustomField::class, 'fieldUid' => $this->summary->uid],
+            [
+                'type' => CustomField::class,
+                'fieldUid' => $this->related->uid,
+                'userCondition' => ['class' => UserCondition::class, 'conditionRules' => [
+                    ['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid]],
+                ]],
+                'elementCondition' => ['class' => EntryCondition::class, 'elementType' => Entry::class, 'conditionRules' => [
+                    ['class' => TextFieldConditionRule::class, 'fieldUid' => $this->summary->uid, 'operator' => '=', 'value' => 'Yes'],
+                ]],
+            ],
+        ]]]);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->page), json_encode($this->page->getErrors()));
+
+        // One relation field only allows Blog entries, and the other allows Blog or Pages entries
+        $fields = [];
+        foreach (['Only Blog' => [$this->blog->uid], 'Blog Or Pages' => [$this->blog->uid, $this->pages->uid]] as $name => $sectionUids) {
+            $field = new EntriesField(['name' => "Blocker $name", 'handle' => 'blocker' . str_replace(' ', '', $name)]);
+            $field->setSelectionCondition(['class' => EntryCondition::class, 'conditionRules' => [
+                ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => $sectionUids],
+            ]]);
+            self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
+            $fields[] = $field;
+        }
+
+        // A custom Entries source that only the group can see, and one the other group can see too
+        $sourcesService = Craft::$app->getElementSources();
+        $savedSources = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class);
+        $sourcesService->saveSources(Entry::class, [
+            ['type' => 'native', 'key' => '*'],
+            ['type' => 'custom', 'key' => 'custom:1', 'label' => 'Group Only', 'userGroups' => [$group->uid]],
+            ['type' => 'custom', 'key' => 'custom:2', 'label' => 'Both Groups', 'userGroups' => [$group->uid, $otherGroup->uid]],
+        ]);
+
+        try {
+            $descriptions = fn(string $type, mixed $subject) => array_column(
+                $this->activeBlocker($this->blockers($type, $subject), ConditionReferencesBlocker::class)->getItems(),
+                'description',
+                'label',
+            );
+
+            // assertEquals, because the order of the items doesn't matter
+            self::assertEquals([
+                'Blocker Only Blog' => 'The field’s selection condition will no longer limit entries to blockerBlog.',
+                'Blocker Blog Or Pages' => 'The field’s selection condition will still list blockerBlog, which will have no effect.',
+            ], $descriptions('section', $this->blog));
+
+            self::assertEquals([
+                'Blocker Page › Content › Blocker Related' => 'The field will be hidden from everyone, including admins, because its current user condition only allows Blocker Group.',
+                'Entries › Group Only' => 'Only admins will see the source because Blocker Group is its only allowed user group.',
+                'Entries › Both Groups' => 'The source will stay visible to its other allowed user groups.',
+            ], $descriptions('user-group', $group));
+
+            // Entry types and relation fields can be edited from the modal, once each; custom sources can't
+            $actions = fn(string $type, mixed $subject) => array_column(
+                $this->activeBlocker($this->blockers($type, $subject), ConditionReferencesBlocker::class)->getActions(),
+                'label',
+            );
+            self::assertEqualsCanonicalizing(
+                ['Edit Blocker Only Blog', 'Edit Blocker Blog Or Pages', 'Leave the conditions as they are'],
+                $actions('section', $this->blog),
+            );
+            self::assertSame(['Edit Blocker Page', 'Leave the conditions as they are'], $actions('user-group', $group));
+
+            // The Summary field's own layout elements go away with it
+            self::assertSame([
+                'Blocker Page › Content › Blocker Related' => 'The field’s condition will ignore Blocker Summary, so the field may be shown more often.',
+            ], $descriptions('field', $this->summary));
+
+            // Deleting the Page entry type deletes its layout, so its conditions don't count
+            self::assertSame([], array_filter(
+                $this->activeBlockers($this->blockers('entry-type', $this->page)),
+                fn($blocker) => $blocker instanceof ConditionReferencesBlocker,
+            ));
+            self::assertSame([], array_filter(
+                $this->activeBlockers($this->blockers('section', $this->createSection('blockerUnused', [$this->page]))),
+                fn($blocker) => $blocker instanceof ConditionReferencesBlocker,
+            ));
+        } finally {
+            Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class, $savedSources);
+            foreach ($fields as $field) {
+                Craft::$app->getFields()->deleteField($field);
+            }
+            foreach ([$group, $otherGroup] as $userGroup) {
+                Craft::$app->getUserGroups()->deleteGroup($userGroup);
+            }
         }
     }
 
