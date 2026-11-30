@@ -8,11 +8,14 @@ use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Models\Widget as WidgetModel;
 use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
+use CraftCms\Cms\Dashboard\Widgets\Markdown as MarkdownWidget;
 use CraftCms\Cms\Dashboard\Widgets\MyDrafts;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Controllers\Dashboard\DashboardController;
+use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\UserPermissions;
@@ -135,6 +138,37 @@ it('only offers and accepts widgets whose settings can be kept in project config
     ])])->assertJsonValidationErrorFor('type');
 
     expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_DASHBOARD))->toBeNull();
+});
+
+it('lets admins add Markdown widgets, which users get sanitized but can’t add themselves', function () {
+    expect(get(route('craft.cp.settings.dashboard.index'))->inertiaProps('widgetTypes'))->toHaveKey(MarkdownWidget::class);
+
+    $markdown = ['key' => 'w-md1', 'type' => MarkdownWidget::class, 'hidden' => false, 'settings' => [
+        'label' => 'House style',
+        'title' => 'Our house style',
+        'maxColspan' => '2',
+        'content' => "**Be brief.**\n\n<script>alert(1)</script>",
+    ]];
+
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+        ...$widgets,
+        'w-md1' => ['key' => 'w-md1', 'type' => MarkdownWidget::class, 'hidden' => false, 'settings' => ['content' => 'No label']],
+    ])])->assertJsonValidationErrorFor('label');
+
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [...$widgets, 'w-md1' => $markdown])])
+        ->assertOk();
+
+    Once::flush();
+    $page = get(action([DashboardController::class, 'index']));
+    $widget = collect($page->inertiaProps('widgets'))->firstWhere('name', 'House style');
+
+    expect($widget)->not->toBeNull()
+        ->and($widget['title'])->toBe('Our house style')
+        ->and($widget['maxColspan'])->toBe(2)
+        ->and($widget['fragment']['html'])->toContain('<strong>Be brief.</strong>')->not->toContain('<script')
+        ->and($page->inertiaProps('widgetTypes')[MarkdownWidget::class]['selectable'])->toBeFalse();
+
+    postJson(action([WidgetsController::class, 'store']), ['type' => MarkdownWidget::class])->assertJsonValidationErrorFor('type');
 });
 
 it('gives users the first matching group dashboard over the default one, on Craft Pro', function () {

@@ -59,6 +59,16 @@ abstract class Widget extends Component implements WidgetInterface
     }
 
     /**
+     * Returns whether the widget can only be added in Settings → Dashboard, to
+     * the dashboards admins set up, and not by users to their own. Such
+     * widgets aren't selectable, but users still get the ones admins add.
+     */
+    public static function isProjectConfigOnly(): bool
+    {
+        return false;
+    }
+
+    /**
      * Returns whether the widget can be selected more than once.
      *
      * @return bool Whether the widget can be selected more than once

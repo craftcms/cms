@@ -296,9 +296,10 @@ class Dashboard
     /**
      * Returns whether the current user is allowed to use widgets of the given type.
      *
-     * The type must be registered with {@see WidgetTypes}, and selectable for the current user.
-     * Unlike calling `isSelectable()` directly, this ignores whether the user already has a widget of that type,
-     * so it can be used to check the user’s existing widgets.
+     * The type must be registered with {@see WidgetTypes}, and selectable for the current user, unless only admins
+     * can add it in Settings → Dashboard ({@see Widget::isProjectConfigOnly()}), in which case everyone can use the
+     * ones they add. Unlike calling `isSelectable()` directly, this ignores whether the user already has a widget of
+     * that type, so it can be used to check the user’s existing widgets.
      *
      * @param  string  $type  The widget type
      */
@@ -309,6 +310,10 @@ class Dashboard
 
         if ($widgetType === null) {
             return false;
+        }
+
+        if (is_subclass_of($widgetType, Widget::class) && $widgetType::isProjectConfigOnly()) {
+            return true;
         }
 
         $this->availabilityCheckType = $widgetType;
