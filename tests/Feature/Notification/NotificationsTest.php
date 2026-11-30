@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Edition;
+use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
+use CraftCms\Cms\Notification\Notifications;
+use CraftCms\Cms\Notification\NotificationType;
+use CraftCms\Cms\Notification\Settings;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Models\UserGroup;
+use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use Illuminate\Notifications\Channels\DatabaseChannel;
+use Illuminate\Notifications\Channels\MailChannel;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
+
+class NotificationsTestPersonalType extends NotificationType
+{
+    public static function handle(): string
+    {
+        return 'test:personal';
+    }
+
+    public static function label(): string
+    {
+        return 'Personal';
+    }
+
+    public static function recipientsLabel(): string
+    {
+        return 'One user';
+    }
+}
+
+class NotificationsTestSiteWideType extends NotificationType implements SiteWideNotificationTypeInterface
+{
+    /** @var list<int> */
+    public static array $defaultRecipientIds = [];
+
+    public static function handle(): string
+    {
+        return 'test:siteWide';
+    }
+
+    public static function label(): string
+    {
+        return 'Site-wide';
+    }
+
+    public static function recipientsLabel(): string
+    {
+        return 'Some users';
+    }
+
+    public static function defaultRecipients(): Collection
+    {
+        return User::find()->id(self::$defaultRecipientIds)->collect()->whereInstanceOf(User::class)->values();
+    }
+}
+
+/** @param array<string, array<string, mixed>> $types */
+function notificationSettings(array $types): void
+{
+    app()->instance(Settings::class, new Settings(['types' => $types]));
+}
+
+function siteWideNotification(): CpNotification
+{
+    return new CpNotification('Something happened.')->notificationType(NotificationsTestSiteWideType::class);
+}
+
+beforeEach(function () {
+    Edition::set(Edition::Pro);
+    Notification::fake();
+    notificationSettings([]);
+
+    $this->admin = User::find()->admin()->one();
+    $this->defaultRecipient = UserModel::factory()->createElement();
+    $this->groupMember = UserModel::factory()->createElement();
+    $this->group = UserGroup::factory()->create();
+    $this->group->users()->sync([$this->groupMember->id]);
+    NotificationsTestSiteWideType::$defaultRecipientIds = [$this->defaultRecipient->id];
+});
+
+it('sends notifications through the channels chosen for their type', function () {
+    $notification = new CpNotification('Hello')->notificationType(NotificationsTestPersonalType::class);
+    $untyped = new CpNotification('Hello');
+
+    expect($notification->via($this->admin))->toBe([DatabaseChannel::class])
+        ->and($untyped->via($this->admin))->toBe([DatabaseChannel::class]);
+
+    notificationSettings(['test:personal' => ['channels' => ['email', 'removed-channel']]]);
+
+    expect($notification->via($this->admin))->toBe([MailChannel::class])
+        ->and($untyped->via($this->admin))->toBe([DatabaseChannel::class]);
+
+    notificationSettings(['test:personal' => ['enabled' => false, 'channels' => ['cp', 'email']]]);
+
+    expect($notification->via($this->admin))->toBe([]);
+});
+
+it('sends site-wide notifications to their default recipients until admins choose groups', function () {
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue();
+
+    Notification::assertSentTo($this->defaultRecipient, CpNotification::class);
+    Notification::assertNotSentTo([$this->admin, $this->groupMember], CpNotification::class);
+});
+
+it('sends site-wide notifications to the groups and admins an admin chose instead of the defaults', function () {
+    notificationSettings(['test:siteWide' => ['recipients' => [$this->group->uid, Settings::ADMINS]]]);
+
+    app(Notifications::class)->send(siteWideNotification());
+
+    Notification::assertSentTo([$this->groupMember, $this->admin], CpNotification::class);
+    Notification::assertNotSentTo($this->defaultRecipient, CpNotification::class);
+});
+
+it('falls back to default recipients when every chosen group was deleted', function () {
+    notificationSettings(['test:siteWide' => ['recipients' => [$this->group->uid]]]);
+    $this->group->delete();
+
+    app(Notifications::class)->send(siteWideNotification());
+
+    Notification::assertSentTo($this->defaultRecipient, CpNotification::class);
+    Notification::assertNotSentTo($this->groupMember, CpNotification::class);
+});
+
+it('doesn’t send site-wide notifications of disabled types', function () {
+    notificationSettings(['test:siteWide' => ['enabled' => false]]);
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+
+    Notification::assertNothingSent();
+});
+
+it('only sends site-wide notifications through Notifications::send()', function () {
+    expect(fn () => app(Notifications::class)->send(
+        new CpNotification('Hello')->notificationType(NotificationsTestPersonalType::class),
+    ))->toThrow(InvalidArgumentException::class);
+});
+
+it('rejects recipients for types that choose their own', function () {
+    $settings = new Settings(['types' => [MentionNotificationType::handle() => ['recipients' => [Settings::ADMINS]]]]);
+
+    expect($settings->validate())->toBeFalse()
+        ->and($settings->errors()->has('types.craft:mention.recipients'))->toBeTrue();
+});

@@ -12,7 +12,6 @@ use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Notifications\Channels\MailChannel;
 
 /**
  * @since 6.0.0
@@ -38,16 +37,10 @@ class UserReviewNotification extends CpNotification implements ShouldQueueAfterC
 
         $this->queue = Cms::config()->queue->name;
         $this
+            ->notificationType(UserReviewNotificationType::class)
             ->title($title)
             ->icon('clipboard-list-check')
             ->url($entryUrl);
-    }
-
-    /** @return class-string[] */
-    #[\Override]
-    public function via(CraftUser $notifiable): array
-    {
-        return [...parent::via($notifiable), MailChannel::class];
     }
 
     public function toMail(CraftUser $notifiable): SystemMessageMailable

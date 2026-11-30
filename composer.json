@@ -228,6 +228,7 @@
         "InputNamespace": "CraftCms\\Cms\\Support\\Facades\\InputNamespace",
         "JobProgress": "CraftCms\\Cms\\Support\\Facades\\JobProgress",
         "Markdown": "CraftCms\\Cms\\Support\\Facades\\Markdown",
+        "Notifications": "CraftCms\\Cms\\Support\\Facades\\Notifications",
         "OAuth": "CraftCms\\Cms\\Support\\Facades\\OAuth",
         "Path": "CraftCms\\Cms\\Support\\Facades\\Path",
         "Plugins": "CraftCms\\Cms\\Support\\Facades\\Plugins",

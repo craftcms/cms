@@ -6,14 +6,22 @@ namespace CraftCms\Cms\Cp\Notifications;
 
 use Closure;
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
+use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
+use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Arr;
+use InvalidArgumentException;
 use Laravel\SerializableClosure\SerializableClosure;
 use UnexpectedValueException;
 
 /**
+ * A notification shown in the control panel’s notification center, and sent through other channels.
+ *
+ * Notifications that name a {@see notificationType()} go to the channels admins chose for that type.
+ * Those that don’t only appear in the control panel.
+ *
  * @since 6.0.0
  */
 class CpNotification extends Notification
@@ -21,6 +29,9 @@ class CpNotification extends Notification
     public const string TYPE = 'craft-cp';
 
     protected string $kind;
+
+    /** @var class-string<NotificationTypeInterface>|null */
+    protected ?string $notificationType = null;
 
     protected string|SerializableClosure|null $title = null;
 
@@ -46,10 +57,14 @@ class CpNotification extends Notification
         $this->message = $this->serializable($message);
     }
 
-    /** @return class-string[] */
+    /** @return list<class-string> */
     public function via(CraftUser $notifiable): array
     {
-        return [DatabaseChannel::class];
+        if ($this->notificationType === null) {
+            return [DatabaseChannel::class];
+        }
+
+        return app(Notifications::class)->channels($this->notificationType);
     }
 
     /** @return array<string, mixed> */
@@ -71,6 +86,28 @@ class CpNotification extends Notification
     public function databaseType(CraftUser $notifiable): string
     {
         return self::TYPE;
+    }
+
+    /** @return class-string<NotificationTypeInterface>|null */
+    public function getNotificationType(): ?string
+    {
+        return $this->notificationType;
+    }
+
+    /**
+     * Sets the notification’s type, which decides the channels it goes to.
+     *
+     * @param  class-string<NotificationTypeInterface>  $type
+     */
+    public function notificationType(string $type): static
+    {
+        if (! is_subclass_of($type, NotificationTypeInterface::class)) {
+            throw new InvalidArgumentException(sprintf('Notification types must implement %s.', NotificationTypeInterface::class));
+        }
+
+        $this->notificationType = $type;
+
+        return $this;
     }
 
     public function kind(string $kind): static

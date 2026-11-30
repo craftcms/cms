@@ -22,6 +22,7 @@ class ReleaseFailed extends CpNotification
         ]));
 
         $this
+            ->notificationType(ReleaseFailedNotificationType::class)
             ->kind('release-failed')
             ->title(t('Release publication failed'))
             ->url(route('craft.cp.releases.show', $release));

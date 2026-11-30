@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Notification\Contracts;
+
+use CraftCms\Cms\Notification\Notifications;
+use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Collection;
+
+/**
+ * A notification type about the whole site, such as a failed release, whose recipients admins can choose.
+ *
+ * Send notifications of these types with {@see Notifications::send()}, which picks the recipients.
+ *
+ * @since 6.0.0
+ */
+interface SiteWideNotificationTypeInterface extends NotificationTypeInterface
+{
+    /**
+     * Returns the active users who receive notifications of this type when an admin hasn’t chosen any.
+     *
+     * @return Collection<int, User>
+     */
+    public static function defaultRecipients(): Collection;
+}

@@ -121,6 +121,8 @@ class ProjectConfig
 
     public const string PATH_META_NAMES = self::PATH_META.'.__names__';
 
+    public const string PATH_NOTIFICATIONS = 'notifications';
+
     public const string PATH_PLUGINS = 'plugins';
 
     public const string PATH_ROUTES = 'routes';

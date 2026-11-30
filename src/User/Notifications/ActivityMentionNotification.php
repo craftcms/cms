@@ -18,7 +18,6 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Notifications\Channels\MailChannel;
 use LogicException;
 
 /**
@@ -39,17 +38,11 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
 
         $this->queue = Cms::config()->queue->name;
         $this
+            ->notificationType(MentionNotificationType::class)
             ->title('comment_mention_subject')
             ->byline($event->data['author']['label'])
             ->icon('comment')
             ->url($this->subject()?->getCpEditUrl());
-    }
-
-    /** @return class-string[] */
-    #[\Override]
-    public function via(CraftUser $notifiable): array
-    {
-        return [...parent::via($notifiable), MailChannel::class];
     }
 
     public function shouldSend(CraftUser $notifiable, string $channel): bool
