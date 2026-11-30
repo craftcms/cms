@@ -1377,10 +1377,19 @@ describe('previewing a step', function () {
         $response->assertOk();
         $errors = collect($response->json('comparison.to.ui.errors'));
 
-        $requiredPaths = (fn (array $nodes): array => collect($nodes)->flatMap(fn (array $node) => [
-            ...(($node['props']['required'] ?? false) ? [end($node['control']['path'])] : []),
-            ...$requiredPaths($node['children'] ?? []),
-        ])->all());
+        // a closure that calls itself directly, because an arrow function can't call itself, and Rector
+        // turns this closure into one when the call is nested in an inner arrow function
+        $requiredPaths = function (array $nodes) use (&$requiredPaths): array {
+            $paths = [];
+            foreach ($nodes as $node) {
+                if ($node['props']['required'] ?? false) {
+                    $paths[] = end($node['control']['path']);
+                }
+                array_push($paths, ...$requiredPaths($node['children'] ?? []));
+            }
+
+            return $paths;
+        };
 
         expect($response->json('result'))->toBe('problem')
             ->and($response->json('title'))->toBeNull()
