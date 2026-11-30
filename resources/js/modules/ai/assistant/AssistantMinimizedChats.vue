@@ -8,19 +8,13 @@
    * hidden. The first time, the popover opens straight away, with placeholder
    * shapes until the chat has loaded.
    *
-   * As many as fit beside Ask AI show, and the rest are left out until
-   * there's room for them. They're still in the chat history menu.
+   * They all show. When there isn't room for them beside Ask AI, they scroll
+   * sideways, the latest in view to start with, and fade out at an edge with
+   * more of them past it.
    */
   import {ButtonVariant} from '@craftcms/ui';
-  import {useResizeObserver} from '@vueuse/core';
-  import {
-    computed,
-    nextTick,
-    reactive,
-    shallowRef,
-    useTemplateRef,
-    watch,
-  } from 'vue';
+  import {useEventListener, useResizeObserver, useScroll} from '@vueuse/core';
+  import {computed, nextTick, reactive, useTemplateRef, watch} from 'vue';
   import AssistantChatPane from './AssistantChatPane.vue';
   import {
     holdOpenForDialog,
@@ -54,67 +48,63 @@
   );
 
   const list = useTemplateRef<HTMLElement>('list');
-  /** Each conversation's item, by its id, to measure. */
-  const items = reactive(new Map<string, HTMLElement>());
+  const {arrivedState, measure} = useScroll(list);
 
-  function setItem(id: string, element: unknown): void {
-    if (element instanceof HTMLElement) {
-      items.set(id, element);
-    } else {
-      items.delete(id);
-    }
+  // Which edges have more past them changes with the list's room and its
+  // conversations, not only as it scrolls.
+  useResizeObserver(list, () => measure());
+  watch(chats, () => nextTick(measure), {flush: 'post'});
+
+  /** How far the list fades out at an edge with more of it past that edge. */
+  const FADE = 'calc(24rem / 16)';
+
+  // useScroll's left and right are the start and end, in either direction.
+  // Past the end, where the list runs under Ask AI's padding, it fades out
+  // as far short of Ask AI's sparkle as it does of what's before it.
+  const fades = computed(() => ({
+    '--_fade-start': arrivedState.left ? '0px' : FADE,
+    '--_fade-end': arrivedState.right ? '0px' : FADE,
+    '--_fade-end-gap': arrivedState.right ? '0px' : 'var(--_room)',
+  }));
+
+  /** Brings the latest, beside Ask AI, into view. */
+  function showLatest(): void {
+    list.value?.lastElementChild?.scrollIntoView({
+      block: 'nearest',
+      inline: 'end',
+    });
   }
 
-  /** How many of the latest minimized conversations fit beside Ask AI. */
-  const fitting = shallowRef(Infinity);
-
-  /**
-   * Counts the conversations that fit in the list's room, the latest first.
-   * Those that don't are still measured, as they keep their size while
-   * they're left out.
-   */
-  function measure(): void {
-    const element = list.value;
-
-    if (!element) {
-      return;
-    }
-
-    const room = element.clientWidth;
-    const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
-    let used = 0;
-    let count = 0;
-
-    for (const {id} of [...chats.value].reverse()) {
-      const width = items.get(id)?.offsetWidth ?? 0;
-      const next = used + (count ? gap : 0) + width;
-
-      if (next > room) {
-        break;
+  // One minimized while the footer's full comes into view beside Ask AI.
+  watch(
+    () => chats.value.length,
+    async (count, previous) => {
+      if (count > (previous ?? 0)) {
+        await nextTick();
+        showLatest();
       }
-
-      used = next;
-      count++;
-    }
-
-    fitting.value = count;
-  }
-
-  useResizeObserver(
-    () => [list.value, ...items.values()].filter((e) => e !== null),
-    measure
+    },
+    {immediate: true, flush: 'post'}
   );
-  watch(chats, () => nextTick(measure));
 
-  /**
-   * Whether a conversation's button is left out for lack of room. One whose
-   * popover is open stays.
-   */
-  function leftOut(id: string, index: number): boolean {
-    return (
-      index < chats.value.length - fitting.value && popover.openId.value !== id
-    );
-  }
+  // A mouse wheel, which scrolls up and down, scrolls them sideways.
+  useEventListener(
+    list,
+    'wheel',
+    (event: WheelEvent) => {
+      const element = list.value;
+
+      if (
+        element &&
+        element.scrollWidth > element.clientWidth &&
+        Math.abs(event.deltaY) > Math.abs(event.deltaX)
+      ) {
+        event.preventDefault();
+        element.scrollLeft += event.deltaY;
+      }
+    },
+    {passive: false}
+  );
 
   /** The conversations that have been opened, whose chats stay mounted. */
   const started = reactive(new Set<string>());
@@ -167,18 +157,8 @@
 </script>
 
 <template>
-  <ul ref="list" class="assistant-minimized-chats">
-    <li
-      v-for="(conversation, index) in chats"
-      :key="conversation.id"
-      :ref="(element) => setItem(conversation.id, element)"
-      :class="{
-        'assistant-minimized-chats__item--left-out': leftOut(
-          conversation.id,
-          index
-        ),
-      }"
-    >
+  <ul ref="list" class="assistant-minimized-chats" :style="fades">
+    <li v-for="conversation in chats" :key="conversation.id">
       <craft-popover
         class="assistant-minimized-chats__popover"
         placement="top-end"
@@ -219,29 +199,41 @@
 </template>
 
 <style scoped>
-  /* Takes the room beside Ask AI, which its buttons fill from the end. */
+  /* Takes the room beside Ask AI, which its buttons fill from the end, and
+     scrolls past it. The padding, which the margin takes back, keeps focus
+     rings clear of the scroll's clipping. */
   .assistant-minimized-chats {
-    position: relative;
+    --_room: calc(4rem / 16);
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    justify-content: flex-end;
     min-inline-size: 0;
-    margin: 0;
-    padding: 0;
+    margin: calc(var(--_room) * -1);
+    padding: var(--_room);
+    scroll-padding-inline: var(--_room);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
     list-style: none;
+    mask-image: linear-gradient(
+      var(--_fade-direction, to right),
+      transparent,
+      #000 var(--_fade-start, 0px),
+      #000 calc(100% - var(--_fade-end-gap, 0px) - var(--_fade-end, 0px)),
+      transparent calc(100% - var(--_fade-end-gap, 0px))
+    );
   }
 
-  /* Each at its own width, which is what's measured. */
+  .assistant-minimized-chats:dir(rtl) {
+    --_fade-direction: to left;
+  }
+
   .assistant-minimized-chats li {
     flex: none;
   }
 
-  /* Out of the way and out of reach, but still measured. */
-  .assistant-minimized-chats__item--left-out {
-    position: absolute;
-    inset-inline-end: 0;
-    visibility: hidden;
+  .assistant-minimized-chats li:first-child {
+    margin-inline-start: auto;
   }
 
   .assistant-minimized-chats__popover::part(popup) {
@@ -257,9 +249,10 @@
       var(--c-shadow-overlay);
   }
 
+  /* As quiet as Craft's version, across the footer. */
   .assistant-minimized-chats__button {
+    --c-color-neutral-on-quiet: var(--c-text-quiet);
     max-inline-size: calc(200rem / 16);
-    color: var(--cp-chrome-text-color);
 
     &::part(content) {
       min-inline-size: 0;
@@ -267,6 +260,7 @@
   }
 
   .assistant-minimized-chats__title {
+    font-size: var(--c-text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

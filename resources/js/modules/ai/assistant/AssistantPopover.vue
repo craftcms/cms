@@ -401,7 +401,6 @@
     :screen="panelScreen"
     :label="t('Ask AI')"
     icon="sparkles"
-    icon-color="var(--c-color-violet-fill-loud)"
     :order="Infinity"
     at-rail-end
     scrolls-itself

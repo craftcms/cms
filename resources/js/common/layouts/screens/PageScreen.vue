@@ -696,8 +696,8 @@ Shell
       display: grid;
       /* The text starts where the header bar's breadcrumbs do, unless the
          toggle needs more room. The version and its badges keep their room,
-         and the assistant's buttons take what's left, showing as many of the
-         minimized chats as fit. */
+         and the assistant's buttons take what's left, the minimized chats
+         scrolling within it. */
       grid-template-columns:
         minmax(
           max-content,

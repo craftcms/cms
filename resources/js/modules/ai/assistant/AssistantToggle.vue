@@ -58,7 +58,9 @@
       class="assistant-toggle__icon"
       :slot="labelled ? 'prefix' : undefined"
     ></craft-icon>
-    <template v-if="labelled">{{ t('Ask AI') }}</template>
+    <span v-if="labelled" class="assistant-toggle__label">{{
+      t('Ask AI')
+    }}</span>
   </craft-button>
   <!-- Labels the icon-only button, as the Search button's tooltip does. A
     labelled one's shows just the keys. The keys are left out of the name;
@@ -84,8 +86,12 @@
     --c-icon-size: var(--cp-chrome-icon-size, 1em);
   }
 
-  /* Louder than the footer's minimized chats beside it. */
-  .assistant-toggle--labelled .assistant-toggle__icon {
-    color: var(--c-color-violet-fill-loud);
+  /* As quiet as Craft's version, across the footer. */
+  .assistant-toggle--labelled {
+    --c-color-neutral-on-quiet: var(--c-text-quiet);
+  }
+
+  .assistant-toggle__label {
+    font-size: var(--c-text-sm);
   }
 </style>

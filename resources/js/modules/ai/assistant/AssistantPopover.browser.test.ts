@@ -535,43 +535,83 @@ it('opens a minimized conversation’s popover straight away, with placeholder s
   expect(popover.querySelector('.assistant-chat-pane__placeholder')).toBeNull();
 });
 
-it('shows as many of the latest minimized conversations as fit beside Ask AI, and leaves the rest out of reach', async () => {
+it('shows every minimized conversation, scrolling them beside Ask AI when there isn’t room, faded at an edge with more past it', async () => {
+  await mount();
+  useMinimizedChats().ids.value = ['d', 'c', 'b', 'a'];
+  const footer = document.querySelector<HTMLElement>('.cp-global-footer')!;
+  footer.style.display = 'flex';
+  footer.style.width = '1200px';
+  const list = document.querySelector<HTMLElement>(
+    '.assistant-minimized-chats'
+  )!;
+  await vi.waitFor(() =>
+    expect(footerTitles()).toEqual(['Delta', 'Charlie', 'Bravo', 'Alpha'])
+  );
+  const maskAt = (edge: 'start' | 'end') =>
+    getComputedStyle(list).getPropertyValue(`--_fade-${edge}`).trim();
+  expect(list.scrollWidth).toBe(list.clientWidth);
+  await vi.waitFor(() =>
+    expect([maskAt('start'), maskAt('end')]).toEqual(['0px', '0px'])
+  );
+
+  const latest = () => [...list.children].at(-1)!.getBoundingClientRect();
+  const width = latest().width;
+  footer.style.width = `${askAiButton().getBoundingClientRect().width + width * 1.5}px`;
+
+  await vi.waitFor(() =>
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+  );
+  list.lastElementChild!.scrollIntoView({block: 'nearest', inline: 'end'});
+  await vi.waitFor(() => {
+    expect(maskAt('start')).not.toBe('0px');
+    expect(maskAt('end')).toBe('0px');
+  });
+  expect(latest().right).toBeLessThanOrEqual(
+    list.getBoundingClientRect().right
+  );
+  expect(getComputedStyle(list).maskImage).not.toContain('100% - 4px');
+
+  list.scrollLeft = 0;
+  await vi.waitFor(() => {
+    expect(maskAt('start')).toBe('0px');
+    expect(maskAt('end')).not.toBe('0px');
+  });
+  expect(getComputedStyle(list).maskImage).toMatch(
+    /rgba\(0, 0, 0, 0\) calc\(100% - 4px\)\)$/
+  );
+
+  list.dispatchEvent(
+    new WheelEvent('wheel', {deltaY: 40, bubbles: true, cancelable: true})
+  );
+  expect(list.scrollLeft).toBeGreaterThan(0);
+});
+
+it('scrolls a conversation minimized while the footer’s full into view beside Ask AI', async () => {
+  history.stored = true;
   await mount();
   const footer = document.querySelector<HTMLElement>('.cp-global-footer')!;
   footer.style.display = 'flex';
-  const items = () => [
-    ...document.querySelectorAll<HTMLElement>(
-      '.assistant-minimized-chats > li'
-    ),
-  ];
-  const shown = () =>
-    items()
-      .filter((item) => getComputedStyle(item).visibility !== 'hidden')
-      .map((item) => item.textContent?.trim());
-  const askAiWidth = askAiButton().getBoundingClientRect().width;
-  const itemWidth = items().at(-1)!.getBoundingClientRect().width;
-
-  footer.style.width = '1200px';
-  await vi.waitFor(() =>
-    expect(shown()).toEqual(['Charlie', 'Bravo', 'Alpha'])
-  );
-
-  // Room for Ask AI and one more, just short of a second.
-  footer.style.width = `${askAiWidth + itemWidth * 1.5}px`;
-  await vi.waitFor(() => expect(shown()).toEqual(['Alpha']));
-  const list = document.querySelector('.assistant-minimized-chats')!;
-  for (const item of items()) {
-    if (getComputedStyle(item).visibility !== 'hidden') {
-      expect(item.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-        list.getBoundingClientRect().left
-      );
-    }
-  }
-  const leftOut = items().find((item) =>
-    item.textContent?.includes('Charlie')
+  const list = document.querySelector<HTMLElement>(
+    '.assistant-minimized-chats'
   )!;
-  leftOut.querySelector<HTMLElement>('craft-button')!.focus();
-  expect(leftOut.contains(document.activeElement)).toBe(false);
+  const width = [...list.children].at(-1)!.getBoundingClientRect().width;
+  footer.style.width = `${askAiButton().getBoundingClientRect().width + width * 1.5}px`;
+  await vi.waitFor(() =>
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+  );
+  list.scrollLeft = 0;
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+
+  headerButton(askAiPopover(), 'Minimize')!.click();
+
+  await vi.waitFor(() => expect(footerTitles().at(-1)).toBe('Current chat'));
+  await vi.waitFor(() =>
+    expect(
+      [...list.children].at(-1)!.getBoundingClientRect().right
+    ).toBeLessThanOrEqual(list.getBoundingClientRect().right + 1)
+  );
+  expect(list.scrollLeft).toBeGreaterThan(0);
 });
 
 /**
