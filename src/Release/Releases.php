@@ -55,6 +55,13 @@ use function CraftCms\Cms\t;
 #[Singleton]
 class Releases
 {
+    /**
+     * The name of the scheduled task that publishes due releases.
+     *
+     * @internal
+     */
+    public const string PUBLISH_DUE_TASK = 'craft:publish-releases';
+
     public function __construct(
         private readonly Workflows $workflows,
         private readonly ConcurrencyErrorDetector $concurrencyErrorDetector,

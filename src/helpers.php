@@ -17,6 +17,8 @@ use CraftCms\Cms\View\TemplateEngine;
 use CraftCms\Cms\View\TemplateMode;
 use Fruitcake\LaravelDebugbar\LaravelDebugbar;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -105,6 +107,45 @@ function currentUser(): ?CraftUser
 function craftAuth(): Guard
 {
     return Auth::guard(Cms::config()->security->getAuthGuard());
+}
+
+/**
+ * Calls a function with no user authenticated on Craft’s guard, then puts the guard’s user back, without firing
+ * authentication events.
+ *
+ * Forgetting the user isn’t enough for the session guard, which would load it from the session again. Guards other
+ * than the session guard keep their user.
+ *
+ * @internal
+ *
+ * @template T
+ *
+ * @param  Closure(): T  $callback
+ * @return T
+ */
+function withoutCraftUser(Closure $callback): mixed
+{
+    $guard = craftAuth();
+
+    if (! $guard instanceof SessionGuard) {
+        return $callback();
+    }
+
+    $swap = Closure::bind(static function (SessionGuard $guard, ?Authenticatable $user, bool $loggedOut): array {
+        $previous = [$guard->user, $guard->loggedOut];
+        $guard->user = $user;
+        $guard->loggedOut = $loggedOut;
+
+        return $previous;
+    }, null, SessionGuard::class);
+
+    [$user, $loggedOut] = $swap($guard, null, true);
+
+    try {
+        return $callback();
+    } finally {
+        $swap($guard, $user, $loggedOut);
+    }
 }
 
 function currentUserElement(): ?UserElement

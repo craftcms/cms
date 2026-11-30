@@ -18,7 +18,7 @@ class SchedulerConfig extends BaseConfig
      * Craft runs its scheduled tasks every minute from Laravel’s scheduler:
      *
      * ```cron
-     * * * * * * php /path/to/project/craft schedule:run
+     * * * * * * cd /path/to/project && php artisan schedule:run
      * ```
      *
      * When the scheduler hasn’t run in the last three minutes, site requests check for due tasks at most once a minute,

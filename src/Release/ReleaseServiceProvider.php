@@ -24,7 +24,7 @@ class ReleaseServiceProvider extends ServiceProvider
                     && Edition::get()->supportsReleases()
                     && ! app(Updates::class)->isUpdatePending()
                     && app(Releases::class)->hasDue())
-                ->name('craft:publish-releases')
+                ->name(Releases::PUBLISH_DUE_TASK)
                 ->everyMinute()
                 // Requests can run this when the scheduler isn’t, so a killed request’s lock expires after 5 minutes, and
                 // the lock doesn’t install signal handlers that would outlive the run in a web worker.

@@ -871,7 +871,7 @@ class GeneralConfig extends BaseConfig
      *
      * Supported settings:
      *
-     * - `runAutomatically` – Whether site requests should run Craft’s due scheduled tasks, such as publishing scheduled releases, when Laravel’s scheduler hasn’t run in the last three minutes. If disabled, run `php craft schedule:run` every minute. (Default is `true`.)
+     * - `runAutomatically` – Whether site requests should run Craft’s due scheduled tasks, such as publishing scheduled releases, when Laravel’s scheduler hasn’t run in the last three minutes. If disabled, run `php artisan schedule:run` every minute. (Default is `true`.)
      *
      * ```php
      * ->scheduler(\CraftCms\Cms\Config\SchedulerConfig::create()

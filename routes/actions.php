@@ -183,13 +183,14 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         // Queue
         Route::any('queue/run', [QueueController::class, 'run']);
 
-        // Scheduled work
-        Route::any('scheduled-work/run', [ScheduledWorkController::class, 'run']);
         // Polled, so it reads the session without saving it, which would
         // otherwise keep the session from ever expiring.
         Route::middleware(['auth', 'can:accessCp', StartSessionWithoutPersistence::class])
             ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])
             ->get('queue/get-job-info', [QueueController::class, 'jobInfo']);
+
+        // Scheduled work
+        Route::any('scheduled-work/run', [ScheduledWorkController::class, 'run']);
     });
 }
 

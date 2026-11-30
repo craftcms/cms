@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Site;
 
+use Closure;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -99,6 +100,11 @@ class Sites
      * @see getPrimarySite()
      */
     private ?Site $primarySite = null;
+
+    /**
+     * Whether disabled sites are included by default, as they are in the console.
+     */
+    private bool $includeDisabledSites = false;
 
     private bool $isMultiSite;
 
@@ -909,6 +915,29 @@ class Sites
     }
 
     /**
+     * Calls a function with disabled sites included by default, as they are in the console, such as for site requests
+     * that run scheduled work.
+     *
+     * @internal
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function withDisabledSites(Closure $callback): mixed
+    {
+        $includeDisabledSites = $this->includeDisabledSites;
+        $this->includeDisabledSites = true;
+
+        try {
+            return $callback();
+        } finally {
+            $this->includeDisabledSites = $includeDisabledSites;
+        }
+    }
+
+    /**
      * Returns all sites, or only enabled sites.
      *
      * @return Collection<int, Site>
@@ -916,6 +945,7 @@ class Sites
     private function allSites(?bool $withDisabled = null): Collection
     {
         $withDisabled ??= (
+            $this->includeDisabledSites ||
             app()->runningInConsole() ||
             (request()->isCpRequest() && craftAuth()->check())
         );

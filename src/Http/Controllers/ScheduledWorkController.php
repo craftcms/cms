@@ -24,7 +24,7 @@ readonly class ScheduledWorkController
 
     public function run(): Response
     {
-        if ($this->scheduledWork->claimRun()) {
+        if ($this->scheduledWork->shouldRun()) {
             defer(fn () => $this->scheduledWork->runDue())->always();
         }
 

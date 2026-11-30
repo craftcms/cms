@@ -35,17 +35,18 @@ readonly class RunScheduledWork
         /** @var Response $response */
         $response = $next($request);
 
-        if (! $this->scheduledWork->claimCheck()) {
+        $afterResponse = $this->canFinishResponseEarly();
+
+        if (
+            (! $afterResponse && ! $this->canInjectActionRequest($request, $response)) ||
+            ! $this->scheduledWork->claimCheck()
+        ) {
             return $response;
         }
 
-        if ($this->canFinishResponseEarly()) {
+        if ($afterResponse) {
             defer(fn () => $this->scheduledWork->runDue())->always();
-
-            return $response;
-        }
-
-        if ($this->canInjectActionRequest($request, $response) && $this->scheduledWork->hasDueWork()) {
+        } elseif ($this->scheduledWork->hasDueWork()) {
             return $this->injectActionRequest($response, 'scheduled-work/run');
         }
 
