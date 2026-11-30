@@ -151,6 +151,12 @@ abstract class BaseBatchedJob extends BaseJob
             $this->itemOffset++;
             $i++;
 
+            // Make sure the job is still reserved before continuing or spawning the next batch
+            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
+                $this->stopped();
+                return;
+            }
+
             // Make sure we're not getting uncomfortably close to the memory limit
             if ($startMemory !== null) {
                 $memory = memory_get_usage();
@@ -165,12 +171,6 @@ abstract class BaseBatchedJob extends BaseJob
             $avgRunningTime = $runningTime / $i;
             if ($this->ttr !== null && $runningTime + ($avgRunningTime * 2) > $this->ttr) {
                 break;
-            }
-
-            // Make sure the job is still reserved before continuing
-            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
-                $this->stopped();
-                return;
             }
         }
 

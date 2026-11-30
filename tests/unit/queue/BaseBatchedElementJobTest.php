@@ -77,6 +77,18 @@ class BaseBatchedElementJobTest extends TestCase
         self::assertSame($this->startedKeys, $this->endedKeys);
     }
 
+    public function testEndsBulkOpWhenReleasedAsBatchSplits(): void
+    {
+        $this->runJob(new BaseBatchedElementJobTestJob([
+            'releaseAfterFirstItem' => true,
+            'splitAfterFirstItem' => true,
+        ]));
+
+        self::assertSame(0, $this->queue()->getTotalJobs());
+        self::assertCount(1, $this->startedKeys);
+        self::assertSame($this->startedKeys, $this->endedKeys);
+    }
+
     public function testEndsBulkOpWhenFailed(): void
     {
         $id = $this->runJob(new BaseBatchedElementJobTestJob(['failOnSecondItem' => true]));
@@ -155,6 +167,7 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
 
     public bool $releaseAfterFirstItem = false;
     public bool $failOnSecondItem = false;
+    public bool $splitAfterFirstItem = false;
 
     /**
      * @inheritdoc
@@ -184,6 +197,11 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
         }
 
         self::$processedItems++;
+
+        if ($this->splitAfterFirstItem) {
+            // Trips the TTR guard, so the batch ends after this item
+            $this->ttr = 0;
+        }
 
         if ($this->releaseAfterFirstItem) {
             /** @var Queue $queue */
