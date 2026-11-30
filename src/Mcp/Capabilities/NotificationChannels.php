@@ -147,15 +147,10 @@ readonly class NotificationChannels
      */
     private function redactSettings(string $type, #[SensitiveParameter] array $settings, string $handle): array
     {
-        $sensitive = $this->channelTypes->make($type, $settings)?->sensitiveSettings() ?? array_keys($settings);
-
-        foreach ($sensitive as $name) {
-            if (is_string($settings[$name] ?? null)) {
-                $settings[$name] = str_repeat('•', mb_strlen($settings[$name]));
-            }
-        }
-
-        return $this->sensitiveValues->redact($settings, ProjectConfig::PATH_NOTIFICATIONS.".channels.$handle.settings");
+        return $this->sensitiveValues->redact(
+            $this->channelTypes->redactSettings($type, $settings),
+            ProjectConfig::PATH_NOTIFICATIONS.".channels.$handle.settings",
+        );
     }
 
     /** @return array<string, mixed> */

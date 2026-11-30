@@ -10,6 +10,7 @@ use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 /**
  * Registers channel types, keyed by their handles.
@@ -110,6 +111,23 @@ class ChannelTypes
         $factory = $this->factories[$handle] ?? null;
 
         return $factory !== null ? $factory($settings) : null;
+    }
+
+    /**
+     * Masks the channel settings that hold credentials, or every setting when no type has the handle.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    public function redactSettings(string $handle, #[SensitiveParameter] array $settings): array
+    {
+        foreach ($this->make($handle, $settings)?->sensitiveSettings() ?? array_keys($settings) as $name) {
+            if (is_string($settings[$name] ?? null)) {
+                $settings[$name] = str_repeat('•', mb_strlen($settings[$name]));
+            }
+        }
+
+        return $settings;
     }
 
     /**
