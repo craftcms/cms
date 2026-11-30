@@ -243,9 +243,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     /**
      * Nullable because it only has a value while Yii's queue is the thing running
      * the job: it's populated from that queue's `ExecEvent` (see above). Under the
-     * Laravel worker a legacy job arrives via `LegacyJobWrapper`, that event never
-     * fires, and the promise of a `string` here was a lie that took down every
-     * batched job on its second item.
+     * Laravel worker, [[QueueComponent]] returns the ID that `LegacyJobWrapper` sets instead.
      */
     public function getJobId(): ?string
     {
@@ -616,7 +614,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             // crashes or times out, the worker reports a fresh copy of the job instead.
             if ($event->job instanceof BaseBatchedJob && (string)$event->id === $executedJobId) {
                 try {
-                    $event->job->handleFailure();
+                    $event->job->handleStop();
                 } catch (Throwable $e) {
                     Craft::$app->getErrorHandler()->logException($e);
                 }

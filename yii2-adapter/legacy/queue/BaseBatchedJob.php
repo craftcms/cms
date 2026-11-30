@@ -152,11 +152,9 @@ abstract class BaseBatchedJob extends BaseJob
             $this->itemOffset++;
             $i++;
 
-            // Make sure the job is still reserved before continuing or spawning the next batch.
-            // No job ID means Yii's queue isn't the one running this, so there's
-            // nothing to ask: `isReserved()` resolves through `status()`, which is
-            // written against Yii's queue table rather than Laravel's. Treat it as
-            // "can't tell" and keep going, rather than quietly abandoning the batch.
+            // Make sure the job is still reserved (not cancelled) before continuing or spawning the next batch.
+            // There's no job ID when the job isn't tracked in the Queue Manager,
+            // such as when it runs synchronously, so there's nothing to ask.
             if ($queue instanceof Queue && ($jobId = $queue->getJobId()) !== null && !$queue->isReserved($jobId)) {
                 $this->stopped();
                 return;
@@ -217,14 +215,14 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Does things when the job stops before the last item of the last batch, because
-     * it was released between items or failed without being retried automatically.
+     * it was released or cancelled, or failed without being retried automatically.
      *
      * It can be called before [[before()]] if the first batch fails while loading its items.
      * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
      * may be called after this.
      *
-     * It isn't called if the process running the job crashes or exceeds its TTR. Releasing a job
-     * between items only calls it when Yii’s queue runs the job, not Laravel’s.
+     * It isn't called if the process running the job crashes or exceeds its TTR,
+     * or when a first batch is cancelled before it runs.
      *
      * @since 5.13.0
      */
@@ -233,11 +231,11 @@ abstract class BaseBatchedJob extends BaseJob
     }
 
     /**
-     * Called once the job has failed and won’t be retried automatically.
+     * Called when the job is cancelled before it runs, or has failed and won’t be retried automatically.
      *
      * @internal
      */
-    public function handleFailure(): void
+    public function handleStop(): void
     {
         $this->stopped();
     }

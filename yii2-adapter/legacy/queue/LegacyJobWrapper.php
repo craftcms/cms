@@ -54,7 +54,48 @@ class LegacyJobWrapper implements DescribableJob, ShouldQueue
 
     public function handle(): void
     {
-        $this->legacyJob->execute(Craft::$app->getQueue());
+        $uuid = $this->trackedUuid();
+
+        // Skip jobs that were cancelled from the Queue Manager before they ran
+        if ($uuid !== null && !app(JobProgress::class)->exists($uuid)) {
+            $this->job?->delete();
+
+            // A first batch that's cancelled before its first attempt hasn't started the run
+            if ($this->legacyJob instanceof BaseBatchedJob && ($this->legacyJob->batchIndex > 0 || $this->attempts() > 1)) {
+                $this->legacyJob->handleStop();
+            }
+
+            return;
+        }
+
+        $queue = Craft::$app->getQueue();
+
+        if (!$queue instanceof QueueComponent) {
+            $this->legacyJob->execute($queue);
+            return;
+        }
+
+        // Let the job check whether it's been cancelled, via `$queue->getJobId()` and `isReserved()`
+        $previousJobId = $queue->getJobId();
+        $queue->setJobId($uuid);
+
+        try {
+            $this->legacyJob->execute($queue);
+        } finally {
+            $queue->setJobId($previousJobId);
+        }
+    }
+
+    /**
+     * Returns the job's UUID if it has a progress entry that can be cancelled from the Queue Manager.
+     */
+    private function trackedUuid(): ?string
+    {
+        if ($this->job === null || $this->job->getConnectionName() === 'sync') {
+            return null;
+        }
+
+        return $this->job->uuid();
     }
 
     /**
@@ -69,7 +110,7 @@ class LegacyJobWrapper implements DescribableJob, ShouldQueue
         }
 
         if ($this->legacyJob instanceof BaseBatchedJob) {
-            $this->legacyJob->handleFailure();
+            $this->legacyJob->handleStop();
         }
     }
 

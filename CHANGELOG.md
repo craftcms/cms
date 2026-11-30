@@ -132,6 +132,7 @@
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
 - Fixed a bug where each `queue/run` request kept running the queue after its response, until the site stopped responding. ([#21208](https://github.com/craftcms/cms/issues/21208), [#21212](https://github.com/craftcms/cms/pull/21212))
 - Fixed a bug where system messages sent to several users in one request or queue job were all in the first recipient’s language. ([#21263](https://github.com/craftcms/cms/issues/21263), [#21265](https://github.com/craftcms/cms/pull/21265))
+- Fixed a bug where cancelling a legacy batched job from the Queue Manager didn’t stop it, and cancelled legacy jobs could still run. ([#21236](https://github.com/craftcms/cms/pull/21236))
 - Fixed a bug where relation field chips didn’t show related elements’ unsaved changes or an “Edited” label. ([#21209](https://github.com/craftcms/cms/issues/21209), [#21220](https://github.com/craftcms/cms/pull/21220))
 - Fixed a bug where `{% cache %}` tags and cached GraphQL results built with element queries’ `exists()`, `ids()`, `pluck()`, or aggregate methods weren’t refreshed when elements were saved.
 - Fixed a bug where control panel alerts weren’t shown on Inertia pages. ([#21083](https://github.com/craftcms/cms/issues/21083), [#21108](https://github.com/craftcms/cms/pull/21108))
@@ -276,7 +277,6 @@
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - Fixed a bug where the “Replace relations” deletion action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
 - Fixed a bug where the “Replace” action on `Craft.ComponentSelectInput` chips could add the new component instead of replacing the old one. ([#21116](https://github.com/craftcms/cms/issues/21116), [#21124](https://github.com/craftcms/cms/pull/21124))
-- Fixed a bug where batched element jobs didn’t end their bulk operation when they were cancelled or failed.
 - Fixed a bug where batched element jobs didn’t end their bulk operation when they were cancelled or failed. ([#21224](https://github.com/craftcms/cms/pull/21224), [#21236](https://github.com/craftcms/cms/pull/21236))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
