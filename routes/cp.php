@@ -10,6 +10,7 @@ use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Controllers\AllActivityController;
 use CraftCms\Cms\Http\Controllers\Assets\EditAssetController;
 use CraftCms\Cms\Http\Controllers\Assets\IndexController as AssetsIndexController;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
@@ -338,6 +339,8 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::middleware([
         RequireAdmin::class,
     ])->group(function () {
+        Route::get('activity', AllActivityController::class);
+
         Route::prefix('config-sync')->group(function () {
             Route::post('/', [ConfigSyncController::class, 'index']);
             Route::post(ConfigSyncController::ACTION_RETRY, [ConfigSyncController::class, 'retry']);
