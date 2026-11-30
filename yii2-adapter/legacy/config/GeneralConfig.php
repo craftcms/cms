@@ -42,16 +42,17 @@ use function CraftCms\Cms\t;
 class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 {
     protected static array $renamedSettings = [
-        'activateAccountFailurePath' => 'invalidUserTokenPath',
+        ...parent::RENAMED_SETTINGS,
+        'activateAccountFailurePath' => 'routing.invalidUserTokenPath',
         'allowAutoUpdates' => 'allowUpdates',
-        'backupDbOnUpdate' => 'backupOnUpdate',
+        'backupDbOnUpdate' => 'backups.onUpdate',
         'defaultFilePermissions' => 'defaultFileMode',
         'defaultFolderPermissions' => 'defaultDirMode',
-        'enableGraphQlCaching' => 'enableGraphqlCaching',
+        'enableGraphQlCaching' => 'gql.enableCaching',
         'environmentVariables' => 'aliases',
         'isSystemOn' => 'isSystemLive',
         'restoreDbOnUpdateFailure' => 'restoreOnUpdateFailure',
-        'tempAssetUploadFs' => 'tempAssetUploadDisk',
+        'tempAssetUploadFs' => 'assets.tempUploadDisk',
         'validationKey' => 'securityKey',
     ];
 
@@ -108,7 +109,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * ```
      *
      * @group Image Handling
-     * @deprecated in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.
+     * @deprecated in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer('craft', ['generateTransformsBeforePageLoad' => true]))` instead.
      */
     public ?bool $generateTransformsBeforePageLoad = null {
         set {
@@ -805,6 +806,19 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     public string $csrfTokenName = '_token';
 
     /**
+     * @var bool Whether requests should be protected against CSRF by their `Sec-Fetch-Site` and `Origin` headers alone, without CSRF tokens.
+     *
+     * ```php
+     * ->csrfOriginOnly(true)
+     * ```
+     *
+     * @group Security
+     * @since 5.13.0
+     * @deprecated in 6.0.0. Call `$middleware->preventRequestForgery(originOnly: true)` in `bootstrap/app.php` instead.
+     */
+    public bool $csrfOriginOnly = false;
+
+    /**
      * @var bool Whether user-defined Twig templates should be sandboxed.
      *
      * ```php
@@ -827,17 +841,10 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         // (Re-)normalize everything.
         // Even if they were already set via the fluent methods, \Craft may not have been autoloaded yet,
-        // so some values would still be in need of normalization, e.g. defaultCpLanguage/extraAppLocales.
+        // so some values would still be in need of normalization, e.g. cp.defaultLanguage/extraAppLocales.
         $this
-            // file extensions
-            ->allowedFileExtensions($this->allowedFileExtensions)
-            ->extraAllowedFileExtensions($this->extraAllowedFileExtensions)
             // durations
-            ->cacheDuration($this->cacheDuration)
-            ->cooldownDuration($this->cooldownDuration)
-            ->defaultTokenDuration($this->defaultTokenDuration)
-            ->invalidLoginWindowDuration($this->invalidLoginWindowDuration)
-            ->previewTokenDuration($this->previewTokenDuration ?? $this->defaultTokenDuration);
+            ->cacheDuration($this->cacheDuration);
 
         // legacy-only durations
         $this->rememberedUserSessionDuration($this->rememberedUserSessionDuration);
@@ -846,16 +853,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
         $this
             // durations
             ->purgeStaleUserSessionDuration($this->purgeStaleUserSessionDuration)
-            ->purgePendingUsersDuration($this->purgePendingUsersDuration)
-            ->purgeUnsavedDraftsDuration($this->purgeUnsavedDraftsDuration)
-            ->rememberUsernameDuration($this->rememberUsernameDuration)
-            ->softDeleteDuration($this->softDeleteDuration)
             // locales
-            ->defaultCpLanguage($this->defaultCpLanguage)
             ->extraAppLocales($this->extraAppLocales)
             // misc
-            ->maxUploadFileSize($this->maxUploadFileSize)
             ->disabledPlugins($this->disabledPlugins);
+
+        $this->cp->defaultLanguage($this->cp->defaultLanguage);
     }
 
     /**
@@ -991,6 +994,29 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     }
 
     /**
+     * Whether requests should be protected against CSRF by their `Sec-Fetch-Site` and `Origin` headers alone, without CSRF tokens.
+     *
+     * ```php
+     * ->csrfOriginOnly(true)
+     * ```
+     *
+     * @group Security
+     *
+     * @see $csrfOriginOnly
+     * @since 5.13.0
+     * @deprecated in 6.0.0. Call `$middleware->preventRequestForgery(originOnly: true)` in `bootstrap/app.php` instead.
+     */
+    #[Deprecated(message: 'in 6.0.0. Call `$middleware->preventRequestForgery(originOnly: true)` in `bootstrap/app.php` instead.')]
+    public function csrfOriginOnly(bool $value = true): self
+    {
+        $this->deprecate('csrfOriginOnly', 'Call `$middleware->preventRequestForgery(originOnly: true)` in `bootstrap/app.php` instead.');
+
+        $this->csrfOriginOnly = $value;
+
+        return $this;
+    }
+
+    /**
      * Whether the system should run in [Dev Mode](https://craftcms.com/support/dev-mode).
      *
      * ```php
@@ -1025,12 +1051,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * @group Image Handling
      * @see $generateTransformsBeforePageLoad
      * @since 4.2.0
-     * @deprecated in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.
+     * @deprecated in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer('craft', ['generateTransformsBeforePageLoad' => true]))` instead.
      */
-    #[Deprecated(message: 'in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.')]
+    #[Deprecated(message: 'in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer("craft", ["generateTransformsBeforePageLoad" => true]))` instead.')]
     public function generateTransformsBeforePageLoad(?bool $value = true): self
     {
-        $this->deprecate('generateTransformsBeforePageLoad', 'Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.');
+        $this->deprecate('generateTransformsBeforePageLoad', 'Use `assets(AssetsConfig::create()->addTransformer("craft", ["generateTransformsBeforePageLoad" => true]))` instead.');
 
         $this->generateTransformsBeforePageLoad = $value;
 
@@ -1856,12 +1882,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * @group Assets
      * @see $tempAssetUploadFs
      * @since 5.0.0
-     * @deprecated in 6.0.0. [[tempAssetUploadDisk()]] should be used instead.
+     * @deprecated in 6.0.0. Set `tempUploadDisk` on the `assets` config setting instead.
      */
-    #[Deprecated(message: 'in 6.0.0. [[tempAssetUploadDisk()]] should be used instead.')]
+    #[Deprecated(message: 'in 6.0.0. Set `tempUploadDisk` on the `assets` config setting instead.')]
     public function tempAssetUploadFs(?string $value): self
     {
-        $this->tempAssetUploadDisk($value);
+        $this->assets->tempUploadDisk($value);
 
         return $this;
     }

@@ -21,11 +21,11 @@
   > :has(craft-select) {
     flex: none;
     max-width: 100%;
+  }
 
-    craft-select {
-      width: max-content;
-      max-width: 100%;
-    }
+  > * craft-select {
+    width: max-content;
+    max-width: 100%;
   }
 
   > :not(:has(craft-select)) {
@@ -134,7 +134,9 @@ craft-link-field[compact] .craft-link-field__destination {
   &:has(:focus-visible) {
     outline: none;
   }
+}
 
+.cp-table--editable td {
   /* The cell turns its controls' focus rings off; the field's inputs draw their own, as in tokens.css. */
   craft-link-field {
     --c-focus-outline-style: solid;

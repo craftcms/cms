@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Actions\DeleteAssets;
 use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Asset\Events\FolderActionsResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
@@ -10,6 +11,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Events\QueryForTableAttributePreparing;
+use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Image\ImageTransformer;
@@ -26,6 +28,7 @@ use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     actingAs(User::findOne());
@@ -39,21 +42,21 @@ beforeEach(function () {
 it('requires authentication', function () {
     auth()->logout();
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
         ->assertRedirect();
 });
 
 it('renders the assets index page', function () {
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
         ->assertOk();
 });
 
 it('sets the CP-relative path for legacy URL generation', function () {
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
         ->assertOk()
@@ -67,7 +70,7 @@ it('renders with a default source', function () {
         'handle' => 'testvolume',
     ]);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets?defaultSource={$volume->handle}")->assertOk();
 });
@@ -78,7 +81,7 @@ it('sends the bare index to the first source it lists', function () {
         'handle' => 'firstvolume',
     ]);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets?search=cat")
         ->assertRedirectContains("/{$cpTrigger}/assets/{$volume->handle}")
@@ -91,7 +94,7 @@ it('leaves an index that names its source where it is', function () {
         'handle' => 'firstvolume',
     ]);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets?source=temp")->assertOk();
 });
@@ -225,7 +228,7 @@ it('preserves custom thumbnail URLs without resolving the configured transformer
         'width' => 800,
         'height' => 400,
     ]);
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'missing');
+    useAssetTransformer('missing');
     $requests = [];
     Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) use (&$requests): void {
         $requests[] = [$event->asset->id, $event->width, $event->height];
@@ -249,7 +252,7 @@ it('preserves thumbnail overrides on asset subclasses', function () {
         'width' => 800,
         'height' => 400,
     ]);
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'missing');
+    useAssetTransformer('missing');
     Event::listen(QueryForTableAttributePreparing::class, function (QueryForTableAttributePreparing $event): void {
         if ($event->elementType === AssetElement::class) {
             $event->query->elementType = CustomThumbnailIndexAsset::class;
@@ -326,7 +329,7 @@ it('includes a volume’s subfolders in the index results', function () {
     $volume = Volumes::getVolumeById($volumeModel->id);
     Folders::ensureFolderByFullPathAndVolume('a-subfolder', $volume);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets/{$volumeModel->handle}?viewMode=table")
         ->assertOk()
@@ -351,7 +354,7 @@ it('links folder labels in the card and thumb views', function () {
     ]);
     Folders::ensureFolderByFullPathAndVolume('a-subfolder', Volumes::getVolumeById($volumeModel->id));
     $folderLink = "/<a class=\"label-link\" href=\"[^\"]*assets\\/{$volumeModel->handle}\\/a-subfolder\" data-folder-link>/";
-    $url = '/'.Cms::config()->cpTrigger."/assets/{$volumeModel->handle}";
+    $url = '/'.Cms::config()->routing->cpTrigger."/assets/{$volumeModel->handle}";
 
     get("{$url}?viewMode=cards")
         ->assertOk()
@@ -380,7 +383,7 @@ it('scopes the results to the subfolder named in the path', function () {
     $parent = Folders::ensureFolderByFullPathAndVolume('parent', $volume);
     Folders::ensureFolderByFullPathAndVolume('parent/child', $volume);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets/{$volumeModel->handle}/parent?viewMode=table")
         ->assertOk()
@@ -399,7 +402,7 @@ it('passes the route path segment through as defaultSource', function () {
         'handle' => 'testvolume',
     ]);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets/{$volume->handle}")
         ->assertOk()
@@ -460,6 +463,85 @@ it('provides current-folder actions and moves relative to its parent', function 
                 && str_contains($move['redirectUrl'], '/assets/testvolume/parent');
         }));
 });
+
+it('runs element actions on the assets in the subfolder on screen', function (bool $selectAll) {
+    $volumeModel = Volume::factory()->create([
+        'disk' => 'test-disk',
+        'handle' => 'testvolume',
+    ]);
+    $volume = Volumes::getVolumeById($volumeModel->id);
+    $folder = Folders::ensureFolderByFullPathAndVolume('pages', $volume);
+    $rootAsset = Asset::factory()->createElement([
+        'volumeId' => $volumeModel->id,
+        'folderId' => Folders::getRootFolderByVolumeId($volumeModel->id)->id,
+    ]);
+    $folderAsset = Asset::factory()->createElement([
+        'volumeId' => $volumeModel->id,
+        'folderId' => $folder->id,
+    ]);
+
+    $source = null;
+    get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume/pages']))
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$source): void {
+            $source = $page->toArray()['props']['source'];
+        });
+
+    postJson(action(PerformElementActionController::class), [
+        'elementAction' => DeleteAssets::class,
+        'elementType' => AssetElement::class,
+        'context' => 'index',
+        'source' => $source['keyPath'] ?? $source['key'],
+        ...($selectAll ? ['selectAll' => true] : ['elementIds' => [$folderAsset->id]]),
+    ])->assertOk();
+
+    expect(AssetElement::find()->id($folderAsset->id)->exists())->toBeFalse()
+        ->and(AssetElement::find()->id($rootAsset->id)->exists())->toBeTrue();
+})->with([
+    'selected assets' => false,
+    'every asset' => true,
+]);
+
+it('runs element actions on the descendant assets a subfolder search lists', function (bool $selectAll) {
+    $volumeModel = Volume::factory()->create([
+        'disk' => 'test-disk',
+        'handle' => 'testvolume',
+    ]);
+    $volume = Volumes::getVolumeById($volumeModel->id);
+    $child = Folders::ensureFolderByFullPathAndVolume('parent/child', $volume);
+    $nestedAsset = Asset::factory()->createElement([
+        'volumeId' => $volumeModel->id,
+        'folderId' => $child->id,
+        'filename' => 'nested-needle.txt',
+        'kind' => 'text',
+    ]);
+    Search::indexElementAttributes($nestedAsset);
+
+    $props = null;
+    get(route('craft.cp.assets.index', [
+        'defaultSource' => 'testvolume/parent',
+        'search' => 'nested-needle',
+        'includeSubfolders' => 1,
+    ]))
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$props): void {
+            $props = $page->toArray()['props'];
+        });
+
+    postJson(action(PerformElementActionController::class), [
+        'elementAction' => DeleteAssets::class,
+        'elementType' => AssetElement::class,
+        'context' => 'index',
+        'source' => $props['source']['keyPath'] ?? $props['source']['key'],
+        'criteria' => [...$props['queryCriteria'], 'search' => 'nested-needle'],
+        ...($selectAll ? ['selectAll' => true] : ['elementIds' => [$nestedAsset->id]]),
+    ])->assertOk();
+
+    expect(AssetElement::find()->id($nestedAsset->id)->exists())->toBeFalse();
+})->with([
+    'selected assets' => false,
+    'every asset' => true,
+]);
 
 it('optionally searches the current folder’s descendants', function () {
     $volumeModel = Volume::factory()->create([
@@ -664,7 +746,7 @@ it('gives the index a header trail like every other index has', function () {
         'name' => 'Test Volume',
     ]);
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     // The folder chain in the pane is the trail *within* a volume. These are
     // the trail *to* it, which the header had none of.
@@ -682,7 +764,7 @@ it('gives the index a header trail like every other index has', function () {
 });
 
 it('leaves the bare index a single crumb', function () {
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
         ->assertOk()
