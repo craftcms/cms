@@ -119,14 +119,14 @@
 - Added `CraftCms\Cms\Cp\Alerts::areCached()`. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
-- Craft’s console commands no longer ask for confirmation because the environment is named `production`. They only ask when `allowAdminChanges` or `allowUpdates` is disabled, or project config is read-only.
-- The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed.
-- Deprecated the `--force` option of `craft:migrate:all`.
+- Craft’s console commands no longer ask for confirmation because the environment is named `production`. They only ask when `allowAdminChanges` or `allowUpdates` is disabled, or project config is read-only. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Deprecated the `--force` option of `craft:migrate:all`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
-- Fixed a bug where `craft:migrate:all` and `craft:update` could finish successfully without running migrations.
-- Fixed a bug where `craft:install` couldn’t be run non-interactively in environments named `production`.
-- Fixed bugs where `craft:sections:create` and `craft:sections:delete` continued after their read-only project config confirmation was declined, and failed after it was accepted.
-- Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully.
+- Fixed a bug where `craft:migrate:all` and `craft:update` could finish successfully without running migrations. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed a bug where `craft:install` couldn’t be run non-interactively in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed bugs where `craft:sections:create` and `craft:sections:delete` continued after their read-only project config confirmation was declined, and failed after it was accepted. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
 - Fixed a bug where element editors’ Activity panel’s scrollbar was inset from the panel’s edge, and didn’t match other panels’ scrollbars. ([#21248](https://github.com/craftcms/cms/pull/21248), [#21250](https://github.com/craftcms/cms/pull/21250))
