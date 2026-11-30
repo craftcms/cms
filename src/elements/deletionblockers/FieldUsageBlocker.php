@@ -8,10 +8,8 @@
 namespace craft\elements\deletionblockers;
 
 use Craft;
-use craft\base\Chippable;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
-use craft\models\FieldLayout;
 
 /**
  * FieldUsageBlocker lists the field layouts that use a field, and how many elements have a value for it in each.
@@ -21,11 +19,6 @@ use craft\models\FieldLayout;
  */
 class FieldUsageBlocker extends BaseResolvableDeletionBlocker
 {
-    /**
-     * @var array<string, FieldLayout[]> Field layouts fetched from their element types, indexed by element type
-     */
-    private array $typeLayouts = [];
-
     /**
      * Constructor
      */
@@ -84,24 +77,5 @@ class FieldUsageBlocker extends BaseResolvableDeletionBlocker
         }
 
         return $items;
-    }
-
-    private function layoutLabel(FieldLayout $layout): string
-    {
-        /** @var class-string<ElementInterface> $elementType */
-        $elementType = $layout->type;
-
-        // Fetch the layout from its element type, so it has a chance to supply its provider
-        $this->typeLayouts[$elementType] ??= $elementType::fieldLayouts(null);
-
-        foreach ($this->typeLayouts[$elementType] as $typeLayout) {
-            if ($typeLayout->uid === $layout->uid && $typeLayout->provider instanceof Chippable) {
-                return $typeLayout->provider->getUiLabel();
-            }
-        }
-
-        return Craft::t('app', '{type} field layout', [
-            'type' => $elementType::displayName(),
-        ]);
     }
 }

@@ -8,8 +8,11 @@
 namespace craft\elements\deletionblockers;
 
 use Craft;
+use craft\base\Chippable;
 use craft\base\ElementInterface;
+use craft\base\FieldLayoutProviderInterface;
 use craft\helpers\Html;
+use craft\models\FieldLayout;
 use yii\base\BaseObject;
 
 /**
@@ -37,6 +40,11 @@ abstract class BaseResolvableDeletionBlocker extends BaseObject implements Resol
      * @var array{label: string, count: int|null, description: string}[]
      */
     private array $items;
+
+    /**
+     * @var array<string, FieldLayout[]> Field layouts fetched from their element types, indexed by element type
+     */
+    private array $typeLayouts = [];
 
     /**
      * Returns the items that the deletion will affect.
@@ -89,6 +97,45 @@ abstract class BaseResolvableDeletionBlocker extends BaseObject implements Resol
     protected function isDestructive(): bool
     {
         return false;
+    }
+
+    /**
+     * Returns a field layout’s name, such as the name of the entry type it belongs to.
+     */
+    protected function layoutLabel(FieldLayout $layout): string
+    {
+        $provider = $this->layoutProvider($layout);
+
+        if ($provider instanceof Chippable) {
+            return $provider->getUiLabel();
+        }
+
+        /** @var class-string<ElementInterface> $elementType */
+        $elementType = $layout->type;
+
+        return Craft::t('app', '{type} field layout', [
+            'type' => $elementType::displayName(),
+        ]);
+    }
+
+    /**
+     * Returns what a field layout belongs to, such as an entry type, if its element type knows.
+     */
+    protected function layoutProvider(FieldLayout $layout): ?FieldLayoutProviderInterface
+    {
+        /** @var class-string<ElementInterface> $elementType */
+        $elementType = $layout->type;
+
+        // Fetch the layout from its element type, so it has a chance to supply its provider
+        $this->typeLayouts[$elementType] ??= $elementType::fieldLayouts(null);
+
+        foreach ($this->typeLayouts[$elementType] as $typeLayout) {
+            if ($typeLayout->uid === $layout->uid) {
+                return $typeLayout->provider;
+            }
+        }
+
+        return null;
     }
 
     /**
