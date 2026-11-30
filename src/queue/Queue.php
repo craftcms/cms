@@ -22,6 +22,7 @@ use craft\helpers\UrlHelper;
 use craft\i18n\Translation;
 use craft\queue\jobs\Proxy;
 use DateTime;
+use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
@@ -599,7 +600,11 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             });
 
             if ($event->job instanceof BaseBatchedJob) {
-                $event->job->handleFailure();
+                try {
+                    $event->job->handleFailure();
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
             }
         }
 

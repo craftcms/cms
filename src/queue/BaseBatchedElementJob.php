@@ -21,6 +21,8 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     /** @internal */
     public string $bulkOpKey;
 
+    private bool $endingBulkOp = false;
+
     /**
      * @inheritdoc
      */
@@ -42,6 +44,7 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
      */
     protected function after(): void
     {
+        $this->endingBulkOp = true;
         Craft::$app->getElements()->endBulkOp($this->bulkOpKey);
     }
 
@@ -50,8 +53,10 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
      */
     protected function stopped(): void
     {
-        // The key isn't set if the job failed before the bulk operation began
-        if (isset($this->bulkOpKey)) {
+        // The key isn't set if the job failed before the bulk operation began, and
+        // after() may have already ended it if an EVENT_AFTER_BULK_OP handler threw
+        if (isset($this->bulkOpKey) && !$this->endingBulkOp) {
+            $this->endingBulkOp = true;
             Craft::$app->getElements()->endBulkOp($this->bulkOpKey);
         }
     }

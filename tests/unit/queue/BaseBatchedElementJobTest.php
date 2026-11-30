@@ -32,6 +32,8 @@ class BaseBatchedElementJobTest extends TestCase
      */
     private array $endedKeys = [];
 
+    private bool $failToEnd = false;
+
     protected function _before(): void
     {
         parent::_before();
@@ -57,6 +59,10 @@ class BaseBatchedElementJobTest extends TestCase
     public function recordEnd(BulkOpEvent $event): void
     {
         $this->endedKeys[] = $event->key;
+
+        if ($this->failToEnd) {
+            throw new RuntimeException('Ending failed');
+        }
     }
 
     public function testEndsBulkOpWhenReleasedMidBatch(): void
@@ -70,6 +76,15 @@ class BaseBatchedElementJobTest extends TestCase
     public function testEndsBulkOpWhenFailed(): void
     {
         $this->runJob(new BaseBatchedElementJobTestJob(['failAfterItems' => 1]));
+
+        self::assertCount(1, $this->startedKeys);
+        self::assertSame($this->startedKeys, $this->endedKeys);
+    }
+
+    public function testEndsBulkOpOnceWhenEndingItFails(): void
+    {
+        $this->failToEnd = true;
+        $this->runJob(new BaseBatchedElementJobTestJob());
 
         self::assertCount(1, $this->startedKeys);
         self::assertSame($this->startedKeys, $this->endedKeys);
