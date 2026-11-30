@@ -8,6 +8,8 @@
 - Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Added the Markdown dashboard widget, which administrators can add in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- New widget menus now show widgets’ icons. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
@@ -39,7 +41,9 @@
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
 - Added `CraftCms\Cms\Component\Contracts\ProjectConfigCompatible`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Dashboard\CustomDashboards`, `CraftCms\Cms\Dashboard\DashboardCustomizer`, and `CraftCms\Cms\Dashboard\DefaultWidgets`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Dashboard::addCustomWidget()` and `getAvailableCustomWidgets()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Dashboard\Widgets\Widget::$forProjectConfig`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\Widget::isProjectConfigOnly()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteUid`, `$sectionUid`, and `$entryTypeUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Deprecated `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupId`. `$userGroupUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
