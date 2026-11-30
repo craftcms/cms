@@ -92,7 +92,7 @@
     --c-icon-size: var(--cp-chrome-icon-size, 1em);
   }
 
-  /* Louder than the footer's recent chats beside it. */
+  /* Louder than the footer's minimized chats beside it. */
   .assistant-toggle--labelled .assistant-toggle__icon {
     color: var(--c-color-violet-fill-loud);
   }

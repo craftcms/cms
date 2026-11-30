@@ -151,8 +151,8 @@
   /** Whether the footer has the chat history menu, after Ask AI. */
   const hasChatHistory = computed(() => chatHistory.value.length > 0);
 
-  const AssistantRecentChats = defineAsyncComponent(
-    () => import('@/modules/ai/assistant/AssistantRecentChats.vue')
+  const AssistantMinimizedChats = defineAsyncComponent(
+    () => import('@/modules/ai/assistant/AssistantMinimizedChats.vue')
   );
 
   /** Whether the user can use the AI assistant. */
@@ -644,7 +644,7 @@
       <GlobalFooterStatus v-if="isLarge" />
       <!-- Only while the footer shows; the header bar has Ask AI otherwise. -->
       <div v-if="assistantEnabled && isLarge" class="cp-global-footer__end">
-        <AssistantRecentChats />
+        <AssistantMinimizedChats />
         <AssistantToggle labelled />
         <AssistantHistoryButton v-if="hasChatHistory" />
       </div>
@@ -697,7 +697,7 @@ Shell
       /* The text starts where the header bar's breadcrumbs do, unless the
          toggle needs more room. The version and its badges keep their room,
          and the assistant's buttons take what's left, showing as many of the
-         recent chats as fit. */
+         minimized chats as fit. */
       grid-template-columns:
         minmax(
           max-content,

@@ -1,14 +1,15 @@
 <script setup lang="ts">
   /**
-   * The user's latest conversations, other than Ask AI's, as buttons in the
-   * global footer beside it. Each opens its conversation in a popover of its
-   * own, without the chat history menu, and its chat stays mounted once it's
-   * opened, so a reply on its way carries on while it's closed. The first
-   * time, the popover waits for the chat to load, with a spinner in place of
-   * the button's sparkle meanwhile.
+   * The conversations minimized to the global footer, as buttons beside Ask
+   * AI, the latest minimized beside it. Each opens its conversation in a
+   * popover of its own, without the chat history menu, whose Minimize hides
+   * it again and whose Close takes it out of the footer. Its chat stays
+   * mounted once it's opened, so a reply on its way carries on while it's
+   * hidden. The first time, the popover waits for the chat to load, with a
+   * spinner in place of the button's sparkle meanwhile.
    *
-   * As many as fit beside Ask AI show, the latest first, and the rest are
-   * left out until there's room for them.
+   * As many as fit beside Ask AI show, and the rest are left out until
+   * there's room for them. They're still in the chat history menu.
    */
   import {ButtonVariant} from '@craftcms/ui';
   import {t} from '@craftcms/ui';
@@ -26,23 +27,31 @@
     holdOpenForDialog,
     keepEscapeInside,
     useAssistantPopover,
-    useAssistantThread,
+    useMinimizedChats,
   } from './assistant';
   import {useConversations} from './history';
 
-  /** How many the footer shows. */
-  const LIMIT = 3;
-
   const popover = useAssistantPopover();
-  const threadId = useAssistantThread();
+  const minimized = useMinimizedChats();
   const conversations = useConversations();
 
   /** Oldest first, so the latest is beside Ask AI. */
-  const recent = computed(() =>
-    conversations.conversations.value
-      .filter(({id}) => id !== threadId.value)
-      .slice(0, LIMIT)
-      .reverse()
+  const chats = computed(() =>
+    minimized.ids.value.flatMap(
+      (id) =>
+        conversations.conversations.value.find((item) => item.id === id) ?? []
+    )
+  );
+
+  // One deleted elsewhere, such as in another tab, leaves the footer.
+  watch(
+    [conversations.loaded, conversations.conversations],
+    ([loaded, all]) => {
+      if (loaded) {
+        minimized.keepOnly(all.map(({id}) => id));
+      }
+    },
+    {immediate: true}
   );
 
   const list = useTemplateRef<HTMLElement>('list');
@@ -57,8 +66,8 @@
     }
   }
 
-  /** How many of the latest conversations fit beside Ask AI. */
-  const fitting = shallowRef(LIMIT);
+  /** How many of the latest minimized conversations fit beside Ask AI. */
+  const fitting = shallowRef(Infinity);
 
   /**
    * Counts the conversations that fit in the list's room, the latest first.
@@ -77,7 +86,7 @@
     let used = 0;
     let count = 0;
 
-    for (const {id} of [...recent.value].reverse()) {
+    for (const {id} of [...chats.value].reverse()) {
       const width = items.get(id)?.offsetWidth ?? 0;
       const next = used + (count ? gap : 0) + width;
 
@@ -96,7 +105,7 @@
     () => [list.value, ...items.values()].filter((e) => e !== null),
     measure
   );
-  watch(recent, () => nextTick(measure));
+  watch(chats, () => nextTick(measure));
 
   /**
    * Whether a conversation's button is left out for lack of room. One whose
@@ -104,7 +113,7 @@
    */
   function leftOut(id: string, index: number): boolean {
     return (
-      index < recent.value.length - fitting.value &&
+      index < chats.value.length - fitting.value &&
       popover.openId.value !== id &&
       pending.value !== id
     );
@@ -168,29 +177,45 @@
     }
   }
 
-  /** A deleted conversation's button goes, so its popover closes first. */
-  function onDeleted(id: string): void {
+  /** Its button goes, so its popover closes first. */
+  function forget(id: string): void {
     onHide(id);
     started.delete(id);
     ready.delete(id);
   }
+
+  /**
+   * Takes a conversation out of the footer, and focus goes to Ask AI's
+   * button, once its own button, where its popover would send it, has gone.
+   */
+  async function close(id: string): Promise<void> {
+    forget(id);
+    minimized.remove(id);
+    await nextTick();
+    popover.anchor.value?.focus();
+  }
+
+  function onDeleted(id: string): void {
+    forget(id);
+    minimized.remove(id);
+  }
 </script>
 
 <template>
-  <ul ref="list" class="assistant-recent-chats">
+  <ul ref="list" class="assistant-minimized-chats">
     <li
-      v-for="(conversation, index) in recent"
+      v-for="(conversation, index) in chats"
       :key="conversation.id"
       :ref="(element) => setItem(conversation.id, element)"
       :class="{
-        'assistant-recent-chats__item--left-out': leftOut(
+        'assistant-minimized-chats__item--left-out': leftOut(
           conversation.id,
           index
         ),
       }"
     >
       <craft-popover
-        class="assistant-recent-chats__popover"
+        class="assistant-minimized-chats__popover"
         placement="top-end"
         :open="popover.openId.value === conversation.id"
         @craft-before-show.self="onBeforeShow(conversation.id, $event)"
@@ -204,21 +229,21 @@
           type="button"
           size="small"
           :variant="ButtonVariant.Plain"
-          class="assistant-recent-chats__button"
+          class="assistant-minimized-chats__button"
         >
           <craft-spinner
             v-if="pending === conversation.id"
             slot="prefix"
-            class="assistant-recent-chats__icon"
+            class="assistant-minimized-chats__icon"
             :label="t('Loading…')"
           ></craft-spinner>
           <craft-icon
             v-else
             slot="prefix"
             name="sparkles"
-            class="assistant-recent-chats__icon"
+            class="assistant-minimized-chats__icon"
           ></craft-icon>
-          <span class="assistant-recent-chats__title">{{
+          <span class="assistant-minimized-chats__title">{{
             conversation.title
           }}</span>
         </craft-button>
@@ -227,8 +252,12 @@
             v-if="started.has(conversation.id)"
             :ref="(pane) => setPane(conversation.id, pane)"
             :thread-id="conversation.id"
+            minimizable
+            closable
             @deleted="onDeleted(conversation.id)"
             @ready="onReady(conversation.id)"
+            @minimize="onHide(conversation.id)"
+            @close="close(conversation.id)"
           />
         </div>
       </craft-popover>
@@ -238,7 +267,7 @@
 
 <style scoped>
   /* Takes the room beside Ask AI, which its buttons fill from the end. */
-  .assistant-recent-chats {
+  .assistant-minimized-chats {
     position: relative;
     display: flex;
     flex: 1 1 auto;
@@ -251,18 +280,18 @@
   }
 
   /* Each at its own width, which is what's measured. */
-  .assistant-recent-chats li {
+  .assistant-minimized-chats li {
     flex: none;
   }
 
   /* Out of the way and out of reach, but still measured. */
-  .assistant-recent-chats__item--left-out {
+  .assistant-minimized-chats__item--left-out {
     position: absolute;
     inset-inline-end: 0;
     visibility: hidden;
   }
 
-  .assistant-recent-chats__popover::part(popup) {
+  .assistant-minimized-chats__popover::part(popup) {
     /* As wide as the chat, and the chat's composer fades into its color. */
     max-inline-size: none;
     padding: 0;
@@ -275,7 +304,7 @@
       var(--c-shadow-overlay);
   }
 
-  .assistant-recent-chats__button {
+  .assistant-minimized-chats__button {
     max-inline-size: calc(200rem / 16);
     color: var(--cp-chrome-text-color);
 
@@ -285,12 +314,12 @@
   }
 
   /* Quieter than Ask AI's, beside them. */
-  .assistant-recent-chats__icon {
+  .assistant-minimized-chats__icon {
     --c-icon-size: var(--cp-chrome-icon-size, 1em);
     color: var(--c-text-quiet);
   }
 
-  .assistant-recent-chats__title {
+  .assistant-minimized-chats__title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -298,7 +327,7 @@
 
   /* In the icon's box, as wide as an icon is, so the button keeps its width,
      with the circle centered in it rather than on a line of text. */
-  craft-spinner.assistant-recent-chats__icon {
+  craft-spinner.assistant-minimized-chats__icon {
     --size: var(--c-icon-size);
     display: inline-flex;
     align-items: center;

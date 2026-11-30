@@ -32,9 +32,9 @@ export async function fetchConversations(): Promise<
 }
 
 /**
- * The user’s conversations, latest first, which the global footer offers the
- * most recent of. Fetched again once one changes, such as when a reply
- * finishes or one is renamed.
+ * The user’s conversations, latest first, which give the global footer’s
+ * minimized conversations their titles. Fetched again once one changes, such
+ * as when a reply finishes or one is renamed.
  */
 export const useConversations = createGlobalState(() => {
   const conversations = shallowRef<AssistantConversation[]>([]);

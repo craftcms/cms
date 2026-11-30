@@ -11,6 +11,11 @@
    * it's opened, so a reply on its way carries on while it's closed. The
    * popover waits for the chat to load, its conversation's messages and all,
    * before it opens, with a spinner on its button meanwhile.
+   *
+   * Minimizing its conversation moves it to the global footer, and Ask AI
+   * starts a new one. A minimized conversation that's opened in Ask AI again,
+   * such as from the chat history menu, leaves the footer, so each
+   * conversation is in one place.
    */
   import {t} from '@craftcms/ui';
   import {uuid} from '@/common/craft/strings';
@@ -38,6 +43,7 @@
     keepEscapeInside,
     useAssistantPopover,
     useAssistantThread,
+    useMinimizedChats,
   } from './assistant';
   import {useCrafty} from './crafty';
   import {useConversations} from './history';
@@ -45,12 +51,13 @@
   const popover = useAssistantPopover();
   const threadId = useAssistantThread();
   const conversations = useConversations();
+  const minimized = useMinimizedChats();
   const pane = useTemplateRef<InstanceType<typeof AssistantChatPane>>('pane');
   const popoverBody = useTemplateRef<HTMLElement>('popoverBody');
   const panelBody = useTemplateRef<HTMLElement>('panelBody');
   const panelHeader = useTemplateRef<HTMLElement>('panelHeader');
 
-  // The footer's recent chats.
+  // The footer's minimized chats' titles.
   void conversations.refresh();
 
   /** Above the footer's button, and below the header bar's. */
@@ -198,6 +205,28 @@
     ) {
       target.focus();
     }
+  }
+
+  // Ask AI's conversation is never minimized too.
+  watch(threadId, (id) => minimized.remove(id), {immediate: true});
+
+  /** Moves the conversation to the footer, closes, and starts a new one. */
+  function minimize(): void {
+    minimized.minimize(threadId.value);
+    void conversations.refresh();
+
+    // The Minimize button goes with the conversation. A panel sends focus to
+    // its tab as it closes. The popover's goes to Ask AI's button, and once
+    // it's hidden, on to where it was before Ask AI opened.
+    const screen = panelScreen.value;
+    if (screen && panelOpen.value) {
+      screen.close(ASSISTANT_PANEL_ID);
+    } else {
+      popover.anchor.value?.focus();
+    }
+
+    popover.openId.value = null;
+    threadId.value = uuid();
   }
 
   /** Switches to a conversation, or a new one, and moves focus to its message box. */
@@ -410,11 +439,13 @@
       ref="pane"
       :thread-id="threadId"
       switchable
+      minimizable
       :header-target="inPanel ? panelHeader : null"
       @select="switchTo"
       @new="switchTo(uuid())"
       @deleted="switchTo(uuid())"
       @ready="ready = true"
+      @minimize="minimize"
     />
   </Teleport>
 </template>

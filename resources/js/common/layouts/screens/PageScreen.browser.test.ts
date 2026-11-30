@@ -38,7 +38,7 @@ vi.mock('@/common/components/GlobalFooterStatus.vue', () => ({default: Stub}));
 vi.mock('./page/ScreenOverlays.vue', () => ({default: Stub}));
 vi.mock('@/modules/ai/assistant/AssistantPopover.vue', () => ({default: Stub}));
 vi.mock('@/modules/ai/assistant/AssistantToggle.vue', () => ({default: Stub}));
-vi.mock('@/modules/ai/assistant/AssistantRecentChats.vue', () => ({
+vi.mock('@/modules/ai/assistant/AssistantMinimizedChats.vue', () => ({
   __esModule: true,
   default: Stub,
 }));

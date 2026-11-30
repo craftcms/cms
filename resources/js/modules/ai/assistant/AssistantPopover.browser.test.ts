@@ -28,12 +28,13 @@ import {
 } from '@/common/composables/screenPanels';
 import {registerShortcut} from '@/common/shortcuts';
 import AssistantPopover from './AssistantPopover.vue';
-import AssistantRecentChats from './AssistantRecentChats.vue';
+import AssistantMinimizedChats from './AssistantMinimizedChats.vue';
 import AssistantToggle from './AssistantToggle.vue';
 import {
   registerAssistantScreen,
   useAssistantPopover,
   useAssistantThread,
+  useMinimizedChats,
 } from './assistant';
 import {useConversations} from './history';
 
@@ -45,6 +46,9 @@ vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
   usePage: () => ({props: {craft: {currentUser: {id: 1}}}}),
 }));
+
+/** Whether Ask AI's conversation is stored, as its chat history menu says. */
+const history = vi.hoisted(() => ({stored: false}));
 
 const chat = vi.hoisted(() => ({
   italic: () => {},
@@ -92,7 +96,11 @@ vi.mock('./AssistantChat.vue', () => ({
 vi.mock('./AssistantHistory.vue', () => ({
   default: defineComponent({
     setup: (_, {expose}) => {
-      expose({refresh: () => {}, title: 'New chat', stored: false});
+      expose({
+        refresh: () => {},
+        title: history.stored ? 'Current chat' : 'New chat',
+        stored: history.stored,
+      });
 
       return () => h('div', {class: 'history-menu'});
     },
@@ -127,26 +135,31 @@ beforeEach(() => {
     },
   } as never);
   useAssistantThread().value = 'current';
+  // Oldest first.
+  useMinimizedChats().ids.value = ['c', 'b', 'a'];
 });
 
 afterEach(() => {
   unmount();
   useAssistantPopover().openId.value = null;
   useConversations().conversations.value = [];
+  useConversations().loaded.value = false;
+  useMinimizedChats().ids.value = [];
+  history.stored = false;
   document.body.innerHTML = '';
   chat.italic = () => {};
   chat.loaded = Promise.resolve();
   vi.restoreAllMocks();
 });
 
-/** Mounts the global footer's chats and Ask AI, and Ask AI's popover. */
+/** Mounts the global footer's minimized chats and Ask AI, and Ask AI's popover. */
 async function mount(): Promise<void> {
   const host = document.createElement('div');
   document.body.append(host);
   const app = createApp({
     render: () => [
       h('div', {class: 'cp-global-footer'}, [
-        h(AssistantRecentChats),
+        h(AssistantMinimizedChats),
         h(AssistantToggle, {labelled: true}),
       ]),
       h(AssistantPopover),
@@ -156,7 +169,7 @@ async function mount(): Promise<void> {
   unmount = () => app.unmount();
   await vi.waitFor(() =>
     expect(
-      document.querySelectorAll('.assistant-recent-chats li')
+      document.querySelectorAll('.assistant-minimized-chats > li')
     ).toHaveLength(3)
   );
 }
@@ -346,21 +359,21 @@ it('keeps a chat open while a modal dialog is, such as the element picker it ope
   dialog.close();
 });
 
-it('offers the latest three conversations other than Ask AI’s, the latest beside it', async () => {
+it('offers the minimized conversations, the latest minimized beside Ask AI', async () => {
   await mount();
 
   expect(
-    [...document.querySelectorAll('.assistant-recent-chats li')].map((item) =>
-      item.textContent?.trim()
+    [...document.querySelectorAll('.assistant-minimized-chats > li')].map(
+      (item) => item.textContent?.trim()
     )
   ).toEqual(['Charlie', 'Bravo', 'Alpha']);
 });
 
-it('opens a recent conversation in its own popover, without the chat history menu', async () => {
+it('opens a minimized conversation in its own popover, without the chat history menu', async () => {
   await mount();
   const button = [
     ...document.querySelectorAll<HTMLElement>(
-      '.assistant-recent-chats__button'
+      '.assistant-minimized-chats__button'
     ),
   ].find((candidate) => candidate.textContent?.includes('Bravo'))!;
 
@@ -382,11 +395,114 @@ it('opens a recent conversation in its own popover, without the chat history men
   expect(askAiPopover().open).toBe(false);
 });
 
-it('opens a recent conversation’s popover once its chat has loaded, with a spinner in place of its sparkle meanwhile', async () => {
+/** A button in a chat's header, by its tooltip. */
+function headerButton(within: Element, label: string): HTMLElement | null {
+  const tooltip = [
+    ...within.querySelectorAll('.assistant-chat-pane__actions craft-tooltip'),
+  ].find((candidate) => candidate.textContent?.trim() === label);
+
+  return tooltip ? document.getElementById(tooltip.getAttribute('for')!) : null;
+}
+
+/** Opens a minimized conversation's popover from its footer button. */
+async function openMinimized(title: string) {
+  const button = [
+    ...document.querySelectorAll<HTMLElement>(
+      '.assistant-minimized-chats__button'
+    ),
+  ].find((candidate) => candidate.textContent?.includes(title))!;
+  const popover = button.closest('craft-popover') as HTMLElement & {
+    open: boolean;
+  };
+  button.click();
+  await vi.waitFor(() => expect(popover.open).toBe(true));
+
+  return {button, popover};
+}
+
+function footerTitles(): (string | undefined)[] {
+  return [
+    ...document.querySelectorAll('.assistant-minimized-chats__title'),
+  ].map((title) => title.textContent?.trim());
+}
+
+it('minimizes Ask AI’s conversation to the footer, and starts a new one', async () => {
+  history.stored = true;
+  await mount();
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+
+  headerButton(askAiPopover(), 'Minimize')!.click();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(false));
+  expect(useMinimizedChats().ids.value).toEqual(['c', 'b', 'a', 'current']);
+  await vi.waitFor(() =>
+    expect(footerTitles()).toEqual([
+      'Charlie',
+      'Bravo',
+      'Alpha',
+      'Current chat',
+    ])
+  );
+  expect(useAssistantThread().value).not.toBe('current');
+  // The Minimize button went with the conversation.
+  expect(document.activeElement).toBe(askAiButton());
+});
+
+it('leaves a conversation that isn’t stored without a Minimize button', async () => {
+  await mount();
+  askAiButton().click();
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+
+  expect(
+    askAiPopover().querySelector('.assistant-chat-pane__actions craft-button')
+  ).toBeNull();
+});
+
+it('hides a minimized conversation with Minimize, and takes it out of the footer with Close', async () => {
+  await mount();
+  const {button, popover} = await openMinimized('Bravo');
+
+  headerButton(popover, 'Minimize')!.click();
+  await vi.waitFor(() => expect(popover.open).toBe(false));
+  expect(footerTitles()).toEqual(['Charlie', 'Bravo', 'Alpha']);
+
+  button.click();
+  await vi.waitFor(() => expect(popover.open).toBe(true));
+  headerButton(popover, 'Close')!.click();
+
+  await vi.waitFor(() => expect(footerTitles()).toEqual(['Charlie', 'Alpha']));
+  expect(useMinimizedChats().ids.value).toEqual(['c', 'a']);
+  await vi.waitFor(() => expect(document.activeElement).toBe(askAiButton()));
+});
+
+it('takes a minimized conversation out of the footer once it’s opened in Ask AI', async () => {
+  await mount();
+
+  useAssistantThread().value = 'b';
+
+  await vi.waitFor(() => expect(footerTitles()).toEqual(['Charlie', 'Alpha']));
+  expect(useMinimizedChats().ids.value).toEqual(['c', 'a']);
+});
+
+it('forgets minimized conversations that no longer exist', async () => {
+  useMinimizedChats().ids.value = ['gone', 'a'];
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({render: () => h(AssistantMinimizedChats)});
+  app.mount(host);
+  unmount = () => app.unmount();
+  void useConversations().refresh();
+
+  await vi.waitFor(() => expect(useMinimizedChats().ids.value).toEqual(['a']));
+  expect(footerTitles()).toEqual(['Alpha']);
+});
+
+it('opens a minimized conversation’s popover once its chat has loaded, with a spinner in place of its sparkle meanwhile', async () => {
   await mount();
   const release = holdChat();
   const button = document.querySelector<HTMLElement>(
-    '.assistant-recent-chats__button'
+    '.assistant-minimized-chats__button'
   )!;
   const popover = button.closest('craft-popover') as HTMLElement & {
     open: boolean;
@@ -410,12 +526,14 @@ it('opens a recent conversation’s popover once its chat has loaded, with a spi
   expect(button.querySelector('craft-spinner')).toBeNull();
 });
 
-it('shows as many of the latest conversations as fit beside Ask AI, and leaves the rest out of reach', async () => {
+it('shows as many of the latest minimized conversations as fit beside Ask AI, and leaves the rest out of reach', async () => {
   await mount();
   const footer = document.querySelector<HTMLElement>('.cp-global-footer')!;
   footer.style.display = 'flex';
   const items = () => [
-    ...document.querySelectorAll<HTMLElement>('.assistant-recent-chats li'),
+    ...document.querySelectorAll<HTMLElement>(
+      '.assistant-minimized-chats > li'
+    ),
   ];
   const shown = () =>
     items()
@@ -432,7 +550,7 @@ it('shows as many of the latest conversations as fit beside Ask AI, and leaves t
   // Room for Ask AI and one more, just short of a second.
   footer.style.width = `${askAiWidth + itemWidth * 1.5}px`;
   await vi.waitFor(() => expect(shown()).toEqual(['Alpha']));
-  const list = document.querySelector('.assistant-recent-chats')!;
+  const list = document.querySelector('.assistant-minimized-chats')!;
   for (const item of items()) {
     if (getComputedStyle(item).visibility !== 'hidden') {
       expect(item.getBoundingClientRect().left).toBeGreaterThanOrEqual(
@@ -519,6 +637,24 @@ it('makes Ask AI a panel of an open editor, its tab pinned to the bottom of the 
       '.editor .assistant-popover__panel-header .history-menu'
     )
   ).not.toBeNull();
+});
+
+it('closes Ask AI’s panel as it minimizes its conversation, sending focus to its tab', async () => {
+  history.stored = true;
+  await mount();
+  const {registry} = await openEditor({withPanel: true});
+  await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
+  pressModI();
+  await vi.waitFor(() =>
+    expect(registry.openPanelId.value).toBe('ai-assistant')
+  );
+
+  headerButton(document.querySelector('.editor')!, 'Minimize')!.click();
+
+  await vi.waitFor(() => expect(registry.openPanelId.value).toBeNull());
+  expect(useMinimizedChats().ids.value.at(-1)).toBe('current');
+  expect(useAssistantThread().value).not.toBe('current');
+  await vi.waitFor(() => expect(document.activeElement).toBe(askAiTab()));
 });
 
 it('keeps one chat as it moves from an editor’s panel to the page’s popover', async () => {

@@ -3,16 +3,19 @@
    * A conversation in one of the assistant's popovers, or in Ask AI's panel in
    * an element editor: its title, with the menu that renames or deletes it,
    * above the chat. Ask AI's has the chat history menu in place of the title,
-   * which switches conversations.
+   * which switches conversations. A stored conversation can be minimized to
+   * the global footer, and a minimized one's can be closed, which takes it
+   * out of the footer.
    */
   import {
     computed,
     defineAsyncComponent,
     nextTick,
+    useId,
     useTemplateRef,
     watch,
   } from 'vue';
-  import {t} from '@craftcms/ui';
+  import {ButtonVariant, t} from '@craftcms/ui';
   import type AssistantChatComponent from './AssistantChat.vue';
   import AssistantConversationMenu from './AssistantConversationMenu.vue';
   import AssistantHistory from './AssistantHistory.vue';
@@ -33,6 +36,10 @@
      * panel's header, which also makes the chat fill the panel.
      */
     headerTarget?: HTMLElement | null;
+    /** Whether a stored conversation has a Minimize button. */
+    minimizable?: boolean;
+    /** Whether it has a Close button, as a minimized conversation does. */
+    closable?: boolean;
   }>();
 
   const emit = defineEmits<{
@@ -44,6 +51,10 @@
     deleted: [];
     /** The chat has loaded, with the conversation's stored messages. */
     ready: [];
+    /** Minimize was pressed. */
+    minimize: [];
+    /** Close was pressed. */
+    close: [];
   }>();
 
   const chat =
@@ -51,6 +62,7 @@
   const history =
     useTemplateRef<InstanceType<typeof AssistantHistory>>('history');
   const conversations = useConversations();
+  const id = useId();
 
   const conversation = computed(
     () =>
@@ -146,13 +158,47 @@
           @new="emit('new')"
         />
         <p v-else class="assistant-chat-pane__title">{{ title }}</p>
-        <AssistantConversationMenu
-          :thread-id="threadId"
-          :title="title"
-          :stored="stored"
-          @renamed="refresh()"
-          @deleted="onDeleted"
-        />
+        <div class="assistant-chat-pane__actions">
+          <AssistantConversationMenu
+            :thread-id="threadId"
+            :title="title"
+            :stored="stored"
+            @renamed="refresh()"
+            @deleted="onDeleted"
+          />
+          <craft-button
+            v-if="minimizable && stored"
+            type="button"
+            size="small"
+            icon="minus"
+            :variant="ButtonVariant.Plain"
+            :id="`${id}-minimize`"
+            @click="emit('minimize')"
+          ></craft-button>
+          <craft-tooltip
+            v-if="minimizable && stored"
+            :for="`${id}-minimize`"
+            invoker-relation="label"
+          >
+            {{ t('Minimize') }}
+          </craft-tooltip>
+          <craft-button
+            v-if="closable"
+            type="button"
+            size="small"
+            icon="xmark"
+            :variant="ButtonVariant.Plain"
+            :id="`${id}-close`"
+            @click="emit('close')"
+          ></craft-button>
+          <craft-tooltip
+            v-if="closable"
+            :for="`${id}-close`"
+            invoker-relation="label"
+          >
+            {{ t('Close') }}
+          </craft-tooltip>
+        </div>
       </div>
     </Teleport>
     <AssistantChat
@@ -190,7 +236,6 @@
   .assistant-chat-pane__header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--c-spacing-sm);
     flex: none;
     padding-block: var(--c-spacing-sm);
@@ -204,6 +249,21 @@
     min-inline-size: 0;
     padding: 0;
     border: none;
+  }
+
+  /* At the end, after the title or the chat history menu. */
+  .assistant-chat-pane__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--c-spacing-xs);
+    margin-inline-start: auto;
+  }
+
+  /* All as wide as each other, the action menu's too, so their icons are
+     evenly spaced. */
+  .assistant-chat-pane__actions :deep(craft-button) {
+    inline-size: var(--c-size-control-sm);
   }
 
   .assistant-chat-pane__title {

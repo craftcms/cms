@@ -1948,6 +1948,7 @@ return [
     'Rename…' => 'Rename…',
     'Chat actions' => 'Chat actions',
     'Chat history' => 'Chat history',
+    'Minimize' => 'Minimize',
     'Rename Chat' => 'Rename Chat',
     'Give the chat a name.' => 'Give the chat a name.',
     'Delete “{title}”? This can’t be undone.' => 'Delete “{title}”? This can’t be undone.',

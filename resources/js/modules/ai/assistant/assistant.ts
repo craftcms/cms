@@ -5,7 +5,10 @@ import {usePage} from '@inertiajs/vue3';
 import {computed, shallowReactive, shallowRef} from 'vue';
 import type {ScreenPanels} from '@/common/composables/screenPanels';
 import type {CraftData} from '@/common/composables/useCraftData';
-import {useSessionStorage} from '@/common/composables/useStorage';
+import {
+  useLocalStorage,
+  useSessionStorage,
+} from '@/common/composables/useStorage';
 
 /** The id of the button that opens Ask AI: the global footer’s, or the header’s below `lg`. */
 export const ASSISTANT_TOGGLE_ID = 'cp-assistant-toggle';
@@ -84,13 +87,13 @@ export const assistantScreenLacksElement = computed(
 
 /**
  * The assistant’s popovers, which open from the global footer: Ask AI’s, and
- * each recent conversation’s. One is open at a time. In an element editor,
+ * each minimized conversation’s. One is open at a time. In an element editor,
  * Ask AI is a panel of its details column instead, and {@link ASK_AI} is the
  * `openId` while that’s open. One state for the whole control panel, since
  * the buttons and the popovers are rendered apart.
  */
 export const useAssistantPopover = createGlobalState(() => {
-  /** The open popover: {@link ASK_AI}, a recent conversation’s id, or none. */
+  /** The open popover: {@link ASK_AI}, a minimized conversation’s id, or none. */
   const openId = shallowRef<string | null>(null);
   /** The button Ask AI’s popover opens from, whichever is showing. */
   const anchor = shallowRef<HTMLElement | null>(null);
@@ -130,6 +133,41 @@ export const useAssistantThread = createGlobalState(() => {
     usePage<{craft?: CraftData}>().props.craft?.currentUser?.id ?? 0;
 
   return useSessionStorage(`aiAssistant.thread.${userId}`, uuid());
+});
+
+/**
+ * The conversations minimized to the global footer, for each user, oldest
+ * first. Each stays there, across reloads and tabs, until it's closed or
+ * opened in Ask AI again.
+ */
+export const useMinimizedChats = createGlobalState(() => {
+  const userId =
+    usePage<{craft?: CraftData}>().props.craft?.currentUser?.id ?? 0;
+  const ids = useLocalStorage<string[]>(`aiAssistant.minimized.${userId}`, []);
+
+  /** Takes a conversation out of the footer. */
+  function remove(id: string): void {
+    if (ids.value.includes(id)) {
+      ids.value = ids.value.filter((item) => item !== id);
+    }
+  }
+
+  return {
+    ids,
+    /** Puts a conversation in the footer, the latest beside Ask AI. */
+    minimize(id: string): void {
+      ids.value = [...ids.value.filter((item) => item !== id), id];
+    },
+    remove,
+    /** Keeps only the conversations that still exist. */
+    keepOnly(existing: string[]): void {
+      const kept = ids.value.filter((id) => existing.includes(id));
+
+      if (kept.length !== ids.value.length) {
+        ids.value = kept;
+      }
+    },
+  };
 });
 
 /**
