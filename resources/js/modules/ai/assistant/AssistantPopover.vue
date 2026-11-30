@@ -8,15 +8,16 @@
    * as the editor has panels of its own to show the rail for.
    *
    * There's one chat, which moves between them, and it stays mounted once
-   * it's opened, so a reply on its way carries on while it's closed. The
-   * popover waits for the chat to load, its conversation's messages and all,
-   * before it opens, with a spinner on its button meanwhile.
+   * it's opened, so a reply on its way carries on while it's closed. It opens
+   * straight away, with placeholder shapes until the chat has loaded, its
+   * conversation's messages and all.
    *
    * Minimizing its conversation, from the footer's popover, moves it to the
    * global footer, and Ask AI starts a new one. The header bar's popover,
-   * below `lg`, and its panel in an editor have no Minimize. A minimized conversation that's opened in Ask AI again,
-   * such as from the chat history menu, leaves the footer, so each
-   * conversation is in one place.
+   * below `lg`, and its panel in an editor have no Minimize. A minimized
+   * conversation that's opened in Ask AI again, such as from the chat history
+   * menu, leaves the footer, so each conversation is in one place. The
+   * popover has a Close button, and the panel the editor's own.
    */
   import {t} from '@craftcms/ui';
   import {uuid} from '@/common/craft/strings';
@@ -32,7 +33,6 @@
     shallowRef,
     useTemplateRef,
     watch,
-    watchEffect,
   } from 'vue';
   import ScreenPanel from '@/common/components/ScreenPanel.vue';
   import AssistantChatPane from './AssistantChatPane.vue';
@@ -117,38 +117,12 @@
   /** Whether it's been opened, which keeps the chat mounted from then on. */
   const started = shallowRef(false);
 
-  /** Whether the chat has loaded, with its conversation's messages. */
-  const ready = shallowRef(false);
-  watch(threadId, () => (ready.value = false));
-
-  /**
-   * Whether the chat can show without waiting: it has loaded, or its
-   * conversation has no stored messages to wait for, so it shows the empty
-   * state.
-   */
-  const canShow = computed(
-    () => ready.value || !conversations.mayBeStored(threadId.value)
-  );
-
-  /**
-   * Whether the popover shows: once Ask AI is open and the chat can show.
-   * Switching conversations while it's open keeps it open.
-   */
-  const showing = shallowRef(false);
-  watch(
-    [() => popover.isOpen.value && !inPanel.value, canShow],
-    ([wanted, isReady]) => {
-      if (!wanted) {
-        showing.value = false;
-      } else if (isReady && !showing.value) {
-        showing.value = true;
-        void focusChat();
-      }
+  /** Whether the popover shows: while Ask AI is open, and not as a panel. */
+  const showing = computed(() => popover.isOpen.value && !inPanel.value);
+  watch(showing, (shown) => {
+    if (shown) {
+      void focusChat();
     }
-  );
-  watchEffect(() => {
-    popover.loading.value =
-      popover.isOpen.value && !inPanel.value && !showing.value;
   });
   watch(
     popover.isOpen,
@@ -174,7 +148,7 @@
             ? active
             : null;
 
-        // The popover's waits for it to show.
+        // The popover's follows it showing.
         if (inPanel.value) {
           void focusChat();
         }
@@ -227,6 +201,14 @@
     popover.anchor.value?.focus();
     popover.openId.value = null;
     threadId.value = uuid();
+  }
+
+  /**
+   * Closes the popover from its Close button, which sends focus back where it
+   * was before Ask AI opened, as Escape does.
+   */
+  function close(): void {
+    popover.openId.value = null;
   }
 
   /** Switches to a conversation, or a new one, and moves focus to its message box. */
@@ -376,10 +358,7 @@
     {capture: true}
   );
 
-  /**
-   * Its button opens Ask AI, which opens the popover once the chat has
-   * loaded, or calls that off while it's still loading.
-   */
+  /** Its button opens Ask AI, which opens the popover. */
   function onBeforeShow(event: Event): void {
     if (showing.value) {
       return;
@@ -440,6 +419,7 @@
       :thread-id="threadId"
       switchable
       :minimizable="inFooter && !inPanel"
+      :closable="!inPanel"
       :resize-edge="
         inPanel ? undefined : inFooter ? 'block-start' : 'block-end'
       "
@@ -447,8 +427,8 @@
       @select="switchTo"
       @new="switchTo(uuid())"
       @deleted="switchTo(uuid())"
-      @ready="ready = true"
       @minimize="minimize"
+      @close="close"
     />
   </Teleport>
 </template>

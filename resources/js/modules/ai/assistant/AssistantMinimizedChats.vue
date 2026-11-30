@@ -5,14 +5,13 @@
    * popover of its own, without the chat history menu, whose Minimize hides
    * it again and whose Close takes it out of the footer. Its chat stays
    * mounted once it's opened, so a reply on its way carries on while it's
-   * hidden. The first time, the popover waits for the chat to load, with a
-   * spinner in place of the button's sparkle meanwhile.
+   * hidden. The first time, the popover opens straight away, with placeholder
+   * shapes until the chat has loaded.
    *
    * As many as fit beside Ask AI show, and the rest are left out until
    * there's room for them. They're still in the chat history menu.
    */
   import {ButtonVariant} from '@craftcms/ui';
-  import {t} from '@craftcms/ui';
   import {useResizeObserver} from '@vueuse/core';
   import {
     computed,
@@ -109,22 +108,16 @@
 
   /**
    * Whether a conversation's button is left out for lack of room. One whose
-   * popover is open, or about to be, stays.
+   * popover is open stays.
    */
   function leftOut(id: string, index: number): boolean {
     return (
-      index < chats.value.length - fitting.value &&
-      popover.openId.value !== id &&
-      pending.value !== id
+      index < chats.value.length - fitting.value && popover.openId.value !== id
     );
   }
 
   /** The conversations that have been opened, whose chats stay mounted. */
   const started = reactive(new Set<string>());
-  /** The conversations whose chats have loaded. */
-  const ready = reactive(new Set<string>());
-  /** The conversation waiting for its chat to load before its popover opens. */
-  const pending = shallowRef<string | null>(null);
   /** Each opened conversation's pane, by its id. */
   const panes = new Map<string, InstanceType<typeof AssistantChatPane>>();
 
@@ -135,33 +128,6 @@
       panes.delete(id);
     }
   }
-
-  /** Loads a conversation's chat before its popover opens, the first time. */
-  function onBeforeShow(id: string, event: Event): void {
-    if (ready.has(id)) {
-      return;
-    }
-
-    event.preventDefault();
-    started.add(id);
-    pending.value = id;
-  }
-
-  function onReady(id: string): void {
-    ready.add(id);
-
-    if (pending.value === id) {
-      pending.value = null;
-      popover.openId.value = id;
-    }
-  }
-
-  // Another popover opening first, such as Ask AI's, calls the wait off.
-  watch(popover.openId, (id) => {
-    if (id !== null) {
-      pending.value = null;
-    }
-  });
 
   /** Opens a conversation's popover, which moves focus to its message box. */
   async function onShow(id: string): Promise<void> {
@@ -181,7 +147,6 @@
   function forget(id: string): void {
     onHide(id);
     started.delete(id);
-    ready.delete(id);
   }
 
   /**
@@ -218,7 +183,7 @@
         class="assistant-minimized-chats__popover"
         placement="top-end"
         :open="popover.openId.value === conversation.id"
-        @craft-before-show.self="onBeforeShow(conversation.id, $event)"
+        @craft-before-show.self="started.add(conversation.id)"
         @craft-before-hide.self="holdOpenForDialog"
         @keydown="keepEscapeInside"
         @craft-show.self="onShow(conversation.id)"
@@ -231,18 +196,6 @@
           :variant="ButtonVariant.Plain"
           class="assistant-minimized-chats__button"
         >
-          <craft-spinner
-            v-if="pending === conversation.id"
-            slot="prefix"
-            class="assistant-minimized-chats__icon"
-            :label="t('Loading…')"
-          ></craft-spinner>
-          <craft-icon
-            v-else
-            slot="prefix"
-            name="sparkles"
-            class="assistant-minimized-chats__icon"
-          ></craft-icon>
           <span class="assistant-minimized-chats__title">{{
             conversation.title
           }}</span>
@@ -256,7 +209,6 @@
             closable
             resize-edge="block-start"
             @deleted="onDeleted(conversation.id)"
-            @ready="onReady(conversation.id)"
             @minimize="onHide(conversation.id)"
             @close="close(conversation.id)"
           />
@@ -314,26 +266,9 @@
     }
   }
 
-  /* Quieter than Ask AI's, beside them. */
-  .assistant-minimized-chats__icon {
-    --c-icon-size: var(--cp-chrome-icon-size, 1em);
-    color: var(--c-text-quiet);
-  }
-
   .assistant-minimized-chats__title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  /* In the icon's box, as wide as an icon is, so the button keeps its width,
-     with the circle centered in it rather than on a line of text. */
-  craft-spinner.assistant-minimized-chats__icon {
-    --size: var(--c-icon-size);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: calc(var(--c-icon-size) * 1.25);
-    block-size: var(--c-icon-size);
   }
 </style>

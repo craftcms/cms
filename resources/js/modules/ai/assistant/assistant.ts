@@ -98,11 +98,6 @@ export const useAssistantPopover = createGlobalState(() => {
   /** The button Ask AI’s popover opens from, whichever is showing. */
   const anchor = shallowRef<HTMLElement | null>(null);
   const isOpen = computed(() => openId.value === ASK_AI);
-  /**
-   * Whether Ask AI is open but its popover is waiting for the chat to load,
-   * for its button to show.
-   */
-  const loading = shallowRef(false);
 
   /** Opens Ask AI, or its panel in an editor, and moves focus to its message box. */
   function show(): void {
@@ -114,7 +109,6 @@ export const useAssistantPopover = createGlobalState(() => {
     anchor,
     /** Whether Ask AI’s popover is open. */
     isOpen,
-    loading,
     show,
     /** Opens Ask AI, or closes it. */
     toggle(): void {

@@ -5,7 +5,8 @@
    * above the chat. Ask AI's has the chat history menu in place of the title,
    * which switches conversations. A stored conversation can be minimized to
    * the global footer, and a minimized one's can be closed, which takes it
-   * out of the footer.
+   * out of the footer. Until its chat has loaded, with the conversation's
+   * stored messages, placeholder shapes stand in for it.
    *
    * In a popover, it can be resized by its height from the edge away from the
    * popover's button, up to its conversation's height. The height is
@@ -23,6 +24,7 @@
   } from 'vue';
   import {ButtonVariant, t} from '@craftcms/ui';
   import {useEventListener, useResizeObserver} from '@vueuse/core';
+  import PlaceholderShape from '@/common/components/PlaceholderShape.vue';
   import ResizeHandle from '@/common/components/ResizeHandle.vue';
   import {
     useResizable,
@@ -51,7 +53,7 @@
     headerTarget?: HTMLElement | null;
     /** Whether a stored conversation has a Minimize button. */
     minimizable?: boolean;
-    /** Whether it has a Close button, as a minimized conversation does. */
+    /** Whether it has a Close button, as a popover does. */
     closable?: boolean;
     /**
      * The edge it's resized from, away from its popover's button: `block-start`
@@ -203,21 +205,32 @@
     await refresh();
   }
 
+  /** Whether the chat has loaded, with the conversation's stored messages. */
+  const loaded = shallowRef(false);
   /** Whether focus goes to the message box once the chat has loaded. */
   let focusOnLoad = false;
 
-  watch(chat, async (component) => {
-    if (component && focusOnLoad) {
+  // Each conversation's chat loads afresh.
+  watch(
+    () => props.threadId,
+    () => (loaded.value = false)
+  );
+
+  async function onReady(): Promise<void> {
+    loaded.value = true;
+    emit('ready');
+
+    if (focusOnLoad) {
       focusOnLoad = false;
       await nextTick();
-      component.focus();
+      chat.value?.focus();
     }
-  });
+  }
 
   defineExpose({
     /** Moves focus to the message box, now or once the chat has loaded. */
     focus(): void {
-      if (chat.value) {
+      if (loaded.value && chat.value) {
         chat.value.focus();
       } else {
         focusOnLoad = true;
@@ -303,13 +316,26 @@
           </div>
         </div>
       </Teleport>
+      <div
+        v-if="!loaded"
+        class="assistant-chat-pane__placeholder"
+        role="status"
+      >
+        <span class="sr-only">{{ t('Loading…') }}</span>
+        <PlaceholderShape class="assistant-chat-pane__placeholder-prompt" />
+        <PlaceholderShape style="inline-size: 90%" />
+        <PlaceholderShape style="inline-size: 75%" />
+        <PlaceholderShape style="inline-size: 50%" />
+        <PlaceholderShape class="assistant-chat-pane__placeholder-composer" />
+      </div>
       <AssistantChat
+        v-show="loaded"
         ref="chat"
         :key="threadId"
         :thread-id="threadId"
         :stored="conversations.mayBeStored(threadId)"
         @finish="onFinish"
-        @ready="emit('ready')"
+        @ready="onReady"
       />
     </div>
     <ResizeHandle
@@ -385,6 +411,28 @@
      evenly spaced. */
   .assistant-chat-pane__actions :deep(craft-button) {
     inline-size: var(--c-size-control-sm);
+  }
+
+  .assistant-chat-pane__placeholder {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--c-spacing-md);
+    padding: var(--c-spacing-lg);
+  }
+
+  .assistant-chat-pane__placeholder-prompt {
+    align-self: flex-end;
+    inline-size: 60%;
+    block-size: calc(32rem / 16);
+    margin-block-end: var(--c-spacing-sm);
+    border-radius: var(--c-radius-lg);
+  }
+
+  .assistant-chat-pane__placeholder-composer {
+    block-size: calc(80rem / 16);
+    margin-block-start: var(--c-spacing-lg);
+    border-radius: var(--c-radius-lg);
   }
 
   .assistant-chat-pane__title {

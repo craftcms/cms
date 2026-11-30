@@ -245,28 +245,6 @@ it('opens Ask AI above its button in the footer, with focus in its message box',
   expect(askAiPopover().querySelector('.history-menu')).not.toBeNull();
 });
 
-/**
- * Checks that the spinner on a button takes the sparkle's place exactly: the
- * button keeps its width, and the spinner's circle is centered on it.
- */
-function expectSpinnerInPlace(button: HTMLElement, width: number): void {
-  const spinner = button.querySelector('craft-spinner')!;
-  const circle = spinner.shadowRoot!.querySelector('.spinner')!;
-  const buttonBox = button.getBoundingClientRect();
-  const circleBox = circle.getBoundingClientRect();
-  const spinnerBox = spinner.getBoundingClientRect();
-
-  expect(buttonBox.width).toBeCloseTo(width, 1);
-  expect(circleBox.top + circleBox.height / 2).toBeCloseTo(
-    buttonBox.top + buttonBox.height / 2,
-    0
-  );
-  expect(circleBox.left + circleBox.width / 2).toBeCloseTo(
-    spinnerBox.left + spinnerBox.width / 2,
-    0
-  );
-}
-
 /** Holds the chat's stored messages back until the returned function is called. */
 function holdChat(): () => void {
   let release = () => {};
@@ -275,53 +253,29 @@ function holdChat(): () => void {
   return release;
 }
 
-it('opens Ask AI’s popover once its chat has loaded, with a spinner on its button meanwhile', async () => {
+it('opens Ask AI’s popover straight away, with placeholder shapes until its chat has loaded', async () => {
   await mount();
   const release = holdChat();
-  const width = askAiButton().getBoundingClientRect().width;
-
-  askAiButton().click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
-  expect(askAiPopover().open).toBe(false);
-  expect(askAiButton().querySelector('craft-spinner')).not.toBeNull();
-  expectSpinnerInPlace(askAiButton(), width);
-
-  release();
-
-  await vi.waitFor(() => {
-    expect(askAiPopover().open).toBe(true);
-    expect(document.activeElement).toBe(messageBox(askAiPopover()));
-  });
-  expect(askAiButton().querySelector('craft-spinner')).toBeNull();
-});
-
-it('opens Ask AI straight away for a conversation that isn’t stored, which has nothing to load', async () => {
-  await mount();
-  useAssistantThread().value = 'fresh';
-  holdChat();
 
   askAiButton().click();
 
   await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
-  expect(askAiButton().querySelector('craft-spinner')).toBeNull();
-});
-
-it('calls off opening Ask AI when its button is clicked again while the chat loads', async () => {
-  await mount();
-  const release = holdChat();
-
-  askAiButton().click();
-  await vi.waitFor(() =>
-    expect(askAiButton().querySelector('craft-spinner')).not.toBeNull()
+  const placeholder = askAiPopover().querySelector(
+    '.assistant-chat-pane__placeholder'
   );
-  askAiButton().click();
-  await nextTick();
-  release();
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
-  expect(askAiPopover().open).toBe(false);
+  expect(placeholder?.getAttribute('role')).toBe('status');
+  await vi.waitFor(() => expect(messageBox(askAiPopover())).not.toBeNull());
+  expect(messageBox(askAiPopover())!.checkVisibility()).toBe(false);
   expect(askAiButton().querySelector('craft-spinner')).toBeNull();
+
+  release();
+
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(askAiPopover()))
+  );
+  expect(
+    askAiPopover().querySelector('.assistant-chat-pane__placeholder')
+  ).toBeNull();
 });
 
 it('closes Ask AI with Cmd+I straight after Cmd+I opened it, sending focus back', async () => {
@@ -482,14 +436,32 @@ it('minimizes Ask AI’s conversation to the footer, and starts a new one', asyn
   expect(document.activeElement).toBe(askAiButton());
 });
 
+it('closes Ask AI’s popover with its Close button, sending focus back where it was', async () => {
+  await mount();
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
+  pressModI();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(askAiPopover()))
+  );
+
+  headerButton(askAiPopover(), 'Close')!.click();
+
+  await vi.waitFor(() => expect(askAiPopover().open).toBe(false));
+  await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  expect(useAssistantPopover().isOpen.value).toBe(false);
+});
+
 it('leaves a conversation that isn’t stored without a Minimize button', async () => {
   await mount();
   askAiButton().click();
   await vi.waitFor(() => expect(askAiPopover().open).toBe(true));
+  await vi.waitFor(() =>
+    expect(headerButton(askAiPopover(), 'Close')).not.toBeNull()
+  );
 
-  expect(
-    askAiPopover().querySelector('.assistant-chat-pane__actions craft-button')
-  ).toBeNull();
+  expect(headerButton(askAiPopover(), 'Minimize')).toBeNull();
 });
 
 it('hides a minimized conversation with Minimize, and takes it out of the footer with Close', async () => {
@@ -531,7 +503,7 @@ it('forgets minimized conversations that no longer exist', async () => {
   expect(footerTitles()).toEqual(['Alpha']);
 });
 
-it('opens a minimized conversation’s popover once its chat has loaded, with a spinner in place of its sparkle meanwhile', async () => {
+it('opens a minimized conversation’s popover straight away, with placeholder shapes until its chat has loaded', async () => {
   await mount();
   const release = holdChat();
   const button = document.querySelector<HTMLElement>(
@@ -540,23 +512,27 @@ it('opens a minimized conversation’s popover once its chat has loaded, with a 
   const popover = button.closest('craft-popover') as HTMLElement & {
     open: boolean;
   };
-  const width = button.getBoundingClientRect().width;
+  expect(button.querySelector('craft-icon, craft-spinner')).toBeNull();
 
   button.click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
 
-  expect(popover.open).toBe(false);
-  expect(button.querySelector('craft-spinner')).not.toBeNull();
-  expect(button.querySelector('craft-icon')).toBeNull();
-  expectSpinnerInPlace(button, width);
+  await vi.waitFor(() => expect(popover.open).toBe(true));
+  const placeholder = popover.querySelector(
+    '.assistant-chat-pane__placeholder'
+  );
+  expect(placeholder?.getAttribute('role')).toBe('status');
+  expect(placeholder?.textContent).toContain('Loading…');
+  expect(placeholder?.querySelectorAll('.placeholder-shape').length).toBe(5);
+  await vi.waitFor(() => expect(messageBox(popover)).not.toBeNull());
+  expect(messageBox(popover)!.checkVisibility()).toBe(false);
+  expect(button.querySelector('craft-spinner')).toBeNull();
 
   release();
 
-  await vi.waitFor(() => {
-    expect(popover.open).toBe(true);
-    expect(document.activeElement).toBe(messageBox(popover));
-  });
-  expect(button.querySelector('craft-spinner')).toBeNull();
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(messageBox(popover))
+  );
+  expect(popover.querySelector('.assistant-chat-pane__placeholder')).toBeNull();
 });
 
 it('shows as many of the latest minimized conversations as fit beside Ask AI, and leaves the rest out of reach', async () => {
@@ -799,7 +775,7 @@ it('stops resizing a chat’s popover at its conversation’s height, keeping th
   expect(localStorage.getItem(CHAT_HEIGHT_KEY)).toBe(String(fitted - 100));
 });
 
-it('leaves Ask AI’s panel in an editor without a resize handle', async () => {
+it('leaves Ask AI’s panel in an editor without a resize handle or Close button', async () => {
   await mount();
   const editor = await openEditor({withPanel: true});
   await vi.waitFor(() => expect(askAiTab()).not.toBeNull());
@@ -814,6 +790,7 @@ it('leaves Ask AI’s panel in an editor without a resize handle', async () => {
   );
 
   expect(document.querySelector('.editor .resize-handle')).toBeNull();
+  expect(headerButton(document.querySelector('.editor')!, 'Close')).toBeNull();
 });
 
 it('makes Ask AI a panel of an open editor, its tab pinned to the bottom of the rail', async () => {

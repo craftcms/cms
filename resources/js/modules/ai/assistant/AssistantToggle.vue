@@ -53,15 +53,7 @@
     @pointerenter.once="preload"
     @focusin.once="preload"
   >
-    <!-- While its popover waits for the chat to load. -->
-    <craft-spinner
-      v-if="popover.loading.value"
-      class="assistant-toggle__icon"
-      :slot="labelled ? 'prefix' : undefined"
-      :label="t('Loading…')"
-    ></craft-spinner>
     <craft-icon
-      v-else
       name="sparkles"
       class="assistant-toggle__icon"
       :slot="labelled ? 'prefix' : undefined"
@@ -95,16 +87,5 @@
   /* Louder than the footer's minimized chats beside it. */
   .assistant-toggle--labelled .assistant-toggle__icon {
     color: var(--c-color-violet-fill-loud);
-  }
-
-  /* In the icon's box, as wide as an icon is, so the button keeps its width,
-     with the circle centered in it rather than on a line of text. */
-  craft-spinner.assistant-toggle__icon {
-    --size: var(--c-icon-size);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: calc(var(--c-icon-size) * 1.25);
-    block-size: var(--c-icon-size);
   }
 </style>
