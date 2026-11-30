@@ -16,7 +16,6 @@ use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Notification\SettingsUi;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Arr;
-use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
@@ -105,30 +104,13 @@ readonly class ChannelsController
 
         [$handle, $channel] = $this->validated($request, $settings, $originalHandle);
 
-        $channels = $settings->channels;
-        $types = $settings->types;
-
-        if ($originalHandle !== null && $originalHandle !== $handle) {
-            unset($channels[$originalHandle]);
-
-            // Keep routing the types that used the old handle
-            foreach ($types as $typeHandle => $type) {
-                if (isset($type['channels'])) {
-                    $types[$typeHandle]['channels'] = array_values(array_map(
-                        static fn (string $channel): string => $channel === $originalHandle ? $handle : $channel,
-                        $type['channels'],
-                    ));
-                }
-            }
-        }
-
-        $channels[$handle] = [
+        $settings->setChannel($handle, [
             'name' => $request->string('name')->toString(),
             'type' => $channel->handle(),
             'settings' => $channel->getSettings(),
-        ];
+        ], $originalHandle);
 
-        $this->save($settings, $channels, $types);
+        $this->save($settings);
 
         return $this->asSuccess(t('Channel saved.'), redirect: route('craft.cp.settings.notifications.channels.index'));
     }
@@ -159,18 +141,8 @@ readonly class ChannelsController
     {
         abort_if(! isset($settings->channels[$channelHandle]), 404, 'Channel not found');
 
-        $channels = $settings->channels;
-        unset($channels[$channelHandle]);
-
-        $types = array_map(static function (array $type) use ($channelHandle): array {
-            if (isset($type['channels'])) {
-                $type['channels'] = array_values(array_diff($type['channels'], [$channelHandle]));
-            }
-
-            return $type;
-        }, $settings->types);
-
-        $this->save($settings, $channels, $types);
+        $settings->removeChannel($channelHandle);
+        $this->save($settings);
 
         return $this->asSuccess(t('Channel deleted.'));
     }
@@ -218,14 +190,8 @@ readonly class ChannelsController
         return [$request->string('handle')->toString(), $channel];
     }
 
-    /**
-     * @param  array<string, mixed>  $channels
-     * @param  array<string, mixed>  $types
-     */
-    private function save(Settings $settings, array $channels, array $types): void
+    private function save(Settings $settings): void
     {
-        Typecast::configure($settings, ['channels' => $channels, 'types' => $types]);
-
         if (! $settings->validate()) {
             throw ValidationException::withMessages($settings->errors()->getMessages());
         }

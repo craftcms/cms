@@ -162,6 +162,30 @@ class Settings extends Component
     }
 
     /**
+     * Saves a destination channel, renaming it from `$originalHandle` and keeping the types that went to it.
+     *
+     * @param  array{name: string, type: string, settings: array<string, mixed>}  $channel
+     */
+    public function setChannel(string $handle, array $channel, ?string $originalHandle = null): void
+    {
+        if ($originalHandle !== null && $originalHandle !== $handle) {
+            unset($this->channels[$originalHandle]);
+            $this->replaceChannelInTypes($originalHandle, $handle);
+        }
+
+        $this->channels[$handle] = $channel;
+    }
+
+    /**
+     * Removes a destination channel, and stops routing types to it.
+     */
+    public function removeChannel(string $handle): void
+    {
+        unset($this->channels[$handle]);
+        $this->replaceChannelInTypes($handle, null);
+    }
+
+    /**
      * Returns the user group UIDs and {@see ADMINS} a site-wide type goes to, or `null` for its default recipients.
      *
      * @param  class-string<SiteWideNotificationTypeInterface>  $type
@@ -194,6 +218,18 @@ class Settings extends Component
                     ?? $channel['settings'] ?? [],
             ], $this->channels),
         ];
+    }
+
+    private function replaceChannelInTypes(string $handle, ?string $replacement): void
+    {
+        foreach ($this->types as $typeHandle => $type) {
+            if (isset($type['channels'])) {
+                $this->types[$typeHandle]['channels'] = array_values(array_filter(array_map(
+                    static fn (string $channel): ?string => $channel === $handle ? $replacement : $channel,
+                    $type['channels'],
+                )));
+            }
+        }
     }
 
     private static function normalizeEnabled(bool|string|null $value): bool|string
