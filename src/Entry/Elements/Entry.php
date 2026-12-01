@@ -2402,8 +2402,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         }
 
         preg_match_all('/(?:(?![\x{10000}-\x{10FFFF}])[\p{L}\p{N}\p{M}])+/u', $title, $words);
+        $generatedSlug = implode($config->wordSeparator, $words[0]);
 
-        return $this->slug === implode($config->wordSeparator, $words[0]);
+        // Saving makes the URI unique by appending a number, such as `-2`, to the slug.
+        return (bool) preg_match(
+            sprintf('/^%s(%s\d+)?$/u', preg_quote($generatedSlug, '/'), preg_quote($config->wordSeparator, '/')),
+            (string) $this->slug,
+        );
     }
 
     /**

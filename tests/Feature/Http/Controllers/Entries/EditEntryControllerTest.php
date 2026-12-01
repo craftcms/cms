@@ -503,6 +503,33 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
     'slug generated from a title with a letter outside the BMP' => ['foo𐐷bar', 'foo-bar', true],
 ]);
 
+it('keeps generating an unpublished draft’s slug after saving it makes the slug unique', function () {
+    // The factory doesn't set URIs.
+    Elements::saveElement($this->entry);
+    expect($this->entry->uri)->toBe('news/current-title');
+
+    $draft = app(Entry::class);
+    $draft->siteId = $this->entry->siteId;
+    $draft->sectionId = $this->section->id;
+    $draft->typeId = $this->entryType->id;
+    $draft->title = $this->entry->title;
+    $draft->slug = $this->entry->slug;
+    $draft->setAuthorIds([auth()->id()]);
+
+    app(Drafts::class)->saveElementAsDraft($draft, auth()->id(), markAsSaved: false);
+
+    expect($draft->slug)->toBe("{$this->entry->slug}-2");
+
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
+                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                    && ! array_key_exists('autoGenerate', $node['control']['props'])))
+            ->etc()
+        );
+});
+
 it('saves an unpublished draft as a draft when the user cannot create the entry', function () {
     $user = UserModel::factory()->withPermissions([
         'accessCp',
