@@ -2270,9 +2270,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 $slug
                     ->source('title')
                     ->autoGenerate(
-                        $this->isProvisionalDraft
-                        || $this->slug === null
-                        || ElementHelper::isTempSlug($this->slug),
+                        $this->slug === null
+                        || ElementHelper::isTempSlug($this->slug)
+                        // A new entry's autosave stores the generated slug, which mustn't stop generation.
+                        || ($this->getIsUnpublishedDraft() && $this->slug === ElementHelper::generateSlug(
+                            (string) $this->title,
+                            language: $this->getSite()->getLanguage(),
+                        )),
                     );
             }
 

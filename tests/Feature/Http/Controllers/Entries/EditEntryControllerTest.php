@@ -430,7 +430,7 @@ it('renders a provisional draft in the Inertia editor', function () {
             ->where('applyDraftUrl', fn (string $url) => str_contains($url, 'elements/apply-draft'))
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
                 ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
-                    && ! array_key_exists('autoGenerate', $node['control']['props'])))
+                    && ($node['control']['props']['autoGenerate'] ?? null) === false))
             ->etc()
         );
 });
@@ -469,6 +469,30 @@ it('renders an unpublished draft as a create screen', function () {
             ->etc()
         );
 });
+
+it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $slug, bool $autoGenerate) {
+    $draft = app(Entry::class);
+    $draft->siteId = $this->entry->siteId;
+    $draft->sectionId = $this->section->id;
+    $draft->typeId = $this->entryType->id;
+    $draft->title = 'Unpublished Draft';
+    $draft->slug = $slug;
+    $draft->setAuthorIds([auth()->id()]);
+
+    app(Drafts::class)->saveElementAsDraft($draft, auth()->id(), markAsSaved: false);
+
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
+                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                    && ($node['control']['props']['autoGenerate'] ?? true) === $autoGenerate))
+            ->etc()
+        );
+})->with([
+    'slug generated from the title' => ['unpublished-draft', true],
+    'custom slug' => ['custom-slug', false],
+]);
 
 it('saves an unpublished draft as a draft when the user cannot create the entry', function () {
     $user = UserModel::factory()->withPermissions([
