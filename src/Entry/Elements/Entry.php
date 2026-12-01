@@ -66,6 +66,7 @@ use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\DefaultPlacement;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
@@ -2404,11 +2405,21 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         preg_match_all('/(?:(?![\x{10000}-\x{10FFFF}])[\p{L}\p{N}\p{M}])+/u', $title, $words);
         $generatedSlug = implode($config->wordSeparator, $words[0]);
 
-        // Saving makes the URI unique by appending a number, such as `-2`, to the slug.
-        return (bool) preg_match(
-            sprintf('/^%s(%s\d+)?$/u', preg_quote($generatedSlug, '/'), preg_quote($config->wordSeparator, '/')),
-            (string) $this->slug,
-        );
+        if ($this->slug === $generatedSlug) {
+            return true;
+        }
+
+        // Saving may have shortened the generated slug or appended a number to make the URI unique.
+        $entry = clone $this;
+        $entry->slug = $generatedSlug;
+
+        try {
+            ElementHelper::setUniqueUri($entry);
+        } catch (OperationAbortedException) {
+            return false;
+        }
+
+        return $entry->slug === $this->slug;
     }
 
     /**

@@ -497,6 +497,7 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
 })->with([
     'slug generated from the title' => ['Unpublished Draft', 'unpublished-draft', true],
     'custom slug' => ['Unpublished Draft', 'custom-slug', false],
+    'custom slug ending in a number' => ['Unpublished Draft', 'unpublished-draft-2026', false],
     // The Slug field lowercases “I” to “i”, not to the Turkish “ı”.
     'slug generated from the title on a Turkish site' => ['Istanbul', 'istanbul', true, 'tr'],
     'slug generated from a title with an unclosed “<”' => ['I <3 Craft', 'i-3-craft', true],
