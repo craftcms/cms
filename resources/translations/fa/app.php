@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'ذخیره و اضافه کردن یکی دیگر',
     'Save and continue editing' => 'ذخیره و ادامه دادن ویرایش',
     'Save and send activation email' => 'ایمیل فعال سازی را ذخیره و ارسال کنید',
+    'Save as a new entry type' => 'ذخیره به‌عنوان یه نوع ورودی جدید',
     'Save as a new {type}' => 'ذخیره به عنوان {type}ی جدید',
     'Save assets uploaded by other users' => 'ذخیره فایل‌های پروژه بارگذاری‌شده به‌وسیله سایر کاربرها',
     'Save categories in the “{categoryGroup}” category group' => 'ذخیره دسته بندی ها در گروه دسته بندی «{categoryGroup}»',

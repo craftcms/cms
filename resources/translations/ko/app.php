@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => '저장하고 다른 것 추가하기',
     'Save and continue editing' => '저장하고 편집 계속하기',
     'Save and send activation email' => '활성화 이메일 저장 및 보내기',
+    'Save as a new entry type' => '새 항목 타입으로 저장',
     'Save as a new {type}' => '새 {type} (으)로 저장',
     'Save assets uploaded by other users' => '다른 사용자가 업로드한 에셋 저장',
     'Save categories in the “{categoryGroup}” category group' => '“{categoryGroup}” 카테고리 그룹의 카테고리 저장',

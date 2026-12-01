@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Kaydet ve bir tane daha ekle',
     'Save and continue editing' => 'Kaydet ve düzenlemeye devam et',
     'Save and send activation email' => 'Kaydet ve aktivasyon e-postasını gönder',
+    'Save as a new entry type' => 'Yeni kayıt türü olarak kaydet',
     'Save as a new {type}' => 'Yeni {type} olarak kaydet',
     'Save assets uploaded by other users' => 'Diğer kullanıcılar tarafından yüklenen varlıkları kaydet',
     'Save categories in the “{categoryGroup}” category group' => '“{categoryGroup}” kategori grubundaki kategorileri kaydet',

@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => '保存してからもう一つを制作する',
     'Save and continue editing' => '保存して編集を続ける',
     'Save and send activation email' => '認証メールを保存して送信する',
+    'Save as a new entry type' => '新しいエントリタイプとして保存',
     'Save as a new {type}' => '新しい{type}として保存',
     'Save assets uploaded by other users' => '他のユーザーがアップロードしたアセットを保存',
     'Save categories in the “{categoryGroup}” category group' => '「{categoryGroup}」 カテゴリグループにカテゴリを保存',

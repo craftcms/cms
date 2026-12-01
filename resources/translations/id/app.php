@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Simpan dan tambah lagi',
     'Save and continue editing' => 'Simpan dan lanjutkan mengedit',
     'Save and send activation email' => 'Simpan dan kirim email aktivasi',
+    'Save as a new entry type' => 'Simpan sebagai jenis entri baru',
     'Save as a new {type}' => 'Simpan sebagai {type} baru',
     'Save assets uploaded by other users' => 'Simpan aset yang diunggah oleh pengguna lain',
     'Save categories in the “{categoryGroup}” category group' => 'Simpan kategori di grup kategori “{categoryGroup}”',

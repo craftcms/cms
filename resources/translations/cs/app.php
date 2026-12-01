@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Uložit a přidat další',
     'Save and continue editing' => 'Uložit a pokračovat v editaci',
     'Save and send activation email' => 'Uložit a odeslat aktivační e-mail',
+    'Save as a new entry type' => 'Uložit jako nový typ záznamu',
     'Save as a new {type}' => 'Uložit jako nový prvek ({type})',
     'Save assets uploaded by other users' => 'Uložit soubory nahrané ostatními uživateli',
     'Save categories in the “{categoryGroup}” category group' => 'Uložit kategorie ve skupině kategorií „{categoryGroup}“',

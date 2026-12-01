@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'บันทึกและเพิ่มรายการ',
     'Save and continue editing' => 'บันทึกและแก้ไขต่อ',
     'Save and send activation email' => 'บันทึกและส่งอีเมลเปิดใช้งาน',
+    'Save as a new entry type' => 'บันทึกเป็นประเภทรายการใหม่',
     'Save as a new {type}' => 'บันทึกเป็น {type} ใหม่',
     'Save assets uploaded by other users' => 'บันทึกแอสเซทที่อัปโหลดโดยผู้ใช้คนอื่น',
     'Save categories in the “{categoryGroup}” category group' => 'บันทึกหมวดหมู่ในกลุ่มหมวดหมู่ “{categoryGroup}”',

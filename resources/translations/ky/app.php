@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Сактап, дагы бирөөнү кошуу',
     'Save and continue editing' => 'Сактап, түзөтүүнү улантуу',
     'Save and send activation email' => 'Сактап, жандандыруу жөнүндө билдирүү жөнөтүү',
+    'Save as a new entry type' => 'Жаңы жазуунун түрү катары сактоо',
     'Save as a new {type}' => 'Жаңы {type} катары сактоо',
     'Save assets uploaded by other users' => 'Башка колдонуучулар жүктөгөн ресурстарды сактоо',
     'Save categories in the “{categoryGroup}” category group' => '«{categoryGroup}» категориялар тобундагы категорияларды сактоо',
