@@ -12,7 +12,7 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 
 /**
- * Registers health checks, which Craft runs once a day and shows in the Health utility.
+ * Registers health checks, which Craft runs on each check’s schedule and displays in the Health utility.
  *
  * ```php
  * public function boot(HealthCheckTypes $healthCheckTypes): void

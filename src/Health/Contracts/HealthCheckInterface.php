@@ -62,8 +62,8 @@ interface HealthCheckInterface
     /**
      * Runs the check.
      *
-     * Throw an exception when the check can’t tell, such as when an API it needs can’t be reached, so a failed check
-     * isn’t reported as fixed.
+     * Throw an exception when the check cannot determine the status, such as when a required API cannot be reached, so
+     * a failing check is not reported as fixed.
      */
     public function run(): HealthCheckResult;
 }

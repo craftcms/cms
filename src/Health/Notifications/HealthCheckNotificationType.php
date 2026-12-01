@@ -13,8 +13,8 @@ use Illuminate\Support\Collection;
 use function CraftCms\Cms\t;
 
 /**
- * Base class for the notification types health checks send when they fail. They go to admins, in the control panel
- * and by email, until an admin chooses otherwise.
+ * Base class for the notification types health checks send when they fail. By default, they are delivered to
+ * administrators in the control panel and by email until an administrator configures them otherwise.
  *
  * @since 6.0.0
  */

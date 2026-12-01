@@ -57,7 +57,7 @@ class Health extends Utility
     }
 
     /**
-     * Returns the notification a check sends when it fails, with the URL admins edit it at.
+     * Returns the notification a check sends when it fails, along with the URL where administrators edit it.
      *
      * @param  class-string<HealthCheckInterface>  $check
      * @return array{label: string, enabled: bool, editUrl: string|null}|null
@@ -87,7 +87,7 @@ class Health extends Utility
     public static function checks(): array
     {
         $results = app(HealthChecks::class)->results();
-        // The notification settings screens are only for admins
+        // The notification settings screens are only accessible to administrators
         $canEditNotifications = (bool) currentUser()?->isAdmin();
 
         return app(HealthCheckTypes::class)->types()->map(function (string $check) use ($results, $canEditNotifications): array {

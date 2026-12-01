@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The check rerun after one of its actions worked, which keeps until the page shows its new result. */
+  /** Handle of the check rerun after one of its actions succeeded, retained until the page renders its updated result. */
   let rerunHandle: string | null = null;
 </script>
 

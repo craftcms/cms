@@ -17,7 +17,7 @@ class HealthServiceProvider extends ServiceProvider
 {
     public function boot(NotificationTypes $notificationTypes): void
     {
-        // Checks name their notification types, so admins can route them without each plugin registering both
+        // Checks declare their notification types so administrators can route them without each plugin registering both
         $notificationTypes->defer(function (NotificationTypes $notificationTypes): void {
             $notificationTypes->register(...app(HealthCheckTypes::class)->types()
                 ->map(fn (string $check): ?string => $check::notificationType())

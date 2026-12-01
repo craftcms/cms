@@ -45,10 +45,11 @@ readonly class Notifications
      * Notifications::send(new OrderAssigned($order), $user);
      * ```
      *
+     * A site-wide notification is delivered to each recipient channel and each destination independently so a failing
+     * channel (such as an unavailable mail server) does not block the rest. Each delivery failure is reported.
+     *
      * @param  mixed  $notifiables  A notifiable or a list of them, such as users. Required unless the notification’s
      *                              type is site-wide.
-     *                              A site-wide notification goes to each recipient through each channel, and to each destination, separately, so
-     *                              one that fails, such as an email server that’s down, doesn’t stop the rest. Each failure is reported.
      * @return bool Whether the notification was sent to anyone. For site-wide types, whether it reached anyone through
      *              at least one channel.
      */
@@ -112,8 +113,8 @@ readonly class Notifications
 
         foreach ($this->settings()->destinations($type) as $handle) {
             $deliver(function () use ($notification, $type, $handle, &$message): bool {
-                // A destination whose channel type isn’t registered, such as one from an uninstalled plugin, can’t be
-                // sent to, and one whose type can’t be made from its settings fails without keeping the others from it
+                // Skip destinations whose channel type is no longer registered (such as from an uninstalled plugin),
+                // and isolate initialization errors so one broken destination does not block other deliveries
                 if ($this->destination($handle) === null) {
                     return false;
                 }

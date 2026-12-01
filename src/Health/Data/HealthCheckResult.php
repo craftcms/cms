@@ -8,7 +8,7 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Health\Enums\HealthCheckStatus;
 
 /**
- * What a health check found.
+ * Result returned by a health check.
  *
  * ```php
  * return HealthCheckResult::passed();

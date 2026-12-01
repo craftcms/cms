@@ -30,7 +30,7 @@ use function CraftCms\Cms\t;
  *
  * A failed check doesn’t repeat its notification. It sends it again when its message changes, when it’s still failing
  * after the check’s {@see HealthCheckInterface::remindAfter()}, or when it fails again after passing. A check that
- * couldn’t tell leaves things as they were.
+ * cannot determine the status preserves its previous failure state.
  *
  * @since 6.0.0
  */
@@ -59,8 +59,8 @@ readonly class HealthChecks
     {
         $handle = $type::handle();
 
-        // The scheduler and the Health utility can run the same check at once, so they take turns, which keeps both from
-        // sending its notification and a slower run from saving over a newer result
+        // The scheduler and the Health utility can trigger the same check at once; lock per check so overlapping runs
+        // serialize and cannot send duplicate notifications or overwrite newer results
         return Cache::lock("health-check:$handle", 600)->block(120, fn (): HealthCheckResult => $this->runAndSave($type, $handle));
     }
 
@@ -127,7 +127,7 @@ readonly class HealthChecks
     }
 
     /**
-     * Runs a check, reporting a check that throws as one that couldn’t tell.
+     * Runs a check, recording any thrown exception as an Unknown status.
      *
      * @param  class-string<HealthCheckInterface>  $type
      */
