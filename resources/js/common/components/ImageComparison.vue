@@ -7,6 +7,7 @@
    * larger box, and a divider between them slides to show more of either.
    */
   import {t} from '@craftcms/ui';
+  import {luminanceTheme} from '@craftcms/ui/components/card/cover';
   import {
     computed,
     nextTick,
@@ -92,6 +93,19 @@
       ratio.value = image.naturalWidth / image.naturalHeight;
     }
   }
+
+  /**
+   * Whether the slider's divider and its button are drawn for light images,
+   * dark on light-theme styling: when both images are light throughout, by
+   * the same rule as a cover card's ink. Otherwise, or when either image's
+   * luminance isn't known, they're drawn for dark ones.
+   */
+  const lightImages = computed(() =>
+    [props.from, image.value].every(
+      (compared) =>
+        compared.luminance && luminanceTheme(compared.luminance) === 'light'
+    )
+  );
 
   /** How far the slider's divider is across the box, from the inline start, as a percentage. */
   const position = shallowRef(50);
@@ -252,6 +266,7 @@
           >
             <div
               class="image-comparison__slider"
+              :class="{'image-comparison__slider--light': lightImages}"
               :style="{'--position': `${position}%`, '--ratio': ratio}"
             >
               <img
@@ -298,7 +313,7 @@
                 inert
               >
                 <craft-button
-                  data-theme="dark"
+                  :data-theme="lightImages ? 'light' : 'dark'"
                   :aria-label="t('Divider')"
                   type="button"
                   variant="outline"
@@ -580,18 +595,31 @@
     translate: 50% 0;
   }
 
+  /* The divider and its button's border are light on dark images, and dark
+     on light ones, which `lightImages` picks. At 72%, the dark ink stands
+     out by at least 3:1 from anything with a relative luminance of 0.14 or
+     more, which covers nearly all of a light image, and the light ink from
+     anything up to 0.2. Images with both light and dark parts get the light
+     ink, which can fall short over their light parts. */
+  .image-comparison__slider {
+    --_divider: rgb(255 255 255 / 0.72);
+  }
+
+  .image-comparison__slider--light {
+    --_divider: rgb(0 0 0 / 0.72);
+  }
+
   .image-comparison__slider-handle::before {
     content: '';
     position: absolute;
     inset-block: 0;
     inset-inline-start: 50%;
     inline-size: 1px;
-    background: rgb(255 255 255 / 0.55);
-    box-shadow: 0 0 2px rgb(0 0 0 / 0.35);
+    background: var(--_divider);
   }
 
   .image-comparison__slider-handle craft-button {
-    --c-form-control-border-color: var(--cp-compare-hairline);
+    --c-form-control-border-color: var(--_divider);
 
     position: relative;
     border-radius: var(--c-radius-md);

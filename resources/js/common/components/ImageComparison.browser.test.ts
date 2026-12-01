@@ -232,3 +232,30 @@ it('names the columns only for screen readers when the host already does', async
   ).toBeLessThan(2);
   expect(page.getByRole('link').query()).toBeNull();
 });
+
+const light = [[[0.3, 0.95] as const, [0.9, 1] as const]];
+// Light on the whole, but with one region whose darker part is too dark for dark ink.
+const mostlyLight = [[[0.9, 1] as const, [0.2, 0.95] as const]];
+
+it.each([
+  ['both images are light throughout', light, light, 'light'],
+  ['one image is only mostly light', light, mostlyLight, 'dark'],
+  ['one image’s luminance isn’t known', light, null, 'dark'],
+] as const)(
+  'draws the slider’s divider for the images’ tone when %s',
+  async (_, fromLuminance, toLuminance, theme) => {
+    mount(image('a', 'Harbor', {}, {luminance: fromLuminance}), [
+      image('b', 'Harbor copy', {}, {luminance: toLuminance}),
+    ]);
+    await page.getByRole('button', {name: 'Slider'}).click();
+    const handle = document.querySelector<HTMLElement>(
+      '.image-comparison__slider-handle'
+    )!;
+    await expect.poll(() => handle.isConnected).toBe(true);
+
+    expect(handle.querySelector('craft-button')!.dataset.theme).toBe(theme);
+    expect(getComputedStyle(handle, '::before').backgroundColor).toBe(
+      theme === 'light' ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.72)'
+    );
+  }
+);

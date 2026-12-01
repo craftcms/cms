@@ -168,6 +168,7 @@ readonly class CompareElementsController
             'key' => $key,
             'title' => $asset->getUiLabel(),
             'src' => app(Assets::class)->getThumbUrl($asset, 1280, 1280, false, ImageTransformMode::Fit),
+            'luminance' => $asset->analysis?->colors?->luminance ?: null,
             'details' => [
                 'filename' => $asset->getFilename(),
                 'dimensions' => $asset->getWidth() && $asset->getHeight() ? "{$asset->getWidth()} × {$asset->getHeight()}" : null,
