@@ -368,6 +368,12 @@
    * for it, and close again when it's saved or cancelled.
    */
   async function openWidgetSettings(id: number) {
+    // Other settings are being saved. A new widget isn't added without its settings.
+    if (settings.value?.saving) {
+      if (id < 0) cancel(id);
+      return;
+    }
+
     const alone = !managing.value;
 
     if (alone) {

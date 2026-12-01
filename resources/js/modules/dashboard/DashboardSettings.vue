@@ -167,7 +167,8 @@
       widgets.some((widget) => widget.id === id)
     );
 
-    if (!tab) return;
+    // Switching away would lose the saved widget, as with going back.
+    if (!tab || saving.value) return;
 
     expanded.value = new Set([...expanded.value, tab.key]);
     standalone.value = alone;

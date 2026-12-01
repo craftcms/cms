@@ -259,7 +259,10 @@ it('stays on a widget’s settings while they save', async () => {
           {
             key: 'main',
             name: 'General',
-            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+            widgets: [
+              {...widget(2, 'Updates'), hasSettings: true},
+              {...widget(3, 'Feed'), hasSettings: true},
+            ],
           },
         ],
         selectedTab: 'main',
@@ -282,6 +285,7 @@ it('stays on a widget’s settings while they save', async () => {
     .toBeDisabled();
 
   settings.value!.closeWidget(2);
+  await settings.value!.openWidget(3);
   await nextTick();
 
   await expect
