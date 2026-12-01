@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 5
 
-## Unreleased
+## 5.12.5 - 2026-12-01
 
 - Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
 - MCP tools now delete Matrix entries only when they’re listed in the field’s new `delete` value, and reject `sortOrder` values that leave out existing entries, including within nested Matrix fields. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
