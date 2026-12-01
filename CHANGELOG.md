@@ -249,7 +249,7 @@
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21223](https://github.com/craftcms/cms/pull/21223))
 - Fixed a bug where Laravel Octane workers kept the PHP memory and execution time limits that a previous request raised. ([#21238](https://github.com/craftcms/cms/pull/21238))
 - Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
-- Fixed a bug where release previews showed other elements in the release as they’re live, rather than as their drafts in the release. ([#21211](https://github.com/craftcms/cms/issues/21211))
+- Fixed a bug where release previews showed other elements in the release as they’re live, rather than as their drafts in the release. ([#21211](https://github.com/craftcms/cms/issues/21211), [#21259](https://github.com/craftcms/cms/pull/21259))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
