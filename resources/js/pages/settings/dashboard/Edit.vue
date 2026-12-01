@@ -680,12 +680,7 @@
           }}
         </p>
 
-        <div
-          class="dashboard-default__workspace"
-          :class="{
-            'dashboard-default__workspace--tabbed': visibleTabs.length > 1,
-          }"
-        >
+        <div class="dashboard-default__workspace">
           <div class="dashboard-default__main">
             <div class="dashboard-pane">
               <!-- The dashboard's own tabs. -->
@@ -894,12 +889,9 @@
       inline-size: calc(
         round(down, (100cqi - 2rem) / 3, var(--c-spacing-lg)) - 1px
       );
-      /* The sidebar's dots start level with the widgets' top borders. */
+      /* The sidebar's dots start level with the top of the builder's tab
+         rail, or of its widgets when it has none. */
       --dashboard-settings-dots-top: var(--c-spacing-lg);
-    }
-
-    .dashboard-default__workspace--tabbed .dashboard-default__settings {
-      --dashboard-settings-dots-top: calc(var(--c-spacing-lg) * 4);
     }
   }
 
@@ -935,10 +927,7 @@
     }
   }
 
-  /* Two dots tall, with one below them, so the widgets start on a row of
-     the sidebar's dots, as they do without the tabs. */
   .dashboard-tabs {
-    block-size: calc(var(--c-spacing-lg) * 2);
     margin-block-end: var(--c-spacing-lg);
   }
   .dashboard-grid {
