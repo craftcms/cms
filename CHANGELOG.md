@@ -253,6 +253,7 @@
 - Fixed a bug where the modified field indicator was drawn against the previous column for fields in a second column. ([#21216](https://github.com/craftcms/cms/issues/21216), [#21256](https://github.com/craftcms/cms/pull/21256))
 - Fixed a bug where checking every option in a checkbox select also checked its “All” option, which includes options added later. ([#21251](https://github.com/craftcms/cms/pull/21251))
 - Fixed a bug where Line Breaks in field layouts doubled the space between fields. ([#21215](https://github.com/craftcms/cms/issues/21215), [#21257](https://github.com/craftcms/cms/pull/21257))
+- Fixed an error that occurred when login, set password, verify email, and two-step verification requests contained array values. ([#21242](https://github.com/craftcms/cms/issues/21242))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))

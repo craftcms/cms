@@ -57,6 +57,8 @@ readonly class TwoFactorAuthenticationController
         $methodHandle = $request->input('method');
 
         if ($methodHandle) {
+            abort_unless(is_string($methodHandle), 400, 'Invalid method handle.');
+
             /** @var AuthMethodInterface|null $method */
             $method = $activeMethods->first(
                 fn (AuthMethodInterface $method) => $method::handle() === $methodHandle,
@@ -74,7 +76,9 @@ readonly class TwoFactorAuthenticationController
         $returnUrl = $request->input('returnUrl');
 
         if ($returnUrl) {
-            $returnUrl = preg_replace('/[\t\r\n]/', '', trim((string) $returnUrl));
+            abort_unless(is_string($returnUrl), 400, 'Invalid return URL.');
+
+            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($returnUrl));
             if (Str::startsWith(Str::lower($returnUrl), 'javascript:')) {
                 $returnUrl = null;
             }
