@@ -30,11 +30,15 @@ it('creates an entry', function () {
         ->click('#main >> role=link[name="New entry"]')
         ->assertSeeIn('#main h1', 'Create a new entry');
 
+    // Creating the draft also says "Entry created."
     assertNoAccessibilityIssues($page)
+        ->click('#messages >> role=button[name="Close"]')
+        ->assertDontSee('Entry created.')
         ->type('input[name="title"]', 'Hello world')
         ->click('#main >> role=button[name="Create entry"]')
-        ->assertSee('Entry created.')
-        ->assertVisible('#main tbody >> role=link[name="Hello world"]');
+        ->assertVisible('#main tbody >> role=link[name="Hello world"]')
+        ->assertPathEndsWith('/content/entries/articles')
+        ->assertSee('Entry created.');
 
     $entry = EntryElement::find()->section('articles')->title('Hello world')->one();
 
@@ -92,6 +96,9 @@ it('applies a draft to the live entry', function () {
     $page = visitCp("content/entries/articles/$entry->id")
         ->click('#main >> role=button[name="Create a draft"]')
         ->assertQueryStringHas('draftId')
+        // Creating the draft also says "Draft saved."
+        ->click('#messages >> role=button[name="Close"]')
+        ->assertDontSee('Draft saved.')
         ->type('input[name="title"]', 'Second thoughts')
         ->click('#main >> role=button[name="Save draft"]')
         ->assertSee('Draft saved.');
