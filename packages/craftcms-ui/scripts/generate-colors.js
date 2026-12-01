@@ -57,6 +57,29 @@ function quietBorder(color) {
   return `color-mix(in srgb, ${color}, transparent var(--c-color-border-quiet-transparency))`;
 }
 
+/**
+ * The loud fill and the text on it are lifted toward the next lighter stop and
+ * toward white by `--c-color-fill-loud-lift` and `--c-color-on-loud-lift`
+ * (set per theme in `shared/tokens.css`), so the light theme's solids are a
+ * shade lighter while their text keeps AA contrast.
+ */
+function loudFill(color) {
+  const {loud} = colorIncrements.fill;
+  return `color-mix(in oklab, var(--color-${color}-${loud}), var(--color-${color}-${loud - 100}) var(--c-color-fill-loud-lift))`;
+}
+
+/**
+ * The normal fill blends toward the surface by `--c-color-fill-normal-mute`,
+ * set per theme, so tints sit lighter than their palette stop.
+ */
+function normalFill(color, mute = '--c-color-fill-normal-mute') {
+  return `color-mix(in oklab, var(--color-${color}-${colorIncrements.fill.normal}), var(--c-surface-default) var(${mute}))`;
+}
+
+function loudOn(color) {
+  return `color-mix(in oklab, var(--color-${color}-${colorIncrements.foreground.loud}), var(--color-white) var(--c-color-on-loud-lift))`;
+}
+
 function colorScale(color) {
   switch (color) {
     case 'white':
@@ -87,14 +110,14 @@ function colorScale(color) {
       const {fill, border, foreground} = colorIncrements;
       return {
         fillQuiet: `var(--color-${color}-${fill.quiet})`,
-        fillNormal: `var(--color-${color}-${fill.normal})`,
-        fillLoud: `var(--color-${color}-${fill.loud})`,
+        fillNormal: normalFill(color),
+        fillLoud: loudFill(color),
         borderQuiet: quietBorder(`var(--color-${color}-${border.quiet})`),
         borderNormal: `var(--color-${color}-${border.normal})`,
         borderLoud: `var(--color-${color}-${border.loud})`,
         onQuiet: `var(--color-${color}-${foreground.quiet})`,
         onNormal: `var(--color-${color}-${foreground.normal})`,
-        onLoud: `var(--color-${color}-${foreground.loud})`,
+        onLoud: loudOn(color),
       };
   }
 }
@@ -154,15 +177,43 @@ function colorTokens(color, s) {
 }
 
 /**
- * Semantic colors that depart from their palette color's scale. Warning's loud
- * fill is richer than its generated stop, at the same OKLCH lightness, so it
- * keeps its contrast with the text on it and the surfaces around it.
+ * Semantic colors that depart from their palette color's scale. In the light
+ * theme the solids are tuned by hand to be vivid and to sit with the blue-gray
+ * surfaces, while keeping AA contrast with the text on them.
  */
 const semanticOverrides = {
+  neutral: (color) => tunedLoud(color, 'oklch(0.53 0.06 258)'),
+  info: (color) => tunedLoud(color, 'oklch(0.56 0.15 242)'),
+  success: (color) => tunedLoud(color, 'oklch(0.55 0.13 158)'),
   warning: (color) => ({
-    fillLoud: `oklch(from var(--color-${color}-${colorIncrements.fill.loud}) l calc(c * 1.3) h)`,
+    // Yellow reads more saturated than other hues at the same stop.
+    fillNormal: normalFill(color, '--c-color-warning-fill-normal-mute'),
+    // A yellow dark enough for white text reads as brown, so the light theme
+    // takes a bright yellow with dark text instead.
+    ...tunedLoud(
+      color,
+      'oklch(0.86 0.17 92)',
+      `oklch(from ${loudFill(color)} l calc(c * 1.3) h)`
+    ),
+    onLoud: lightTheme(loudOn(color), `var(--color-${color}-950)`),
   }),
 };
+
+/** A loud fill, and a border shaded from it, used in the light theme only. */
+function tunedLoud(color, fill, dark = loudFill(color)) {
+  return {
+    fillLoud: lightTheme(dark, fill),
+    borderLoud: lightTheme(
+      `var(--color-${color}-${colorIncrements.border.loud})`,
+      `color-mix(in oklab, ${fill}, black 35%)`
+    ),
+  };
+}
+
+/** `light` where `--c-color-loud-tuned` is set (the light theme), else `color`. */
+function lightTheme(color, light) {
+  return `color-mix(in oklab, ${color}, ${light} var(--c-color-loud-tuned))`;
+}
 
 function buildSemanticTokens(semanticColors) {
   let declarations = [];

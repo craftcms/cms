@@ -41,7 +41,9 @@ const meta = {
   argTypes: {...argTypes, padding: paddingArgType},
   // Render from args alone so every control — attributes and slots — drives
   // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // Storybook also infers a `hideIcon` arg from the property, which the
+  // template would set after the `hide-icon` attribute, undoing it.
+  render: ({hideIcon: _hideIcon, ...args}) => template(args),
 } satisfies Meta<any>;
 
 export default meta;
@@ -83,6 +85,45 @@ export const Appearances: Story = {
           html`<craft-callout variant="info" appearance="${appearance}"
             >${appearance}</craft-callout
           >`
+      )}
+    </div>
+  `,
+};
+
+/**
+ * Every variant in every appearance, each with code and a dismiss button, for
+ * comparing colors side by side.
+ */
+export const Permutations: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem"
+    >
+      ${appearances.map(
+        (appearance) => html`
+          <section style="display: grid; gap: 0.75rem; align-content: start">
+            <h3 style="margin: 0">${appearance}</h3>
+            ${variants.map(
+              (variant) => html`
+                <craft-callout variant="${variant}" appearance="${appearance}">
+                  <div class="prose">
+                    <p>${variant}: run <code>php craft up</code></p>
+                  </div>
+                  <craft-button
+                    slot="dismiss"
+                    type="button"
+                    variant="plain"
+                    inherit
+                    size="small"
+                    icon="xmark"
+                    aria-label="Dismiss"
+                  ></craft-button>
+                </craft-callout>
+              `
+            )}
+          </section>
+        `
       )}
     </div>
   `,
@@ -152,8 +193,7 @@ export const Inline: Story = {
 };
 
 /**
- * `size` steps the type down. The box padding is rem-based, so it does not
- * scale with the size — pair `size` with `padding` for a tighter box.
+ * `size` steps the type down and tightens the default padding.
  */
 export const Sizes: Story = {
   parameters: {controls: {disable: true}},

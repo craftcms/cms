@@ -123,6 +123,47 @@ it.each([
   expect(action.top >= body.bottom).toBe(below);
 });
 
+it('sits its action as far from the end edge as from the top', async () => {
+  document.body.innerHTML = `
+    <craft-callout>
+      Showing your unsaved changes.
+      <craft-button slot="action" size="small">Review</craft-button>
+    </craft-callout>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const box = callout
+    .shadowRoot!.querySelector('.callout')!
+    .getBoundingClientRect();
+  const action = callout
+    .querySelector('[slot="action"]')!
+    .getBoundingClientRect();
+
+  expect(Math.round(box.right - action.right)).toBe(
+    Math.round(box.bottom - action.bottom)
+  );
+});
+
+it('keeps a dismiss button beside the first line, however narrow', async () => {
+  document.body.innerHTML = `
+    <div style="inline-size: 12rem">
+      <craft-callout icon="info">
+        Changing this handle breaks every template that uses it.
+        <craft-button slot="dismiss" size="small" icon="xmark" aria-label="Dismiss"></craft-button>
+      </craft-callout>
+    </div>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const body = callout
+    .shadowRoot!.querySelector('.callout__body')!
+    .getBoundingClientRect();
+  const dismiss = callout
+    .shadowRoot!.querySelector('.callout__dismiss')!
+    .getBoundingClientRect();
+
+  expect(dismiss.left).toBeGreaterThanOrEqual(body.right);
+  expect(dismiss.top).toBe(body.top);
+});
+
 it('adds no space for an empty action, however narrow', async () => {
   document.body.innerHTML = `
     <div style="inline-size: 8rem">
@@ -153,8 +194,10 @@ it('adds no space for an empty action, however narrow', async () => {
 it.each([
   // Taller than the gap between wrapped lines.
   ['', '10px'],
-  // An inline pill keeps its tight box.
-  ['inline', '2px'],
+  // An inline pill's line height sets its height.
+  ['inline', '0px'],
+  // An explicit padding still wins, inline too.
+  ['inline padding="sm"', '2px'],
   // An explicit padding still wins.
   ['padding="sm"', '2px'],
 ])('pads the block axis (%s)', async (attrs, expected) => {

@@ -151,6 +151,11 @@ export default class CraftIndicator extends LitElement {
       return `var(--c-color-${this.fill}-fill-loud)`;
     }
 
+    // A warning's solid fill is too pale to stand alone as a dot.
+    if (this.fill === 'warning') {
+      return 'var(--c-color-warning-fill-indicator)';
+    }
+
     // If it's a known variant
     if ((variants as string[]).includes(this.fill)) {
       return `var(--c-color-${this.fill}-fill-loud)`;
