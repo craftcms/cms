@@ -70,6 +70,22 @@
     ];
   }
 
+  /**
+   * Shows a widget's settings when its row is double-clicked, like fields in
+   * field layout designers. Double-clicks on the row's controls are theirs.
+   */
+  function openSettings(widget: DashboardWidget, event: MouseEvent) {
+    const target = event.target as Element;
+    if (
+      !widget.hasSettings ||
+      target.closest('craft-reorder-button, .widget-manager__controls')
+    ) {
+      return;
+    }
+
+    emit('editSettings', widget);
+  }
+
   function recolor(widget: DashboardWidget, event: Event) {
     const value = String((event.target as CraftSelectColor).value ?? '');
     emit(
@@ -153,6 +169,7 @@
         :ref="(el) => setItemRef(el, widget.id)"
         class="widget-manager__item fld-element fld-field"
         :class="{'widget-manager__item--dragging': isDragging(widget)}"
+        @dblclick="openSettings(widget, $event)"
       >
         <craft-reorder-button
           :ref="
@@ -184,7 +201,7 @@
             <div class="text-xs smalltext">{{ widget.name }}</div>
           </div>
         </div>
-        <div class="flex items-center gap-sm">
+        <div class="widget-manager__controls flex items-center gap-sm">
           <craft-select-color
             class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
             .colors="colors"

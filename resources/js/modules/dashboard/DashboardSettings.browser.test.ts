@@ -3,7 +3,7 @@ import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/reorder-button/reorder-button';
 import {createApp, h, nextTick, ref} from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
-import {page} from 'vite-plus/test/browser/context';
+import {page, userEvent} from 'vite-plus/test/browser/context';
 import DashboardSettings from './DashboardSettings.vue';
 import type {DashboardWidget} from './types';
 
@@ -205,6 +205,51 @@ it('shows a widget’s settings in place of the tabs, and goes back to its tab',
       )
     )
     .toHaveFocus();
+});
+
+it('shows a widget’s settings when its row is double-clicked, but not its controls or a widget without settings', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [
+              widget(1, 'Feed'),
+              {...widget(2, 'Updates'), hasSettings: true},
+            ],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+  state.loadSettingsUi.mockClear();
+  const row = document.getElementById('widget-label-2')!.closest('li')!;
+
+  await userEvent.dblClick(document.getElementById('widget-label-1')!);
+  await userEvent.dblClick(
+    row.querySelector('[data-widget-actions] [slot="invoker"]')!
+  );
+  expect(state.loadSettingsUi).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
+  await userEvent.dblClick(document.getElementById('widget-label-2')!);
+
+  await expect
+    .element(page.getByRole('button', {name: 'Save', exact: true}))
+    .toBeVisible();
+  expect(state.loadSettingsUi).toHaveBeenCalledWith(
+    {widgetId: 2},
+    'widget2-settings'
+  );
 });
 
 it('shows a widget’s settings read-only, with nothing else to change', async () => {
