@@ -3,7 +3,9 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
 use craft\services\Mcp;
@@ -47,7 +49,74 @@ class ElementsCapabilityTest extends TestCase
         self::assertNotEmpty($this->call('elements_list', ['type' => 'entries'])['elements']);
     }
 
-    private function call(string $tool, array $arguments): array
+    public function testListIgnoresQueryBuilderCriteria(): void
+    {
+        $criteria = ['sectionId' => 1000, 'limit' => 1];
+
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'where' => '0=1']])['elements']);
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'having' => '0=1', 'groupBy' => ['elements.id']]])['elements']);
+        self::assertSame(
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'],
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'select' => ['title' => "'injected'"]]])['elements'],
+        );
+    }
+
+    public function testListAcceptsColumnOrderBy(): void
+    {
+        $ids = array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => 'elements.id desc', 'limit' => 2]])['elements'], 'id');
+
+        self::assertCount(2, $ids);
+        self::assertGreaterThan($ids[1], $ids[0]);
+    }
+
+    public function testListRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], expectError: true);
+
+        self::assertStringContainsString('orderBy', $result['content'][0]['text']);
+    }
+
+    public function testSearchRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], expectError: true);
+
+        self::assertStringContainsString('orderBy', $result['content'][0]['text']);
+    }
+
+    public function testApplyKeepsEagerLoadingHandleList(): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => ['assetField', 'matrixField.entries']]);
+
+        self::assertSame(['assetField', 'matrixField.entries'], $query->with);
+        self::assertSame(['assetField', 'matrixField.entries'], $criteria['with']);
+    }
+
+    /**
+     * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
+     *
+     * @dataProvider unsafeWithProvider
+     */
+    public function testApplyDropsUnsafeEagerLoading(mixed $with): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => $with]);
+
+        self::assertNull($query->with);
+        self::assertArrayNotHasKey('with', $criteria);
+    }
+
+    public static function unsafeWithProvider(): array
+    {
+        return [
+            'associative' => [['assetField' => 'assetField']],
+            'nested criteria' => [[['assetField', ['where' => '0=1']]]],
+            'mixed types' => [['assetField', 1]],
+            'string' => ['assetField'],
+        ];
+    }
+
+    private function call(string $tool, array $arguments, bool $expectError = false): array
     {
         Craft::$app->get('mcp')->tokenScopes = [Mcp::SCOPE_READ];
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
@@ -72,7 +141,11 @@ class ElementsCapabilityTest extends TestCase
         $body = (string)$response->getBody();
         $result = json_decode($body, true)['result'] ?? null;
         self::assertIsArray($result, $body);
-        self::assertFalse($result['isError'] ?? false, $body);
+        self::assertSame($expectError, $result['isError'] ?? false, $body);
+
+        if ($expectError) {
+            return $result;
+        }
 
         return $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true);
     }
