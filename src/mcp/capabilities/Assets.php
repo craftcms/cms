@@ -10,7 +10,11 @@ use craft\elements\conditions\ElementCondition;
 use craft\errors\InvalidFsException;
 use craft\errors\InvalidSubpathException;
 use craft\fields\Assets as AssetsField;
+use craft\helpers\DateTimeHelper;
+use craft\helpers\Image;
+use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
+use craft\image\Raster;
 use craft\mcp\AssetUploads as McpAssetUploads;
 use craft\mcp\Authorization;
 use craft\mcp\ElementResourceLinks;
@@ -26,13 +30,17 @@ use craft\services\Fields;
 use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Capability\Formatter\ToolResultFormatter;
 use Mcp\Exception\ResourceReadException;
 use Mcp\Exception\ToolCallException;
+use Mcp\Schema\Content\ImageContent;
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
- * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, and transform URLs. Assets
- * are listed and managed through the `elements_*` tools.
+ * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, downloads, viewing images,
+ * and transform URLs. Assets are listed and managed through the `elements_*` tools.
  *
  * @since 5.12.0
  */
@@ -316,25 +324,154 @@ readonly class Assets
     )]
     public function uploadUrl(?int $size = null): array
     {
+        return $this->mcpAssetUploads->createUpload($this->actor->user(), $this->tokenUrl('uploads/transfer'), $size);
+    }
+
+    /**
+     * @return array{url: string, filename: string, mimeType: string|null, size: int|null, expires_at: string}
+     */
+    #[McpTool(
+        name: 'assets_download_url',
+        description: 'Gets a single-use URL for downloading an asset’s original file, including from volumes without public URLs, for example with curl -o photo.jpg "<url>". The URL expires at expires_at, or once it’s used. To look at an image, use assets_view.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function downloadUrl(
+        ?int $id = null,
+        #[Schema(format: 'uuid')]
+        ?string $uid = null,
+    ): array {
+        $actor = $this->actor->user();
+        $asset = $this->assetAdapter->find($id, $uid, null);
+
+        if (!$asset instanceof Asset || !$this->assetAdapter->canView($actor, $asset)) {
+            throw new ToolCallException('Asset not found.');
+        }
+
+        $expiresAt = DateTimeHelper::currentUTCDateTime()->modify('+10 minutes');
+        $route = 'assets/download-file';
+        $token = Craft::$app->getTokens()->createToken([$route, ['assetId' => $asset->id, 'userId' => $actor->id]], 1, $expiresAt);
+
+        if ($token === false) {
+            throw new ToolCallException('Could not create a download URL.');
+        }
+
+        return [
+            'url' => UrlHelper::urlWithToken($this->tokenUrl($route), $token),
+            'filename' => $asset->getFilename(),
+            'mimeType' => $asset->getMimeType(),
+            'size' => $asset->size,
+            'expires_at' => DateTimeHelper::toIso8601($expiresAt),
+        ];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    #[McpTool(
+        name: 'assets_view',
+        description: 'Shows up to 4 image assets, scaled to fit within size pixels, so you can see what they depict: to choose images, write alt text, or place focal points. Returns each asset’s id, title, alt, filename, original width and height, and focal point, then a label and image for each asset in the same order. Works for volumes without public URLs. Other kinds of files return an error; use assets_download_url for them.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function view(
+        #[Schema(items: ['type' => 'integer', 'minimum' => 1], minItems: 1, maxItems: 4)]
+        array $ids,
+        #[Schema(minimum: 1)]
+        ?int $siteId = null,
+        #[Schema(description: 'Longest side of each image, in pixels. Images are never scaled up.', minimum: 64, maximum: 2048)]
+        int $size = 1024,
+    ): CallToolResult {
+        $actor = $this->actor->user();
+        $assets = [];
+
+        foreach (array_unique($ids) as $id) {
+            $asset = $this->assetAdapter->find($id, null, $siteId);
+
+            if (!$asset instanceof Asset || !$this->assetAdapter->canView($actor, $asset)) {
+                throw new ToolCallException("Asset $id not found.");
+            }
+
+            if ($asset->kind !== Asset::KIND_IMAGE || !Image::canManipulateAsImage($asset->getExtension())) {
+                throw new ToolCallException("Asset $id ({$asset->getFilename()}) isn’t an image that can be shown. Use assets_download_url to get the file.");
+            }
+
+            $assets[] = $asset;
+        }
+
+        $data = ['assets' => array_map(fn(Asset $asset) => [
+            'id' => $asset->id,
+            'title' => $asset->title,
+            'alt' => $asset->alt,
+            'filename' => $asset->getFilename(),
+            'width' => $asset->getWidth(),
+            'height' => $asset->getHeight(),
+            'focalPoint' => $asset->getFocalPoint(),
+        ], $assets)];
+        $content = (new ToolResultFormatter())->format($data);
+
+        foreach ($assets as $asset) {
+            $content[] = new TextContent("Asset $asset->id ({$asset->getFilename()}):");
+            $content[] = $this->scaledImage($asset, $size);
+        }
+
+        return new CallToolResult(content: $content, structuredContent: $data);
+    }
+
+    /** Returns a copy of an image asset scaled to fit within a square, as PNG, or as JPEG for JPEGs. */
+    private function scaledImage(Asset $asset, int $size): ImageContent
+    {
+        $jpeg = in_array(strtolower($asset->getExtension()), ['jpg', 'jpeg'], true);
+        $source = null;
+        $target = Craft::$app->getPath()->getTempPath() . '/' . StringHelper::UUID() . ($jpeg ? '.jpg' : '.png');
+
+        try {
+            $source = $asset->getCopyOfFile();
+            // Rasterizes SVGs at the requested size
+            $image = Craft::$app->getImages()->loadImage($source, true, $size);
+
+            if ($image instanceof Raster) {
+                $image->disableAnimation();
+            }
+
+            $image->scaleToFit($size, $size, false);
+            $image->saveAs($target);
+
+            return new ImageContent(base64_encode(file_get_contents($target)), $jpeg ? 'image/jpeg' : 'image/png');
+        } catch (\Throwable $exception) {
+            throw new ToolCallException("Asset $asset->id ({$asset->getFilename()}) couldn’t be shown as an image.", previous: $exception);
+        } finally {
+            foreach ([$source, $target] as $path) {
+                if ($path !== null && is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns a URL that reaches Craft, for a token to route to an action. Over HTTP, that’s the MCP server’s own URL,
+     * which the client can already reach.
+     */
+    private function tokenUrl(string $action): string
+    {
         if (!Craft::$app->getRequest()->getIsConsoleRequest()) {
-            return $this->mcpAssetUploads->createUpload($this->actor->user(), $this->settings->url($this->settings->route), $size);
+            return $this->settings->url($this->settings->route);
         }
 
         // Console URLs are built without a host or the site's subdirectory, so the stdio server uses the site's base
-        // URL. The token routes the upload whatever the path, but the path can't be the base URL itself, since nginx
+        // URL. The token routes the request whatever the path, but the path can't be the base URL itself, since nginx
         // only serves directory indexes for GET, HEAD, and POST requests. With rewrites, an action path reaches the
         // front controller even when the base URL has a path of its own, such as a language prefix. Without them,
         // the base URL must be the web root, where the front controller is.
         $baseUrl = UrlHelper::baseSiteUrl();
 
         if (!UrlHelper::isAbsoluteUrl($baseUrl)) {
-            throw new ToolCallException('Upload URLs over stdio require the site to have an absolute base URL.');
+            throw new ToolCallException('Upload and download URLs over stdio require the site to have an absolute base URL.');
         }
 
         $general = Craft::$app->getConfig()->getGeneral();
-        $path = $general->omitScriptNameInUrls ? "$general->actionTrigger/uploads/transfer" : 'index.php';
+        $path = $general->omitScriptNameInUrls ? "$general->actionTrigger/$action" : 'index.php';
 
-        return $this->mcpAssetUploads->createUpload($this->actor->user(), rtrim($baseUrl, '/') . "/$path", $size);
+        return rtrim($baseUrl, '/') . "/$path";
     }
 
     /**
