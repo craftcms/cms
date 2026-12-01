@@ -215,7 +215,7 @@
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
-- Added the `craft:db:scrub` command, for removing personal and sensitive data from copies of the database. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the `craft:db:scrub` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))

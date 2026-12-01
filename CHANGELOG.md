@@ -37,7 +37,7 @@
 - Keyboard shortcut keys now take their colors from what they’re in. ([#21194](https://github.com/craftcms/cms/pull/21194))
 - Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))
 - The Yii2 Loose Ends utility now lists adapter usage by plugins installed from a local path, such as a Composer `path` repository. ([#21241](https://github.com/craftcms/cms/pull/21241))
-- Added the `craft:db:scrub` command, for removing personal and sensitive data from copies of the database. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the `craft:db:scrub` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added the “Scrub this field’s values” field setting. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - `csrfInput()` no longer sets no-cache headers itself. Responses containing the CSRF token get them instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
