@@ -189,37 +189,31 @@ class CustomFieldSchema
             return $value;
         }
 
-        $delete = array_map('strval', (array) Arr::pull($value, 'delete'));
-        $entries = is_array($value['entries'] ?? null) ? $value['entries'] : [];
-        $keys = array_map('strval', array_keys($entries));
-        $sortOrder = isset($value['sortOrder']) ? array_map('strval', (array) $value['sortOrder']) : null;
-
-        // Entries given by UID are matched to existing entries by UID, which the field resolves on its own.
-        $uids = array_filter($keys, static fn(string $key): bool => str_starts_with($key, 'uid:'))
-            || array_filter($sortOrder ?? [], StringHelper::isUUID(...));
-
-        if ($uids) {
-            if ($delete !== []) {
-                throw new ToolCallException(sprintf('%s: Give entry IDs rather than UIDs to delete entries.', $path));
-            }
-
-            return $value;
-        }
-
         /** @var array<int, Entry> $existing */
         $existing = $owner?->id
             ? Entry::find()->fieldId($field->id)->owner($owner)->drafts(null)->status(null)->indexBy('id')->all()
             : [];
         $existingIds = array_map('strval', array_keys($existing));
+
+        // Existing entries can be given by UID, so resolve those to IDs to check them the same way.
+        $idsByUid = array_map('strval', array_flip(array_map(static fn(Entry $entry): string => $entry->uid, $existing)));
+        $resolve = static fn(string $key): string => $idsByUid[StringHelper::removeLeft($key, 'uid:')] ?? $key;
+
+        $delete = array_map(static fn($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
+        $entries = is_array($value['entries'] ?? null) ? $value['entries'] : [];
+        $entries = array_combine(array_map(static fn($key): string => $resolve((string) $key), array_keys($entries)), $entries);
+        $keys = array_map('strval', array_keys($entries));
+        $sortOrder = isset($value['sortOrder']) ? array_map(static fn($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
         $newIds = array_values(array_diff($keys, $existingIds));
 
+        $value['entries'] = $entries;
         $this->assertNone($path, array_diff($delete, $existingIds), '`delete` lists %s, which aren’t entries in this field.');
 
         if ($sortOrder === null) {
-            if ($entries !== [] || $delete !== []) {
-                $value['sortOrder'] = [...array_diff($existingIds, $delete), ...$newIds];
-            }
+            // The field would treat a value without sortOrder or entries as a list of entries, and delete them all.
+            $value['sortOrder'] = [...array_diff($existingIds, $delete), ...$newIds];
         } else {
+            $value['sortOrder'] = $sortOrder;
             $this->assertNone($path, array_diff($sortOrder, $existingIds, $newIds), '`sortOrder` lists %s, which aren’t entries in this field or new entries in `entries`.');
             $this->assertNone($path, array_diff($newIds, $sortOrder), 'Add %s to `sortOrder`, which lists the entries to keep in order, or omit `sortOrder` to add new entries after the existing ones.');
             $this->assertNone($path, array_intersect($sortOrder, $delete), '%s can’t be listed in both `sortOrder` and `delete`.');

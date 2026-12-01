@@ -148,6 +148,26 @@ class ElementsCapabilityTest extends TestCase
         self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
     }
 
+    public function testMovesNestedEntriesInTheGivenSite(): void
+    {
+        $ownerId = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP localized move'],
+        ], write: true)['element']['id'];
+        // The field doesn’t propagate, so these entries exist only in site 1000
+        $owner = $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $ownerId,
+            'siteId' => 1000,
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['nemText' => 'A']], ['nemBlock' => ['nemText' => 'B']]]]],
+        ], write: true)['element'];
+        [$a, $b] = array_column($owner['nemMatrix'], 'id');
+
+        $moved = $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'siteId' => 1000, 'position' => ['index' => 0]], write: true);
+
+        self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
+    }
+
     private function call(string $tool, array $arguments, bool $write = false, bool $error = false): array
     {
         Craft::$app->get('mcp')->tokenScopes = $write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ];

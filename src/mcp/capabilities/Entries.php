@@ -75,6 +75,7 @@ readonly class Entries
      * @param  int|null  $toOwnerId  ID of the entry to move it into, such as another column. Defaults to ownerId. When moving within a draft, use the IDs the draft lists.
      * @param  string|null  $toField  Handle of the target owner’s Matrix field. Defaults to the entry’s current field.
      * @param  array<string, int>  $position
+     * @param  int|null  $siteId  Site ID to load the owners in, for entries that exist only in some sites.
      * @return array{id: int, ownerId: int, field: string, entries: list<array<string, mixed>>}
      */
     #[McpTool(
@@ -89,9 +90,10 @@ readonly class Entries
         ?string $toField = null,
         #[Schema(definition: self::PositionSchema)]
         array $position = [],
+        ?int $siteId = null,
     ): array {
         $actor = $this->actor->user();
-        $owner = $this->owner($ownerId);
+        $owner = $this->owner($ownerId, $siteId);
         $entry = Entry::find()->id($id)->owner($owner)->drafts(null)->status(null)->one();
 
         if (!$entry || !$entry->getField() instanceof Matrix) {
@@ -99,7 +101,7 @@ readonly class Entries
         }
 
         $field = $entry->getField()->handle;
-        $target = $toOwnerId === null || $toOwnerId === $owner->id ? $owner : $this->owner($toOwnerId);
+        $target = $toOwnerId === null || $toOwnerId === $owner->id ? $owner : $this->owner($toOwnerId, $siteId);
         $toField ??= $field;
         $targetField = $this->matrix($target, $toField);
 
@@ -128,7 +130,7 @@ readonly class Entries
 
         $sortOrder = $this->insert($this->ids($target, $targetField), 0, $position);
 
-        $newId = Craft::$app->getDb()->transaction(function() use ($entry, $owner, $field, $target, $targetField, $sortOrder): int {
+        $newId = Craft::$app->getDb()->transaction(function() use ($entry, $owner, $field, $target, $targetField, $sortOrder, $siteId): int {
             $copy = $this->elements->duplicateElement($entry, [
                 'fieldId' => $targetField->id,
                 'primaryOwnerId' => $target->id,
@@ -141,18 +143,18 @@ readonly class Entries
                 $this->save($owner, [$field => ['delete' => [$entry->id]], $targetField->handle => ['sortOrder' => $sortOrder]]);
             } else {
                 $this->save($target, [$targetField->handle => ['sortOrder' => $sortOrder]]);
-                $this->save($this->owner($owner->id), [$field => ['delete' => [$entry->id]]]);
+                $this->save($this->owner($owner->id, $siteId), [$field => ['delete' => [$entry->id]]]);
             }
 
             return $copy->id;
         });
 
-        return $this->moved($newId, $this->owner($target->id), $targetField);
+        return $this->moved($newId, $this->owner($target->id, $siteId), $targetField);
     }
 
-    private function owner(int $id): Entry
+    private function owner(int $id, ?int $siteId): Entry
     {
-        $owner = $this->adapters->find('entries')?->find($id, null, null);
+        $owner = $this->adapters->find('entries')?->find($id, null, $siteId);
 
         if (!$owner instanceof Entry || !Authorization::allows($this->actor->user(), 'view', $owner)) {
             throw new ToolCallException("Entry $id not found.");

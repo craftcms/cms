@@ -107,6 +107,41 @@ class CustomFieldSchemaMatrixTest extends TestCase
         self::assertSame(['First', 'Second'], $this->texts($owner));
     }
 
+    public function testEmptyValuesKeepExistingEntries(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
+        ]);
+
+        $this->save(Entry::find()->id($owner->id)->one(), ['delete' => []]);
+        $this->save(Entry::find()->id($owner->id)->one(), []);
+
+        self::assertSame(['First', 'Second'], $this->texts($owner));
+    }
+
+    public function testEntriesGivenByUidAreCheckedLikeIds(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
+        ]);
+        [$first, $second] = array_map(fn(int $id) => Entry::find()->id($id)->status(null)->one(), $this->ids($owner));
+
+        try {
+            $this->save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second->uid]]);
+            self::fail('Leaving an existing entry out of sortOrder by UID should be rejected.');
+        } catch (ToolCallException $exception) {
+            self::assertStringContainsString("leaves out existing entries $first->id.", $exception->getMessage());
+        }
+
+        $this->save(Entry::find()->id($owner->id)->one(), [
+            'delete' => [$first->uid],
+            'entries' => [['nemBlock' => ['id' => "uid:$second->uid", 'nemText' => 'Edited']]],
+        ]);
+
+        self::assertSame(['Edited'], $this->texts($owner));
+        self::assertSame([$second->id], $this->ids($owner));
+    }
+
     public function testDeleteRemovesOnlyListedEntries(): void
     {
         $owner = $this->save($this->owner(), [
