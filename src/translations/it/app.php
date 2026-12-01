@@ -1294,7 +1294,7 @@ return [
     'Pagination' => 'Impaginazione',
     'Palette cannot be blank if custom colors aren’t allowed.' => 'La tavolozza non può essere vuota se i colori personalizzati non sono ammessi.',
     'Palette' => 'Tavolozza',
-    'Parent {type} Title' => 'Titolo dell’elemento genitore ({type})',
+    'Parent {type} Title' => 'Titolo {type} genitore',
     'Parent' => 'Genitore',
     'Parish' => 'Parrocchia',
     'Partition' => 'Partizione',
