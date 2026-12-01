@@ -104,6 +104,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Normalizer;
 use Override;
 use RuntimeException;
 
@@ -2380,18 +2381,29 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     /**
      * Returns whether the entry's slug is the one the Slug field generates from its title.
      *
-     * The field transliterates with the site's language but lowercases without
-     * language rules, so a Turkish “I” becomes “i” rather than “ı”.
+     * Mirrors `generateSlug()` in `resources/js/modules/input-generators/slug-generator.ts`, which
+     * differs from {@see ElementHelper::generateSlug()}: it lowercases without language rules, only
+     * strips complete HTML tags, and drops characters outside the Basic Multilingual Plane.
      */
     private function slugMatchesTitle(): bool
     {
-        $title = (string) $this->title;
+        $config = Cms::config()->slugs;
+        $title = (string) preg_replace(['/<(.*?)>/u', '/[\'"‘’“”ʻ\[\](){}:]/u'], '', (string) $this->title);
 
-        if (Cms::config()->slugs->limitAutoToAscii) {
-            $title = Str::ascii($title, $this->getSite()->getLanguage());
+        if ($config->limitAutoToAscii) {
+            $title = strtr(
+                (string) Normalizer::normalize($title, Normalizer::FORM_C),
+                Str::asciiCharMap(true, $this->getSite()->getLanguage()),
+            );
         }
 
-        return $this->slug === ElementHelper::generateSlug($title, false, 'en');
+        if (! $config->allowUppercase) {
+            $title = mb_strtolower($title);
+        }
+
+        preg_match_all('/(?:(?![\x{10000}-\x{10FFFF}])[\p{L}\p{N}\p{M}])+/u', $title, $words);
+
+        return $this->slug === implode($config->wordSeparator, $words[0]);
     }
 
     /**

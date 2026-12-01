@@ -499,6 +499,8 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
     'custom slug' => ['Unpublished Draft', 'custom-slug', false],
     // The Slug field lowercases “I” to “i”, not to the Turkish “ı”.
     'slug generated from the title on a Turkish site' => ['Istanbul', 'istanbul', true, 'tr'],
+    'slug generated from a title with an unclosed “<”' => ['I <3 Craft', 'i-3-craft', true],
+    'slug generated from a title with a letter outside the BMP' => ['foo𐐷bar', 'foo-bar', true],
 ]);
 
 it('saves an unpublished draft as a draft when the user cannot create the entry', function () {
