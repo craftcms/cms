@@ -10,8 +10,10 @@ use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\MyDrafts;
 use CraftCms\Cms\Dashboard\Widgets\QuickPost;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
+use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Tests\TestClasses\Dashboard\AdminOnlyWidget;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Once;
@@ -161,4 +163,23 @@ it('brings back a deleted inherited widget on undo, still getting changes to the
 
     expect(dashboardWidgets())->toBe([[RecentEntries::class, 'Recent Entries'], [Feed::class, 'Craft CMS News']])
         ->and(WidgetModel::query()->where('type', Feed::class)->count())->toBe(1);
+});
+
+it('doesn’t restore an inherited widget the user can no longer use', function () {
+    app(WidgetTypes::class)->register(AdminOnlyWidget::class);
+    setDefaultWidgets(['admin-only' => ['type' => AdminOnlyWidget::class]]);
+    $user = UserModel::factory()->active()->withPermissions(['accessCp'])->create();
+    $row = WidgetModel::query()->create([
+        'userId' => $user->id,
+        'inheritedKey' => 'admin-only',
+        'type' => AdminOnlyWidget::class,
+        'hidden' => true,
+    ]);
+    actingAs($user->asElement());
+
+    postJson(action([WidgetsController::class, 'store']), ['id' => $row->id, 'type' => AdminOnlyWidget::class])
+        ->assertForbidden()
+        ->assertDontSee(AdminOnlyWidget::HTML);
+
+    expect($row->fresh()->hidden)->toBeTrue();
 });

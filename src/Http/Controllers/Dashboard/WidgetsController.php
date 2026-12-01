@@ -16,6 +16,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -46,8 +47,18 @@ readonly class WidgetsController
             'tab' => ['sometimes', 'nullable', 'string', Rule::in($request->filled('tab') ? array_keys($this->dashboard->getTabs()) : [])],
         ]);
 
-        if (isset($data['id']) && ($restored = $this->dashboard->restoreInheritedWidget((int) $data['id']))) {
-            return new JsonResponse(['info' => $this->getWidgetData($restored), 'restored' => true]);
+        if (isset($data['id'])) {
+            // Rolled back if the user can't use it anymore.
+            $restored = DB::transaction(function () use ($data) {
+                $widget = $this->dashboard->restoreInheritedWidget((int) $data['id']);
+                abort_if($widget && ! $this->canUseWidget($widget), 403, 'User not authorized to use this widget.');
+
+                return $widget;
+            });
+
+            if ($restored) {
+                return new JsonResponse(['info' => $this->getWidgetData($restored), 'restored' => true]);
+            }
         }
 
         $type = (string) $data['type'];
