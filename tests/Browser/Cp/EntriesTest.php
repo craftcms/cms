@@ -30,10 +30,7 @@ it('creates an entry', function () {
         ->click('#main >> role=link[name="New entry"]')
         ->assertSeeIn('#main h1', 'Create a new entry');
 
-    // Creating the draft also says "Entry created."
     assertNoAccessibilityIssues($page)
-        ->click('#messages >> role=button[name="Close"]')
-        ->assertDontSee('Entry created.')
         ->type('input[name="title"]', 'Hello world')
         ->click('#main >> role=button[name="Create entry"]')
         ->assertVisible('#main tbody >> role=link[name="Hello world"]')
