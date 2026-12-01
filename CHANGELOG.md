@@ -54,7 +54,7 @@
 - Added `CraftCms\Cms\Support\Facades\Notifications`. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Added `CraftCms\Cms\Ui\Controls\Text::suggestEnvVars()`, `Textarea::suggestEnvVars()`, and `Markdown::suggestEnvVars()`. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Deprecated `CraftCms\Cms\Cp\Notifications\CpNotification`. `CraftCms\Cms\Notification\CraftNotification` should be used instead. ([#21243](https://github.com/craftcms/cms/pull/21243))
-- `Garnish.$scrollContainer` is now the content pane, rather than the window, from the `lg` breakpoint up. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- `Garnish.scrollContainer` (from `@craftcms/garnish`) and the Yii2 adapter’s `Garnish.$scrollContainer` are now the content pane, rather than the window, from the `lg` breakpoint up. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Added `CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters`. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
@@ -118,7 +118,10 @@
 - Added `CraftCms\Cms\Cp\Alerts::areCached()`. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
+- Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
+- Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
+- Fixed a bug where element editors’ Activity panel’s scrollbar was inset from the panel’s edge, and didn’t match other panels’ scrollbars. ([#21248](https://github.com/craftcms/cms/pull/21248), [#21250](https://github.com/craftcms/cms/pull/21250))
 - Fixed a bug where drafts couldn’t be saved while a field had a value that wasn’t valid yet, such as an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed an error that occurred when saving an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
@@ -160,7 +163,7 @@
 - Fixed a bug where `craft:users:create` could create users with a username or email that was already taken. ([#21040](https://github.com/craftcms/cms/issues/21040), [#21052](https://github.com/craftcms/cms/pull/21052))
 - Craft no longer changes its behavior based on the `CRAFT_EPHEMERAL` environment variable. Temporary files now follow Laravel’s storage path, and automatic project config YAML writes and legacy asset publishing no longer depend on it. `app()->isEphemeral()` and `craft\helpers\App::isEphemeral()` are deprecated, and only available with the Yii adapter. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
-Error summaries shown when a save fails now show field names in bold, and each error links to its field, including custom fields and fields within settings screens’ scoped or sidebar layouts. Errors within Table fields’ cells, and within Matrix and Addresses fields shown as cards or an index, are no longer listed separately from their field’s own error, and the links are now at least 24px tall. ([#20935](https://github.com/craftcms/cms/pull/20935))
+- Error summaries shown when a save fails now show field names in bold, and each error links to its field, including custom fields and fields within settings screens’ scoped or sidebar layouts. Errors within Table fields’ cells, and within Matrix and Addresses fields shown as cards or an index, are no longer listed separately from their field’s own error, and the links are now at least 24px tall. ([#20935](https://github.com/craftcms/cms/pull/20935))
 - The Yii2 Loose Ends utility now lists sites whose base URL uses the `@web` alias, which is only defined when the Yii adapter is installed. ([#20989](https://github.com/craftcms/cms/issues/20989))
 - Eloquent element types and their relation fields are now available in GraphQL. ([#21014](https://github.com/craftcms/cms/pull/21014))
 - Added `CraftCms\Cms\Ui\Controls\Text::showCharsLeft()` and `CraftCms\Cms\Ui\Controls\Textarea::showCharsLeft()`. ([#21066](https://github.com/craftcms/cms/issues/21066), [#21076](https://github.com/craftcms/cms/pull/21076))
@@ -256,6 +259,9 @@ Error summaries shown when a save fails now show field names in bold, and each e
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21223](https://github.com/craftcms/cms/pull/21223))
 - Fixed a bug where Laravel Octane workers kept the PHP memory and execution time limits that a previous request raised. ([#21238](https://github.com/craftcms/cms/pull/21238))
 - Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
+- Fixed a bug where the modified field indicator was drawn against the previous column for fields in a second column. ([#21216](https://github.com/craftcms/cms/issues/21216), [#21256](https://github.com/craftcms/cms/pull/21256))
+- Fixed a bug where checking every option in a checkbox select also checked its “All” option, which includes options added later. ([#21251](https://github.com/craftcms/cms/pull/21251))
+- Fixed a bug where Line Breaks in field layouts doubled the space between fields. ([#21215](https://github.com/craftcms/cms/issues/21215), [#21257](https://github.com/craftcms/cms/pull/21257))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))

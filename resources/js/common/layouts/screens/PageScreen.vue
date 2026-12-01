@@ -21,7 +21,6 @@
     shallowRef,
     useTemplateRef,
     watch,
-    watchEffect,
   } from 'vue';
   import {Head, usePage} from '@inertiajs/vue3';
   import {Garnish} from '@craftcms/garnish';
@@ -220,23 +219,6 @@
 
   // The details pane stops short of Laravel Debugbar.
   const debugBarHeight = useDebugBarHeight();
-  const globalFooter = useTemplateRef<HTMLElement>('globalFooter');
-  const {height: globalFooterHeight} = useElementSize(globalFooter, undefined, {
-    box: 'border-box',
-  });
-  // Messages render outside the page, so they get the footer's height from the
-  // root, where nothing else picks it up.
-  watchEffect(() => {
-    document.documentElement.style.setProperty(
-      '--cp-messages-footer-offset',
-      `${globalFooterHeight.value}px`
-    );
-  });
-  onBeforeUnmount(() => {
-    document.documentElement.style.removeProperty(
-      '--cp-messages-footer-offset'
-    );
-  });
   // From `lg` up the document doesn't scroll: the content column does, or the
   // panel itself when a page takes over `page-main`. Garnish's menus and HUDs
   // and legacy element indexes listen to whichever that is. Set as each one
@@ -620,7 +602,6 @@
       <AssistantPopover v-if="assistantEnabled" />
     </div>
     <div
-      ref="globalFooter"
       class="cp-global-footer"
       :class="{
         'cp-global-footer--history': assistantEnabled && hasChatHistory,
