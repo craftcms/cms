@@ -4,6 +4,8 @@
 
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. (GHSA-v7q4-6hr7-77w6)
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-96wg-7qqw-9946)
+- When public registration takes over an existing inactive user account, the user is now removed from the user groups it belonged to before being assigned to the default user group(s).
 
 ## 5.12.4 - 2026-11-25
 

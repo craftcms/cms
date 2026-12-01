@@ -1983,8 +1983,9 @@ JS, ['users/token-modal']);
         if ($isPublicRegistration) {
             // set the default group on the user, so that any content
             // based on user group condition can be validated and saved against them
+            // (an existing inactive user doesn't keep the groups they had before)
             $groups = Craft::$app->getUsers()->getDefaultUserGroups($user);
-            if (!empty($groups)) {
+            if (!empty($groups) || $isInactiveUserRegistration) {
                 $user->setGroups($groups);
             }
 
@@ -2049,6 +2050,13 @@ JS, ['users/token-modal']);
             );
         }
 
+        // If an existing inactive user was just registered, clear out any permissions and groups they had
+        // right away, before anything else can fail and leave the account with them
+        if ($isInactiveUserRegistration && Craft::$app->edition->value >= CmsEdition::Pro->value) {
+            Craft::$app->getUsers()->assignUserToGroups($user->id, []);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        }
+
         // If this is a new user and email verification isn't required,
         // go ahead and activate them now.
         if ($isNewUser && !$requireEmailVerification && !$deactivateByDefault) {
@@ -2067,15 +2075,16 @@ JS, ['users/token-modal']);
         $this->_processUserPhoto($user);
 
         if (Craft::$app->edition->value >= CmsEdition::Pro->value) {
-            // If an existing inactive user was just registered, clear out any permissions they had
-            if ($isInactiveUserRegistration) {
-                Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
-            }
-
             // If this is public registration, assign the user to the default user group
             if ($isPublicRegistration) {
                 // Assign them to the default user group
                 Craft::$app->getUsers()->assignUserToDefaultGroup($user);
+
+                // Forget the permissions cached when an existing inactive user's permissions were cleared,
+                // so the default group's permissions apply for the rest of the request
+                if ($isInactiveUserRegistration) {
+                    Craft::$app->getUserPermissions()->reset();
+                }
             }
         }
 
