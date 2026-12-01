@@ -1,28 +1,26 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import {html} from 'lit';
-import {expect} from 'storybook/test';
+import {expect, fn} from 'storybook/test';
 import type CraftSlideRule from './slide-rule.js';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import './slide-rule.js';
 
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-slide-rule');
+type SlideRuleArgs = Partial<CraftSlideRule> &
+  Record<`${string}-event`, unknown>;
 
-const meta: Meta<CraftSlideRule> = {
+const meta: Meta<SlideRuleArgs> = {
   title: 'Form Controls/Slide Rule',
   component: 'craft-slide-rule',
-  args,
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
+  args: {
+    // Log the value and drag events in the Actions panel.
+    'input-event': fn(),
+    'change-event': fn(),
+    'craft-drag-start-event': fn(),
+    'craft-drag-end-event': fn(),
   },
 };
 
 export default meta;
-type Story = StoryObj<CraftSlideRule & typeof args>;
+type Story = StoryObj<SlideRuleArgs>;
 
 export const Default: Story = {
   args: {},

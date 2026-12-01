@@ -1,27 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftProgressBar from './progress-bar.js';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 import './progress-bar.js';
 
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-progress-bar');
+type ProgressBarArgs = Partial<CraftProgressBar> &
+  Record<`${string}-${string}`, unknown>;
 
-const meta: Meta<CraftProgressBar> = {
+const meta: Meta<ProgressBarArgs> = {
   title: 'Components/Progress Bar',
   component: 'craft-progress-bar',
-  args,
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
-  },
+  // Log the completion event in the Actions panel.
+  args: {'craft-complete-event': fn()},
 };
 
 export default meta;
-type Story = StoryObj<CraftProgressBar & typeof args>;
+type Story = StoryObj<ProgressBarArgs>;
 
 /**
  * The default progress bar showing various progress states.

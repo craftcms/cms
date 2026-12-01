@@ -1,27 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftProgress from './progress.js';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 import './progress.js';
 
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-progress');
+type ProgressArgs = Partial<CraftProgress> &
+  Record<`${string}-${string}`, unknown>;
 
-const meta: Meta<CraftProgress> = {
+const meta: Meta<ProgressArgs> = {
   title: 'Components/Progress',
   component: 'craft-progress',
-  args,
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
-  },
+  // Log the completion event in the Actions panel.
+  args: {'craft-complete-event': fn()},
 };
 
 export default meta;
-type Story = StoryObj<CraftProgress & typeof args>;
+type Story = StoryObj<ProgressArgs>;
 
 export const ProgressStates: Story = {
   render: () => html`
