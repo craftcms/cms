@@ -45,6 +45,25 @@ class RequestTest extends TestCase
         ];
     }
 
+    public function testIgnoresRewriteUrlHeader(): void
+    {
+        $oldServer = $_SERVER;
+        $_SERVER = array_merge($oldServer, [
+            'REQUEST_URI' => '/foo/bar',
+            'SCRIPT_NAME' => '/index.php',
+            'SERVER_NAME' => 'craft.test',
+            'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
+        ]);
+
+        // trustedHosts defaults to ['any'] in Craft, which keeps the header from being filtered out
+        $request = new Request(['trustedHosts' => ['any']]);
+        self::assertSame('/foo/bar', $request->getUrl());
+        self::assertSame('foo/bar', $request->getPathInfo());
+        self::assertFalse($request->getIsActionRequest());
+
+        $_SERVER = $oldServer;
+    }
+
     /**
      *
      */
