@@ -112,6 +112,7 @@
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
+- Fixed a bug where deleting items from control panel tables didn’t show a success message.
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
 - Fixed a bug where element editors’ Activity panel’s scrollbar was inset from the panel’s edge, and didn’t match other panels’ scrollbars. ([#21248](https://github.com/craftcms/cms/pull/21248), [#21250](https://github.com/craftcms/cms/pull/21250))
 - Fixed a bug where drafts couldn’t be saved while a field had a value that wasn’t valid yet, such as an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
