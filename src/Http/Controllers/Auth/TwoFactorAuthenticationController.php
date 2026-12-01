@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
@@ -50,7 +51,7 @@ readonly class TwoFactorAuthenticationController
                 return redirect($loginPath);
             }
 
-            return redirect(CpAuthPath::Login->value);
+            return cp_redirect(CpAuthPath::Login->value);
         }
 
         $activeMethods = $auth->getActiveMethods($user);

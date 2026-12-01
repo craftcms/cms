@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Auth\Models\RecoveryCodes;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -23,10 +25,10 @@ use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
 
 test('showForm redirects to login when user id in session is invalid', function () {
-    withSession(['user.id' => 99999]);
+    withSession(['user.id' => 99999, 'user.pending_2fa_at' => now()->timestamp]);
 
     get(action([TwoFactorAuthenticationController::class, 'showForm']))
-        ->assertRedirect();
+        ->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
 test('showForm aborts when user has no active 2fa methods', function () {
