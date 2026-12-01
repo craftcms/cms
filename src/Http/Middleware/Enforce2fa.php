@@ -40,7 +40,6 @@ readonly class Enforce2fa
             if ($request->expectsJson()) {
                 return new JsonResponse([
                     'message' => t('Your account requires two-step verification. Please enable one of these methods before proceeding.'),
-                    'twoFactorSetupRequired' => true,
                 ], 403);
             }
 

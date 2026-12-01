@@ -82,7 +82,7 @@ test('returns a json error when 2fa is required but not active', function () {
     $this->actingAs($user)
         ->getJson('/test-2fa')
         ->assertForbidden()
-        ->assertJson(['twoFactorSetupRequired' => true]);
+        ->assertExactJson(['message' => 'Your account requires two-step verification. Please enable one of these methods before proceeding.']);
 });
 
 test('gates actions but not 2fa setup or logout when 2fa is required but not active', function () {
@@ -94,7 +94,7 @@ test('gates actions but not 2fa setup or logout when 2fa is required but not act
     $this->actingAs($user)
         ->postJson("/$cpActions/users/save-user", ['userId' => $user->id, 'firstName' => 'Changed'])
         ->assertForbidden()
-        ->assertJson(['twoFactorSetupRequired' => true]);
+        ->assertExactJson(['message' => 'Your account requires two-step verification. Please enable one of these methods before proceeding.']);
 
     $this->actingAs($user)
         ->postJson("/$cpActions/auth/method-listing-html")
