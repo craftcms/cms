@@ -19,6 +19,8 @@ export interface ChipElement {
     draft: boolean;
   } | null;
   thumbHtml?: string | null;
+  /** Whether the user has unsaved edits to the element, shown as an “Edited” badge. */
+  edited?: boolean;
   /** A Craft color name, such as an entry's type color. */
   color?: string | null;
   /** Where the element is edited, which a `linked` chip's label goes to. */

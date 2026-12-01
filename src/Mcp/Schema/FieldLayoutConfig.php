@@ -43,7 +43,9 @@ readonly class FieldLayoutConfig
             $config = $config['config'];
         }
 
-        $config['type'] = $elementType;
+        // Set the type first, so setTabs() can add any missing mandatory fields
+        unset($config['type']);
+        $config = ['type' => $elementType, ...$config];
         $config = $this->normalizeConditions($config, $elementType);
 
         if (! $existing) {

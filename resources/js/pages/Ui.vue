@@ -221,6 +221,13 @@
   const contentSlot = computed(() => (isBareTable.value ? 'full' : 'default'));
   provide(UiTableFlush, isBareTable);
 
+  /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
+  const hasTabs = computed(
+    () =>
+      shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
+        .length > 1
+  );
+
   useAppLayout(() => ({
     form: props.submit ? inertiaForm : null,
     defaultFormActions: props.formActionsInSidebar
@@ -311,7 +318,11 @@
       <template #[contentSlot]>
         <component
           :is="isBareTable ? 'div' : 'craft-field-group'"
-          :class="isBareTable ? undefined : 'ui-page__fields py-lg'"
+          :class="
+            isBareTable
+              ? undefined
+              : ['ui-page__fields pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
+          "
         >
           <UiRenderer
             ref="renderer"
@@ -361,10 +372,12 @@
 </template>
 
 <style scoped>
-  /* The tab strip spaces itself from the panels, so the group's gap would double it. */
+  /* The tab strip spaces itself from the panels (see UiNodeList.vue), so the
+     group's gap comes out of that space instead of adding to it. */
   .ui-page__fields > :deep(.ui-node-list__tabs) {
     margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
     );
   }
 </style>

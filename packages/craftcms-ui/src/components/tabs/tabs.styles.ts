@@ -22,13 +22,18 @@ export default css`
     min-block-size: 0;
   }
 
+  /* With its panels elsewhere, the panels region is empty. */
+  .tabs--external {
+    gap: 0;
+  }
+
   /*
-   * Room beside each label for its hover fill. The gap between tabs shrinks to
-   * make up for it, so the labels sit only a little further apart.
+   * Room beside each label for its hover fill. The gap between tabs is small
+   * to make up for it, just enough to keep neighbouring fills apart.
    */
   :host(:not([appearance='fill'])) {
     --c-tab-padding-inline: var(--c-spacing-md);
-    --c-tabs-tab-gap: var(--c-spacing-md);
+    --c-tabs-tab-gap: var(--c-spacing-sm);
   }
 
   /*
@@ -168,6 +173,7 @@ export default css`
        the flex item open at its content's height. */
     min-block-size: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   /*

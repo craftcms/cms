@@ -69,8 +69,8 @@ readonly class SetPasswordController extends AuthenticationController
     public function store(Request $request, Users $users, Elements $elements): Response|View|InertiaResponse
     {
         $request->validate([
-            'code' => ['required'],
-            'uid' => ['required'],
+            'code' => ['required', 'string'],
+            'uid' => ['required', 'string'],
             'newPassword' => ['required', Password::default()],
         ]);
 
@@ -147,7 +147,7 @@ readonly class SetPasswordController extends AuthenticationController
             $url = Url::cpUrl(CpAuthPath::Login->value);
         } else {
             // Send them to the 'setPasswordSuccessPath' by default
-            $setPasswordSuccessPath = Cms::config()->getSetPasswordSuccessPath();
+            $setPasswordSuccessPath = Cms::config()->routing->getSetPasswordSuccessPath();
             $url = Url::siteUrl($setPasswordSuccessPath);
         }
 

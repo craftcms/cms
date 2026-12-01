@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
@@ -43,8 +44,8 @@ class SetHeaders
         if (
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
-            $request->has(HandleTokenRequest::TOKEN_KEY) ||
-            $request->hasHeader(HandleTokenRequest::TOKEN_HEADER) ||
+            $request->getHadToken() ||
+            Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true ||
             $hasPreviewParam ||
             ($request->isActionRequest() && ! ($request->route()?->getActionName() === LoginController::class && $request->isMethod('GET')))
         ) {

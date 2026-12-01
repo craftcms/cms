@@ -117,9 +117,8 @@
   const resizer = useResizable({
     target: editor,
     edge: 'inline-start',
-    minWidth: () => Math.min(MIN_PANE_WIDTH, windowWidth.value / 2),
-    maxWidth: () =>
-      Math.max(MIN_PANE_WIDTH, windowWidth.value - MIN_PANE_WIDTH),
+    minSize: () => Math.min(MIN_PANE_WIDTH, windowWidth.value / 2),
+    maxSize: () => Math.max(MIN_PANE_WIDTH, windowWidth.value - MIN_PANE_WIDTH),
     cssVariable: '--lp-editor-width',
     storageKey: 'LivePreview.width',
   });

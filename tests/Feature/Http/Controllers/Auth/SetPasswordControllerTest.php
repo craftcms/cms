@@ -67,6 +67,12 @@ test('fallback template renders set-password web component', function () {
 test('store validates required fields', function () {
     postJson(action([SetPasswordController::class, 'store']), [])
         ->assertJsonValidationErrors(['uid', 'code', 'newPassword']);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => [User::findOne()->uid],
+        'code' => ['code'],
+        'newPassword' => 'NewPassword123!',
+    ])->assertJsonValidationErrors(['uid', 'code']);
 });
 
 test('store validates password meets requirements', function () {
