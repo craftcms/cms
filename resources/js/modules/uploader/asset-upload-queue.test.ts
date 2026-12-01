@@ -126,6 +126,7 @@ const chip = (id: number, title: string) => ({
   url: `/admin/assets/edit/${id}`,
   chipHtml: `<craft-chip data-id="${id}"><a class="label-link" href="/admin/assets/edit/${id}"><span>${title}</span></a></craft-chip>`,
   thumbUrl: null,
+  luminance: null,
   filename: 'photo.png',
   width: null,
   height: null,
@@ -281,7 +282,8 @@ it.each([
 
 it('replaces the image picked in the comparison, of several an upload looks like a copy of', async () => {
   const duplicates = [...duplicated.duplicates, chip(6, 'Harbor at night')];
-  await uploadDuplicate({...duplicated, duplicates});
+  const luminance = [[[0.3, 0.9]]];
+  await uploadDuplicate({...duplicated, duplicates, luminance});
   compareModal.mockResolvedValue({choice: 'replace', assetId: 6});
 
   await clickNotice(0, 'Compare');
@@ -290,6 +292,7 @@ it('replaces the image picked in the comparison, of several an upload looks like
     file: expect.objectContaining({name: 'photo.png'}),
     location: 'Images',
     duplicates,
+    luminance,
   });
   expect(ui.post).toHaveBeenCalledExactlyOnceWith(
     '/admin/actions/assets/resolve-upload-conflict',

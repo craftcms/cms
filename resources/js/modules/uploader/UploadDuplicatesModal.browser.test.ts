@@ -46,6 +46,7 @@ function duplicate(
     url: `/admin/assets/edit/${id}`,
     chipHtml: '',
     thumbUrl: thumb,
+    luminance: null,
     filename: 'photo.png',
     width: 30,
     height: 20,

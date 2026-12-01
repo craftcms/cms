@@ -5,6 +5,7 @@
    * switches between them, and Replace replaces the one being shown.
    */
   import {t} from '@craftcms/ui';
+  import type {Luminance} from '@craftcms/ui/components/card/cover';
   import {useObjectUrl} from '@vueuse/core';
   import {computed, shallowRef, useTemplateRef, watch} from 'vue';
   import ImageComparison from '@/common/components/ImageComparison.vue';
@@ -18,7 +19,10 @@
   import type {ConflictResolution} from '@/modules/assets/assetMover';
   import '@/modules/assets/asset-conflict-resolution.ce';
   import {formatBytes} from './file-upload-notification.ce';
-  import type {UploadDuplicate} from './upload-duplicates-notification.ce';
+  import type {
+    UploadDuplicate,
+    UploadLuminance,
+  } from './upload-duplicates-notification.ce';
 
   const props = defineProps<{
     isActive: boolean;
@@ -26,6 +30,8 @@
     /** Where the file is being uploaded to. */
     location: string;
     duplicates: UploadDuplicate[];
+    /** How light the upload's regions are, when the server knows. */
+    luminance?: UploadLuminance;
   }>();
   const emit = defineEmits<{
     (event: 'close'): void;
@@ -93,6 +99,8 @@
     key: 'upload',
     title: props.file.name,
     src: previewUrl.value ?? null,
+    // The server sends each region as a [P10, P90] pair.
+    luminance: (props.luminance ?? null) as Luminance | null,
     details: {
       filename: props.file.name,
       dimensions: formatDimensions(
@@ -110,6 +118,7 @@
       key: duplicate.id,
       title: duplicate.title,
       src: duplicate.thumbUrl,
+      luminance: duplicate.luminance as Luminance | null,
       url: duplicate.url,
       details: {
         filename: duplicate.filename,

@@ -302,6 +302,7 @@ readonly class AssetUploadHandler
                 'conflictingAssetUrl' => ($conflictingAsset && $conflictingAsset->getVolume()->sourceHasUrls()) ? $conflictingAsset->getUrl() : null,
                 'url' => $url,
                 'duplicates' => $this->duplicates($asset, $destinationVolumeId),
+                'luminance' => $asset->analysis?->colors?->luminance ?: null,
             ]);
         }
 
@@ -310,6 +311,7 @@ readonly class AssetUploadHandler
             'assetId' => $asset->id,
             'url' => $url,
             'duplicates' => $this->duplicates($asset, $destinationVolumeId),
+            'luminance' => $asset->analysis?->colors?->luminance ?: null,
         ]);
     }
 
@@ -317,7 +319,7 @@ readonly class AssetUploadHandler
      * Returns the images an uploaded one looks like a copy of, which the uploader can view, so they can be told
      * before they use it, with the details to compare them by.
      *
-     * @return list<array{id: int, title: string, url: string, chipHtml: string, thumbUrl: string|null, filename: string, width: int|null, height: int|null, size: int|null, extension: string, location: string, dateCreated: string|null, uploader: string|null}>
+     * @return list<array{id: int, title: string, url: string, chipHtml: string, thumbUrl: string|null, luminance: list<list<list<float>|null>>|null, filename: string, width: int|null, height: int|null, size: int|null, extension: string, location: string, dateCreated: string|null, uploader: string|null}>
      */
     private function duplicates(Asset $asset, ?int $destinationVolumeId): array
     {
@@ -338,6 +340,7 @@ readonly class AssetUploadHandler
                     'hyperlinkUrl' => (string) $duplicate->getCpEditUrl(),
                 ]),
                 'thumbUrl' => $this->assets->getThumbUrl($duplicate, 1280, 1280, false, ImageTransformMode::Fit),
+                'luminance' => $duplicate->analysis?->colors?->luminance ?: null,
                 'filename' => $duplicate->getFilename(),
                 'width' => $duplicate->getWidth(),
                 'height' => $duplicate->getHeight(),

@@ -176,6 +176,7 @@ export class AssetUploadQueue extends UploadQueue<
       file: job.upload.file,
       location: job.context.destination.label,
       duplicates: job.result!.duplicates!,
+      luminance: job.result!.luminance ?? null,
     });
     if (result) {
       await this.resolve(job, result.choice, result.assetId).catch(

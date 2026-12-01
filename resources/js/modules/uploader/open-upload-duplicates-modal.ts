@@ -1,6 +1,9 @@
 import type {App} from 'vue';
 import type {ConflictResolution} from '@/modules/assets/assetMover';
-import type {UploadDuplicate} from './upload-duplicates-notification.ce';
+import type {
+  UploadDuplicate,
+  UploadLuminance,
+} from './upload-duplicates-notification.ce';
 
 export interface UploadDuplicatesChoice {
   choice: ConflictResolution;
@@ -18,6 +21,8 @@ export async function openUploadDuplicatesModal(props: {
   file: File;
   location: string;
   duplicates: UploadDuplicate[];
+  /** How light the upload's regions are, when the server knows. */
+  luminance?: UploadLuminance;
 }): Promise<UploadDuplicatesChoice | undefined> {
   const [{createApp, h, shallowRef}, {default: UploadDuplicatesModal}] =
     await Promise.all([import('vue'), import('./UploadDuplicatesModal.vue')]);

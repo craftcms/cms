@@ -7,6 +7,9 @@ export type UploadDuplicate = NonNullable<
   CraftCms.Cms.Asset.Data.UploadResult['duplicates']
 >[number];
 
+/** An uploaded image's luminance grid, as the server sends it. */
+export type UploadLuminance = CraftCms.Cms.Asset.Data.UploadResult['luminance'];
+
 /**
  * The images an upload looks like a copy of, as small rounded chips side by
  * side, as "copied" cards show copied elements. Past about three rows they

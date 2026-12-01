@@ -389,7 +389,9 @@ describe('what the uploader read from the file', function () {
             'path' => 'Harbor/',
         ]);
         $original = ($this->uploadImage)(['folderId' => $subfolder->id]);
-        $duplicate = ($this->uploadImage)(['folderId' => $this->folder->id])['duplicates'][0];
+        $copy = ($this->uploadImage)(['folderId' => $this->folder->id]);
+        $duplicate = $copy['duplicates'][0];
+        $luminance = fn (int $id): ?array => Asset::find()->id($id)->one()->analysis?->colors?->luminance;
 
         expect($duplicate)->toMatchArray([
             'id' => $original['assetId'],
@@ -405,7 +407,10 @@ describe('what the uploader read from the file', function () {
             ->and($duplicate['dateCreated'])->toBeString()->not->toBeEmpty()
             // Thumbnails are served for volumes without public URLs too
             ->and($this->volume->hasUrls)->toBeFalse()
-            ->and($duplicate['thumbUrl'])->toBeString()->not->toBeEmpty();
+            ->and($duplicate['thumbUrl'])->toBeString()->not->toBeEmpty()
+            // How light each image is, which the comparison's slider is drawn for
+            ->and($duplicate['luminance'])->not->toBeEmpty()->toEqual($luminance($original['assetId']))
+            ->and($copy['luminance'])->not->toBeEmpty()->toEqual($luminance($copy['assetId']));
     });
 
     it('only lists copies the uploader can view', function () {
