@@ -185,27 +185,11 @@ readonly class DeleteElementsController
             ]));
         }
 
-        $oldTargetIds = $this->elements->ids()->all();
-        $sourceIds = $sourceElementType::find()
-            ->siteId('*')
-            ->unique()
-            ->relatedTo(['targetElement' => $oldTargetIds])
-            ->status(null)
-            ->drafts(null)
-            ->withProvisionalDrafts()
-            ->revisions(null)
-            ->ids();
-
-        dispatch(new ReplaceRelations(
-            sourceElementType: $sourceElementType,
-            targetElementType: $this->elementType,
-            sourceIds: $sourceIds,
-            oldTargetIds: $oldTargetIds,
-            newTargetId: $newTargetId,
-        ));
+        $job = ReplaceRelations::create($sourceElementType, $this->elementType, $this->elements->ids()->all(), $newTargetId);
+        dispatch($job);
 
         return $this->asSuccess(t('{numRelations, plural, =1{Relation} other{Relations}} queued to be replaced.', [
-            'numRelations' => count($sourceIds),
+            'numRelations' => count($job->sourceIds),
         ]));
     }
 

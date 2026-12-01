@@ -5,7 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\CustomNavigations;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -15,8 +17,9 @@ use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Mcp\Capabilities\Configuration;
+use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface;
+use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeRegistry;
 use CraftCms\Cms\Mcp\Enums\ConfigurationOperation;
-use CraftCms\Cms\Mcp\Enums\ConfigurationType;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -36,6 +39,11 @@ use Mcp\Exception\ToolCallException;
 
 beforeEach(function (): void {
     Edition::set(Edition::Pro);
+    McpTestNotes::$notes = [];
+    McpTestNotes::$locked = false;
+    McpTestNotes::$lockedDuringUpdate = null;
+    McpTestNotes::$onRelease = null;
+    McpTestBags::$created = null;
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
@@ -333,7 +341,8 @@ it('separates a section lookup handle from its new handle and preserves section 
         'attributes' => ['handle' => 'articles', 'name' => 'Articles'],
     ])['item'];
     $fetched = ($this->operate)('get', 'sections', ['identifier' => ['id' => $section['id']]])['item'];
-    ($this->operate)('delete', 'sections', ['identifier' => ['handle' => 'articles']]);
+    $blocked = ($this->operate)('delete', 'sections', ['identifier' => ['handle' => 'articles']]);
+    ($this->operate)('delete', 'sections', ['identifier' => ['handle' => 'articles'], 'acknowledgement' => $blocked['acknowledgement']]);
 
     expect($updated)->toMatchArray([
         'id' => $section['id'],
@@ -387,10 +396,9 @@ it('passes site deletion options through to content transfer and protects popula
     ($this->operate)('update', 'sites', ['identifier' => ['handle' => 'fr'], 'attributes' => ['handle' => 'fr_ca']]);
     ($this->call)('delete', ['type' => 'site-groups', 'identifier' => ['id' => $primary->groupId]])
         ->assertJsonPath('result.isError', true);
-    ($this->operate)('delete', 'sites', [
-        'identifier' => ['handle' => 'fr_ca'],
-        'options' => ['transferContentTo' => $primary->id],
-    ]);
+    $delete = ['identifier' => ['handle' => 'fr_ca'], 'options' => ['transferContentTo' => $primary->id]];
+    $blocked = ($this->operate)('delete', 'sites', $delete);
+    ($this->operate)('delete', 'sites', [...$delete, 'acknowledgement' => $blocked['acknowledgement']]);
 
     expect(Sites::getSiteById($site['id']))->toBeNull()
         ->and(EntryElement::find()->id($entry->id)->siteId($primary->id)->one())->not->toBeNull();
@@ -449,7 +457,7 @@ it('keeps read-only admin discovery usable while refusing configuration writes',
     ]])->assertBadRequest()->assertJsonPath('error.message', 'Tool not found: "configuration_create".');
     ($this->call)('schema', ['type' => 'sites', 'operation' => 'delete'])->assertJsonPath('result.isError', true);
 
-    expect(fn () => app(Configuration::class)->schema(ConfigurationType::Sites, ConfigurationOperation::Delete))
+    expect(fn () => app(Configuration::class)->schema('sites', ConfigurationOperation::Delete))
         ->toThrow(ToolCallException::class, 'Admin changes are disabled.');
 });
 
@@ -502,3 +510,280 @@ it('rejects nonexistent section sources and layout fields before saving', functi
     ]], "Field “{$missing}” doesn’t exist.");
     expect(DB::table(Table::FIELDLAYOUTS)->pluck('config')->implode(','))->not->toContain($missing);
 });
+
+it('manages configuration types that plugins register, scoped to where their records live', function (): void {
+    app(ConfigurationTypeRegistry::class)->register(new McpTestNotesType);
+
+    $types = array_column(($this->operate)('schema', 'test-notes')['operations'], 'inputSchema', 'operation');
+    $listed = ($this->call)('schema', [])->json('result.structuredContent.types');
+    $uid = ($this->operate)('create', 'test-notes', ['scope' => ['storeId' => 2], 'attributes' => ['name' => 'Returns']])['item']['uid'];
+
+    expect(array_column($listed, 'type'))->toContain('sections', 'test-notes')
+        ->and($types['update']['properties']['scope']['required'])->toBe(['storeId'])
+        ->and(array_keys($types['update']['properties']['identifier']['properties']))->toBe(['uid'])
+        ->and(array_keys($types['update']['properties']['attributes']['properties']))->toBe(['name', 'body'])
+        ->and(($this->operate)('list', 'test-notes', ['scope' => ['storeId' => 1]])['count'])->toBe(0)
+        ->and(array_column(($this->operate)('list', 'test-notes', ['scope' => ['storeId' => 2]])['items'], 'uid'))->toBe([$uid]);
+
+    ($this->call)('get', ['type' => 'test-notes', 'scope' => ['storeId' => 1], 'identifier' => ['uid' => $uid]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Note not found.');
+    ($this->call)('list', ['type' => 'test-notes'])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_starts_with($text, 'Invalid test-notes list input'));
+    ($this->call)('list', ['type' => 'unknown-type'])
+        ->assertJsonPath('result.content.0.text', 'Unknown configuration type: unknown-type. Call configuration_schema for available types.');
+});
+
+it('checks revisions of plugin records under the type’s own lock', function (): void {
+    app(ConfigurationTypeRegistry::class)->register(new McpTestNotesType);
+    McpTestNotes::$notes = [1 => ['shipping' => ['storeId' => 1, 'name' => 'Shipping', 'body' => 'A']]];
+    $scope = ['storeId' => 1];
+    $identifier = ['uid' => 'shipping'];
+    $read = ($this->operate)('get', 'test-notes', ['scope' => $scope, 'identifier' => $identifier]);
+    McpTestNotes::$notes[1]['shipping']['body'] = 'B';
+
+    ($this->call)('update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'C'], 'expectedRevision' => $read['revision']])
+        ->assertJsonPath('result.content.0.text', "The test-notes record has changed since revision {$read['revision']} was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
+
+    expect(McpTestNotes::$notes[1]['shipping']['body'])->toBe('B')
+        ->and(McpTestNotes::$locked)->toBeFalse();
+
+    $current = ($this->operate)('get', 'test-notes', ['scope' => $scope, 'identifier' => $identifier]);
+    $updated = ($this->operate)('update', 'test-notes', ['scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'C'], 'expectedRevision' => $current['revision']]);
+
+    expect($updated['item'])->toBe(['storeId' => 1, 'name' => 'Shipping', 'body' => 'C'])
+        ->and(McpTestNotes::$lockedDuringUpdate)->toBeTrue()
+        ->and(McpTestNotes::$locked)->toBeFalse();
+
+    McpTestNotes::$onRelease = function (): void {
+        McpTestNotes::$notes[1]['shipping']['body'] = 'E';
+    };
+    $racing = ($this->operate)('update', 'test-notes', ['scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'D'], 'expectedRevision' => $updated['revision']]);
+    McpTestNotes::$onRelease = null;
+
+    ($this->call)('update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'F'], 'expectedRevision' => $racing['revision']])
+        ->assertJsonPath('result.isError', true);
+
+    expect(McpTestNotes::$notes[1]['shipping']['body'])->toBe('E')
+        ->and(($this->operate)('delete', 'test-notes', ['scope' => $scope, 'identifier' => $identifier, 'expectedRevision' => ($this->operate)('get', 'test-notes', ['scope' => $scope, 'identifier' => $identifier])['revision']]))
+        ->toBe(['type' => 'test-notes', 'deleted' => true])
+        ->and(McpTestNotes::$notes[1])->toBe([])
+        ->and(McpTestNotes::$locked)->toBeFalse();
+});
+
+it('passes create and update attributes as one array to methods that take array $attributes', function (): void {
+    app(ConfigurationTypeRegistry::class)->register(new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []));
+
+    ($this->operate)('create', 'test-bags', ['attributes' => ['name' => 'Bag', 'size' => 3]]);
+
+    expect(McpTestBags::$created)->toBe(['name' => 'Bag', 'size' => 3])
+        ->and(($this->operate)('schema', 'test-bags', ['operation' => 'update'])['inputSchema']['properties']['attributes']['properties']['attributes']['type'])->toBe('string');
+});
+
+it('deletes configuration only once its deletion blockers are acknowledged', function (): void {
+    $entryType = ($this->operate)('create', 'entry-types', ['attributes' => ['name' => 'Article', 'handle' => 'article']])['item'];
+    $section = ($this->operate)('create', 'sections', ['attributes' => [
+        'name' => 'Blog', 'handle' => 'blog', 'type' => 'channel', 'entryTypes' => [$entryType['id']],
+        'siteSettings' => [['siteId' => Sites::getPrimarySite()->id, 'hasUrls' => false]],
+    ]])['item'];
+    $save = fn (string $title) => expect(Elements::saveElement(new EntryElement(['sectionId' => $section['id'], 'typeId' => $entryType['id'], 'title' => $title])))->toBeTrue();
+    $save('First');
+    $delete = fn (?string $acknowledgement = null): array => ($this->operate)('delete', 'sections', array_filter([
+        'identifier' => ['handle' => 'blog'],
+        'acknowledgement' => $acknowledgement,
+    ]));
+
+    $refused = $delete();
+
+    expect($refused)->toMatchArray(['type' => 'sections', 'deleted' => false])
+        ->and($refused['blockers'][0])->toBe([
+            'key' => 'elements',
+            'summary' => 'The section contains 1 entry.',
+            'items' => [['label' => 'Entries', 'count' => 1, 'description' => 'The section contains 1 entry.']],
+        ])
+        ->and($delete('made-up')['deleted'])->toBeFalse()
+        ->and(Section::query()->where('handle', 'blog')->exists())->toBeTrue();
+
+    $save('Second');
+    $changed = $delete($refused['acknowledgement']);
+
+    expect($changed['deleted'])->toBeFalse()
+        ->and($changed['blockers'][0]['summary'])->toBe('The section contains 2 entries.')
+        ->and($delete($changed['acknowledgement']))->toBe(['type' => 'sections', 'deleted' => true]);
+});
+
+it('returns the deletion blockers that plugins register for image transforms', function (): void {
+    ($this->operate)('create', 'image-transforms', ['attributes' => ['name' => 'Thumb', 'handle' => 'thumb', 'width' => 100]]);
+    app(BlockerRegistry::class)->register('image-transform', fn (): array => [new McpTestTransformBlocker]);
+
+    $refused = ($this->operate)('delete', 'image-transforms', ['identifier' => ['handle' => 'thumb']]);
+
+    expect($refused['blockers'])->toBe([['summary' => 'Templates use the transform.']])
+        ->and(($this->operate)('delete', 'image-transforms', ['identifier' => ['handle' => 'thumb'], 'acknowledgement' => $refused['acknowledgement']]))
+        ->toBe(['type' => 'image-transforms', 'deleted' => true]);
+});
+
+class McpTestTransformBlocker implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Templates use the transform.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
+
+class McpTestNotesType implements ConfigurationTypeInterface
+{
+    /**
+     * @param  class-string  $capability
+     * @param  list<string>  $scope
+     */
+    public function __construct(
+        private string $handle = 'test-notes',
+        private string $capability = McpTestNotes::class,
+        private string $itemKey = 'note',
+        private string $itemsKey = 'notes',
+        private array $scope = ['storeId'],
+    ) {}
+
+    public function handle(): string
+    {
+        return $this->handle;
+    }
+
+    public function capability(): string
+    {
+        return $this->capability;
+    }
+
+    public function itemKey(): string
+    {
+        return $this->itemKey;
+    }
+
+    public function itemsKey(): string
+    {
+        return $this->itemsKey;
+    }
+
+    public function lookupParameters(ConfigurationOperation $operation): array
+    {
+        return ['uid'];
+    }
+
+    public function scopeParameters(): array
+    {
+        return $this->scope;
+    }
+
+    public function acquireLock(): void
+    {
+        McpTestNotes::$locked = true;
+    }
+
+    public function releaseLock(): void
+    {
+        McpTestNotes::$locked = false;
+
+        if (McpTestNotes::$onRelease) {
+            (McpTestNotes::$onRelease)();
+        }
+    }
+
+    public function revisionData(array $item): mixed
+    {
+        return $item;
+    }
+
+    public function notes(): array
+    {
+        return ['Test notes note.'];
+    }
+
+    public function deletionEffects(): array
+    {
+        return ['Deletes the note.'];
+    }
+}
+
+class McpTestNotes
+{
+    /** @var array<int, array<string, array<string, mixed>>> */
+    public static array $notes = [];
+
+    public static bool $locked = false;
+
+    public static ?bool $lockedDuringUpdate = null;
+
+    public static ?Closure $onRelease = null;
+
+    public function list(int $storeId): array
+    {
+        $notes = array_values(self::$notes[$storeId] ?? []);
+
+        return ['count' => count($notes), 'notes' => $notes];
+    }
+
+    public function get(int $storeId, ?string $uid = null): array
+    {
+        return ['note' => self::$notes[$storeId][$uid] ?? throw new ToolCallException('Note not found.')];
+    }
+
+    public function create(int $storeId, string $name, string $body = ''): array
+    {
+        $uid = 'note-'.(count(self::$notes[$storeId] ?? []) + 1);
+        self::$notes[$storeId][$uid] = ['uid' => $uid, 'storeId' => $storeId, 'name' => $name, 'body' => $body];
+
+        return $this->get($storeId, $uid);
+    }
+
+    public function update(int $storeId, ?string $uid = null, ?string $name = null, ?string $body = null): array
+    {
+        $note = $this->get($storeId, $uid)['note'];
+        self::$lockedDuringUpdate = self::$locked;
+        self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn (?string $value): bool => $value !== null)];
+
+        return $this->get($storeId, $uid);
+    }
+
+    public function delete(int $storeId, ?string $uid = null): array
+    {
+        $this->get($storeId, $uid);
+        unset(self::$notes[$storeId][$uid]);
+
+        return ['deleted' => true];
+    }
+}
+
+class McpTestBags
+{
+    /** @var array<string, mixed>|null */
+    public static ?array $created = null;
+
+    public function create(array $attributes = []): array
+    {
+        self::$created = $attributes;
+
+        return ['bag' => $attributes];
+    }
+
+    public function update(string $attributes, ?string $uid = null): array
+    {
+        return ['bag' => ['uid' => $uid, 'attributes' => $attributes]];
+    }
+}

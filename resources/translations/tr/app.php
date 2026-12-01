@@ -972,6 +972,7 @@ return [
     'Addresses' => 'Adresler',
     'Adds “{plural}” and “{singular}” queries, and a “{field}” field to assets.' => 'Varlıklara “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
     'Adds “{plural}” and “{singular}” queries, and a “{field}” field to drafts.' => 'Taslaklara “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
+    'Adds “{plural}” and “{singular}” queries, and a “{field}” field to categories.' => 'Kategorilere “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
     'Adds “{plural}” and “{singular}” queries, and a “{field}” field to elements.' => 'Öğelere “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
     'Adds “{plural}” and “{singular}” queries, and a “{field}” field to entries.' => 'Kayıtlara “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
     'Adds “{plural}” and “{singular}” queries, and a “{field}” field to users.' => 'Kullanıcılara “{plural}” ve “{singular}” sorgularını ve bir “{field}” alanını ekler.',
