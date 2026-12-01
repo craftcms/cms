@@ -47,11 +47,14 @@ Create `config/mcp.php` to configure the transport:
 
 return [
     'instructions' => 'Use the editorial style guide when changing article content.',
+    'serverInstructions' => 'Content is in Norwegian. Save new entries as drafts.',
     'filters' => [],
 ];
 ```
 
-`filters` contains Yii action-filter definitions applied to authenticated MCP requests. `instructions` adds site-specific guidance to the instructions returned by `info_get`.
+`filters` contains Yii action-filter definitions applied to authenticated MCP requests. `instructions` adds site-specific guidance to the instructions returned by `info_get`, which requires control panel access. Use it for longer or internal guidance.
+
+`serverInstructions` adds short site-specific guidance to the instructions the authenticated and stdio servers send every client when it connects. The public server doesn't send it. Every user who can connect receives it, including users without control panel access, so it mustn't contain anything internal. Keep it short, since it's sent with every session. Some clients truncate these instructions: Claude Code reads only the first 2,048 characters, and Craft's own connect-time instructions and those added through `EVENT_COLLECT_SERVER_INSTRUCTIONS` count toward that limit.
 
 Signing keys, token lifetimes, and client redirect restrictions are configured separately in [`config/oauth.php`](oauth.md#configuration).
 
@@ -146,7 +149,7 @@ Additional extension points are:
 - `craft\mcp\serializers\ElementSerializer::EVENT_SERIALIZING`, with `craft\mcp\events\ElementSerializing`, to change serialized data. Check the event's `public` flag before adding fields.
 - `craft\base\InputSchemaFieldInterface` on custom field types to describe the values they accept with `getInputSchema()`.
 - `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS`, with `craft\mcp\events\CollectingAdminInstructions`, to append plugin guidance to `info_get`.
-- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS`, with `craft\mcp\events\CollectingServerInstructions`, to append short guidance to the instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these.
+- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS`, with `craft\mcp\events\CollectingServerInstructions`, to append short guidance to the instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these. Sites can add the same kind of guidance without code through the [`serverInstructions`](#configuration) config setting.
 - `craft\services\Mcp::EVENT_DISCOVERING_CAPABILITY`, with `craft\mcp\events\DiscoveringCapability`, to hide a tool, resource, or prompt from the current user on the authenticated and stdio servers. It fires only for capabilities that already passed Craft's permission and token scope checks; set `allowed` to `false` to hide one. It can't hide capabilities approved for the public server.
 
 ### Configuration types
