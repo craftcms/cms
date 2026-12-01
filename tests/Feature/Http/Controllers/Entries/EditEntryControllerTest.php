@@ -18,6 +18,8 @@ use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site as SiteModel;
+use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -470,12 +472,15 @@ it('renders an unpublished draft as a create screen', function () {
         );
 });
 
-it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $slug, bool $autoGenerate) {
+it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $title, string $slug, bool $autoGenerate, string $language = 'en-US') {
+    SiteModel::query()->whereKey($this->entry->siteId)->update(['language' => $language]);
+    app(Sites::class)->refreshSites();
+
     $draft = app(Entry::class);
     $draft->siteId = $this->entry->siteId;
     $draft->sectionId = $this->section->id;
     $draft->typeId = $this->entryType->id;
-    $draft->title = 'Unpublished Draft';
+    $draft->title = $title;
     $draft->slug = $slug;
     $draft->setAuthorIds([auth()->id()]);
 
@@ -490,8 +495,10 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
             ->etc()
         );
 })->with([
-    'slug generated from the title' => ['unpublished-draft', true],
-    'custom slug' => ['custom-slug', false],
+    'slug generated from the title' => ['Unpublished Draft', 'unpublished-draft', true],
+    'custom slug' => ['Unpublished Draft', 'custom-slug', false],
+    // The Slug field lowercases “I” to “i”, not to the Turkish “ı”.
+    'slug generated from the title on a Turkish site' => ['Istanbul', 'istanbul', true, 'tr'],
 ]);
 
 it('saves an unpublished draft as a draft when the user cannot create the entry', function () {

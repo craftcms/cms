@@ -81,6 +81,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -2273,10 +2274,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                         $this->slug === null
                         || ElementHelper::isTempSlug($this->slug)
                         // A new entry's autosave stores the generated slug, which mustn't stop generation.
-                        || ($this->getIsUnpublishedDraft() && $this->slug === ElementHelper::generateSlug(
-                            (string) $this->title,
-                            language: $this->getSite()->getLanguage(),
-                        )),
+                        || ($this->getIsUnpublishedDraft() && $this->slugMatchesTitle()),
                     );
             }
 
@@ -2377,6 +2375,23 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'time' => $value?->format('H:i') ?? '',
             'timezone' => $value?->getTimezone()->getName() ?? Cms::timezone(),
         ];
+    }
+
+    /**
+     * Returns whether the entry's slug is the one the Slug field generates from its title.
+     *
+     * The field transliterates with the site's language but lowercases without
+     * language rules, so a Turkish “I” becomes “i” rather than “ı”.
+     */
+    private function slugMatchesTitle(): bool
+    {
+        $title = (string) $this->title;
+
+        if (Cms::config()->slugs->limitAutoToAscii) {
+            $title = Str::ascii($title, $this->getSite()->getLanguage());
+        }
+
+        return $this->slug === ElementHelper::generateSlug($title, false, 'en');
     }
 
     /**
