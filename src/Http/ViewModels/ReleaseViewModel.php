@@ -74,7 +74,7 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $this->release->publishedAt,
             lastError: $canPublish ? $this->release->lastError : null,
             canManage: $canManage,
-            canSchedule: $canPublish && $this->actor->can('schedule', $this->release),
+            canSchedule: $this->couldSchedule() && $this->releases->schedulingDisabledReason() === null,
             canPublish: $canPublish,
             canUnschedule: $this->release->status->canTransitionTo(ReleaseStatus::Draft)
                 && $this->actor->can('publishReleases'),
@@ -273,6 +273,26 @@ class ReleaseViewModel extends ViewModel
         ]);
     }
 
+    /** Why the release can't be scheduled yet, if the actor could otherwise schedule it. */
+    public function scheduleDisabledReason(): ?string
+    {
+        if (! $this->couldSchedule()) {
+            return null;
+        }
+
+        return $this->releases->schedulingDisabledReason() ?? $this->publishDisabledReason();
+    }
+
+    /** Warns that a scheduled release won't publish while Laravel's scheduler isn't running. */
+    public function schedulerWarning(): ?string
+    {
+        if ($this->release->status !== ReleaseStatus::Scheduled || $this->releases->schedulingDisabledReason() === null) {
+            return null;
+        }
+
+        return t('Laravel’s scheduler isn’t running, so this release won’t publish until it starts. Set up a cron job that runs “{command}” every minute.', ['command' => 'php artisan schedule:run']);
+    }
+
     public function ui(): UiPayload
     {
         $readiness = $this->readiness();
@@ -458,6 +478,12 @@ class ReleaseViewModel extends ViewModel
     {
         return $this->release->status === ReleaseStatus::Scheduled
             && ($this->actor->can('manageReleases') || $this->actor->can('publishReleases'));
+    }
+
+    /** Whether the actor could schedule the release if Laravel's scheduler were running. */
+    private function couldSchedule(): bool
+    {
+        return $this->canPublish() && $this->actor->can('schedule', $this->release);
     }
 
     private function canPublish(): bool

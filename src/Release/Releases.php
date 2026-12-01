@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Release;
 
 use Closure;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -37,6 +38,7 @@ use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +59,7 @@ class Releases
     public function __construct(
         private readonly Workflows $workflows,
         private readonly ConcurrencyErrorDetector $concurrencyErrorDetector,
+        private readonly SchedulerHeartbeat $schedulerHeartbeat,
     ) {}
 
     public function create(string $name, ?DateTimeInterface $targetDate, CraftUser $actor, ?string $description = null): Release
@@ -301,8 +304,25 @@ class Releases
         return $this->buildReadiness($release);
     }
 
+    /**
+     * Returns why releases can't be scheduled right now, or `null` if they can.
+     *
+     * Laravel's scheduler publishes scheduled releases, so scheduling one while it isn't running would leave the
+     * release waiting indefinitely.
+     */
+    public function schedulingDisabledReason(): ?string
+    {
+        return $this->schedulerHeartbeat->isRunning()
+            ? null
+            : t('Releases can’t be scheduled until Laravel’s scheduler is running. Set up a cron job that runs “{command}” every minute.', ['command' => 'php artisan schedule:run']);
+    }
+
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release
     {
+        if (($reason = $this->schedulingDisabledReason()) !== null) {
+            throw new ReleaseException($reason);
+        }
+
         if ($publishAt <= now()) {
             throw new ReleaseException(t('The scheduled publication time must be in the future.'));
         }
@@ -359,12 +379,18 @@ class Releases
         return $this->publishRelease($release, false, $actor);
     }
 
+    /**
+     * Returns whether any scheduled releases are due to be published.
+     */
+    public function hasDue(): bool
+    {
+        return $this->dueQuery()->exists();
+    }
+
     public function publishDue(): int
     {
         $published = 0;
-        $releaseIds = Release::query()
-            ->where('status', ReleaseStatus::Scheduled)
-            ->where('publishedAt', '<=', Query::prepareDateForDb(now()))
+        $releaseIds = $this->dueQuery()
             ->orderBy('publishedAt')
             ->pluck('id');
 
@@ -875,6 +901,14 @@ class Releases
                 'lastError' => null,
             ]);
         }
+    }
+
+    /** @return EloquentBuilder<Release> */
+    private function dueQuery(): EloquentBuilder
+    {
+        return Release::query()
+            ->where('status', ReleaseStatus::Scheduled)
+            ->where('publishedAt', '<=', Query::prepareDateForDb(now()));
     }
 
     private function lockRelease(int $releaseId): Release

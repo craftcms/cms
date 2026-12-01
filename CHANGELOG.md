@@ -36,6 +36,8 @@
 - Command palette actions now show their keyboard shortcuts. ([#21194](https://github.com/craftcms/cms/pull/21194))
 - Keyboard shortcut keys now take their colors from what they’re in. ([#21194](https://github.com/craftcms/cms/pull/21194))
 - Scrollbars throughout the control panel are now thin and slate-colored. ([#21287](https://github.com/craftcms/cms/issues/21287), [#21293](https://github.com/craftcms/cms/pull/21293))
+- Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning when it isn’t.
+- Scheduled releases are no longer published while a Craft or plugin update is pending.
 - Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))
 - The Yii2 Loose Ends utility now lists adapter usage by plugins installed from a local path, such as a Composer `path` repository. ([#21241](https://github.com/craftcms/cms/pull/21241))
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
@@ -129,6 +131,7 @@
 - Fixed an error that occurred when saving an incomplete email address. ([#21199](https://github.com/craftcms/cms/pull/21199))
 - Fixed errors that occurred on MariaDB, including when upgrading from Craft 5 with the Yii adapter installed. ([#21214](https://github.com/craftcms/cms/issues/21214), [#21219](https://github.com/craftcms/cms/pull/21219))
 - Fixed a bug where each `queue/run` request kept running the queue after its response, until the site stopped responding. ([#21208](https://github.com/craftcms/cms/issues/21208), [#21212](https://github.com/craftcms/cms/pull/21212))
+- Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run.
 - Fixed a bug where system messages sent to several users in one request or queue job were all in the first recipient’s language. ([#21263](https://github.com/craftcms/cms/issues/21263), [#21265](https://github.com/craftcms/cms/pull/21265))
 - Fixed a bug where relation field chips didn’t show related elements’ unsaved changes or an “Edited” label. ([#21209](https://github.com/craftcms/cms/issues/21209), [#21220](https://github.com/craftcms/cms/pull/21220))
 - Fixed a bug where `{% cache %}` tags and cached GraphQL results built with element queries’ `exists()`, `ids()`, `pluck()`, or aggregate methods weren’t refreshed when elements were saved.

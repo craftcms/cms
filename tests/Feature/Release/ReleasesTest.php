@@ -6,6 +6,8 @@ use CraftCms\Cms\Activity\Activities;
 use CraftCms\Cms\Activity\ActivityTimelinePresenter;
 use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\EventTypes\DraftApplied;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
@@ -28,6 +30,7 @@ use CraftCms\Cms\Release\Notifications\ReleaseFailed;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -37,6 +40,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Tests\TestClasses\Release\DraftableReleaseElement;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleasePermissions;
+use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -57,6 +61,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
+    app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -492,6 +497,48 @@ it('keeps publishing due releases after an earlier one fails', function () {
         ->and($laterRelease->fresh()->status)->toBe(ReleaseStatus::Published)
         ->and(EntryElement::find()->id($failingDraft->getCanonicalId())->status(null)->one()->title)->toBe('Failing original')
         ->and(EntryElement::find()->id($laterDraft->getCanonicalId())->status(null)->one()->title)->toBe('Later change');
+});
+
+it('refuses to schedule a release once Laravel’s scheduler stops, but still publishes it now', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+    app(SchedulerHeartbeat::class)->record();
+
+    $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Change', $this->actor);
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+
+    Date::setTestNow('2026-10-01 12:03:01');
+
+    expect(fn () => $this->releases->schedule($release, now()->addHour(), $this->actor))
+        ->toThrow(ReleaseException::class, 'Releases can’t be scheduled until Laravel’s scheduler is running.')
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Draft)
+        ->and($this->releases->publish($release, $this->actor)->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Change');
+});
+
+it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+
+    $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $this->releases->schedule($release, now()->addMinute(), $this->actor);
+
+    Date::setTestNow('2026-10-01 12:05:00');
+    Info::fetch()->update(['schemaVersion' => '0.0.0.0']);
+    app()->forgetInstance(Updates::class);
+
+    $this->artisan('schedule:run')->assertSuccessful();
+
+    expect($release->fresh()->status)->toBe(ReleaseStatus::Scheduled);
+
+    Info::fetch()->update(['schemaVersion' => Cms::SCHEMA_VERSION]);
+    app()->forgetInstance(Updates::class);
+
+    $this->artisan('schedule:run')->assertSuccessful();
+
+    expect($release->fresh()->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Scheduled change');
 });
 
 it('checks readiness without saving the draft or changing its content and dates', function () {
