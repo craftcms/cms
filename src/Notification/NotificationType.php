@@ -11,7 +11,7 @@ use CraftCms\Cms\Notification\Enums\RecipientChannel;
  * Base class for notification types.
  *
  * ```php
- * class OrderPlaced extends NotificationType implements SiteWideNotificationTypeInterface
+ * class OrderPlacedNotificationType extends NotificationType implements SiteWideNotificationTypeInterface
  * {
  *     public static function handle(): string
  *     {

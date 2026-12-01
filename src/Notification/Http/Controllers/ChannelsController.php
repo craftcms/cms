@@ -75,7 +75,7 @@ readonly class ChannelsController
     }
 
     /**
-     * Rebuilds the channel Ui for the submitted values, so the settings follow the chosen type.
+     * Rebuilds the channel UI for the submitted values, so the settings follow the chosen type.
      */
     public function renderUi(Request $request): JsonResponse
     {

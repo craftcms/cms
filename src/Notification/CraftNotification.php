@@ -24,10 +24,10 @@ use UnexpectedValueException;
 use function CraftCms\Cms\t;
 
 /**
- * A notification sent through the channels admins choose for its type, such as the control panel’s notification
+ * A notification sent through the channels administrators choose for its type, such as the control panel’s notification
  * center, email, or Slack.
  *
- * Notifications that name a {@see notificationType()} go to the channels admins chose for that type.
+ * Notifications that name a {@see notificationType()} go to the channels administrators chose for that type.
  * Those that don’t only appear in the control panel.
  *
  * @since 6.0.0
@@ -77,8 +77,8 @@ class CraftNotification extends Notification
     }
 
     /**
-     * Rechecks the type’s settings when a queued notification is delivered, so a type turned off, or taken off a
-     * channel, after it was queued doesn’t still send there.
+     * Rechecks the type’s settings when a queued notification is delivered, so a type disabled or removed from a
+     * channel after being queued is not delivered there.
      */
     public function shouldSend(CraftUser $notifiable, string $channel): bool
     {
@@ -127,13 +127,13 @@ class CraftNotification extends Notification
     /**
      * Returns the notification’s content for destination channels, such as Slack, which don’t send to a user.
      *
-     * Its title, message, and URL must be strings rather than closures, since there’s no user to resolve them for.
+     * Its title, message, URL, and buttons must be plain values rather than closures, since there is no user to resolve them for.
      */
     public function toNotificationMessage(): NotificationMessage
     {
         foreach (['title' => $this->title, 'message' => $this->message, 'url' => $this->url, 'buttons' => $this->buttons] as $name => $value) {
             if ($value instanceof SerializableClosure) {
-                throw new LogicException("Notifications sent to destination channels need a string {$name}, not a closure.");
+                throw new LogicException("Notifications sent to destination channels cannot use a closure for {$name}.");
             }
         }
 

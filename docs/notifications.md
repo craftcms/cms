@@ -446,7 +446,7 @@ Parameters of `ChannelTypes::extend()`:
 | `icon` | `string` | Optional Craft icon name. Defaults to `'paper-plane'`. |
 | `sensitive` | `?list<string>` | Optional. The settings that hold credentials, such as a webhook URL or a bot token, which Craft redacts for MCP clients. Defaults to every setting. |
 
-You can also wrap a custom Laravel channel class this way (see `workbench/app/Notifications/WebhookChannel.php` and `workbench/app/Providers/WorkbenchServiceProvider.php` for a working webhook example).
+You can also wrap a custom Laravel notification channel class this way.
 
 ### Registering a channel type class from a plugin
 

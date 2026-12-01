@@ -72,7 +72,7 @@ class ChannelTypes
      * Registers a channel type for a Laravel notification channel, without a class.
      *
      * @param  string  $channel  The Laravel notification channel’s class or driver name
-     * @param  array<string, string>  $settings  Labels of the channel’s settings, indexed by name. Admins fill them in as required text fields, which may reference environment variables.
+     * @param  array<string, string>  $settings  Labels of the channel’s settings, indexed by name. Administrators fill them in as required text fields, which may reference environment variables.
      * @param  Closure(NotificationMessage, array<string, string|null>): mixed  $message  Builds the Laravel channel’s message, from the notification and the parsed settings
      * @param  (Closure(array<string, string|null>): mixed)|null  $route  Returns where to send, from the parsed settings. Defaults to the first setting’s value.
      * @param  string  $icon  A Craft icon name, such as `telegram`

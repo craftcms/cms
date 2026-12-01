@@ -17,16 +17,43 @@ use ReflectionProperty;
  * {
  *     public ?string $chatId = null;
  *
- *     public function handle(): string { return 'telegram'; }
- *     public function label(): string { return 'Telegram'; }
- *     public function icon(): string { return 'telegram'; }
- *     public function laravelChannel(): string { return TelegramChannel::class; }
- *     public function getRules(): array { return ['chatId' => new EnvValueRule(['required'])]; }
+ *     public function handle(): string
+ *     {
+ *         return 'telegram';
+ *     }
+ *
+ *     public function label(): string
+ *     {
+ *         return 'Telegram';
+ *     }
+ *
+ *     public function icon(): string
+ *     {
+ *         return 'telegram';
+ *     }
+ *
+ *     public function laravelChannel(): string
+ *     {
+ *         return TelegramChannel::class;
+ *     }
+ *
+ *     public function getRules(): array
+ *     {
+ *         return ['chatId' => new EnvValueRule(['required'])];
+ *     }
+ *
  *     public function settingsUi(UiContext $context = new UiContext): Ui
  *     {
- *         return Ui::make([Field::make(t('Chat ID'), Text::make('chatId')->value($this->chatId))->required()]);
+ *         return Ui::make([
+ *             Field::make(t('Chat ID'), Text::make('chatId')->value($this->chatId))->required(),
+ *         ]);
  *     }
- *     public function route(): mixed { return Env::parse($this->chatId); }
+ *
+ *     public function route(): mixed
+ *     {
+ *         return Env::parse($this->chatId);
+ *     }
+ *
  *     public function message(NotificationMessage $message): mixed
  *     {
  *         return TelegramMessage::create("*{$message->title}*\n{$message->message}");

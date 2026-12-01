@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use function CraftCms\Cms\t;
 
 /**
- * Settings → Notifications, where admins route notification types to channels.
+ * Settings → Notifications, where administrators route notification types to channels.
  *
  * @since 6.0.0
  */

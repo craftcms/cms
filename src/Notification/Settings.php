@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
  */
 class Settings extends Component
 {
-    /** The `recipients` value that stands for every admin, since admins don’t belong to a user group. */
+    /** The `recipients` value that stands for every administrator, since administrators don’t belong to a user group. */
     public const string ADMINS = 'admins';
 
     /**
@@ -43,7 +43,7 @@ class Settings extends Component
     /**
      * Destination channels, indexed by channel handle.
      *
-     * - `name` is shown to admins.
+     * - `name` is shown to administrators.
      * - `type` is a channel type handle from {@see ChannelTypes}.
      * - `settings` are the channel type’s settings, which may reference environment variables.
      *
