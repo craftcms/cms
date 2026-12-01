@@ -81,17 +81,14 @@ readonly class Notifications
         }
 
         $recipients = $this->recipients($type);
-        // A destination whose channel type isn’t registered, such as one from an uninstalled plugin, can’t be sent to
-        $destinations = array_values(array_filter(
-            $this->settings()->destinations($type),
-            fn (string $handle): bool => $this->destination($handle) !== null,
-        ));
 
         $delivered = false;
+        // $send returns false when it had nothing to send to
         $deliver = function (callable $send) use (&$delivered): void {
             try {
-                $send();
-                $delivered = true;
+                if ($send() !== false) {
+                    $delivered = true;
+                }
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -110,12 +107,21 @@ readonly class Notifications
             }
         }
 
-        if ($destinations !== []) {
-            $message = $notification->toNotificationMessage();
+        $message = null;
 
-            foreach ($destinations as $handle) {
-                $deliver(fn () => Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type)));
-            }
+        foreach ($this->settings()->destinations($type) as $handle) {
+            $deliver(function () use ($notification, $type, $handle, &$message): bool {
+                // A destination whose channel type isn’t registered, such as one from an uninstalled plugin, can’t be
+                // sent to, and one whose type can’t be made from its settings fails without keeping the others from it
+                if ($this->destination($handle) === null) {
+                    return false;
+                }
+
+                $message ??= $notification->toNotificationMessage();
+                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type));
+
+                return true;
+            });
         }
 
         return $delivered;

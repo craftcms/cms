@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Notification\ChannelTypes;
+use CraftCms\Cms\Notification\ChannelTypes\EmailAddressesChannelType;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\CraftNotification;
+use CraftCms\Cms\Notification\DestinationNotifiable;
+use CraftCms\Cms\Notification\DestinationNotification;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\NotificationTypes;
@@ -63,6 +67,23 @@ class NotificationsTestSiteWideType extends NotificationType implements SiteWide
     public static function defaultRecipients(): Collection
     {
         return User::find()->id(self::$defaultRecipientIds)->collect()->whereInstanceOf(User::class)->values();
+    }
+}
+
+class BrokenChannelType extends EmailAddressesChannelType
+{
+    public function __construct(array|object $config = [])
+    {
+        if ($config !== []) {
+            throw new RuntimeException('Missing credentials');
+        }
+
+        parent::__construct($config);
+    }
+
+    public function handle(): string
+    {
+        return 'broken';
     }
 }
 
@@ -144,6 +165,23 @@ it('reports queued site-wide notifications with no channels or destinations as n
     $notification = new class('Something happened.') extends CraftNotification implements ShouldQueue {};
 
     expect(app(Notifications::class)->send($notification->notificationType(NotificationsTestSiteWideType::class)))->toBeFalse();
+});
+
+it('sends site-wide notifications to the other recipients and destinations when a destination’s channel type can’t be made', function () {
+    Exceptions::fake();
+    app(ChannelTypes::class)->register(BrokenChannelType::class);
+    app()->instance(Settings::class, new Settings([
+        'types' => ['test:siteWide' => ['channels' => ['broken', 'cp', 'ops'], 'recipients' => [Settings::ADMINS]]],
+        'channels' => [
+            'broken' => ['name' => 'Broken', 'type' => 'broken', 'settings' => ['addresses' => 'ops@example.com']],
+            'ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']],
+        ],
+    ]));
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue();
+    Notification::assertSentTo($this->admin, CraftNotification::class);
+    Notification::assertSentTo(new DestinationNotifiable, DestinationNotification::class, fn (DestinationNotification $notification): bool => $notification->channelHandle === 'ops');
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Missing credentials');
 });
 
 it('reports site-wide notifications whose only destination has an unavailable channel type as not sent', function () {
