@@ -51,6 +51,10 @@ abstract class Widget extends Component implements WidgetInterface
     #[Override]
     public static function isSelectable(): bool
     {
+        if (static::isProjectConfigOnly()) {
+            return false;
+        }
+
         if (static::allowMultipleInstances()) {
             return true;
         }
@@ -61,7 +65,8 @@ abstract class Widget extends Component implements WidgetInterface
     /**
      * Returns whether the widget can only be added in Settings → Dashboard, to
      * the dashboards admins set up, and not by users to their own. Such
-     * widgets aren't selectable, but users still get the ones admins add.
+     * widgets aren't selectable (see {@see isSelectable()}), but users still
+     * get the ones admins add.
      */
     public static function isProjectConfigOnly(): bool
     {

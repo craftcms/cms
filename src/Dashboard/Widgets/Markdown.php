@@ -85,12 +85,6 @@ class Markdown extends Widget implements ProjectConfigCompatible
      * the ones made there.
      */
     #[Override]
-    public static function isSelectable(): bool
-    {
-        return false;
-    }
-
-    #[Override]
     public static function isProjectConfigOnly(): bool
     {
         return true;
