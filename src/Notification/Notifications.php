@@ -90,7 +90,8 @@ readonly class Notifications
             }
         }
 
-        return $recipients->isNotEmpty() || $destinations !== [];
+        // Recipients only get it through the type’s channels
+        return ($recipients->isNotEmpty() && $this->channels($type) !== []) || $destinations !== [];
     }
 
     /**

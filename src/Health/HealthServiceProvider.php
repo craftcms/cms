@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Health;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Notification\NotificationTypes;
+use CraftCms\Cms\Support\Facades\Updates;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,7 +33,9 @@ class HealthServiceProvider extends ServiceProvider
                 $check::schedule($schedule
                     ->call(fn () => app(HealthChecks::class)->run($check))
                     ->name('craft:health-checks:'.$check::handle()))
-                    ->withoutOverlapping();
+                    ->withoutOverlapping()
+                    // Results are saved in a table that doesn’t exist until Craft is installed and up to date
+                    ->when(fn (): bool => Cms::isInstalled() && ! Updates::isCraftUpdatePending());
             }
         });
     }

@@ -130,6 +130,12 @@ it('falls back to default recipients when every chosen group was deleted', funct
     Notification::assertNotSentTo($this->groupMember, CraftNotification::class);
 });
 
+it('reports site-wide notifications with no channels or destinations as not sent', function () {
+    notificationSettings(['test:siteWide' => ['channels' => []]]);
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
 it('doesn’t send site-wide notifications of disabled types', function () {
     notificationSettings(['test:siteWide' => ['enabled' => false]]);
 
@@ -251,6 +257,15 @@ it('emails a notification’s first button in place of a View button', function 
         ->toMatch('/<a href="https:\/\/example\.com\/fix" class="button button-primary"[^>]*>Fix it<\/a>/')
         ->not->toContain('>View</a>')
         ->not->toContain('Read more');
+});
+
+it('translates the email’s button label', function () {
+    $html = new CraftNotification('Something is wrong.')
+        ->buttons([new NotificationButtonData('cp_notification_heading', 'https://example.com/fix')])
+        ->toMail(UserModel::query()->findOrFail($this->admin->id))
+        ->render();
+
+    expect($html)->toContain('>When a notification is sent by email:</a>');
 });
 
 it('emails notifications without a URL without a button', function () {

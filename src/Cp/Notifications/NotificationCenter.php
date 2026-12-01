@@ -92,7 +92,8 @@ readonly class NotificationCenter
     {
         return (string) preg_replace_callback(
             '/<(p|li)>(.*?)<\/\1>/s',
-            fn (array $match): string => "<{$match[1]}>".Html::widont($match[2])."</{$match[1]}>",
+            // A block with markup, such as a link, is left as it is, since its last space can be inside a tag
+            fn (array $match): string => str_contains($match[2], '<') ? $match[0] : "<{$match[1]}>".Html::widont($match[2])."</{$match[1]}>",
             Markdown::parse(Html::encode($message)),
         );
     }

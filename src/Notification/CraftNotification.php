@@ -107,7 +107,7 @@ class CraftNotification extends Notification
                 'link' => $link !== null ? Template::raw($link) : null,
                 // The mail templates show it after the message, so it isn’t part of the editable body
                 'button' => match (true) {
-                    $button instanceof NotificationButtonData => ['label' => $button->label, 'url' => Url::url($button->url)],
+                    $button instanceof NotificationButtonData => ['label' => t($button->label), 'url' => Url::url($button->url)],
                     $link !== null => ['label' => t('View'), 'url' => $link],
                     default => null,
                 },

@@ -18,6 +18,8 @@ use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\Utility\Utilities\Health;
@@ -29,6 +31,7 @@ use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
+use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -123,6 +126,19 @@ class NaggingHealthCheck extends HealthCheck
     }
 }
 
+class TranslatedHealthCheck extends NaggingHealthCheck
+{
+    public static function handle(): string
+    {
+        return 'test:translated';
+    }
+
+    public function run(): HealthCheckResult
+    {
+        return HealthCheckResult::failed(t('Save'));
+    }
+}
+
 it('repeats a failure as often as its check says', function (?DateInterval $remindAfter, int $expected) {
     NaggingHealthCheck::$remindAfter = $remindAfter;
 
@@ -190,6 +206,14 @@ it('saves a failed check’s result when its notification can’t be sent, and s
 
     $healthChecks->run(NaggingHealthCheck::class);
     expect($healthChecks->results()->get('test:nagging')->dateNotified)->not->toBeNull();
+});
+
+it('sends a failure once, whichever language it runs in', function () {
+    I18N::withLocale('nl', null, fn () => $this->healthChecks->run(TranslatedHealthCheck::class));
+    $this->healthChecks->run(TranslatedHealthCheck::class);
+
+    expect(healthCheckMessages($this->admin))->toBe(['Save'])
+        ->and($this->healthChecks->results()->get('test:translated')->message)->toBe('Save');
 });
 
 it('sends a failure again after the check passes, but not after it couldn’t check', function () {
@@ -276,6 +300,17 @@ it('schedules each check as often as it says', function () {
         'craft:health-checks:craft:debugMode' => '0 0 * * *',
         'craft:health-checks:test:quiet' => '0 * * * *',
     ]);
+});
+
+it('doesn’t run scheduled checks while a Craft update is pending', function () {
+    Updates::shouldReceive('isCraftUpdatePending')->andReturnTrue();
+    app()->forgetInstance(Schedule::class);
+
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn ($event): bool => str_starts_with((string) $event->description, 'craft:health-checks:'));
+
+    expect($events)->not->toBeEmpty()
+        ->and($events->filter(fn ($event): bool => $event->filtersPass(app())))->toBeEmpty();
 });
 
 it('summarizes the checks’ results', function () {

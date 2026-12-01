@@ -12,6 +12,8 @@ use CraftCms\Cms\Health\Enums\HealthCheckStatus;
 use CraftCms\Cms\Health\Notifications\HealthCheckFailed;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
@@ -130,7 +132,11 @@ readonly class HealthChecks
     private function runCheck(string $type): HealthCheckResult
     {
         try {
-            return app($type)->run();
+            // Checks run in the primary site’s language, so a failure’s message, and the fingerprint that tells whether
+            // it changed, don’t depend on who ran it
+            $language = Sites::getPrimarySite()->getLanguage();
+
+            return I18N::withLocale($language, null, fn (): HealthCheckResult => app($type)->run());
         } catch (Throwable $exception) {
             report($exception);
 
