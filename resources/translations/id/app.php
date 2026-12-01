@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Label AKTIF',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Dari situs aktif di atas, ke situs mana entri di bagian ini harus disimpan?',
     'One of {name}’s migrations failed.' => 'Salah satu migrasi {name} gagal.',
+    'One update available!' => 'Satu pembaruan tersedia!',
     'Only allow {type} to be selected if they match the following rules:' => 'Hanya izinkan {type} dipilih jika cocok dengan aturan berikut:',
     'Only make editable for users who match the following rules:' => 'Hanya dapat diedit oleh pengguna yang cocok dengan aturan berikut:',
     'Only make editable when editing {type} that match the following rules:' => 'Hanya dapat diedit saat mengedit {type} yang cocok dengan aturan berikut:',
