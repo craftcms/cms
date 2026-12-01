@@ -7,8 +7,10 @@ use CraftCms\Cms\Dashboard\CustomDashboards;
 use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Models\DashboardTab;
 use CraftCms\Cms\Dashboard\Models\Widget as WidgetModel;
+use CraftCms\Cms\Dashboard\Widgets\AboutCraft;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\MyDrafts;
+use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Http\Controllers\Dashboard\DashboardTabsController;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\User\Elements\User;
@@ -51,8 +53,12 @@ it('lets users add a tab, move widgets onto it, show it alone, and remove it aga
     Once::flush();
     $page = get(route('craft.cp.dashboard', ['tab' => $key]))->assertOk();
 
+    // The settings sidebar lists the other tabs' widgets, and can open their settings.
+    $mainWidgets = collect($page->inertiaProps('dashboardTabs'))->firstWhere('key', 'main')['widgets'];
+
     expect($page->inertiaProps('selectedTab'))->toBe($key)
-        ->and(array_column($page->inertiaProps('widgets'), 'type'))->toBe([Feed::class, MyDrafts::class]);
+        ->and(array_column($page->inertiaProps('widgets'), 'type'))->toBe([Feed::class, MyDrafts::class])
+        ->and(array_column($mainWidgets, 'hasSettings', 'type'))->toMatchArray([RecentEntries::class => true, AboutCraft::class => false]);
 
     postJson(action([DashboardTabsController::class, 'delete']), ['key' => $key])->assertOk();
     $tabs = userTabs();

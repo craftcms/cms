@@ -138,6 +138,8 @@ readonly class DashboardController
                             'maxColspan' => $widget->getMaxColspan() ?: 4,
                             'color' => Color::tryFrom((string) $widget->color)?->value,
                             'settings' => $widget->getSettings(),
+                            // Their settings form loads when it's opened.
+                            'hasSettings' => $this->widgetHasSettings($widget),
                         ])
                         ->values()
                         ->all(),
