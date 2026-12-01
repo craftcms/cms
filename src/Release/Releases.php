@@ -314,7 +314,7 @@ class Releases
     {
         return $this->schedulerHeartbeat->isRunning()
             ? null
-            : t('Releases can’t be scheduled until Laravel’s scheduler is running.');
+            : t('Releases can’t be scheduled in this environment.');
     }
 
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release
