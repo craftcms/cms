@@ -247,7 +247,7 @@
 - The GraphQL API is now disabled by default. Upgraded sites keep it enabled if they have a private schema or an enabled public schema, unless `enableGql` was `false`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
-- Added the `craft:db:scrub` command, for removing personal and sensitive data from copies of the database. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the `craft:db:scrub` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
