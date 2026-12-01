@@ -29,9 +29,10 @@ class ElementPlaceholders
      * Stores a placeholder element.
      *
      * Element queries return a placeholder in place of the element it stands
-     * in for, even when the element itself wouldn't match the query. With
-     * `$replaceOnly`, they only return it in place of the element when the
-     * element matches.
+     * in for, even when the element itself wouldn't match the query, and URI
+     * lookups return it for its URI. With `$replaceOnly`, element queries only
+     * return it in place of the element when the element matches, and URI
+     * lookups only find it through the element.
      */
     public function setPlaceholderElement(ElementInterface $element, bool $replaceOnly = false): void
     {
@@ -41,9 +42,11 @@ class ElementPlaceholders
 
         if ($replaceOnly) {
             $this->replacements[$element->getCanonicalId()][$element->siteId] = $element;
-        } else {
-            $this->elements[$element->getCanonicalId()][$element->siteId] = $element;
+
+            return;
         }
+
+        $this->elements[$element->getCanonicalId()][$element->siteId] = $element;
 
         if ($element->uri) {
             $this->uris[$element->uri][$element->siteId] = $element;

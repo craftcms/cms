@@ -564,10 +564,22 @@ it('loads the release’s other drafts into each draft’s preview', function ()
         EntryElement::find()->sectionId($section->id)->orderBy('elements.id')->collect()->pluck('title'),
     ));
 
+    Route::get('/release-preview-uris', function () use ($other, $hidden) {
+        $otherByUri = Elements::getElementByUri($other->getCanonical()->uri, $other->siteId, true);
+
+        return new JsonResponse([
+            'other' => [$otherByUri?->title, $otherByUri?->getRoute() !== null],
+            'hidden' => Elements::getElementByUri($hidden->getCanonical()->uri, $hidden->siteId, true)?->title,
+        ]);
+    });
+
     // The disabled entry stays out of the results, though its draft enables it.
     get('/release-preview-titles?token='.$token)
         ->assertOk()
         ->assertExactJson(['Previewed changed', 'Other changed', 'Outside']);
+    get('/release-preview-uris?token='.$token)
+        ->assertOk()
+        ->assertExactJson(['other' => ['Other changed', true], 'hidden' => null]);
 
     // Someone who can't view the other drafts doesn't see them in the preview either.
     // A real request starts without the last one's placeholders.

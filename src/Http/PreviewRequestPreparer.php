@@ -80,17 +80,51 @@ readonly class PreviewRequestPreparer
                 continue;
             }
 
-            $drafts = $elementType::find()
-                ->releaseId($releaseId)
-                ->site('*')
-                ->status(null)
-                ->all();
+            $drafts = array_filter(
+                $elementType::find()->releaseId($releaseId)->site('*')->status(null)->all(),
+                fn (ElementInterface $draft): bool => $user->can('view', $draft),
+            );
+
+            $this->primeCanonicals($elementType, $drafts);
 
             foreach ($drafts as $draft) {
-                if ($user->can('view', $draft)) {
-                    $this->copyStructurePosition($draft);
-                    $placeholders->setPlaceholderElement($draft, replaceOnly: true);
-                }
+                $this->copyStructurePosition($draft);
+                $draft->previewing = true;
+                $placeholders->setPlaceholderElement($draft, replaceOnly: true);
+            }
+        }
+    }
+
+    /**
+     * Loads the canonical elements of derivatives that `copyStructurePosition()`
+     * will need, in one query, rather than one query per derivative.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  ElementInterface[]  $elements
+     */
+    private function primeCanonicals(string $elementType, array $elements): void
+    {
+        $elements = array_filter($elements, fn (ElementInterface $element): bool => ! $element->lft && $element->getIsDerivative());
+
+        if ($elements === []) {
+            return;
+        }
+
+        $canonicals = [];
+
+        foreach ($elementType::find()
+            ->id(array_values(array_unique(array_map(fn (ElementInterface $element) => $element->getCanonicalId(), $elements))))
+            ->site('*')
+            ->status(null)
+            ->trashed(null)
+            ->ignorePlaceholders()
+            ->all() as $canonical) {
+            $canonicals[$canonical->id][$canonical->siteId] = $canonical;
+        }
+
+        foreach ($elements as $element) {
+            if ($canonical = $canonicals[$element->getCanonicalId()][$element->siteId] ?? null) {
+                $element->setCanonical($canonical);
             }
         }
     }
