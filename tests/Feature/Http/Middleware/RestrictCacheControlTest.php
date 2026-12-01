@@ -37,7 +37,7 @@ it('runs after the request is rewritten, outside Craft’s route middleware', fu
 });
 
 it('prevents caching control panel and preview responses on Craft’s routes', function (string $uri) {
-    $uri = str_replace('{cpTrigger}', Cms::config()->cpTrigger, $uri);
+    $uri = str_replace('{cpTrigger}', Cms::config()->routing->cpTrigger, $uri);
 
     Route::middleware(['web', 'craft'])->get(parse_url($uri, PHP_URL_PATH), function () {
         ResponseHeaders::setCache(3600);
@@ -52,7 +52,7 @@ it('prevents caching control panel and preview responses on Craft’s routes', f
 ]);
 
 it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri) {
-    $uri = str_replace('{actionTrigger}', Cms::config()->actionTrigger, $uri);
+    $uri = str_replace('{actionTrigger}', Cms::config()->routing->actionTrigger, $uri);
 
     Route::middleware(['web', 'craft'])->get($uri, function () {
         ResponseHeaders::setCache(3600);
@@ -117,7 +117,7 @@ it('prevents caching token, site token and saved session responses on every rout
     });
 
     $response = match ($kind) {
-        'token' => $this->get('/?'.Cms::config()->tokenParam.'='.app(RouteTokens::class)->createToken('host-page')),
+        'token' => $this->get('/?'.Cms::config()->routing->tokenParam.'='.app(RouteTokens::class)->createToken('host-page')),
         'site token' => $this->get('/host-page', ['X-Craft-Site-Token' => Crypt::encrypt((string) Sites::getPrimarySite()->id)]),
         'saved session' => $this->get('/host-page'),
     };
@@ -128,9 +128,9 @@ it('prevents caching token, site token and saved session responses on every rout
 it('prevents caching control panel responses on Craft’s routes without SetHeaders', function () {
     Route::middleware(['web', 'craft'])
         ->withoutMiddleware(SetHeaders::class)
-        ->get(Cms::config()->cpTrigger.'/test-page', fn () => response('page')->setPublic()->setMaxAge(3600));
+        ->get(Cms::config()->routing->cpTrigger.'/test-page', fn () => response('page')->setPublic()->setMaxAge(3600));
 
-    expect($this->get('/'.Cms::config()->cpTrigger.'/test-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($this->get('/'.Cms::config()->routing->cpTrigger.'/test-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
 });
 
 it('treats routes that use the craft group through another group as Craft’s', function () {

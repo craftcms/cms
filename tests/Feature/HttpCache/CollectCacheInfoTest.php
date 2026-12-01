@@ -56,13 +56,13 @@ it('tags a page with the elements it queried and their earliest expiry until it 
 it('collects GET requests to actions', function () {
     $entry = EntryFactory::new()->create();
 
-    Route::get(Cms::config()->actionTrigger.'/foo/bar', function () use ($entry) {
+    Route::get(Cms::config()->routing->actionTrigger.'/foo/bar', function () use ($entry) {
         Entry::find()->id($entry->id)->one();
 
         return response('ok');
     });
 
-    $this->get('/'.Cms::config()->actionTrigger.'/foo/bar')->assertOk();
+    $this->get('/'.Cms::config()->routing->actionTrigger.'/foo/bar')->assertOk();
 
     expect($this->cacheInfo['tags'])->toContain('element::'.Entry::class);
 });
@@ -146,7 +146,7 @@ it('keeps numeric tags added inside a cached block', function () {
 });
 
 it('only collects element tags for eligible requests', function (string $method, string $uri) {
-    $uri = $uri === 'cp' ? '/'.Cms::config()->cpTrigger.'/page' : $uri;
+    $uri = $uri === 'cp' ? '/'.Cms::config()->routing->cpTrigger.'/page' : $uri;
     $entry = EntryFactory::new()->create();
 
     Route::match(['GET', 'POST'], $uri, function () use ($entry) {
