@@ -5,6 +5,7 @@
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - Fixed a bug where the “Replace relations” deletion blocker action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21222](https://github.com/craftcms/cms/pull/21222))
+- Fixed a bug where `CustomFieldBehavior` wasn’t regenerated after its compiled class was deleted, if OPcache’s `enable_file_override` and `validate_permission` settings were enabled. ([#21218](https://github.com/craftcms/cms/issues/21218), [#21255](https://github.com/craftcms/cms/pull/21255))
 
 ## 5.12.4 - 2026-11-25
 
