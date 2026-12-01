@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234))
+- Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - Fixed a bug where the “Replace relations” deletion blocker action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21222](https://github.com/craftcms/cms/pull/21222))
