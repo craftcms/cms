@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Etykieta WŁ.',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'W których z witryn włączonych powyżej należy zapisać wpisy w tej sekcji?',
     'One of {name}’s migrations failed.' => 'Jedna z migracji elementu {name} nie powiodła się.',
+    'One update available!' => 'Jedna aktualizacja dostępna!',
     'Only allow {type} to be selected if they match the following rules:' => 'Zezwalaj na wybór elementów ({type}) tylko wtedy, gdy spełniają poniższe reguły:',
     'Only make editable for users who match the following rules:' => 'Włącz możliwość edycji tylko dla użytkowników spełniających poniższe reguły:',
     'Only make editable when editing {type} that match the following rules:' => 'Włącz możliwość edycji tylko dla elementów ({type}) spełniających poniższe reguły:',

@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Мітка УВІМК.',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'На якому сайті із зазначених вище активних сайтів мають бути збережені записи, указані в цьому розділі?',
     'One of {name}’s migrations failed.' => 'Не вдалося виконати одне із перенесень ({name}).',
+    'One update available!' => 'Доступне одне оновлення!',
     'Only allow {type} to be selected if they match the following rules:' => 'Дозволити вибір об’єкта ({type}) лише за наступними правилами:',
     'Only make editable for users who match the following rules:' => 'Дозволити редагування лише користувачам, які відповідають таким умовам:',
     'Only make editable when editing {type} that match the following rules:' => 'Дозволяти зміну лише під час редагування об’єкта ({type}) відповідно до наступних правил:',

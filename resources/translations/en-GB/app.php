@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'ON Label',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Of the enabled sites above, which sites should entries in this section be saved to?',
     'One of {name}’s migrations failed.' => 'One of {name}’s migrations failed.',
+    'One update available!' => 'One update available!',
     'Only allow {type} to be selected if they match the following rules:' => 'Only allow {type} to be selected if they match the following rules:',
     'Only make editable for users who match the following rules:' => 'Only make editable for users who match the following rules:',
     'Only make editable when editing {type} that match the following rules:' => 'Only make editable when editing {type} that match the following rules:',
