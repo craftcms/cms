@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => '保存并添加另一个',
     'Save and continue editing' => '保存并继续编辑',
     'Save and send activation email' => '保存并发送激活电子邮件',
+    'Save as a new entry type' => '保存为新条目类型',
     'Save as a new {type}' => '保存为新{type}',
     'Save assets uploaded by other users' => '保存其他用户上传的资产',
     'Save categories in the “{categoryGroup}” category group' => '将类别保存到“{categoryGroup}”类别组中',

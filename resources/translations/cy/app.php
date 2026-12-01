@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Cadw ac ychwanegu un arall',
     'Save and continue editing' => 'Cadw a pharhau i olygu',
     'Save and send activation email' => 'Cadw ac anfon e-bost actifadu',
+    'Save as a new entry type' => 'Cadw fel math newydd o gofnod',
     'Save as a new {type}' => 'Cadw fel {type} newydd',
     'Save assets uploaded by other users' => 'Cadw asedau a lwythwyd i fyny gan ddefnyddwyr eraill',
     'Save categories in the “{categoryGroup}” category group' => 'Cadw categorïau yn y grŵp categorïau “{categoryGroup}”',

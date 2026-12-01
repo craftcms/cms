@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Vista og bæta öðru við',
     'Save and continue editing' => 'Vista og haltu áfram að breyta',
     'Save and send activation email' => 'Vista og sendu virkjunarpóst',
+    'Save as a new entry type' => 'Vista sem nýja tegund færslu',
     'Save as a new {type}' => '{type, select, færslu{Vista sem nýja færslu} notandi{Vista sem nýjan notanda} flokki{Vista sem nýjan flokk} skrá{Vista sem nýja skrá} efnisblokk{Vista sem nýja efnisblokk} heimilisfang{Vista sem nýtt heimilisfang} merki{Vista sem nýtt merki} drög{Vista sem ný drög} other{Vista sem nýjan þátt ({type})}}',
     'Save assets uploaded by other users' => 'Vista skrár sem aðrir notendur hafa hlaðið upp',
     'Save categories in the “{categoryGroup}” category group' => 'Vistaðu flokka í „{categoryGroup}“ flokkahópnum',

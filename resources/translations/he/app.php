@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'שמור והוסף עוד אחד',
     'Save and continue editing' => 'שמור והמשך לערוך',
     'Save and send activation email' => 'שמור ושלח אימייל הפעלה',
+    'Save as a new entry type' => 'שמור כסוג רשומה חדש',
     'Save as a new {type}' => 'שמור כ{type} חדש/ה',
     'Save assets uploaded by other users' => 'שמור נכסים שהועלו על ידי משתמשים אחרים',
     'Save categories in the “{categoryGroup}” category group' => 'שמור קטגוריות בקבוצת הקטגוריות “{categoryGroup}”',

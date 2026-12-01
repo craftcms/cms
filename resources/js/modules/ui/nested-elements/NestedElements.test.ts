@@ -96,7 +96,6 @@ describe('NestedElements', () => {
       elementTypeNames: {
         Address: ['Address', 'Addresses', 'address', 'addresses'],
       },
-      Preview: {refresh: vi.fn()},
       broadcaster,
     });
     root = document.createElement('div');

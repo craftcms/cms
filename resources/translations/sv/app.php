@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Spara och skapa ny',
     'Save and continue editing' => 'Spara och fortsätt redigera',
     'Save and send activation email' => 'Spara och skicka e-postaktiveringen',
+    'Save as a new entry type' => 'Spara som en ny inläggstyp',
     'Save as a new {type}' => '{type, select, inlägg{Spara som ett nytt inlägg} användare{Spara som en ny användare} kategori{Spara som en ny kategori} adress{Spara som en ny adress} mediefil{Spara som en ny mediefil} etikett{Spara som en ny etikett} innehållsblock{Spara som ett nytt innehållsblock} utkast{Spara som ett nytt utkast} other{Spara som ett nytt element ({type})}}',
     'Save assets uploaded by other users' => 'Spara mediefiler som laddats upp av andra användare',
     'Save categories in the “{categoryGroup}” category group' => 'Spara kategorier i kategorigruppen ”{categoryGroup}”',

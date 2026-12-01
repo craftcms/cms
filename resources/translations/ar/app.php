@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'حفظ وإضافة آخر',
     'Save and continue editing' => 'حفظ وإكمال التحرير',
     'Save and send activation email' => 'الحفظ وإرسال رسالة التفعيل عبر البريد الإلكتروني',
+    'Save as a new entry type' => 'الحفظ كنوع إدخال جديد',
     'Save as a new {type}' => '{type, select, إدخال{حفظ كإدخال جديد} المسودة{حفظ كمسودة جديدة} other{حفظ كعنصر جديد ({type})}}',
     'Save assets uploaded by other users' => 'حفظ الأصول التي تم تحميلها من قبل مستخدمين آخرين',
     'Save categories in the “{categoryGroup}” category group' => 'حفظ الفئات في مجموعة الفئات “{categoryGroup}”',

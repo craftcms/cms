@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Spremi i dodaj još jedan',
     'Save and continue editing' => 'Spremi i nastavi uređivati',
     'Save and send activation email' => 'Spremi i pošalji aktivacijsku e-poštu',
+    'Save as a new entry type' => 'Spremi kao novu vrstu unosa',
     'Save as a new {type}' => 'Spremi kao novi element ({type})',
     'Save assets uploaded by other users' => 'Spremanje resursa koje su prenijeli drugi korisnici',
     'Save categories in the “{categoryGroup}” category group' => 'Spremanje kategorija u grupi kategorija „{categoryGroup}“',

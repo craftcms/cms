@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter\LooseEnds;
 
-use Composer\InstalledVersions;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\fs\bridge\LegacyFsFlysystemAdapter;
@@ -850,21 +849,9 @@ class LooseEndsChecks
      */
     public function adapterDependents(): array
     {
-        $installedJson = dirname(new ReflectionClass(InstalledVersions::class)->getFileName()) . '/installed.json';
-
-        if (!is_file($installedJson)) {
-            return [];
-        }
-
-        try {
-            $installed = Json::decodeFromFile($installedJson);
-        } catch (Throwable) {
-            return [];
-        }
-
         $packages = [];
 
-        foreach ($installed['packages'] ?? $installed as $package) {
+        foreach ($this->ownership->installedPackages() as $package) {
             $name = $package['name'] ?? null;
 
             if (!is_string($name) || strtolower($name) === self::ADAPTER_PACKAGE) {

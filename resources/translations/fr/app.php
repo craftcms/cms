@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Enregistrer et ajouter une entrée',
     'Save and continue editing' => 'Enregistrer et continuer l’édition',
     'Save and send activation email' => 'Enregistrer et envoyer l’e-mail d’activation',
+    'Save as a new entry type' => 'Enregistrer comme nouveau type d’entrée',
     'Save as a new {type}' => 'Enregistrer en tant que {type, select, entrée{nouvelle entrée} ressource{nouvelle ressource} catégorie{nouvelle catégorie} etiquette{nouvelle étiquette} utilisateur{nouvel utilisateur} adresse{nouvelle adresse} brouillon{nouveau brouillon} élément{nouvel élément} other{nouvel élément ({type})}}',
     'Save assets uploaded by other users' => 'Enregistrer les ressources téléversées par d’autres utilisateurs',
     'Save categories in the “{categoryGroup}” category group' => 'Enregistrer les catégories dans le groupe de catégorie « {categoryGroup} »',

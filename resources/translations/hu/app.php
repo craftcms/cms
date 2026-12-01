@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Ment és hozzáad másikat',
     'Save and continue editing' => 'Ment és szerkesztés folytatása',
     'Save and send activation email' => 'Aktiváló levél mentése és küldése',
+    'Save as a new entry type' => 'Mentés új bejegyzéstípusként',
     'Save as a new {type}' => 'Mentés mint új {type}',
     'Save assets uploaded by other users' => 'Más felhasználók által feltöltött tartalmak elmentése',
     'Save categories in the “{categoryGroup}” category group' => 'Kategóriák mentése a „{categoryGroup}” kategóriacsoportban',
