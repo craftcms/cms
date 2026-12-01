@@ -2628,7 +2628,7 @@ return [
     'Response:' => 'Reakce:',
     'Restart' => 'Restartovat',
     'Restore' => 'Obnovit',
-    'Restrict assets to a single location' => 'Omezit soubory na jedinou lokaci',
+    'Restrict assets to a single location' => 'Omezit assety na jedinou lokaci',
     'Restricted Default Upload Subpath' => 'Omezená výchozí dílčí cesta nahrávání',
     'Restricted Location Source' => 'Zdroj omezeného umístění',
     'Restricted Location Subpath' => 'Dílčí cesta omezeného umístění',
