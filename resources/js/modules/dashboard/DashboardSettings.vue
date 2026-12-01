@@ -89,7 +89,8 @@
       tab: string,
     ];
     reorder: [tab: string, from: number, to: number];
-    move: [widget: DashboardWidget, to: string, from: string];
+    /** Move a widget to another tab, at `index` in it if given. */
+    move: [widget: DashboardWidget, to: string, from: string, index?: number];
     addTab: [];
     /** Add a widget of a type to a tab. */
     addWidget: [type: string, tab: string];
@@ -416,12 +417,46 @@
     ];
   }
 
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.tabs.map(({key}) => key),
-      enabled: () => !locked.value,
-      onReorder: (from, to) => emit('reorderTabs', from, to),
-    });
+  /** The tab a saved widget is on. */
+  function tabOf(widgetId: string | number) {
+    return props.tabs.find(({widgets}) =>
+      widgets.some(({id}) => id === widgetId && id > 0)
+    );
+  }
+
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropIndex,
+    getDropIntoId,
+    getRowPosition,
+  } = useReorderableItems({
+    getItemIds: () => props.tabs.map(({key}) => key),
+    enabled: () => !locked.value,
+    onReorder: (from, to) => emit('reorderTabs', from, to),
+    type: 'dashboard-tab',
+    // A widget dragged from one tab's list onto another tab moves there, as
+    // its handle's Move to menu does.
+    dropInto: {
+      accepts: ({type, id}, key) =>
+        type === 'dashboard-widget' &&
+        !locked.value &&
+        (tabOf(id)?.key ?? key) !== key,
+      onDrop: (key, {id}) => dropIn(String(key), id),
+    },
+  });
+
+  /** Moves a widget dragged from another tab onto a tab, or into its list at `index`. */
+  function dropIn(key: string, id: string | number, index?: number) {
+    const from = tabOf(id);
+    const widget = from?.widgets.find((widget) => widget.id === id);
+
+    if (from && widget) {
+      expanded.value = new Set([...expanded.value, key]);
+      emit('move', widget, key, from.key, index);
+    }
+  }
 
   const draggingIndex = computed(() =>
     props.tabs.findIndex(({key}) => getDragState(key).type !== 'idle')
@@ -519,6 +554,7 @@
             'dashboard-settings__tab--collapsed': !expanded.has(tab.key),
             'dashboard-settings__tab--dragging':
               getDragState(tab.key).type !== 'idle',
+            'dashboard-settings__tab--drop-target': getDropIntoId() === tab.key,
           }"
         >
           <div class="tabs">
@@ -584,6 +620,7 @@
                 "
                 @reorder="(from, to) => emit('reorder', tab.key, from, to)"
                 @move="(widget, to) => emit('move', widget, to, tab.key)"
+                @drop-in="(id, index) => dropIn(tab.key, id, index)"
                 @edit-settings="(widget) => edit(widget.id)"
               />
               <!-- Like a field layout designer tab's Add button. -->
@@ -751,6 +788,12 @@
 
   .dashboard-settings__tab--dragging {
     opacity: 0.4;
+  }
+
+  /* A widget from another tab would move onto this one. */
+  .dashboard-settings__tab--drop-target .tab,
+  .dashboard-settings__tab--drop-target .fld-tabcontent {
+    background-color: var(--c-color-accent-fill-quiet);
   }
 
   .dashboard-settings__new-widget {

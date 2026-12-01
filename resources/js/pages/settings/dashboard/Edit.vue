@@ -487,10 +487,31 @@
     );
   }
 
-  function move(widget: DashboardWidget, tab: string) {
-    items.value = items.value.map((item) =>
-      item.widget.id === widget.id ? {...item, tab} : item
-    );
+  /** Moves a widget to another tab, at `index` in it if given. */
+  function move(
+    widget: DashboardWidget,
+    tab: string,
+    _from?: string,
+    index?: number
+  ) {
+    const target = settingsTabs.value.find(({key}) => key === tab)!.widgets;
+    const moved = {...itemFor(widget), tab};
+    const rest = items.value.filter((item) => item.widget.id !== widget.id);
+    // Before the widget now at `index`, or after the tab's last one.
+    const before = index === undefined ? undefined : target[index];
+    const after = index === undefined ? undefined : target.at(-1);
+    const at = before
+      ? rest.indexOf(itemFor(before))
+      : after
+        ? rest.indexOf(itemFor(after)) + 1
+        : -1;
+
+    items.value =
+      at === -1
+        ? items.value.map((item) =>
+            item.widget.id === widget.id ? moved : item
+          )
+        : [...rest.slice(0, at), moved, ...rest.slice(at)];
     announce(
       t('Moved {name} to {tab}.', {
         name: widgetName(widget),

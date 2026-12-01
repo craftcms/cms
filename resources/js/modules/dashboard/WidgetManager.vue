@@ -44,6 +44,8 @@
     move: [widget: DashboardWidget, tab: string];
     /** Show a widget's settings, in place of the list. */
     editSettings: [widget: DashboardWidget];
+    /** A widget from another tab was dropped into the list, at `index`. */
+    dropIn: [id: number, index: number];
   }>();
 
   /** A widget's menu, at the end of its row. */
@@ -79,12 +81,32 @@
     );
   }
 
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.widgets.map((widget) => widget.id),
-      enabled: () => !props.busy,
-      onReorder: (from, to) => emit('reorder', from, to),
-    });
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropIndex,
+    getDropIntoId,
+    getDropIntoEdge,
+    getRowPosition,
+  } = useReorderableItems({
+    getItemIds: () => props.widgets.map((widget) => widget.id),
+    enabled: () => !props.busy,
+    onReorder: (from, to) => emit('reorder', from, to),
+    // Other tabs' lists, and the tabs themselves (see `DashboardSettings`),
+    // take a widget dropped into them.
+    type: 'dashboard-widget',
+    dropInto: {
+      accepts: ({type, id}) =>
+        type === 'dashboard-widget' &&
+        !props.busy &&
+        !props.widgets.some((widget) => widget.id === id),
+      onDrop: (targetId, {id}, edge) => {
+        const index = props.widgets.findIndex(({id}) => id === targetId);
+        emit('dropIn', Number(id), index + (edge === 'bottom' ? 1 : 0));
+      },
+    },
+  });
 
   function isDragging(widget: DashboardWidget): boolean {
     return getDragState(widget.id).type !== 'idle';
@@ -98,8 +120,14 @@
    * so the line between two rows has one owner.
    */
   function dropEdge(index: number): Edge | null {
-    const gap = getDropIndex();
-    const from = draggingIndex.value;
+    // A widget from another tab goes beside the row it's over, in the gap
+    // that edge borders, drawn as it would be for one of this tab's own.
+    const into = props.widgets.findIndex(({id}) => id === getDropIntoId());
+    const gap =
+      into === -1
+        ? getDropIndex()
+        : into + (getDropIntoEdge() === 'bottom' ? 1 : 0);
+    const from = into === -1 ? draggingIndex.value : -1;
 
     // Nowhere new: the widget would land back where it is.
     if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
@@ -223,13 +251,15 @@
     opacity: 0.4;
   }
 
-  /* Centered in the gap between rows rather than on a row's own edge. Scoped
-     under the item to outrank DropIndicator's contained offsets. */
+  /* Centered in the gap between rows rather than on a row's own edge: half
+     the gap, half the 2px line, and the row's 1px border, since offsets start
+     inside it. Scoped under the item to outrank DropIndicator's contained
+     offsets. */
   .widget-manager__item .widget-manager__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--c-spacing-sm) / -2 - 1px);
+    inset-block-start: calc(var(--c-spacing-sm) / -2 - 2px);
   }
 
   .widget-manager__item .widget-manager__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--c-spacing-sm) / -2 - 1px);
+    inset-block-end: calc(var(--c-spacing-sm) / -2 - 2px);
   }
 </style>

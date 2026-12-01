@@ -306,14 +306,28 @@
     }
   }
 
-  /** Moves a widget from one tab to another. */
-  async function move(widget: DashboardWidget, to: string, from: string) {
+  /** Moves a widget from one tab to another, at `index` in it if given. */
+  async function move(
+    widget: DashboardWidget,
+    to: string,
+    from: string,
+    index?: number
+  ) {
     if (busy.value || to === from) return;
 
     busy.value = true;
 
     try {
+      // The tab's widgets, before it's moved there.
+      const order = tabByKey(to).widgets.filter(({id}) => id > 0);
       await actionClient.post(moveWidget.url(), {id: widget.id, tab: to});
+
+      if (index !== undefined) {
+        order.splice(index, 0, widget);
+        await actionClient.post(reorderWidgets.url(), {
+          ids: JSON.stringify(order.map(({id}) => id)),
+        });
+      }
 
       if (from === props.selectedTab) {
         cancel(widget.id);

@@ -97,6 +97,61 @@ it('moves a widget to another tab from its handle’s menu', async () => {
   await vi.waitFor(() => expect(moves).toEqual([[1, 'u-mine', 'main']]));
 });
 
+it('moves a widget dragged onto another tab there, or into its list beside another widget', async () => {
+  const moves: [number, string, string, number | undefined][] = [];
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [widget(1, 'Feed'), widget(3, 'Drafts')],
+          },
+          {key: 'u-mine', name: 'Mine', widgets: [widget(2, 'Updates')]},
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        onMove: (
+          moved: DashboardWidget,
+          to: string,
+          from: string,
+          index?: number
+        ) => moves.push([moved.id, to, from, index]),
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  const handle = page.getByRole('button', {name: 'Reorder Feed', exact: true});
+  const mine = page.getByRole('button', {name: 'Mine', exact: true});
+
+  // Within its own tab, it only reorders.
+  await handle.dropTo(page.getByRole('heading', {name: 'Drafts'}));
+  expect(moves).toEqual([]);
+
+  await handle.dropTo(mine);
+
+  await vi.waitFor(() =>
+    expect(moves).toEqual([[1, 'u-mine', 'main', undefined]])
+  );
+  await expect.element(mine).toHaveAttribute('aria-expanded', 'true');
+
+  // Into its list, it goes beside the widget it's dropped on.
+  const updates = document.getElementById('widget-label-2')!.closest('li')!;
+  await page
+    .getByRole('button', {name: 'Reorder Drafts', exact: true})
+    .dropTo(page.elementLocator(updates), {
+      targetPosition: {x: 40, y: updates.getBoundingClientRect().height - 4},
+    });
+
+  await vi.waitFor(() => expect(moves[1]).toEqual([3, 'u-mine', 'main', 1]));
+});
+
 it('shows a widget’s settings in place of the tabs, and goes back to its tab', async () => {
   const container = document.createElement('div');
   document.body.append(container);
