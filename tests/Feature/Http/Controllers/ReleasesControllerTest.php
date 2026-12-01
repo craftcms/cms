@@ -798,6 +798,10 @@ it('disables scheduling and warns about scheduled releases while Laravel’s sch
         ->where('scheduleDisabledReason', null)
         ->where('release.canUnschedule', true)
         ->where('schedulerWarning', 'Laravel’s scheduler isn’t running, so this release won’t publish until it starts. Set up a cron job that runs “php artisan schedule:run” every minute.'));
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulerWarning', null));
 });
 
 it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status) {

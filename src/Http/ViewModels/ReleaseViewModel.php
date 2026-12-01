@@ -286,7 +286,7 @@ class ReleaseViewModel extends ViewModel
     /** Warns that a scheduled release won't publish while Laravel's scheduler isn't running. */
     public function schedulerWarning(): ?string
     {
-        if ($this->release->status !== ReleaseStatus::Scheduled || $this->releases->schedulingDisabledReason() === null) {
+        if (! $this->canMonitorSchedule() || $this->releases->schedulingDisabledReason() === null) {
             return null;
         }
 
