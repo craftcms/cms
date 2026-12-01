@@ -15,6 +15,7 @@ use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
 use craft\mcp\McpOutputContext;
 use craft\mcp\serializers\ElementSerializer;
+use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\Site;
 use craft\services\Config;
@@ -120,7 +121,7 @@ class ElementSerializerTest extends TestCase
         $expected = ['blocks' => [[
             'id' => 10,
             'heading' => 'Block',
-            'inner' => [['type' => TestEntry::class, 'id' => 20, 'status' => 'live']],
+            'inner' => [['type' => TestEntry::class, 'id' => 20, 'status' => 'live', 'title' => 'Inner', 'entryType' => 'testType']],
         ]]];
 
         self::assertSame($expected, $serializer->serialize($element, data: [], fields: ['blocks', 'blocks.inner'], serializeNested: $this->visible($serializer)));
@@ -259,7 +260,7 @@ class ElementSerializerTest extends TestCase
 
         self::assertSame([], $serializer->serialize($user, data: [], fields: [], serializeNested: $this->visible($serializer)));
         self::assertSame(
-            ['type' => TestEntry::class, 'id' => 201, 'status' => 'live'],
+            ['type' => TestEntry::class, 'id' => 201, 'status' => 'live', 'entryType' => 'testType'],
             $serializer->serialize($user, data: [], fields: ['addresses'], serializeNested: $this->visible($serializer))['addresses'][0],
         );
 
@@ -277,6 +278,7 @@ class ElementSerializerTest extends TestCase
     private function tree(): TestEntry
     {
         $inner = new TestEntry(20, [], []);
+        $inner->title = 'Inner';
         $block = new TestEntry(10, [
             new Lightswitch(['handle' => 'heading']),
             new McpOutputTestField(['handle' => 'inner']),
@@ -413,6 +415,11 @@ class TestEntry extends Entry
     public function getStatus(): ?string
     {
         return 'live';
+    }
+
+    public function getType(): EntryType
+    {
+        return new EntryType(['handle' => 'testType']);
     }
 }
 
