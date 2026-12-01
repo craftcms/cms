@@ -156,16 +156,12 @@ export default class CraftFieldGroup extends LitElement {
           column-gap: var(--_column-gap);
         }
 
+        /* Half the column gap, but in cqi: a percentage here would resolve
+           against the field, not the group. The field's status indicator
+           sits on the hairline rather than against the previous column. */
         craft-field-group[separated] > [data-follows-column] {
           position: relative;
-        }
-
-        /* Matches the column gap, but in cqi: a percentage here would resolve against the field, not the group. */
-        craft-field-group[separated] > [data-follows-column]::before {
-          content: '';
-          position: absolute;
-          inset-block: 0;
-          inset-inline-start: calc(
+          --_hairline-offset: calc(
             min(
                 calc(
                   var(--c-field-group-separator-spacing, var(--c-spacing-lg)) *
@@ -173,8 +169,16 @@ export default class CraftFieldGroup extends LitElement {
                 ),
                 100cqi / 12
               ) /
-              -2
+              2
           );
+          --c-field-indicator-inset: var(--_hairline-offset);
+        }
+
+        craft-field-group[separated] > [data-follows-column]::before {
+          content: '';
+          position: absolute;
+          inset-block: 0;
+          inset-inline-start: calc(var(--_hairline-offset) * -1);
           border-inline-start: 1px solid var(--c-color-neutral-border-quiet);
           pointer-events: none;
         }
