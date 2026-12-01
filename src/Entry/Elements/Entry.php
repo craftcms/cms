@@ -2410,6 +2410,12 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         }
 
         // Saving may have shortened the generated slug or appended a number to make the URI unique.
+        $unsuffixedSlug = preg_replace(sprintf('/%s\d+$/', preg_quote($config->wordSeparator, '/')), '', (string) $this->slug);
+
+        if (! str_starts_with($generatedSlug, (string) $unsuffixedSlug)) {
+            return false;
+        }
+
         $entry = clone $this;
         $entry->slug = $generatedSlug;
 

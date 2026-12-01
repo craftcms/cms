@@ -502,6 +502,8 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
     'slug generated from the title on a Turkish site' => ['Istanbul', 'istanbul', true, 'tr'],
     'slug generated from a title with an unclosed “<”' => ['I <3 Craft', 'i-3-craft', true],
     'slug generated from a title with a letter outside the BMP' => ['foo𐐷bar', 'foo-bar', true],
+    // Saving shortens the slug to fit the URI column.
+    'slug generated from a long title' => [str_repeat('word ', 51), str_repeat('word-', 50).'word', true],
 ]);
 
 it('keeps generating an unpublished draft’s slug after saving it makes the slug unique', function () {
