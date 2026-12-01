@@ -463,6 +463,7 @@ function successfulElementWrites(array &$calls, array $idsToAssign = [], int $ex
 {
     $writes = Mockery::mock(ElementWrites::class);
     $writes->shouldReceive('afterPropagate')->andReturnUsing(app(ElementWrites::class)->afterPropagate(...));
+    $writes->shouldReceive('otherSiteElements')->andReturnUsing(app(ElementWrites::class)->otherSiteElements(...));
     $writes->shouldReceive('save')
         ->times($expectedSaveCalls)
         ->andReturnUsing(function (

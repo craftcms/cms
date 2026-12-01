@@ -23,7 +23,16 @@ const stub = vi.hoisted(() => {
     async (
       _action: string,
       _body: Record<string, unknown>
-    ): Promise<{data: {elements: Array<{id: number; label: string}>}}> => ({
+    ): Promise<{
+      data: {
+        elements: Array<{
+          id: number;
+          label: string;
+          edited?: boolean;
+          siteId?: number;
+        }>;
+      };
+    }> => ({
       data: {elements: []},
     })
   );
@@ -776,6 +785,57 @@ describe('ElementSelectControl', () => {
       expect(container.textContent).toContain('Jane Doe');
     });
 
+    it('fetches a related result in full, as results only have labels', async () => {
+      stub.post.mockImplementation(async (action: string) =>
+        action.includes('structured-elements')
+          ? {data: {elements: [{id: 9, label: 'Edited title', edited: true}]}}
+          : ({
+              data: {
+                elements: [
+                  {
+                    id: 9,
+                    title: 'Live title',
+                    label: 'Live title',
+                    html: 'Live title',
+                    exclude: false,
+                  },
+                ],
+                exactMatch: false,
+              },
+            } as never)
+      );
+      const value = ref<number[] | number | null>([5]);
+      container = document.createElement('div');
+      document.body.append(container);
+      app = createApp({
+        render: () =>
+          h(ElementSelectControl, {
+            control: control({search}),
+            value: value.value,
+            editable: true,
+            'onUpdate:value': (next: number[] | number | null) => {
+              value.value = next;
+            },
+          }),
+      });
+      app.mount(container);
+      await vi.dynamicImportSettled();
+      await nextTick();
+      const input = await type(container, 'Live');
+
+      press(input, 'Enter');
+
+      await vi.waitFor(() =>
+        expect(
+          container!.querySelector('craft-chip[data-id="9"]')?.textContent
+        ).toContain('Edited title')
+      );
+      expect(
+        container.querySelector('craft-chip[data-id="9"] craft-badge')
+          ?.textContent
+      ).toContain('Edited');
+    });
+
     it('makes a result available once its relation is removed, without searching again', async () => {
       stub.post.mockResolvedValue({
         data: {
@@ -998,6 +1058,83 @@ describe('ElementSelectControl', () => {
     );
   });
 
+  it('fetches elements chosen in the selector, which only reports their labels', async () => {
+    const value = ref<number[] | number | null>([5]);
+    container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({
+      render: () =>
+        h(ElementSelectControl, {
+          control: control(),
+          value: value.value,
+          editable: true,
+          'onUpdate:value': (next: number[] | number | null) => {
+            value.value = next;
+          },
+        }),
+    });
+    app.mount(container);
+    await nextTick();
+    stub.post.mockResolvedValue({
+      data: {elements: [{id: 9, label: 'Edited title', edited: true}]},
+    });
+
+    (
+      container.querySelector('[data-element-select-add]') as HTMLElement
+    ).click();
+    await flushSelector();
+    const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+    settings.onSelect([{id: 9, label: 'Edited title', siteId: 1}]);
+
+    await vi.waitFor(() =>
+      expect(
+        container!.querySelector('craft-chip[data-id="9"] craft-badge')
+          ?.textContent
+      ).toContain('Edited')
+    );
+    expect(stub.post.mock.calls[0]![1]).toMatchObject({elementIds: [9]});
+  });
+
+  it('fetches an element the server rendered again when it’s chosen again', async () => {
+    const value = ref<number[] | number | null>([5]);
+    container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({
+      render: () =>
+        h(ElementSelectControl, {
+          control: control(),
+          value: value.value,
+          editable: true,
+          'onUpdate:value': (next: number[] | number | null) => {
+            value.value = next;
+          },
+        }),
+    });
+    app.mount(container);
+    await nextTick();
+    value.value = [];
+    await nextTick();
+    // Edited while it wasn't related
+    stub.post.mockResolvedValue({
+      data: {elements: [{id: 5, label: 'Edited title', edited: true}]},
+    });
+
+    (
+      container.querySelector('[data-element-select-add]') as HTMLElement
+    ).click();
+    await flushSelector();
+    const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+    settings.onSelect([{id: 5, label: 'Edited title', siteId: 1}]);
+
+    await vi.waitFor(() =>
+      expect(
+        container!.querySelector('craft-chip[data-id="5"] craft-badge')
+          ?.textContent
+      ).toContain('Edited')
+    );
+    expect(container.textContent).not.toContain('Some entry');
+  });
+
   it('keeps focus on a card’s link when its refetched card remounts', async () => {
     const card = (label: string) => ({
       id: 5,
@@ -1023,7 +1160,10 @@ describe('ElementSelectControl', () => {
     const clubNews = {id: 2, label: 'Club news', level: 2};
     const events = {id: 3, label: 'Events', level: 1};
 
-    async function mountHierarchy(ids: number[]): Promise<HTMLElement> {
+    async function mountHierarchy(
+      ids: number[],
+      props: Record<string, unknown> = {}
+    ): Promise<HTMLElement> {
       const value = ref<number[]>(ids);
       updates = [];
       container = document.createElement('div');
@@ -1035,6 +1175,7 @@ describe('ElementSelectControl', () => {
               maintainHierarchy: true,
               branchLimit: null,
               elements: [news, clubNews, events],
+              ...props,
             }),
             value: value.value,
             editable: true,
@@ -1095,6 +1236,111 @@ describe('ElementSelectControl', () => {
       expect(chip(root, 4).closest('ul')?.closest('li')).toBe(
         chip(root, 1).closest('li')
       );
+    });
+
+    it('draws an element the server rendered as the server returns it when it’s chosen again', async () => {
+      const root = await mountHierarchy([1, 2, 3]);
+      menuItem(menus(root)[2], 'Remove').click();
+      await nextTick();
+      // Edited while it wasn't related
+      stub.post.mockResolvedValue({
+        data: {
+          elements: [
+            {...news, siteId: 1},
+            {...clubNews, siteId: 1},
+            {...events, siteId: 1, label: 'Edited events', edited: true},
+          ],
+        },
+      });
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Edited events', siteId: 1}]);
+
+      await vi.waitFor(() =>
+        expect(
+          chip(root, 3)?.querySelector('craft-badge')?.textContent
+        ).toContain('Edited')
+      );
+      expect(root.textContent).not.toMatch(/\bEvents\b/);
+    });
+
+    it('draws chosen elements in the field’s view mode', async () => {
+      const root = await mountHierarchy([1, 2], {viewMode: 'cards'});
+      stub.post.mockImplementation((_action, body) =>
+        Promise.resolve({
+          data: {
+            elements: [news, clubNews, events].map((element) => ({
+              ...element,
+              siteId: 1,
+              ...(body.viewMode === 'cards'
+                ? {
+                    cardHeaderHtml: `<a class="card-link">${element.label}</a>`,
+                  }
+                : {}),
+            })),
+          },
+        })
+      );
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Events', siteId: 1}]);
+
+      await vi.waitFor(() =>
+        expect(
+          [...root.querySelectorAll('craft-card a.card-link')].map(
+            (link) => link.textContent
+          )
+        ).toEqual(['News', 'Club news', 'Events'])
+      );
+    });
+
+    it('keeps a newer refetch over an older answer about the hierarchy', async () => {
+      const root = await mountHierarchy([1, 2, 3]);
+      menuItem(menus(root)[2], 'Remove').click();
+      await nextTick();
+      let answerHierarchy: (label: string) => void = () => {};
+      stub.post.mockImplementation((_action, body) =>
+        'branchLimit' in body
+          ? new Promise((resolve) => {
+              answerHierarchy = (label) =>
+                resolve({
+                  data: {
+                    elements: [
+                      {...news, siteId: 1},
+                      {...clubNews, siteId: 1},
+                      {...events, siteId: 1, label},
+                    ],
+                  },
+                });
+            })
+          : Promise.resolve({
+              data: {
+                elements: [
+                  {...events, siteId: 1, label: 'Newer events', edited: true},
+                ],
+              },
+            })
+      );
+
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+      settings.onSelect([{id: 3, label: 'Events', siteId: 1}]);
+      // Saved elsewhere while the hierarchy is fetched
+      broadcast({event: 'saveElement', id: 3});
+      await vi.waitFor(() =>
+        expect(chip(root, 3)?.textContent).toContain('Newer events')
+      );
+      answerHierarchy('Older events');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTick();
+
+      expect(chip(root, 3)?.textContent).toContain('Newer events');
+      expect(chip(root, 3)?.querySelector('craft-badge')).not.toBeNull();
     });
   });
 

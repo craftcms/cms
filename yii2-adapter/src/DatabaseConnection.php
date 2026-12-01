@@ -9,8 +9,8 @@
 
 namespace CraftCms\Yii2Adapter;
 
+use CraftCms\Cms\Database\ConnectionConfig;
 use Illuminate\Database\Connection as IlluminateConnection;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use yii\db\Connection;
 
@@ -52,19 +52,7 @@ class DatabaseConnection extends Connection
         $connection = DB::connection($driver);
 
         if ($connection->getDriverName() !== 'sqlite') {
-            $this->dsn = implode('', [
-                $driver,
-                ':host=',
-                Config::get("database.connections.{$driver}.host"),
-                ';port=',
-                Config::get("database.connections.{$driver}.port"),
-                ';dbname=',
-                Config::get("database.connections.{$driver}.database"),
-                ';user=',
-                Config::get("database.connections.{$driver}.username"),
-                ';password=',
-                Config::get("database.connections.{$driver}.password"),
-            ]);
+            $this->dsn = ConnectionConfig::dsn($connection);
         }
 
         return $connection;

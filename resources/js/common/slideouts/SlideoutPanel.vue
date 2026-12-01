@@ -137,8 +137,8 @@
       positionProp.value === 'inset-inline-start'
         ? 'inline-start'
         : 'inline-end',
-    minWidth: () => Math.min(SLIDEOUT_MIN_WIDTH, slideoutMaxWidth()),
-    maxWidth: slideoutMaxWidth,
+    minSize: () => Math.min(SLIDEOUT_MIN_WIDTH, slideoutMaxWidth()),
+    maxSize: slideoutMaxWidth,
     cssVariable: '--slideout-width',
     storageKey: props.instance.width ? undefined : 'Slideout.width',
   });
