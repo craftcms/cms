@@ -153,7 +153,9 @@
     // Inertia is still swapping the page in when this mounts, and the old page's copy of this list can still be in
     // the document, so this waits a frame and looks within this copy
     requestAnimationFrame(() => {
-      root.value?.querySelector<HTMLElement>(`#${headingId(check)}`)?.focus();
+      root.value
+        ?.querySelector<HTMLElement>(`#${CSS.escape(headingId(check))}`)
+        ?.focus();
       announce(
         t('{check}: {status}', {check: check.label, status: check.statusLabel})
       );
@@ -167,7 +169,8 @@
   watch(() => props.checks, settleRerun, {flush: 'post'});
 
   function headingId(check: HealthCheck): string {
-    return `health-check-${check.handle.replace(/[^\w-]/g, '-')}`;
+    // Handles have no spaces, so they can be part of an ID as they are, which keeps IDs unique
+    return `health-check-${check.handle}`;
   }
 
   const {open} = useSlideoutOpener();

@@ -44,6 +44,6 @@ it('focuses a check and announces its new status once one of its actions fixes i
     visitCp('utilities/health')
         ->click('Fix it')
         ->assertSeeIn('[role="status"]', 'Fixable: Passed')
-        ->assertScript("document.activeElement?.id ?? ''", 'health-check-test-fixable')
+        ->assertScript("document.activeElement?.id ?? ''", 'health-check-test:fixable')
         ->assertSeeIn('section[aria-labelledby="health-passed"]', 'Fixable');
 });

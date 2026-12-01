@@ -136,6 +136,15 @@ it('reports site-wide notifications with no channels or destinations as not sent
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
 });
 
+it('reports site-wide notifications whose only destination has an unavailable channel type as not sent', function () {
+    app()->instance(Settings::class, new Settings([
+        'types' => ['test:siteWide' => ['channels' => ['ops']]],
+        'channels' => ['ops' => ['name' => 'Ops', 'type' => 'uninstalled-plugin-type', 'settings' => []]],
+    ]));
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
 it('doesn’t send site-wide notifications of disabled types', function () {
     notificationSettings(['test:siteWide' => ['enabled' => false]]);
 

@@ -76,7 +76,11 @@ readonly class Notifications
         }
 
         $recipients = $this->recipients($type);
-        $destinations = $this->settings()->destinations($type);
+        // A destination whose channel type isn’t registered, such as one from an uninstalled plugin, can’t be sent to
+        $destinations = array_values(array_filter(
+            $this->settings()->destinations($type),
+            fn (string $handle): bool => $this->destination($handle) !== null,
+        ));
 
         if ($recipients->isNotEmpty()) {
             Notification::send($recipients, $notification);
