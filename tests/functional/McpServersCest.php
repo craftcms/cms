@@ -9,6 +9,7 @@ namespace crafttests\functional;
 
 use Craft;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\User;
 use craft\filters\BasicHttpAuthLogin;
 use craft\helpers\Db;
@@ -132,6 +133,42 @@ class McpServersCest
         $I->sendAjaxPostRequest("/$general->cpTrigger/mcp?$general->tokenParam=$token");
         $I->seeResponseCodeIs(404);
         $I->assertStringContainsString('This upload URL is not valid', json_decode($I->grabPageSource(), true)['error']);
+    }
+
+    public function testDownloadUrlsWorkOnceOnControlPanelEndpoints(FunctionalTester $I): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $this->settings(['enabled' => true, 'route' => "/$general->cpTrigger/mcp", 'authorizationRoute' => "/$general->cpTrigger/mcp"]);
+        $admin = User::find()->admin()->one();
+        $path = Craft::$app->getPath()->getTempPath() . '/notes.txt';
+        file_put_contents($path, 'Private notes');
+        $asset = new Asset([
+            'tempFilePath' => $path,
+            'filename' => 'notes.txt',
+            'newFolderId' => Craft::$app->getAssets()->getUserTemporaryUploadFolder($admin)->id,
+            'uploaderId' => $admin->id,
+        ]);
+        $asset->avoidFilenameConflicts = true;
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        $I->assertTrue(Craft::$app->getElements()->saveElement($asset));
+        $route = ['assets/download-file', ['assetId' => $asset->id, 'userId' => $admin->id]];
+
+        // Download URLs use the authenticated server's endpoint, and their token routes them to the asset's file
+        $token = Craft::$app->getTokens()->createToken($route, 1);
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIs(200);
+        $I->assertSame('Private notes', $I->grabPageSource());
+
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIsClientError();
+
+        // The user must still be able to view the asset. Functional tests share the URL manager, which would merge in
+        // the first request's route params.
+        Craft::$app->getUrlManager()->setRouteParams([], false);
+        $route[1]['userId'] = $this->user(['accessCp'])->id;
+        $token = Craft::$app->getTokens()->createToken($route, 1);
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIs(404);
     }
 
     public function testSiteEndpointsDoNotRequireControlPanelAccess(FunctionalTester $I): void

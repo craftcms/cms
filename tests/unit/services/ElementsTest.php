@@ -10,8 +10,10 @@ declare(strict_types=1);
 
 namespace crafttests\unit\services;
 
+use Closure;
 use Craft;
 use craft\base\Element;
+use craft\base\Field;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
@@ -22,11 +24,13 @@ use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
+use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\jobs\PropagateElements;
 use craft\services\Elements;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -281,28 +285,10 @@ class ElementsTest extends TestCase
     public function testEntrySidebarSitesPane(): void
     {
         Craft::$app->getUser()->setIdentity(User::findOne(1));
-        // Make sure the sites fixture is accounted for
-        Craft::$app->getIsMultiSite(true);
-        Craft::$app->getIsMultiSite(true, true);
         $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
 
         // A section that saves entries to two sites
-        $section = new Section([
-            'name' => 'Sites Pane Test Section',
-            'handle' => 'sitesPaneTestSection',
-            'type' => Section::TYPE_CHANNEL,
-            'enableVersioning' => false,
-            'propagationMethod' => PropagationMethod::All,
-        ]);
-        $section->setEntryTypes([$this->ownerEntryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
-            'siteId' => $siteId,
-            'enabledByDefault' => true,
-            'hasUrls' => false,
-        ]), [$primarySiteId, 1000]));
-        if (!Craft::$app->getEntries()->saveSection($section)) {
-            throw new RuntimeException('Could not save section.');
-        }
+        $section = $this->_createTwoSiteSection('sitesPaneTestSection', PropagationMethod::All);
 
         try {
             $entry = new Entry();
@@ -366,27 +352,10 @@ class ElementsTest extends TestCase
     {
         $admin = User::findOne(1);
         Craft::$app->getUser()->setIdentity($admin);
-        Craft::$app->getIsMultiSite(true);
-        Craft::$app->getIsMultiSite(true, true);
         $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
 
         // A section that lets each entry choose which sites it should be saved to
-        $section = new Section([
-            'name' => 'New Site Draft Test Section',
-            'handle' => 'newSiteDraftTestSection',
-            'type' => Section::TYPE_CHANNEL,
-            'enableVersioning' => false,
-            'propagationMethod' => PropagationMethod::Custom,
-        ]);
-        $section->setEntryTypes([$this->ownerEntryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
-            'siteId' => $siteId,
-            'enabledByDefault' => true,
-            'hasUrls' => false,
-        ]), [$primarySiteId, 1000]));
-        if (!Craft::$app->getEntries()->saveSection($section)) {
-            throw new RuntimeException('Could not save section.');
-        }
+        $section = $this->_createTwoSiteSection('newSiteDraftTestSection', PropagationMethod::Custom);
 
         try {
             $entry = new Entry();
@@ -446,6 +415,178 @@ class ElementsTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider archivedOrTrashedEntryUpdateDataProvider
+     */
+    public function testUpdatesOtherSiteCopyOfArchivedOrTrashedEntry(Closure $leaveEntry, Closure $updateOtherSite): void
+    {
+        $section = $this->_createTwoSiteSection('archivedPropagationTestSection', PropagationMethod::All);
+
+        try {
+            $entry = $leaveEntry($this->_createEntryInTwoSites($section));
+            $entry->title = 'Changed';
+            $updateOtherSite($entry, 1000);
+
+            self::assertSame(['Changed'], (new Query())
+                ->select('title')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $entry->id, 'siteId' => 1000])
+                ->column());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    /**
+     * @dataProvider archivedOrTrashedEntryDataProvider
+     */
+    public function testPropagatesArchivedOrTrashedEntryInBulk(Closure $leaveEntry): void
+    {
+        $section = $this->_createTwoSiteSection('archivedPropagationTestSection', PropagationMethod::All);
+
+        try {
+            $entry = $this->_createEntryInTwoSites($section);
+            $siteRowQuery = (new Query())
+                ->select('id')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $entry->id, 'siteId' => 1000]);
+            $siteSettingsIds = $siteRowQuery->column();
+
+            $entry = $leaveEntry($entry);
+            $query = fn() => Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null);
+            $this->elements->propagateElements($query(), 1000);
+            $job = new PropagateElements(['elementType' => Entry::class, 'siteId' => 1000]);
+            (new ReflectionMethod($job, 'processItem'))->invoke($job, $query()->one());
+
+            self::assertSame($siteSettingsIds, $siteRowQuery->column());
+
+            Db::delete(Table::ELEMENTS_SITES, ['id' => $siteSettingsIds]);
+            $this->elements->propagateElements($query(), 1000);
+
+            self::assertCount(1, $siteRowQuery->column());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    /**
+     * @dataProvider archivedOrTrashedEntryDataProvider
+     */
+    public function testRevisionOfArchivedOrTrashedEntryKeepsOtherSiteContent(Closure $leaveEntry): void
+    {
+        $section = $this->_createTwoSiteSection('archivedRevisionTestSection', PropagationMethod::All, enableVersioning: true);
+
+        try {
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Primary';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            $otherSiteEntry = Entry::find()->id($entry->id)->siteId(1000)->one();
+            $otherSiteEntry->title = 'Other site';
+            self::assertTrue($this->elements->saveElement($otherSiteEntry));
+
+            Db::update(Table::ELEMENTS, ['dateCreated' => '2000-01-01 00:00:00'], [
+                'and',
+                ['canonicalId' => $entry->id],
+                ['not', ['revisionId' => null]],
+            ], updateTimestamp: false);
+
+            $entry = $leaveEntry(Entry::find()->id($entry->id)->one());
+            $entry->title = 'Primary changed';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            $revisionId = (new Query())
+                ->select('id')
+                ->from(Table::ELEMENTS)
+                ->where(['canonicalId' => $entry->id])
+                ->andWhere(['not', ['revisionId' => null]])
+                ->orderBy(['id' => SORT_DESC])
+                ->scalar();
+
+            self::assertSame('Other site', (new Query())
+                ->select('title')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $revisionId, 'siteId' => 1000])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testUpdatesOtherSiteCopyDisabledForItsSite(): void
+    {
+        $section = $this->_createTwoSiteSection('disabledSiteTestSection', PropagationMethod::All);
+
+        try {
+            $entry = $this->_createEntryInTwoSites($section);
+            $entry->setEnabledForSite([Craft::$app->getSites()->getPrimarySite()->id => true, 1000 => false]);
+            self::assertTrue($this->elements->saveElement($entry));
+
+            $entry->title = 'Changed';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            $siteRows = (new Query())
+                ->select(['title', 'enabled'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $entry->id, 'siteId' => 1000])
+                ->all();
+            self::assertCount(1, $siteRows);
+            self::assertSame('Changed', $siteRows[0]['title']);
+            self::assertFalse((bool)$siteRows[0]['enabled']);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public static function archivedOrTrashedEntryDataProvider(): array
+    {
+        return [
+            'archived' => [
+                function(Entry $entry): Entry {
+                    $entry->archived = true;
+                    self::assertTrue(Craft::$app->getElements()->saveElement($entry, propagate: false));
+                    return $entry;
+                },
+            ],
+            'trashed' => [
+                function(Entry $entry): Entry {
+                    self::assertTrue(Craft::$app->getElements()->deleteElement($entry));
+                    return Entry::find()->id($entry->id)->status(null)->trashed()->one();
+                },
+            ],
+        ];
+    }
+
+    public static function archivedOrTrashedEntryUpdateDataProvider(): array
+    {
+        $updates = [
+            'saved' => function(Entry $entry): void {
+                self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+            },
+            'propagated' => function(Entry $entry, int $siteId): void {
+                Craft::$app->getElements()->propagateElement($entry, $siteId);
+            },
+        ];
+
+        $states = self::archivedOrTrashedEntryDataProvider();
+        $states['archived without saving'] = [
+            function(Entry $entry): Entry {
+                $entry->archived = true;
+                return $entry;
+            },
+        ];
+
+        $data = [];
+        foreach ($states as $state => [$leaveEntry]) {
+            foreach ($updates as $update => $updateOtherSite) {
+                $data["$state, $update"] = [$leaveEntry, $updateOtherSite];
+            }
+        }
+        return $data;
+    }
+
     public function testDeleteForSiteSoftDeletesSingleSiteElements(): void
     {
         $owner = $this->_createOwnerEntry();
@@ -489,6 +630,49 @@ class ElementsTest extends TestCase
             $event->authorized = true;
         });
         self::assertTrue($entry->canDeleteForSite($user));
+    }
+
+    private function _createTwoSiteSection(string $handle, PropagationMethod $propagationMethod, bool $enableVersioning = false): Section
+    {
+        // Make sure the sites fixture is accounted for
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+
+        $section = new Section([
+            'name' => $handle,
+            'handle' => $handle,
+            'type' => Section::TYPE_CHANNEL,
+            'enableVersioning' => $enableVersioning,
+            'propagationMethod' => $propagationMethod,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'enabledByDefault' => true,
+            'hasUrls' => false,
+        ]), [Craft::$app->getSites()->getPrimarySite()->id, 1000]));
+        if (!Craft::$app->getEntries()->saveSection($section)) {
+            throw new RuntimeException('Could not save section.');
+        }
+
+        return $section;
+    }
+
+    /**
+     * Creates an entry in both of the section’s sites, with a title that isn’t translatable.
+     */
+    private function _createEntryInTwoSites(Section $section): Entry
+    {
+        $this->ownerEntryType->titleTranslationMethod = Field::TRANSLATION_METHOD_NONE;
+        Craft::$app->getEntries()->saveEntryType($this->ownerEntryType);
+
+        $entry = new Entry();
+        $entry->sectionId = $section->id;
+        $entry->typeId = $this->ownerEntryType->id;
+        $entry->title = 'Original';
+        self::assertTrue($this->elements->saveElement($entry));
+
+        return $entry;
     }
 
     private function _createOwnerEntry(): Entry

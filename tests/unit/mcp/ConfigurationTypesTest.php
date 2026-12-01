@@ -99,6 +99,21 @@ class ConfigurationTypesTest extends TestCase
         self::assertSame('E', McpTestNotes::$notes[1][$identifier['uid']]['body']);
     }
 
+    public function testPluginTypesDeleteWithoutBlockers(): void
+    {
+        // Plugin records don't need a `uid` or `id` field.
+        McpTestNotes::$notes[2]['returns'] = ['storeId' => 2, 'name' => 'Returns'];
+        $scope = ['storeId' => 2];
+        $identifier = ['uid' => 'returns'];
+        $read = $this->callTool('configuration_get', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier])['structuredContent'];
+
+        $deleted = $this->callTool('configuration_delete', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'expectedRevision' => $read['revision']]);
+        self::assertFalse($deleted['isError'] ?? false, json_encode($deleted));
+        self::assertSame(['type' => 'test-notes', 'deleted' => true], $deleted['structuredContent']);
+        self::assertSame([], McpTestNotes::$notes[2]);
+        self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the delete.');
+    }
+
     public function testArgumentsStillAcceptFiveArguments(): void
     {
         $arguments = Craft::$app->get('mcp')->getCapabilityContainer()->get(ConfigurationSchema::class)

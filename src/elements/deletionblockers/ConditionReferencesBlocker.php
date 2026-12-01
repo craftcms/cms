@@ -16,6 +16,7 @@ use craft\elements\conditions\SiteConditionRule;
 use craft\elements\conditions\SiteGroupConditionRule;
 use craft\elements\conditions\users\AffiliatedSiteConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
+use craft\elements\User;
 use craft\fieldlayoutelements\BaseField;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\BaseRelationField;
@@ -46,9 +47,10 @@ use ReflectionMethod;
 class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
 {
     /**
-     * @var array[] Buttons that edit what the conditions belong to, one per entry type, volume, or field
+     * @var array<int, array{type: string, uid?: string, elementType?: string}|null> What each item’s conditions belong
+     * to, in the same order as the items
      */
-    private array $editActions = [];
+    private array $owners = [];
 
     /**
      * @var array<string, true> UIDs of the configuration that exists, apart from the subject
@@ -61,11 +63,14 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      * @param string $uid The UUID of what’s being deleted, which condition rules refer to it by
      * @param string $name Its name
      * @param int|null $fieldLayoutId The ID of its field layout, which is deleted along with it
+     * @param class-string<ElementInterface>|null $elementType Only list conditions that check elements of this type,
+     * such as when a field is removed from all of that type’s field layouts but stays in others
      */
     public function __construct(
         protected readonly string $uid,
         protected readonly string $name,
         protected readonly ?int $fieldLayoutId = null,
+        protected readonly ?string $elementType = null,
         array $config = [],
     ) {
         parent::__construct($config);
@@ -93,8 +98,41 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     public function getActions(): array
     {
         $this->getItems();
+        $actions = [];
 
-        return [...array_values($this->editActions), ...parent::getActions()];
+        // One button per entry type, volume, or field, even when several of its tabs or fields are listed
+        foreach ($this->owners as $owner) {
+            $action = $owner ? $this->editAction($owner) : null;
+            if ($action !== null) {
+                $actions[json_encode($owner)] = $action;
+            }
+        }
+
+        return [...array_values($actions), ...parent::getActions()];
+    }
+
+    /**
+     * Returns the items, each with what its conditions belong to, so they can be fixed somewhere other than the
+     * control panel.
+     *
+     * Each item has the keys [[getItems()]] returns, plus `owner`:
+     *
+     * - `['type' => 'entryType', 'uid' => …]` or `['type' => 'volume', 'uid' => …]` for a field layout’s conditions
+     * - `['type' => 'field', 'uid' => …]` for a relation field’s selection condition
+     * - `['type' => 'elementSources', 'elementType' => …]` for a custom source’s condition or user groups
+     * - `null` for field layouts that belong to anything else
+     *
+     * @return array{label: string, count: int|null, description: string, owner: array|null}[]
+     */
+    public function getReferences(): array
+    {
+        $references = [];
+
+        foreach ($this->getItems() as $i => $item) {
+            $references[] = $item + ['owner' => $this->owners[$i]];
+        }
+
+        return $references;
     }
 
     protected function getResolvedMessage(): string
@@ -118,21 +156,21 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         }
 
         foreach (Craft::$app->getFields()->getAllFields(false) as $field) {
-            if ($field instanceof BaseRelationField && $field->uid !== $this->uid) {
+            if ($field instanceof BaseRelationField && $field->uid !== $this->uid && $this->checks($field::elementType())) {
                 /** @var class-string<ElementInterface> $elementType */
                 $elementType = $field::elementType();
                 $this->addItem($items, $field->getUiLabel(), $this->describe(
                     $field->getSelectionCondition()?->getConfig(),
                     'selection',
                     $this->stopsLimiting('selection', $elementType),
-                ), $this->editAction('fields/edit-field', ['fieldId' => $field->id], $field->getUiLabel()));
+                ), ['type' => 'field', 'uid' => $field->uid]);
             }
         }
 
         $sources = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ELEMENT_SOURCES) ?? [];
 
         foreach ($sources as $elementType => $typeSources) {
-            if (!ComponentHelper::validateComponentClass($elementType, ElementInterface::class)) {
+            if (!ComponentHelper::validateComponentClass($elementType, ElementInterface::class) || !$this->checks($elementType)) {
                 continue;
             }
 
@@ -150,7 +188,10 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                         : Craft::t('app', 'The source will stay visible to its other allowed user groups.');
                 }
 
-                $this->addItem($items, sprintf('%s › %s', $elementType::pluralDisplayName(), $source['label'] ?? ''), $descriptions);
+                $this->addItem($items, sprintf('%s › %s', $elementType::pluralDisplayName(), $source['label'] ?? ''), $descriptions, [
+                    'type' => 'elementSources',
+                    'elementType' => $elementType,
+                ]);
             }
         }
 
@@ -165,15 +206,15 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         /** @var class-string<ElementInterface> $elementType */
         $elementType = $layout->type;
         $layoutLabel = $this->layoutLabel($layout);
-        $editAction = match (true) {
-            ($provider = $this->layoutProvider($layout)) instanceof EntryType => $this->editAction('entry-types/edit', ['entryTypeId' => $provider->id], $layoutLabel),
-            $provider instanceof Volume => $this->editAction('volumes/edit-volume', ['volumeId' => $provider->id], $layoutLabel),
+        $owner = match (true) {
+            ($provider = $this->layoutProvider($layout)) instanceof EntryType => ['type' => 'entryType', 'uid' => $provider->uid],
+            $provider instanceof Volume => ['type' => 'volume', 'uid' => $provider->uid],
             default => null,
         };
         $items = [];
 
         foreach ($layout->getTabs() as $tab) {
-            $this->addItem($items, "$layoutLabel › $tab->name", $this->describeComponent($tab, 'tab', $elementType), $editAction);
+            $this->addItem($items, "$layoutLabel › $tab->name", $this->describeComponent($tab, 'tab', $elementType), $owner);
 
             foreach ($tab->getElements() as $element) {
                 // A deleted field’s layout element goes away with it
@@ -185,7 +226,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                     $items,
                     "$layoutLabel › $tab->name › {$this->elementLabel($element)}",
                     $this->describeComponent($element, 'field', $elementType),
-                    $editAction,
+                    $owner,
                 );
             }
         }
@@ -203,11 +244,11 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function describeComponent(FieldLayoutComponent $component, string $context, string $elementType): array
     {
         return [
-            ...$this->describe($component->getUserCondition()?->getConfig(), $context, Craft::t('app', '{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
+            ...$this->describe($this->checks(User::class) ? $component->getUserCondition()?->getConfig() : null, $context, Craft::t('app', '{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
                 'context' => $context,
                 'name' => $this->name,
             ])),
-            ...$this->describe($component->getElementCondition()?->getConfig(), $context, Craft::t('app', '{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
+            ...$this->describe($this->checks($elementType) ? $component->getElementCondition()?->getConfig() : null, $context, Craft::t('app', '{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
                 'context' => $context,
                 'type' => $elementType::lowerDisplayName(),
                 'name' => $this->name,
@@ -341,9 +382,9 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
 
     /**
      * @param string[] $descriptions
-     * @param array|null $editAction A button that edits what the condition belongs to
+     * @param array|null $owner What the condition belongs to, as [[getReferences()]] describes it
      */
-    private function addItem(array &$items, string $label, array $descriptions, ?array $editAction = null): void
+    private function addItem(array &$items, string $label, array $descriptions, ?array $owner = null): void
     {
         if ($descriptions === []) {
             return;
@@ -354,18 +395,39 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
             'count' => null,
             'description' => implode(' ', array_unique($descriptions)),
         ];
-
-        if ($editAction !== null) {
-            // An entry type with several affected tabs or fields gets one button
-            $this->editActions[json_encode($editAction)] = $editAction;
-        }
+        $this->owners[] = $owner;
     }
 
     /**
-     * Returns a button that edits something in a slideout, and refreshes the blockers once it’s saved.
+     * Returns whether conditions that check elements of the given type should be listed.
+     *
+     * @param class-string<ElementInterface> $elementType
      */
-    private function editAction(string $action, array $params, string $name): array
+    private function checks(string $elementType): bool
     {
+        return $this->elementType === null || $this->elementType === $elementType;
+    }
+
+    /**
+     * Returns a button that edits what a condition belongs to in a slideout, and refreshes the blockers once it’s saved.
+     */
+    private function editAction(array $owner): ?array
+    {
+        [$action, $params, $model] = match ($owner['type']) {
+            'entryType' => ['entry-types/edit', 'entryTypeId', Craft::$app->getEntries()->getEntryTypeByUid($owner['uid'])],
+            'volume' => ['volumes/edit-volume', 'volumeId', Craft::$app->getVolumes()->getVolumeByUid($owner['uid'])],
+            'field' => ['fields/edit-field', 'fieldId', Craft::$app->getFields()->getFieldByUid($owner['uid'])],
+            // Customize Sources can’t be opened in a slideout
+            default => [null, null, null],
+        };
+
+        if ($model === null) {
+            return null;
+        }
+
+        $name = $model->getUiLabel();
+        $params = [$params => $model->id];
+
         return [
             'icon' => 'pencil',
             'label' => Craft::t('app', 'Edit {name}', ['name' => $name]),
