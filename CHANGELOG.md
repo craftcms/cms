@@ -5,7 +5,7 @@
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - When public registration takes over an existing inactive user account, the user is now removed from the user groups it belonged to before being assigned to the default user group(s).
 - `craft\elements\GlobalSet::canSave()` now returns `false` for users who don’t have permission to edit the global set.
-- - Asset filenames can no longer be changed by posting a `filename` param when saving an asset. Use `newFilename` instead.
+- Asset filenames can no longer be changed by posting a `filename` param when saving an asset. Use `newFilename` instead.
 - `craft\services\Assets::replaceAssetFile()` now throws an exception if the filename’s extension isn’t allowed by the `allowedFileExtensions` config setting.
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-8gcv-rgxx-7mqp)
