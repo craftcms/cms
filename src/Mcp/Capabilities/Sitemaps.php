@@ -71,7 +71,7 @@ readonly class Sitemaps
      */
     #[McpTool(
         name: 'sitemaps_update',
-        description: 'Updates the XML sitemap settings and returns the saved settings. Call sitemaps_get first; omitted parameters keep their current values. For a source condition, call component_types_list with kind: condition-rule and scope set to the source’s conditionClass to list available rule types. Sitemaps ignore the Section rule and rules that depend on the current user.',
+        description: 'Updates the XML sitemap settings and returns the saved settings. Call sitemaps_get first; omitted parameters keep their current values. For a source condition, call component_types_list with kind: condition-rule and scope set to the source’s conditionClass to list available rule types. Sitemaps ignore the Section and Volume rules and rules that depend on the current user.',
         annotations: new ToolAnnotations(destructiveHint: false, idempotentHint: true),
     )]
     #[RequiresAdminChanges]
