@@ -15,7 +15,9 @@ use craft\base\Element;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
+use craft\elements\GlobalSet;
 use craft\elements\User;
+use craft\enums\CmsEdition;
 use craft\enums\PropagationMethod;
 use craft\events\AuthorizationCheckEvent;
 use craft\fieldlayoutelements\CustomField;
@@ -489,6 +491,39 @@ class ElementsTest extends TestCase
             $event->authorized = true;
         });
         self::assertTrue($entry->canDeleteForSite($user));
+    }
+
+    public function testGlobalSetSaveRequiresEditGlobalSetPermission(): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+
+        try {
+            $globalSet = GlobalSet::find()->handle('aGlobalSet')->one();
+            $otherGlobalSet = GlobalSet::find()->handle('aDifferentGlobalSet')->one();
+            self::assertNotNull($globalSet);
+            self::assertNotNull($otherGlobalSet);
+
+            $user = User::find()->admin(false)->status(null)->one();
+            self::assertNotNull($user);
+            $userPermissions = Craft::$app->getUserPermissions();
+
+            // A control panel user without the global set permission can't save it
+            $userPermissions->saveUserPermissions($user->id, ['accessCp']);
+            self::assertFalse($globalSet->canSave($user));
+
+            // The permission for one global set only allows saving that set
+            $userPermissions->saveUserPermissions($user->id, ['accessCp', "editGlobalSet:$globalSet->uid"]);
+            self::assertTrue($globalSet->canSave($user));
+            self::assertFalse($otherGlobalSet->canSave($user));
+
+            // Admins can still save any global set
+            $admin = User::find()->admin()->status(null)->one();
+            self::assertNotNull($admin);
+            self::assertTrue($otherGlobalSet->canSave($admin));
+        } finally {
+            Craft::$app->edition = $edition;
+        }
     }
 
     private function _createOwnerEntry(): Entry
