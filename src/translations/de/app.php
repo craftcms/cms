@@ -1295,7 +1295,7 @@ return [
     'Palette cannot be blank if custom colors aren’t allowed.' => 'Die Palette darf nicht leer sein, wenn keine benutzerdefinierten Farben zulässig sind.',
     'Palette' => 'Palette',
     'Parent {type} Title' => 'Übergeordneter {type}-Titel',
-    'Parent' => 'Ursprung',
+    'Parent' => 'Übergeordnetes Element',
     'Parish' => 'Gemeinde',
     'Partition' => 'Partition',
     'Passed with warning' => 'Mit Warnung bestanden',
