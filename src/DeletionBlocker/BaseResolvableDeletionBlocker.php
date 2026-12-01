@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace CraftCms\Cms\DeletionBlocker;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\DeletionBlocker\Contracts\ResolvableDeletionBlockerInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Html;
 
 use function CraftCms\Cms\t;
@@ -38,6 +41,13 @@ abstract class BaseResolvableDeletionBlocker extends Component implements Resolv
      * @var list<array{label: string, count: int|null, description: string}>
      */
     private array $items;
+
+    /**
+     * Field layouts fetched from their element types, indexed by element type.
+     *
+     * @var array<class-string<ElementInterface>, FieldLayout[]>
+     */
+    private array $typeLayouts = [];
 
     /**
      * Returns the items that the deletion will affect.
@@ -91,6 +101,45 @@ abstract class BaseResolvableDeletionBlocker extends Component implements Resolv
     protected function isDestructive(): bool
     {
         return false;
+    }
+
+    /**
+     * Returns a field layout’s name, such as the name of the entry type it belongs to.
+     */
+    protected function layoutLabel(FieldLayout $layout): string
+    {
+        $provider = $this->layoutProvider($layout);
+
+        if ($provider instanceof Chippable) {
+            return $provider->getUiLabel();
+        }
+
+        /** @var class-string<ElementInterface> $elementType */
+        $elementType = $layout->type;
+
+        return t('{type} field layout', [
+            'type' => $elementType::displayName(),
+        ]);
+    }
+
+    /**
+     * Returns what a field layout belongs to, such as an entry type, if its element type knows.
+     */
+    protected function layoutProvider(FieldLayout $layout): ?FieldLayoutProviderInterface
+    {
+        /** @var class-string<ElementInterface> $elementType */
+        $elementType = $layout->type;
+
+        // Element types set their layouts’ providers, so look the layout up there
+        $this->typeLayouts[$elementType] ??= $elementType::fieldLayouts(null);
+
+        foreach ($this->typeLayouts[$elementType] as $typeLayout) {
+            if ($typeLayout->uid === $layout->uid) {
+                return $typeLayout->provider;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -94,6 +94,8 @@ Craft validates `criteria`, `attributes`, and `context` against these schemas an
 
 Operations that only make sense for one type keep their own tools, such as `assets_create`, which takes the file to upload, and `users_field_layout_update`.
 
+When the control panel would show deletion blockers before deleting an element, such as entries that relate to it or that a user authors, `elements_delete` deletes nothing. It returns `{deleted: false, blockers, acknowledgement}` instead. Calling it again with that `acknowledgement` deletes the element. The acknowledgement is a hash of the blockers, so it stops matching when what the delete affects changes, and the current blockers come back. `transferContentTo` moves a user's entries to another user, and `replaceRelationsWith` queues the control panel's “Replace relations” job for another element the user can edit; each takes care of its blocker. `replaceRelationsWith` can't be combined with `hardDelete`.
+
 ### Configuration tools
 
 Six tools manage sections, entry types, fields, volumes, sites, site groups, user groups, image transforms, and routes:
@@ -105,7 +107,7 @@ Six tools manage sections, entry types, fields, volumes, sites, site groups, use
 | `configuration_get` | Returns `{type, item, revision}` for a supported identifier |
 | `configuration_create` | Creates a record from `attributes` and returns `{type, item, revision}` |
 | `configuration_update` | Updates supplied `attributes` and returns `{type, item, revision}` |
-| `configuration_delete` | Deletes a record with optional type-specific `options` and returns `{type, deleted: true}` |
+| `configuration_delete` | Deletes a record with optional type-specific `options` and returns `{type, deleted: true}`, or its deletion blockers |
 
 Call `configuration_schema` without arguments to discover type values. Supply `type` and `operation` to fetch the full input schema before calling that operation. Craft validates the input against this schema before dispatching to the type's configuration service. These schemas are loaded on demand rather than repeated in the tool catalog.
 
@@ -113,7 +115,7 @@ Put exactly one supported lookup key in `identifier`. Keep replacement values in
 
 `revision` is an opaque hash of the record's complete project config, including nested settings and field layouts. Pass the revision a change is based on as `expectedRevision` to `configuration_update` or `configuration_delete`. Craft compares it with the current config while holding the project config lock, and refuses the call without changing anything if the record has changed since. `expectedRevision` is optional for compatibility, but without it an update based on an old read can overwrite newer changes, such as replacing a field layout that another client has since changed. A user group's revision includes its permissions, and a user group CP navigation's revision includes the default navigation it builds on.
 
-All configuration tools require administrator access. Writes also require `allowAdminChanges`. Read the selected delete schema's effects before deleting: behavior depends on the type and can affect related content. For sites, `options.transferContentTo` selects the destination site ID. Existing `craft://` resources remain available. Permission assignment and project-config operations keep their dedicated tools.
+All configuration tools require administrator access. Writes also require `allowAdminChanges`. Read the selected delete schema's effects before deleting: behavior depends on the type and can affect related content. For sites, `options.transferContentTo` selects the destination site ID. When the control panel would show deletion blockers, such as entries moved to the trash or relation fields that use the source, `configuration_delete` deletes nothing and returns `{type, deleted: false, blockers, acknowledgement}`. Pass the `acknowledgement` to delete, as with `elements_delete`. Existing `craft://` resources remain available. Permission assignment and project-config operations keep their dedicated tools.
 
 ### Element source and condition tools
 
@@ -175,6 +177,7 @@ return GeneralConfig::create()
     ->mcp([
         'middleware' => [MyMcpMiddleware::class],
         'instructions' => 'Preserve legal notices when editing content.',
+        'serverInstructions' => 'Content is in Norwegian. Save new entries as drafts.',
     ]);
 ```
 
@@ -182,6 +185,7 @@ return GeneralConfig::create()
 | ------------- | ------------------------------------------------------------------------------------------------- |
 | `middleware`  | Extra route middleware appended to the authenticated server and its upload routes.                |
 | `instructions` | Additional guidance returned by `info_get` for authenticated HTTP and stdio clients. Defaults to an empty string. |
+| `serverInstructions` | Short guidance the authenticated HTTP and stdio servers send every client when it connects. Defaults to an empty string. |
 
 To try capabilities locally without completing an OAuth flow, [run the server over stdio](#running-the-server-over-stdio) instead.
 
@@ -189,11 +193,13 @@ The public server is configured in the control panel. Its settings are stored in
 
 ### Server instructions
 
-The admin server is the authenticated HTTP or stdio server acting as a Craft user, including editors. Its available capabilities depend on that user's permissions and `allowAdminChanges`. HTTP clients receive brief startup instructions through `server/discover`; stdio clients receive them during `initialize`. For users with control panel access, these direct clients to call `info_get` before using other Craft capabilities.
+The admin server is the authenticated HTTP or stdio server acting as a Craft user, including editors. Its available capabilities depend on that user's permissions and `allowAdminChanges`. HTTP clients receive brief startup instructions through `server/discover`; stdio clients receive them during `initialize`. For users with control panel access, these direct clients to call `info_get` before using other Craft capabilities. For other users, who can't call `info_get`, they direct clients to read `guidance_get` and any matching skill before writing or editing content.
 
 The `instructions` field in the `info_get` result contains the full guidance for discovery, identifiers, reading and editing content, pagination, and destructive operations, followed by site and plugin additions. Startup instructions stay below Claude Code's default 2,048-character limit. Task-specific guidance remains in element schemas and tool descriptions.
 
 The `mcp.instructions` general config setting appends site guidance to the core instructions. It accepts a string through the array or JSON configuration above, or through `McpConfig::create()->instructions('…')`.
+
+The `mcp.serverInstructions` general config setting adds short site-specific guidance, such as the content language or that new entries should be saved as drafts, to the startup instructions. It comes after Craft's own startup text and before text added through `CollectingServerInstructions`, and also accepts `McpConfig::create()->serverInstructions('…')`. The public server doesn't send it. Every user who can connect receives it, including users without control panel access, so it mustn't contain anything internal; put longer or internal guidance in `mcp.instructions`. Keep it short, since it's sent with every session. Some clients truncate startup instructions: Claude Code reads only the first 2,048 characters, including Craft's own.
 
 Plugins can append instructions with a Laravel event listener registered in their service provider:
 
@@ -261,6 +267,7 @@ Stdio activity events are labeled with the `MCP` origin, as HTTP ones are.
 - Each message is handled in a fresh request scope, as each job in a queue worker is. Singleton services, such as those for fields, entry types, volumes, and project config, keep what they loaded for the life of the process. Restart the client's server after changing the content model elsewhere, such as in the control panel.
 - Capabilities marked with `#[RequiresHttp]` are not offered.
 - `assets_upload_prepare` returns upload URLs under the action trigger on `APP_URL`, which must be the site's absolute URL, so clients can upload files the server can't read, such as files on the host of a container it runs in. Each upload comes with its own token, in `upload.authorization.token`, which clients send as a bearer token and which only authorizes that upload.
+- `assets_download_url` returns download URLs under the action trigger on `APP_URL`, which must be the site's absolute URL. Over HTTP, they use the MCP server's own URL. Each URL carries a single-use token that expires after 10 minutes, and only works while the user who requested it can still view the asset.
 - The server writes only protocol messages to stdout. PHP errors go to stderr. Keep log channels that write to stdout disabled when running it.
 
 ## The public server
@@ -541,7 +548,34 @@ The handle is the `type` clients pass, and it must be unique. `BaseElementAdapte
 - populating declared attributes and custom field values, then saving the element the same way the control panel does;
 - restoring, validating, and serializing.
 
+If the element type's `hasDrafts()` returns `true`, `BaseElementAdapter` also handles drafts: `elements_get` and `elements_update` load and save saved drafts by their own IDs, updating a draft saves only that draft, and `elements_create` with `asUnpublishedDraft` creates unpublished drafts.
+
 Without `createAttributesSchema()`, `elements_create` reports that the type can't be created. Override other methods for type-specific behavior. For example, `fieldSchemaContextSchema()` and `fieldSchemaElement()` select the field layout of a new element, `duplicateModes()` and `duplicate()` add duplication, and `notes()` adds guidance to the type's description. Implement `ElementAdapter` directly only if the base class doesn't fit.
+
+### Adding configuration types
+
+Plugins add configuration types to `configuration_schema`, `configuration_list`, `configuration_get`, `configuration_create`, `configuration_update`, and `configuration_delete` by registering objects that implement `CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface`. A backed enum can implement it for a set of related types, as `CraftCms\Cms\Mcp\Enums\ConfigurationType` does for Craft's own. Register them from the service provider:
+
+```php
+use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeRegistry;
+
+public function boot(ConfigurationTypeRegistry $types): void
+{
+    $types->register(...WidgetConfigurationType::cases());
+}
+```
+
+Prefix each type's `handle()` with your plugin handle, such as `acme-widgets`.
+
+`capability()` returns a class with `list`, `get`, `create`, `update`, and `delete` methods. Craft calls the method named after the operation and builds the operation's input schema from its parameters:
+
+- `lookupParameters()` names the parameters that identify a record. Clients pass exactly one of them in `identifier`. A `currentHandle` parameter is passed as `handle`.
+- `scopeParameters()` names parameters that select where records live, such as `storeId`. Clients pass them in `scope` for every operation.
+- The remaining parameters of `create` and `update` are the `attributes`, and those of `delete` are the `options`. If the only remaining parameter is `array $attributes`, the method receives the attributes as that array.
+
+`list` returns the records under `itemsKey()` along with their `count`. `get`, `create`, and `update` return the record under `itemKey()`.
+
+Each record's revision is a hash of `revisionData()`, which returns the record's complete stored configuration. For project config records, return the record's project config. For records stored elsewhere, such as in their own database table, derive it from the item itself when the item holds the complete record. Reads don't hold the type's lock, so reading the record again from storage could pair the item with a newer revision. When a client passes `expectedRevision`, Craft calls `acquireLock()`, reads the record again, and refuses the change if its revision differs. It calls `releaseLock()` afterward, even when the check or the change fails. For project config records, acquire the project config lock in `acquireLock()` and leave it held in `releaseLock()`, as the project config releases it once it saves the change. Records stored elsewhere need a lock that your own services also acquire before saving them, so that the check excludes their writes too.
 
 ### Exposing a custom element type publicly
 
