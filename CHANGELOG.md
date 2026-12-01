@@ -139,6 +139,7 @@
 - Fixed a bug where images uploaded to a volume were reported as copies of images in other volumes. ([#21151](https://github.com/craftcms/cms/pull/21151))
 - Fixed an error that occurred when moving entries to another section. ([#21141](https://github.com/craftcms/cms/pull/21141))
 - Fixed a bug where macros imported within `{% namespace %}` tags weren’t available after the closing tag. ([#21117](https://github.com/craftcms/cms/pull/21117))
+- Fixed a bug where dismissible tips’ and warnings’ dismiss buttons were gray filled buttons rather than plain icons in the tip’s color. ([#21127](https://github.com/craftcms/cms/pull/21127))
 - Fixed a bug where Number fields’ inputs didn’t format their values for the user’s formatting locale. ([#21080](https://github.com/craftcms/cms/issues/21080), [#21107](https://github.com/craftcms/cms/pull/21107))
 - Fixed a bug where Json, Country, Range, Money, and Content Block fields’ `phpType()` methods didn’t describe their normalized values, so the custom field IDE helper declared the wrong types for them. ([#21131](https://github.com/craftcms/cms/pull/21131))
 - Fixed a bug where relational and Matrix fields’ `phpType()` methods, and the custom field IDE helper’s Matrix types, specified only one of `CraftCms\Cms\Element\ElementCollection`’s two template types, and the `phpType()` methods didn’t specify their element queries’ template types, so PHPStan couldn’t tell which elements they contained. ([#21131](https://github.com/craftcms/cms/pull/21131))
