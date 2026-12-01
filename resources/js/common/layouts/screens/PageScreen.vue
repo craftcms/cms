@@ -33,6 +33,7 @@
   import CpSidebar from '@/common/components/CpSidebar.vue';
   import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
   import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
+  import FooterCopiedButton from '@/modules/messages/components/FooterCopiedButton.vue';
   import AssistantHistoryButton from '@/modules/ai/assistant/AssistantHistoryButton.vue';
   import AssistantToggle from '@/modules/ai/assistant/AssistantToggle.vue';
   import {useConversations} from '@/modules/ai/assistant/history';
@@ -612,11 +613,15 @@
         <span class="cp-global-footer__separator" aria-hidden="true"></span>
       </div>
       <GlobalFooterStatus v-if="isLarge" />
-      <!-- Only while the footer shows; the header bar has Ask AI otherwise. -->
-      <div v-if="assistantEnabled && isLarge" class="cp-global-footer__end">
-        <AssistantMinimizedChats />
-        <AssistantToggle labelled />
-        <AssistantHistoryButton v-if="hasChatHistory" />
+      <!-- Only while the footer shows; the header bar has Ask AI otherwise,
+        and minimized "copied" cards dock below the messages. -->
+      <div v-if="isLarge" class="cp-global-footer__end">
+        <FooterCopiedButton />
+        <template v-if="assistantEnabled">
+          <AssistantMinimizedChats />
+          <AssistantToggle labelled />
+          <AssistantHistoryButton v-if="hasChatHistory" />
+        </template>
       </div>
     </div>
   </div>

@@ -1,5 +1,6 @@
 import '@craftcms/ui/components/pane/pane';
 import {t} from '@craftcms/ui/utilities/translate';
+import {nextTick, shallowRef} from 'vue';
 import {broadcast, onBroadcast} from '@/common/craft/broadcast';
 import {prefixedKey} from '@/common/composables/useStorage';
 import {
@@ -15,6 +16,23 @@ const MINIMIZED_KEY = 'copiedNotificationMinimized';
 const BROADCAST_EVENT = 'copiedNotificationMinimized';
 
 let buttonCount = 0;
+
+/** A minimized card, as the global footer shows it. */
+export interface MinimizedCopy {
+  card: CopiedNotification;
+  message: string;
+  count: number;
+}
+
+/** The minimized card, while there is one. */
+export const minimizedCopy = shallowRef<MinimizedCopy | null>(null);
+/**
+ * Whether the global footer is showing, in which case it shows the minimized
+ * card rather than `<cp-messages>`.
+ */
+export const footerDocked = shallowRef(false);
+/** The global footer's button for the minimized card, while it shows one. */
+export const footerButton = shallowRef<HTMLElement | null>(null);
 
 /** The cards in this tab, which follow other tabs' minimizing. */
 const cards = new Set<CopiedNotification>();
@@ -140,7 +158,13 @@ export abstract class CopiedNotification extends Notification {
 
     this.docked = storedMinimized();
     cards.add(this);
-    this.on('close', () => cards.delete(this));
+    this.on('close', () => {
+      cards.delete(this);
+
+      if (minimizedCopy.value?.card === this) {
+        minimizedCopy.value = null;
+      }
+    });
     listenToOtherTabs();
   }
 
@@ -173,6 +197,7 @@ export abstract class CopiedNotification extends Notification {
     this.#expandButton = expand;
     this.#expandTooltip = labelTooltip(expand, this.message);
     this.#syncCount();
+    this.#syncFooter();
 
     const minimize = plainButton('copied-notification-minimize', 'minus');
     minimize.addEventListener('click', () => this.setMinimized(true));
@@ -198,6 +223,7 @@ export abstract class CopiedNotification extends Notification {
     }
 
     this.#syncCount();
+    this.#syncFooter();
   }
 
   /**
@@ -219,7 +245,9 @@ export abstract class CopiedNotification extends Notification {
       return;
     }
 
-    const hadFocus = !!this.element?.contains(document.activeElement);
+    const hadFocus =
+      !!this.element?.contains(document.activeElement) ||
+      !!footerButton.value?.contains(document.activeElement);
     const messages = messagesElement();
 
     if (messages) {
@@ -228,8 +256,31 @@ export abstract class CopiedNotification extends Notification {
       this.docked = minimized;
     }
 
+    this.#syncFooter();
+
     if (hadFocus) {
-      (minimized ? this.#expandButton : this.#minimizeButton)?.focus();
+      // The footer's button only renders on Vue's next tick
+      void nextTick(() =>
+        (minimized
+          ? footerDocked.value
+            ? footerButton.value
+            : this.#expandButton
+          : this.#minimizeButton
+        )?.focus()
+      );
+    }
+  }
+
+  /** Tells the global footer whether to show this card, minimized. */
+  #syncFooter(): void {
+    if (this.docked) {
+      minimizedCopy.value = {
+        card: this,
+        message: this.message,
+        count: this.copiedCount,
+      };
+    } else if (minimizedCopy.value?.card === this) {
+      minimizedCopy.value = null;
     }
   }
 

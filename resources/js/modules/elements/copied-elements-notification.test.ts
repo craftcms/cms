@@ -1,6 +1,8 @@
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import '@/modules/messages/components/cp-messages';
+import {createApp, nextTick} from 'vue';
+import FooterCopiedButton from '@/modules/messages/components/FooterCopiedButton.vue';
 import {forgetCopiedMinimized} from '@/modules/messages/copied-notification';
 import {Notification} from '@/modules/messages/notification';
 import {CopiedElementsNotification} from './copied-elements-notification';
@@ -169,4 +171,38 @@ it('minimizes and opens along with other tabs', async () => {
     expect(card.element!.closest('[role="status"]')).not.toBeNull()
   );
   otherTab.close();
+});
+
+it('minimizes into the global footer while it shows', async () => {
+  const footer = document.createElement('div');
+  document.body.append(footer);
+  const app = createApp(FooterCopiedButton);
+  app.mount(footer);
+  const card = new CopiedElementsNotification(
+    [7, 8].map((id) => ({type: 'Entry', id, siteId: 1})),
+    () => {},
+    {animate: false}
+  );
+  await card.show();
+  const messages = document.querySelector('cp-messages')!;
+
+  expect(footer.querySelector('.footer-copied__button')).toBeNull();
+  card
+    .element!.querySelector<HTMLElement>('.copied-notification-minimize')!
+    .click();
+  await nextTick();
+
+  expect(messages.hasAttribute('data-footer-dock')).toBe(true);
+  expect(footer.querySelector('.footer-copied__count')!.textContent).toBe('2');
+  expect(footer.querySelector('craft-tooltip')!.textContent).toContain(
+    'copied'
+  );
+
+  footer.querySelector<HTMLElement>('.footer-copied__button')!.click();
+  await nextTick();
+  expect(card.element!.closest('[role="status"]')).not.toBeNull();
+  expect(footer.querySelector('.footer-copied__button')).toBeNull();
+
+  app.unmount();
+  expect(messages.hasAttribute('data-footer-dock')).toBe(false);
 });

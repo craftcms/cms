@@ -295,6 +295,10 @@
   );
 }
 
+.cp-messages[data-footer-dock] .messages-dock {
+  display: none;
+}
+
 .cp-messages[position$='-end'] .messages-dock {
   align-items: flex-end;
 }
