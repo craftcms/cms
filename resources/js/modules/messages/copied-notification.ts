@@ -21,7 +21,6 @@ let buttonCount = 0;
 export interface MinimizedCopy {
   card: CopiedNotification;
   message: string;
-  count: number;
 }
 
 /** The minimized card, while there is one. */
@@ -277,7 +276,6 @@ export abstract class CopiedNotification extends Notification {
       minimizedCopy.value = {
         card: this,
         message: this.message,
-        count: this.copiedCount,
       };
     } else if (minimizedCopy.value?.card === this) {
       minimizedCopy.value = null;

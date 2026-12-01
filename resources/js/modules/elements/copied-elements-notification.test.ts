@@ -193,10 +193,10 @@ it('minimizes into the global footer while it shows', async () => {
   await nextTick();
 
   expect(messages.hasAttribute('data-footer-dock')).toBe(true);
-  expect(footer.querySelector('.footer-copied__count')!.textContent).toBe('2');
-  expect(footer.querySelector('craft-tooltip')!.textContent).toContain(
-    'copied'
+  expect(footer.querySelector('.footer-copied__label')!.textContent).toMatch(
+    /^2 .+ copied$/
   );
+  expect(footer.querySelector('.footer-copied__separator')).not.toBeNull();
 
   footer.querySelector<HTMLElement>('.footer-copied__button')!.click();
   await nextTick();
