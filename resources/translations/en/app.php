@@ -3647,6 +3647,7 @@ return [
     '{file} exceeds the maximum allowed size of {size}.' => '{file} exceeds the maximum allowed size of {size}.',
     '{first, number}-{last, number} of {total, number} {total, plural, =1{{item}} other{{items}}}' => '{first, number}–{last, number} of {total, number} {total, plural, =1{{item}} other{{items}}}',
     '{first}-{last} of {total}' => '{first}–{last} of {total}',
+    '{fromPercent}% {from}, {toPercent}% {to}' => '{fromPercent}% {from}, {toPercent}% {to}',
     '{from} compared with {to}' => '{from} compared with {to}',
     '{from} – {to} of {total, plural, =1{# {item}} other{# {items}}}' => '{from} – {to} of {total, plural, =1{# {item}} other{# {items}}}',
     '{heading}, {name}' => '{heading}, {name}',

@@ -214,6 +214,17 @@ it('slides a divider between the images, by keyboard or a single click', async (
 
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await expect.element(slider).toHaveValue(String(value - 2));
+  // Its value says how much of each image shows, so the ends aren't just numbers.
+  await expect
+    .element(slider)
+    .toHaveAttribute(
+      'aria-valuetext',
+      `${value - 2}% Before, ${102 - value}% After`
+    );
+  await userEvent.keyboard('{End}');
+  await expect
+    .element(slider)
+    .toHaveAttribute('aria-valuetext', '100% Before, 0% After');
 });
 
 /** An image filled with one color. */

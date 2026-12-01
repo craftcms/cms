@@ -79,7 +79,10 @@
     }
   }
 
-  /** How far the slider's divider is across the box, from the inline start, as a percentage. */
+  /**
+   * How far the slider's divider is across the box, from the inline start, as
+   * a percentage: how much of `from` shows, with `to` in the rest.
+   */
   const position = shallowRef(50);
 
   function value(compared: ComparedImage, detail: ComparedDetail) {
@@ -236,7 +239,14 @@
                     to: toLabel,
                   })
                 "
-                :aria-valuetext="`${position}%`"
+                :aria-valuetext="
+                  t('{fromPercent}% {from}, {toPercent}% {to}', {
+                    fromPercent: position,
+                    from: fromLabel,
+                    toPercent: 100 - position,
+                    to: toLabel,
+                  })
+                "
               />
               <!-- Only shows where the range input above is; it's never focused itself.
                    Light-themed, so its line is white and near-black in either theme. -->
