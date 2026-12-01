@@ -3,13 +3,14 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Models\Authenticator;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Route as IlluminateRoute;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -82,36 +83,97 @@ test('returns a json error when 2fa is required but not active', function () {
     $this->actingAs($user)
         ->getJson('/test-2fa')
         ->assertForbidden()
-        ->assertExactJson(['message' => 'Your account requires two-step verification. Please enable one of these methods before proceeding.']);
+        ->assertExactJson(['message' => 'Your account requires two-step verification. Set it up before proceeding.']);
 });
 
-test('gates actions but not 2fa setup or logout when 2fa is required but not active', function () {
+test('gates actions until 2fa is set up', function (string $action) {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $user = UserModel::factory()->withPermissions(['accessCp', 'editUsers'])->createElement();
+    $otherUser = UserModel::factory()->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs($user)
+        ->postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix()."/$action", ['userId' => $otherUser->id])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'Your account requires two-step verification. Set it up before proceeding.']);
+})->with(['users/save-user', 'users/send-password-reset-email']);
+
+test('allows 2fa setup before 2fa is set up', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
     ProjectConfig::set('users.require2fa', 'all');
-    $cpActions = app(Routes::class)->cpActionTriggerUriPrefix();
 
     $this->actingAs($user)
-        ->postJson("/$cpActions/users/save-user", ['userId' => $user->id, 'firstName' => 'Changed'])
-        ->assertForbidden()
-        ->assertExactJson(['message' => 'Your account requires two-step verification. Please enable one of these methods before proceeding.']);
-
-    $this->actingAs($user)
-        ->postJson("/$cpActions/users/send-password-reset-email", ['userId' => 1])
-        ->assertForbidden();
-
-    $this->actingAs($user)
-        ->postJson("/$cpActions/auth/method-listing-html")
+        ->postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/auth/method-listing-html')
         ->assertOk()
         ->assertJsonStructure(['html']);
+});
+
+test('allows confirming a password and logging out before 2fa is set up', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
 
     $this->actingAs($user)
-        ->postJson('/'.Cms::config()->cpTrigger.'/login', ['loginName' => $user->email, 'password' => 'password'])
+        ->postJson(route('craft.cp.login.attempt'), ['loginName' => $user->email, 'password' => 'password'])
         ->assertOk();
 
     $this->actingAs($user)
-        ->post('/'.Cms::config()->cpTrigger.'/logout')
+        ->post(route('craft.cp.logout'))
         ->assertRedirect();
 
     $this->assertGuest();
+});
+
+test('only exempts the routes needed to sign in, set up 2fa, or log out', function () {
+    $exempt = collect(app(Router::class)->getRoutes()->getRoutes())
+        ->filter(fn (IlluminateRoute $route) => $route->getMetadata(Enforce2fa::METADATA) === true);
+
+    expect($exempt->reject(fn (IlluminateRoute $route) => in_array(Enforce2fa::class, $route->excludedMiddleware())))->toBeEmpty()
+        ->and($exempt->map(fn (IlluminateRoute $route) => $route->uri())->unique()->sort()->values()->all())->toBe(collect([
+            '{actionTrigger}/auth/passkey-request-options',
+            '{actionTrigger}/auth/verify-recovery-code',
+            '{actionTrigger}/auth/verify-totp',
+            '{actionTrigger}/users/confirm-password',
+            '{actionTrigger}/users/get-elevated-session-timeout',
+            '{actionTrigger}/users/login',
+            '{actionTrigger}/users/login-methods',
+            '{actionTrigger}/users/login-with-passkey',
+            '{actionTrigger}/users/redirect',
+            '{actionTrigger}/users/renew-session',
+            '{actionTrigger}/users/session-info',
+            '{actionTrigger}/users/set-password',
+            '{actionTrigger}/users/verify-email',
+            '{cpTrigger}/login',
+            '{cpTrigger}/logout',
+            '{cpTrigger}/oauth/{provider}/redirect',
+            '{cpTrigger}/set-password',
+            '{cpTrigger}/verify-email',
+            '{cpTrigger}/{actionTrigger}/auth/delete-passkey',
+            '{cpTrigger}/{actionTrigger}/auth/download-recovery-codes',
+            '{cpTrigger}/{actionTrigger}/auth/generate-recovery-codes',
+            '{cpTrigger}/{actionTrigger}/auth/method-listing-html',
+            '{cpTrigger}/{actionTrigger}/auth/method-setup-html',
+            '{cpTrigger}/{actionTrigger}/auth/passkey-creation-options',
+            '{cpTrigger}/{actionTrigger}/auth/passkey-request-options',
+            '{cpTrigger}/{actionTrigger}/auth/remove-method',
+            '{cpTrigger}/{actionTrigger}/auth/verify-passkey-creation',
+            '{cpTrigger}/{actionTrigger}/auth/verify-recovery-code',
+            '{cpTrigger}/{actionTrigger}/auth/verify-totp',
+            '{cpTrigger}/{actionTrigger}/users/confirm-password',
+            '{cpTrigger}/{actionTrigger}/users/get-elevated-session-timeout',
+            '{cpTrigger}/{actionTrigger}/users/login',
+            '{cpTrigger}/{actionTrigger}/users/login-methods',
+            '{cpTrigger}/{actionTrigger}/users/login-with-passkey',
+            '{cpTrigger}/{actionTrigger}/users/redirect',
+            '{cpTrigger}/{actionTrigger}/users/renew-session',
+            '{cpTrigger}/{actionTrigger}/users/session-info',
+            '{cpTrigger}/{actionTrigger}/users/set-password',
+            '{cpTrigger}/{actionTrigger}/users/verify-email',
+            'logout',
+            'oauth/{provider}/callback',
+            'oauth/{provider}/redirect',
+            'set-password',
+            'verifyemail',
+        ])->sort()->values()->all());
 });

@@ -97,7 +97,6 @@ use CraftCms\Cms\Http\Controllers\Users\SuspendController;
 use CraftCms\Cms\Http\Controllers\Users\UnlockController;
 use CraftCms\Cms\Http\Controllers\Utilities\AssetIndexesController;
 use CraftCms\Cms\Http\Controllers\Utilities\UtilitiesController;
-use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnsureTwoFactorChallengeIsRecent;
 use CraftCms\Cms\Http\Middleware\RequireAdmin;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
@@ -142,8 +141,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::allowDuringMaintenance()->get('app/health-check', HealthCheckController::class);
 
         // Auth
-        // Users who still need to set up two-step verification can sign in, check their session and verify themselves
-        Route::allowDuringMaintenance()->withoutMiddleware(Enforce2fa::class)->group(function () {
+        Route::allowDuringMaintenance()->allowDuring2faSetup()->group(function () {
             Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function () {
                 Route::post('auth/verify-totp', [TwoFactorAuthenticationController::class, 'verify']);
                 Route::post('auth/verify-recovery-code', [TwoFactorAuthenticationController::class, 'verifyRecoveryCode']);
@@ -163,15 +161,16 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
                 ->middleware('auth');
             Route::get('users/login-methods', [SessionInfoController::class, 'loginMethods']);
         });
-        // Signed-in users can send reset emails to other users, so this stays behind Enforce2fa
+        // Not allowed during 2FA setup, since signed-in users can send reset emails to other users
         Route::allowDuringMaintenance()->middleware(
             in_array('craft.cp', $middleware) ? null : 'throttle:password-reset'
         )->post('users/send-password-reset-email', [PasswordController::class, 'sendPasswordResetEmail']);
         Route::any('users/get-elevated-session-timeout', [SessionInfoController::class, 'confirmTimeout'])
             ->middleware(StartSessionWithoutPersistence::class)
-            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, Enforce2fa::class]);
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+            ->allowDuring2faSetup();
         Route::post('users/confirm-password', [SessionInfoController::class, 'confirmPassword'])
-            ->withoutMiddleware(Enforce2fa::class)
+            ->allowDuring2faSetup()
             ->middleware(['auth', 'can:accessCp'])
             ->block();
         Route::post('users/save-user', SaveUserController::class);
@@ -243,8 +242,8 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('app/render-components', [RenderController::class, 'components']);
         Route::post('app/render-markdown', [RenderController::class, 'markdown']);
 
-        // Auth methods, which users who still need to set up two-step verification need in order to do so
-        Route::withoutMiddleware(Enforce2fa::class)->group(function () {
+        // Auth methods
+        Route::allowDuring2faSetup()->group(function () {
             Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
             Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
             Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);

@@ -74,6 +74,7 @@ class RouteServiceProvider extends ServiceProvider
     public function register(): void
     {
         CraftMaintenanceMiddleware::registerRouteMacro();
+        Enforce2fa::registerRouteMacro();
         StartLazySession::registerRouteMacro();
         UrlGenerator::registerRouteMacro();
 

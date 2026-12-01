@@ -11,7 +11,6 @@ use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Http\Controllers\SiteRouteController;
-use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Site\Sites;
@@ -35,28 +34,27 @@ if (Edition::get()->registersFrontendUserRoutes()) {
             Route::allowDuringMaintenance()->get($path, [LoginController::class, 'showLogin']);
             Route::allowDuringMaintenance()->post($path, [LoginController::class, 'attemptLogin'])
                 ->middleware('throttle:'.LoginRateLimiter::NAME)
-                ->withoutMiddleware(Enforce2fa::class);
+                ->allowDuring2faSetup();
         }
 
         foreach ($routes->localizedConfigPaths('getVerifyEmailPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [VerifyEmailController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [VerifyEmailController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [VerifyEmailController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [VerifyEmailController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getSetPasswordPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [SetPasswordController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [SetPasswordController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [SetPasswordController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [SetPasswordController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getLogoutPath') as $path) {
-            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout'])->withoutMiddleware(Enforce2fa::class);
+            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout'])->allowDuring2faSetup();
         }
     }
 }
 
 if (OAuth::isAvailable()) {
-    // Users who still need to set up two-step verification can renew their elevated session through a provider
-    Route::allowDuringMaintenance()->middleware([RequireEdition::class.':'.Edition::Pro->value])->withoutMiddleware(Enforce2fa::class)->group(function () use ($routes) {
+    Route::allowDuringMaintenance()->allowDuring2faSetup()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
         Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->name('oauth.redirect');
         Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 

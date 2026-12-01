@@ -12,18 +12,64 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
+use Illuminate\Routing\RouteRegistrar;
 
 use function CraftCms\Cms\t;
 
 /**
+ * Shows the two-step verification setup screen to signed-in users who must use
+ * two-step verification but haven't set up a method yet.
+ *
+ * Routes those users need in order to sign in, verify their identity, set up a
+ * method, or sign out opt out with `Route::allowDuring2faSetup()`.
+ *
  * @since 6.0.0
  */
 readonly class Enforce2fa
 {
+    /**
+     * The route metadata key set by `allowDuring2faSetup()`.
+     */
+    public const string METADATA = 'craft.allowDuring2faSetup';
+
     public function __construct(
         private GeneralConfig $generalConfig,
         private AuthMethods $auth,
     ) {}
+
+    /**
+     * Registers the `allowDuring2faSetup()` macro on the router, route registrars, and routes.
+     *
+     * The macro tags routes with metadata, so they can be listed, and removes this
+     * middleware from them.
+     */
+    public static function registerRouteMacro(): void
+    {
+        $metadata = self::METADATA;
+
+        Router::macro('allowDuring2faSetup', function () use ($metadata): RouteRegistrar {
+            /** @var Router $this */
+            return new RouteRegistrar($this)
+                ->metadata([$metadata => true])
+                ->withoutMiddleware(Enforce2fa::class);
+        });
+
+        RouteRegistrar::macro('allowDuring2faSetup', function () use ($metadata): RouteRegistrar {
+            /** @var RouteRegistrar $this */
+            return $this
+                ->metadata([$metadata => true])
+                ->withoutMiddleware(Enforce2fa::class);
+        });
+
+        Route::macro('allowDuring2faSetup', function () use ($metadata): Route {
+            /** @var Route $this */
+            return $this
+                ->metadata([$metadata => true])
+                ->withoutMiddleware(Enforce2fa::class);
+        });
+    }
 
     public function handle(Request $request, Closure $next): mixed
     {
@@ -39,7 +85,7 @@ readonly class Enforce2fa
         if ($this->auth->is2faRequired($user) && ! $this->auth->hasActiveMethod($user)) {
             if ($request->expectsJson()) {
                 return new JsonResponse([
-                    'message' => t('Your account requires two-step verification. Please enable one of these methods before proceeding.'),
+                    'message' => t('Your account requires two-step verification. Set it up before proceeding.'),
                 ], 403);
             }
 

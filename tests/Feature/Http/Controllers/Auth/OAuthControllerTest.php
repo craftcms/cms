@@ -155,12 +155,19 @@ describe('callback flow', function () {
     })->with(['site' => false, 'CP' => true]);
 
     test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest) {
-        actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->createElement());
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        actingAs($user);
         ProjectConfig::set('users.require2fa', 'all');
-        configureOAuthControllerProvider();
+        configureOAuthControllerProvider(['trustsEmail' => true]);
 
-        get(oauthControllerRedirectUrl($isCpRequest))->assertRedirect();
-        get(oauthControllerCallbackUrl($isCpRequest))->assertRedirect();
+        $response = completeOAuthControllerCallback([
+            'id' => 'provider-user-pending-2fa',
+            'email' => $user->email,
+        ], $isCpRequest)->assertRedirect();
+
+        expect($response->headers->get('Location'))->not->toBe(oauthControllerLoginUrl($isCpRequest))
+            ->and(Auth::id())->toBe($user->id)
+            ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
     test('callback rejects identity connections without control panel maintenance access', function () {
