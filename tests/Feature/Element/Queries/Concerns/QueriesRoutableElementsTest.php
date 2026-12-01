@@ -223,7 +223,7 @@ it('checks the entry and every owner up the chain', function () {
         ->not->toContain($inTrash);
 });
 
-it('follows owners through content blocks', function () {
+it('follows owners through content blocks and addresses', function () {
     $field = routableMatrixField(['uriFormat' => 'x/{slug}', 'template' => 'x/_block']);
     $liveRoot = EntryModel::factory()->create()->id;
     $draftRoot = EntryModel::factory()->create()->id;
@@ -239,12 +239,20 @@ it('follows owners through content blocks', function () {
         'uid' => (string) Str::uuid(),
     ]), fn (int $id) => DB::table(Table::CONTENTBLOCKS)->insert(['id' => $id, 'primaryOwnerId' => $ownerId]));
 
+    $address = fn (int $ownerId) => tap(Address::factory()->create()->id, fn (int $id) => DB::table(Table::ADDRESSES)
+        ->where('id', $id)
+        ->update(['primaryOwnerId' => $ownerId]));
+
     $live = routableNestedEntry($field, $contentBlock($liveRoot));
     $inDraft = routableNestedEntry($field, $contentBlock($draftRoot));
+    $liveUnderAddress = routableNestedEntry($field, $address($liveRoot));
+    $inDraftUnderAddress = routableNestedEntry($field, $address($draftRoot));
 
     expect(routableIds())
         ->toContain($live)
-        ->not->toContain($inDraft);
+        ->toContain($liveUnderAddress)
+        ->not->toContain($inDraft)
+        ->not->toContain($inDraftUnderAddress);
 });
 
 it('only needs URLs in headless mode', function () {

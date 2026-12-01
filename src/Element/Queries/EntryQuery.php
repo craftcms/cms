@@ -193,9 +193,10 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
 
     /**
      * Returns SQL that walks from a nested entry up its primary owners to the root and checks that none of them,
-     * including the entry itself, is derived (`canonicalId` set), a draft, a revision or trashed. Owners can be entries or content blocks, which keep
-     * their own `primaryOwnerId`. Each step looks up one owner by primary key. The SQL refers only to `entries`
-     * columns of the outer query, so MySQL runs it once per row instead of again when it joins `elements`.
+     * including the entry itself, is derived (`canonicalId` set), a draft, a revision or trashed. Owners can be
+     * entries, content blocks or addresses, which each keep their own `primaryOwnerId`. Each step looks up one owner
+     * by primary key. The SQL refers only to `entries` columns of the outer query, so MySQL runs it once per row
+     * instead of again when it joins `elements`.
      * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops.
      */
     private static function ownersAreLiveSql(Builder $query): string
@@ -203,6 +204,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $grammar = $query->getGrammar();
         $entriesTable = $grammar->wrapTable(Table::ENTRIES);
         $contentBlocksTable = $grammar->wrapTable(Table::CONTENTBLOCKS);
+        $addressesTable = $grammar->wrapTable(Table::ADDRESSES);
         $elementsTable = $grammar->wrapTable(Table::ELEMENTS);
         $outerEntryId = $grammar->wrap('entries.id');
         $chain = $grammar->wrap('routable_owner_chain');
@@ -212,7 +214,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $draftId = $grammar->wrap('draftId');
         $revisionId = $grammar->wrap('revisionId');
         $dateDeleted = $grammar->wrap('dateDeleted');
-        $nextOwnerId = "COALESCE(e.$primaryOwnerId, b.$primaryOwnerId)";
+        $nextOwnerId = "COALESCE(e.$primaryOwnerId, b.$primaryOwnerId, a.$primaryOwnerId)";
 
         return <<<SQL
             NOT EXISTS (
@@ -223,6 +225,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     SELECT $nextOwnerId FROM $chain c
                     LEFT JOIN $entriesTable e ON e.$id = c.$id
                     LEFT JOIN $contentBlocksTable b ON b.$id = c.$id
+                    LEFT JOIN $addressesTable a ON a.$id = c.$id
                     WHERE $nextOwnerId IS NOT NULL
                 )
                 SELECT 1 FROM $chain c
