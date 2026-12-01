@@ -1,3 +1,8 @@
+<script lang="ts">
+  /** The check rerun after one of its actions worked, which keeps until the page shows its new result. */
+  let rerunHandle: string | null = null;
+</script>
+
 <script setup lang="ts">
   /**
    * The Health utility's list of checks, grouped by status with problems
@@ -11,7 +16,8 @@
     type BaseAction,
   } from '@craftcms/ui';
   import {router} from '@inertiajs/vue3';
-  import {computed} from 'vue';
+  import {computed, onMounted, useTemplateRef, watch} from 'vue';
+  import {announce} from '@/common/announcer';
   import ActionList from '@/common/components/ActionList.vue';
   import MarkdownHtml from '@/common/components/MarkdownHtml.vue';
   import {useSlideoutOpener} from '@/common/slideouts';
@@ -100,6 +106,7 @@
               icon: action.icon ?? undefined,
               external: action.external,
               attrs: action.linkAttributes as Record<string, string>,
+              disabled: action.disabled,
             }
           : {
               label: action.label ?? '',
@@ -107,6 +114,7 @@
               action: (action.action as BaseAction | null) ?? undefined,
               feedback: (action.feedback as ActionFeedback | null) ?? undefined,
               variant: action.variant ?? undefined,
+              disabled: action.disabled,
             }
     );
   }
@@ -117,7 +125,49 @@
       return;
     }
 
-    router.post(props.runAction, {check: check.handle}, {preserveScroll: true});
+    rerunHandle = check.handle;
+    router.post(
+      props.runAction,
+      {check: check.handle},
+      {
+        preserveScroll: true,
+        onError: () => {
+          rerunHandle = null;
+        },
+      }
+    );
+  }
+
+  /**
+   * Focuses a rerun check's name and announces its new status, since the action's button is gone once the check
+   * passes and the check can move to another group.
+   */
+  function settleRerun(): void {
+    const check = props.checks.find(({handle}) => handle === rerunHandle);
+
+    if (!check) {
+      return;
+    }
+
+    rerunHandle = null;
+    // Inertia is still swapping the page in when this mounts, and the old page's copy of this list can still be in
+    // the document, so this waits a frame and looks within this copy
+    requestAnimationFrame(() => {
+      root.value?.querySelector<HTMLElement>(`#${headingId(check)}`)?.focus();
+      announce(
+        t('{check}: {status}', {check: check.label, status: check.statusLabel})
+      );
+    });
+  }
+
+  const root = useTemplateRef<HTMLElement>('root');
+
+  // The page's HTML changes with the results, which mounts this component again
+  onMounted(settleRerun);
+  watch(() => props.checks, settleRerun, {flush: 'post'});
+
+  function headingId(check: HealthCheck): string {
+    return `health-check-${check.handle.replace(/[^\w-]/g, '-')}`;
   }
 
   const {open} = useSlideoutOpener();
@@ -143,7 +193,7 @@
 </script>
 
 <template>
-  <div class="grid gap-xl">
+  <div ref="root" class="grid gap-xl">
     <p v-if="!checks.length" class="m-0 text-quiet">
       {{ t('No health checks are registered.') }}
     </p>
@@ -168,7 +218,9 @@
                 :label="check.statusLabel"
                 :data-color="statusFills[check.status]"
               ></craft-icon>
-              <span slot="heading">{{ check.label }}</span>
+              <span slot="heading" :id="headingId(check)" tabindex="-1">{{
+                check.label
+              }}</span>
               <div class="grid gap-sm">
                 <MarkdownHtml :html="check.messageHtml" />
                 <div

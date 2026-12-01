@@ -16,6 +16,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 use Throwable;
@@ -54,8 +55,19 @@ readonly class HealthChecks
      */
     public function run(string $type): HealthCheckResult
     {
-        $result = $this->runCheck($type);
         $handle = $type::handle();
+
+        // The scheduler and the Health utility can run the same check at once, so they take turns, which keeps both from
+        // sending its notification and a slower run from saving over a newer result
+        return Cache::lock("health-check:$handle", 600)->block(120, fn (): HealthCheckResult => $this->runAndSave($type, $handle));
+    }
+
+    /**
+     * @param  class-string<HealthCheckInterface>  $type
+     */
+    private function runAndSave(string $type, string $handle): HealthCheckResult
+    {
+        $result = $this->runCheck($type);
         $previous = $this->results()->get($handle);
 
         // A check that couldn’t run keeps its last failure, so it isn’t sent again once the check runs
@@ -75,7 +87,7 @@ readonly class HealthChecks
                 || ($remindAfter !== null && DateTimeHelper::toDateTime($dateNotified) < now()->sub($remindAfter))
             )
         ) {
-            $dateNotified = $type::notificationType() !== null && $this->notifications->send(new HealthCheckFailed($type, $result))
+            $dateNotified = $type::notificationType() !== null && $this->sendNotification($type, $result)
                 ? Query::prepareDateForDb(now())
                 : null;
         }
@@ -91,6 +103,23 @@ readonly class HealthChecks
         ], ['handle']);
 
         return $result;
+    }
+
+    /**
+     * Sends a failed check’s notification, reporting a channel that couldn’t deliver it, so the result is still saved
+     * and the next run sends it again.
+     *
+     * @param  class-string<HealthCheckInterface>  $type
+     */
+    private function sendNotification(string $type, HealthCheckResult $result): bool
+    {
+        try {
+            return $this->notifications->send(new HealthCheckFailed($type, $result));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
     }
 
     /**

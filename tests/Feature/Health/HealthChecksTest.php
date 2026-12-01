@@ -14,6 +14,7 @@ use CraftCms\Cms\Health\HealthCheckTypes;
 use CraftCms\Cms\Health\Notifications\CriticalUpdatesNotificationType;
 use CraftCms\Cms\Health\Notifications\DebugModeNotificationType;
 use CraftCms\Cms\Health\Notifications\HealthCheckFailed;
+use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Support\Api;
@@ -175,6 +176,20 @@ it('sends the same failure once a week, and again as soon as it changes', functi
 
     expect(healthCheckMessages($this->admin))->toHaveCount(3)
         ->and(healthCheckMessages($this->admin)[2])->toContain('6.0.2, 6.0.1');
+});
+
+it('saves a failed check’s result when its notification can’t be sent, and sends it on the next run', function () {
+    $notifications = Mockery::mock(Notifications::class);
+    $notifications->shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP is down'));
+    $notifications->shouldReceive('send')->once()->andReturnTrue();
+    $healthChecks = new HealthChecks(app(HealthCheckTypes::class), $notifications);
+
+    $healthChecks->run(NaggingHealthCheck::class);
+    $result = $healthChecks->results()->get('test:nagging');
+    expect($result->status)->toBe('failed')->and($result->dateNotified)->toBeNull();
+
+    $healthChecks->run(NaggingHealthCheck::class);
+    expect($healthChecks->results()->get('test:nagging')->dateNotified)->not->toBeNull();
 });
 
 it('sends a failure again after the check passes, but not after it couldn’t check', function () {

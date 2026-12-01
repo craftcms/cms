@@ -3690,6 +3690,7 @@ return [
     '{attribute} should contain at most {max, number} {max, plural, one{item} other{items}}.' => '{attribute} should contain at most {max, number} {max, plural, one{item} other{items}}.',
     '{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.' => '{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.',
     '{attribute} should contain {count, number} {count, plural, one{item} other{items}}.' => '{attribute} should contain {count, number} {count, plural, one{item} other{items}}.',
+    '{check}: {status}' => '{check}: {status}',
     '{count, number} {count, plural, =1{element relates} other{elements relate}} to {name} {type}.' => '{count, number} {count, plural, =1{element relates} other{elements relate}} to {name} {type}.',
     '{count, number} {count, plural, =1{entry} other{entries}} of this type.' => '{count, number} {count, plural, =1{entry} other{entries}} of this type.',
     '{count, number} {count, plural, =1{entry} other{entries}}.' => '{count, number} {count, plural, =1{entry} other{entries}}.',
