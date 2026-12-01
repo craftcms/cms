@@ -7,6 +7,7 @@
 - The `elements_create` and `elements_update` MCP tools now return the nested entries of the Matrix fields they saved. ([#21176](https://github.com/craftcms/cms/discussions/21176))
 - Added the `nested_entries_move` MCP tool, which moves a nested entry within its field or into another owner’s Matrix field. ([#21176](https://github.com/craftcms/cms/discussions/21176))
 - MCP nested element summaries now include titles and entry type handles. ([#21176](https://github.com/craftcms/cms/discussions/21176))
+- Craft now sends an `X-Robots-Tag: none` header for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283))
 - Fixed a bug where punctuation could cause a search to match unrelated results when the `subLeft` search option was enabled.
 - Fixed a bug where the `elements_list` MCP tool listed an owner’s nested entries by ID rather than by their position. ([#21176](https://github.com/craftcms/cms/discussions/21176))
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
@@ -14,6 +15,7 @@
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21222](https://github.com/craftcms/cms/pull/21222))
 - Fixed a bug where `CustomFieldBehavior` wasn’t regenerated after its compiled class was deleted, if OPcache’s `enable_file_override` and `validate_permission` settings were enabled. ([#21218](https://github.com/craftcms/cms/issues/21218), [#21255](https://github.com/craftcms/cms/pull/21255))
 - Fixed an error that occurred when running migrations after a failed migration run’s backup was restored. ([#21246](https://github.com/craftcms/cms/issues/21246), [#21276](https://github.com/craftcms/cms/pull/21276))
+- Fixed a bug where `{% cache %}` tags could cache and serve content for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283))
 
 ## 5.12.4 - 2026-11-25
 
