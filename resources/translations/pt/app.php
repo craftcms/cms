@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Etiqueta ON',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Dos sites habilitados acima, em que sites é que as entradas desta secção devem ser guardados?',
     'One of {name}’s migrations failed.' => 'Uma das migrações de {name} falhou.',
+    'One update available!' => 'Uma atualização está disponível!',
     'Only allow {type} to be selected if they match the following rules:' => 'Permitir apenas a seleção de {type} que correspondam às seguintes regras:',
     'Only make editable for users who match the following rules:' => 'Tornar editável apenas para utilizadores que correspondem às seguintes regras:',
     'Only make editable when editing {type} that match the following rules:' => 'Tornar editável apenas ao editar {type} que correspondam às seguintes regras:',

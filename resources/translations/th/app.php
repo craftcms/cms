@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'ป้ายเปิด',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'ควรบันทึกรายการในส่วนนี้ไว้ในเว็บไซต์ใดจากเว็บไซต์ที่มีให้ใช้งานข้างต้น',
     'One of {name}’s migrations failed.' => 'หนึ่งในการโยกย้ายของ {name} เกิดความล้มเหลว',
+    'One update available!' => 'มีหนึ่งอัปเดต!',
     'Only allow {type} to be selected if they match the following rules:' => 'อนุญาตให้เลือก {type} เท่านั้น หากตรงกับกฎต่อไปนี้:',
     'Only make editable for users who match the following rules:' => 'อนุญาตให้ผู้ใช้ที่ตรงกับกฎต่อไปนี้แก้ไขเท่านั้น',
     'Only make editable when editing {type} that match the following rules:' => 'ให้แก้ไขได้เฉพาะเมื่อแก้ไข {type} ที่ตรงกับกฎต่อไปนี้:',

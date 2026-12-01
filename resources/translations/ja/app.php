@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'オンのラベル',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => '上記の有効なサイトのうち、このセクションのエントリをどのサイトに保存しますか？',
     'One of {name}’s migrations failed.' => '{name} のマイグレーションの 1 つが失敗しました。',
+    'One update available!' => '1件のアップデートがあります！',
     'Only allow {type} to be selected if they match the following rules:' => '次のルールに一致する場合、{type}のみを選択できます。',
     'Only make editable for users who match the following rules:' => '次のルールに一致するユーザーに対してのみ編集可能にできます。',
     'Only make editable when editing {type} that match the following rules:' => '次のルールに一致する{type}を編集する場合にのみ編集可能にします。',

@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'ON-Beschriftung',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Von den oben aktivierten Websites, unter welchen Websites sollen Einträge in diesem Abschnitt gespeichert werden?',
     'One of {name}’s migrations failed.' => 'Eine der Migrationen von {name} ist fehlgeschlagen.',
+    'One update available!' => 'Eine Aktualisierung ist verfügbar!',
     'Only allow {type} to be selected if they match the following rules:' => '{type} nur zur Auswahl zulassen, wenn die folgenden Regeln erfüllt sind:',
     'Only make editable for users who match the following rules:' => 'Nur für Benutzer editierbar machen, die folgende Regeln erfüllen:',
     'Only make editable when editing {type} that match the following rules:' => 'Nur editierbar machen, wenn bearbeitete {type} den folgenden Regeln entsprechen:',

@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Метка ВКЛ',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'На каком сайте из указанных выше активных сайтов должны быть сохранены записи, указанные в этом разделе?',
     'One of {name}’s migrations failed.' => 'Не удалось выполнить один из переносов {name}.',
+    'One update available!' => 'Доступно одно обновление!',
     'Only allow {type} to be selected if they match the following rules:' => 'Разрешить выбор ({type}), только при соответствии следующим правилам:',
     'Only make editable for users who match the following rules:' => 'Сделать редактируемым только для пользователей, соответствующих следующим правилам:',
     'Only make editable when editing {type} that match the following rules:' => 'Разрешать изменение только при редактировании ({type}), соответствующем следующим правилам:',

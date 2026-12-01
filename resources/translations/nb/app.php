@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'PÅ-merkelapp',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Av de aktiverte sidene ovenfor, til hvilke sider skal oppføringen i denne seksjonen lagres?',
     'One of {name}’s migrations failed.' => 'En av overføringene til {name} mislyktes.',
+    'One update available!' => 'En oppdatering er tilgjengelig!',
     'Only allow {type} to be selected if they match the following rules:' => 'Tillat bare {type} å bli valgt hvis de oppfyller følgende regler:',
     'Only make editable for users who match the following rules:' => 'Gjør redigerbar kun for brukere som oppfyller følgende regler:',
     'Only make editable when editing {type} that match the following rules:' => 'Gjør bare redigerbar når du redigerer {type} som oppfyller følgende regler:',

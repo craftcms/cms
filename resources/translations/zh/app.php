@@ -2367,6 +2367,7 @@ return [
     'ON Label' => '打开标签',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => '在上述启用的站点中，此版块中的条目应保存到哪些站点中？',
     'One of {name}’s migrations failed.' => '一次 {name} 迁移失败。',
+    'One update available!' => '1个可用更新！',
     'Only allow {type} to be selected if they match the following rules:' => '仅当{type}符合以下规则时才允许选择它们：',
     'Only make editable for users who match the following rules:' => '仅允许符合以下规则的用户编辑：',
     'Only make editable when editing {type} that match the following rules:' => '仅在编辑符合以下规则的{type}时设为可编辑：',
