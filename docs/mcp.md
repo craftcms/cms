@@ -96,6 +96,14 @@ Operations that only make sense for one type keep their own tools, such as `asse
 
 When the control panel would show deletion blockers before deleting an element, such as entries that relate to it or that a user authors, `elements_delete` deletes nothing. It returns `{deleted: false, blockers, acknowledgement}` instead. Calling it again with that `acknowledgement` deletes the element. The acknowledgement is a hash of the blockers, so it stops matching when what the delete affects changes, and the current blockers come back. `transferContentTo` moves a user's entries to another user, and `replaceRelationsWith` queues the control panel's “Replace relations” job for another element the user can edit; each takes care of its blocker. `replaceRelationsWith` can't be combined with `hardDelete`.
 
+#### Nested entries
+
+Matrix field values written through MCP add, change, and delete only the entries they name, including within nested Matrix fields. Unlike the GraphQL API, entries left out of `sortOrder` aren't deleted: Craft rejects a `sortOrder` that leaves out existing entries, and deletes entries only when they're listed in the field's `delete` value. Without `sortOrder`, existing entries keep their order and new entries are added after them. `elements_create` and `elements_update` return summaries of the nested entries in the Matrix fields they saved, including the IDs of new entries and of the copies a draft makes of the entries it changes. Summaries include each nested entry's title and entry type handle.
+
+`elements_list` lists an owner's nested entries, such as those with an `ownerId` criterion, in their field order unless `orderBy` is given.
+
+`nested_entries_move` moves one nested entry to a position in its field, given as `{"index": 0}`, `{"before": <entry ID>}`, or `{"after": <entry ID>}`, or into another owner's Matrix field that accepts its entry type with `toOwnerId` and `toField`. Moving it to another owner or field copies it with its nested entries and deletes the original, so it gets a new ID. A draft shares the nested entries it hasn't changed with its canonical entry, so to change only the draft, pass the draft's ID, or the IDs of nested entries the draft has its own copies of, as `ownerId` and `toOwnerId`. Moves between owners that require approval need to happen within a draft.
+
 ### Configuration tools
 
 Six tools manage sections, entry types, fields, volumes, sites, site groups, user groups, image transforms, and routes:
