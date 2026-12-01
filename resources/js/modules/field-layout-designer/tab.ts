@@ -150,11 +150,11 @@ export class Tab extends Base {
           ]
         : [
             {
-              label: t('Move backward'),
+              label: t('Move forward'),
               icon: isRtl() ? 'arrow-right' : 'arrow-left',
             },
             {
-              label: t('Move forward'),
+              label: t('Move backward'),
               icon: isRtl() ? 'arrow-left' : 'arrow-right',
             },
           ];

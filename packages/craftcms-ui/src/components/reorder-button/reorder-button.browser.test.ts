@@ -275,12 +275,12 @@ it.each([
   {
     orientation: 'horizontal',
     dir: 'ltr',
-    names: ['Move backward', 'Move forward'],
+    names: ['Move forward', 'Move backward'],
   },
   {
     orientation: 'horizontal',
     dir: 'rtl',
-    names: ['Move backward', 'Move forward'],
+    names: ['Move forward', 'Move backward'],
   },
 ])(
   'names each $orientation move by its text alone ($dir)',

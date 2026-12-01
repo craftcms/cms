@@ -97,14 +97,14 @@ it('only offers to move tabs among tabs of the same type', () => {
       .map((item: any) => item.label)
       .filter(Boolean);
 
-  expect(labels(contentTab!)).not.toContain('Move forward');
+  expect(labels(contentTab!)).not.toContain('Move backward');
   expect(labels(contentTab!)).toContain('Move to the sidebar');
   expect(labels(sidebarTab!)).not.toContain('Move up');
   expect(labels(sidebarTab!)).toContain('Move to content');
 });
 
 it.each([
-  {type: 'content', names: ['Move backward', 'Move forward']},
+  {type: 'content', names: ['Move forward', 'Move backward']},
   {type: 'sidebar', names: ['Move up', 'Move down']},
 ] as const)(
   'labels $type tab moves toward the start, then the end',
