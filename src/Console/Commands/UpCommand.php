@@ -99,6 +99,7 @@ class UpCommand extends Command implements Isolatable
 
             // Craft + plugin migrations
             $res = $this->call(MigrateCommand::class, [
+                '--force' => true,
                 '--noContent' => true,
                 '--noBackup' => $this->option('noBackup'),
             ]);
@@ -126,6 +127,7 @@ class UpCommand extends Command implements Isolatable
 
             // Content migration
             $res = $this->call(MigrateCommand::class, [
+                '--force' => true,
                 '--track' => 'content',
             ]);
 

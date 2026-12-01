@@ -16,6 +16,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Console\Command;
+use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Foundation\Console\DownCommand;
 use Illuminate\Foundation\Console\UpCommand;
@@ -45,12 +46,13 @@ class MigrateCommand extends Command implements Isolatable
 {
     use BackupTrait;
     use Colors;
+    use ConfirmableTrait;
     use CraftCommand;
     use DrawsBoxes;
 
     #[Override]
     protected $signature = 'craft:migrate:all
-        {--force : [DEPRECATED] Has no effect.}
+        {--force : Force the operation to run when in production}
         {--pretend : Dump the SQL queries that would be run}
         {--step : Force the migrations to be run so they can be rolled back individually}
         {--no-backup : Skip backing up the database.}
@@ -94,6 +96,10 @@ class MigrateCommand extends Command implements Isolatable
         Plugins $plugins,
         ProjectConfig $projectConfig,
     ): int {
+        if (! $this->confirmToProceed()) {
+            return self::FAILURE;
+        }
+
         $this->prepareProjectConfig($projectConfig);
 
         $this->updates = $updates;
