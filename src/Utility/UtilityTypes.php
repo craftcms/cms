@@ -46,8 +46,8 @@ class UtilityTypes extends TypeRegistry
 
     protected const array DEFAULT_TYPES = [
         Updates::class,
-        Health::class,
         SystemReport::class,
+        Health::class,
         ProjectConfig::class,
         PhpInfo::class,
         SystemMessages::class,

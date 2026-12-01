@@ -227,7 +227,8 @@ it('emails notifications with the control panel notification system message', fu
     $message = $mail->renderedMessage();
     $html = $mail->render();
     $mail->build();
-    $text = view($mail->textView, $mail->buildViewData())->render();
+    // The text template has CRLF line endings on Windows checkouts
+    $text = str_replace("\r\n", "\n", view($mail->textView, $mail->buildViewData())->render());
 
     expect($message->subject)->toBe('Problem')
         ->and($message->htmlBody)->toContain('<h1>Problem</h1>')
