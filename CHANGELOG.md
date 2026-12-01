@@ -250,6 +250,7 @@
 - Fixed a bug where Laravel Octane workers kept the PHP memory and execution time limits that a previous request raised. ([#21238](https://github.com/craftcms/cms/pull/21238))
 - Fixed a bug where popovers could freeze the browser tab when their content overflowed with no room on their side. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Fixed a bug where the modified field indicator was drawn against the previous column for fields in a second column. ([#21216](https://github.com/craftcms/cms/issues/21216), [#21256](https://github.com/craftcms/cms/pull/21256))
+- Fixed a bug where checking every option in a checkbox select also checked its “All” option, which includes options added later. ([#21251](https://github.com/craftcms/cms/pull/21251))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))

@@ -1,6 +1,7 @@
 import {setIconResolver} from '@craftcms/ui/utilities/icons';
 import {nothing} from 'lit';
 import {afterEach, beforeAll, expect, it, vi} from 'vite-plus/test';
+import {userEvent} from 'vite-plus/test/browser';
 import {createApp, defineComponent, h, nextTick, ref, type App} from 'vue';
 import type {ElementEditPayload} from '@/modules/elements/composables/useElementEditor';
 import {DetailsScreen} from '@/test/DetailsScreen';
@@ -138,6 +139,19 @@ it('gives the activity timeline the same scrollbar as other panels', async () =>
   // The Info panel's body, after its header, which scrolls the way every
   // other panel's does.
   const infoBody = panelSection('Info').children[1]!;
+
+  // Both at rest: hovering or focusing within a scroller reveals its thumb,
+  // and the pointer could be anywhere an earlier test left it.
+  (document.activeElement as HTMLElement | null)?.blur();
+  const elsewhere = document.createElement('div');
+  elsewhere.style.cssText =
+    'position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px';
+  document.body.append(elsewhere);
+  await userEvent.hover(elsewhere);
+  elsewhere.remove();
+  expect(scroller.matches(':hover, :focus-within')).toBe(false);
+  expect(infoBody.matches(':hover, :focus-within')).toBe(false);
+
   const info = getComputedStyle(infoBody);
   // Its styles apply, rather than the defaults that would match anything.
   expect(info.scrollbarWidth).toBe('thin');
