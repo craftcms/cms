@@ -51,9 +51,9 @@ class SearchTest extends TestCase
      * @dataProvider searchElementsDataProvider
      * @param array $usernameOrEmailsForResult
      * @param array $usernameOrEmailsForQuery
-     * @param string $searchQuery
+     * @param string|array $searchQuery
      */
-    public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string $searchQuery): void
+    public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
@@ -225,6 +225,15 @@ class SearchTest extends TestCase
             // User4 goes first as it has both user and someemail keywords
             [['user4', 'user1', 'user2', 'user3'], ['user1', 'user2', 'user3', 'user4'], 'user OR someemail'],
             [['user4', 'user1'], ['user1', 'user2', 'user3', 'user4'], 'someemail OR -firstname:*'],
+
+            'punctuation with subLeft' => [[], [], ['query' => '&', 'subLeft' => true]],
+            'empty phrase with subLeft' => [[], [], ['query' => '""', 'subLeft' => true]],
+            'punctuation in an OR group with subLeft' => [['user1'], [], ['query' => 'user1 OR &', 'subLeft' => true]],
+            'explicit attribute wildcard with subLeft' => [
+                ['user1', 'user2', 'user3', 'user4'],
+                ['user1', 'user2', 'user3', 'user4'],
+                ['query' => 'username:*', 'subLeft' => true],
+            ],
         ];
     }
 
