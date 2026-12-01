@@ -1350,6 +1350,32 @@ class Request extends \yii\web\Request
     }
 
     /**
+     * @inheritdoc
+     */
+    protected function resolveRequestUri()
+    {
+        // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,
+        // which PHP no longer has, so any value Craft receives is client-supplied.
+        if (isset($_SERVER['REQUEST_URI'])) {
+            $requestUri = $_SERVER['REQUEST_URI'];
+            if ($requestUri !== '' && $requestUri[0] !== '/') {
+                $requestUri = preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+            }
+            return $requestUri;
+        }
+
+        if (isset($_SERVER['ORIG_PATH_INFO'])) {
+            $requestUri = $_SERVER['ORIG_PATH_INFO'];
+            if (!empty($_SERVER['QUERY_STRING'])) {
+                $requestUri .= '?' . $_SERVER['QUERY_STRING'];
+            }
+            return $requestUri;
+        }
+
+        throw new InvalidConfigException('Unable to determine the request URI.');
+    }
+
+    /**
      * Converts any invalid cookies in `$_COOKIE` into an array of [[Cookie]] objects.
      *
      * @return array the cookies obtained from request
