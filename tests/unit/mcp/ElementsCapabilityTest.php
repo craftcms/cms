@@ -149,6 +149,18 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame(['A', 'B', 'X'], $texts($draftId, 'nemMatrix'));
         self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
 
+        // Out of a nested entry the draft has its own copy of, only the draft changes too
+        $draftB = $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $draftId,
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['id' => (string) $b, 'nemText' => 'B']]]]],
+        ], write: true)['element']['nemMatrix'][1]['id'];
+        [$y] = Entry::find()->ownerId($draftB)->field('nemInnerMatrix')->drafts(null)->status(null)->ids();
+        $this->call('nested_entries_move', ['id' => $y, 'ownerId' => $draftB, 'toOwnerId' => $draftId, 'toField' => 'nemMatrix'], write: true);
+        self::assertSame(['A', 'B', 'X', 'Y'], $texts($draftId, 'nemMatrix'));
+        self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
+        self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
+
         self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
     }
 

@@ -71,8 +71,8 @@ readonly class Entries
 
     /**
      * @param  int  $id  ID of the nested entry to move.
-     * @param  int  $ownerId  ID of the entry that holds it, or of a draft of that entry to move it within the draft only.
-     * @param  int|null  $toOwnerId  ID of the entry to move it into, such as another column. Defaults to ownerId. When moving within a draft, use the IDs the draft lists.
+     * @param  int  $ownerId  ID of the entry that holds it. To change only a draft, give the draft’s ID, or the ID of a nested entry the draft has its own copy of.
+     * @param  int|null  $toOwnerId  ID of the entry to move it into, such as another column. Defaults to ownerId. In a draft, the same rule as ownerId applies.
      * @param  string|null  $toField  Handle of the target owner’s Matrix field. Defaults to the entry’s current field.
      * @param  array<string, int>  $position
      * @param  int|null  $siteId  Site ID to load the owners in, for entries that exist only in some sites.
@@ -80,7 +80,7 @@ readonly class Entries
      */
     #[McpTool(
         name: 'nested_entries_move',
-        description: 'Moves a nested entry, such as a Matrix entry, to a position in its field, or into another owner’s Matrix field that accepts its entry type, leaving the other entries as they are. Moving it to another owner or field copies it with its nested entries and deletes the original, so it gets a new ID. Returns its ID and the target field’s entries in order.',
+        description: 'Moves a nested entry, such as a Matrix entry, to a position in its field, or into another owner’s Matrix field that accepts its entry type, leaving the other entries as they are. Moving it to another owner or field copies it with its nested entries and deletes the original, so it gets a new ID. A draft shares the nested entries it hasn’t changed with its canonical entry, so moving into or out of one of those changes both; update the draft’s Matrix field first to give the draft its own copy. Returns its ID and the target field’s entries in order.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     public function moveNested(

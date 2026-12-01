@@ -172,13 +172,16 @@ class CustomFieldSchemaMatrixTest extends TestCase
         $column = $this->ids($owner)[0];
         [$a, $b] = $this->ids(Entry::find()->id($column)->status(null)->one(), 'nemInner');
         $reload = fn() => Entry::find()->id($owner->id)->one();
-        $update = fn(array $inner) => ['entries' => [['nemBlock' => ['id' => $column, 'nemInner' => $inner]]]];
+        $update = fn(array $inner, int|string $id = null) => ['entries' => [['nemBlock' => ['id' => $id ?? $column, 'nemInner' => $inner]]]];
 
-        try {
-            $this->save($reload(), $update(['sortOrder' => [$b]]));
-            self::fail('Leaving a nested entry out of sortOrder should be rejected.');
-        } catch (ToolCallException $exception) {
-            self::assertStringContainsString("nemMatrix[$column].nemInner: `sortOrder` leaves out existing entries $a.", $exception->getMessage());
+        // The parent entry can be given by ID or UID
+        foreach ([$column, 'uid:' . Entry::find()->id($column)->status(null)->one()->uid] as $id) {
+            try {
+                $this->save($reload(), $update(['sortOrder' => [$b]], $id));
+                self::fail('Leaving a nested entry out of sortOrder should be rejected.');
+            } catch (ToolCallException $exception) {
+                self::assertStringContainsString("nemMatrix[$column].nemInner: `sortOrder` leaves out existing entries $a.", $exception->getMessage());
+            }
         }
 
         $this->save($reload(), $update([
