@@ -705,15 +705,19 @@
     border-inline-start: 1px solid var(--fld-hairline);
   }
 
-  /* A dot a pixel before the padding, where the outlines of what's in it
-     fall. */
+  /* The first row of dots runs along the top of the hairline, or from
+     `--dashboard-settings-dots-top` down, where the page has set it to line
+     up with something beside the sidebar. A column falls a pixel before the
+     padding, where the outlines of what's in it fall. */
   .dashboard-settings::after {
     z-index: -1;
+    inset-block-start: calc(
+      var(--dashboard-settings-top) + var(--dashboard-settings-dots-top, 0px)
+    );
     inset-inline-end: 0;
     background-image: var(--fld-dots);
     background-size: var(--workspace-bg-size);
-    background-position: calc(var(--c-spacing-lg) - 1px)
-      calc(var(--c-spacing-lg) - 1px);
+    background-position: calc(var(--c-spacing-lg) - 1px) 0;
   }
 
   /* A widget's settings are a form, not something to arrange on the grid. */
@@ -728,18 +732,18 @@
   }
 
   .dashboard-settings:dir(rtl)::after {
-    background-position: right calc(var(--c-spacing-lg) - 1px) top
-      calc(var(--c-spacing-lg) - 1px);
+    background-position: right calc(var(--c-spacing-lg) - 1px) top 0;
   }
 
-  /* Two grid cells tall, with one below it, so the tabs start on the grid. */
+  /* Two grid cells tall, with one below it and a pixel more, so the tabs'
+     outlines fall on the third row of dots. */
   .dashboard-settings__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--c-spacing-sm);
     block-size: calc(var(--c-spacing-lg) * 2);
-    margin-block-end: var(--c-spacing-lg);
+    margin-block-end: calc(var(--c-spacing-lg) + 1px);
   }
 
   .dashboard-settings__tabs {
