@@ -105,6 +105,21 @@ class AssetElementTest extends TestCase
         self::assertSame($asset3->getUploader(), $asset3->uploader);
     }
 
+    public function testSetAttributesFromRequestIgnoresFilename(): void
+    {
+        $asset = new Asset(['filename' => 'Test.txt']);
+        $asset->setScenario(Asset::SCENARIO_LIVE);
+        $asset->setAttributesFromRequest([
+            'filename' => 'Test.php',
+            'newFilename' => 'Test-Renamed.txt',
+            'alt' => 'Alt text',
+        ]);
+
+        self::assertSame('Test.txt', $asset->getFilename());
+        self::assertSame('Test-Renamed.txt', $asset->newFilename);
+        self::assertSame('Alt text', $asset->alt);
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/19950
      * @dataProvider renameKeepsExtensionDataProvider
