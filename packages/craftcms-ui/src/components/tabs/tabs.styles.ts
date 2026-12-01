@@ -173,6 +173,7 @@ export default css`
        the flex item open at its content's height. */
     min-block-size: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   /*
