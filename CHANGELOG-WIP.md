@@ -766,7 +766,6 @@ Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://l
 #### Auth
 - Refactored the authentication system to use Laravel's authentication system.
 - Added `CraftCms\Cms\Auth\Events\SettingPassword`.
-- Added `CraftCms\Cms\Auth\Events\Resolving2faRequirement`. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Added `CraftCms\Cms\User\Notifications\ResetPasswordNotification`.
 - Deprecated `craft\services\Auth`. `CraftCms\Cms\Auth\AuthMethods` and `CraftCms\Cms\Auth\Passkeys\Passkeys` should be used instead.
 - Deprecated `craft\web\User`. `auth()->user()` or `CraftCms\Cms\User\Elements\User` methods should be used instead.
