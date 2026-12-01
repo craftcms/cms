@@ -183,6 +183,11 @@ abstract class Widget extends Component implements WidgetInterface
 
         $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden', 'tab']);
 
+        // Legacy widgets throw on properties they don't have.
+        if (! property_exists((string) ($config['type'] ?? ''), 'forProjectConfig')) {
+            unset($config['forProjectConfig']);
+        }
+
         try {
             return ComponentHelper::createComponent($config, WidgetInterface::class);
         } catch (MissingComponentException $e) {
