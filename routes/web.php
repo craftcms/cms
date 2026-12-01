@@ -55,7 +55,8 @@ if (Edition::get()->registersFrontendUserRoutes()) {
 }
 
 if (OAuth::isAvailable()) {
-    Route::allowDuringMaintenance()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
+    // Users who still need to set up two-step verification can renew their elevated session through a provider
+    Route::allowDuringMaintenance()->middleware([RequireEdition::class.':'.Edition::Pro->value])->withoutMiddleware(Enforce2fa::class)->group(function () use ($routes) {
         Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->name('oauth.redirect');
         Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 

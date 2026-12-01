@@ -154,6 +154,15 @@ describe('callback flow', function () {
             ->and(Auth::guest())->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
+    test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest) {
+        actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->createElement());
+        ProjectConfig::set('users.require2fa', 'all');
+        configureOAuthControllerProvider();
+
+        get(oauthControllerRedirectUrl($isCpRequest))->assertRedirect();
+        get(oauthControllerCallbackUrl($isCpRequest))->assertRedirect();
+    })->with(['site' => false, 'CP' => true]);
+
     test('callback rejects identity connections without control panel maintenance access', function () {
         $user = UserModel::factory()
             ->active()
