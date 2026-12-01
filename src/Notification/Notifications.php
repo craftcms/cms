@@ -97,7 +97,7 @@ readonly class Notifications
             }
         };
 
-        if ($recipients->isNotEmpty()) {
+        if ($recipients->isNotEmpty() && $this->channels($type) !== []) {
             if ($notification instanceof ShouldQueue) {
                 // Queued deliveries fail later, in their own jobs
                 $deliver(fn () => Notification::send($recipients, $notification));

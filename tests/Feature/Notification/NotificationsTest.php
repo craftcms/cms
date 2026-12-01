@@ -14,6 +14,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
@@ -136,6 +137,13 @@ it('reports site-wide notifications with no channels or destinations as not sent
     notificationSettings(['test:siteWide' => ['channels' => []]]);
 
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
+it('reports queued site-wide notifications with no channels or destinations as not sent', function () {
+    notificationSettings(['test:siteWide' => ['channels' => []]]);
+    $notification = new class('Something happened.') extends CraftNotification implements ShouldQueue {};
+
+    expect(app(Notifications::class)->send($notification->notificationType(NotificationsTestSiteWideType::class)))->toBeFalse();
 });
 
 it('reports site-wide notifications whose only destination has an unavailable channel type as not sent', function () {
