@@ -508,8 +508,11 @@ it('refuses to schedule a release once Laravel’s scheduler stops, but still pu
     $this->releases->attach($release, $draft, $this->actor);
 
     Date::setTestNow('2026-10-01 12:03:01');
+    $manager = UserModel::factory()->withPermissions(['manageReleases'])->createElement();
 
-    expect(fn () => $this->releases->schedule($release, now()->addHour(), $this->actor))
+    expect(fn () => $this->releases->schedule($release, now()->addHour(), $manager))
+        ->toThrow(ReleaseException::class, 'You are not allowed to schedule releases.')
+        ->and(fn () => $this->releases->schedule($release, now()->addHour(), $this->actor))
         ->toThrow(ReleaseException::class, 'Releases can’t be scheduled until Laravel’s scheduler is running.')
         ->and($release->fresh()->status)->toBe(ReleaseStatus::Draft)
         ->and($this->releases->publish($release, $this->actor)->status)->toBe(ReleaseStatus::Published)

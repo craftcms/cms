@@ -319,10 +319,6 @@ class Releases
 
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release
     {
-        if (($reason = $this->schedulingDisabledReason()) !== null) {
-            throw new ReleaseException($reason);
-        }
-
         if ($publishAt <= now()) {
             throw new ReleaseException(t('The scheduled publication time must be in the future.'));
         }
@@ -335,6 +331,9 @@ class Releases
             $items = $this->lockReleaseDrafts($release);
             if (! $actor->can('publishReleases')) {
                 throw new ReleaseException(t('You are not allowed to schedule releases.'), Response::HTTP_FORBIDDEN);
+            }
+            if (($reason = $this->schedulingDisabledReason()) !== null) {
+                throw new ReleaseException($reason);
             }
 
             $release->publishedAt = Date::instance($publishAt);
