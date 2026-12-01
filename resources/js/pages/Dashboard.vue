@@ -64,6 +64,7 @@
     busy,
     columns,
     deleted,
+    wasReset,
     actions,
     saved,
     cancel,
@@ -73,6 +74,7 @@
     resize,
     recolor,
     reset,
+    undoReset,
     refreshGrid,
     reflow,
     settingsToggled,
@@ -549,6 +551,16 @@
             type="button"
             .disabled="busy"
             @click="undo"
+            >{{ t('Undo') }}</craft-button
+          >
+        </craft-callout>
+        <craft-callout v-else-if="wasReset" class="block mb-lg" role="status">
+          <span>{{ t('Dashboard reset.') }}</span>
+          <craft-button
+            slot="action"
+            type="button"
+            .disabled="busy"
+            @click="undoReset"
             >{{ t('Undo') }}</craft-button
           >
         </craft-callout>

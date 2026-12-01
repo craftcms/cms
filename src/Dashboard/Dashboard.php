@@ -12,6 +12,7 @@ use CraftCms\Cms\Dashboard\Events\WidgetSaving;
 use CraftCms\Cms\Dashboard\Widgets\Custom as CustomWidget;
 use CraftCms\Cms\Dashboard\Widgets\Markdown as MarkdownWidget;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
@@ -380,18 +381,71 @@ class Dashboard
 
     /**
      * Puts the current user's dashboard back to the one they inherit.
+     *
+     * @return array{userId: int, hasDashboard: bool, widgets: list<array<string, mixed>>, tabs: list<array<string, mixed>>} What was
+     *                                                                                                                       removed, for {@see restoreUserWidgets()} to put back.
      */
-    public function resetUserWidgets(): void
+    public function resetUserWidgets(): array
     {
         $userId = currentUser()->getCraftUserId();
 
-        DB::transaction(function () use ($userId) {
+        $snapshot = DB::transaction(function () use ($userId) {
+            $snapshot = [
+                'userId' => $userId,
+                'hasDashboard' => (bool) User::where('id', $userId)->value('hasDashboard'),
+                'widgets' => $this->userRows(Table::WIDGETS, $userId),
+                'tabs' => $this->userRows(Table::DASHBOARD_TABS, $userId),
+            ];
+
             Models\Widget::query()->where('userId', $userId)->delete();
             Models\DashboardTab::query()->where('userId', $userId)->delete();
             User::where('id', $userId)->update(['hasDashboard' => false]);
+
+            return $snapshot;
         });
 
         Once::flush();
+
+        return $snapshot;
+    }
+
+    /**
+     * Puts back the dashboard {@see resetUserWidgets()} removed, replacing any changes the user has made since.
+     *
+     * @param  array{userId: int, hasDashboard: bool, widgets: list<array<string, mixed>>, tabs: list<array<string, mixed>>}  $snapshot
+     */
+    public function restoreUserWidgets(array $snapshot): void
+    {
+        $userId = currentUser()->getCraftUserId();
+
+        if ($snapshot['userId'] !== $userId) {
+            throw new InvalidArgumentException('The dashboard snapshot belongs to another user.');
+        }
+
+        DB::transaction(function () use ($userId, $snapshot) {
+            Models\Widget::query()->where('userId', $userId)->delete();
+            Models\DashboardTab::query()->where('userId', $userId)->delete();
+            DB::table(Table::WIDGETS)->insert($snapshot['widgets']);
+            DB::table(Table::DASHBOARD_TABS)->insert($snapshot['tabs']);
+            User::where('id', $userId)->update(['hasDashboard' => $snapshot['hasDashboard']]);
+        });
+
+        Once::flush();
+    }
+
+    /**
+     * Returns a user's rows in a dashboard table, as stored.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function userRows(string $table, int $userId): array
+    {
+        return DB::table($table)
+            ->where('userId', $userId)
+            ->get()
+            ->map(fn (object $row) => (array) $row)
+            ->values()
+            ->all();
     }
 
     /**

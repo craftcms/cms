@@ -28,6 +28,9 @@ readonly class WidgetsController
 {
     use InteractsWithWidgets;
 
+    /** Where {@see reset()} keeps the dashboard it removed. */
+    private const string RESET_SESSION_KEY = 'dashboard.reset';
+
     public function __construct(
         private Dashboard $dashboard,
         private CustomWidgets $customWidgets,
@@ -280,11 +283,27 @@ readonly class WidgetsController
     }
 
     /**
-     * Puts the user's dashboard back to the one they inherit.
+     * Puts the user's dashboard back to the one they inherit, keeping what was removed for {@see undoReset()}.
      */
-    public function reset(): JsonResponse
+    public function reset(Request $request): JsonResponse
     {
-        $this->dashboard->resetUserWidgets();
+        $request->session()->put(self::RESET_SESSION_KEY, $this->dashboard->resetUserWidgets());
+
+        return new JsonResponse;
+    }
+
+    /**
+     * Puts back the dashboard the user last reset.
+     */
+    public function undoReset(Request $request): JsonResponse
+    {
+        $snapshot = $request->session()->pull(self::RESET_SESSION_KEY);
+
+        if (! is_array($snapshot) || $snapshot['userId'] !== $request->craftUser()?->getCraftUserId()) {
+            throw ValidationException::withMessages(['dashboard' => 'There’s no dashboard reset to undo.']);
+        }
+
+        $this->dashboard->restoreUserWidgets($snapshot);
 
         return new JsonResponse;
     }

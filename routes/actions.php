@@ -430,6 +430,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('dashboard/change-widget-color', [WidgetsController::class, 'updateColor']);
         Route::post('dashboard/reorder-user-widgets', [WidgetsController::class, 'reorder']);
         Route::post('dashboard/reset-user-widgets', [WidgetsController::class, 'reset']);
+        Route::post('dashboard/undo-reset-user-widgets', [WidgetsController::class, 'undoReset']);
         Route::post('dashboard/create-tab', [DashboardTabsController::class, 'store']);
         Route::post('dashboard/rename-tab', [DashboardTabsController::class, 'rename']);
         Route::post('dashboard/reorder-tabs', [DashboardTabsController::class, 'reorder']);

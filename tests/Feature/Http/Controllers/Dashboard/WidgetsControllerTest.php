@@ -12,6 +12,7 @@ use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\Support\Arr;
@@ -21,6 +22,7 @@ use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -404,4 +406,32 @@ test('refreshing settings needs a widget of the current user’s', function () {
         'namespace' => 'settings',
     ])->assertUnprocessable()
         ->assertJsonValidationErrorFor('widgetId');
+});
+
+it('puts back a reset dashboard once, as it was', function () {
+    $tab = app(Dashboard::class)->createTab('Mine');
+    postJson(action([WidgetsController::class, 'store']), [
+        'type' => Feed::class,
+        'settings' => ['title' => 'Craft News', 'url' => 'https://craftcms.com/news.rss'],
+        'color' => 'teal',
+        'tab' => $tab,
+    ])->assertOk();
+    $rows = fn () => [
+        DB::table(Table::WIDGETS)->orderBy('id')->get()->map(fn (object $row) => (array) $row)->all(),
+        DB::table(Table::DASHBOARD_TABS)->orderBy('id')->get()->map(fn (object $row) => (array) $row)->all(),
+        UserModel::query()->whereKey(Auth::id())->value('hasDashboard'),
+    ];
+    $before = $rows();
+    expect($before[0])->not->toBeEmpty()->and($before[1])->toHaveCount(1);
+
+    postJson(action([WidgetsController::class, 'reset']))->assertOk();
+
+    expect(WidgetModel::count())->toBe(0)
+        ->and(DB::table(Table::DASHBOARD_TABS)->count())->toBe(0);
+
+    postJson(action([WidgetsController::class, 'undoReset']))->assertOk();
+
+    expect($rows())->toEqual($before);
+
+    postJson(action([WidgetsController::class, 'undoReset']))->assertUnprocessable();
 });

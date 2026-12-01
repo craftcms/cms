@@ -24,6 +24,7 @@ import {
   updateColspan,
   updateColor,
   reset as resetWidgets,
+  undoReset as undoResetWidgets,
 } from '@actions/Dashboard/WidgetsController';
 import {moveWidget} from '@actions/Dashboard/DashboardTabsController';
 import type {DashboardWidget, WidgetType} from './types';
@@ -57,6 +58,8 @@ export function useDashboard(
   const busy = ref(false);
   const columns = ref(4);
   const deleted = shallowRef<DashboardWidget>();
+  /** Whether the dashboard was just reset, which Undo can take back. */
+  const wasReset = shallowRef(false);
   let nextId = -1;
   let grid: Grid;
   let mountedElement: HTMLElement;
@@ -424,6 +427,7 @@ export function useDashboard(
       }
       deleted.value = widget;
       deletedTab = tab;
+      wasReset.value = false;
       refreshTypes();
     } catch {
       messages.error(t('Couldn’t delete widget.'));
@@ -544,34 +548,46 @@ export function useDashboard(
     }
   }
 
-  /** Puts the dashboard back to the one the user inherits, once they confirm. */
+  /** Puts the dashboard back to the one the user inherits. */
   async function reset() {
-    if (
-      busy.value ||
-      !window.confirm(
-        t(
-          'Reset your dashboard to the default? Your own widgets and changes will be lost.'
-        )
-      )
-    ) {
-      return;
-    }
+    if (busy.value) return;
 
     busy.value = true;
 
     try {
       await actionClient.post(resetWidgets.url());
       deleted.value = undefined;
+      wasReset.value = true;
       managing.value = false;
-      router.reload({
-        only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
-        onSuccess: () => announce(t('Dashboard reset.')),
-      });
+      reloadAfterReset();
     } catch {
       messages.error(t('Couldn’t reset dashboard.'));
     } finally {
       busy.value = false;
     }
+  }
+
+  /** Puts back the dashboard the user just reset. */
+  async function undoReset() {
+    if (!wasReset.value || busy.value) return;
+
+    busy.value = true;
+
+    try {
+      await actionClient.post(undoResetWidgets.url());
+      wasReset.value = false;
+      reloadAfterReset();
+    } catch {
+      messages.error(t('Couldn’t restore dashboard.'));
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  function reloadAfterReset() {
+    router.reload({
+      only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
+    });
   }
 
   return {
@@ -583,6 +599,7 @@ export function useDashboard(
     busy,
     columns,
     deleted,
+    wasReset,
     actions,
     saved,
     cancel,
@@ -592,6 +609,7 @@ export function useDashboard(
     resize,
     recolor,
     reset,
+    undoReset,
     refreshGrid,
     reflow,
     settingsToggled,
