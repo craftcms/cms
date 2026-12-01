@@ -9,9 +9,11 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\PHP;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use InvalidArgumentException;
 use LogicException;
 use Override;
+use Throwable;
 
 use function CraftCms\Cms\t;
 
@@ -136,6 +138,7 @@ abstract class BatchedJob extends Job
             // Check if job was cancelled between items
             if (! $this->shouldStillRun()) {
                 $this->job?->delete();
+                $this->stopped();
 
                 return;
             }
@@ -226,6 +229,50 @@ abstract class BatchedJob extends Job
      * Called after the last item of the last batch.
      */
     protected function after(): void {}
+
+    /**
+     * Called when the run stops before its last batch finishes: when it's cancelled
+     * between items, when a later batch is cancelled before it runs, or when a batch fails.
+     *
+     * It can also be called for a run whose `before()` never ran, such as when the
+     * first batch fails while loading its items, or after `after()` already ran,
+     * so it must be safe to call more than once. A failed batch can still be retried
+     * from the Queue Manager, which resumes the run, so `after()` may be called after this.
+     *
+     * It isn't called when a first batch is cancelled before it runs, when a batch times out,
+     * its worker dies, or it's failed for exceeding its tries or `retryUntil()`, or when the Queue
+     * Manager's “Cancel all” clears batches that are waiting to run.
+     */
+    protected function stopped(): void {}
+
+    /**
+     * Batched jobs should override `stopped()` instead, which is also called when
+     * the job is cancelled between items.
+     */
+    #[Override]
+    public function cancelled(): void
+    {
+        // A first batch that's cancelled before its first attempt hasn't started the run
+        if ($this->batchIndex > 0 || $this->attempts() > 1) {
+            $this->stopped();
+        }
+    }
+
+    /**
+     * Called by Laravel when a batch fails, on a copy of the job rebuilt from its queued payload.
+     *
+     * Subclasses that override this must call `parent::failed($e)`.
+     */
+    public function failed(?Throwable $e): void
+    {
+        // A timed-out batch is failed from the worker's timeout handler, and one whose worker died
+        // is failed by the next worker, where `stopped()` would run without a time limit
+        if ($e instanceof MaxAttemptsExceededException) {
+            return;
+        }
+
+        $this->stopped();
+    }
 
     /**
      * Called before the first item of the current batch.

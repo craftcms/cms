@@ -25,6 +25,14 @@ class BulkOps
      */
     private array $activeKeys = [];
 
+    /**
+     * Keys that were ended and not started again. This relies on the service being scoped,
+     * so it's reset between queued jobs and requests.
+     *
+     * @var array<string, true>
+     */
+    private array $endedKeys = [];
+
     public function __construct(
         private readonly ConnectionInterface $connection,
     ) {}
@@ -37,9 +45,10 @@ class BulkOps
         return $this->activeKeys;
     }
 
-    public function start(): string
+    public function start(?string $key = null): string
     {
-        $key = Str::random(10);
+        $key ??= Str::random(10);
+        unset($this->endedKeys[$key]);
 
         event(new BulkOpStarting($key));
 
@@ -59,6 +68,12 @@ class BulkOps
 
     public function end(string $key): void
     {
+        // Ending a key that's already ended, and not started again, does nothing
+        if (isset($this->endedKeys[$key])) {
+            return;
+        }
+
+        $this->endedKeys[$key] = true;
         $this->activeKeys = Arr::exceptValues($this->activeKeys, $key, true);
 
         event(new BulkOpCompleted($key));
@@ -108,6 +123,8 @@ class BulkOps
             return $callback();
         } finally {
             $this->end($key);
+            // Its key is random, so it won't be ended again
+            unset($this->endedKeys[$key]);
         }
     }
 

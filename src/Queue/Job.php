@@ -82,6 +82,11 @@ abstract class Job implements DescribableJob, ShouldQueue
     }
 
     /**
+     * Called when the job is deleted because it was cancelled before it ran.
+     */
+    public function cancelled(): void {}
+
+    /**
      * Determines if the job should still run.
      *
      * Returns false if the job's progress entry is missing or cancelled.

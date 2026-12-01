@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Facade;
 
 /**
  * @method static string[] activeKeys()
- * @method static string start()
+ * @method static string start(string|null $key = null)
  * @method static void resume(string $key)
  * @method static void end(string $key)
  * @method static void trackElement(\CraftCms\Cms\Element\Contracts\ElementInterface $element)

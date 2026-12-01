@@ -37,6 +37,26 @@ class QueueComponent extends Queue
      */
     public $ttr = 300;
 
+    private ?string $jobId = null;
+
+    /**
+     * Returns the ID of the job being run by [[LegacyJobWrapper]], if it's tracked in the Queue Manager.
+     */
+    public function getJobId(): ?string
+    {
+        return $this->jobId;
+    }
+
+    /**
+     * Sets the ID of the job being run by [[LegacyJobWrapper]].
+     *
+     * @internal
+     */
+    public function setJobId(?string $jobId): void
+    {
+        $this->jobId = $jobId;
+    }
+
     /**
      * Pushes a job to the queue.
      *

@@ -24,6 +24,7 @@ use CraftCms\Cms\Support\Url;
 use DateTime;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
+use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
@@ -242,9 +243,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     /**
      * Nullable because it only has a value while Yii's queue is the thing running
      * the job: it's populated from that queue's `ExecEvent` (see above). Under the
-     * Laravel worker a legacy job arrives via `LegacyJobWrapper`, that event never
-     * fires, and the promise of a `string` here was a lie that took down every
-     * batched job on its second item.
+     * Laravel worker, [[QueueComponent]] returns the ID that `LegacyJobWrapper` sets instead.
      */
     public function getJobId(): ?string
     {
@@ -592,6 +591,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function handleError(ExecEvent $event): bool
     {
+        $executedJobId = $this->_executingJobId;
         $this->_executingJobId = null;
 
         // Have we given up?
@@ -609,6 +609,16 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                     'id' => $event->id,
                 ], [], false, $this->db);
             });
+
+            // Only clean up after jobs this process ran. When a worker's isolated subprocess
+            // crashes or times out, the worker reports a fresh copy of the job instead.
+            if ($event->job instanceof BaseBatchedJob && (string)$event->id === $executedJobId) {
+                try {
+                    $event->job->handleStop();
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
         }
 
         // Don't tell run() to release the job

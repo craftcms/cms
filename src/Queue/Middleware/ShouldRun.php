@@ -11,7 +11,8 @@ use CraftCms\Cms\Queue\Job;
  * Laravel queue middleware that checks if a job should still run.
  *
  * If the job's progress entry is missing or cancelled, the job
- * will be deleted from the queue without executing.
+ * will be deleted from the queue without executing, and its `cancelled()`
+ * method will be called.
  *
  * @since 6.0.0
  */
@@ -27,6 +28,7 @@ class ShouldRun
 
         if (! $job->shouldStillRun()) {
             $job->job?->delete();
+            $job->cancelled();
 
             return;
         }

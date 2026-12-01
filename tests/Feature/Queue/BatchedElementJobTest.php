@@ -2,9 +2,20 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
+use CraftCms\Cms\Element\BulkOp\Events\BulkOpStarting;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Queue\JobProgress;
+use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Tests\Feature\Queue\TestClasses\TestBatchedElementJob;
+use Illuminate\Queue\Events\JobQueued;
+use Illuminate\Queue\QueueManager;
+use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 it('can be dispatched to the queue', function () {
@@ -171,4 +182,121 @@ it('processes with empty result set without error', function () {
     $job->handle();
 
     expect($job->processedElementIds)->toBeEmpty();
+});
+
+/**
+ * Pushes a job to the database queue, cancels it from the Queue Manager if asked, and runs one worker pass.
+ */
+function workOnDatabaseQueue(TestBatchedElementJob $job, bool $cancel = false): void
+{
+    Cms::config()->queue->runAutomatically(false);
+    $queueName = Cms::config()->queue->name;
+    $uuid = null;
+    Event::listen(JobQueued::class, function (JobQueued $event) use (&$uuid) {
+        $uuid = $event->payload()['uuid'];
+    });
+
+    app(QueueManager::class)->connection('database')->push($job, queue: $queueName);
+
+    if ($cancel) {
+        app(JobProgress::class)->cancel($uuid);
+    }
+
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => $queueName, '--once' => true]);
+}
+
+it('ends the bulk operation when cancelled mid-batch', function () {
+    Entry::factory()->count(3)->create();
+    Event::fake([BulkOpStarting::class, BulkOpCompleted::class]);
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    $job->batchSize = 2;
+    $job->cancelAfterElements = 1;
+
+    workOnDatabaseQueue($job);
+
+    expect(DB::table('jobs')->count())->toBe(0);
+    Event::assertDispatched(fn (BulkOpStarting $event) => $event->key === $job->bulkOpKey);
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 1);
+    Event::assertDispatched(fn (BulkOpCompleted $event) => $event->key === $job->bulkOpKey);
+});
+
+it('ends the bulk operation when a later batch is cancelled before it runs', function () {
+    Entry::factory()->create();
+    Event::fake([BulkOpStarting::class, BulkOpCompleted::class]);
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    $job->batchIndex = 1;
+
+    workOnDatabaseQueue($job, cancel: true);
+
+    expect(DB::table('jobs')->count())->toBe(0);
+    Event::assertNotDispatched(BulkOpStarting::class);
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 1);
+    Event::assertDispatched(fn (BulkOpCompleted $event) => $event->key === $job->bulkOpKey);
+});
+
+it('does not end a bulk operation when the first batch is cancelled before it runs', function () {
+    Entry::factory()->create();
+    Event::fake([BulkOpStarting::class, BulkOpCompleted::class]);
+
+    workOnDatabaseQueue(new TestBatchedElementJob(EntryElement::class), cancel: true);
+
+    expect(DB::table('jobs')->count())->toBe(0);
+    Event::assertNotDispatched(BulkOpStarting::class);
+    Event::assertNotDispatched(BulkOpCompleted::class);
+});
+
+it('ends the bulk operation when the first batch fails', function () {
+    Entry::factory()->create();
+    Event::fake([BulkOpStarting::class, BulkOpCompleted::class]);
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    $job->failAfterElements = 0;
+
+    expect(fn () => dispatch($job))->toThrow(RuntimeException::class, 'Element failed');
+
+    Event::assertDispatched(fn (BulkOpStarting $event) => $event->key === $job->bulkOpKey);
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 1);
+    Event::assertDispatched(fn (BulkOpCompleted $event) => $event->key === $job->bulkOpKey);
+});
+
+it('ends the bulk operation once when a later batch fails', function () {
+    Entry::factory()->count(2)->create();
+    Event::fake([BulkOpStarting::class, BulkOpCompleted::class]);
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    $job->batchSize = 1;
+    $job->failAfterElements = 1;
+
+    expect(fn () => dispatch($job))->toThrow(RuntimeException::class, 'Element failed');
+
+    Event::assertDispatchedTimes(BulkOpStarting::class, 1);
+    Event::assertDispatchedTimes(BulkOpCompleted::class, 1);
+    Event::assertDispatched(fn (BulkOpCompleted $event) => $event->key === $job->bulkOpKey);
+});
+
+it('ends the bulk operation once when a completion listener throws', function () {
+    Entry::factory()->create();
+    $completions = 0;
+    Event::listen(BulkOpCompleted::class, function () use (&$completions) {
+        $completions++;
+
+        throw new RuntimeException('Listener failed');
+    });
+
+    expect(fn () => dispatch(new TestBatchedElementJob(EntryElement::class)))->toThrow(RuntimeException::class, 'Listener failed');
+
+    expect($completions)->toBe(1);
+});
+
+it('does not end the bulk operation when a batch times out', function () {
+    Event::fake([BulkOpCompleted::class]);
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    BulkOps::start($job->bulkOpKey);
+
+    $job->failed(new TimeoutExceededException('Timed out'));
+
+    Event::assertNotDispatched(BulkOpCompleted::class);
 });

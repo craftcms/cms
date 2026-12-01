@@ -152,6 +152,14 @@ abstract class BaseBatchedJob extends BaseJob
             $this->itemOffset++;
             $i++;
 
+            // Make sure the job is still reserved (not cancelled) before continuing or spawning the next batch.
+            // There's no job ID when the job isn't tracked in the Queue Manager,
+            // such as when it runs synchronously, so there's nothing to ask.
+            if ($queue instanceof Queue && ($jobId = $queue->getJobId()) !== null && !$queue->isReserved($jobId)) {
+                $this->stopped();
+                return;
+            }
+
             // Make sure we're not getting uncomfortably close to the memory limit
             if ($startMemory !== null) {
                 $memory = memory_get_usage();
@@ -166,15 +174,6 @@ abstract class BaseBatchedJob extends BaseJob
             $avgRunningTime = $runningTime / $i;
             if ($this->ttr !== null && $runningTime + ($avgRunningTime * 2) > $this->ttr) {
                 break;
-            }
-
-            // Make sure the job is still reserved before continuing.
-            // No job ID means Yii's queue isn't the one running this, so there's
-            // nothing to ask: `isReserved()` resolves through `status()`, which is
-            // written against Yii's queue table rather than Laravel's. Treat it as
-            // "can't tell" and keep going, rather than quietly abandoning the batch.
-            if ($queue instanceof Queue && ($jobId = $queue->getJobId()) !== null && !$queue->isReserved($jobId)) {
-                return;
             }
         }
 
@@ -212,6 +211,33 @@ abstract class BaseBatchedJob extends BaseJob
      */
     protected function after(): void
     {
+    }
+
+    /**
+     * Does things when the job stops before the last item of the last batch, because
+     * it was released or cancelled, or failed without being retried automatically.
+     *
+     * It can be called before [[before()]] if the first batch fails while loading its items.
+     * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
+     * may be called after this.
+     *
+     * It isn't called if the process running the job crashes or exceeds its TTR,
+     * or when a first batch is cancelled before it runs.
+     *
+     * @since 5.13.0
+     */
+    protected function stopped(): void
+    {
+    }
+
+    /**
+     * Called when the job is cancelled before it runs, or has failed and won’t be retried automatically.
+     *
+     * @internal
+     */
+    public function handleStop(): void
+    {
+        $this->stopped();
     }
 
     /**

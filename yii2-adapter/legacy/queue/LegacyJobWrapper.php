@@ -17,7 +17,9 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /**
  * Wraps legacy Craft queue jobs (implementing JobInterface) as Laravel ShouldQueue jobs.
@@ -52,7 +54,64 @@ class LegacyJobWrapper implements DescribableJob, ShouldQueue
 
     public function handle(): void
     {
-        $this->legacyJob->execute(Craft::$app->getQueue());
+        $uuid = $this->trackedUuid();
+
+        // Skip jobs that were cancelled from the Queue Manager before they ran
+        if ($uuid !== null && !app(JobProgress::class)->exists($uuid)) {
+            $this->job?->delete();
+
+            // A first batch that's cancelled before its first attempt hasn't started the run
+            if ($this->legacyJob instanceof BaseBatchedJob && ($this->legacyJob->batchIndex > 0 || $this->attempts() > 1)) {
+                $this->legacyJob->handleStop();
+            }
+
+            return;
+        }
+
+        $queue = Craft::$app->getQueue();
+
+        if (!$queue instanceof QueueComponent) {
+            $this->legacyJob->execute($queue);
+            return;
+        }
+
+        // Let the job check whether it's been cancelled, via `$queue->getJobId()` and `isReserved()`
+        $previousJobId = $queue->getJobId();
+        $queue->setJobId($uuid);
+
+        try {
+            $this->legacyJob->execute($queue);
+        } finally {
+            $queue->setJobId($previousJobId);
+        }
+    }
+
+    /**
+     * Returns the job's UUID if it has a progress entry that can be cancelled from the Queue Manager.
+     */
+    private function trackedUuid(): ?string
+    {
+        if ($this->job === null || $this->job->getConnectionName() === 'sync') {
+            return null;
+        }
+
+        return $this->job->uuid();
+    }
+
+    /**
+     * Called by Laravel when the job fails, on a copy of the job rebuilt from its queued payload.
+     */
+    public function failed(?Throwable $e): void
+    {
+        // A timed-out job is failed from the worker's timeout handler, and one whose worker died
+        // is failed by the next worker, where cleanup would run without a time limit
+        if ($e instanceof MaxAttemptsExceededException) {
+            return;
+        }
+
+        if ($this->legacyJob instanceof BaseBatchedJob) {
+            $this->legacyJob->handleStop();
+        }
     }
 
     public function getDescription(): string

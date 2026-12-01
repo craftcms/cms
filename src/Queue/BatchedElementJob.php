@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Queue;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Facades\BulkOps;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use Illuminate\Contracts\Database\Query\Builder;
 
@@ -37,9 +38,19 @@ abstract class BatchedElementJob extends BatchedJob
     /**
      * The bulk operation key for the current batch sequence.
      *
+     * It's set when the job is created, so it's in every batch's queued payload.
+     * It's empty for first batches queued before 6.0.0-beta.3.
+     *
      * @internal
      */
     public string $bulkOpKey = '';
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->bulkOpKey = Str::random(10);
+    }
 
     abstract protected function processElement(ElementInterface $element): void;
 
@@ -76,7 +87,7 @@ abstract class BatchedElementJob extends BatchedJob
 
     protected function before(): void
     {
-        $this->bulkOpKey = BulkOps::start();
+        $this->bulkOpKey = BulkOps::start($this->bulkOpKey === '' ? null : $this->bulkOpKey);
     }
 
     protected function beforeBatch(): void
@@ -87,5 +98,12 @@ abstract class BatchedElementJob extends BatchedJob
     protected function after(): void
     {
         BulkOps::end($this->bulkOpKey);
+    }
+
+    protected function stopped(): void
+    {
+        if ($this->bulkOpKey !== '') {
+            BulkOps::end($this->bulkOpKey);
+        }
     }
 }

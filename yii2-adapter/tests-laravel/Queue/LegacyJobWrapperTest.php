@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use craft\base\Batchable;
+use craft\queue\BaseBatchedElementJob;
 use craft\queue\JobInterface;
 use craft\queue\LegacyJobWrapper;
 use craft\queue\QueueComponent as Queue;
 use CraftCms\Cms\Queue\Contracts\DescribableJob;
+use CraftCms\Cms\Support\Facades\BulkOps;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Queue as QueueFacade;
 
 /**
@@ -129,4 +133,58 @@ it('executes the legacy job via LegacyQueueAdapter', function() {
 
     expect($legacyJob->executed)->toBeTrue()
         ->and($legacyJob->receivedQueue)->toBeInstanceOf(Queue::class);
+});
+
+/**
+ * A batched element job with nothing to process.
+ */
+class TestLegacyBatchedElementJob extends BaseBatchedElementJob
+{
+    protected function loadData(): Batchable
+    {
+        return new class() implements Batchable {
+            public function count(): int
+            {
+                return 0;
+            }
+
+            public function getSlice(int $offset, int $limit): iterable
+            {
+                return [];
+            }
+        };
+    }
+
+    protected function processItem(mixed $item): void
+    {
+    }
+}
+
+it('ends a failed batched element job’s bulk operation', function() {
+    BulkOps::spy();
+
+    $legacyJob = new TestLegacyBatchedElementJob();
+    $wrapper = unserialize(serialize(new LegacyJobWrapper($legacyJob)));
+
+    $wrapper->failed(new RuntimeException('Failed'));
+
+    BulkOps::shouldHaveReceived('end')->once()->with($legacyJob->bulkOpKey);
+});
+
+it('does not end a bulk operation for a job queued without its key', function() {
+    BulkOps::spy();
+    $legacyJob = new TestLegacyBatchedElementJob();
+    unset($legacyJob->bulkOpKey);
+
+    (new LegacyJobWrapper($legacyJob))->failed(new RuntimeException('Failed'));
+
+    BulkOps::shouldNotHaveReceived('end');
+});
+
+it('does not end a timed-out batched element job’s bulk operation', function() {
+    BulkOps::spy();
+
+    (new LegacyJobWrapper(new TestLegacyBatchedElementJob(['bulkOpKey' => 'timedoutjob'])))->failed(new TimeoutExceededException('Timed out'));
+
+    BulkOps::shouldNotHaveReceived('end');
 });
