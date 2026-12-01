@@ -7,11 +7,15 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\User;
+use craft\enums\PropagationMethod;
+use craft\helpers\ArrayHelper;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
+use craft\models\Site;
 use craft\services\Mcp;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
+use crafttests\fixtures\SitesFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -21,7 +25,10 @@ class AssetViewTest extends TestCase
 
     public function _fixtures(): array
     {
-        return ['assets' => ['class' => AssetFixture::class]];
+        return [
+            'assets' => ['class' => AssetFixture::class],
+            'sites' => ['class' => SitesFixture::class],
+        ];
     }
 
     protected function _before(): void
@@ -32,6 +39,7 @@ class AssetViewTest extends TestCase
 
     protected function _after(): void
     {
+        Craft::$app->getVolumes()->getVolumeById(1000)->propagationMethod = PropagationMethod::All;
         Craft::$app->getUser()->setIdentity($this->originalIdentity);
     }
 
@@ -61,20 +69,39 @@ class AssetViewTest extends TestCase
     {
         $path = Craft::$app->getPath()->getTempPath() . '/notes.txt';
         file_put_contents($path, 'Not an image');
-        $asset = new Asset([
-            'tempFilePath' => $path,
-            'filename' => 'notes.txt',
-            'newFolderId' => 1000,
-            'volumeId' => 1000,
-        ]);
-        $asset->avoidFilenameConflicts = true;
-        $asset->setScenario(Asset::SCENARIO_CREATE);
-        self::assertTrue(Craft::$app->getElements()->saveElement($asset));
+        $asset = $this->createAsset('notes.txt', $path);
 
         $result = $this->call('assets_view', ['ids' => [$asset->id]]);
 
         self::assertTrue($result['isError']);
         self::assertStringContainsString('isn’t an image', $result['content'][0]['text']);
+    }
+
+    public function testFindsAssetsThatAreOnlyInOtherSites(): void
+    {
+        // Element queries only filter by site once Craft knows the fixture's sites make it multi-site
+        Craft::$app->getIsMultiSite(true, true);
+        // Assets read their volume's propagation method from the cached volume
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $volume->propagationMethod = PropagationMethod::Custom;
+        $otherSite = ArrayHelper::firstWhere(Craft::$app->getSites()->getAllSites(), fn(Site $site) => $site->id !== Craft::$app->getSites()->getCurrentSite()->id);
+        $asset = $this->createAsset('photo.png', Craft::$app->getPath()->getTestsPath() . '/_craft/assets/shinybrad.png', $otherSite->id);
+        self::assertNull(Asset::find()->id($asset->id)->one());
+
+        self::assertFalse($this->call('assets_view', ['ids' => [$asset->id]])['isError'] ?? false);
+        self::assertFalse($this->call('assets_download_url', ['id' => $asset->id])['isError'] ?? false);
+    }
+
+    public function testViewRasterizesSvgs(): void
+    {
+        $path = Craft::$app->getPath()->getTempPath() . '/source.svg';
+        file_put_contents($path, '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>');
+        $asset = $this->createAsset('shape.svg', $path);
+
+        $result = $this->call('assets_view', ['ids' => [$asset->id], 'size' => 200]);
+
+        self::assertSame('image/png', $result['content'][2]['mimeType'], json_encode($result));
+        self::assertSame([200, 100], array_slice(getimagesizefromstring(base64_decode($result['content'][2]['data'])), 0, 2));
     }
 
     public function testDownloadUrlsAreSingleUseTokensForTheUser(): void
@@ -92,6 +119,24 @@ class AssetViewTest extends TestCase
         self::assertSame(['assets/download-file', ['assetId' => $asset->id, 'userId' => Craft::$app->getUser()->getId()]], json_decode($token['route'], true));
         self::assertSame(1, (int)$token['usageLimit']);
         self::assertSame('shinybrad.png', $result['filename']);
+    }
+
+    private function createAsset(string $filename, string $source, ?int $siteId = null): Asset
+    {
+        $path = Craft::$app->getPath()->getTempPath() . '/' . uniqid() . '-' . $filename;
+        copy($source, $path);
+        $asset = new Asset([
+            'tempFilePath' => $path,
+            'filename' => $filename,
+            'newFolderId' => 1000,
+            'volumeId' => 1000,
+            'siteId' => $siteId ?? Craft::$app->getSites()->getCurrentSite()->id,
+        ]);
+        $asset->avoidFilenameConflicts = true;
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        self::assertTrue(Craft::$app->getElements()->saveElement($asset));
+
+        return $asset;
     }
 
     private function call(string $tool, array $arguments): array

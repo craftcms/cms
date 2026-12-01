@@ -341,12 +341,7 @@ readonly class Assets
         ?string $uid = null,
     ): array {
         $actor = $this->actor->user();
-        $asset = $this->assetAdapter->find($id, $uid, null);
-
-        if (!$asset instanceof Asset || !$this->assetAdapter->canView($actor, $asset)) {
-            throw new ToolCallException('Asset not found.');
-        }
-
+        $asset = $this->viewableAsset($id, $uid, null);
         $expiresAt = DateTimeHelper::currentUTCDateTime()->modify('+10 minutes');
         $route = 'assets/download-file';
         $token = Craft::$app->getTokens()->createToken([$route, ['assetId' => $asset->id, 'userId' => $actor->id]], 1, $expiresAt);
@@ -380,18 +375,17 @@ readonly class Assets
         #[Schema(description: 'Longest side of each image, in pixels. Images are never scaled up.', minimum: 64, maximum: 2048)]
         int $size = 1024,
     ): CallToolResult {
-        $actor = $this->actor->user();
         $assets = [];
 
         foreach (array_unique($ids) as $id) {
-            $asset = $this->assetAdapter->find($id, null, $siteId);
-
-            if (!$asset instanceof Asset || !$this->assetAdapter->canView($actor, $asset)) {
-                throw new ToolCallException("Asset $id not found.");
-            }
+            $asset = $this->viewableAsset($id, null, $siteId);
 
             if ($asset->kind !== Asset::KIND_IMAGE || !Image::canManipulateAsImage($asset->getExtension())) {
                 throw new ToolCallException("Asset $id ({$asset->getFilename()}) isn’t an image that can be shown. Use assets_download_url to get the file.");
+            }
+
+            if (strtolower($asset->getExtension()) === 'svg' && Craft::$app->getImages()->getIsGd()) {
+                throw new ToolCallException("Asset $id ({$asset->getFilename()}) is an SVG, which can’t be shown without the Imagick image driver. Use assets_download_url to get the file.");
             }
 
             $assets[] = $asset;
@@ -414,6 +408,31 @@ readonly class Assets
         }
 
         return new CallToolResult(content: $content, structuredContent: $data);
+    }
+
+    /**
+     * Returns an asset the user can view. Without a site ID, the asset can be in any site, preferring the current one,
+     * since assets in volumes with custom propagation may not be in the current site.
+     */
+    private function viewableAsset(?int $id, ?string $uid, ?int $siteId): Asset
+    {
+        if (($id === null) === ($uid === null)) {
+            throw new ToolCallException('Provide exactly one of: id, uid.');
+        }
+
+        $asset = Asset::find()
+            ->id($id)
+            ->uid($uid)
+            ->site($siteId ?? '*')
+            ->preferSites([$siteId ?? Craft::$app->getSites()->getCurrentSite()->id])
+            ->unique()
+            ->one();
+
+        if (!$asset || !$this->assetAdapter->canView($this->actor->user(), $asset)) {
+            throw new ToolCallException('Asset ' . ($id ?? $uid) . ' not found.');
+        }
+
+        return $asset;
     }
 
     /** Returns a copy of an image asset scaled to fit within a square, as PNG, or as JPEG for JPEGs. */
