@@ -167,7 +167,7 @@ const DEFAULTS: BaseElementSelectInputSettings = {
 };
 
 const CHIP_ACTIONS =
-  ':scope > .chip-content > .chip-actions, :scope > .card-titlebar > .card-actions-container > .card-actions';
+  ':scope > [slot="suffix"], :scope > .chip-content > .chip-actions, :scope > .card-titlebar > .card-actions-container > .card-actions';
 
 /**
  * A relation field's element list: drag-sort, selection, search-as-you-type,
@@ -437,7 +437,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
           case 'list-inline':
           case 'thumbs':
           case 'large':
-            return '> .element > .chip-content > .chip-actions > .move-btn';
+            return '> .element > [slot="suffix"] > .move-btn, > .element > .chip-content > .chip-actions > .move-btn';
           case 'cards':
             return '> .element > .card-titlebar > .card-actions-container > .card-actions > .move-btn';
           default:
