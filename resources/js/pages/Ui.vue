@@ -28,7 +28,6 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
-  import {useIsSlideout} from '@/common/composables/screen';
 
   const props = withDefaults(
     defineProps<{
@@ -222,7 +221,6 @@
   const contentSlot = computed(() => (isBareTable.value ? 'full' : 'default'));
   provide(UiTableFlush, isBareTable);
 
-  const isSlideout = useIsSlideout();
   /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
   const hasTabs = computed(
     () =>
@@ -323,10 +321,7 @@
           :class="
             isBareTable
               ? undefined
-              : [
-                  'ui-page__fields pb-lg',
-                  hasTabs ? {'pt-md': !isSlideout} : 'pt-lg',
-                ]
+              : ['ui-page__fields pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
           "
         >
           <UiRenderer
@@ -377,10 +372,12 @@
 </template>
 
 <style scoped>
-  /* The tab strip spaces itself from the panels, so the group's gap would double it. */
+  /* The tab strip spaces itself from the panels (see UiNodeList.vue), so the
+     group's gap comes out of that space instead of adding to it. */
   .ui-page__fields > :deep(.ui-node-list__tabs) {
     margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
     );
   }
 </style>
