@@ -79,13 +79,20 @@ class DefaultWidgets
 
     /**
      * The key of a custom widget's default widget, from its handle or file
-     * name. Handles have no hyphens, so the two never clash, and project
-     * config paths are dot-separated, so keys have no dots.
+     * name. Handles have no hyphens, so the two never clash. Project config
+     * paths are dot-separated, so a file name's dots become hyphens, and a
+     * hash of the name keeps `team.news.md` and `team-news.md` apart.
      */
     public static function customWidgetKey(CustomWidgetDefinition $definition): string
     {
-        return $definition->handle
-            ? "custom-$definition->handle"
-            : 'custom-file-'.str_replace('.', '-', pathinfo($definition->filename, PATHINFO_FILENAME));
+        if ($definition->handle) {
+            return "custom-$definition->handle";
+        }
+
+        $name = pathinfo($definition->filename, PATHINFO_FILENAME);
+
+        return 'custom-file-'.(str_contains($name, '.')
+            ? str_replace('.', '-', $name).'-'.substr(hash('xxh128', $name), 0, 8)
+            : $name);
     }
 }
