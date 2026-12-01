@@ -889,6 +889,9 @@ class Fields extends Component
             }
         }
 
+        // Sorted by ID, since the layouts query doesn’t order its rows
+        usort($layouts, fn(FieldLayout $a, FieldLayout $b) => $a->id <=> $b->id);
+
         return $layouts;
     }
 
