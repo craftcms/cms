@@ -96,6 +96,8 @@ class Assets
      *
      * Each asset will be returned once, in the requested site if it exists there, or in another site
      * it exists in otherwise (e.g. for volumes with custom propagation).
+     *
+     * @return AssetQuery<Asset>
      */
     public function findAcrossSites(): AssetQuery
     {
@@ -423,7 +425,7 @@ class Assets
      */
     public function getTempAssetUploadDisk(): FilesystemAdapter
     {
-        $disk = Storage::disk(Cms::config()->getTempAssetUploadDisk());
+        $disk = Storage::disk(Cms::config()->assets->getTempUploadDisk());
 
         if (! $disk instanceof FilesystemAdapter) {
             throw new RuntimeException('The temporary asset upload disk did not resolve to a Laravel filesystem adapter.');
@@ -432,6 +434,7 @@ class Assets
         return $disk;
     }
 
+    /** @return AssetQuery<Asset> */
     public function createTempAssetQuery(): AssetQuery
     {
         return new AssetQuery()->volumeId(':empty:');

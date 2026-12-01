@@ -56,11 +56,9 @@
     <ElementActionMenu :items="header.actionMenu" />
   </LayoutSlot>
 
-  <div class="py-3">
-    <CpContainer>
-      <slot></slot>
-    </CpContainer>
-  </div>
+  <CpContainer>
+    <slot></slot>
+  </CpContainer>
 
   <ScreenPanel
     v-if="hasDetails"

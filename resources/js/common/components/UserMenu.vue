@@ -65,7 +65,7 @@
 </script>
 
 <template>
-  <div>
+  <div class="user-menu">
     <form :action="logout().url" method="post" ref="logoutForm">
       <input
         v-if="csrfTokenName && csrfTokenValue"
@@ -91,6 +91,17 @@
 </template>
 
 <style scoped>
+  /* Edged like the content pane, with a ring rather than a border, as the
+     header's other popovers are. The outline shows in forced colors, which
+     drop the shadow. */
+  .user-menu :deep(craft-action-menu::part(popup)) {
+    border: none;
+    outline: 1px solid transparent;
+    box-shadow:
+      0 0 0 1px var(--c-color-neutral-border-quiet),
+      var(--c-shadow-overlay);
+  }
+
   .user-menu__button {
     --c-button-radius: var(--c-radius-full);
   }

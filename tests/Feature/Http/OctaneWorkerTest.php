@@ -98,7 +98,7 @@ it('does not give later requests the previous site’s CRAFT_SITE env vars', fun
     Site::factory()->create(['handle' => 'secondSite']);
 
     $siteEnvVars = fn () => Env::get('CRAFT_SITE', 'none').' '.Env::get('CRAFT_SITE_UPPER', 'none');
-    $cpUrl = '/'.Cms::config()->cpTrigger.'/octane-site-env';
+    $cpUrl = '/'.Cms::config()->routing->cpTrigger.'/octane-site-env';
     Route::get('/octane-site-env', $siteEnvVars);
     Route::get($cpUrl, $siteEnvVars);
 
@@ -112,7 +112,7 @@ it('does not give later requests the previous site’s CRAFT_SITE env vars', fun
 });
 
 it('includes the legacy asset bundles on every control panel page', function () {
-    $loginUrl = '/'.Cms::config()->cpTrigger.'/login';
+    $loginUrl = '/'.Cms::config()->routing->cpTrigger.'/login';
 
     $responses = serveFromOctaneWorker([
         Request::create($loginUrl),
@@ -143,4 +143,23 @@ it('drops cache headers queued before an exception on every request', function (
             ->and($response->headers->has('X-Test'))->toBeFalse()
             ->and($response->headers->hasCacheControlDirective('public'))->toBeFalse();
     }
+});
+
+it('gives later requests the worker’s starting memory limit', function () {
+    $startingMemoryLimit = ini_get('memory_limit');
+
+    Route::get('/octane-raise-memory-limit', function () {
+        ini_set('memory_limit', '5000M');
+
+        return ini_get('memory_limit');
+    });
+    Route::get('/octane-memory-limit', fn () => ini_get('memory_limit'));
+
+    $responses = serveFromOctaneWorker([
+        Request::create('/octane-raise-memory-limit'),
+        Request::create('/octane-memory-limit'),
+    ]);
+
+    expect($responses[0]->getContent())->toBe('5000M')
+        ->and($responses[1]->getContent())->toBe($startingMemoryLimit);
 });
