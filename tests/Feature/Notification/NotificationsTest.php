@@ -14,6 +14,7 @@ use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
+use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -158,6 +159,22 @@ it('reports site-wide notifications with no channels or destinations as not sent
     notificationSettings(['test:siteWide' => ['channels' => []]]);
 
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
+it('sends site-wide notifications only through the channels the notification chooses for each recipient', function () {
+    notificationSettings(['test:siteWide' => ['channels' => ['cp', 'email'], 'recipients' => [Settings::ADMINS]]]);
+    $notification = new class('Something happened.') extends CraftNotification
+    {
+        public function via(CraftUser $notifiable): array
+        {
+            return [DatabaseChannel::class];
+        }
+    };
+
+    app(Notifications::class)->send($notification->notificationType(NotificationsTestSiteWideType::class));
+
+    Notification::assertSentTo($this->admin, $notification::class, fn (CraftNotification $sent, array $channels): bool => $channels === [DatabaseChannel::class]);
+    Notification::assertNotSentTo($this->admin, $notification::class, fn (CraftNotification $sent, array $channels): bool => in_array(MailChannel::class, $channels, true));
 });
 
 it('reports queued site-wide notifications with no channels or destinations as not sent', function () {

@@ -100,7 +100,8 @@ readonly class Notifications
                 $deliver(fn () => Notification::send($recipients, $notification));
             } else {
                 foreach ($recipients as $recipient) {
-                    foreach ($this->channels($type) as $channel) {
+                    // The notification can choose each recipient’s channels, as Laravel lets it when it sends to all of them
+                    foreach ($notification->via($recipient) as $channel) {
                         $deliver(fn () => Notification::sendNow($recipient, $notification, [$channel]));
                     }
                 }
