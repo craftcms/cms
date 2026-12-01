@@ -376,7 +376,7 @@ class TemplateCaches extends Component
             } else {
                 // Don't enable template caches for Live Preview/tokenized requests
                 $request = Craft::$app->getRequest();
-                if ($request->getIsPreview() || $request->getHadToken()) {
+                if ($request->getIsPreview() || $request->getHadToken() || $request->getSiteToken() !== null) {
                     $this->_enabled = $this->_enabledGlobally = false;
                 } else {
                     $this->_enabled = !$request->getIsConsoleRequest();

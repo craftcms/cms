@@ -233,8 +233,12 @@ class Craft extends Yii
         $filePath = $compiledClassesPath . DIRECTORY_SEPARATOR . "CustomFieldBehavior_$storedFieldVersion.php";
 
         if ($fieldVersionExists && file_exists($filePath)) {
-            include $filePath;
-            return;
+            // With opcache.enable_file_override, file_exists() can return true for a deleted file that's still
+            // cached, and with opcache.validate_permission the include then fails. If it does, regenerate the file.
+            if ((@include $filePath) !== false && class_exists(CustomFieldBehavior::class, false)) {
+                return;
+            }
+            FileHelper::invalidate($filePath);
         }
 
         [$fields, $generatedFieldHandles] = self::_fields();
