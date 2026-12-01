@@ -212,7 +212,17 @@ A source implements `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`:
 
 Each method receives the site whose sitemap Craft is building, and should scope its results to that site. Search engines remember sitemap URLs, so keep handles stable. Craft also stores each source's settings under its handle. Handles must be unique, and core uses the `entries-` prefix for sections and `assets-` for volumes. Craft throws an exception when two sources share one.
 
-A source that lists elements can implement `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` instead. It adds `elementType()`, which returns the element type the source lists. The source's row on Settings → Sitemaps then gets a criteria builder for that type, and the source applies the criteria with `SitemapSources::condition()`.
+A source that lists elements can implement `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` instead. It adds `elementType()`, which returns the element type the source lists. The source's row on Settings → Sitemaps then gets a criteria builder for that type.
+
+Most element sources should extend `CraftCms\Cms\Sitemap\Sources\ElementSitemapSource`, which core's section and volume sources also extend. It implements `count()`, `lastModified()`, and `urls()` from an element query that the source returns from `query()`:
+
+- It counts the elements and finds the newest change in one query.
+- It loads a page's elements 500 at a time, so a 50,000-URL page doesn't hold every element in memory.
+- Each URL's `<lastmod>` is the later of the element's last save and the last change to its URI in the site.
+- When the source implements `ElementSitemapSourceInterface`, it applies the criteria from Settings → Sitemaps to the query.
+- It records the query's cache dependencies, so Craft clears the source's cached sitemaps when an element changes.
+
+`enabledByDefault()` returns `true`. A source can override `elementUrl()` to change or drop an element's URL, and `collectCacheInfo()` to record other cache dependencies.
 
 This source lists recipes in one sitemap per site and applies the recipe criteria from Settings → Sitemaps:
 
@@ -225,12 +235,9 @@ use App\Elements\Recipe;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
-use CraftCms\Cms\Sitemap\Data\SitemapUrl;
-use CraftCms\Cms\Sitemap\SitemapSources;
-use DateTimeInterface;
-use Illuminate\Support\Facades\Date;
+use CraftCms\Cms\Sitemap\Sources\ElementSitemapSource;
 
-class RecipesSitemapSource implements ElementSitemapSourceInterface
+class RecipesSitemapSource extends ElementSitemapSource implements ElementSitemapSourceInterface
 {
     public function handle(): string
     {
@@ -242,65 +249,23 @@ class RecipesSitemapSource implements ElementSitemapSourceInterface
         return 'Recipes';
     }
 
-    public function enabledByDefault(): bool
-    {
-        return true;
-    }
-
     public function elementType(): string
     {
         return Recipe::class;
     }
 
-    public function count(Site $site): int
+    protected function query(Site $site): ?ElementQuery
     {
-        return $this->query($site)->count();
-    }
-
-    public function lastModified(Site $site): ?DateTimeInterface
-    {
-        $date = $this->query($site)->max('elements.dateUpdated');
-
-        return $date !== null ? Date::parse($date, 'UTC') : null;
-    }
-
-    public function urls(Site $site, int $offset, int $limit): iterable
-    {
-        $recipes = $this->query($site)
-            ->orderBy('elements.id')
-            ->offset($offset)
-            ->limit($limit)
-            ->all();
-
-        $urls = [];
-
-        foreach ($recipes as $recipe) {
-            if ($url = $recipe->getUrl()) {
-                $urls[] = new SitemapUrl($url, $recipe->dateUpdated, $recipe);
-            }
-        }
-
-        return $urls;
-    }
-
-    private function query(Site $site): ElementQuery
-    {
-        $query = Recipe::find()
+        return Recipe::find()
             ->siteId($site->id)
             ->uri(':notempty:');
-
-        app(SitemapSources::class)->condition($this)?->modifyQuery($query);
-
-        return $query;
     }
 }
 ```
 
-`SitemapSources::condition()` returns the criteria an administrator set for the source, or `null` when there are none. Craft leaves a source out of the index, and answers its pages with a 404, while its switch is off, so a source doesn't need to check that itself.
+Craft leaves a source out of the index, and answers its pages with a 404, while its switch is off, so a source doesn't need to check that itself.
 
-A page can list up to 50,000 URLs. To keep memory down on large pages, `urls()` can be a generator that loads elements a chunk at a time and yields each `SitemapUrl`. Craft keeps only each URL's `loc` and `lastmod`, not its element.
-
-Element queries record their own cache dependencies, so Craft clears this source's cached sitemaps when a recipe changes. A source that reads anything other than element queries should call `ElementCaches::collectCacheTags()` or `ElementCaches::setCacheExpiryDate()` while it builds, or its sitemaps stay cached until `cacheDuration` passes.
+A source that implements `SitemapSourceInterface` directly gets the criteria with `SitemapSources::condition()`, which returns `null` when there are none. Its `urls()` can be a generator that yields each `SitemapUrl`, and Craft keeps only each URL's `loc` and `lastmod`, not its element. A source that reads anything other than element queries should call `ElementCaches::collectCacheTags()` or `ElementCaches::setCacheExpiryDate()` while it builds, or its sitemaps stay cached until `cacheDuration` passes.
 
 ## Changing sitemaps with events
 

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Sitemap\Contracts;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Sitemap\Data\SitemapUrl;
 use CraftCms\Cms\Sitemap\SitemapSources;
+use CraftCms\Cms\Sitemap\Sources\ElementSitemapSource;
 use DateTimeInterface;
 
 /**
@@ -18,6 +19,9 @@ use DateTimeInterface;
  *
  * Settings → Sitemaps shows each source with a toggle that leaves it out of the sitemaps. A source that lists elements
  * can implement {@see ElementSitemapSourceInterface}, and the page then shows a condition for it too.
+ *
+ * Sources that list elements can extend {@see ElementSitemapSource}, which implements counting, paging and caching
+ * from an element query.
  *
  * Craft caches each sitemap until something invalidates the element caches its queries depend on. Element queries
  * record their own dependencies. A source that reads anything else should call `ElementCaches::collectCacheTags()` or

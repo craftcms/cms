@@ -308,7 +308,7 @@
 - Added `CraftCms\Cms\Field\Field::tableAttributeAlignment()`, and element types’ table attributes can now set `align` to `end` to right-align their element index columns. ([#20782](https://github.com/craftcms/cms/pull/20782))
 
 #### Plugins
-- Added `CraftCms\Cms\Sitemap\SitemapSources`, `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, and `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface` so plugins can register custom sitemap sources, with optional element criteria on Settings → Sitemaps.
+- Added `CraftCms\Cms\Sitemap\SitemapSources`, `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface`, and `CraftCms\Cms\Sitemap\Sources\ElementSitemapSource` so plugins can register custom sitemap sources, with optional element criteria on Settings → Sitemaps.
 - Added `CraftCms\Cms\Sitemap\Events\SitemapRendering` and `CraftCms\Cms\Sitemap\Events\SitemapUrlResolving` events for replacing a sitemap response or modifying and excluding individual URLs.
 - Added `CraftCms\Cms\Element\Conditions\ElementCondition::$excludedRuleTypes` to hide specific rule types from the condition builder.
 - Added `CraftCms\Cms\Utility\Utility::contentMaxWidth()`, which utilities can override to cap their page’s content at the control panel’s readable width and center it, as the System Messages and Yii2 Loose Ends utilities now do.
