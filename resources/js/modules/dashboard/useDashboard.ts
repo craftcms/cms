@@ -155,9 +155,23 @@ export function useDashboard(
     if (!left) router.reload({only: ['widgets']});
   }
 
+  /** The tab `widgets` are on. */
+  let widgetsTab = props.selectedTab;
+
   watch(
     () => props.widgets,
     (value) => {
+      // Another tab's widgets are shown straight away. Settings open in the
+      // sidebar stay open, as do new widgets' settings, which go on the tab
+      // they were added to.
+      if (props.selectedTab !== widgetsTab) {
+        widgetsTab = props.selectedTab;
+        widgets.value = [
+          ...value,
+          ...widgets.value.filter((widget) => widget.id < 0),
+        ];
+        return;
+      }
       if (settingsOpen.size) {
         reloadAfterSettings = true;
         return;

@@ -81,9 +81,10 @@ const WidgetFrame = defineComponent({
 
 function mount(
   widgets: DashboardWidget[],
-  widgetTypes: Record<string, WidgetType> = {}
+  widgetTypes: Record<string, WidgetType> = {},
+  selectedTab = 'main'
 ) {
-  const props = reactive({widgets, widgetTypes});
+  const props = reactive({widgets, widgetTypes, selectedTab});
   host = document.createElement('div');
   document.body.append(host);
   app = createApp(
@@ -317,6 +318,17 @@ it('sets aside widgets reloaded while settings are open, and reloads them once t
   dashboard.settingsToggled(2, false);
 
   expect(state.reload).toHaveBeenCalledWith({only: ['widgets']});
+});
+
+it('shows another tab’s widgets while settings are open, keeping new widgets being filled in', async () => {
+  const props = mount([widget(1), widget(2), widget(-1)]);
+  dashboard.settingsToggled(2, true);
+
+  props.selectedTab = 'news';
+  props.widgets = [widget(5)];
+  await nextTick();
+
+  expect(dashboard.widgets.value.map(({id}) => id)).toEqual([5, -1]);
 });
 
 it('doesn’t reload a page it’s left with settings open after elements were saved', async () => {
