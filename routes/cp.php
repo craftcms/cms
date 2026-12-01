@@ -71,6 +71,7 @@ use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
 use CraftCms\Cms\Http\Controllers\Utilities\DbBackupController;
 use CraftCms\Cms\Http\Controllers\Utilities\DeprecationErrorsController;
 use CraftCms\Cms\Http\Controllers\Utilities\FindAndReplaceController;
+use CraftCms\Cms\Http\Controllers\Utilities\HealthController;
 use CraftCms\Cms\Http\Controllers\Utilities\MigrationsController;
 use CraftCms\Cms\Http\Controllers\Utilities\ProjectConfigController;
 use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
@@ -186,6 +187,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::post('utilities/clear-caches/invalidate-tags', [ClearCachesController::class, 'invalidateTags']);
     Route::post('utilities/db-backup', DbBackupController::class);
     Route::post('utilities/find-and-replace', FindAndReplaceController::class);
+    Route::post('utilities/health/run', HealthController::class)->name('utilities.health.run');
 
     Route::prefix('utilities/project-config')->group(function () {
         Route::get('diff', [ProjectConfigController::class, 'diff']);

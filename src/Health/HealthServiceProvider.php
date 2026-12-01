@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Health;
+
+use CraftCms\Cms\Notification\NotificationTypes;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * @since 6.0.0
+ */
+class HealthServiceProvider extends ServiceProvider
+{
+    public function boot(NotificationTypes $notificationTypes): void
+    {
+        // Checks name their notification types, so admins can route them without each plugin registering both
+        $notificationTypes->defer(function (NotificationTypes $notificationTypes): void {
+            $notificationTypes->register(...app(HealthCheckTypes::class)->types()
+                ->map(fn (string $check): ?string => $check::notificationType())
+                ->filter()
+                ->unique()
+                ->values()
+                ->all());
+        });
+
+        // Each check runs on its own schedule
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            foreach (app(HealthCheckTypes::class)->types() as $check) {
+                $check::schedule($schedule
+                    ->call(fn () => app(HealthChecks::class)->run($check))
+                    ->name('craft:health-checks:'.$check::handle()))
+                    ->withoutOverlapping();
+            }
+        });
+    }
+}

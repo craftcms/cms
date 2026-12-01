@@ -79,6 +79,8 @@ readonly class Table
 
     public const string GQLTOKENS = 'gqltokens';
 
+    public const string HEALTHCHECKS = 'healthchecks';
+
     public const string IMAGEHASHES = 'imagehashes';
 
     public const string IMAGETRANSFORMINDEX = 'imagetransformindex';
