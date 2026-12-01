@@ -77,6 +77,7 @@
     reflow,
     settingsToggled,
     newWidgetTab,
+    movesSettled,
     add,
   } = useDashboard(props, {showNewSettings: openWidgetSettings});
 
@@ -120,7 +121,10 @@
    * Shows a tab, loading only its widgets. The first tab has the dashboard's
    * own URL; others add `?tab=`, so they can be linked to.
    */
-  function showTab(key: string, reloadTabs = false) {
+  async function showTab(key: string, reloadTabs = false) {
+    // The tabs' widgets are reloaded too, as the tab shown may have changed
+    // since they loaded. A new widget's move onto its tab is in them.
+    await movesSettled();
     router.get(
       dashboardIndex.url(
         undefined,
@@ -131,9 +135,7 @@
       ),
       {},
       {
-        only: reloadTabs
-          ? ['widgets', 'selectedTab', 'dashboardTabs']
-          : ['widgets', 'selectedTab'],
+        only: ['widgets', 'selectedTab', 'dashboardTabs'],
         preserveState: true,
         preserveScroll: true,
         replace: true,

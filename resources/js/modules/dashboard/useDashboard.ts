@@ -297,6 +297,9 @@ export function useDashboard(
     )
   );
 
+  /** A new widget's move onto the tab it was added to, which tabs' widgets wait for. */
+  let pendingMove: Promise<unknown> = Promise.resolve();
+
   /** The tabs new widgets whose settings are being filled in were added to. */
   const newWidgetTabs = new Map<number, string>();
 
@@ -319,7 +322,7 @@ export function useDashboard(
     // A new widget is saved by its settings form, which doesn't know the
     // tab, so it's moved onto the tab it was added to once it's saved.
     if (widget && tab) {
-      actionClient
+      pendingMove = actionClient
         .post(moveWidget.url(), {id: widget.id, tab})
         .then(() => {
           if (elsewhere && !left) router.reload({only: ['dashboardTabs']});
@@ -593,6 +596,8 @@ export function useDashboard(
     reflow,
     settingsToggled,
     newWidgetTab,
+    /** Resolves once a new widget is on the tab it was added to. */
+    movesSettled: () => pendingMove,
     add,
   };
 }
