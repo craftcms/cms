@@ -423,7 +423,7 @@ readonly class Assets
         $asset = Asset::find()
             ->id($id)
             ->uid($uid)
-            ->site($siteId ?? '*')
+            ->siteId($siteId ?? '*')
             ->preferSites([$siteId ?? Craft::$app->getSites()->getCurrentSite()->id])
             ->unique()
             ->one();

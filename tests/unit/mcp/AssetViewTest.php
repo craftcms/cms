@@ -91,6 +91,8 @@ class AssetViewTest extends TestCase
 
         self::assertFalse($this->call('assets_view', ['ids' => [$asset->id]])['isError'] ?? false);
         self::assertFalse($this->call('assets_download_url', ['id' => $asset->id])['isError'] ?? false);
+        self::assertFalse($this->call('assets_view', ['ids' => [$asset->id], 'siteId' => $otherSite->id])['isError'] ?? false);
+        self::assertTrue($this->call('assets_view', ['ids' => [$asset->id], 'siteId' => Craft::$app->getSites()->getCurrentSite()->id])['isError']);
     }
 
     public function testViewRasterizesSvgs(): void
