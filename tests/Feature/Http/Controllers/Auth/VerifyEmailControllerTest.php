@@ -61,6 +61,11 @@ test('fallback template renders verify-email web component', function () {
 test('store validates required fields', function () {
     postJson(action([VerifyEmailController::class, 'store']), [])
         ->assertJsonValidationErrors(['code', 'uid']);
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'code' => ['code'],
+        'uid' => [User::findOne()->uid],
+    ])->assertJsonValidationErrors(['code', 'uid']);
 });
 
 test('store aborts for invalid user uid', function () {

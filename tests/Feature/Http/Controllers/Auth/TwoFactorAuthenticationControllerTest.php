@@ -274,6 +274,20 @@ test('showForm handles JSON requests', function () {
         ->assertJsonStructure(['authMethod', 'otherMethods', 'authForm', 'returnUrl']);
 });
 
+test('showForm rejects array parameters', function (string $param) {
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    getJson(action([TwoFactorAuthenticationController::class, 'showForm'], [
+        $param => ['x'],
+    ]))->assertBadRequest();
+})->with(['method', 'returnUrl']);
+
 test('showForm strips a javascript: returnUrl', function (string $returnUrl) {
     $user = User::findOne();
     Authenticator::create([
