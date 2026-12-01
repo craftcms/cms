@@ -17,6 +17,7 @@ use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use crafttests\fixtures\SitesFixture;
 use GuzzleHttp\Psr7\ServerRequest;
+use Imagick;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
 class AssetViewTest extends TestCase
@@ -102,6 +103,43 @@ class AssetViewTest extends TestCase
 
         self::assertSame('image/png', $result['content'][2]['mimeType'], json_encode($result));
         self::assertSame([200, 100], array_slice(getimagesizefromstring(base64_decode($result['content'][2]['data'])), 0, 2));
+    }
+
+    public function testViewKeepsJpegsAsJpegs(): void
+    {
+        $image = new Imagick();
+        $image->newImage(300, 150, 'green', 'jpg');
+        $path = Craft::$app->getPath()->getTempPath() . '/source.jpg';
+        $image->writeImage($path);
+        $asset = $this->createAsset('photo.jpg', $path);
+
+        $result = $this->call('assets_view', ['ids' => [$asset->id], 'size' => 100]);
+
+        self::assertSame('image/jpeg', $result['content'][2]['mimeType']);
+        self::assertSame([100, 50, IMAGETYPE_JPEG], array_slice(getimagesizefromstring(base64_decode($result['content'][2]['data'])), 0, 3));
+    }
+
+    public function testViewShowsTheFirstFrameOfAnimatedGifs(): void
+    {
+        $gif = new Imagick();
+
+        foreach (['red', 'blue'] as $color) {
+            $frame = new Imagick();
+            $frame->newImage(300, 150, $color, 'gif');
+            $gif->addImage($frame);
+        }
+
+        $path = Craft::$app->getPath()->getTempPath() . '/source.gif';
+        $gif->writeImages($path, true);
+        $asset = $this->createAsset('animation.gif', $path);
+
+        $result = $this->call('assets_view', ['ids' => [$asset->id], 'size' => 100]);
+
+        self::assertSame('image/png', $result['content'][2]['mimeType']);
+        $preview = new Imagick();
+        $preview->readImageBlob(base64_decode($result['content'][2]['data']));
+        self::assertSame([1, 100, 50], [$preview->getNumberImages(), $preview->getImageWidth(), $preview->getImageHeight()]);
+        self::assertSame(['r' => 255, 'g' => 0, 'b' => 0], array_intersect_key($preview->getImagePixelColor(50, 25)->getColor(), ['r' => 0, 'g' => 0, 'b' => 0]));
     }
 
     public function testDownloadUrlsAreSingleUseTokensForTheUser(): void
