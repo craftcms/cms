@@ -97,6 +97,10 @@ test('gates actions but not 2fa setup or logout when 2fa is required but not act
         ->assertExactJson(['message' => 'Your account requires two-step verification. Please enable one of these methods before proceeding.']);
 
     $this->actingAs($user)
+        ->postJson("/$cpActions/users/send-password-reset-email", ['userId' => 1])
+        ->assertForbidden();
+
+    $this->actingAs($user)
         ->postJson("/$cpActions/auth/method-listing-html")
         ->assertOk()
         ->assertJsonStructure(['html']);

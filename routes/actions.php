@@ -143,7 +143,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
 
         // Auth
         // Users who still need to set up two-step verification can sign in, check their session and verify themselves
-        Route::allowDuringMaintenance()->withoutMiddleware(Enforce2fa::class)->group(function () use ($middleware) {
+        Route::allowDuringMaintenance()->withoutMiddleware(Enforce2fa::class)->group(function () {
             Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function () {
                 Route::post('auth/verify-totp', [TwoFactorAuthenticationController::class, 'verify']);
                 Route::post('auth/verify-recovery-code', [TwoFactorAuthenticationController::class, 'verifyRecoveryCode']);
@@ -162,10 +162,11 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             Route::post('users/renew-session', [SessionInfoController::class, 'renew'])
                 ->middleware('auth');
             Route::get('users/login-methods', [SessionInfoController::class, 'loginMethods']);
-            Route::middleware(
-                in_array('craft.cp', $middleware) ? null : 'throttle:password-reset'
-            )->post('users/send-password-reset-email', [PasswordController::class, 'sendPasswordResetEmail']);
         });
+        // Signed-in users can send reset emails to other users, so this stays behind Enforce2fa
+        Route::allowDuringMaintenance()->middleware(
+            in_array('craft.cp', $middleware) ? null : 'throttle:password-reset'
+        )->post('users/send-password-reset-email', [PasswordController::class, 'sendPasswordResetEmail']);
         Route::any('users/get-elevated-session-timeout', [SessionInfoController::class, 'confirmTimeout'])
             ->middleware(StartSessionWithoutPersistence::class)
             ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, Enforce2fa::class]);
