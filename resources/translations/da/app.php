@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Gem og tilføj en mere',
     'Save and continue editing' => 'Gem og fortsæt med redigering',
     'Save and send activation email' => 'Gem og send aktiveringsmail',
+    'Save as a new entry type' => 'Gem som ny posttype',
     'Save as a new {type}' => '{type, select, post{Gem som en ny post} bruger{Gem som en ny bruger} kategori{Gem som en ny kategori} adresse{Gem som en ny adresse} indholdsblok{Gem som en ny indholdsblok} fil{Gem som en ny fil} tag{Gem som et nyt tag} kladde{Gem som en ny kladde} other{Gem som et nyt element ({type})}}',
     'Save assets uploaded by other users' => 'Gem aktiver, der er overført af andre brugere',
     'Save categories in the “{categoryGroup}” category group' => 'Gem kategorierne i kategorigruppen “{categoryGroup}”',

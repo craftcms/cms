@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Bewaren en nog een toevoegen',
     'Save and continue editing' => 'Opslaan en doorgaan met aanpassen',
     'Save and send activation email' => 'Opslaan en activerings-e-mail verzenden',
+    'Save as a new entry type' => 'Opslaan als nieuw itemtype',
     'Save as a new {type}' => '{type, select, item{Bewaren als een nieuw item} gebruiker{Bewaren als een nieuwe gebruiker} categorie{Bewaren als een nieuwe categorie} adres{Bewaren als een nieuw adres} bestand{Bewaren als een nieuw bestand} contentblok{Bewaren als een nieuw contentblok} label{Bewaren als een nieuw label} concept{Bewaren als een nieuw concept} other{Bewaren als een nieuw element ({type})}}',
     'Save assets uploaded by other users' => 'Door andere gebruikers geüploade bestanden opslaan',
     'Save categories in the “{categoryGroup}” category group' => 'Categorieën opslaan in de categoriegroep “{categoryGroup}”',

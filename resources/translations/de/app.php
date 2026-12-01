@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Speichern und einen neuen Eintrag hinzufügen',
     'Save and continue editing' => 'Speichern und mit Bearbeitung fortfahren',
     'Save and send activation email' => 'Speichern und Aktivierungs-E-Mail senden',
+    'Save as a new entry type' => 'Als neuen Eintragstyp speichern',
     'Save as a new {type}' => '{type, select, Eintrag{Als neuen Eintrag speichern} Benutzer{Als neuen Benutzer speichern} Inhaltsblock{Als neuen Inhaltsblock speichern} Entwurf{Als neuen Entwurf speichern} Kategorie{Als neue Kategorie speichern} Adresse{Als neue Adresse speichern} Datei{Als neue Datei speichern} Asset{Als neues Asset speichern} Schlagwort{Als neues Schlagwort speichern} other{Als neues Element ({type}) speichern}}',
     'Save assets uploaded by other users' => 'Von anderen Benutzern hochgeladene Dateien speichern',
     'Save categories in the “{categoryGroup}” category group' => 'Kategorien der Kategorie-Gruppe „{categoryGroup}“ speichern',

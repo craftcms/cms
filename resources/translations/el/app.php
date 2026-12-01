@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Αποθήκευση και προσθήκη άλλου',
     'Save and continue editing' => 'Αποθήκευση και συνέχεια επεξεργασίας',
     'Save and send activation email' => 'Αποθήκευση και αποστολή email ενεργοποίησης',
+    'Save as a new entry type' => 'Αποθήκευση ως νέος τύπος εγγραφής',
     'Save as a new {type}' => 'Αποθήκευση ως νέο στοιχείο ({type})',
     'Save assets uploaded by other users' => 'Αποθήκευση assets που ανέβασαν άλλοι χρήστες',
     'Save categories in the “{categoryGroup}” category group' => 'Αποθήκευση κατηγοριών στην ομάδα κατηγοριών «{categoryGroup}»',

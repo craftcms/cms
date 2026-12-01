@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Zapisz i utwórz kolejny',
     'Save and continue editing' => 'Zapisz i kontynuuj edycję',
     'Save and send activation email' => 'Zapisz i wyślij aktywacyjną wiadomość e-mail',
+    'Save as a new entry type' => 'Zapisz jako nowy typ wpisu',
     'Save as a new {type}' => 'Zapisz jako nowy element ({type})',
     'Save assets uploaded by other users' => 'Zapisz zasoby przesłane przez innych użytkowników',
     'Save categories in the “{categoryGroup}” category group' => 'Zapisz kategorie w grupie kategorii „{categoryGroup}”',

@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Lagre og legg til ein ny',
     'Save and continue editing' => 'Lagre og hald fram med redigeringa',
     'Save and send activation email' => 'Lagre og send aktiveringse-post',
+    'Save as a new entry type' => 'Lagre som ny artikkeltype',
     'Save as a new {type}' => '{type, select, artikkel{Lagre som ny artikkel} brukar{Lagre som ny brukar} kategori{Lagre som ny kategori} adresse{Lagre som ny adresse} fil{Lagre som ny fil} innhaldsblokk{Lagre som ny innhaldsblokk} merke{Lagre som nytt merke} utkast{Lagre som nytt utkast} other{Lagre som nytt element ({type})}}',
     'Save assets uploaded by other users' => 'Lagre filer som er lasta opp av andre brukarar',
     'Save categories in the “{categoryGroup}” category group' => 'Lagre kategoriar i kategorigruppa «{categoryGroup}»',

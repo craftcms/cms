@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Salvar e adicionar outro',
     'Save and continue editing' => 'Salvar e continuar editando',
     'Save and send activation email' => 'Guardar e enviar e-mail de ativação',
+    'Save as a new entry type' => 'Guardar como um novo tipo de entrada',
     'Save as a new {type}' => '{type, select, entrada{Guardar como nova entrada} recurso{Guardar como novo recurso} categoria{Guardar como nova categoria} etiqueta{Guardar como nova etiqueta} utilizador{Guardar como novo utilizador} endereço{Guardar como novo endereço} rascunho{Guardar como novo rascunho} elemento{Guardar como novo elemento} other{Guardar como novo elemento ({type})}}',
     'Save assets uploaded by other users' => 'Guardar recursos carregados por outros utilizadores',
     'Save categories in the “{categoryGroup}” category group' => 'Guardar categorias no grupo de categorias “{categoryGroup}”',

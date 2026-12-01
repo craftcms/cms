@@ -2669,6 +2669,7 @@ return [
     'Save and add another' => 'Сохранить и добавить еще один',
     'Save and continue editing' => 'Сохранить и продолжить редактирование',
     'Save and send activation email' => 'Сохранить и отправить письмо для активации',
+    'Save as a new entry type' => 'Сохранить как новый тип записи',
     'Save as a new {type}' => 'Сохранить как новый элемент ({type})',
     'Save assets uploaded by other users' => 'Сохранять ресурсы, загруженные другими пользователями',
     'Save categories in the “{categoryGroup}” category group' => 'Сохранить категории в группе категорий «{categoryGroup}»',
