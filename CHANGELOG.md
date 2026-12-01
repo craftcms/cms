@@ -141,6 +141,8 @@
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
+- Added the `routable` element query param and GraphQL argument, which narrows results to elements that are served as elements at their URIs on the queried sites. Element types opt in by overriding `routableCondition()`; until then their queries match nothing.
+- Added `CraftCms\Cms\Element\Enums\ElementCapability::Uris`.
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
 - Fixed a bug where deleting items from control panel tables didn’t show a success message. ([#21272](https://github.com/craftcms/cms/pull/21272))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
