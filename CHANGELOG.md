@@ -3,7 +3,12 @@
 ## Unreleased
 
 - Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
+- MCP tools now delete Matrix entries only when they’re listed in the field’s new `delete` value, and reject `sortOrder` values that leave out existing entries, including within nested Matrix fields. ([#21176](https://github.com/craftcms/cms/discussions/21176))
+- The `elements_create` and `elements_update` MCP tools now return the nested entries of the Matrix fields they saved. ([#21176](https://github.com/craftcms/cms/discussions/21176))
+- Added the `nested_entries_move` MCP tool, which moves a nested entry within its field or into another owner’s Matrix field. ([#21176](https://github.com/craftcms/cms/discussions/21176))
+- MCP nested element summaries now include titles and entry type handles. ([#21176](https://github.com/craftcms/cms/discussions/21176))
 - Fixed a bug where punctuation could cause a search to match unrelated results when the `subLeft` search option was enabled.
+- Fixed a bug where the `elements_list` MCP tool listed an owner’s nested entries by ID rather than by their position. ([#21176](https://github.com/craftcms/cms/discussions/21176))
 - Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
 - Fixed a bug where the “Replace relations” deletion blocker action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
 - Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21222](https://github.com/craftcms/cms/pull/21222))
