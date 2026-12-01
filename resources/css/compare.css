@@ -27,8 +27,10 @@
 }
 
 @media (forced-colors: active) {
+  /* In a table, on its first visible cell, which `data-compare-start` marks,
+     since cells only screen readers get come before it. */
   .cp-compare-changed:not(tr),
-  tr.cp-compare-changed > :first-child {
+  tr.cp-compare-changed > [data-compare-start] {
     border-inline-start: 4px solid Highlight;
   }
 }

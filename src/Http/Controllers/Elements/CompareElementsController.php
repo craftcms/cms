@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers\Elements;
 use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\FileKind;
+use CraftCms\Cms\Asset\ImageDuplicates;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -17,7 +18,9 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\ElementCrumbs;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
+use CraftCms\Cms\Image\ColorGrid;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
+use CraftCms\Cms\Image\ImageHash;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -53,6 +56,12 @@ readonly class CompareElementsController
 
     /** How many recent revisions the version pickers list. */
     private const int MAX_REVISIONS = 10;
+
+    /**
+     * How far apart two images’ average colors can be, in any region and any channel from 0 to 255, for them to still
+     * look like copies. Recompressed and resized copies stay within a few; a recolored or inverted one doesn’t.
+     */
+    private const int MAX_COLOR_DIFFERENCE = 32;
 
     public function __construct(
         private FieldChangeComparisons $comparisons,
@@ -150,6 +159,50 @@ readonly class CompareElementsController
     }
 
     /**
+     * Whether image B doesn’t look like a copy of image A, or `null` when either has no hash to tell by.
+     *
+     * They’re copies when their hashes are as close as uploads’ duplicates are ({@see ImageDuplicates}) and their
+     * regions’ average colors are close too. A hash only follows where an image gets lighter or darker, so an
+     * inverted or recolored copy can match it.
+     */
+    private function looksDifferent(Asset $from, Asset $to): ?bool
+    {
+        $fromHash = $from->analysis?->hash;
+        $toHash = $to->analysis?->hash;
+
+        if (! ImageHash::isHash($fromHash) || ! ImageHash::isHash($toHash)) {
+            return null;
+        }
+
+        if (ImageHash::distance($fromHash, $toHash) > ImageDuplicates::MAX_DISTANCE) {
+            return true;
+        }
+
+        $fromGrid = $from->analysis?->colors?->grid ?? [];
+        $toGrid = $to->analysis?->colors?->grid ?? [];
+
+        // Grids of different shapes come from images of different shapes, which the hash already compares
+        if ($fromGrid === [] || array_map(count(...), $fromGrid) !== array_map(count(...), $toGrid)) {
+            return false;
+        }
+
+        foreach ($fromGrid as $row => $cells) {
+            foreach ($cells as $column => $hex) {
+                $a = ColorGrid::parse($hex);
+                $b = ColorGrid::parse($toGrid[$row][$column]);
+
+                for ($channel = 0; $channel < 3; $channel++) {
+                    if (abs($a[$channel] - $b[$channel]) > self::MAX_COLOR_DIFFERENCE) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The two images and their file’s details, for comparing them as images, when both sides are image assets.
      *
      * @return array{from: array<string, mixed>, to: array<string, mixed>, details: list<array{key: string, label: string}>}|null
@@ -184,7 +237,10 @@ readonly class CompareElementsController
 
         return [
             'from' => $image($from, 'from'),
-            'to' => $image($to, 'to'),
+            'to' => [
+                ...$image($to, 'to'),
+                'looksDifferent' => $this->looksDifferent($from, $to),
+            ],
             'details' => [
                 ['key' => 'filename', 'label' => t('Filename')],
                 ['key' => 'dimensions', 'label' => t('Dimensions')],

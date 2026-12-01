@@ -128,12 +128,28 @@
           })
         }}
       </caption>
+      <!-- Each row starts with what it is and whether the two differ, which
+           only screen readers get: sighted users see each value's label
+           above it, and the rows that differ filled. -->
+      <colgroup>
+        <col class="image-comparison__hidden-col" />
+        <col class="image-comparison__hidden-col" />
+        <col />
+        <col />
+      </colgroup>
       <thead>
         <tr>
+          <th scope="col" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Property name') }}</span>
+          </th>
+          <th scope="col" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Different') }}</span>
+          </th>
           <th
             v-for="side in ['from', 'to'] as const"
             :key="side"
-            :id="headerId(side)"
+            class="image-comparison__side"
+            :data-side="side"
             scope="col"
           >
             <span v-if="hideHeadings" class="sr-only">{{
@@ -194,11 +210,21 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-if="shownView === 'slider'">
+        <tr class="image-comparison__images">
+          <th scope="row" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Preview') }}</span>
+          </th>
+          <!-- Whether they look like copies, which only screen readers are
+               told: anyone who sees the images can tell. -->
+          <td class="image-comparison__hidden-cell">
+            <span v-if="image.looksDifferent" class="sr-only">{{
+              t('Yes')
+            }}</span>
+          </td>
           <td
+            v-if="shownView === 'slider'"
             colspan="2"
             class="image-comparison__slider-cell"
-            :headers="`${headerId('from')} ${headerId('to')}`"
           >
             <div
               class="image-comparison__slider"
@@ -267,63 +293,58 @@
               </span>
             </div>
           </td>
+          <template v-else>
+            <td
+              v-for="side in [from, image]"
+              :key="side === from ? 'from' : 'to'"
+              class="image-comparison__side"
+              :data-side="side === from ? 'from' : 'to'"
+              :data-compare-start="side === from || undefined"
+            >
+              <div class="image-comparison__preview" :style="{aspectRatio}">
+                <img
+                  v-if="src(side)"
+                  :src="src(side)!"
+                  :alt="side.alt ?? ''"
+                  @load="side === from && measure($event)"
+                  @error="failed.add(side.key)"
+                />
+                <span v-else>{{ t('Preview not available.') }}</span>
+              </div>
+            </td>
+          </template>
         </tr>
-        <tr v-else class="image-comparison__images">
-          <td
-            v-for="side in [from, image]"
-            :key="side === from ? 'from' : 'to'"
-            :headers="headerId(side === from ? 'from' : 'to')"
-          >
-            <div class="image-comparison__preview" :style="{aspectRatio}">
-              <img
-                v-if="src(side)"
-                :src="src(side)!"
-                :alt="side.alt ?? ''"
-                @load="side === from && measure($event)"
-                @error="failed.add(side.key)"
-              />
-              <span v-else>{{ t('Preview not available.') }}</span>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-      <tbody
-        v-for="detail in details"
-        :key="detail.key"
-        class="image-comparison__detail"
-      >
         <tr
-          class="image-comparison__label-row"
+          v-for="detail in details"
+          :key="detail.key"
+          class="image-comparison__detail"
           :class="{'cp-compare-changed': differs(image, detail)}"
         >
-          <th :id="headerId(`detail-${detail.key}`)" scope="rowgroup">
-            {{ detail.label }}
-            <span
-              v-if="differs(image, detail)"
-              class="image-comparison__badge"
-              >{{ t('Different') }}</span
-            >
+          <th scope="row" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ detail.label }}</span>
           </th>
-          <!-- Repeats the label above the other side's value, as the
-               Compare screen does. The row header already names it. -->
-          <td aria-hidden="true">
-            {{ detail.label }}
-            <span
-              v-if="differs(image, detail)"
-              class="image-comparison__badge"
-              >{{ t('Different') }}</span
-            >
+          <td class="image-comparison__hidden-cell">
+            <span v-if="differs(image, detail)" class="sr-only">{{
+              t('Yes')
+            }}</span>
           </td>
-        </tr>
-        <tr
-          class="image-comparison__value-row"
-          :class="{'cp-compare-changed': differs(image, detail)}"
-        >
           <td
             v-for="side in ['from', 'to'] as const"
             :key="side"
-            :headers="`${headerId(side)} ${headerId(`detail-${detail.key}`)}`"
+            class="image-comparison__side"
+            :data-side="side"
+            :data-compare-start="side === 'from' || undefined"
           >
+            <!-- The label above each side's value, as the Compare screen
+                 shows it. The row header names it for screen readers. -->
+            <span class="image-comparison__label" aria-hidden="true">
+              {{ detail.label }}
+              <span
+                v-if="differs(image, detail)"
+                class="image-comparison__badge"
+                >{{ t('Different') }}</span
+              >
+            </span>
             {{ value(side === 'from' ? from : image, detail) }}
           </td>
         </tr>
@@ -363,19 +384,29 @@
     text-align: start;
   }
 
-  .image-comparison__table tr > :first-child {
+  /* Rendered, so they stay cells of the table, but no wider than nothing. */
+  .image-comparison__hidden-col {
+    inline-size: 0;
+  }
+
+  /* Their text is `sr-only`, so it takes no height either. */
+  .image-comparison__table .image-comparison__hidden-cell {
+    position: relative;
+    inline-size: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .image-comparison__table [data-side='from'] {
     padding-inline-start: max(var(--_bleed), var(--c-spacing-xs));
   }
 
-  .image-comparison__table tr > :last-child {
+  .image-comparison__table [data-side='to'] {
     padding-inline-end: max(var(--_bleed), var(--c-spacing-xs));
-  }
-
-  .image-comparison__table tr > :nth-child(2) {
     border-inline-start: 1px solid var(--cp-compare-hairline);
   }
 
-  .image-comparison__table thead th {
+  .image-comparison__table thead .image-comparison__side {
     padding-block: var(--c-spacing-sm);
     border-block-end: 1px solid var(--c-color-neutral-border-quiet);
     background: var(--c-surface-raised);
@@ -383,7 +414,7 @@
   }
 
   /* Takes no room, but stays in the table, which its cells are named by. */
-  .image-comparison__table--hidden-headings thead th {
+  .image-comparison__table--hidden-headings thead .image-comparison__side {
     padding-block: 0;
     border-block-end: 0;
   }
@@ -408,13 +439,15 @@
     unicode-bidi: plaintext;
   }
 
-  .image-comparison__table .image-comparison__images > td,
+  .image-comparison__table .image-comparison__images > .image-comparison__side,
   .image-comparison__table tr > .image-comparison__slider-cell {
     padding-block: 0 var(--c-spacing-lg);
     padding-inline: 0;
   }
 
-  .image-comparison__table .image-comparison__images > :first-child {
+  .image-comparison__table
+    .image-comparison__images
+    > .image-comparison__side[data-side='from'] {
     border-inline-end: 1px solid transparent;
   }
 
@@ -449,8 +482,12 @@
     object-fit: contain;
   }
 
-  .image-comparison__label-row > * {
-    padding-block-start: var(--c-spacing-sm);
+  .image-comparison__detail > .image-comparison__side {
+    padding-block: var(--c-spacing-sm);
+  }
+
+  .image-comparison__label {
+    display: block;
     font-size: var(--c-text-sm);
     font-weight: var(--font-weight-medium);
   }
@@ -467,10 +504,6 @@
     font-size: calc(11rem / 16);
     font-weight: normal;
     line-height: 1.45;
-  }
-
-  .image-comparison__value-row > td {
-    padding-block-end: var(--c-spacing-sm);
   }
 
   .image-comparison__table tr > .image-comparison__slider-cell {

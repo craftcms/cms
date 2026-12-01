@@ -94,11 +94,28 @@ function mount(
   teardown = () => app.unmount();
 }
 
-/** The details whose rows say they differ, by their row headers. */
-function marked(): string[] {
-  return [...document.querySelectorAll('th[scope="rowgroup"]')]
-    .filter((header) => header.querySelector('.image-comparison__badge'))
-    .map((header) => header.firstChild!.textContent!.trim());
+/**
+ * The rows that say they differ, by their row headers: to screen readers, in
+ * the cell after the header, and to sighted users, with a badge. Throws if the
+ * two disagree.
+ */
+async function marked(): Promise<string[]> {
+  const said: string[] = [];
+  const badged: string[] = [];
+  for (const row of page.getByRole('row').all()) {
+    const header = row.getByRole('rowheader').query()?.textContent?.trim();
+    if (!header) {
+      continue;
+    }
+    if (row.getByRole('cell').first().query()?.textContent?.trim() === 'Yes') {
+      said.push(header);
+    }
+    if (row.element().querySelector('.image-comparison__badge')) {
+      badged.push(header);
+    }
+  }
+  expect(badged).toEqual(said.filter((header) => header !== 'Preview'));
+  return said;
 }
 
 it('marks the details that differ, but not those it isn’t told to compare', async () => {
@@ -127,6 +144,89 @@ it('marks the details that differ, but not those it isn’t told to compare', as
   expect(
     header.right - (link.element() as HTMLElement).getBoundingClientRect().right
   ).toBeLessThan(40);
+});
+
+it('lays out one row per detail, headed by its name, saying whether it differs before its values', async () => {
+  mount(image('a', 'Harbor'), [
+    image('b', 'Harbor copy', {filename: 'harbor-copy.jpg'}),
+  ]);
+  await expect.poll(marked).toEqual(['Filename']);
+
+  expect(
+    document.querySelectorAll('[data-image-comparison] tbody')
+  ).toHaveLength(1);
+  expect(
+    page
+      .getByRole('columnheader')
+      .elements()
+      .map((header) => header.textContent!.trim())
+  ).toEqual(['Property name', 'Different', 'Before', 'After']);
+
+  /** Each row's cells as a screen reader reads them across: header, then cells. */
+  const rows = page
+    .getByRole('row')
+    .all()
+    .slice(1)
+    .map((row) => [
+      row.getByRole('rowheader').element().textContent!.trim(),
+      ...row
+        .getByRole('cell')
+        .all()
+        .map((cell) => cell.query()?.textContent?.trim() ?? ''),
+    ]);
+  expect(rows[1]).toEqual([
+    'Filename',
+    'Yes',
+    expect.stringContaining('harbor.jpg'),
+    expect.stringContaining('harbor-copy.jpg'),
+  ]);
+  expect(rows[2]![0]).toBe('File size');
+  expect(rows[2]![1]).toBe('');
+
+  // The label above each value is for sighted users: the row header names it.
+  await expect
+    .element(page.getByRole('cell', {name: 'harbor-copy.jpg', exact: true}))
+    .toBeInTheDocument();
+  // And the columns only screen readers get take no room.
+  const before = page.getByRole('columnheader', {name: 'Before'}).element();
+  expect(
+    before.getBoundingClientRect().left -
+      document
+        .querySelector('[data-image-comparison] table')!
+        .getBoundingClientRect().left
+  ).toBeLessThan(1);
+});
+
+it('tells screen readers whether the images look like copies of each other', async () => {
+  const differs = () =>
+    page
+      .getByRole('row')
+      .all()
+      .find((row) => row.getByRole('rowheader', {name: 'Preview'}).query())!
+      .getByRole('cell')
+      .first()
+      .element()
+      .textContent!.trim();
+
+  mount(image('a', 'Harbor'), [
+    image('b', 'Lighthouse', {}, {looksDifferent: true}),
+  ]);
+  await expect.poll(differs).toBe('Yes');
+  await page.getByRole('button', {name: 'Slider'}).click();
+  await expect.element(page.getByRole('slider')).toBeVisible();
+  expect(differs()).toBe('Yes');
+  teardown();
+  document.body.replaceChildren();
+
+  for (const looksDifferent of [false, undefined]) {
+    mount(image('a', 'Harbor'), [
+      image('b', 'Harbor copy', {}, {looksDifferent}),
+    ]);
+    await expect.poll(differs).toBe('');
+    teardown();
+    document.body.replaceChildren();
+  }
+  teardown = () => {};
 });
 
 it('describes each image by its own alternative text, and leaves one without it undescribed', async () => {
@@ -162,7 +262,7 @@ it('switches between several images from a menu in place of the heading', async 
   await expect
     .element(page.getByRole('button', {name: 'Harbor at dusk Choose an image'}))
     .toBeVisible();
-  expect(marked()).toEqual([]);
+  expect(await marked()).toEqual([]);
   expect(page.getByRole('columnheader', {name: 'After'}).query()).toBeNull();
 
   await page

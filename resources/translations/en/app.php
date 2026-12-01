@@ -2551,6 +2551,7 @@ return [
     'Propagating {type}' => 'Propagating {type}',
     'Propagation Key Format' => 'Propagation Key Format',
     'Propagation Method' => 'Propagation Method',
+    'Property name' => 'Property name',
     'Province' => 'Province',
     'Pruning extra revisions' => 'Pruning extra revisions',
     'Public Registration' => 'Public Registration',
