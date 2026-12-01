@@ -338,8 +338,8 @@ it('splits a sitemap into pages of the page size set on Settings → Sitemaps', 
 });
 
 it('lists a separate sitemap for each site on a host, under the site’s own path, in one index', function () {
-    $fr = Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'hasUrls' => true, 'language' => 'fr-FR']);
-    $other = Site::factory()->create(['handle' => 'other', 'baseUrl' => 'https://other.example/', 'enabled' => true, 'hasUrls' => true, 'language' => 'de-DE']);
+    $fr = Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'groupId' => Sites::getPrimarySite()->groupId, 'hasUrls' => true, 'language' => 'fr-FR']);
+    $other = Site::factory()->create(['handle' => 'other', 'baseUrl' => 'https://other.example/', 'enabled' => true, 'groupId' => Sites::getPrimarySite()->groupId, 'hasUrls' => true, 'language' => 'de-DE']);
     Sites::refreshSites();
     $section = sitemapSection([$fr, $other]);
     sitemapEntry($section, 'post');
