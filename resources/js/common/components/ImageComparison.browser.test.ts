@@ -94,12 +94,6 @@ function mount(
   teardown = () => app.unmount();
 }
 
-function status(): string | undefined {
-  return document
-    .querySelector('[data-image-comparison] [role="status"]')
-    ?.textContent?.trim();
-}
-
 /** The details whose rows say they differ, by their row headers. */
 function marked(): string[] {
   return [...document.querySelectorAll('th[scope="rowgroup"]')]
@@ -107,7 +101,7 @@ function marked(): string[] {
     .map((header) => header.firstChild!.textContent!.trim());
 }
 
-it('marks and announces the details that differ, but not those it isn’t told to compare', async () => {
+it('marks the details that differ, but not those it isn’t told to compare', async () => {
   mount(image('a', 'Harbor', {uploaded: '11/1/26'}), [
     image(
       'b',
@@ -118,7 +112,6 @@ it('marks and announces the details that differ, but not those it isn’t told t
   ]);
 
   await expect.poll(marked).toEqual(['Filename']);
-  await expect.poll(status).toBe('These details differ: Filename');
   await expect
     .element(page.getByRole('columnheader', {name: 'Before'}))
     .toBeVisible();
@@ -141,7 +134,10 @@ it('switches between several images from a menu in place of the heading', async 
     image('b', 'Harbor at dusk'),
     image('c', 'Harbor at night', {size: '80 kB'}),
   ]);
-  await expect.poll(status).toBe('None of these details differ.');
+  await expect
+    .element(page.getByRole('button', {name: 'Harbor at dusk Choose an image'}))
+    .toBeVisible();
+  expect(marked()).toEqual([]);
   expect(page.getByRole('columnheader', {name: 'After'}).query()).toBeNull();
 
   await page
@@ -151,8 +147,7 @@ it('switches between several images from a menu in place of the heading', async 
     .getByRole('button', {name: 'Harbor at night', exact: true})
     .click();
 
-  await expect.poll(status).toBe('These details differ: File size');
-  expect(marked()).toEqual(['File size']);
+  await expect.poll(marked).toEqual(['File size']);
   await expect
     .element(
       page.getByRole('button', {name: 'Harbor at night Choose an image'})

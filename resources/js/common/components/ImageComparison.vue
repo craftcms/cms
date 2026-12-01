@@ -7,15 +7,7 @@
    * larger box, and a divider between them slides to show more of either.
    */
   import {t} from '@craftcms/ui';
-  import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    reactive,
-    shallowRef,
-    useId,
-    watch,
-  } from 'vue';
+  import {computed, reactive, shallowRef, useId, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {
     ComparedDetail,
@@ -38,14 +30,8 @@
        * Hidden, they have no menu or links.
        */
       hideHeadings?: boolean;
-      /**
-       * Whether it says which details differ, once it's shown and whenever
-       * that changes. Off while it's out of sight, such as in a dialog
-       * that hasn't opened yet, where it wouldn't be heard.
-       */
-      announce?: boolean;
     }>(),
-    {hideHeadings: false, announce: true}
+    {hideHeadings: false}
   );
 
   /** The index of the image in `to` being shown. */
@@ -107,44 +93,6 @@
     return detail.compared !== false && a !== null && b !== null && a !== b;
   }
 
-  /** Which details differ for the image being shown. */
-  const differences = computed(() => {
-    const labels = props.details
-      .filter((detail) => differs(image.value, detail))
-      .map((detail) => detail.label);
-
-    return labels.length
-      ? t('These details differ: {details}', {details: labels.join(', ')})
-      : t('None of these details differ.');
-  });
-
-  /**
-   * Says which details differ, as `announce` asks, and again for each image
-   * shown, even when the same ones differ. This has its own live
-   * region, as a dialog makes the page's announcer inert, and clears it once
-   * it's been read.
-   */
-  const status = shallowRef('');
-  let clearStatus: ReturnType<typeof setTimeout> | undefined;
-
-  watch(
-    [() => props.announce, differences, selected],
-    async ([announce]) => {
-      if (!announce) {
-        return;
-      }
-      clearTimeout(clearStatus);
-      // Emptied first, so the same message is read again.
-      status.value = '';
-      await nextTick();
-      status.value = differences.value;
-      clearStatus = setTimeout(() => (status.value = ''), 5000);
-    },
-    {immediate: true}
-  );
-
-  onBeforeUnmount(() => clearTimeout(clearStatus));
-
   /** The images to compare with, to choose from, when there's more than one. */
   const choices = computed<ActionItems>(() =>
     props.to.map((compared, index) => ({
@@ -165,7 +113,6 @@
 
 <template>
   <div class="image-comparison" data-image-comparison>
-    <p class="sr-only" role="status">{{ status }}</p>
     <table
       class="image-comparison__table"
       :class="{'image-comparison__table--hidden-headings': hideHeadings}"
