@@ -701,12 +701,16 @@ it('compares two image assets as images, with their files’ details, but not ot
     ]);
     $a = $image('harbor.jpg', 960, 640, 74_000);
     $b = $image('harbor-hero.png', 880, 587, 76_800);
+    AssetModel::find($a->id)->sites()->syncWithoutDetaching([$a->siteId => ['alt' => 'Boats moored at dawn']]);
     $text = comparedAsset();
 
     get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('images.details', fn (Collection $details) => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
+            // Only the author's own alternative text, never one made up from the title or filename.
+            ->where('images.from.alt', 'Boats moored at dawn')
+            ->where('images.to.alt', null)
             ->where('images.from.details.filename', 'harbor.jpg')
             ->where('images.from.details.dimensions', '960 × 640')
             ->where('images.from.details.type', 'JPG')

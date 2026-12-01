@@ -167,6 +167,8 @@ readonly class CompareElementsController
         $image = fn (Asset $asset, string $key): array => [
             'key' => $key,
             'title' => $asset->getUiLabel(),
+            // The author's own, or none: never made up from the title or filename (ATAG B.2.3.2).
+            'alt' => $asset->alt,
             'src' => app(Assets::class)->getThumbUrl($asset, 1280, 1280, false, ImageTransformMode::Fit),
             'details' => [
                 'filename' => $asset->getFilename(),

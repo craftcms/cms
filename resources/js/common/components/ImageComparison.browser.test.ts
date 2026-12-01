@@ -129,6 +129,31 @@ it('marks the details that differ, but not those it isn’t told to compare', as
   ).toBeLessThan(40);
 });
 
+it('describes each image by its own alternative text, and leaves one without it undescribed', async () => {
+  mount(image('a', 'Harbor', {}, {alt: 'Boats moored at dawn'}), [
+    image('b', 'Harbor copy'),
+  ]);
+  /** Only the image with alternative text is an image to a screen reader. */
+  const described = async () => {
+    await expect
+      .element(page.getByRole('img', {name: 'Boats moored at dawn'}))
+      .toBeVisible();
+    expect(page.getByRole('img').elements()).toHaveLength(1);
+  };
+  /** The other's `alt` is empty, not missing, so its URL isn't read in its place. */
+  const alts = () =>
+    [...document.querySelectorAll('[data-image-comparison] img')].map((img) =>
+      img.getAttribute('alt')
+    );
+
+  await described();
+  expect(alts()).toEqual(['Boats moored at dawn', '']);
+
+  await page.getByRole('button', {name: 'Slider'}).click();
+  await described();
+  expect(alts()).toEqual(['', 'Boats moored at dawn']);
+});
+
 it('switches between several images from a menu in place of the heading', async () => {
   mount(image('a', 'Harbor'), [
     image('b', 'Harbor at dusk'),

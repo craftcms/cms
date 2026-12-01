@@ -204,13 +204,13 @@
               <img
                 class="image-comparison__slider-image"
                 :src="src(image)!"
-                :alt="image.title"
+                :alt="image.alt ?? ''"
                 @error="failed.add(image.key)"
               />
               <img
                 class="image-comparison__slider-image image-comparison__slider-image--from"
                 :src="src(from)!"
-                :alt="from.title"
+                :alt="from.alt ?? ''"
                 @load="measure"
                 @error="failed.add(from.key)"
               />
@@ -268,7 +268,7 @@
               <img
                 v-if="src(side)"
                 :src="src(side)!"
-                :alt="side.title"
+                :alt="side.alt ?? ''"
                 @load="side === from && measure($event)"
                 @error="failed.add(side.key)"
               />
