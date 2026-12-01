@@ -17,10 +17,21 @@ return new class extends Migration
                 $table->boolean('hidden')->default(false)->after('settings');
             });
         }
+
+        // Each user has one row per inherited widget, even when two requests add it at once.
+        if (! Schema::hasIndex(Table::WIDGETS, ['userId', 'inheritedKey'], 'unique')) {
+            Schema::createIndex(Table::WIDGETS, ['userId', 'inheritedKey'], unique: true);
+        }
     }
 
     public function down(): void
     {
+        if (Schema::hasIndex(Table::WIDGETS, ['userId', 'inheritedKey'], 'unique')) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+                $table->dropUnique(Schema::indexName(Table::WIDGETS, ['userId', 'inheritedKey']));
+            });
+        }
+
         if (Schema::hasColumn(Table::WIDGETS, 'inheritedKey')) {
             Schema::table(Table::WIDGETS, function (Blueprint $table) {
                 $table->dropColumn(['inheritedKey', 'hidden']);

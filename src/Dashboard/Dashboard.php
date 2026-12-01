@@ -368,9 +368,7 @@ class Dashboard
 
         // It goes after the widgets the user sees now.
         $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget) => $widget->id)->all());
-        $row = Models\Widget::create([
-            'userId' => $userId,
-            'inheritedKey' => $key,
+        $row = Models\Widget::createOrFirst(['userId' => $userId, 'inheritedKey' => $key], [
             'type' => $config['type'],
             'color' => null,
             'sortOrder' => Models\Widget::query()->where('userId', $userId)->max('sortOrder') + 1,
@@ -853,9 +851,8 @@ class Dashboard
                 }
             }
 
-            Models\Widget::create([
-                'userId' => $user->getCraftUserId(),
-                'inheritedKey' => $key,
+            // Another request may have just added it.
+            Models\Widget::createOrFirst(['userId' => $user->getCraftUserId(), 'inheritedKey' => $key], [
                 'type' => $config['type'],
                 'color' => null,
                 'hidden' => $hidden,

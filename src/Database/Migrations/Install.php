@@ -1239,6 +1239,7 @@ class Install extends Migration
         Schema::createIndex(Table::VOLUMES, ['fieldLayoutId']);
         Schema::createIndex(Table::VOLUMES, ['dateDeleted']);
         Schema::createIndex(Table::WIDGETS, ['userId']);
+        Schema::createIndex(Table::WIDGETS, ['userId', 'inheritedKey'], unique: true);
         Schema::createIndex(Table::DASHBOARD_TABS, ['userId', 'key'], unique: true);
 
         Schema::create(Table::SEARCHINDEX, function (Blueprint $table) {
