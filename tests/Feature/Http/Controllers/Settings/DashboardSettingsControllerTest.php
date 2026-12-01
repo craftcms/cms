@@ -170,6 +170,23 @@ it('lets admins add Markdown widgets, which users get sanitized but can’t add 
         ->and($page->inertiaProps('widgetTypes')[MarkdownWidget::class.':w-md1']['selectable'])->toBeFalse();
 
     postJson(action([WidgetsController::class, 'store']), ['type' => MarkdownWidget::class])->assertJsonValidationErrorFor('type');
+
+    // Users can't change its settings, so later changes in Settings → Dashboard still reach them.
+    postJson(action([WidgetsController::class, 'update']), [
+        'widgetId' => $widget['id'],
+        'settings' => [...$markdown['settings'], 'title' => 'My title', 'content' => 'Mine'],
+    ])->assertOk();
+
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+        ...$widgets,
+        'w-md1' => [...$markdown, 'settings' => [...$markdown['settings'], 'title' => 'New title', 'content' => '**Be briefer.**']],
+    ])])->assertOk();
+
+    Once::flush();
+    $widget = collect(get(action([DashboardController::class, 'index']))->inertiaProps('widgets'))->firstWhere('name', 'House style');
+
+    expect($widget['title'])->toBe('New title')
+        ->and($widget['fragment']['html'])->toContain('<strong>Be briefer.</strong>');
 });
 
 it('gives users the first matching group dashboard over the default one, on Craft Pro', function () {

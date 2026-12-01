@@ -125,8 +125,9 @@ readonly class WidgetsController
 
         abort_unless($this->canUseWidget($widget), 403, 'User not authorized to use this widget.');
 
-        // Create a new widget model with the new settings
-        $settings = $widget instanceof Custom
+        // Create a new widget model with the new settings. File-based widgets and widgets only Settings → Dashboard
+        // can add, like Markdown widgets, keep the settings they're given there.
+        $settings = $widget instanceof Custom || ($widget instanceof Widget && $widget::isProjectConfigOnly())
             ? $widget->getSettings()
             : $request->input('settings', []);
 
