@@ -106,6 +106,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     use Concerns\QueriesFields;
     use Concerns\QueriesPlaceholderElements;
     use Concerns\QueriesRelatedElements;
+    use Concerns\QueriesRoutableElements;
     use Concerns\QueriesSites;
     use Concerns\QueriesStatuses;
     use Concerns\QueriesStructures;
@@ -2184,6 +2185,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $this->applyStructureParams($this);
         $this->applyOrderByParams($this);
         $this->applyUniqueParams($this);
+        $this->applyRoutableParams($this);
 
         if ($this->getOffset() !== null && $this->getLimit() === null && (DB::isMysql() || DB::isSqlite())) {
             // Limit is not optional in MySQL or SQLite

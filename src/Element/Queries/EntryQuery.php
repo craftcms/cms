@@ -17,10 +17,14 @@ use CraftCms\Cms\Element\Queries\Concerns\Entry\QueriesSections;
 use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
@@ -141,6 +145,89 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             static::applyEditable($query, $query->editable, $query);
             static::applySavable($query, $query->savable, $query);
         });
+    }
+
+    /**
+     * Section entries need a section with URLs and a template or route in the site. Nested entries need a Matrix field
+     * with a URI format and a template or route in the site, and no draft, revision or trashed element anywhere in
+     * their owner chain.
+     *
+     * In headless mode Craft renders no templates; the front end serves the URLs, so a section with URLs, or a Matrix
+     * field with a URI format, is enough.
+     */
+    #[Override]
+    protected function routableCondition(Site $site): Closure
+    {
+        $headless = Cms::config()->headlessMode;
+
+        $sectionIds = Sections::getAllSections()
+            ->filter(function (Section $section) use ($site, $headless) {
+                $settings = $section->getSiteSettings()[$site->id] ?? null;
+
+                return $settings?->hasUrls && ($headless || $settings->template || $settings->route);
+            })
+            ->map(fn (Section $section) => $section->id)
+            ->values()
+            ->all();
+
+        $fieldIds = Fields::getFieldsByType(Matrix::class, false)
+            ->filter(function (Matrix $field) use ($site, $headless) {
+                $settings = $field->siteSettings[$site->uid] ?? [];
+
+                return ! empty($settings['uriFormat']) && ($headless || ! empty($settings['template']) || ! empty($settings['route']));
+            })
+            ->map(fn (Matrix $field) => $field->id)
+            ->values()
+            ->all();
+
+        // Section entries have no fieldId and nested entries no sectionId; guard both so neither side is NULL.
+        return fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query
+                ->whereNotNull('entries.sectionId')
+                ->whereIn('entries.sectionId', $sectionIds))
+            ->orWhere(fn (Builder $query) => $query
+                ->whereNotNull('entries.fieldId')
+                ->whereIn('entries.fieldId', $fieldIds)
+                ->whereRaw(self::ownerChainIsLiveSql($query)));
+    }
+
+    /**
+     * Returns SQL that walks from a nested entry up its primary owners to the root and checks that none of them,
+     * including the entry itself, is derived (`canonicalId` set), a draft, a revision or trashed. Each step looks up
+     * one element by primary key, so the cost is one lookup per level for each matched row. The SQL refers only to
+     * `entries` columns, so MySQL runs it once per row instead of again when it joins `elements`.
+     * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops.
+     */
+    private static function ownerChainIsLiveSql(Builder $query): string
+    {
+        $grammar = $query->getGrammar();
+        $entriesTable = $grammar->wrapTable(Table::ENTRIES);
+        $elementsTable = $grammar->wrapTable(Table::ELEMENTS);
+        $outerEntry = $grammar->wrap('entries.id');
+        $chain = $grammar->wrap('routable_owner_chain');
+        $id = $grammar->wrap('id');
+        $primaryOwnerId = $grammar->wrap('primaryOwnerId');
+        $canonicalId = $grammar->wrap('canonicalId');
+        $draftId = $grammar->wrap('draftId');
+        $revisionId = $grammar->wrap('revisionId');
+        $dateDeleted = $grammar->wrap('dateDeleted');
+
+        $dead = $grammar->wrap('dead');
+        $isDead = "CASE WHEN o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$revisionId IS NOT NULL OR o.$dateDeleted IS NOT NULL THEN 1 ELSE 0 END";
+
+        return <<<SQL
+            NOT EXISTS (
+                WITH RECURSIVE $chain ($id, $dead) AS (
+                    SELECT o.$id, $isDead FROM $elementsTable o
+                    WHERE o.$id = $outerEntry
+                    UNION
+                    SELECT o.$id, $isDead FROM $chain c
+                    INNER JOIN $entriesTable e ON e.$id = c.$id
+                    INNER JOIN $elementsTable o ON o.$id = e.$primaryOwnerId
+                )
+                SELECT 1 FROM $chain WHERE $dead = 1
+            )
+            SQL;
     }
 
     #[Override]
