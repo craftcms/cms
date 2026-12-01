@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
 use CraftCms\Cms\Asset\Events\PreviewHandlerResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
+use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformDriverNotFoundException;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
@@ -418,6 +419,25 @@ it('keeps replacement bytes in a volume with a subpath', function () {
     expect($disk->get('uploads/document.txt'))->toBe('replacement')
         ->and(Asset::findOne($asset->id)->size)->toBe(11);
 });
+
+it('rejects replacing an asset file under a filename with a disallowed extension', function (string $filename) {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => $filename,
+        'kind' => FileKind::Unknown->value,
+    ]);
+    $replacement = UploadedFile::fake()->createWithContent('document.txt', 'replacement');
+
+    expect(fn () => $this->assets->replaceAssetFile($asset, $replacement->getPathname(), $asset->getFilename()))
+        ->toThrow(AssetDisallowedExtensionException::class);
+
+    $disk->assertMissing($filename);
+})->with(['document.php', 'document.txt.php', 'document']);
 
 it('moves existing assets between volumes while preserving their contents and metadata', function (bool $sameDisk) {
     config()->set('filesystems.disks.asset-move-destination', [

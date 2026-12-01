@@ -534,10 +534,10 @@ it('doesn’t let an inline edit redirect the save to another element', function
         'siteId' => $listed->siteId,
         'namespace' => 'inline',
         'inline' => ["element-$listed->id" => ['id' => $other->id, 'title' => 'Hacked']],
-    ])->assertOk();
+    ])->assertBadRequest();
 
     expect(Entry::find()->id($other->id)->status(null)->one()->title)->toBe('Other')
-        ->and(Entry::find()->id($listed->id)->status(null)->one()->title)->toBe('Hacked');
+        ->and(Entry::find()->id($listed->id)->status(null)->one()->title)->toBe('Listed');
 });
 
 it('applies inline edits to the elements they were posted for, whatever order the index lists them in', function () {

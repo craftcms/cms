@@ -41,6 +41,11 @@
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - `csrfInput()` no longer sets no-cache headers itself. Responses containing the CSRF token get them instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Craft now sends an `X-Robots-Tag: none` header for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283))
+- When public registration takes over an existing inactive user account, the user is now removed from the user groups it belonged to before being assigned to the default user group(s).
+- Asset filenames can no longer be changed by posting a `filename` param when saving an asset. `newFilename` should be used instead.
+- Assets can now only be saved with a new location in another volume, such as via `newLocation` on `elements/save`, if the user has permission to save assets in that volume.
+- Element index inline editing now rejects requests that post an element’s `id`, `uid`, or `canonicalId`.
+- The authenticated MCP server’s element listing and search tools now ignore criteria that aren’t element query params or custom field handles, and only accept `orderBy` values made of column names with an optional `asc` or `desc`.
 - Added the `element_sources_get` and `element_sources_save` MCP tools, for reading and saving element index sidebars. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - Added the `condition_schema` MCP tool, which lists the rules a condition accepts for custom sources, field layout visibility, and relation field selection. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - The `configuration_*` MCP tools now reject condition rules that Craft would drop, and accept field layouts in the shape `configuration_get` returns them. ([#21112](https://github.com/craftcms/cms/pull/21112))
@@ -87,6 +92,8 @@
 - `CraftCms\Cms\Mcp\Elements\BaseElementAdapter` now handles drafts for element types that support them. ([#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `CraftCms\Cms\Config\McpConfig::$serverInstructions` and `serverInstructions()`. ([#21270](https://github.com/craftcms/cms/pull/21270))
 - Added `CraftCms\Cms\Element\Jobs\ReplaceRelations::create()`. ([#21231](https://github.com/craftcms/cms/pull/21231))
+- `CraftCms\Cms\Asset\Assets::replaceAssetFile()` now throws an exception if the filename’s extension isn’t allowed by the `allowedFileExtensions` config setting.
+- `craft\elements\GlobalSet::canSave()` now returns `false` for users who don’t have permission to edit the global set.
 - Removed the `Response::setNoCacheHeaders()` macro. `CraftCms\Cms\Http\ResponseHeaders::setNoCacheHeaders()` should be used instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Removed `CraftCms\Cms\Http\ResponseHeaders::$noCache`, `$duration`, `$replace`, and `$headers`, and the `$replace` argument of `ResponseHeaders::setCache()`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Volumes’ `fs` setting has been renamed to `disk`, in project config, the `volumes` table, and the volume MCP tools. Existing project config is updated automatically, and project config that still uses `fs` can still be applied. ([#20959](https://github.com/craftcms/cms/pull/20959))
@@ -286,6 +293,10 @@
 - Fixed a bug where relation fields returned their elements in the default order for their element type, rather than the order they were selected in, for elements that hadn’t been saved since Craft 5.3. ([#21285](https://github.com/craftcms/cms/pull/21285))
 - Fixed a bug where `{asset:…:transform:…}` reference tags, such as the ones CKEditor saves for images with a transform, output the original image’s URL rather than the transform’s. ([#21294](https://github.com/craftcms/cms/pull/21294))
 - Fixed a bug where elements and tabs in field layout designers could disappear after being dragged, and couldn’t be dragged again. ([#21295](https://github.com/craftcms/cms/issues/21295), [#21297](https://github.com/craftcms/cms/pull/21297))
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-7xq7-8wfg-687g)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-96wg-7qqw-9946)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
