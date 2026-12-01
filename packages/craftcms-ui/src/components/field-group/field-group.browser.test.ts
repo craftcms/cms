@@ -237,3 +237,29 @@ it('drops a required sub-field’s asterisk in a required fieldset, leaving no g
   expect(getComputedStyle(asterisk).display).toBe('none');
   expect(actionsOffset(required!)).toBeCloseTo(actionsOffset(optional!), 0);
 });
+
+it('starts a new row after a line break, with one row gap above it', async () => {
+  const fieldGroup = document.createElement('craft-field-group');
+  fieldGroup.style.width = '900px';
+  fieldGroup.style.setProperty('--c-spacing-lg', '24px');
+  fieldGroup.innerHTML = `
+    <div id="title">Title</div>
+    <div class="line-break"></div>
+    <div id="summary">Summary</div>
+    <div id="start" class="width-50">Start</div>
+    <div class="line-break"></div>
+    <div id="end" class="width-50">End</div>
+    <div id="beside" class="width-50">Beside</div>
+  `;
+  document.body.append(fieldGroup);
+  await fieldGroup.updateComplete;
+  const rect = (id: string) =>
+    fieldGroup.querySelector(`#${id}`)!.getBoundingClientRect();
+
+  expect(rect('summary').top - rect('title').bottom).toBe(24);
+  expect(rect('start').top - rect('summary').bottom).toBe(24);
+  expect(rect('end').top - rect('start').bottom).toBe(24);
+  expect(rect('end').left).toBe(rect('start').left);
+  expect(rect('end').width).toBe(rect('start').width);
+  expect(rect('beside').top).toBe(rect('end').top);
+});
