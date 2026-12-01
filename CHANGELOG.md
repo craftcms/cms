@@ -259,6 +259,7 @@
 - Fixed a bug where the “Save as a new entry type” action on entry type edit pages was labeled “Save as a new entry”. ([#21244](https://github.com/craftcms/cms/issues/21244), [#21267](https://github.com/craftcms/cms/pull/21267))
 - Fixed a bug where invalid or expired account links in the control panel redirected to the front end’s login path. ([#21262](https://github.com/craftcms/cms/issues/21262), [#21264](https://github.com/craftcms/cms/pull/21264))
 - Fixed a bug where release previews showed other elements in the release as they’re live, rather than as their drafts in the release. ([#21211](https://github.com/craftcms/cms/issues/21211), [#21259](https://github.com/craftcms/cms/pull/21259))
+- Fixed a bug where Live Preview didn’t reload when a nested entry was edited from a Matrix field’s card. ([#21210](https://github.com/craftcms/cms/issues/21210), [#21258](https://github.com/craftcms/cms/pull/21258))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))
