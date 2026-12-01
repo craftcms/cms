@@ -83,6 +83,9 @@ readonly class Enforce2fa
 
         /** @var User $user */
         if ($this->auth->is2faRequired($user) && ! $this->auth->hasActiveMethod($user)) {
+            // Users without control panel access set up two-step verification on the front end
+            abort_if($request->isCpRequest() && ! $user->can('accessCp'), 403);
+
             if ($request->expectsJson()) {
                 return new JsonResponse([
                     'message' => t('Your account requires two-step verification. Set it up before proceeding.'),

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Models\Authenticator;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Route\Routes;
@@ -57,6 +58,18 @@ test('redirects user to 2fa setup when required but not active', function () {
         // A full document outside the Inertia shell, so its layout writes the `window.Craft` config the setup JS reads
         ->assertSee('window.Craft = {"', false)
         ->assertSee('"asciiCharMap":', false);
+});
+
+test('doesn’t reveal the control panel URL on the 2fa setup screen outside the control panel', function () {
+    Cms::config()->routing->cpTrigger('secret-cp-trigger');
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs(UserModel::factory()->createElement())
+        ->get('/test-2fa')
+        ->assertOk()
+        ->assertViewIs('_special.setup-2fa')
+        ->assertSee('"actionUrl":', false)
+        ->assertDontSee('secret-cp-trigger');
 });
 
 test('allows user through when 2fa is required and active', function () {
@@ -131,6 +144,11 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
 
     expect($exempt->reject(fn (IlluminateRoute $route) => in_array(Enforce2fa::class, $route->excludedMiddleware())))->toBeEmpty()
         ->and($exempt->map(fn (IlluminateRoute $route) => $route->uri())->unique()->sort()->values()->all())->toBe(collect([
+            '{actionTrigger}/auth/download-recovery-codes',
+            '{actionTrigger}/auth/generate-recovery-codes',
+            '{actionTrigger}/auth/method-listing-html',
+            '{actionTrigger}/auth/method-setup-html',
+            '{actionTrigger}/auth/remove-method',
             '{actionTrigger}/auth/passkey-request-options',
             '{actionTrigger}/auth/verify-recovery-code',
             '{actionTrigger}/auth/verify-totp',
@@ -176,4 +194,19 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
             'set-password',
             'verifyemail',
         ])->sort()->values()->all());
+});
+
+test('refuses control panel requests from users who can’t access the control panel when 2fa is required but not active', function () {
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    Route::get("$cpTrigger/test-2fa", fn () => 'ok')->middleware(Enforce2fa::class);
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs(UserModel::factory()->createElement())
+        ->get("/$cpTrigger/test-2fa")
+        ->assertForbidden();
+
+    $this->actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement())
+        ->get("/$cpTrigger/test-2fa")
+        ->assertOk()
+        ->assertViewIs('_special.setup-2fa');
 });

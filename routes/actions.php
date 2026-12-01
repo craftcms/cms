@@ -169,9 +169,10 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             ->middleware(StartSessionWithoutPersistence::class)
             ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
             ->allowDuring2faSetup();
+        // Front-end users need an elevated session to set up two-step verification
         Route::post('users/confirm-password', [SessionInfoController::class, 'confirmPassword'])
             ->allowDuring2faSetup()
-            ->middleware(['auth', 'can:accessCp'])
+            ->middleware(in_array('craft.cp', $middleware, true) ? ['auth', 'can:accessCp'] : ['auth'])
             ->block();
         Route::post('users/save-user', SaveUserController::class);
 
@@ -202,6 +203,15 @@ Route::prefix($routes->actionTriggerRoutePrefix())->group(function () {
         Route::post('entries/save-entry', StoreEntryController::class);
         Route::post('users/save-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'store']);
         Route::post('users/delete-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'destroy']);
+
+        // The current user’s own auth methods, which front-end users need to set up two-step verification
+        Route::allowDuring2faSetup()->group(function () {
+            Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
+            Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
+            Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
+            Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
+            Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
+        });
     });
 
     Route::middleware([RequireToken::class])->group(function () {
