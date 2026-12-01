@@ -80,6 +80,8 @@ class VolumeSitemapSource extends ElementSitemapSource implements ElementSitemap
 
     /**
      * Returns the query for the volume’s assets in the site, or `null` if the site’s sitemap doesn’t list them.
+     *
+     * @return AssetQuery<Asset>|null
      */
     protected function query(Site $site): ?AssetQuery
     {

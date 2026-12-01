@@ -136,7 +136,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
     #[Override]
@@ -380,6 +380,14 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         );
 
         return $settings;
+    }
+
+    #[Override]
+    public function attributeLabels(): array
+    {
+        return array_merge(parent::attributeLabels(), [
+            'siteSettings.*.uriFormat' => t('Entry URI Format'),
+        ]);
     }
 
     #[Override]
