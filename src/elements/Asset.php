@@ -1394,6 +1394,17 @@ class Asset extends Element
 
     /**
      * @inheritdoc
+     */
+    public function setAttributesFromRequest(array $values): void
+    {
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
+
+        parent::setAttributesFromRequest($values);
+    }
+
+    /**
+     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
