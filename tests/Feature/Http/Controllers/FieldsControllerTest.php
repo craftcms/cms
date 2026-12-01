@@ -24,6 +24,7 @@ use CraftCms\Cms\Route\CurrentElement;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
@@ -181,7 +182,7 @@ it('searches, sorts, and paginates fields through the index route', function (ar
     foreach ([['Article Alpha', 'zebra'], ['Article Zulu', 'apple'], ['Other', 'other']] as [$name, $handle]) {
         Fields::saveField(Fields::createField(['type' => PlainText::class, 'name' => $name, 'handle' => $handle]));
     }
-    Cms::config()->pageTrigger('p');
+    Cms::config()->routing->pageTrigger('p');
 
     $response = $this->withHeaders([
         'X-Inertia' => 'true',
@@ -274,7 +275,7 @@ it('renders the edit screen read-only without admin changes', function () {
 
     Cms::config()->allowAdminChanges(false);
 
-    $this->get(sprintf('/%s/settings/fields/edit/%d', Cms::config()->cpTrigger, $field->id))
+    $this->get(sprintf('/%s/settings/fields/edit/%d', Cms::config()->routing->cpTrigger, $field->id))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/fields/Edit')
             ->where('refreshUrl', null)
@@ -488,6 +489,30 @@ it('renders field layout and generated field values at their root submission pat
     $generatedFields = json_decode($crawler->filter('craft-generated-fields-table')->attr('data-payload'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($crawler->filter('[data-config-input][name="fieldLayout"]'))->toHaveCount(1)
+        ->and($generatedFields['nodes'][0]['control']['path'])->toBe(['generatedFields']);
+});
+
+it('prefixes the designer’s ids, but not its input names, with the requested id namespace', function () {
+    $html = $this->postJson(action([FieldsController::class, 'renderFieldLayoutDesigner']), [
+        'value' => [],
+        'elementType' => Entry::class,
+        'name' => 'fieldLayout',
+        'disabled' => false,
+        'customizableTabs' => true,
+        'withGeneratedFields' => true,
+        'withCardViewDesigner' => true,
+        'idNamespace' => 'slideout-4',
+    ])->assertOk()->json('html');
+    $crawler = new Crawler($html);
+    $ids = $crawler->filter('[id]')->each(fn (Crawler $element): string => $element->attr('id'));
+    $labelTargets = $crawler->filter('label[for]')->each(fn (Crawler $label): string => $label->attr('for'));
+    $generatedFields = Json::decode($crawler->filter('craft-generated-fields-table')->attr('data-payload'));
+
+    expect($ids)->toContain('slideout-4-thumb-style')
+        ->and(array_filter($ids, fn (string $id): bool => ! str_starts_with($id, 'slideout-4-')))->toBe([])
+        ->and($labelTargets)->not->toBeEmpty()
+        ->and(array_diff($labelTargets, $ids))->toBe([])
+        ->and($crawler->filter('[data-config-input][name="fieldLayout"]'))->toHaveCount(1)
         ->and($generatedFields['nodes'][0]['control']['path'])->toBe(['generatedFields']);
 });
 

@@ -43,8 +43,7 @@ class SetHeaders
         if (
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
-            $request->has(HandleTokenRequest::TOKEN_KEY) ||
-            $request->hasHeader(HandleTokenRequest::TOKEN_HEADER) ||
+            $request->getHadToken() ||
             $hasPreviewParam ||
             ($request->isActionRequest() && ! ($request->route()?->getActionName() === LoginController::class && $request->isMethod('GET')))
         ) {

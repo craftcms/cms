@@ -2,7 +2,7 @@
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
   import useCraftData from '@/common/composables/useCraftData';
-  import {useAssistantPanel} from '@/modules/ai/assistant/assistant';
+  import {useAssistantPopover} from '@/modules/ai/assistant/assistant';
   import {useWidgetColor} from '../useWidgetColor';
 
   /** Links to Craft's documentation, support, GitHub, and community. */
@@ -20,7 +20,7 @@
 
   const color = useWidgetColor();
   const {currentUser} = useCraftData();
-  const assistant = useAssistantPanel();
+  const assistant = useAssistantPopover();
 
   /** Whether the user can use the AI assistant, which the widget can open. */
   const assistantEnabled = computed(

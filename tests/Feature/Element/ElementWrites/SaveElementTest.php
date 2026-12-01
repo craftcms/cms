@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\PropagateElements;
 use CraftCms\Cms\Element\Operations\ElementCanonicalChanges;
 use CraftCms\Cms\Element\Operations\ElementDuplicates;
 use CraftCms\Cms\Element\Operations\ElementWrites;
@@ -22,6 +23,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Date;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -30,6 +32,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -790,4 +793,121 @@ it('invalidates each element’s caches before its ElementSaved fires during bul
     app(ElementWrites::class)->resaveElements(Entry::find()->id($ids));
 
     expect($invalidatedInListeners)->toEqual(array_fill_keys($ids, true));
+});
+
+dataset('archived or trashed entries', [
+    'archived' => function (Entry $entry): Entry {
+        $entry->archived = true;
+        expect(app(ElementWrites::class)->saveElement($entry, propagate: false))->toBeTrue();
+
+        return $entry;
+    },
+    'trashed' => function (Entry $entry): Entry {
+        Elements::deleteElement($entry);
+
+        return Entry::find()->id($entry->id)->trashed()->one();
+    },
+]);
+
+function createEntryInTwoSites(): array
+{
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create(['titleTranslationMethod' => TranslationMethod::None->value]);
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Original']);
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue();
+
+    return [$entry, $otherSite->id];
+}
+
+it('updates the other site’s copy of an archived or trashed entry', function (Closure $leaveEntry, Closure $updateOtherSite) {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+
+    $entry = $leaveEntry($entry);
+    $entry->title = 'Changed';
+    $updateOtherSite($entry, $otherSiteId);
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->pluck('title')->all())
+        ->toBe(['Changed']);
+})->with('archived or trashed entries')->with([
+    'saved' => function (Entry $entry): void {
+        expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue();
+    },
+    'propagated' => function (Entry $entry, int $siteId): void {
+        app(ElementWrites::class)->propagateElement($entry, $siteId);
+    },
+]);
+
+it('propagates an archived or trashed entry in bulk', function (Closure $leaveEntry) {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+    $siteRows = fn () => DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId]);
+    $siteSettingsId = $siteRows()->value('id');
+
+    $entry = $leaveEntry($entry);
+    $criteria = ['id' => $entry->id, 'status' => null, 'archived' => $entry->archived, 'trashed' => null];
+    $this->writes->propagateElements(Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null), $otherSiteId);
+    new PropagateElements(elementType: Entry::class, criteria: $criteria, siteId: $otherSiteId)->handle();
+
+    expect($siteRows()->pluck('id')->all())->toBe([$siteSettingsId]);
+
+    $siteRows()->delete();
+    $this->writes->propagateElements(Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null), $otherSiteId);
+
+    expect($siteRows()->count())->toBe(1);
+})->with('archived or trashed entries');
+
+it('keeps the other site’s content in revisions of an archived or trashed entry', function (Closure $leaveEntry) {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create(['titleTranslationMethod' => TranslationMethod::Site->value]);
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create(['enableVersioning' => true]);
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Primary']);
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $otherSiteEntry = Entry::find()->id($entry->id)->siteId($otherSite->id)->one();
+    $otherSiteEntry->title = 'Other site';
+    expect($this->writes->saveElement($otherSiteEntry))->toBeTrue();
+
+    DB::table(Table::ELEMENTS)
+        ->where('canonicalId', $entry->id)
+        ->whereNotNull('revisionId')
+        ->update(['dateCreated' => '2000-01-01 00:00:00']);
+
+    $entry = $leaveEntry(Entry::find()->id($entry->id)->one());
+    $entry->title = 'Primary changed';
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $revisionId = DB::table(Table::ELEMENTS)
+        ->where('canonicalId', $entry->id)
+        ->whereNotNull('revisionId')
+        ->max('id');
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $revisionId, 'siteId' => $otherSite->id])->value('title'))
+        ->toBe('Other site');
+})->with('archived or trashed entries');
+
+it('updates the other site’s copy when it’s disabled for its site', function () {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+    $entry->setEnabledForSite([Sites::getPrimarySite()->id => true, $otherSiteId => false]);
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $entry->title = 'Changed';
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $siteRows = DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->get();
+    expect($siteRows)->toHaveCount(1)
+        ->and($siteRows[0]->title)->toBe('Changed')
+        ->and((bool) $siteRows[0]->enabled)->toBeFalse();
+});
+
+it('updates the other site’s copy when propagating an entry with an unsaved archived state', function () {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+
+    $entry->archived = true;
+    $entry->title = 'Changed';
+    $this->writes->propagateElement($entry, $otherSiteId);
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->pluck('title')->all())
+        ->toBe(['Changed']);
 });
