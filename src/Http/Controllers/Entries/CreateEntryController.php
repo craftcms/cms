@@ -110,9 +110,9 @@ readonly class CreateEntryController
 
         $editUrl = $entry->getCpEditUrl();
 
-        $response = $this->asModelSuccess($entry, t('{type} created.', [
-            'type' => Entry::displayName(),
-        ]), 'entry', array_filter([
+        // No message: the entry is only a draft until it's saved, which says
+        // "Entry created." itself.
+        $response = $this->asModelSuccess($entry, null, 'entry', array_filter([
             'cpEditUrl' => $this->request->isCpRequest() ? $editUrl : null,
         ]));
 
