@@ -290,7 +290,7 @@ class ReleaseViewModel extends ViewModel
             return null;
         }
 
-        return t('Laravel’s scheduler isn’t running, so this release won’t publish until it starts. Set up a cron job that runs “{command}” every minute.', ['command' => 'php artisan schedule:run']);
+        return t('The scheduler isn’t running, so this release won’t publish until it starts.');
     }
 
     public function ui(): UiPayload

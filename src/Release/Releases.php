@@ -314,7 +314,7 @@ class Releases
     {
         return $this->schedulerHeartbeat->isRunning()
             ? null
-            : t('Releases can’t be scheduled until Laravel’s scheduler is running. Set up a cron job that runs “{command}” every minute.', ['command' => 'php artisan schedule:run']);
+            : t('Releases can’t be scheduled until the scheduler is running.');
     }
 
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release

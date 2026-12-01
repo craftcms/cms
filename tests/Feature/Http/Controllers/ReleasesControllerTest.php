@@ -767,7 +767,7 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
 });
 
 it('disables scheduling and warns about scheduled releases while Laravel’s scheduler is stopped', function () {
-    $schedulerStopped = 'Releases can’t be scheduled until Laravel’s scheduler is running. Set up a cron job that runs “php artisan schedule:run” every minute.';
+    $schedulerStopped = 'Releases can’t be scheduled until the scheduler is running.';
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
     $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
@@ -797,7 +797,7 @@ it('disables scheduling and warns about scheduled releases while Laravel’s sch
         ->where('release.canSchedule', false)
         ->where('scheduleDisabledReason', null)
         ->where('release.canUnschedule', true)
-        ->where('schedulerWarning', 'Laravel’s scheduler isn’t running, so this release won’t publish until it starts. Set up a cron job that runs “php artisan schedule:run” every minute.'));
+        ->where('schedulerWarning', 'The scheduler isn’t running, so this release won’t publish until it starts.'));
 
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
 
