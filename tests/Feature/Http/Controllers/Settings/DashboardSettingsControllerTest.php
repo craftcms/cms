@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Once;
 
 use function CraftCms\Cms\currentUser;
@@ -54,6 +55,25 @@ it('saves nothing when nothing was changed', function () {
     putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets()])->assertOk();
 
     expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_DASHBOARD))->toBeNull();
+});
+
+it('saves alongside custom widgets with long file names', function () {
+    $basePath = app()->basePath();
+    $fixturePath = sys_get_temp_dir().'/craft-custom-widgets-'.bin2hex(random_bytes(8));
+    app()->setBasePath($fixturePath);
+
+    try {
+        File::ensureDirectoryExists(resource_path('widgets'));
+        File::put(resource_path('widgets/'.str_repeat('quarterly-report', 4).'.md'), "---\nshowByDefault: true\n---\n# Report");
+
+        putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+            ...$widgets,
+            'craft-news' => [...$widgets['craft-news'], 'colspan' => 2],
+        ])])->assertOk();
+    } finally {
+        app()->setBasePath($basePath);
+        File::deleteDirectory($fixturePath);
+    }
 });
 
 it('saves only what changed, and users’ dashboards get it', function () {
