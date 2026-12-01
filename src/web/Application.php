@@ -198,6 +198,7 @@ class Application extends \yii\web\Application
                 $generalConfig->disallowRobots ||
                 $isCpRequest ||
                 $request->getToken() !== null ||
+                $request->getSiteToken() !== null ||
                 $hasPreviewParam ||
                 ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
             ) {
