@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0a7fdb34694d18841f9933dbeeb6f13d",
+    "content-hash": "7ed1f8b74c2361782db317374d2f44d4",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2649,8 +2649,7 @@
                 "issues": "https://github.com/modelcontextprotocol/php-sdk/issues",
                 "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.9.0"
             },
-            "time": "2026-10-18T14:29:29+00:00",
-            "published-time": "2026-10-18T14:45:02+00:00"
+            "time": "2026-10-18T14:29:29+00:00"
         },
         {
             "name": "mikehaertl/php-shellcommand",
@@ -7823,8 +7822,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00",
-            "published-time": "2026-11-24T12:48:53+00:00"
+            "time": "2026-11-24T12:48:40+00:00"
         },
         {
             "name": "voku/portable-ascii",
@@ -9817,16 +9815,16 @@
         },
         {
             "name": "mspirkov/yii2-phpstan",
-            "version": "0.16.1",
+            "version": "0.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mspirkov/yii2-phpstan.git",
-                "reference": "83bd600c2b7745b63dec1e292dc6205dcfa2e044"
+                "reference": "075d91af145b4c4b4540325c9ea3642f1a1e0a2d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/83bd600c2b7745b63dec1e292dc6205dcfa2e044",
-                "reference": "83bd600c2b7745b63dec1e292dc6205dcfa2e044",
+                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/075d91af145b4c4b4540325c9ea3642f1a1e0a2d",
+                "reference": "075d91af145b4c4b4540325c9ea3642f1a1e0a2d",
                 "shasum": ""
             },
             "require": {
@@ -9888,9 +9886,10 @@
             ],
             "support": {
                 "issues": "https://github.com/mspirkov/yii2-phpstan/issues",
-                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.16.1"
+                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.21.0"
             },
-            "time": "2026-10-25T09:37:09+00:00"
+            "time": "2026-11-30T12:34:19+00:00",
+            "published-time": "2026-11-30T12:37:09+00:00"
         },
         {
             "name": "myclabs/deep-copy",
