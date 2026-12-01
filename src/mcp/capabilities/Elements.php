@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace craft\mcp\capabilities;
 
+use craft\elements\Entry;
 use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
@@ -116,8 +117,13 @@ readonly class Elements
         $this->assertValid($criteria, $adapter->schema()['criteria'], 'criteria', $type);
         $fields = ElementSerializer::fieldsArgument($context, $fields);
 
-        // List an owner's nested elements in their field order, as the control panel shows them.
-        if (!isset($criteria['orderBy']) && array_intersect(['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner'], array_keys($criteria))) {
+        // List an owner's nested entries in their field order, as the control panel shows them. Entry queries join the
+        // owners table only when they're filtered by a nonempty owner.
+        if (
+            !isset($criteria['orderBy']) &&
+            $adapter::elementType() === Entry::class &&
+            array_filter(Arr::only($criteria, ['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner']))
+        ) {
             $criteria['orderBy'] = 'elements_owners.sortOrder, elements.id';
         }
 

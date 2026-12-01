@@ -100,6 +100,10 @@ class ElementsCapabilityTest extends TestCase
 
         self::assertSame([$c, $a, $b], $list(['ownerId' => $owner['id']]));
         self::assertSame([$c, $b, $a], $list(['ownerId' => $owner['id'], 'orderBy' => 'elements.id desc']));
+
+        // Queries that don't join the owners table still list
+        self::assertNotEmpty($list(['ownerId' => null]));
+        $this->call('elements_list', ['type' => 'addresses', 'criteria' => ['ownerId' => User::find()->admin()->one()->id]]);
     }
 
     public function testMovesNestedEntries(): void
