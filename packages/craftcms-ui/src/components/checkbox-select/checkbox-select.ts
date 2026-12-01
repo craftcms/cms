@@ -626,10 +626,13 @@ export default class CraftCheckboxSelect extends LitElement {
   }
 
   /**
-   * Matches the “All” option to the others: checked when every enabled option
-   * is, indeterminate when only some are. In single-value mode, a checked
-   * “All” speaks for the options, so their names are parked and only its value
-   * posts. They stay enabled, so “All” can clear them again.
+   * Matches the “All” option to the others: unchecked once any enabled option
+   * isn't, and indeterminate while it's unchecked and some are. In each-value
+   * mode it's checked when every enabled option is. In single-value mode, a
+   * checked “All” speaks for the options, new ones included, so their names
+   * are parked and only its value posts. Checking every option by hand doesn't
+   * check it, as that doesn't ask for options added later. The options stay
+   * enabled, so “All” can clear them again.
    */
   #syncAll(): void {
     const allItem = this.#allItem();
@@ -647,10 +650,11 @@ export default class CraftCheckboxSelect extends LitElement {
 
     if (allItem && allInput && !awaitsOptions) {
       const everything = enabled.length > 0 && checkedCount === enabled.length;
-      allInput.checked = everything;
+      allInput.checked =
+        everything && (allInput.checked || !this.#allIsSingleValue());
       const checkbox = allItem.querySelector<CraftCheckbox>('craft-checkbox');
       if (checkbox) {
-        checkbox.indeterminate = checkedCount > 0 && !everything;
+        checkbox.indeterminate = checkedCount > 0 && !allInput.checked;
       }
     }
 
