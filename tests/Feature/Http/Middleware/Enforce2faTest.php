@@ -102,6 +102,10 @@ test('gates actions but not 2fa setup or logout when 2fa is required but not act
         ->assertJsonStructure(['html']);
 
     $this->actingAs($user)
+        ->postJson('/'.Cms::config()->cpTrigger.'/login', ['loginName' => $user->email, 'password' => 'password'])
+        ->assertOk();
+
+    $this->actingAs($user)
         ->post('/'.Cms::config()->cpTrigger.'/logout')
         ->assertRedirect();
 

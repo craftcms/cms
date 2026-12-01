@@ -34,7 +34,8 @@ if (Edition::get()->registersFrontendUserRoutes()) {
         foreach ($routes->localizedConfigPaths('getLoginPath') as $path) {
             Route::allowDuringMaintenance()->get($path, [LoginController::class, 'showLogin']);
             Route::allowDuringMaintenance()->post($path, [LoginController::class, 'attemptLogin'])
-                ->middleware('throttle:'.LoginRateLimiter::NAME);
+                ->middleware('throttle:'.LoginRateLimiter::NAME)
+                ->withoutMiddleware(Enforce2fa::class);
         }
 
         foreach ($routes->localizedConfigPaths('getVerifyEmailPath') as $path) {
