@@ -139,6 +139,17 @@ class TranslatedHealthCheck extends NaggingHealthCheck
     }
 }
 
+it('repeats a failure on the next run after its reminder interval, even one that starts a few seconds earlier', function () {
+    NaggingHealthCheck::$remindAfter = CarbonInterval::day();
+
+    $this->travelTo(today()->addSeconds(10));
+    $this->healthChecks->run(NaggingHealthCheck::class);
+    $this->travelTo(now()->addDay()->startOfDay()->addSeconds(2));
+    $this->healthChecks->run(NaggingHealthCheck::class);
+
+    expect(healthCheckMessages($this->admin))->toHaveCount(2);
+});
+
 it('repeats a failure as often as its check says', function (?DateInterval $remindAfter, int $expected) {
     NaggingHealthCheck::$remindAfter = $remindAfter;
 

@@ -86,7 +86,8 @@ readonly class HealthChecks
             && (
                 $fingerprint !== $previous?->fingerprint
                 || $dateNotified === null
-                || ($remindAfter !== null && DateTimeHelper::toDateTime($dateNotified) < now()->sub($remindAfter))
+                // Scheduled runs start on the minute, but sending can take a few seconds longer one run than the next
+                || ($remindAfter !== null && DateTimeHelper::toDateTime($dateNotified) <= now()->sub($remindAfter)->endOfMinute())
             )
         ) {
             $dateNotified = $type::notificationType() !== null && $this->sendNotification($type, $result)
