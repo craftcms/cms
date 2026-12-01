@@ -17,6 +17,8 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Users;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -181,6 +183,41 @@ readonly class ActionController
         $zip->close();
 
         return response()->download($zipPath, 'assets.zip')->deleteFileAfterSend();
+    }
+
+    /**
+     * Sends an asset’s file for a single-use token, such as one from MCP’s `assets_download_url` tool. The token routes
+     * the request, and the user it was created for must still be active and able to view the asset.
+     */
+    public function downloadFile(Request $request, Users $users): Response
+    {
+        $request->validate([
+            'assetId' => ['required', 'integer'],
+            'userId' => ['required', 'integer'],
+        ]);
+
+        $user = $users->getUserById($request->integer('userId'));
+        $asset = $this->assets->getAssetById($request->integer('assetId'));
+
+        if (
+            ! $user ||
+            $user->getStatus() !== User::STATUS_ACTIVE ||
+            ! $asset ||
+            ! Gate::forUser($user)->allows('view', $asset)
+        ) {
+            abort(404, 'Asset not found');
+        }
+
+        return response()->streamDownload(function () use ($asset) {
+            $stream = $asset->getStream();
+            fpassthru($stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }, $asset->getFilename(), [
+            'Content-Type' => $asset->getMimeType(),
+            'Content-Length' => $asset->size,
+        ]);
     }
 
     public function showInFolder(Request $request): Response
