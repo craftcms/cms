@@ -3531,7 +3531,7 @@ return [
     'contains' => 'contains',
     'content block' => 'content block',
     'content blocks' => 'content blocks',
-    'cp_notification_body' => "Hey {{user.friendlyName}},\n\n{{message}}{% if link %}\n\n<{{link}}>{% endif %}",
+    'cp_notification_body' => "# {{title}}\n\nHey {{user.friendlyName}},\n\n{{message}}",
     'cp_notification_heading' => 'When a notification is sent by email:',
     'cp_notification_subject' => '{{title}}',
     'day' => 'day',

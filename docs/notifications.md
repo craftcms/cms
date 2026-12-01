@@ -315,7 +315,9 @@ $recipients = Notifications::recipients(OrderPlacedNotificationType::class);
 
 ### Customizing email system messages
 
-By default, `CraftNotification::toMail()` renders Craft's built-in `cp_notification` system message with `title`, `message`, and `link` variables.
+By default, `CraftNotification::toMail()` renders Craft's built-in `cp_notification` system message with `title`, `message`, and `link` variables. The message shows the title as a heading, and the email adds the notification's first button after the message, or a **View** button for its URL when it has no buttons. Set buttons with `buttons()` to give the email a more specific label.
+
+Any system message email can show a button: pass a `button` variable with a `label` and a `url` to `SystemMessages::mailable()`.
 
 If your notification type needs its own editable email copy, register a system message with `CraftCms\Cms\SystemMessage\SystemMessages`, list its key in your notification type's `systemMessages()` method, and override `toMail()` on your notification class:
 

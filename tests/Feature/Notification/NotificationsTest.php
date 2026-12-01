@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\CraftNotification;
@@ -219,13 +220,43 @@ it('rejects recipients for types that choose their own', function () {
 
 it('emails notifications with the control panel notification system message', function () {
     $notifiable = UserModel::query()->findOrFail($this->admin->id);
-    $message = new CraftNotification('Something is wrong.')
+    $mail = new CraftNotification('Something is wrong.')
         ->title('Problem')
         ->url('https://example.com/fix')
-        ->toMail($notifiable)
-        ->renderedMessage();
+        ->toMail($notifiable);
+    $message = $mail->renderedMessage();
+    $html = $mail->render();
+    $mail->build();
+    $text = view($mail->textView, $mail->buildViewData())->render();
 
     expect($message->subject)->toBe('Problem')
-        ->and($message->textBody)->toContain('Something is wrong.')
-        ->and($message->textBody)->toContain('https://example.com/fix');
+        ->and($message->htmlBody)->toContain('<h1>Problem</h1>')
+        ->and($html)->toContain('Something is wrong.')
+        ->and($html)->toMatch('/<a href="https:\/\/example\.com\/fix" class="button button-primary"[^>]*>View<\/a>/')
+        ->and($text)->toContain("Something is wrong.\n\nView: https://example.com/fix");
+});
+
+it('emails a notification’s first button in place of a View button', function () {
+    $mail = new CraftNotification('Something is wrong.')
+        ->title('Problem')
+        ->url('https://example.com/problem')
+        ->buttons([
+            new NotificationButtonData('Fix it', 'https://example.com/fix'),
+            new NotificationButtonData('Read more', 'https://example.com/docs'),
+        ])
+        ->toMail(UserModel::query()->findOrFail($this->admin->id));
+
+    expect($mail->render())
+        ->toMatch('/<a href="https:\/\/example\.com\/fix" class="button button-primary"[^>]*>Fix it<\/a>/')
+        ->not->toContain('>View</a>')
+        ->not->toContain('Read more');
+});
+
+it('emails notifications without a URL without a button', function () {
+    $html = new CraftNotification('Something is wrong.')
+        ->title('Problem')
+        ->toMail(UserModel::query()->findOrFail($this->admin->id))
+        ->render();
+
+    expect($html)->toContain('Something is wrong.')->not->toContain('button-primary');
 });

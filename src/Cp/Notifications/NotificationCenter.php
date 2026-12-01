@@ -84,6 +84,19 @@ readonly class NotificationCenter
         return $user->notifications();
     }
 
+    /**
+     * Renders a notification’s message as Markdown, which can have lists and other blocks, such as the releases a
+     * critical updates notification names, without leaving the last word of a paragraph or list item on its own line.
+     */
+    private static function messageHtml(string $message): string
+    {
+        return (string) preg_replace_callback(
+            '/<(p|li)>(.*?)<\/\1>/s',
+            fn (array $match): string => "<{$match[1]}>".Html::widont($match[2])."</{$match[1]}>",
+            Markdown::parse(Html::encode($message)),
+        );
+    }
+
     private function prepare(DatabaseNotification $notification): NotificationData
     {
         /** @var array<string, mixed> $data */
@@ -95,7 +108,7 @@ readonly class NotificationCenter
             id: $notification->id,
             kind: $data['kind'],
             title: isset($data['title']) ? t($data['title']) : null,
-            messageHtml: Html::widont(Markdown::parseParagraph(Html::encode(t($data['message'])))),
+            messageHtml: self::messageHtml(t($data['message'])),
             byline: isset($data['byline']) ? t($data['byline']) : null,
             icon: $data['icon'] ?? 'bell',
             image: $data['image'] ?? null,
