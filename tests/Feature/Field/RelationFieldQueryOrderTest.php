@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -58,6 +60,13 @@ function relatedTitles(int $sourceId, callable $modifyQuery): array
 }
 
 it('returns related elements in the order they were related', function () {
+    expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
+});
+
+it('returns related elements in the order they were related when only the relations table has them', function () {
+    // Elements last saved before Craft 5.3 don’t store their relations in their content.
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->sourceId)->update(['content' => null]);
+
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
 });
 
