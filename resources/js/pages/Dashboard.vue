@@ -404,7 +404,7 @@
    * button that opened them.
    */
   async function closeManager() {
-    if (closing) return;
+    if (closing || settings.value?.saving) return;
 
     closing = true;
     const target = returnFocus;

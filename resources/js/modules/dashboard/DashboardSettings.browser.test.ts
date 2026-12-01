@@ -240,3 +240,51 @@ it('closes, rather than going back, when it was opened for a widget alone', asyn
     .element(page.getByRole('heading', {name: 'Updates'}))
     .toBeVisible();
 });
+
+it('stays on a widget’s settings while they save', async () => {
+  // The save never finishes.
+  vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
+  const container = document.createElement('div');
+  document.body.append(container);
+  const settings = ref<{
+    openWidget: (id: number) => Promise<void>;
+    closeWidget: (id: number) => void;
+    saving: boolean;
+  }>();
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+          },
+        ],
+        selectedTab: 'main',
+        anchor: document.body,
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await settings.value!.openWidget(2);
+  await page.getByRole('button', {name: 'Save', exact: true}).click();
+
+  await vi.waitFor(() => expect(settings.value!.saving).toBe(true));
+  await expect.element(page.getByRole('button', {name: 'Back'})).toBeDisabled();
+  await expect
+    .element(page.getByRole('button', {name: 'Close'}))
+    .toBeDisabled();
+
+  settings.value!.closeWidget(2);
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('heading', {name: 'Updates'}))
+    .toBeVisible();
+});

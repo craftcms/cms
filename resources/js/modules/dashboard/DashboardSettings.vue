@@ -123,6 +123,12 @@
    * go back from, like a slideout over Live Preview's editor.
    */
   const editingId = ref<number | null>(null);
+
+  /**
+   * Whether the widget's settings are being saved. They stay open until it's
+   * done, so the saved widget is added and goes on its tab.
+   */
+  const saving = ref(false);
   const editing = computed(() => {
     for (const tab of props.tabs) {
       const widget = tab.widgets.find(({id}) => id === editingId.value);
@@ -177,6 +183,8 @@
   async function back() {
     const current = editing.value;
 
+    if (saving.value) return;
+
     if (!current) return;
 
     if (current.widget.id < 0) {
@@ -211,6 +219,8 @@
 
   function saved(result: DashboardWidget | false) {
     const current = editing.value!;
+    // Before the form says so, as saving standalone settings closes them.
+    saving.value = false;
 
     if (standalone.value) {
       pinned.value = current;
@@ -225,6 +235,8 @@
   }
 
   defineExpose({
+    /** Whether a widget's settings are being saved, so they can't close yet. */
+    saving,
     /**
      * Shows a widget's settings in place of the tabs, or with `alone`, as
      * all the settings show, with no tabs to go back to.
@@ -451,6 +463,7 @@
           variant="plain"
           icon="arrow-left"
           flush="inline-start"
+          .disabled="saving"
           @click="back"
           >{{ t('Back') }}</craft-button
         >
@@ -470,6 +483,7 @@
         variant="plain"
         flush="inline-end block"
         icon
+        .disabled="saving"
         @click="emit('close')"
       >
         <craft-icon name="xmark" :label="t('Close')"></craft-icon>
@@ -484,8 +498,12 @@
         autofocus
         @saved="saved"
         @cancel="back"
+        @processing="(processing) => (saving = processing)"
         @vue:mounted="formToggled(true)"
-        @vue:before-unmount="formToggled(false)"
+        @vue:before-unmount="
+          formToggled(false);
+          saving = false;
+        "
       />
     </div>
     <!-- Kept while hidden, so the tabs stay padded to the grid (see above). -->

@@ -1,6 +1,14 @@
 <script setup lang="ts">
   import {useMessages} from '@/modules/messages/useMessages';
-  import {computed, nextTick, onMounted, ref, shallowRef, useId} from 'vue';
+  import {
+    computed,
+    nextTick,
+    onMounted,
+    ref,
+    shallowRef,
+    useId,
+    watch,
+  } from 'vue';
   import {useHttp} from '@inertiajs/vue3';
   import '@craftcms/ui/components/field-group/field-group';
   import {actionClient, t} from '@craftcms/ui';
@@ -33,6 +41,8 @@
   const emit = defineEmits<{
     saved: [widget: DashboardWidget | false];
     cancel: [];
+    /** Whether the settings are being saved, during which they stay open. */
+    processing: [processing: boolean];
   }>();
 
   const formId = useId();
@@ -42,6 +52,10 @@
   const form = useHttp<Record<string, never>, {info: DashboardWidget | false}>(
     {}
   ).withAllErrors();
+  watch(
+    () => form.processing,
+    (processing) => emit('processing', processing)
+  );
 
   const loadedSettingsUi = shallowRef<UiPayload | null>();
   const settingsUi = computed(() =>
