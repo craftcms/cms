@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Enums\ElementCapability;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Gql\Attributes\Gql;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -73,6 +74,7 @@ trait QueriesRoutableElements
      * same paths can still answer before the {element} does.
      */
     #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Narrows the query results to {elements} that are served as {elements} at their URIs.', requires: ElementCapability::Uris)]
+    #[Gql(exclude: true)]
     public function routable(?bool $value = true): static
     {
         $this->routable = $value;
