@@ -6,6 +6,7 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Routing\ActionRoute;
+use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -45,6 +46,10 @@ beforeEach(function () {
     };
 
     $this->image = function (int $width, int $height, string $format, array $colors = ['green']): string {
+        if (! extension_loaded('imagick')) {
+            $this->markTestSkipped('Need Imagick to create the test images.');
+        }
+
         $image = new Imagick;
 
         foreach ($colors as $color) {
@@ -105,6 +110,10 @@ it('shows the first frame of animated GIFs', function (): void {
 });
 
 it('rasterizes SVGs at the requested size', function (): void {
+    if (! app(Images::class)->getCanRasterizeSvg()) {
+        $this->markTestSkipped('Rasterized SVG loading is not supported by the active image driver.');
+    }
+
     $asset = ($this->createAsset)('shape.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>');
 
     $image = ($this->call)('assets_view', ['ids' => [$asset->id], 'size' => 200])['content'][2];
