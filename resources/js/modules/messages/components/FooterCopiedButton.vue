@@ -1,7 +1,7 @@
 <script setup lang="ts">
   /**
-   * The minimized “copied” card, in the global footer, after a divider: its
-   * icon, its message, and which way the card opens. While it's mounted,
+   * The minimized “copied” card, in the global footer: its icon, its
+   * message, and which way the card opens. While it's mounted,
    * `<cp-messages>` leaves minimized cards to it, rather than docking them
    * below its stack.
    */
@@ -43,7 +43,6 @@
 <template>
   <div class="footer-copied">
     <template v-if="minimizedCopy">
-      <span class="footer-copied__separator" aria-hidden="true"></span>
       <craft-button
         :ref="setButton"
         class="footer-copied__button"
@@ -68,17 +67,7 @@
   .footer-copied {
     display: flex;
     align-items: center;
-    gap: calc(var(--c-spacing-md) - var(--c-spacing-sm));
-    flex: none;
     min-inline-size: 0;
-    margin-inline-end: auto;
-  }
-
-  .footer-copied__separator {
-    flex: none;
-    inline-size: 1px;
-    block-size: 1rem;
-    background: var(--c-color-border-quiet);
   }
 
   .footer-copied__button {

@@ -196,7 +196,6 @@ it('minimizes into the global footer while it shows', async () => {
   expect(footer.querySelector('.footer-copied__label')!.textContent).toMatch(
     /^2 .+ copied$/
   );
-  expect(footer.querySelector('.footer-copied__separator')).not.toBeNull();
 
   footer.querySelector<HTMLElement>('.footer-copied__button')!.click();
   await nextTick();
