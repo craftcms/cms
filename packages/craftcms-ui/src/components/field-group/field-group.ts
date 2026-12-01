@@ -12,6 +12,7 @@ import {property} from 'lit/decorators.js';
  *
  * @slot - The fields to lay out. Add `width-25`, `width-33`, `width-50`,
  *   `width-66`, or `width-75` to a child to give it a fraction of the row.
+ *   An empty `.line-break` child starts a new row without adding a gap.
  *
  * @cssproperty [--c-field-group-gap=var(--c-spacing-lg)] - The space between
  *   rows of fields. The main content pane of a full-page form sets it wider.
@@ -144,6 +145,17 @@ export default class CraftFieldGroup extends LitElement {
           min-width: 0;
         }
 
+        /* A line break gets no row of its own, since an empty row would still
+           add a gap. The child after it starts a row instead, keeping its span:
+           the width rules below give only spans, and :not() outweighs them. */
+        craft-field-group > .line-break {
+          display: none;
+        }
+
+        craft-field-group > .line-break + :not(.line-break) {
+          grid-column-start: 1;
+        }
+
         /* Capped so the eleven gaps never crowd out the columns in a narrow
            group, such as a details panel, where fields don't share rows. */
         craft-field-group[separated] {
@@ -248,23 +260,23 @@ export default class CraftFieldGroup extends LitElement {
           }
 
           craft-field-group > .width-25 {
-            grid-column: span 3;
+            grid-column: auto / span 3;
           }
 
           craft-field-group > .width-33 {
-            grid-column: span 4;
+            grid-column: auto / span 4;
           }
 
           craft-field-group > .width-50 {
-            grid-column: span 6;
+            grid-column: auto / span 6;
           }
 
           craft-field-group > .width-66 {
-            grid-column: span 6;
+            grid-column: auto / span 6;
           }
 
           craft-field-group > .width-75 {
-            grid-column: span 6;
+            grid-column: auto / span 6;
           }
         }
 
@@ -279,29 +291,29 @@ export default class CraftFieldGroup extends LitElement {
           }
 
           craft-field-group > .width-25 {
-            grid-column: span 3;
+            grid-column: auto / span 3;
           }
 
           craft-field-group > .width-33 {
-            grid-column: span 4;
+            grid-column: auto / span 4;
           }
 
           craft-field-group > .width-50 {
-            grid-column: span 6;
+            grid-column: auto / span 6;
           }
 
           craft-field-group > .width-66 {
-            grid-column: span 8;
+            grid-column: auto / span 8;
           }
 
           craft-field-group > .width-75 {
-            grid-column: span 9;
+            grid-column: auto / span 9;
           }
         }
 
         @container (min-width: 25rem) and (max-width: calc(50rem - 1px)) {
           craft-field-group > .width-25 {
-            grid-column: span 6;
+            grid-column: auto / span 6;
           }
         }
       </style>
