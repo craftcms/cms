@@ -62,7 +62,9 @@ function healthCheckMessages(User $admin): array
 {
     $notifiable = UserModel::query()->findOrFail($admin->id);
 
+    // Each channel is sent separately, so a notification is listed once per channel
     return Notification::sent($admin, HealthCheckFailed::class)
+        ->unique(fn (HealthCheckFailed $notification): int => spl_object_id($notification))
         ->map(fn (HealthCheckFailed $notification): string => $notification->toDatabase($notifiable)['message'])
         ->values()
         ->all();
@@ -182,7 +184,13 @@ it('tells admins about critical releases only, through the control panel and ema
 
     $result = $this->healthChecks->run(CriticalUpdatesCheck::class);
 
-    Notification::assertSentTo($this->admin, HealthCheckFailed::class, fn (HealthCheckFailed $notification, array $channels): bool => $channels === [DatabaseChannel::class, MailChannel::class]);
+    $channels = [];
+    Notification::assertSentTo($this->admin, HealthCheckFailed::class, function (HealthCheckFailed $notification, array $sentChannels) use (&$channels): bool {
+        $channels = [...$channels, ...$sentChannels];
+
+        return true;
+    });
+    expect($channels)->toBe([DatabaseChannel::class, MailChannel::class]);
     Notification::assertNotSentTo($user, HealthCheckFailed::class);
     expect($result->status)->toBe(HealthCheckStatus::Failed)
         ->and(healthCheckMessages($this->admin))->toHaveCount(1)

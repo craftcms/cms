@@ -109,8 +109,9 @@ readonly class HealthChecks
     }
 
     /**
-     * Sends a failed check’s notification, reporting a channel that couldn’t deliver it, so the result is still saved
-     * and the next run sends it again.
+     * Sends a failed check’s notification, reporting an error that kept it from reaching anyone, so the result is still
+     * saved and the next run sends it again. Once it reaches anyone through a channel, it counts as sent, and a channel
+     * that failed gets it with the next reminder.
      *
      * @param  class-string<HealthCheckInterface>  $type
      */

@@ -14,9 +14,11 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 
 class NotificationsTestPersonalType extends NotificationType
@@ -143,6 +145,23 @@ it('reports site-wide notifications whose only destination has an unavailable ch
     ]));
 
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
+it('sends site-wide notifications through the channels that work when another one fails', function () {
+    Notification::swap(new ChannelManager(app()));
+    Exceptions::fake();
+    app()->bind(MailChannel::class, fn () => new class
+    {
+        public function send(mixed $notifiable, mixed $notification): never
+        {
+            throw new RuntimeException('SMTP is down');
+        }
+    });
+    notificationSettings(['test:siteWide' => ['channels' => ['email', 'cp'], 'recipients' => [Settings::ADMINS]]]);
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue()
+        ->and(UserModel::query()->findOrFail($this->admin->id)->notifications()->count())->toBe(1);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'SMTP is down');
 });
 
 it('doesn’t send site-wide notifications of disabled types', function () {

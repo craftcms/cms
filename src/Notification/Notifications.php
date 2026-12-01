@@ -14,9 +14,11 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserGroups;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+use Throwable;
 
 use function CraftCms\Cms\t;
 
@@ -45,7 +47,10 @@ readonly class Notifications
      *
      * @param  mixed  $notifiables  A notifiable or a list of them, such as users. Required unless the notification’s
      *                              type is site-wide.
-     * @return bool Whether the notification was sent to anyone
+     *                              A site-wide notification goes to each recipient through each channel, and to each destination, separately, so
+     *                              one that fails, such as an email server that’s down, doesn’t stop the rest. Each failure is reported.
+     * @return bool Whether the notification was sent to anyone. For site-wide types, whether it reached anyone through
+     *              at least one channel.
      */
     public function send(CraftNotification $notification, mixed $notifiables = null): bool
     {
@@ -82,20 +87,38 @@ readonly class Notifications
             fn (string $handle): bool => $this->destination($handle) !== null,
         ));
 
+        $delivered = false;
+        $deliver = function (callable $send) use (&$delivered): void {
+            try {
+                $send();
+                $delivered = true;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        };
+
         if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, $notification);
+            if ($notification instanceof ShouldQueue) {
+                // Queued deliveries fail later, in their own jobs
+                $deliver(fn () => Notification::send($recipients, $notification));
+            } else {
+                foreach ($recipients as $recipient) {
+                    foreach ($this->channels($type) as $channel) {
+                        $deliver(fn () => Notification::sendNow($recipient, $notification, [$channel]));
+                    }
+                }
+            }
         }
 
         if ($destinations !== []) {
             $message = $notification->toNotificationMessage();
 
             foreach ($destinations as $handle) {
-                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type));
+                $deliver(fn () => Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type)));
             }
         }
 
-        // Recipients only get it through the type’s channels
-        return ($recipients->isNotEmpty() && $this->channels($type) !== []) || $destinations !== [];
+        return $delivered;
     }
 
     /**
