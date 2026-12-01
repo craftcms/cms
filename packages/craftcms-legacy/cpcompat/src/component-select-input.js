@@ -372,7 +372,7 @@
             label:
               axis === 'y'
                 ? Craft.t('app', 'Move up')
-                : Craft.t('app', 'Move forward'),
+                : Craft.t('app', 'Move backward'),
             onActivate: () => {
               // Resolve from `$component` (the chip), not `this` — in case the
               // chip ends up getting assigned to a different component select.
@@ -402,7 +402,7 @@
             label:
               axis === 'y'
                 ? Craft.t('app', 'Move down')
-                : Craft.t('app', 'Move backward'),
+                : Craft.t('app', 'Move forward'),
             onActivate: () => {
               // See the Move-forward comment above.
               $component

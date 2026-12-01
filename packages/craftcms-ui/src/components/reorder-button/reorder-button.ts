@@ -25,7 +25,7 @@ export interface ReorderMove {
 /**
  * @summary A drag handle that also exposes "Move up"/"Move down" actions via a
  * menu, for reordering an item within a list. Horizontal lists get "Move
- * forward"/"Move backward" instead (see `orientation`).
+ * backward"/"Move forward" instead (see `orientation`).
  * @since 1.0
  *
  * @dependency craft-action-menu
@@ -36,7 +36,7 @@ export interface ReorderMove {
  * @fires {CustomEvent<{direction: ReorderDirection}>} craft-reorder - Emitted when the
  *   user chooses a move action. `event.detail.direction` is `'up'` or `'down'`
  *   regardless of orientation: `'up'` always means toward the start of the list
- *   ("Move forward" when horizontal) and `'down'` toward the end. A `nested`
+ *   ("Move backward" when horizontal) and `'down'` toward the end. A `nested`
  *   button can also emit `'indent'` and `'outdent'`.
  * @fires {CustomEvent<{value: string}>} craft-move - Emitted when the user
  *   chooses one of the `moves`. `event.detail.value` is that move's `value`.
@@ -55,11 +55,10 @@ export default class CraftReorderButton extends LitElement {
 
   /**
    * The list's flow direction. `vertical` (default) renders Move up/down;
-   * `horizontal` renders Move forward/backward, with left/right arrows that
-   * honor the closest writing direction (`dir` attribute, falling back to the
-   * document direction) so "forward" always points toward the start of the
-   * list. `position` semantics are unchanged: `first` disables the
-   * up/forward action, `last` the down/backward one.
+   * `horizontal` renders Move backward/forward, which read the same in either
+   * writing direction; only the left/right arrows follow the closest `dir`
+   * (falling back to the document direction). `first` disables the
+   * up/backward action, `last` the down/forward one.
    */
   @property({reflect: true}) orientation: ReorderOrientation = 'vertical';
 
@@ -257,8 +256,8 @@ export default class CraftReorderButton extends LitElement {
         ? 'arrow-left'
         : 'arrow-right'
       : 'arrow-down';
-    const upLabel = horizontal ? t('Move forward') : t('Move up');
-    const downLabel = horizontal ? t('Move backward') : t('Move down');
+    const upLabel = horizontal ? t('Move backward') : t('Move up');
+    const downLabel = horizontal ? t('Move forward') : t('Move down');
 
     return html`
       <craft-action-menu

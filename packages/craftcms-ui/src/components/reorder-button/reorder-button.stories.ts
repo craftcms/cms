@@ -53,7 +53,7 @@ export const Last: Story = {
 };
 
 export const Horizontal: Story = {
-  name: 'Horizontal (move forward/backward)',
+  name: 'Horizontal (move backward/forward)',
   args: {orientation: 'horizontal'},
 };
 

@@ -794,7 +794,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
           await iconSvg(
             axis === 'y' ? 'arrow-up' : isRtl() ? 'arrow-right' : 'arrow-left'
           ),
-        label: axis === 'y' ? t('Move up') : t('Move forward'),
+        label: axis === 'y' ? t('Move up') : t('Move backward'),
         callback: () => {
           this.moveElementForward($element);
         },
@@ -805,7 +805,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
           await iconSvg(
             axis === 'y' ? 'arrow-down' : isRtl() ? 'arrow-left' : 'arrow-right'
           ),
-        label: axis === 'y' ? t('Move down') : t('Move backward'),
+        label: axis === 'y' ? t('Move down') : t('Move forward'),
         callback: () => {
           this.moveElementBackward($element);
         },

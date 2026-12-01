@@ -894,7 +894,7 @@ readonly class ElementHtml
 
             $items[] = [
                 'icon' => $showInGrid ? ($ltr ? 'arrow-left' : 'arrow-right') : 'arrow-up',
-                'label' => $showInGrid ? t('Move forward') : t('Move up'),
+                'label' => $showInGrid ? t('Move backward') : t('Move up'),
                 'action' => $withActions && $config['nestedActionEvents'] ? $this->nestedCardAction($element, 'move-forward') : null,
                 'attributes' => [
                     'data' => ['move-forward-action' => true],
@@ -902,7 +902,7 @@ readonly class ElementHtml
             ];
             $items[] = [
                 'icon' => $showInGrid ? ($ltr ? 'arrow-right' : 'arrow-left') : 'arrow-down',
-                'label' => $showInGrid ? t('Move backward') : t('Move down'),
+                'label' => $showInGrid ? t('Move forward') : t('Move down'),
                 'action' => $withActions && $config['nestedActionEvents'] ? $this->nestedCardAction($element, 'move-backward') : null,
                 'attributes' => [
                     'data' => ['move-backward-action' => true],

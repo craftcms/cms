@@ -544,7 +544,7 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
   }
 
   /**
-   * Move a chip's `li` one slot toward the start (`'up'` — Move forward on
+   * Move a chip's `li` one slot toward the start (`'up'` — Move backward on
    * horizontal lists) or the end (`'down'`) — the reorder button's menu path.
    * Public so the reorder handler can call it on the chip's *current* owner
    * after an {@link adoptChip} move.
@@ -980,7 +980,7 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
    * action menu — it is both the DragSort handle and the move-action menu,
    * replacing the legacy `.move` handle button and the chip menu's Move
    * forward/backward actions. `inline-chips` lists get the button's
-   * `horizontal` orientation (Move forward/backward labels with RTL-aware
+   * `horizontal` orientation (Move backward/forward labels with RTL-aware
    * arrows).
    */
   #initReorderButton(li: HTMLElement): void {

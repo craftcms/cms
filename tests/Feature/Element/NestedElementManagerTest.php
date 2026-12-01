@@ -575,8 +575,8 @@ it('provides permitted card menu events for the hosting field', function (bool $
         'revisionId' => null,
     ]]);
 
-    expect($nestedActions['move-forward']['label'])->toBe($showInGrid ? 'Move forward' : 'Move up')
-        ->and($nestedActions['move-backward']['label'])->toBe($showInGrid ? 'Move backward' : 'Move down')
+    expect($nestedActions['move-forward']['label'])->toBe($showInGrid ? 'Move backward' : 'Move up')
+        ->and($nestedActions['move-backward']['label'])->toBe($showInGrid ? 'Move forward' : 'Move down')
         ->and($elementActions[Delete::class]['variant'])->toBe('danger');
 })->with([
     'cards' => [false, false, true],

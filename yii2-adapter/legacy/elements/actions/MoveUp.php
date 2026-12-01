@@ -26,7 +26,7 @@ class MoveUp extends ElementAction
     #[\Override]
     public function getTriggerLabel(): string
     {
-        return t('Move forward'); // up
+        return t('Move backward'); // up
     }
 
     public function getTriggerHtml(): ?string

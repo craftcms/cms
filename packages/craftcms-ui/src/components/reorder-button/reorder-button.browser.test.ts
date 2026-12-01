@@ -271,21 +271,34 @@ it.each([
 );
 
 it.each([
-  {orientation: 'vertical', names: ['Move up', 'Move down']},
-  {orientation: 'horizontal', names: ['Move forward', 'Move backward']},
+  {orientation: 'vertical', dir: 'ltr', names: ['Move up', 'Move down']},
+  {
+    orientation: 'horizontal',
+    dir: 'ltr',
+    names: ['Move backward', 'Move forward'],
+  },
+  {
+    orientation: 'horizontal',
+    dir: 'rtl',
+    names: ['Move backward', 'Move forward'],
+  },
 ])(
-  'names each $orientation move by its text alone',
-  async ({orientation, names}) => {
+  'names each $orientation move by its text alone ($dir)',
+  async ({orientation, dir, names}) => {
+    // At `first`, only the move toward the start is disabled.
     const button = await renderButton(
-      `<craft-reorder-button orientation="${orientation}"></craft-reorder-button>`
+      `<craft-reorder-button dir="${dir}" orientation="${orientation}" position="first"></craft-reorder-button>`
     );
     menuOf(button).open = true;
     await menuOf(button).updateComplete;
 
     await vi.waitFor(
       async () =>
-        expect((await accessibleButtons()).map(({name}) => name)).toEqual(
-          expect.arrayContaining(names)
+        expect(await accessibleButtons()).toEqual(
+          expect.arrayContaining([
+            {name: names[0], disabled: true},
+            {name: names[1], disabled: false},
+          ])
         ),
       {timeout: 5000}
     );

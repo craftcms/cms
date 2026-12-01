@@ -6,17 +6,17 @@ Built on `craft-action-menu`; see `action-menu.a11y.md` for the menu pattern, it
 
 ### Alternatives to dragging
 
-- [x] Choosing "Move down" from the menu emits a composed, bubbling `craft-reorder` event, so an item can be moved with single clicks or the keyboard instead of a drag. Per WCAG 2.5.7 (Dragging Movements) and 2.1.1 (Keyboard). Verified by `emits composed reorder events to list owners` in `reorder-button.test.ts`. No test chooses "Move up" or the horizontal "Move forward"/"Move backward".
+- [x] Choosing "Move down" from the menu emits a composed, bubbling `craft-reorder` event, so an item can be moved with single clicks or the keyboard instead of a drag. Per WCAG 2.5.7 (Dragging Movements) and 2.1.1 (Keyboard). Verified by `emits composed reorder events to list owners` in `reorder-button.test.ts`. No test chooses "Move up" or the horizontal "Move backward"/"Move forward".
 - [x] A `nested` button adds "Indent" and "Outdent", so an item can change level in a tree without a drag, and only the allowed one emits `craft-reorder`. Per WCAG 2.5.7 (Dragging Movements). Verified by `only offers indent and outdent on nested buttons` in `reorder-button.test.ts`.
 - [x] Each entry in `moves` becomes a menu item named by its `label`, listed after the reorder actions, and choosing it emits `craft-move`. Per WCAG 2.5.7 (Dragging Movements) and 4.1.2 (Name, Role, Value). Verified by `lists moves after the reorder actions and reports the chosen one` in `reorder-button.test.ts`.
 
 ### Semantics
 
 - [x] The invoker is a button named by `label`, falling back to a localized "Reorder", and the grip icon adds nothing else to the name. Per WCAG 4.1.2 (Name, Role, Value) and 1.1.1 (Non-text Content). Verified by `names the invoker $name` in `reorder-button.browser.test.ts`.
-- [x] The move that would go nowhere (up or forward at `first`, down or backward at `last`, both at `only`) is exposed as disabled. Per WCAG 4.1.2 (Name, Role, Value). Verified by `exposes a move that would go nowhere as disabled at $position` in `reorder-button.browser.test.ts`.
+- [x] The move that would go nowhere (up or backward at `first`, down or forward at `last`, both at `only`) is exposed as disabled. Per WCAG 4.1.2 (Name, Role, Value). Verified by `exposes a move that would go nowhere as disabled at $position` in `reorder-button.browser.test.ts`.
 - [x] `disabled` disables the invoker button and sets `aria-disabled="true"` on the host. Per WCAG 4.1.2 (Name, Role, Value). Verified by `disables the invoker and marks the host aria-disabled when disabled` in `reorder-button.browser.test.ts`.
 - [x] The arrow icons on the menu items are decorative, so each item's name is its text label alone. Per WCAG 1.1.1 (Non-text Content). Verified by `names each $orientation move by its text alone` in `reorder-button.browser.test.ts`.
-- [ ] Horizontal labels describe the direction of travel. Per WCAG 2.4.6 (Headings and Labels). Known gap: "Move forward" moves the item toward the start of the list and "Move backward" toward the end, which reads the opposite way to most people.
+- [x] Horizontal labels describe the direction of travel in either writing direction: "Move backward" goes toward the start of the list and "Move forward" toward the end, while only the arrows flip with `dir`. Per WCAG 2.4.6 (Headings and Labels). Verified by `names each $orientation move by its text alone ($dir)` in `reorder-button.browser.test.ts`.
 
 ### Keyboard and focus
 
