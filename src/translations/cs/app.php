@@ -1520,7 +1520,7 @@ return [
     'Restart' => 'Restartovat',
     'Restore' => 'Obnovit',
     'Restrict allowed file types' => 'Omezit povolené typy souborů',
-    'Restrict assets to a single location' => 'Omezit soubory na jedinou lokaci',
+    'Restrict assets to a single location' => 'Omezit assety na jedinou lokaci',
     'Retry Duration' => 'Čas pro nový pokus',
     'Retry all failed jobs' => 'Znovu spustit všechny neúspěšné úlohy',
     'Retry' => 'Zkusit znovu',
