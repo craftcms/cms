@@ -370,6 +370,14 @@
     );
   }
 
+  // A child's reorder button is centered on its parent's checkbox.
+  :deep(.cp-table-row:has(> .cp-table-cell--structure-reorder)) {
+    --structure-indent-step: calc(
+      var(--_cell-spacing-inline) +
+        (var(--c-size-control-sm) + var(--c-checkbox-size)) / 2
+    );
+  }
+
   // Holds the toggle's footprint whether or not this row has one: the table
   // isn't in grid mode, so column widths come from content, and a collapsed
   // empty column would jump the moment a row first gained children.

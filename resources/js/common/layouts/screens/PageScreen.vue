@@ -119,6 +119,8 @@
     title: string;
     readOnly?: boolean;
     showReadOnlyNotice?: boolean;
+    /** Why the page is read-only, in place of the banner's default reason. */
+    readOnlyNotice?: string | null;
     primaryAction?: string | null;
     crumbs?: Array<BreadcrumbItem> | null;
     subnav?: Array<CraftCms.Cms.Cp.Data.NavItem>;
@@ -200,8 +202,9 @@
   // standing empty.
   const hasFooter = () =>
     !props.hideFooter &&
-    (Boolean(props.form) ||
-      Boolean(props.fullPageForm) ||
+    // a read-only form shows none of its controls, so it leaves nothing to show
+    ((!readOnly.value &&
+      (Boolean(props.form) || Boolean(props.fullPageForm))) ||
       regions.has('content-footer') ||
       regions.has('footer-meta') ||
       regions.has('additional-buttons'));
@@ -458,9 +461,15 @@
                           <CalloutReadOnly
                             v-if="
                               readOnly &&
-                              page.props.showReadOnlyNotice !== false
+                              page.props.showReadOnlyNotice !== false &&
+                              !page.props.readOnlyNotice
                             "
                           />
+                          <CalloutReadOnly
+                            v-else-if="readOnly && page.props.readOnlyNotice"
+                            icon="lock"
+                            >{{ page.props.readOnlyNotice }}</CalloutReadOnly
+                          >
                           <div
                             :class="{
                               'cp-content-view': true,

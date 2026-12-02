@@ -685,6 +685,44 @@ class GeneralConfig extends BaseConfig
     public string $ideHelperPath = 'vendor/_craft';
 
     /**
+     * @var string|null The Laravel filesystem disk that import runs should store their parsed source data on, so that each
+     *                  of a step’s queue jobs can read its own items without parsing the whole source again.
+     *
+     *                  A local temp folder will be used by default. Set it to a shared disk if queue jobs can run on different servers.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->importDisk('$IMPORT_DISK')
+     * ```
+     * ```shell Environment Override
+     * CRAFT_IMPORT_DISK=imports
+     * ```
+     * :::
+     *
+     * @group System
+     */
+    public ?string $importDisk = null;
+
+    /**
+     * @var int How many seconds an import run started from the control panel waits before the queue picks it up,
+     *          so it can be canceled if it was started by mistake.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->importRunDelay(10)
+     * ```
+     * ```shell Environment Override
+     * CRAFT_IMPORT_RUN_DELAY=10
+     * ```
+     * :::
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public int $importRunDelay = 5;
+
+    /**
      * @var ImagesConfig Settings for how Craft cleanses and transforms images.
      *
      * Supported settings:
@@ -1736,6 +1774,47 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
+     * The Laravel filesystem disk that import runs should store their parsed source data on, so that each
+     * of a step’s queue jobs can read its own items without parsing the whole source again.
+     *
+     * A local temp folder will be used by default. Set it to a shared disk if queue jobs can run on different servers.
+     *
+     * ```php
+     * ->importDisk('$IMPORT_DISK')
+     * ```
+     *
+     * @group System
+     *
+     * @see $importDisk
+     */
+    public function importDisk(?string $value): self
+    {
+        $this->importDisk = $value;
+
+        return $this;
+    }
+
+    /**
+     * How many seconds an import run started from the control panel waits before the queue picks it up,
+     * so it can be canceled if it was started by mistake.
+     *
+     * ```php
+     * ->importRunDelay(10)
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $importRunDelay
+     */
+    public function importRunDelay(int $value): self
+    {
+        $this->importRunDelay = $value;
+
+        return $this;
+    }
+
+    /**
      * Settings for how Craft cleanses and transforms images.
      *
      * ```php
@@ -2132,6 +2211,16 @@ class GeneralConfig extends BaseConfig
         $this->users->merge($value);
 
         return $this;
+    }
+
+    /**
+     * Returns the import disk name.
+     */
+    public function getImportDisk(): string
+    {
+        $disk = Env::parse($this->importDisk);
+
+        return is_string($disk) && $disk !== '' ? $disk : 'craft-tmp';
     }
 
     /**

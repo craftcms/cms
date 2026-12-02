@@ -17,6 +17,38 @@ use Illuminate\Support\Facades\Password;
 class SecurityConfig extends BaseConfig
 {
     /**
+     * @var list<string> Hostnames that are allowed to resolve to private IP addresses (e.g. `10.0.0.0/8`, `192.168.0.0/16`)
+     *                   when a feature that fetches remote files opts in to it.
+     *
+     * When using UrlValidator, by default, URLs that resolve to private IP addresses are rejected. Use an exact hostname,
+     * or a leading `*.` wildcard to match any subdomain (`*.site.testing.local` matches `api.site.testing.local`, but not `site.testing.local` itself).
+     *
+     * Only the private IP range check is relaxed for these hosts. Loopback, link-local and cloud metadata addresses are still rejected.
+     *
+     * Features apply it by creating their `RemoteFileDownloader` with
+     * `new UrlValidator(options: ['allowedPrivateHosts' => Cms::config()->security->allowedPrivateHosts])`. Imports apply it; GraphQL and MCP asset uploads don’t.
+     *
+     * ::: warning
+     * Only list hostnames whose DNS you control, and list individual services rather than whole internal domains.
+     * :::
+     *
+     * ::: code
+     * ```php Static Config
+     * ->security(\CraftCms\Cms\Config\SecurityConfig::create()
+     *     ->allowedPrivateHosts([
+     *         'api.internal',
+     *         '*.ddev.site',
+     *     ])
+     * )
+     * ```
+     * ```shell Environment Override
+     * CRAFT_SECURITY_ALLOWED_PRIVATE_HOSTS=api.internal,*.ddev.site
+     * ```
+     * :::
+     */
+    public array $allowedPrivateHosts = [];
+
+    /**
      * The Laravel authentication guard Craft should use.
      *
      * Set this to `craft` to use Craft’s dedicated guard and user provider. If this is `null`, Craft will continue using Laravel’s default guard.
@@ -142,6 +174,14 @@ class SecurityConfig extends BaseConfig
      * Whether user IP addresses should be stored/logged by the system.
      */
     public bool $storeUserIps = false;
+
+    /** @param list<string> $value */
+    public function allowedPrivateHosts(array $value): self
+    {
+        $this->allowedPrivateHosts = $value;
+
+        return $this;
+    }
 
     public function authGuard(?string $value): self
     {
