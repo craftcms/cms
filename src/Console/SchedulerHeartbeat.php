@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Console;
 
 use Carbon\CarbonInterface;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class SchedulerHeartbeat
     public function record(): void
     {
         // A query rather than Info::save(), which would change the row’s dateUpdated
-        DB::table(Table::INFO)->update(['schedulerLastRanAt' => Query::prepareDateForDb(Date::now())]);
+        DB::table(Table::INFO)->where('id', 1)->update(['schedulerLastRanAt' => Query::prepareDateForDb(Date::now())]);
     }
 
     /**
@@ -43,11 +44,9 @@ class SchedulerHeartbeat
      */
     public function lastRanAt(): ?CarbonInterface
     {
-        $lastRanAt = DB::table(Table::INFO)->value('schedulerLastRanAt');
+        $lastRanAt = DateTimeHelper::toDateTime(DB::table(Table::INFO)->where('id', 1)->value('schedulerLastRanAt'));
 
-        return $lastRanAt === null
-            ? null
-            : Date::createFromFormat('Y-m-d H:i:s', $lastRanAt, 'UTC')->setTimezone(date_default_timezone_get());
+        return $lastRanAt === false ? null : Date::instance($lastRanAt);
     }
 
     /**
