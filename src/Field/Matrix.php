@@ -1033,7 +1033,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         return $this->_entryTypes;
     }
 
-    private function siteSettingsForSite(string $siteUid): ElementSiteSettings
+    public function siteSettingsForSite(string $siteUid): ElementSiteSettings
     {
         return new ElementSiteSettings(Arr::only($this->siteSettings[$siteUid] ?? [], ['uriFormat', 'template', 'route']));
     }

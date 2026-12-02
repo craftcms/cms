@@ -16,6 +16,7 @@ enum ElementCapability
     case Drafts;
     case Revisions;
     case Structures;
+    case Uris;
 
     /**
      * Returns whether an element type has the capability.
@@ -28,6 +29,7 @@ enum ElementCapability
             self::Drafts => $elementType::hasDrafts(),
             self::Revisions => $elementType::supportsRevisions(),
             self::Structures => $elementType::hasStructures(),
+            self::Uris => $elementType::hasUris(),
         };
     }
 }

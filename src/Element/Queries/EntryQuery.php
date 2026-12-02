@@ -17,10 +17,14 @@ use CraftCms\Cms\Element\Queries\Concerns\Entry\QueriesSections;
 use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
@@ -141,6 +145,99 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             static::applyEditable($query, $query->editable, $query);
             static::applySavable($query, $query->savable, $query);
         });
+    }
+
+    /**
+     * Section entries need a section with URLs and a template or route in the site. Nested entries need a Matrix field
+     * with a URI format and a template or route in the site, and no derived, draft, revision or trashed element
+     * anywhere in their owner chain, including themselves.
+     *
+     * In headless mode Craft renders no templates; the front end serves the URLs, so a section with URLs, or a Matrix
+     * field with a URI format, is enough.
+     */
+    #[Override]
+    protected function routableCondition(Site $site): Closure
+    {
+        $headless = Cms::config()->headlessMode;
+
+        $sectionIds = Sections::getAllSections()
+            ->filter(function (Section $section) use ($site, $headless) {
+                $settings = $section->getSiteSettings()[$site->id] ?? null;
+
+                return $settings?->hasUrls && ($headless || $settings->template || $settings->route);
+            })
+            ->map(fn (Section $section) => $section->id)
+            ->values()
+            ->all();
+
+        $fieldIds = Fields::getFieldsByType(Matrix::class, false)
+            ->filter(function (Matrix $field) use ($site, $headless) {
+                $settings = $field->siteSettingsForSite($site->uid);
+
+                return $settings->uriFormat && ($headless || $settings->template || $settings->route);
+            })
+            ->map(fn (Matrix $field) => $field->id)
+            ->values()
+            ->all();
+
+        // Section entries have no fieldId and nested entries no sectionId; guard both so neither side is NULL.
+        return fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query
+                ->whereNotNull('entries.sectionId')
+                ->whereIn('entries.sectionId', $sectionIds))
+            ->orWhere(fn (Builder $query) => $query
+                ->whereNotNull('entries.fieldId')
+                ->whereIn('entries.fieldId', $fieldIds)
+                ->whereNull('elements.canonicalId')
+                ->whereRaw(self::ownersAreLiveSql($query)));
+    }
+
+    /**
+     * Returns SQL that checks that none of a nested entry’s primary owners, up to the root, is derived
+     * (`canonicalId` set), a draft, a revision or trashed. Owners can be entries, content blocks or addresses, which
+     * each keep their own `primaryOwnerId`. The caller checks the entry itself.
+     *
+     * The CTE walks down from those owners once and collects every element nested under them, instead of walking up
+     * from each row, and it doesn’t refer to the outer query, which MariaDB doesn’t allow inside a recursive CTE.
+     * It doesn’t start at revisions. Craft copies a revision’s nested entries as revisions, which `routable()` already
+     * leaves out, and starting there would collect every nested copy in every revision.
+     * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops. `SELECT DISTINCT` lowers Postgres’s row
+     * estimate for the CTE so it hashes the set instead of scanning it for every row. The set never holds NULL, so
+     * the condition is never NULL either.
+     */
+    private static function ownersAreLiveSql(Builder $query): string
+    {
+        $grammar = $query->getGrammar();
+        $entriesTable = $grammar->wrapTable(Table::ENTRIES);
+        $contentBlocksTable = $grammar->wrapTable(Table::CONTENTBLOCKS);
+        $addressesTable = $grammar->wrapTable(Table::ADDRESSES);
+        $elementsTable = $grammar->wrapTable(Table::ELEMENTS);
+        $outerEntryId = $grammar->wrap('entries.id');
+        $chain = $grammar->wrap('routable_owner_chain');
+        $id = $grammar->wrap('id');
+        $primaryOwnerId = $grammar->wrap('primaryOwnerId');
+        $canonicalId = $grammar->wrap('canonicalId');
+        $draftId = $grammar->wrap('draftId');
+        $revisionId = $grammar->wrap('revisionId');
+        $dateDeleted = $grammar->wrap('dateDeleted');
+
+        $owned = "SELECT $id, $primaryOwnerId FROM $entriesTable WHERE $primaryOwnerId IS NOT NULL"
+            ." UNION ALL SELECT $id, $primaryOwnerId FROM $contentBlocksTable WHERE $primaryOwnerId IS NOT NULL"
+            ." UNION ALL SELECT $id, $primaryOwnerId FROM $addressesTable WHERE $primaryOwnerId IS NOT NULL";
+
+        return <<<SQL
+            $outerEntryId NOT IN (
+                WITH RECURSIVE $chain ($id) AS (
+                    SELECT x.$id FROM ($owned) x
+                    INNER JOIN $elementsTable o ON o.$id = x.$primaryOwnerId
+                    WHERE o.$revisionId IS NULL AND (o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$dateDeleted IS NOT NULL)
+                    UNION
+                    SELECT x.$id FROM ($owned) x
+                    INNER JOIN $chain c ON x.$primaryOwnerId = c.$id
+                )
+                SELECT DISTINCT $id FROM $chain
+            )
+            SQL;
     }
 
     #[Override]
