@@ -37,8 +37,8 @@ class ElementStatuses
     private readonly WeakMap $statusesBeforeSave;
 
     /**
-     * Comparisons waiting for their transaction to commit, by element type and ID. Saving the element again in that
-     * transaction joins its comparison, so the change is announced once, from the first save’s statuses.
+     * Comparisons waiting for their transaction to commit, by element type and ID. A later save or scheduled run of the
+     * element in that transaction joins its comparison, so the change is announced once, from the first statuses.
      *
      * @var array<string, PendingStatusComparison>
      */
@@ -81,11 +81,12 @@ class ElementStatuses
 
                     $count++;
 
-                    $this->dispatchChanges(
+                    $this->compareAfterCommit(
                         $elementType,
                         $elementId,
                         $update['before'],
-                        self::withDateStatus($update['before'], $update['status']),
+                        siteIds: null,
+                        write: ['replaced' => null, 'written' => $update['status']],
                         invalidateCaches: true,
                     );
                 } catch (Throwable $exception) {
@@ -126,7 +127,7 @@ class ElementStatuses
 
         $this->statusesBeforeSave[$element] = [
             // A save that joins a pending comparison keeps the comparison’s statuses, so it doesn’t need its own
-            'statuses' => $element->id && ! isset($this->comparingAfterCommit[self::key($element)])
+            'statuses' => $element->id && ! isset($this->comparingAfterCommit[self::key($element::class, $element->id)])
                 ? ($element::storedStatuses([$element->id])[$element->id] ?? [])
                 : [],
             'siteId' => $siteId,
@@ -146,7 +147,7 @@ class ElementStatuses
         unset($this->statusesBeforeSave[$element]);
 
         // Compare the stored status that the save replaced with the one it wrote. Both were read under the row lock,
-        // so a change that a scheduled run makes before or after the save is left for that run to dispatch.
+        // so a change that a scheduled run makes in another transaction is left for that run to dispatch.
         $write = $element->getStoredStatusWrite();
 
         if ($write !== null && $write['replaced'] !== null) {
@@ -155,57 +156,14 @@ class ElementStatuses
 
         // Wait until every site is written. Applying a draft, for example, saves the other sites after this one.
         // The save already invalidated the element’s caches.
-        $key = self::key($element);
-        $siteIds = $siteId !== null ? [$siteId] : null;
-
-        if (isset($this->comparingAfterCommit[$key])) {
-            $previous = $this->comparingAfterCommit[$key];
-            $this->comparingAfterCommit[$key] = $previous->join($siteIds, $write);
-
-            // If this save’s savepoint rolls back, the comparison goes back to what it was before this save. When
-            // several joined saves roll back together, their callbacks can run in any order, so keep the earliest.
-            DB::afterRollBack(function () use ($key, $previous): void {
-                if (isset($this->comparingAfterCommit[$key]) && $this->comparingAfterCommit[$key]->joins > $previous->joins) {
-                    $this->comparingAfterCommit[$key] = $previous;
-                }
-            });
-
-            return;
-        }
-
-        $this->comparingAfterCommit[$key] = new PendingStatusComparison($element::class, $element->id, $before, $siteIds, $write);
-
-        DB::afterRollBack(function () use ($key): void {
-            unset($this->comparingAfterCommit[$key]);
-        });
-
-        DB::afterCommit(function () use ($key): void {
-            $comparison = $this->comparingAfterCommit[$key];
-            unset($this->comparingAfterCommit[$key]);
-
-            // Report a listener exception, so Laravel still runs the other elements’ comparisons
-            try {
-                $after = $comparison->elementType::storedStatuses([$comparison->elementId])[$comparison->elementId] ?? [];
-
-                if ($comparison->siteIds !== null) {
-                    $after = array_intersect_key($after, array_flip($comparison->siteIds));
-                }
-
-                if ($comparison->write !== null) {
-                    $after = self::withDateStatus($after, $comparison->write['written']);
-                }
-
-                $this->dispatchChanges(
-                    $comparison->elementType,
-                    $comparison->elementId,
-                    $comparison->before,
-                    $after,
-                    invalidateCaches: false,
-                );
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        });
+        $this->compareAfterCommit(
+            $element::class,
+            $element->id,
+            $before,
+            $siteId !== null ? [$siteId] : null,
+            $write,
+            invalidateCaches: false,
+        );
     }
 
     /**
@@ -222,6 +180,77 @@ class ElementStatuses
     }
 
     /**
+     * Compares the element’s statuses when the outermost transaction commits, or joins a comparison already waiting
+     * for it.
+     *
+     * @param  class-string<SchedulableElementInterface>  $elementType
+     * @param  array<int, string>  $before  The element’s statuses by site ID, before the change
+     * @param  list<int>|null  $siteIds  The sites to compare, or `null` for every site
+     * @param  array{replaced: string|null, written: string}|null  $write
+     */
+    private function compareAfterCommit(
+        string $elementType,
+        int $elementId,
+        array $before,
+        ?array $siteIds,
+        ?array $write,
+        bool $invalidateCaches,
+    ): void {
+        $key = self::key($elementType, $elementId);
+
+        if (isset($this->comparingAfterCommit[$key])) {
+            $previous = $this->comparingAfterCommit[$key];
+            $this->comparingAfterCommit[$key] = $previous->join($siteIds, $write, $invalidateCaches);
+
+            // If this savepoint rolls back, the comparison goes back to what it was before this change. When several
+            // joined changes roll back together, their callbacks can run in any order, so keep the earliest.
+            DB::afterRollBack(function () use ($key, $previous): void {
+                if (isset($this->comparingAfterCommit[$key]) && $this->comparingAfterCommit[$key]->joins > $previous->joins) {
+                    $this->comparingAfterCommit[$key] = $previous;
+                }
+            });
+
+            return;
+        }
+
+        $this->comparingAfterCommit[$key] = new PendingStatusComparison($elementType, $elementId, $before, $siteIds, $write, $invalidateCaches);
+
+        DB::afterRollBack(function () use ($key): void {
+            unset($this->comparingAfterCommit[$key]);
+        });
+
+        DB::afterCommit(function () use ($key): void {
+            $comparison = $this->comparingAfterCommit[$key];
+            unset($this->comparingAfterCommit[$key]);
+
+            // Report a failure, so Laravel still runs the other elements’ comparisons
+            try {
+                $after = $comparison->elementType::storedStatuses([$comparison->elementId])[$comparison->elementId] ?? [];
+
+                if ($comparison->siteIds !== null) {
+                    $after = array_intersect_key($after, array_flip($comparison->siteIds));
+                }
+
+                if ($comparison->write !== null) {
+                    $after = self::withDateStatus($after, $comparison->write['written']);
+                }
+
+                $this->dispatchChanges(
+                    $comparison->elementType,
+                    $comparison->elementId,
+                    $comparison->before,
+                    $after,
+                    $comparison->invalidateCaches,
+                );
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        });
+    }
+
+    /**
+     * Runs once the outermost transaction commits.
+     *
      * @param  class-string<SchedulableElementInterface>  $elementType
      * @param  array<int, string>  $before  The element’s statuses by site ID, before the change
      * @param  array<int, string>  $after  The element’s statuses by site ID, after the change
@@ -273,23 +302,24 @@ class ElementStatuses
             return;
         }
 
+        // The stored status already changed, so a later run can’t announce it again. Report a listener exception and
+        // still invalidate caches and announce the other sites.
         if ($invalidateCaches) {
-            // The element’s cache tags cover all of its sites
-            ElementCaches::invalidateForElementAfterCommit($anySiteElement);
+            try {
+                // The element’s cache tags cover all of its sites
+                ElementCaches::invalidateForElement($anySiteElement);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
         }
 
-        // Dispatch after commit here rather than letting Laravel defer each event, so the `try` catches a listener
-        // exception when the run is inside a transaction too. The stored status already changed, so a later run
-        // can’t announce it again. Report the exception and still announce the other sites.
-        DB::afterCommit(function () use ($siteElements, $before, $after): void {
-            foreach ($siteElements as $siteId => $siteElement) {
-                try {
-                    event(new ElementStatusChanged($siteElement, $before[$siteId] ?? null, $after[$siteId]));
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
+        foreach ($siteElements as $siteId => $siteElement) {
+            try {
+                event(new ElementStatusChanged($siteElement, $before[$siteId] ?? null, $after[$siteId]));
+            } catch (Throwable $exception) {
+                report($exception);
             }
-        });
+        }
     }
 
     /**
@@ -303,14 +333,14 @@ class ElementStatuses
             return true;
         }
 
-        $comparison = $this->comparingAfterCommit[self::key($element)] ?? null;
+        $comparison = $this->comparingAfterCommit[self::key($element::class, $element->id)] ?? null;
 
         return $comparison !== null && $comparison->siteIds === null;
     }
 
-    private static function key(ElementInterface $element): string
+    private static function key(string $elementType, ?int $elementId): string
     {
-        return $element::class.':'.$element->id;
+        return $elementType.':'.$elementId;
     }
 
     /**

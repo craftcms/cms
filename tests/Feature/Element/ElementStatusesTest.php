@@ -295,6 +295,47 @@ it('announces an entry going live in its other sites after one of its sites is d
         ->and($invalidatedIds)->toBe([$entry->id]);
 });
 
+it('announces a change once when a run and saves of the entry share a transaction', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
+
+    DB::transaction(function () use ($entry) {
+        expect(Elements::saveElement($entry))->toBeTrue();
+        Date::setTestNow('2026-10-01 12:05:00');
+        expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+            ->and(Elements::saveElement($entry))->toBeTrue();
+    });
+
+    expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
+});
+
+it('announces a run’s change with what a later save in its transaction committed', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
+    $titles = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$titles) {
+        $titles[] = $event->element->title;
+    });
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    DB::transaction(function () use ($entry) {
+        expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
+        $entry->title = 'Launched';
+        expect(Elements::saveElement($entry))->toBeTrue();
+    });
+
+    expect($titles)->toBe(['Launched']);
+});
+
+it('still announces a run’s change after a cache invalidation listener throws', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
+    Event::listen(ElementCachesInvalidated::class, function () {
+        throw new RuntimeException;
+    });
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+        ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
+});
+
 it('doesn’t report invalidated caches for a run that rolls back', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $invalidatedIds = [];
