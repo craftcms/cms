@@ -44,7 +44,6 @@
   const selected = shallowRef(0);
   const view = shallowRef<ImageComparisonView>('sideBySide');
   const comparison = useTemplateRef('comparison');
-  const opened = shallowRef(false);
 
   // Read from the preview, which is all the browser knows of the file's size in pixels.
   watch(
@@ -150,7 +149,6 @@
     resizable
     storage-key="UploadDuplicatesModal.size"
     @close="emit('close')"
-    @opened="opened = true"
     @closed="emit('closed')"
   >
     <craft-pane :label="title" class="upload-duplicates">
@@ -179,7 +177,6 @@
         :from-label="t('New upload')"
         :to-label="t('Existing image')"
         :details="details"
-        :announce="opened"
         data-upload-duplicates-modal
       />
 

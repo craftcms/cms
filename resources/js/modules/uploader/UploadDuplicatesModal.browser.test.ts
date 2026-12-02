@@ -67,30 +67,52 @@ function open(duplicates: UploadDuplicate[]) {
   });
 }
 
-function status(): string | undefined {
-  return document
-    .querySelector('[data-upload-duplicates-modal] [role="status"]')
-    ?.textContent?.trim();
-}
-
 function shownPanel(): HTMLElement {
   return document.querySelector<HTMLElement>('[data-upload-duplicates-modal]')!;
 }
 
-/** The details whose rows say they differ, by their row headers. */
+/**
+ * The details whose rows say they differ, by their row headers: to screen
+ * readers, in the Different column, and to sighted users, with a badge.
+ * Throws unless the two agree.
+ */
 function marked(panel: HTMLElement): string[] {
-  return [...panel.querySelectorAll('th[scope="rowgroup"]')]
-    .filter((header) => header.querySelector('.image-comparison__badge'))
-    .map((header) => header.firstChild!.textContent!.trim());
+  const said: string[] = [];
+  const badged: string[] = [];
+  for (const row of panel.querySelectorAll<HTMLTableRowElement>(
+    'tr.image-comparison__detail'
+  )) {
+    const header = row.querySelector('th[scope="row"]')!.textContent!.trim();
+    if (row.cells[1]!.textContent!.trim() === 'Yes') {
+      said.push(header);
+    }
+    if (row.querySelector('.image-comparison__badge')) {
+      badged.push(header);
+    }
+  }
+  expect(badged).toEqual(said);
+
+  return said;
 }
 
-/** A detail's two rows: its labels, and its values. */
-function rows(panel: HTMLElement, label: string): HTMLTableRowElement[] {
-  const header = [...panel.querySelectorAll('th[scope="rowgroup"]')].find(
-    (header) => header.firstChild!.textContent!.trim() === label
+/** A detail's row. */
+function row(panel: HTMLElement, label: string): HTMLTableRowElement {
+  return [
+    ...panel.querySelectorAll<HTMLTableRowElement>(
+      'tr.image-comparison__detail'
+    ),
+  ].find(
+    (row) => row.querySelector('th[scope="row"]')!.textContent!.trim() === label
   )!;
+}
 
-  return [...header.closest('tbody')!.rows];
+/** A detail's two sides' cells. */
+function sides(panel: HTMLElement, label: string): HTMLElement[] {
+  return [
+    ...row(panel, label).querySelectorAll<HTMLElement>(
+      '.image-comparison__side'
+    ),
+  ];
 }
 
 it('shows the upload beside the image it looks like, marking the rows that differ across the whole dialog', async () => {
@@ -126,22 +148,20 @@ it('shows the upload beside the image it looks like, marking the rows that diffe
   expect(panel.textContent).toContain('30 × 20');
   expect(panel.textContent).toContain('Iwona');
 
-  const [changedLabels, changedValues] = rows(panel, 'Filename');
-  const [, sameValues] = rows(panel, 'File size');
-  const fill = getComputedStyle(changedValues!).backgroundColor;
-  expect(fill).not.toBe('rgba(0, 0, 0, 0)');
-  expect(getComputedStyle(changedLabels!).backgroundColor).toBe(fill);
-  expect(getComputedStyle(sameValues!).backgroundColor).toBe(
+  const changed = row(panel, 'Filename');
+  expect(getComputedStyle(changed).backgroundColor).not.toBe(
+    'rgba(0, 0, 0, 0)'
+  );
+  expect(getComputedStyle(row(panel, 'File size')).backgroundColor).toBe(
     'rgba(0, 0, 0, 0)'
   );
   const modalBox = panel.closest('craft-pane')!.getBoundingClientRect();
-  const rowBox = changedValues!.getBoundingClientRect();
+  const rowBox = changed.getBoundingClientRect();
   expect(rowBox.left).toBeCloseTo(modalBox.left, 0);
   expect(rowBox.right).toBeCloseTo(modalBox.right, 0);
 
   for (const label of ['Filename', 'Location', 'Uploaded by']) {
-    const [, values] = rows(panel, label);
-    const [from, to] = [...values!.cells].map(
+    const [from, to] = sides(panel, label).map(
       (cell) => cell.getBoundingClientRect().top
     );
     expect(from).toBe(to);
@@ -165,9 +185,6 @@ it('shows the upload beside the image it looks like, marking the rows that diffe
     .getBoundingClientRect();
   const linkBox = (link.element() as HTMLElement).getBoundingClientRect();
   expect(toHeader.right - linkBox.right).toBeLessThan(40);
-  await expect
-    .poll(status)
-    .toBe('These details differ: Filename, Dimensions, File type, Location');
 
   await page.getByRole('button', {name: 'Replace'}).click();
   expect(await choice).toEqual({choice: 'replace', assetId: 5});
@@ -190,7 +207,7 @@ it('switches between several matches, and replaces the one shown', async () => {
       ),
     ].map((button) => button.textContent!.trim())
   ).toEqual(['Keep all', 'Discard upload', 'Replace']);
-  await expect.poll(status).toBe('None of these details differ.');
+  await expect.poll(() => marked(shownPanel())).toEqual([]);
   expect(
     page.getByRole('columnheader', {name: 'Existing image'}).query()
   ).toBeNull();
@@ -201,7 +218,7 @@ it('switches between several matches, and replaces the one shown', async () => {
   await page
     .getByRole('button', {name: 'Harbor at night', exact: true})
     .click();
-  await expect.poll(status).toBe('These details differ: File size');
+  await expect.poll(() => marked(shownPanel())).toEqual(['File size']);
   await expect
     .element(
       page.getByRole('button', {name: 'Harbor at night Choose an image'})
@@ -212,7 +229,6 @@ it('switches between several matches, and replaces the one shown', async () => {
       page.getByRole('link', {name: 'Harbor at night (opens in a new window)'})
     )
     .toHaveAttribute('href', '/admin/assets/edit/6');
-  expect(marked(shownPanel())).toEqual(['File size']);
 
   await page.getByRole('button', {name: 'Replace'}).click();
   expect(await choice).toEqual({choice: 'replace', assetId: 6});
