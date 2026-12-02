@@ -110,6 +110,34 @@
     return detail.compared !== false && a !== null && b !== null && a !== b;
   }
 
+  /**
+   * What a detail's Different cell says to screen readers: "Yes" or "No",
+   * or nothing when it isn't compared, or either side has no value.
+   */
+  function difference(compared: ComparedImage, detail: ComparedDetail) {
+    if (
+      detail.compared === false ||
+      value(props.from, detail) === null ||
+      value(compared, detail) === null
+    ) {
+      return '';
+    }
+
+    return differs(compared, detail) ? t('Yes') : t('No');
+  }
+
+  /**
+   * What the Preview row's Different cell says: whether the images don't
+   * look like copies, or nothing when that isn't known.
+   */
+  const looksDifferent = computed(() =>
+    image.value.looksDifferent === true
+      ? t('Yes')
+      : image.value.looksDifferent === false
+        ? t('No')
+        : ''
+  );
+
   /** The images to compare with, to choose from, when there's more than one. */
   const choices = computed<ActionItems>(() =>
     props.to.map((compared, index) => ({
@@ -231,8 +259,8 @@
           <!-- Whether they look like copies, which only screen readers are
                told: anyone who sees the images can tell. -->
           <td class="image-comparison__hidden-cell">
-            <span v-if="image.looksDifferent" class="sr-only">{{
-              t('Yes')
+            <span v-if="looksDifferent" class="sr-only">{{
+              looksDifferent
             }}</span>
           </td>
           <td
@@ -337,8 +365,8 @@
             <span class="sr-only">{{ detail.label }}</span>
           </th>
           <td class="image-comparison__hidden-cell">
-            <span v-if="differs(image, detail)" class="sr-only">{{
-              t('Yes')
+            <span v-if="difference(image, detail)" class="sr-only">{{
+              difference(image, detail)
             }}</span>
           </td>
           <td

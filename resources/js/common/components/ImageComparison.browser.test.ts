@@ -147,8 +147,11 @@ it('marks the details that differ, but not those it isn’t told to compare', as
 });
 
 it('lays out one row per detail, headed by its name, saying whether it differs before its values', async () => {
-  mount(image('a', 'Harbor'), [
-    image('b', 'Harbor copy', {filename: 'harbor-copy.jpg'}),
+  mount(image('a', 'Harbor', {uploaded: 'Monday'}), [
+    image('b', 'Harbor copy', {
+      filename: 'harbor-copy.jpg',
+      uploaded: 'Tuesday',
+    }),
   ]);
   await expect.poll(marked).toEqual(['Filename']);
 
@@ -180,8 +183,10 @@ it('lays out one row per detail, headed by its name, saying whether it differs b
     expect.stringContaining('harbor.jpg'),
     expect.stringContaining('harbor-copy.jpg'),
   ]);
-  expect(rows[2]![0]).toBe('File size');
-  expect(rows[2]![1]).toBe('');
+  // Said either way, not left blank, when both values are compared.
+  expect(rows[2]!.slice(0, 2)).toEqual(['File size', 'No']);
+  // Left blank for a detail it isn't told to compare, however it differs.
+  expect(rows[3]!.slice(0, 2)).toEqual(['Uploaded', '']);
 
   // The label above each value is for sighted users: the row header names it.
   await expect
@@ -218,11 +223,15 @@ it('tells screen readers whether the images look like copies of each other', asy
   teardown();
   document.body.replaceChildren();
 
-  for (const looksDifferent of [false, undefined]) {
+  // "No" when they look like copies; nothing when it isn't known.
+  for (const [looksDifferent, said] of [
+    [false, 'No'],
+    [undefined, ''],
+  ] as const) {
     mount(image('a', 'Harbor'), [
       image('b', 'Harbor copy', {}, {looksDifferent}),
     ]);
-    await expect.poll(differs).toBe('');
+    await expect.poll(differs).toBe(said);
     teardown();
     document.body.replaceChildren();
   }
