@@ -27,8 +27,7 @@
 }
 
 @media (forced-colors: active) {
-  .cp-compare-changed:not(tr),
-  tr.cp-compare-changed > :first-child {
+  .cp-compare-changed > [data-compare-side] {
     border-inline-start: 4px solid Highlight;
   }
 }

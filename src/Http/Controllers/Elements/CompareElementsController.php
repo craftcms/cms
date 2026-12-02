@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers\Elements;
 use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\FileKind;
+use CraftCms\Cms\Asset\ImageDuplicates;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -56,6 +57,7 @@ readonly class CompareElementsController
 
     public function __construct(
         private FieldChangeComparisons $comparisons,
+        private ImageDuplicates $duplicates,
         private Sites $sites,
     ) {}
 
@@ -167,6 +169,8 @@ readonly class CompareElementsController
         $image = fn (Asset $asset, string $key): array => [
             'key' => $key,
             'title' => $asset->getUiLabel(),
+            // The author's own, or none: never made up from the title or filename (ATAG B.2.3.2).
+            'alt' => $asset->alt,
             'src' => app(Assets::class)->getThumbUrl($asset, 1280, 1280, false, ImageTransformMode::Fit),
             'luminance' => $asset->analysis?->colors?->luminance ?: null,
             'details' => [
@@ -183,7 +187,10 @@ readonly class CompareElementsController
 
         return [
             'from' => $image($from, 'from'),
-            'to' => $image($to, 'to'),
+            'to' => [
+                ...$image($to, 'to'),
+                'looksDifferent' => $this->duplicates->looksDifferent($from, $to),
+            ],
             'details' => [
                 ['key' => 'filename', 'label' => t('Filename')],
                 ['key' => 'dimensions', 'label' => t('Dimensions')],

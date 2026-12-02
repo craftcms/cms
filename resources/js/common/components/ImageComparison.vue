@@ -8,15 +8,7 @@
    */
   import {t} from '@craftcms/ui';
   import {luminanceTheme} from '@craftcms/ui/components/card/cover';
-  import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    reactive,
-    shallowRef,
-    useId,
-    watch,
-  } from 'vue';
+  import {computed, reactive, shallowRef, useId, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {
     ComparedDetail,
@@ -39,14 +31,8 @@
        * Hidden, they have no menu or links.
        */
       hideHeadings?: boolean;
-      /**
-       * Whether it says which details differ, once it's shown and whenever
-       * that changes. Off while it's out of sight, such as in a dialog
-       * that hasn't opened yet, where it wouldn't be heard.
-       */
-      announce?: boolean;
     }>(),
-    {hideHeadings: false, announce: true}
+    {hideHeadings: false}
   );
 
   /** The index of the image in `to` being shown. */
@@ -107,7 +93,10 @@
     )
   );
 
-  /** How far the slider's divider is across the box, from the inline start, as a percentage. */
+  /**
+   * How far the slider's divider is across the box, from the inline start, as
+   * a percentage: how much of `from` shows, with `to` in the rest.
+   */
   const position = shallowRef(50);
 
   function value(compared: ComparedImage, detail: ComparedDetail) {
@@ -121,43 +110,40 @@
     return detail.compared !== false && a !== null && b !== null && a !== b;
   }
 
-  /** Which details differ for the image being shown. */
-  const differences = computed(() => {
-    const labels = props.details
-      .filter((detail) => differs(image.value, detail))
-      .map((detail) => detail.label);
+  /**
+   * What a Different cell says to screen readers: "Yes", "No", or "Not
+   * known" when there's nothing to tell by.
+   */
+  function differentText(different: boolean | null): string {
+    if (different === null) {
+      return t('Not known');
+    }
 
-    return labels.length
-      ? t('These details differ: {details}', {details: labels.join(', ')})
-      : t('None of these details differ.');
-  });
+    return different ? t('Yes') : t('No');
+  }
 
   /**
-   * Says which details differ, as `announce` asks, and again for each image
-   * shown, even when the same ones differ. This has its own live
-   * region, as a dialog makes the page's announcer inert, and clears it once
-   * it's been read.
+   * A detail's Different cell, or `null` to leave it empty when the detail
+   * isn't compared.
    */
-  const status = shallowRef('');
-  let clearStatus: ReturnType<typeof setTimeout> | undefined;
+  function detailDifferentText(
+    compared: ComparedImage,
+    detail: ComparedDetail
+  ): string | null {
+    if (detail.compared === false) {
+      return null;
+    }
 
-  watch(
-    [() => props.announce, differences, selected],
-    async ([announce]) => {
-      if (!announce) {
-        return;
-      }
-      clearTimeout(clearStatus);
-      // Emptied first, so the same message is read again.
-      status.value = '';
-      await nextTick();
-      status.value = differences.value;
-      clearStatus = setTimeout(() => (status.value = ''), 5000);
-    },
-    {immediate: true}
+    const known =
+      value(props.from, detail) !== null && value(compared, detail) !== null;
+
+    return differentText(known ? differs(compared, detail) : null);
+  }
+
+  /** The Preview row's Different cell: whether the images look different. */
+  const previewDifferentText = computed(() =>
+    differentText(image.value.looksDifferent ?? null)
   );
-
-  onBeforeUnmount(() => clearTimeout(clearStatus));
 
   /** The images to compare with, to choose from, when there's more than one. */
   const choices = computed<ActionItems>(() =>
@@ -179,7 +165,6 @@
 
 <template>
   <div class="image-comparison" data-image-comparison>
-    <p class="sr-only" role="status">{{ status }}</p>
     <table
       class="image-comparison__table"
       :class="{'image-comparison__table--hidden-headings': hideHeadings}"
@@ -192,12 +177,28 @@
           })
         }}
       </caption>
+      <!-- Each row starts with what it is and whether the two differ, which
+           only screen readers get: sighted users see each value's label
+           above it, and the rows that differ filled. -->
+      <colgroup>
+        <col class="image-comparison__hidden-col" />
+        <col class="image-comparison__hidden-col" />
+        <col />
+        <col />
+      </colgroup>
       <thead>
         <tr>
+          <th scope="col" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Property name') }}</span>
+          </th>
+          <th scope="col" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Different') }}</span>
+          </th>
           <th
             v-for="side in ['from', 'to'] as const"
             :key="side"
-            :id="headerId(side)"
+            class="image-comparison__side"
+            :data-side="side"
             scope="col"
           >
             <span v-if="hideHeadings" class="sr-only">{{
@@ -258,11 +259,19 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-if="shownView === 'slider'">
+        <tr class="image-comparison__images">
+          <th scope="row" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ t('Preview') }}</span>
+          </th>
+          <!-- Whether they look like copies, which only screen readers are
+               told: anyone who sees the images can tell. -->
+          <td class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ previewDifferentText }}</span>
+          </td>
           <td
+            v-if="shownView === 'slider'"
             colspan="2"
             class="image-comparison__slider-cell"
-            :headers="`${headerId('from')} ${headerId('to')}`"
           >
             <div
               class="image-comparison__slider"
@@ -272,13 +281,13 @@
               <img
                 class="image-comparison__slider-image"
                 :src="src(image)!"
-                :alt="image.title"
+                :alt="image.alt ?? ''"
                 @error="failed.add(image.key)"
               />
               <img
                 class="image-comparison__slider-image image-comparison__slider-image--from"
                 :src="src(from)!"
-                :alt="from.title"
+                :alt="from.alt ?? ''"
                 @load="measure"
                 @error="failed.add(from.key)"
               />
@@ -304,7 +313,14 @@
                     to: toLabel,
                   })
                 "
-                :aria-valuetext="`${position}%`"
+                :aria-valuetext="
+                  t('{fromPercent}% {from}, {toPercent}% {to}', {
+                    fromPercent: position,
+                    from: fromLabel,
+                    toPercent: 100 - position,
+                    to: toLabel,
+                  })
+                "
               />
               <!-- Only shows where the range input above is; it's never focused itself. -->
               <span
@@ -323,64 +339,60 @@
               </span>
             </div>
           </td>
+          <template v-else>
+            <td
+              v-for="[key, side] in [
+                ['from', from],
+                ['to', image],
+              ] as const"
+              :key="key"
+              class="image-comparison__side"
+              :data-side="key"
+            >
+              <div class="image-comparison__preview" :style="{aspectRatio}">
+                <img
+                  v-if="src(side)"
+                  :src="src(side)!"
+                  :alt="side.alt ?? ''"
+                  @load="key === 'from' && measure($event)"
+                  @error="failed.add(side.key)"
+                />
+                <span v-else>{{ t('Preview not available.') }}</span>
+              </div>
+            </td>
+          </template>
         </tr>
-        <tr v-else class="image-comparison__images">
-          <td
-            v-for="side in [from, image]"
-            :key="side === from ? 'from' : 'to'"
-            :headers="headerId(side === from ? 'from' : 'to')"
-          >
-            <div class="image-comparison__preview" :style="{aspectRatio}">
-              <img
-                v-if="src(side)"
-                :src="src(side)!"
-                :alt="side.title"
-                @load="side === from && measure($event)"
-                @error="failed.add(side.key)"
-              />
-              <span v-else>{{ t('Preview not available.') }}</span>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-      <tbody
-        v-for="detail in details"
-        :key="detail.key"
-        class="image-comparison__detail"
-      >
         <tr
-          class="image-comparison__label-row"
+          v-for="detail in details"
+          :key="detail.key"
+          class="image-comparison__detail"
           :class="{'cp-compare-changed': differs(image, detail)}"
         >
-          <th :id="headerId(`detail-${detail.key}`)" scope="rowgroup">
-            {{ detail.label }}
-            <span
-              v-if="differs(image, detail)"
-              class="image-comparison__badge"
-              >{{ t('Different') }}</span
-            >
+          <th scope="row" class="image-comparison__hidden-cell">
+            <span class="sr-only">{{ detail.label }}</span>
           </th>
-          <!-- Repeats the label above the other side's value, as the
-               Compare screen does. The row header already names it. -->
-          <td aria-hidden="true">
-            {{ detail.label }}
-            <span
-              v-if="differs(image, detail)"
-              class="image-comparison__badge"
-              >{{ t('Different') }}</span
-            >
+          <td class="image-comparison__hidden-cell">
+            <span v-if="detailDifferentText(image, detail)" class="sr-only">{{
+              detailDifferentText(image, detail)
+            }}</span>
           </td>
-        </tr>
-        <tr
-          class="image-comparison__value-row"
-          :class="{'cp-compare-changed': differs(image, detail)}"
-        >
           <td
             v-for="side in ['from', 'to'] as const"
             :key="side"
-            :headers="`${headerId(side)} ${headerId(`detail-${detail.key}`)}`"
+            class="image-comparison__side"
+            :data-side="side"
           >
-            {{ value(side === 'from' ? from : image, detail) }}
+            <!-- The label above each side's value, as the Compare screen
+                 shows it. The row header names it for screen readers. -->
+            <span class="image-comparison__label" aria-hidden="true">
+              {{ detail.label }}
+              <span
+                v-if="differs(image, detail)"
+                class="image-comparison__badge"
+                >{{ t('Different') }}</span
+              >
+            </span>
+            {{ value(shown(side), detail) }}
           </td>
         </tr>
       </tbody>
@@ -419,19 +431,28 @@
     text-align: start;
   }
 
-  .image-comparison__table tr > :first-child {
+  .image-comparison__hidden-col {
+    inline-size: 0;
+  }
+
+  /* Zero width rather than sr-only: positioned cells drop out of the table. */
+  .image-comparison__table .image-comparison__hidden-cell {
+    position: relative;
+    inline-size: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .image-comparison__table [data-side='from'] {
     padding-inline-start: max(var(--_bleed), var(--c-spacing-xs));
   }
 
-  .image-comparison__table tr > :last-child {
+  .image-comparison__table [data-side='to'] {
     padding-inline-end: max(var(--_bleed), var(--c-spacing-xs));
-  }
-
-  .image-comparison__table tr > :nth-child(2) {
     border-inline-start: 1px solid var(--cp-compare-hairline);
   }
 
-  .image-comparison__table thead th {
+  .image-comparison__table thead .image-comparison__side {
     padding-block: var(--c-spacing-sm);
     border-block-end: 1px solid var(--c-color-neutral-border-quiet);
     background: var(--c-surface-raised);
@@ -439,7 +460,7 @@
   }
 
   /* Takes no room, but stays in the table, which its cells are named by. */
-  .image-comparison__table--hidden-headings thead th {
+  .image-comparison__table--hidden-headings thead .image-comparison__side {
     padding-block: 0;
     border-block-end: 0;
   }
@@ -464,13 +485,15 @@
     unicode-bidi: plaintext;
   }
 
-  .image-comparison__table .image-comparison__images > td,
+  .image-comparison__table .image-comparison__images > .image-comparison__side,
   .image-comparison__table tr > .image-comparison__slider-cell {
     padding-block: 0 var(--c-spacing-lg);
     padding-inline: 0;
   }
 
-  .image-comparison__table .image-comparison__images > :first-child {
+  .image-comparison__table
+    .image-comparison__images
+    > .image-comparison__side[data-side='from'] {
     border-inline-end: 1px solid transparent;
   }
 
@@ -505,8 +528,12 @@
     object-fit: contain;
   }
 
-  .image-comparison__label-row > * {
-    padding-block-start: var(--c-spacing-sm);
+  .image-comparison__detail > .image-comparison__side {
+    padding-block: var(--c-spacing-sm);
+  }
+
+  .image-comparison__label {
+    display: block;
     font-size: var(--c-text-sm);
     font-weight: var(--font-weight-medium);
   }
@@ -523,10 +550,6 @@
     font-size: calc(11rem / 16);
     font-weight: normal;
     line-height: 1.45;
-  }
-
-  .image-comparison__value-row > td {
-    padding-block-end: var(--c-spacing-sm);
   }
 
   .image-comparison__table tr > .image-comparison__slider-cell {
@@ -567,9 +590,13 @@
     border-radius: var(--c-radius-sm);
     background: var(--c-color-neutral-fill-loud);
     color: var(--c-color-neutral-on-loud);
-    font-size: var(--c-text-xs);
+    font-size: var(--c-text-base);
     font-weight: 600;
     pointer-events: none;
+    max-inline-size: calc(50% - var(--c-spacing-sm) * 1.5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .image-comparison__slider-tag--from {
@@ -589,6 +616,14 @@
     justify-content: center;
     translate: -50% 0;
     pointer-events: none;
+    /* Pure black and white (no token is), set here so the button's theme can't change them. */
+    --_focus-ring-outer: #000;
+    --_focus-ring-inner: #fff;
+  }
+
+  .image-comparison__slider--light .image-comparison__slider-handle {
+    --_focus-ring-outer: #fff;
+    --_focus-ring-inner: #000;
   }
 
   :dir(rtl) .image-comparison__slider-handle {
@@ -629,9 +664,9 @@
   .image-comparison__slider-input:focus-visible
     + .image-comparison__slider-handle
     craft-button {
-    outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
-      var(--c-color-focus-outline);
-    outline-offset: var(--c-focus-outline-offset);
+    outline: var(--c-focus-outline-width) solid var(--_focus-ring-outer);
+    outline-offset: var(--c-focus-outline-width);
+    box-shadow: 0 0 0 var(--c-focus-outline-width) var(--_focus-ring-inner);
   }
 
   .image-comparison__slider-input {
@@ -645,6 +680,11 @@
   }
 
   @media (forced-colors: active) {
+    /* compare.css's bar loses to the hairline rule above, so it's repeated here. */
+    .image-comparison__table .cp-compare-changed > .image-comparison__side {
+      border-inline-start: 4px solid Highlight;
+    }
+
     .image-comparison__slider-handle::before {
       background: CanvasText;
     }
