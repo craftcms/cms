@@ -9,6 +9,9 @@ use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
+use CraftCms\Cms\JsonLd\SchemaGraphResolver;
+use CraftCms\Cms\OpenGraph\Rendering\OpenGraphTags;
+use CraftCms\Cms\PageMeta\Breadcrumbs;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Facades\Gate;
 use Override;
@@ -47,6 +50,10 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
+            // Without a URL, the page’s URL would be the GraphQL endpoint’s
+            'jsonLd' => $source->getUrl() !== null ? app(SchemaGraphResolver::class)->resolve($source->getSite(), $source)->toJson() : null,
+            'breadcrumbs' => $source->getUrl() !== null ? app(Breadcrumbs::class)->forElement($source->getSite(), $source) : [],
+            'openGraph' => $source->getUrl() !== null ? OpenGraphTags::forElement($source) : [],
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };
 

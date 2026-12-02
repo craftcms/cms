@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\OpenGraph\Rendering;
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\OpenGraph\Events\OpenGraphTagsRendering;
 use CraftCms\Cms\OpenGraph\OpenGraph;
 use CraftCms\Cms\PageMeta\PageContext;
+use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Twig\Events\PageEnded;
 use CraftCms\Cms\View\Enums\Position;
@@ -31,15 +33,44 @@ readonly class OpenGraphTags
             return;
         }
 
-        event($rendering = new OpenGraphTagsRendering($this->tags()));
+        $tags = $this->renderedTags();
 
-        if ($rendering->tags !== []) {
+        if ($tags !== []) {
             $this->htmlStack->html(
-                collect($rendering->tags)->map(fn (array $tag) => Html::tag('meta', '', $tag))->implode("\n"),
+                collect($tags)->map(fn (array $tag) => Html::tag('meta', '', $tag))->implode("\n"),
                 Position::Head,
                 OpenGraph::key(),
             );
         }
+    }
+
+    /**
+     * Returns the tags `og.fromElement()` would give an element’s page, after `OpenGraphTagsRendering` listeners. The
+     * GraphQL API uses this for headless sites.
+     *
+     * @return list<array<string, string>>
+     */
+    public static function forElement(ElementInterface $element): array
+    {
+        // A page context of its own, so elements described in the same request don’t share tags
+        $page = new PageContext(app(Sites::class));
+        $page->use($element);
+        $openGraph = new OpenGraph($page);
+        $openGraph->fromElement($element);
+
+        return new self($openGraph, $page, app(HtmlStack::class))->renderedTags();
+    }
+
+    /**
+     * Returns the tags after `OpenGraphTagsRendering` listeners change them.
+     *
+     * @return list<array<string, string>>
+     */
+    private function renderedTags(): array
+    {
+        event($rendering = new OpenGraphTagsRendering($this->tags()));
+
+        return $rendering->tags;
     }
 
     /**

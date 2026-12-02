@@ -12,7 +12,7 @@ The `<script type="application/ld+json">` tag goes in the `<head>` of every Twig
 </head>
 ```
 
-Only site templates rendered for site requests get a graph. Control panel pages, error pages, and installs running in `headlessMode` never do.
+Only site templates rendered for site requests get a graph. Control panel pages, error pages, and installs running in `headlessMode` never do. Headless front ends get the graph from the [GraphQL API](#headless-sites) instead.
 
 ## The Graph
 
@@ -156,6 +156,28 @@ A route that loads its own element (rather than matching an element’s URI) can
 
 > [!TIP]
 > Craft stores the calls made inside a `{% cache %}` tag with the cached output and replays them whenever it reads the cache, so cached partials change the graph the same way on every request.
+
+## Headless Sites
+
+Front ends that query entries through the GraphQL API can ask for the same graph, breadcrumbs, and [Open Graph tags](open-graph.md) a Twig page would get:
+
+```graphql
+{
+  entry(section: "blog", slug: "my-post") {
+    title
+    jsonLd
+    breadcrumbs { name url }
+    openGraph { property name content }
+  }
+}
+```
+
+`jsonLd` is the graph as JSON, ready to print in a `<script type="application/ld+json">` tag. Craft escapes `<` and `>` in it, so a title can’t end the script early. `SchemaGraphResolving` listeners still apply, but template calls don’t, since no template renders.
+
+Each entry is described in its own site, with that site’s settings and URLs. Entries without a URL get `null` for `jsonLd` and empty lists for `breadcrumbs` and `openGraph`.
+
+> [!IMPORTANT]
+> URLs in the graph come from each site’s base URL. Set it to the front end’s URL (like `https://example.com/`), not Craft’s, or search engines will see URLs that point to Craft.
 
 ## Extending
 

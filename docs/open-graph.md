@@ -23,7 +23,7 @@ Twig templates set tags through the `og` global, and Blade templates through the
 @endphp
 ```
 
-Like JSON-LD, the tags only appear on site templates rendered for site requests. Control panel pages, error pages, and installs running in `headlessMode` never get them.
+Like JSON-LD, the tags only appear on site templates rendered for site requests. Control panel pages, error pages, and installs running in `headlessMode` never get them. Headless front ends can query an entry’s `openGraph` field through the GraphQL API, which returns the tags `og.fromElement()` would set, as `property`, `name`, and `content` attributes. See [Headless Sites](json-ld.md#headless-sites).
 
 ## Setting Tags
 
@@ -144,4 +144,4 @@ Event::listen(function (OpenGraphTagsRendering $event) {
 });
 ```
 
-The event only fires on pages whose templates set tags.
+The event only fires on pages whose templates set tags, and for each entry whose `openGraph` field a GraphQL query asks for.

@@ -11,8 +11,10 @@ use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Interfaces\Structure;
+use CraftCms\Cms\Gql\Types\Breadcrumb as BreadcrumbGqlType;
 use CraftCms\Cms\Gql\Types\EntryType as EntryTypeGqlType;
 use CraftCms\Cms\Gql\Types\Generators\EntryType;
+use CraftCms\Cms\Gql\Types\MetaTag as MetaTagGqlType;
 use CraftCms\Cms\Gql\Types\Section as SectionGqlType;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Gql;
@@ -174,6 +176,24 @@ class Entry extends Structure
                 ],
                 'description' => 'Returns the next element relative to this one, from a given set of criteria.',
                 'complexity' => fn ($childrenComplexity, $args) => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int) ! empty($args),
+            ],
+            'jsonLd' => [
+                'name' => 'jsonLd',
+                'type' => Type::string(),
+                'description' => 'The JSON-LD graph of the entry’s page, as JSON to print in a `<script type="application/ld+json">` tag, or `null` if the entry has no URL.',
+                'complexity' => GqlHelper::nPlus1Complexity(),
+            ],
+            'breadcrumbs' => [
+                'name' => 'breadcrumbs',
+                'type' => Type::nonNull(Type::listOf(Type::nonNull(BreadcrumbGqlType::getType()))),
+                'description' => 'The breadcrumb trail of the entry’s page, from the homepage to the entry. It’s empty when the trail has fewer than two items.',
+                'complexity' => GqlHelper::nPlus1Complexity(),
+            ],
+            'openGraph' => [
+                'name' => 'openGraph',
+                'type' => Type::nonNull(Type::listOf(Type::nonNull(MetaTagGqlType::getType()))),
+                'description' => 'The Open Graph and X card tags for the entry’s page, from the fields its entry type maps to schema.org properties. It’s empty if the entry has no URL.',
+                'complexity' => GqlHelper::nPlus1Complexity(),
             ],
             ...static::propertyFields(EntryElement::class, ['enabledForSite']),
         ]), self::getName());

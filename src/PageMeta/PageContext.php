@@ -76,11 +76,12 @@ class PageContext implements RecordsCalls
     }
 
     /**
-     * Returns the site the page is in.
+     * Returns the site the page is in: the site of the element a template or the GraphQL API chose with `use()`, or
+     * else the current site.
      */
     public function site(): Site
     {
-        return $this->sites->getCurrentSite();
+        return $this->subject?->getSite() ?? $this->sites->getCurrentSite();
     }
 
     /**
