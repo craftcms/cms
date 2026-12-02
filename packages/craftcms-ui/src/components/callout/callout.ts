@@ -34,8 +34,8 @@ import {
  * @slot dismiss - A dismiss button, pinned to the top end corner. Unlike
  *   `action`, it never wraps below the body.
  *
- * @attr size - `small` steps the box down to `--c-text-sm` and tightens its
- *   default padding and the gap between the icon and the text. Defaults to
+ * @attr size - `small` steps the box down to `--c-text-sm`, which its default
+ *   padding scales with, and tightens the gap between the icon and the text. Defaults to
  *   `auto`, which leaves the callout at the surrounding text size.
  *
  * @attr {'sm'|'md'|'lg'|'xl'|'none'|'0'} padding - Spacing applied to the callout box. Accepts `sm`, `md`,
@@ -43,10 +43,10 @@ import {
  *   scale are ignored; set `--c-callout-padding-block` /
  *   `--c-callout-padding-inline` for anything else.
  *
- *   The callout's own default is asymmetric — `--c-spacing-md` on the
- *   block axis (`--c-spacing-sm` for a `small` one, none for an `inline` one),
- *   `--c-spacing-sm` on the inline one (`--c-spacing-xs` for an `inline`
- *   one) — so leaving `padding` off keeps
+ *   The callout's own default is asymmetric and in em, so it scales with the
+ *   text — `md` on the block axis (none for an `inline` one) and `sm` on the
+ *   inline one (`xs` for an `inline` one), each at base text size — so leaving
+ *   `padding` off keeps
  *   exactly that pair. A value that *is* given applies to both axes, the way a
  *   one-value CSS `padding` shorthand does; scaling the two axes apart from a
  *   single value would make `padding="md"` mean something other than `md`.
@@ -55,16 +55,15 @@ import {
  * @cssproperty --c-callout-radius - Corner radius, applied to whichever
  *   corners `rounded` selects. Defaults to `--c-radius-md`.
  * @cssproperty --c-callout-padding-block - Block-axis padding of the callout
- *   box when `padding` is absent. Defaults to `--c-spacing-md`, `--c-spacing-sm` for
- *   a `small` callout, or none for an `inline` one.
+ *   box when `padding` is absent. Defaults to `calc(8em / 14)`, `--c-spacing-md` at
+ *   base text size, or none for an `inline` one.
  * @cssproperty --c-callout-padding-inline - Inline-axis padding of the callout
- *   box when `padding` is absent. Defaults to `--c-spacing-sm`, or
- *   `--c-spacing-xs` for an `inline` callout.
+ *   box when `padding` is absent. Defaults to `calc(4em / 14)`, or
+ *   `calc(2em / 14)` for an `inline` callout.
  * @cssproperty --c-callout-icon-padding-inline - Inline-axis padding around
- *   the icon. Defaults to `--c-spacing-sm`, or `--c-spacing-xs` when `small`.
+ *   the icon. Defaults to `calc(4em / 14)`.
  * @cssproperty --c-callout-text-padding-inline - Inline-axis padding around
- *   the title and description. Defaults to `--c-spacing-sm`, or
- *   `--c-spacing-xs` when `small`.
+ *   the title and description. Defaults to `calc(4em / 14)`.
  * @cssproperty --c-surface-current - Read-only. The callout's fill for its
  *   appearance, or the surface for `outline` and `plain`, which have none.
  *   Content inside it, such as code, can draw with it.

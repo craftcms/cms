@@ -182,27 +182,27 @@ it('adds no space for an empty action, however narrow', async () => {
   );
 
   expect(
-    Math.round(
-      base.bottom -
-        body.bottom -
-        parseFloat(paddingBlockEnd) -
-        parseFloat(borderBlockEndWidth)
-    )
-  ).toBe(0);
+    base.bottom -
+      body.bottom -
+      parseFloat(paddingBlockEnd) -
+      parseFloat(borderBlockEndWidth)
+  ).toBeCloseTo(0, 0);
 });
 
 it.each([
   // Taller than the gap between wrapped lines.
-  ['', '8px'],
+  ['', '14px', '8px'],
+  // Scales with the text.
+  ['', '28px', '16px'],
   // An inline pill's line height sets its height.
-  ['inline', '0px'],
+  ['inline', '14px', '0px'],
   // An explicit padding still wins, inline too.
-  ['inline padding="sm"', '2px'],
+  ['inline padding="sm"', '14px', '2px'],
   // An explicit padding still wins.
-  ['padding="sm"', '2px'],
-])('pads the block axis (%s)', async (attrs, expected) => {
+  ['padding="sm"', '14px', '2px'],
+])('pads the block axis (%s at %s)', async (attrs, fontSize, expected) => {
   document.body.innerHTML = `
-    <div style="--c-spacing: 4px; --c-spacing-sm: 2px; --c-spacing-md: 8px">
+    <div style="--c-spacing: 4px; --c-spacing-sm: 2px; font-size: ${fontSize}">
       <craft-callout ${attrs}>Showing your unsaved changes.</craft-callout>
     </div>`;
   const callout = document.querySelector<CraftCallout>('craft-callout')!;
@@ -212,4 +212,19 @@ it.each([
   );
 
   expect([paddingBlockStart, paddingBlockEnd]).toEqual([expected, expected]);
+});
+
+it('flows with the text around it when inline', async () => {
+  document.body.innerHTML = `
+    <p style="inline-size: 30rem">
+      Before <craft-callout inline>Unsaved</craft-callout> after.
+    </p>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const base = callout.shadowRoot!.querySelector('.callout')!;
+
+  expect(getComputedStyle(base).display).toBe('inline-flex');
+  expect(base.getBoundingClientRect().width).toBeLessThan(
+    document.querySelector('p')!.getBoundingClientRect().width / 2
+  );
 });

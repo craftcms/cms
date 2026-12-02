@@ -79,7 +79,7 @@ Use `start` or `end` when the callout is flush against the top or bottom of anot
 
 ## Padding
 
-Leaving `padding` off keeps the callout's own asymmetric pair: `--c-spacing-md` on the block axis (`--c-spacing-sm` for a `small` callout, none for an `inline` one) and `--c-spacing-sm` on the inline one (`--c-spacing-xs` for an `inline` one).
+Leaving `padding` off keeps the callout's own asymmetric pair, in em so it scales with the callout's text: `--c-spacing-md` at base text size on the block axis (none for an `inline` one) and `--c-spacing-sm` on the inline one (`--c-spacing-xs` for an `inline` one). A `small` callout's smaller text makes its padding smaller too.
 A value that is given applies to both axes, the way a one-value CSS `padding` shorthand does.
 
 It accepts `sm`, `md`, `lg`, and `xl` (mapped to `--c-spacing-*`), or `0`/`none`:

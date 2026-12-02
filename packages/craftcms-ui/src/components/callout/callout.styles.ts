@@ -3,16 +3,18 @@ import {css} from 'lit';
 export default css`
   :host {
     display: contents;
-    /* Taller than the gap between wrapped lines, so a callout's text doesn't
-       crowd its border. */
-    --_callout-default-padding-block: var(--c-spacing-md);
-    --_callout-default-inner-padding-inline: var(--c-spacing-sm);
+    /* Padding is in em so it scales with the callout's text. Each value is
+       its spacing token at base text size (14px). The block padding is taller
+       than the gap between wrapped lines, so text doesn't crowd the border. */
+    --_callout-default-padding-block: calc(8em / 14);
+    --_callout-default-padding-inline: calc(4em / 14);
+    --_callout-default-inner-padding-inline: calc(4em / 14);
   }
 
   /* The pill's line height sets its height, so it needs no block padding. */
   :host([inline]) {
     --_callout-default-padding-block: 0;
-    --_callout-default-padding-inline: var(--c-spacing-xs);
+    --_callout-default-padding-inline: calc(2em / 14);
   }
 
   .callout {
@@ -23,7 +25,7 @@ export default css`
     );
     --_callout-padding-inline: var(
       --c-callout-padding-inline,
-      var(--_callout-default-padding-inline, var(--c-spacing-sm))
+      var(--_callout-default-padding-inline)
     );
     display: flex;
     flex-wrap: wrap;
@@ -61,15 +63,10 @@ export default css`
   .callout--small {
     font-size: var(--c-text-sm);
     column-gap: var(--c-spacing-xs);
-    --_callout-default-inner-padding-inline: var(--c-spacing-xs);
 
     .callout__body {
       column-gap: var(--c-spacing-xs);
     }
-  }
-
-  :host(:not([inline])) .callout--small {
-    --_callout-default-padding-block: var(--c-spacing-sm);
   }
 
   .callout__title,
@@ -144,6 +141,7 @@ export default css`
     display: flex;
   }
 
+  :host([inline]) .callout {
     display: inline-flex;
     row-gap: 0;
     line-height: 1.25rem;
