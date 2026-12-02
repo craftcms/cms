@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\RouteRegistrar;
+use Inertia\Inertia;
 
 use function CraftCms\Cms\t;
 
@@ -85,6 +86,13 @@ readonly class Enforce2fa
         if ($this->auth->is2faRequired($user) && ! $this->auth->hasActiveMethod($user)) {
             // Users without control panel access set up two-step verification on the front end
             abort_if($request->isCpRequest() && ! $user->can('accessCp'), 403);
+
+            // The setup screen is a full document outside the Inertia shell, so an
+            // Inertia visit (such as My Account reloading its props after the last
+            // method is removed) has to load it as a real page for its scripts to run.
+            if ($request->inertia()) {
+                return Inertia::location($request->fullUrl());
+            }
 
             if ($request->expectsJson()) {
                 return new JsonResponse([
