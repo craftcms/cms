@@ -4,6 +4,7 @@ import '@craftcms/ui/components/badge/badge';
 import '@craftcms/ui/components/button/button';
 import {createApp, h, ref} from 'vue';
 import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
+import {cdp} from 'vite-plus/test/browser';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import {contrast} from '../../../../packages/craftcms-ui/test/contrast';
 import {pixels} from '../../../../packages/craftcms-ui/test/pixels';
@@ -61,7 +62,7 @@ function image(
 function mount(
   from: ComparedImage,
   to: ComparedImage[],
-  props: {hideHeadings?: boolean} = {}
+  props: {hideHeadings?: boolean; fromLabel?: string; toLabel?: string} = {}
 ) {
   const view = ref<ImageComparisonView>('sideBySide');
   const comparison = ref<{slidable: boolean} | null>(null);
@@ -144,6 +145,55 @@ it('marks the details that differ, but not those it isn’t told to compare', as
   expect(
     header.right - (link.element() as HTMLElement).getBoundingClientRect().right
   ).toBeLessThan(40);
+});
+
+it('marks each side of a changed row with a bar in forced colors', async () => {
+  // Small enough that the test frame isn't scaled to fit, which pixels() needs.
+  await page.viewport(414, 720);
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{name: 'forced-colors', value: 'active'}],
+  });
+  try {
+    mount(image('a', 'Harbor'), [
+      image('b', 'Harbor copy', {filename: 'harbor-copy.jpg'}),
+    ]);
+    await expect.poll(marked).toEqual(['Filename']);
+    /** A row's two visible cells, by its row header. */
+    const sides = (name: string) =>
+      page
+        .getByRole('row')
+        .all()
+        .find((row) => row.getByRole('rowheader', {name, exact: true}).query())!
+        .getByRole('cell')
+        .all()
+        .slice(1)
+        .map((cell) => cell.element().getBoundingClientRect());
+    const changed = sides('Filename');
+    const unchanged = sides('File size');
+    const shot = await pixels(
+      document.querySelector('[data-image-comparison] table')!
+    );
+    const middle = (cell: DOMRect) => (cell.top + cell.bottom) / 2;
+
+    // A bar at least 4px wide at the start of each side, so it shows on the
+    // second side too, beside the hairline between them.
+    const bar = shot.atPoint(changed[0]!.left + 1, middle(changed[0]!));
+    for (const cell of changed) {
+      expect(shot.atPoint(cell.left + 1, middle(cell))).toBe(bar);
+      expect(shot.atPoint(cell.left + 3, middle(cell))).toBe(bar);
+      expect(
+        contrast(bar, shot.atPoint(cell.left + 10, middle(cell)))
+      ).toBeGreaterThanOrEqual(3);
+    }
+    // And no bar on a row that doesn't differ.
+    for (const cell of unchanged) {
+      expect(shot.atPoint(cell.left + 3, middle(cell))).toBe(
+        shot.atPoint(cell.left + 10, middle(cell))
+      );
+    }
+  } finally {
+    await cdp().send('Emulation.setEmulatedMedia', {features: []});
+  }
 });
 
 it('lays out one row per detail, headed by its name, saying whether it differs before its values', async () => {
@@ -471,6 +521,50 @@ it('caps how tall the images get, however wide it is', async () => {
   expect(slider.height).toBeLessThanOrEqual(640);
   expect(slider.width / slider.height).toBeCloseTo(1.5, 1);
 });
+
+it.each([
+  ['wide', 1280],
+  ['narrow', 360],
+] as const)(
+  'keeps the slider’s two image names apart however long they are, %s and with text spacing',
+  async (_, width) => {
+    await page.viewport(width, 800);
+    // Each far longer than half the box, even at the wide size.
+    const long =
+      'Harbor at dawn, wide shot from the north pier, edited for print, second crop, final';
+    mount(image('a', 'Harbor'), [image('b', 'Harbor copy')], {
+      fromLabel: long,
+      toLabel: `${long} again`,
+    });
+    await page.getByRole('button', {name: 'Slider'}).click();
+    await expect.element(page.getByRole('slider')).toBeVisible();
+    // WCAG 1.4.12's text spacing, which widens the text.
+    const spacing = document.createElement('style');
+    spacing.textContent =
+      '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }';
+    document.head.append(spacing);
+
+    try {
+      const box = document
+        .querySelector('.image-comparison__slider')!
+        .getBoundingClientRect();
+      const [from, to] = [
+        ...document.querySelectorAll<HTMLElement>(
+          '.image-comparison__slider-tag'
+        ),
+      ].map((tag) => tag.getBoundingClientRect());
+      // Side by side, a gap apart, and inside the box.
+      expect(from!.right).toBeLessThan(to!.left);
+      expect(from!.left).toBeGreaterThanOrEqual(box.left);
+      expect(to!.right).toBeLessThanOrEqual(box.right);
+      // On one line each, so they can't grow into each other downwards either.
+      expect(from!.height).toBeCloseTo(to!.height, 0);
+      expect(from!.top).toBeCloseTo(to!.top, 0);
+    } finally {
+      spacing.remove();
+    }
+  }
+);
 
 it('names the columns only for screen readers when the host already does', async () => {
   mount(image('a', 'Harbor'), [image('b', 'Harbor copy', {}, {url: '/b'})], {

@@ -340,7 +340,6 @@
               :key="side === from ? 'from' : 'to'"
               class="image-comparison__side"
               :data-side="side === from ? 'from' : 'to'"
-              :data-compare-start="side === from || undefined"
             >
               <div class="image-comparison__preview" :style="{aspectRatio}">
                 <img
@@ -374,7 +373,6 @@
             :key="side"
             class="image-comparison__side"
             :data-side="side"
-            :data-compare-start="side === 'from' || undefined"
           >
             <!-- The label above each side's value, as the Compare screen
                  shows it. The row header names it for screen readers. -->
@@ -585,9 +583,15 @@
     border-radius: var(--c-radius-sm);
     background: var(--c-color-neutral-fill-loud);
     color: var(--c-color-neutral-on-loud);
-    font-size: var(--c-text-xs);
+    font-size: var(--c-text-base);
     font-weight: 600;
     pointer-events: none;
+    /* Each keeps to its own half, a gap apart, so long names never run into
+       each other; the column headers above show them in full. */
+    max-inline-size: calc(50% - var(--c-spacing-sm) * 1.5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .image-comparison__slider-tag--from {
@@ -679,6 +683,12 @@
   }
 
   @media (forced-colors: active) {
+    /* As compare.css marks changed rows: a bar at the start of each side, in
+       place of the hairline between them. */
+    .image-comparison__table .cp-compare-changed > .image-comparison__side {
+      border-inline-start: 4px solid Highlight;
+    }
+
     .image-comparison__slider-handle::before {
       background: CanvasText;
     }
