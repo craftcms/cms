@@ -766,36 +766,25 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
 });
 
-it('disables scheduling, and warns about it and about scheduled releases, while Laravel’s scheduler is stopped', function () {
-    $schedulerStopped = 'Releases can’t be scheduled in this environment.';
+it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function () {
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
     $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
 
     $page()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('release.canSchedule', true)
-        ->where('scheduleDisabledReason', null)
         ->where('schedulerWarning', null));
 
     Date::setTestNow(now()->addMinutes(4));
 
     $page()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('release.canSchedule', false)
-        ->where('scheduleDisabledReason', $schedulerStopped)
         ->where('release.canPublish', true)
-        ->where('publishDisabledReason', null)
-        ->where('schedulerWarning', $schedulerStopped));
-
-    getJson(route('craft.cp.releases.scheduleModal', $release))
-        ->assertOk()
-        ->assertJsonPath('submitDisabled', true)
-        ->assertJsonPath('submitDisabledReason', $schedulerStopped);
+        ->where('schedulerWarning', null));
 
     $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => now()->addDay()]);
 
     $page()->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('release.canSchedule', false)
-        ->where('scheduleDisabledReason', null)
         ->where('release.canUnschedule', true)
         ->where('schedulerWarning', 'Scheduled releases can’t be published in this environment.'));
 

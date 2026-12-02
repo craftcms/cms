@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -18,7 +17,6 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
-    app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     actingAs($this->actor);
     $this->releases = app(Releases::class);

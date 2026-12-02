@@ -7,7 +7,6 @@ use CraftCms\Cms\Activity\ActivityTimelinePresenter;
 use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\EventTypes\DraftApplied;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
@@ -61,7 +60,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
-    app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -497,26 +495,6 @@ it('keeps publishing due releases after an earlier one fails', function () {
         ->and($laterRelease->fresh()->status)->toBe(ReleaseStatus::Published)
         ->and(EntryElement::find()->id($failingDraft->getCanonicalId())->status(null)->one()->title)->toBe('Failing original')
         ->and(EntryElement::find()->id($laterDraft->getCanonicalId())->status(null)->one()->title)->toBe('Later change');
-});
-
-it('refuses to schedule a release once Laravel’s scheduler stops, but still publishes it now', function () {
-    Date::setTestNow('2026-10-01 12:00:00');
-    app(SchedulerHeartbeat::class)->record();
-
-    $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Change', $this->actor);
-    $release = $this->releases->create('Launch', null, $this->actor);
-    $this->releases->attach($release, $draft, $this->actor);
-
-    Date::setTestNow('2026-10-01 12:03:01');
-    $manager = UserModel::factory()->withPermissions(['manageReleases'])->createElement();
-
-    expect(fn () => $this->releases->schedule($release, now()->addHour(), $manager))
-        ->toThrow(ReleaseException::class, 'You are not allowed to schedule releases.')
-        ->and(fn () => $this->releases->schedule($release, now()->addHour(), $this->actor))
-        ->toThrow(ReleaseException::class, 'Releases can’t be scheduled in this environment.')
-        ->and($release->fresh()->status)->toBe(ReleaseStatus::Draft)
-        ->and($this->releases->publish($release, $this->actor)->status)->toBe(ReleaseStatus::Published)
-        ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Change');
 });
 
 it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function () {

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -74,7 +75,9 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $this->release->publishedAt,
             lastError: $canPublish ? $this->release->lastError : null,
             canManage: $canManage,
-            canSchedule: $this->couldSchedule() && $this->releases->schedulingDisabledReason() === null,
+            canSchedule: $this->canPublish()
+                && $this->actor->can('schedule', $this->release)
+                && app(SchedulerHeartbeat::class)->isRunning(),
             canPublish: $canPublish,
             canUnschedule: $this->release->status->canTransitionTo(ReleaseStatus::Draft)
                 && $this->actor->can('publishReleases'),
@@ -273,31 +276,12 @@ class ReleaseViewModel extends ViewModel
         ]);
     }
 
-    /** Why the release can't be scheduled yet, if the actor could otherwise schedule it. */
-    public function scheduleDisabledReason(): ?string
-    {
-        if (! $this->couldSchedule()) {
-            return null;
-        }
-
-        return $this->releases->schedulingDisabledReason() ?? $this->publishDisabledReason();
-    }
-
-    /**
-     * Warns, while Laravel's scheduler isn't running, that a scheduled release won't publish, or that a release
-     * the actor could otherwise schedule can't be. Shown on the page as well as in the Schedule button's tooltip,
-     * which touch screens don't show.
-     */
+    /** Warns those who can see why, while Laravel's scheduler isn't running, that a scheduled release won't publish. */
     public function schedulerWarning(): ?string
     {
-        $reason = $this->releases->schedulingDisabledReason();
-
-        return match (true) {
-            $reason === null => null,
-            $this->canMonitorSchedule() => t('Scheduled releases can’t be published in this environment.'),
-            $this->couldSchedule() => $reason,
-            default => null,
-        };
+        return $this->canMonitorSchedule() && ! app(SchedulerHeartbeat::class)->isRunning()
+            ? t('Scheduled releases can’t be published in this environment.')
+            : null;
     }
 
     public function ui(): UiPayload
@@ -485,12 +469,6 @@ class ReleaseViewModel extends ViewModel
     {
         return $this->release->status === ReleaseStatus::Scheduled
             && ($this->actor->can('manageReleases') || $this->actor->can('publishReleases'));
-    }
-
-    /** Whether the actor could schedule the release if Laravel's scheduler were running. */
-    private function couldSchedule(): bool
-    {
-        return $this->canPublish() && $this->actor->can('schedule', $this->release);
     }
 
     private function canPublish(): bool

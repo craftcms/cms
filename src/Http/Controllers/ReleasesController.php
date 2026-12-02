@@ -263,14 +263,10 @@ class ReleasesController
             'publishAt' => ReleaseDateGroup::dateTimeValue($release->publishedAt ?? $release->targetDate),
         ]));
 
-        $disabledReason = $this->releases->schedulingDisabledReason();
-
         return new JsonResponse([
             'ui' => $ui,
             'title' => t('Schedule release'),
             'submitLabel' => t('Schedule'),
-            'submitDisabled' => $disabledReason !== null,
-            'submitDisabledReason' => $disabledReason,
         ]);
     }
 

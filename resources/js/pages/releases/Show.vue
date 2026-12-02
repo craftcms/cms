@@ -34,25 +34,15 @@
     editUi: UiPayload | null;
     metadataHtml: string | null;
     publishDisabledReason: ReleaseViewModel['publishDisabledReason'];
-    scheduleDisabledReason: ReleaseViewModel['scheduleDisabledReason'];
     schedulerWarning: ReleaseViewModel['schedulerWarning'];
     previewUrl: ReleaseViewModel['previewUrl'];
     /** Set when the release preview is open over the screen. */
     preview?: ReleasePreviewPayload | null;
   }>();
 
-  /**
-   * Draft and failed releases can be scheduled. The button stays visible but
-   * disabled while Laravel's scheduler isn't running, so its tooltip can say why.
-   */
-  const showSchedule = computed(
-    () =>
-      (props.release.canSchedule || !!props.scheduleDisabledReason) &&
-      !props.readOnly
-  );
-
+  /** Draft and failed releases can be scheduled. */
   const canSchedule = computed(
-    () => props.release.canSchedule && !!props.readiness?.ready
+    () => props.release.canSchedule && !props.readOnly
   );
 
   const canPublishNow = computed(
@@ -62,7 +52,7 @@
   /** Publication controls sit in the footer, below the drafts table. */
   const hasFooterControls = computed(
     () =>
-      showSchedule.value || props.release.canUnschedule || canPublishNow.value
+      canSchedule.value || props.release.canUnschedule || canPublishNow.value
   );
 
   const blockingSummary = computed((): string | null => {
@@ -100,7 +90,7 @@
   });
 
   function scheduleRelease(): void {
-    if (!canSchedule.value) {
+    if (!props.readiness?.ready) {
       return;
     }
 
@@ -116,7 +106,6 @@
             'editUi',
             'metadataHtml',
             'publishDisabledReason',
-            'scheduleDisabledReason',
             'schedulerWarning',
             'previewUrl',
           ],
@@ -205,19 +194,19 @@
       :name="editUi ? 'primary-action' : 'footer-meta'"
     >
       <div v-if="hasFooterControls" class="flex flex-wrap gap-md">
-        <template v-if="showSchedule">
+        <template v-if="canSchedule">
           <craft-button
             id="release-schedule"
             type="button"
             variant="outline"
-            .disabled="!canSchedule"
-            :focusable-when-disabled="scheduleDisabledReason ? true : undefined"
+            .disabled="!readiness?.ready"
+            :focusable-when-disabled="publishDisabledReason ? true : undefined"
             @click="scheduleRelease"
           >
             {{ t('Schedule') }}
           </craft-button>
-          <craft-tooltip v-if="scheduleDisabledReason" for="release-schedule">
-            {{ scheduleDisabledReason }}
+          <craft-tooltip v-if="publishDisabledReason" for="release-schedule">
+            {{ publishDisabledReason }}
           </craft-tooltip>
         </template>
         <craft-button

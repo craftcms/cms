@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Release;
 
 use Closure;
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -59,7 +58,6 @@ class Releases
     public function __construct(
         private readonly Workflows $workflows,
         private readonly ConcurrencyErrorDetector $concurrencyErrorDetector,
-        private readonly SchedulerHeartbeat $schedulerHeartbeat,
     ) {}
 
     public function create(string $name, ?DateTimeInterface $targetDate, CraftUser $actor, ?string $description = null): Release
@@ -304,19 +302,6 @@ class Releases
         return $this->buildReadiness($release);
     }
 
-    /**
-     * Returns why releases can't be scheduled right now, or `null` if they can.
-     *
-     * Laravel's scheduler publishes scheduled releases, so scheduling one while it isn't running would leave the
-     * release waiting indefinitely.
-     */
-    public function schedulingDisabledReason(): ?string
-    {
-        return $this->schedulerHeartbeat->isRunning()
-            ? null
-            : t('Releases can’t be scheduled in this environment.');
-    }
-
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release
     {
         if ($publishAt <= now()) {
@@ -331,9 +316,6 @@ class Releases
             $items = $this->lockReleaseDrafts($release);
             if (! $actor->can('publishReleases')) {
                 throw new ReleaseException(t('You are not allowed to schedule releases.'), Response::HTTP_FORBIDDEN);
-            }
-            if (($reason = $this->schedulingDisabledReason()) !== null) {
-                throw new ReleaseException($reason);
             }
 
             $release->publishedAt = Date::instance($publishAt);

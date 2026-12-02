@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts as DraftService;
 use CraftCms\Cms\Element\Models\Draft;
@@ -26,7 +25,6 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
 beforeEach(function (): void {
-    app(SchedulerHeartbeat::class)->record();
     Edition::set(Edition::Pro);
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
