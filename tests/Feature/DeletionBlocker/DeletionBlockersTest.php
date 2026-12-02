@@ -452,3 +452,32 @@ it('returns a subject’s active blockers to admins', function () {
     actingAs($editor);
     postJson(action(DeletionBlockersController::class), ['type' => 'section', 'id' => $section->id])->assertForbidden();
 });
+
+it('lists the notifications that go to a notification channel, and which of them lose their last channel', function () {
+    $ops = ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']];
+    app(ProjectConfig::class)->set(ProjectConfig::PATH_NOTIFICATIONS, [
+        'channels' => ['ops' => $ops, 'gone' => $ops],
+        'types' => [
+            'craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops']],
+            'plugin:uninstalled' => ['enabled' => true, 'channels' => ['ops']],
+            'craft:mention' => ['enabled' => true, 'channels' => ['cp']],
+        ],
+    ]);
+    app()->forgetScopedInstances();
+
+    $details = postJson(action(DeletionBlockersController::class), ['type' => 'notification-channel', 'id' => 'ops'])
+        ->assertOk()
+        ->assertJsonPath('label', 'Ops')
+        ->assertJsonPath('blockers.0.summary', '2 notifications go to the channel.')
+        ->assertJsonCount(1, 'blockers')
+        ->json('blockers.0.details');
+
+    expect($details)
+        ->toContain('<strong>Release publication failed</strong> – It will still go to its other channels.')
+        ->toContain('<strong>plugin:uninstalled</strong> – It won’t go to any channels.')
+        ->not->toContain('Mentioned in a comment');
+
+    postJson(action(DeletionBlockersController::class), ['type' => 'notification-channel', 'id' => 'gone'])
+        ->assertOk()
+        ->assertJsonPath('blockers', []);
+});

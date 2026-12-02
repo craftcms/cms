@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Condition;
 
-use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -199,9 +198,9 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
                 Field::make($this->getLabel(), Text::make('elementIds')
                     ->value(is_array($value) ? implode(',', $value) : $value)
                     ->monospace()
-                    ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers(
+                    ->suggestEnvVars(
                         filter: fn ($value) => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value > 0,
-                    ))
+                    )
                     ->placeholder($this->allowMultiple() ? t('{type} ID(s)', ['type' => $type]) : t('{type} ID', ['type' => $type])))
                     ->required()
                     ->tip($this->allowMultiple()

@@ -122,7 +122,7 @@ readonly class GeneralSettingsController
         $ui = Ui::make([
             Field::make(t('System Name'), Text::make('name')
                 ->mode($settingsMode)
-                ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers()))
+                ->suggestEnvVars())
                 ->required()
                 ->tip(sprintf(
                     '%s [%s](%s)',

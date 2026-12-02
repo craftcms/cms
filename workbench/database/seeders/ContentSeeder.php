@@ -24,7 +24,6 @@ use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Cp\Enums\ButtonVariant;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Element;
@@ -40,6 +39,7 @@ use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransforms;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Route\Data\Route;
@@ -104,23 +104,23 @@ class ContentSeeder extends Seeder
         $this->components->task('Creating notifications', function (): void {
             $user = User::query()->firstOrFail();
 
-            $user->notify(new CpNotification('The workbench is ready for testing.')
+            $user->notify(new CraftNotification('The workbench is ready for testing.')
                 ->kind('announcement')
                 ->title('Welcome to Craft 6')
                 ->byline('Craft CMS')
                 ->icon('custom-icons/craft-cms'));
             $user->notifications()->firstOrFail()->markAsRead();
 
-            $user->notify(new CpNotification('This announcement demonstrates **Markdown** formatting.')
+            $user->notify(new CraftNotification('This announcement demonstrates **Markdown** formatting.')
                 ->kind('announcement')
                 ->title('Unread Craft announcement')
                 ->byline('Craft CMS')
                 ->icon('custom-icons/craft-cms'));
-            $user->notify(new CpNotification('This announcement belongs to the Test Plugin.')
+            $user->notify(new CraftNotification('This announcement belongs to the Test Plugin.')
                 ->kind('announcement')
                 ->title('Unread plugin announcement')
                 ->byline('Test Plugin'));
-            $user->notify(new CpNotification('Review the **release notes** before updating.')
+            $user->notify(new CraftNotification('Review the **release notes** before updating.')
                 ->title('Craft 6.1 is available')
                 ->byline('Updates')
                 ->icon('arrows-rotate')
@@ -128,7 +128,7 @@ class ContentSeeder extends Seeder
                 ->buttons([
                     new NotificationButtonData('View updates', '/admin/utilities/updates', variant: ButtonVariant::Primary),
                 ]));
-            $user->notify(new CpNotification('Rias mentioned you in an entry. This sample has multiple actions.')
+            $user->notify(new CraftNotification('Rias mentioned you in an entry. This sample has multiple actions.')
                 ->title('New mention')
                 ->byline('Editorial team')
                 ->image(url: 'https://i.pravatar.cc/80?img=12', alt: 'Rias')

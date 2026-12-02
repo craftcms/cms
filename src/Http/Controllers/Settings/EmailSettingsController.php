@@ -142,17 +142,17 @@ readonly class EmailSettingsController
         );
         $ui = Ui::make([
             Field::make(t('System Email Address'), Text::make('fromEmail')
-                ->textExpanderTriggers($environmentTextExpanderTriggers))
+                ->suggestEnvVars())
                 ->instructions(t('The email address Craft CMS will use when sending email.'))
                 ->required()
                 ->tip($environmentTip),
             Field::make(t('Sender Name'), Text::make('fromName')
-                ->textExpanderTriggers($environmentTextExpanderTriggers))
+                ->suggestEnvVars())
                 ->instructions(t('The “From” name Craft CMS will use when sending email.'))
                 ->required()
                 ->tip($environmentTip),
             Field::make(t('Reply-To Address'), Text::make('replyToEmail')
-                ->textExpanderTriggers($environmentTextExpanderTriggers))
+                ->suggestEnvVars())
                 ->instructions(t('The Reply-To email address Craft CMS should use when sending email.'))
                 ->tip($environmentTip),
             Field::make(t('HTML Email Template'), Combobox::make('template')

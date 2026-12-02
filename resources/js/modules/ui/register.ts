@@ -63,6 +63,8 @@ const lazyControls = {
   ElementIndexNode: () => import('./element-index/ElementIndexNode.vue'),
   NestedElementsControl: () =>
     import('./nested-elements/NestedElementsControl.vue'),
+  SystemMessagesNode: () =>
+    import('@/modules/utilities/components/system-messages/SystemMessagesNode.vue'),
 };
 
 export function registerUiComponents(
@@ -143,5 +145,6 @@ export function registerUiComponents(
     lazyControls.NestedElementsControl
   );
   components.register('craft:element-index', lazyControls.ElementIndexNode);
+  components.register('craft:system-messages', lazyControls.SystemMessagesNode);
   components.register('craft:content-block', ContentBlockControl);
 }

@@ -25,11 +25,11 @@ use CraftCms\Cms\Release\Exceptions\ReleaseNotDue;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Models\ReleaseItem;
 use CraftCms\Cms\Release\Notifications\ReleaseFailed;
+use CraftCms\Cms\Support\Facades\Notifications;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Contracts\CraftUser;
-use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use CraftCms\Cms\Workflow\Workflows;
@@ -41,7 +41,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -984,12 +983,7 @@ class Releases
         }
 
         try {
-            $managers = User::find()
-                ->status(User::STATUS_ACTIVE)
-                ->collect()
-                ->filter(fn (User $user): bool => $user->can('manageReleases'));
-
-            Notification::send($managers, new ReleaseFailed($release, $exception->getMessage()));
+            Notifications::send(new ReleaseFailed($release, $exception->getMessage()));
         } catch (Throwable $notificationException) {
             report($notificationException);
         }

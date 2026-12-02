@@ -85,18 +85,24 @@ readonly class Configuration
     ): array {
         $this->authorize();
         $operations = array_values(array_filter(ConfigurationOperation::cases(), fn (ConfigurationOperation $operation): bool => ! $operation->writes() || $this->config->allowAdminChanges));
+        $operationsFor = static fn (ConfigurationTypeInterface $type): array => $type instanceof ConfigurationType
+            ? array_values(array_filter(
+                $operations,
+                static fn (ConfigurationOperation $operation): bool => in_array($operation, $type->operations(), true),
+            ))
+            : $operations;
 
         if ($type === null) {
             if ($operation !== null) {
                 throw new ToolCallException('Provide type when selecting an operation.');
             }
 
-            return ['types' => array_map(function (ConfigurationTypeInterface $type) use ($operations): array {
+            return ['types' => array_map(function (ConfigurationTypeInterface $type) use ($operationsFor): array {
                 $requiredEdition = $this->unavailableEdition($type);
 
                 return $requiredEdition === null ? [
                     'type' => $type->handle(),
-                    'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operations),
+                    'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operationsFor($type)),
                 ] : [
                     'type' => $type->handle(),
                     'operations' => [],
@@ -109,11 +115,12 @@ readonly class Configuration
 
         if ($operation !== null) {
             $this->authorize($operation->writes());
+            $this->authorizeOperation($type, $operation);
 
             return $this->operationSchema($type, $operation);
         }
 
-        return ['type' => $type->handle(), 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
+        return ['type' => $type->handle(), 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operationsFor($type))];
     }
 
     /**
@@ -275,6 +282,7 @@ readonly class Configuration
     ): array {
         $this->authorize($operation->writes());
         $type = $this->type($handle);
+        $this->authorizeOperation($type, $operation);
         $values = ['type' => $handle];
 
         if ($scope !== [] || $type->scopeParameters() !== []) {
@@ -434,6 +442,13 @@ readonly class Configuration
     private function unavailableEdition(ConfigurationTypeInterface $type): ?Edition
     {
         return $type instanceof ConfigurationType && ! $type->available() ? $type->requiredEdition() : null;
+    }
+
+    private function authorizeOperation(ConfigurationTypeInterface $type, ConfigurationOperation $operation): void
+    {
+        if ($type instanceof ConfigurationType && ! in_array($operation, $type->operations(), true)) {
+            throw new ToolCallException("The {$type->handle()} configuration type doesn’t support {$operation->value}.");
+        }
     }
 
     private function authorize(bool $write = false): void

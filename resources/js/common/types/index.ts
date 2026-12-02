@@ -280,6 +280,11 @@ export interface FormSubmissionAction extends Omit<
   shortcut?: boolean;
   shift?: boolean;
   retainScroll?: boolean;
+  /**
+   * Posts the form's values without saving them, such as to send a test, so
+   * they stay unsaved and the form still warns before they're discarded.
+   */
+  keepsChanges?: boolean;
 }
 
 export type FormAction = ActionItem | FormSubmissionAction;

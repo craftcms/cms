@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added Settings → Notifications, where administrators turn notifications on or off and choose the channels and recipients each one is sent to. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
+- Added Settings → Notifications → Channels, where administrators add destination channels, such as email addresses, and send them a test notification. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
+- Added the `notifications` and `notification-channels` MCP configuration types. ([#21243](https://github.com/craftcms/cms/pull/21243))
+- Plugins can now register notification types with `CraftCms\Cms\Notification\NotificationTypes`, and channel types with `CraftCms\Cms\Notification\ChannelTypes`. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
+- Added `CraftCms\Cms\Notification\ChannelTypes::extend()`, for using Laravel notification channel packages as channel types. ([#21243](https://github.com/craftcms/cms/pull/21243))
+- Added `CraftCms\Cms\Notification\CraftNotification`. ([#21243](https://github.com/craftcms/cms/pull/21243))
+- Added `CraftCms\Cms\Support\Facades\Notifications`. ([#21243](https://github.com/craftcms/cms/pull/21243))
+- Added `CraftCms\Cms\Ui\Controls\Text::suggestEnvVars()`, `Textarea::suggestEnvVars()`, and `Markdown::suggestEnvVars()`. ([#21243](https://github.com/craftcms/cms/pull/21243))
+- Deprecated `CraftCms\Cms\Cp\Notifications\CpNotification`. `CraftCms\Cms\Notification\CraftNotification` should be used instead. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 
 ## 6.0.0-beta.3 - 2026-12-01

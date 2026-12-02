@@ -7,8 +7,8 @@ namespace CraftCms\Cms\User\Notifications;
 use CraftCms\Cms\Activity\ActivityComments;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Support\Url;
@@ -18,13 +18,12 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Notifications\Channels\MailChannel;
 use LogicException;
 
 /**
  * @since 6.0.0
  */
-class ActivityMentionNotification extends CpNotification implements ShouldQueueAfterCommit
+class ActivityMentionNotification extends CraftNotification implements ShouldQueueAfterCommit
 {
     use Queueable;
 
@@ -39,17 +38,11 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
 
         $this->queue = Cms::config()->queue->name;
         $this
+            ->notificationType(MentionNotificationType::class)
             ->title('comment_mention_subject')
             ->byline($event->data['author']['label'])
             ->icon('comment')
             ->url($this->subject()?->getCpEditUrl());
-    }
-
-    /** @return class-string[] */
-    #[\Override]
-    public function via(CraftUser $notifiable): array
-    {
-        return [...parent::via($notifiable), MailChannel::class];
     }
 
     public function shouldSend(CraftUser $notifiable, string $channel): bool
@@ -60,7 +53,8 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
             ->one();
         $subject = $this->subject();
 
-        return $recipient !== null
+        return parent::shouldSend($notifiable, $channel)
+            && $recipient !== null
             && $subject !== null
             && app(ActivityComments::class)->canMention($recipient, $subject);
     }

@@ -25,6 +25,9 @@
   } from '@/modules/ui/types';
   import {useInertiaUiRenderer} from '@/modules/ui/useInertiaUiRenderer';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
+  import {isHttpError} from '@craftcms/ui/utilities/api/http';
+  import {firstMessages} from '@/common/slideouts/errors';
+  import {showMessagesFromResponse} from '@/modules/messages';
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
@@ -48,7 +51,8 @@
        * `ScreenProps.contentMaxWidth`.
        */
       contentMaxWidth?: boolean;
-      formAdditionalButtons?: ActionItemButton[];
+      /** Buttons beside Save. Like `formActions`, those with an `action` URL submit the form to it. */
+      formAdditionalButtons?: FormAction[];
       /**
        * Leaves the form actions out of the footer, for a page that renders its
        * own Save button in the `sidebar-actions` slot, which receives them.
@@ -160,22 +164,28 @@
   const submissionActions = computed(() =>
     (props.formActions ?? []).filter(isSubmissionAction)
   );
-  const translatedFormActions = computed<ActionItem[]>(() =>
-    (props.formActions ?? []).map((action) => {
-      if (!isSubmissionAction(action)) {
-        return action;
-      }
+  function translateFormAction(action: FormAction): ActionItem {
+    if (!isSubmissionAction(action)) {
+      return action;
+    }
 
-      return {
-        ...action,
-        action: undefined,
-        variant: action.variant ?? (action.destructive ? 'danger' : undefined),
-        shortcut: action.shortcut
-          ? {key: 'S', shift: !!action.shift}
-          : undefined,
-        onClick: () => submitAction(action),
-      };
-    })
+    return {
+      ...action,
+      action: undefined,
+      variant: action.variant ?? (action.destructive ? 'danger' : undefined),
+      shortcut: action.shortcut ? {key: 'S', shift: !!action.shift} : undefined,
+      onClick: () => submitAction(action),
+    };
+  }
+
+  const translatedFormActions = computed<ActionItem[]>(() =>
+    (props.formActions ?? []).map(translateFormAction)
+  );
+  const translatedAdditionalButtons = computed(
+    () =>
+      (props.formAdditionalButtons ?? []).map(
+        translateFormAction
+      ) as ActionItemButton[]
   );
 
   function submitAction(action: FormSubmissionAction): void {
@@ -190,6 +200,12 @@
     }
 
     const url = action.action;
+
+    if (url && action.keepsChanges) {
+      void submitKeepingChanges(url, action);
+      return;
+    }
+
     save({
       action: url
         ? {
@@ -207,6 +223,40 @@
         !action.action &&
         (!!action.shortcut || action.label === t('Save and continue editing')),
     });
+  }
+
+  /**
+   * Posts the current values to an action without an Inertia visit, so the
+   * page keeps its values and their saved baseline.
+   */
+  async function submitKeepingChanges(
+    url: string,
+    action: FormSubmissionAction
+  ): Promise<void> {
+    inertiaForm.clearErrors();
+    inertiaForm.processing = true;
+
+    try {
+      const response = await actionClient.post(url, {
+        ...currentValues(),
+        ...action.params,
+      });
+      showMessagesFromResponse(response.data);
+    } catch (error) {
+      if (!isHttpError<{errors?: Record<string, string | string[]>}>(error)) {
+        throw error;
+      }
+
+      const data = error.response?.data;
+
+      if (data?.errors) {
+        inertiaForm.setError(firstMessages(data.errors));
+      }
+
+      showMessagesFromResponse(data);
+    } finally {
+      inertiaForm.processing = false;
+    }
   }
 
   const isBareTable = computed(() => {
@@ -241,7 +291,7 @@
         ? []
         : props.defaultFormActions,
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
-    formAdditionalButtons: props.formAdditionalButtons,
+    formAdditionalButtons: translatedAdditionalButtons.value,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: save,

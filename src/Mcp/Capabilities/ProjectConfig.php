@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp\Capabilities;
 
+use Closure;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdmin;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdminChanges;
 use CraftCms\Cms\Mcp\SensitiveValues;
+use CraftCms\Cms\Notification\ChannelTypes;
 use CraftCms\Cms\ProjectConfig\ProjectConfig as ProjectConfigService;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Diff;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use SensitiveParameter;
 
 /**
  * @since 6.0.0
@@ -21,6 +26,7 @@ readonly class ProjectConfig
     public function __construct(
         private ProjectConfigService $projectConfig,
         private SensitiveValues $sensitiveValues,
+        private ChannelTypes $channelTypes,
     ) {}
 
     /** @return array{path: string|null, external: bool, value: mixed} */
@@ -32,7 +38,7 @@ readonly class ProjectConfig
     #[RequiresAdmin]
     public function get(?string $path = null, bool $external = false): array
     {
-        $value = $this->projectConfig->get($path, $external);
+        $value = $this->redactChannelSettings($this->projectConfig->get($path, $external), $path ?? '', $external);
 
         return [
             'path' => $path,
@@ -62,7 +68,7 @@ readonly class ProjectConfig
             'hadFileWriteIssues' => $this->projectConfig->getHadFileWriteIssues(),
             'schemaVersionsCompatible' => $this->projectConfig->getAreConfigSchemaVersionsCompatible($schemaIssues),
             'schemaIssues' => $schemaIssues,
-            'appliedChanges' => $this->sensitiveValues->redact($this->projectConfig->getAppliedChanges()),
+            'appliedChanges' => $this->appliedChanges(),
         ]];
     }
 
@@ -75,9 +81,27 @@ readonly class ProjectConfig
     #[RequiresAdmin]
     public function diff(bool $invert = false): array
     {
+        // Each distinct credential gets its own placeholder, so a rotated one still shows as changed, even when the new
+        // value is as long as the old one.
+        $placeholders = [];
+        $masks = [];
+        $placeholder = function (#[SensitiveParameter] string $value) use (&$placeholders, &$masks): string {
+            if (! isset($placeholders[$value])) {
+                $token = '__redacted'.count($placeholders).'__';
+                $placeholders[$value] = $token;
+                $masks[$token] = str_repeat('•', mb_strlen($value));
+            }
+
+            return $placeholders[$value];
+        };
+
+        $current = $this->redactChannelSettings(ProjectConfigHelper::cleanupConfig($this->projectConfig->get()), '', false, $placeholder);
+        $pending = $this->redactChannelSettings(ProjectConfigHelper::cleanupConfig($this->projectConfig->get(null, true)), '', true, $placeholder);
+        $diff = $invert ? Diff::diff($pending, $current) : Diff::diff($current, $pending);
+
         return [
             'invert' => $invert,
-            'diff' => $this->sensitiveValues->redactYaml(ProjectConfigHelper::diff($invert)),
+            'diff' => $this->sensitiveValues->redactYaml(strtr($diff, $masks)),
         ];
     }
 
@@ -94,7 +118,7 @@ readonly class ProjectConfig
 
         return [
             'applied' => true,
-            'appliedChanges' => $this->sensitiveValues->redact($this->projectConfig->getAppliedChanges()),
+            'appliedChanges' => $this->appliedChanges(),
         ];
     }
 
@@ -132,6 +156,70 @@ readonly class ProjectConfig
         $this->projectConfig->rebuild();
 
         return ['rebuilt' => true];
+    }
+
+    /** @return list<array{added?: array<string, mixed>, removed?: array<string, mixed>, message?: string}> */
+    private function appliedChanges(): array
+    {
+        $changes = $this->projectConfig->getAppliedChanges();
+
+        // Each change's values are redacted by the channel types they name, since the types may have changed since.
+        foreach ($changes as &$change) {
+            foreach (['added', 'removed'] as $kind) {
+                if (! isset($change[$kind])) {
+                    continue;
+                }
+
+                $snapshot = [];
+
+                foreach ($change[$kind] as $path => $value) {
+                    Arr::set($snapshot, (string) $path, $value);
+                }
+
+                $snapshot = $this->redactChannelSettings($snapshot, '', null);
+
+                foreach (array_keys($change[$kind]) as $path) {
+                    $change[$kind][$path] = Arr::get($snapshot, (string) $path);
+                }
+            }
+        }
+
+        unset($change);
+
+        return $this->sensitiveValues->redact($changes);
+    }
+
+    /**
+     * Redacts the notification channel settings within a project config value that the channels’ types say hold
+     * credentials. Key names alone don’t reveal these, such as a Slack webhook URL.
+     *
+     * @param  bool|null  $external  Whether to look up types the value leaves out in the external config, or `null` to
+     *                               mask every setting of channels whose type the value leaves out.
+     * @param  (Closure(string): string)|null  $mask
+     */
+    private function redactChannelSettings(#[SensitiveParameter] mixed $value, string $path, ?bool $external = false, ?Closure $mask = null): mixed
+    {
+        $channelsPath = ProjectConfigService::PATH_NOTIFICATIONS.'.channels';
+        $tree = $value;
+
+        foreach (array_reverse($path === '' ? [] : explode('.', $path)) as $segment) {
+            $tree = [$segment => $tree];
+        }
+
+        $channels = Arr::get($tree, $channelsPath);
+
+        if (! is_array($channels)) {
+            return $value;
+        }
+
+        foreach ($channels as $handle => $channel) {
+            if (is_array($channel) && is_array($channel['settings'] ?? null)) {
+                $type = $channel['type'] ?? ($external !== null ? $this->projectConfig->get("$channelsPath.$handle.type", $external) : null);
+                Arr::set($tree, "$channelsPath.$handle.settings", $this->channelTypes->redactSettings((string) $type, $channel['settings'], $mask));
+            }
+        }
+
+        return $path === '' ? $tree : Arr::get($tree, $path);
     }
 
     /**

@@ -13,13 +13,13 @@ use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Markdown\Markdown;
 use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Support\Facades\Notifications;
 use CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Notifications\ActivityMentionNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
@@ -228,9 +228,9 @@ class ActivityComments
 
         DB::afterCommit(function () use ($version, $mentions): void {
             try {
-                Notification::send(
-                    User::find()->id(array_column($mentions, 'id'))->status(null)->collect(),
+                Notifications::send(
                     new ActivityMentionNotification($version),
+                    User::find()->id(array_column($mentions, 'id'))->status(null)->collect(),
                 );
             } catch (Throwable $exception) {
                 report($exception);

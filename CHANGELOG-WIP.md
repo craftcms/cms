@@ -16,6 +16,7 @@
 - Plain links to control panel pages, such as those in elements’ metadata and other server-rendered HTML, now open with Inertia rather than reloading the page. ([#20118](https://github.com/craftcms/cms/pull/20118))
 - Added a “Theme” user preference, with “Light”, “Dark”, and “System” options. “System” is the default. Pages shown to logged-out users, such as the login page, use the theme of the last user who signed in on the browser, or “System” if nobody has. ([#19966](https://github.com/craftcms/cms/pull/19966))
 - Added a control panel notification center.
+- Added Settings → Notifications, where administrators turn notifications on or off and choose the channels they’re sent to, such as the control panel, email, and destination channels like a shared inbox. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
 - Added flyout menus to the global control panel nav, for accessing sub-pages of non-selected sections. ([#19648](https://github.com/craftcms/cms/pull/19648))
 - Added Settings → System → CP Navigation, where administrators can customize the control panel’s navigation: reorder items and move them between sections, rename them, change their icons, hide them, and add sections and links, such as links straight to a single’s entry, which can be limited to users who match a condition. ([#20247](https://github.com/craftcms/cms/pull/20247))
 - User groups can now have their own control panel navigations, which build on the default navigation and save only what they change, so changes to the default carry through to them. People in more than one group get the first of their groups’ navigations, in the order administrators put them in. (Craft Pro and Enterprise only.) ([#20247](https://github.com/craftcms/cms/pull/20247))
@@ -211,6 +212,7 @@
 - The `configuration_delete` and `elements_delete` MCP tools now return the control panel’s deletion blockers, and require an `acknowledgement` before deleting. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - The `configuration_*` MCP tools now accept a `scope` argument. ([#21228](https://github.com/craftcms/cms/pull/21228))
+- The MCP server’s configuration tools can now manage notifications and notification channels, via the `notifications` and `notification-channels` configuration types. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
@@ -345,6 +347,7 @@
 - Added `CraftCms\Cms\Field\Field::tableAttributeAlignment()`, and element types’ table attributes can now set `align` to `end` to right-align their element index columns. ([#20782](https://github.com/craftcms/cms/pull/20782))
 
 #### Plugins
+- Plugins can now register notification types with `CraftCms\Cms\Notification\NotificationTypes`, and channel types with `CraftCms\Cms\Notification\ChannelTypes`. Laravel notification channel packages can be used as channel types with `ChannelTypes::extend()`. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
 - Added `CraftCms\Cms\Utility\Utility::contentMaxWidth()`, which utilities can override to cap their page’s content at the control panel’s readable width and center it, as the System Messages and Yii2 Loose Ends utilities now do.
 - Added `CraftCms\Cms\Field\Assets::getUploadVolume()`. ([#21151](https://github.com/craftcms/cms/pull/21151))
 - Any element type’s elements can be shown on the Compare screen, by linking to the `craft.cp.elements.compare` route. Each side gets a site menu when the element type is localized and a version menu when it supports drafts or revisions, listing only the sites and versions the user can view; with neither, it shows the element’s UI label. Each side can be edited when the user can save it. Two separate elements can be compared by linking to the `craft.cp.elements.compare-elements` route, and element indexes have a “Compare” action for them. ([#20384](https://github.com/craftcms/cms/pull/20384), [#20474](https://github.com/craftcms/cms/pull/20474))

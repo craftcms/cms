@@ -15,6 +15,8 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntriesField;
+use CraftCms\Cms\Notification\NotificationTypes;
+use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Site\Data\Site;
@@ -72,6 +74,9 @@ class BlockerRegistry
         $this->register('field', fn (FieldInterface $field) => [
             new FieldUsageBlocker($field),
             $this->conditionReferences('field', $field),
+        ]);
+        $this->register('notification-channel', fn (string $handle) => [
+            new NotificationChannelUsageBlocker($handle, app(Settings::class), app(NotificationTypes::class)),
         ]);
         $this->register('section', fn (Section $section) => [
             new TrashedElementsBlocker(

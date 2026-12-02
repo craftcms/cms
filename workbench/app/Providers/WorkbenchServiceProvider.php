@@ -6,12 +6,17 @@ namespace Workbench\App\Providers;
 
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Cp\Events\CpNavItemsResolving;
 use CraftCms\Cms\Dashboard\WidgetTypes;
+use CraftCms\Cms\Notification\ChannelTypes;
+use CraftCms\Cms\Notification\Data\NotificationMessage;
+use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\Notifications\ImportFinishedNotificationType;
 use CraftCms\Cms\Workflow\WorkflowStageTypes;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -24,6 +29,7 @@ use Workbench\App\Ai\WorkbenchAiProvider;
 use Workbench\App\Http\Controllers\ErrorPagesController;
 use Workbench\App\Http\Controllers\PortedPagesController;
 use Workbench\App\Http\Controllers\SpecialPagesController;
+use Workbench\App\Notifications\WebhookChannel;
 use Workbench\App\Ui\UiKitchenSink;
 use Workbench\App\Widgets\HtmlExample;
 use Workbench\App\Widgets\LayoutSlotsDemo;
@@ -79,6 +85,35 @@ class WorkbenchServiceProvider extends ServiceProvider
                 'workbench',
                 fn (Application $app, array $config) => new WorkbenchAiProvider($config, $app->make(Dispatcher::class)),
             ));
+        }
+
+        // A notification type from the installed Test Plugin, so the Notifications page shows one a plugin registered.
+        if (! $this->app->runningUnitTests()) {
+            app(NotificationTypes::class)->register(ImportFinishedNotificationType::class);
+        }
+
+        // A channel type defined the way a project would for a Laravel channel package, without a plugin.
+        // Its JSON has `text` and `content` keys, so Slack and Discord incoming webhooks accept it too.
+        if (! $this->app->runningUnitTests()) {
+            app(ChannelTypes::class)->extend(
+                handle: 'webhook',
+                label: 'Webhook',
+                channel: WebhookChannel::class,
+                settings: ['url' => 'Webhook URL'],
+                message: fn (NotificationMessage $message): array => [
+                    'text' => $text = implode("\n", array_filter([
+                        "*{$message->title}*",
+                        $message->message,
+                        ...array_map(fn (NotificationButtonData $action): string => "{$action->label}: {$action->url}", $message->actions()),
+                    ])),
+                    'content' => $text,
+                    'type' => $message->typeLabel,
+                    'title' => $message->title,
+                    'message' => $message->message,
+                    'url' => $message->url,
+                ],
+                icon: 'webhook',
+            );
         }
 
         app(Plugins::class)->addViteConfig('workbench', [

@@ -6,10 +6,11 @@ namespace CraftCms\Cms\Utility\Utilities;
 
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Support\Facades\I18N;
-use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessages as SystemMessagesService;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\Ui\Nodes\SystemMessages as SystemMessagesNode;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Override;
 
@@ -47,29 +48,46 @@ class SystemMessages extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
         Edition::require(Edition::Pro);
 
-        $systemMessages = app(SystemMessagesService::class);
-        $messages = $systemMessages->getAllMessages();
+        return Ui::make([
+            SystemMessagesNode::make('system-messages', app(SystemMessagesService::class)->getAllMessages()->pluck('key')->all()),
+        ]);
+    }
 
-        $locales = I18N::getSiteLocales()->map(fn (Locale $locale) => [
+    /**
+     * Returns what the message editor needs to edit a message.
+     *
+     * @internal
+     *
+     * @return array{key: string, heading: string, subject: string, body: string, textExpanderTriggers: list<array<string, mixed>>}
+     */
+    public static function messageData(SystemMessage $message): array
+    {
+        return [
+            'key' => $message->key,
+            'heading' => $message->heading,
+            'subject' => $message->subject,
+            'body' => $message->body,
+            'textExpanderTriggers' => self::textExpanderTriggers(app(SystemMessagesService::class)->getTemplateVariables($message)),
+        ];
+    }
+
+    /**
+     * Returns the languages messages can be edited in.
+     *
+     * @internal
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function locales(): array
+    {
+        return I18N::getSiteLocales()->map(fn (Locale $locale): array => [
             'value' => $locale->id,
             'label' => $locale->getDisplayName(app()->getLocale()),
         ])->values()->all();
-
-        return Html::tag('SystemMessages', attributes: [
-            ':messages' => $messages->map(fn ($m) => [
-                'key' => $m->key,
-                'heading' => $m->heading,
-                'subject' => $m->subject,
-                'body' => $m->body,
-                'textExpanderTriggers' => self::textExpanderTriggers($systemMessages->getTemplateVariables($m)),
-            ])->values()->all(),
-            ':locales' => $locales,
-            'primary-language' => Sites::getPrimarySite()->getLanguage(),
-        ]);
     }
 
     /**
