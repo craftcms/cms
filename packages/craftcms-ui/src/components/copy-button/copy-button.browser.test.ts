@@ -65,7 +65,7 @@ it('shows its own icon until copied, then the copy outcome', async () => {
 
   await button.showStatus('success');
 
-  expect(inner().getAttribute('icon')).toBe('check');
+  expect(inner().getAttribute('icon')).toBe('circle-check');
 });
 
 it('pulls its button flush, like craft-button', async () => {

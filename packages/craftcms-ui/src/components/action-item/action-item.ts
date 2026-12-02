@@ -408,7 +408,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
         return html`<craft-spinner style="--size: 0.8em"></craft-spinner>`;
       case AsyncStates.Success:
         return html`<craft-icon
-          name="check"
+          name="circle-check"
           style="color: var(--c-color-success-on-normal)"
         ></craft-icon>`;
       case AsyncStates.Error:

@@ -212,7 +212,7 @@
     <!-- No Updates Available -->
     <craft-empty
       v-if="!showUpdates"
-      icon="check"
+      icon="circle-check"
       :label="t('You’re all up to date!')"
     ></craft-empty>
 
