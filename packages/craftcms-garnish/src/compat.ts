@@ -103,7 +103,7 @@ function requireJQuery(feature: string): JQueryLike {
  * @param val - The value to test.
  * @returns `true` if `val` is a jQuery collection.
  */
-export function isJquery(val: unknown): boolean {
+export function isJquery(val: unknown): val is JQueryCollection {
   const jq = resolveJQuery();
   if (!jq) {
     return false;
@@ -143,8 +143,7 @@ export function unwrapJq(value: unknown): unknown {
     return value;
   }
   if (isJquery(value)) {
-    const coll = value as JQueryCollection;
-    return coll.length ? coll[0] : null;
+    return value.length ? value[0] : null;
   }
   return value;
 }
