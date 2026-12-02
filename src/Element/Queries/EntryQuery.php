@@ -164,7 +164,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             ->filter(function (Section $section) use ($site, $headless) {
                 $settings = $section->getSiteSettings()[$site->id] ?? null;
 
-                return $settings?->hasUrls && ($headless || $settings->template || $settings->route);
+                return $settings?->hasUrls && ($headless || ($settings->template ?? '') !== '' || $settings->route);
             })
             ->map(fn (Section $section) => $section->id)
             ->values()
@@ -174,7 +174,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             ->filter(function (Matrix $field) use ($site, $headless) {
                 $settings = $field->siteSettingsForSite($site->uid);
 
-                return $settings->uriFormat && ($headless || $settings->template || $settings->route);
+                return ($settings->uriFormat ?? '') !== '' && ($headless || ($settings->template ?? '') !== '' || $settings->route);
             })
             ->map(fn (Matrix $field) => $field->id)
             ->values()

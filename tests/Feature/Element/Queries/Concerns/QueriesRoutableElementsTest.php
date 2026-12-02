@@ -110,12 +110,14 @@ function routableIds(mixed $siteId = null, mixed $status = 'live'): array
 
 it('lists entries in sections with URLs and a template or route', function () {
     $template = routableEntry(routableSection(['hasUrls' => true, 'uriFormat' => 'a/{slug}', 'template' => 'a/_entry']));
+    $zeroTemplate = routableEntry(routableSection(['hasUrls' => true, 'uriFormat' => 'z/{slug}', 'template' => '0']));
     $namedRoute = routableEntry(routableSection(['hasUrls' => true, 'uriFormat' => 'e/{slug}', 'route' => 'pages.show']));
     $noTemplate = routableEntry(routableSection(['hasUrls' => true, 'uriFormat' => 'c/{slug}']));
     $noUrls = routableEntry(routableSection(['template' => 'd/_entry']));
 
     expect(routableIds())
         ->toContain($template)
+        ->toContain($zeroTemplate)
         ->toContain($namedRoute)
         ->not->toContain($noTemplate)
         ->not->toContain($noUrls);
@@ -139,11 +141,13 @@ it('leaves statuses to the status param', function () {
 it('lists nested entries whose Matrix field has a URI format and a template or route', function () {
     $owner = routableEntry(routableSection([]));
     $routed = routableNestedEntry(routableMatrixField(['uriFormat' => 'x/{slug}', 'template' => 'x/_block']), $owner);
+    $zeroTemplate = routableNestedEntry(routableMatrixField(['uriFormat' => 'w/{slug}', 'template' => '0']), $owner);
     $uriOnly = routableNestedEntry(routableMatrixField(['uriFormat' => 'y/{slug}']), $owner);
     $templateOnly = routableNestedEntry(routableMatrixField(['template' => 'z/_block']), $owner);
 
     expect(routableIds())
         ->toContain($routed)
+        ->toContain($zeroTemplate)
         ->not->toContain($uriOnly)
         ->not->toContain($templateOnly);
 });
