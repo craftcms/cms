@@ -1,32 +1,27 @@
-{% extends "_layouts/base" %}
-
-
-{% set bodyClass = 'setup-2fa' %}
+{% extends "_layouts/message" %}
 {% set title = 'Two-Step Verification Setup'|t('app') %}
+{% set ownHeading = true %}
+{% set wide = true %}
 
-{% block body %}
-  <main id="setup-2fa">
-    <div id="setup-2fa-intro" class="readable">
+{% block message %}
+  <div id="setup-2fa" class="grid gap-6">
+    <div id="setup-2fa-intro" class="text-center">
       <h1>{{ 'Two-Step Verification Setup'|t('app') }}</h1>
       <p>{{ 'Your account requires two-step verification. Please enable one of these methods before proceeding.'|t('app') }}</p>
     </div>
     <h2 class="sr-only">{{ 'Two-Step Verification'|t('app') }}</h2>
     {% include 'users/_auth-methods.twig' %}
     <div id="setup-2fa-btn" class="hidden">
-      {{ ui('button', {
-        type: 'submit',
-        label: 'All done'|t('app'),
-        attributes: {class: ['secondary', 'submit']},
-      }) }}
+      <div class="flex justify-center">
+        {{ ui('button', {
+          type: 'submit',
+          label: 'All done'|t('app'),
+          attributes: {class: ['secondary', 'submit']},
+        }) }}
+      </div>
     </div>
-  </main>
+  </div>
 {% endblock %}
-
-{% css %}
-  html {
-    height: 100%;
-  }
-{% endcss %}
 
 {% js %}
   const setupBtn = document.getElementById('setup-2fa-btn');

@@ -40,16 +40,15 @@
             </div>
             {{ create('CraftCms\\Cms\\Cp\\Components\\ActionMenu')
               .menuItems(actionMenuItems)
-              .invoker(tag('craft-button', {
-                type: 'button',
-                variant: 'plain',
-                size: 'small',
-                icon: true,
-                html: tag('craft-icon', {name: 'ellipsis'}),
-                title: 'Actions'|t('app'),
-                'aria-label': 'Actions'|t('app'),
-                'aria-describedby': headingId,
-              }))
+              .invoker(create('CraftCms\\Cms\\Cp\\Components\\Button')
+                .variant('plain')
+                .size('small')
+                .icon('ellipsis')
+                .accessibleName('Actions'|t('app'))
+                .attributes({
+                  title: 'Actions'|t('app'),
+                  'aria-describedby': headingId,
+                }))
               .toHtml()|raw }}
           </div>
         {% endif %}

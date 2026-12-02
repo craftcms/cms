@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Methods\RecoveryCodes;
 use CraftCms\Cms\Auth\Methods\TOTP;
+use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Users\AuthMethodController;
 use CraftCms\Cms\Route\Routes;
@@ -84,6 +85,16 @@ describe('listingHtml', function () {
                 'headHtml',
                 'bodyHtml',
             ]);
+    });
+
+    it('renders active methods’ action menu buttons as HTML', function () {
+        app(AuthMethods::class)->getMethod(RecoveryCodes::class)->generateRecoveryCodes();
+        Authenticator::create(['userId' => User::findOne()->id, 'auth2faSecret' => 'secret']);
+
+        postJson(action([AuthMethodController::class, 'listingHtml']))
+            ->assertOk()
+            ->assertJsonPath('html', fn (string $html): bool => substr_count($html, '<craft-button') === 2 &&
+                ! str_contains($html, '&lt;craft-button'));
     });
 });
 
