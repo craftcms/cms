@@ -206,7 +206,7 @@ export const CustomStyles: Story = {
  * Demonstrates the complete event fired when progress reaches 100%.
  */
 export const CompleteEvent: Story = {
-  render: () => {
+  render: (args) => {
     let timeout: ReturnType<typeof setTimeout> | null = null;
 
     function start() {
@@ -245,7 +245,8 @@ export const CompleteEvent: Story = {
           processed="0"
           show-status
           smooth
-          @craft-complete=${() => {
+          @craft-complete=${(event: Event) => {
+            (args['craft-complete-event'] as (event: Event) => void)(event);
             const output = document.querySelector('#complete-output');
             if (output) {
               output.textContent = 'Complete event fired!';

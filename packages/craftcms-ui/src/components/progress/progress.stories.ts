@@ -165,7 +165,7 @@ export const IndeterminateSizes: Story = {
 };
 
 export const CompleteAnimation: Story = {
-  render: () => {
+  render: (args) => {
     const handleClick = () => {
       const el = document.querySelector(
         '#complete-demo'
@@ -183,7 +183,7 @@ export const CompleteAnimation: Story = {
         <craft-progress
           id="complete-demo"
           progress="75"
-          @craft-complete=${() => console.log('Complete event received!')}
+          @craft-complete=${args['craft-complete-event']}
         ></craft-progress>
         <button @click=${handleClick}>Trigger Complete Animation</button>
       </div>
@@ -192,7 +192,7 @@ export const CompleteAnimation: Story = {
 };
 
 export const AutoComplete: Story = {
-  render: () => {
+  render: (args) => {
     let timeout: ReturnType<typeof setTimeout> | null = null;
 
     function replay() {
@@ -233,7 +233,7 @@ export const AutoComplete: Story = {
           id="auto-complete-demo"
           progress="0"
           auto-complete
-          @craft-complete=${() => console.log('Auto-complete triggered!')}
+          @craft-complete=${args['craft-complete-event']}
         ></craft-progress>
         <div>
           <button type="button" @click="${replay}">Replay</button>

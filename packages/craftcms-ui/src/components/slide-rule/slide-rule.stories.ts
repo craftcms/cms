@@ -40,9 +40,16 @@ export const StartingAngle: Story = {
  * happy-dom nor the polyfill provides.
  */
 export const InAForm: Story = {
-  render: () => html`
+  render: (args) => html`
     <form>
-      <craft-slide-rule name="angle" value="15"></craft-slide-rule>
+      <craft-slide-rule
+        name="angle"
+        value="15"
+        @input=${args['input-event']}
+        @change=${args['change-event']}
+        @craft-drag-start=${args['craft-drag-start-event']}
+        @craft-drag-end=${args['craft-drag-end-event']}
+      ></craft-slide-rule>
     </form>
   `,
   play: async ({canvasElement}) => {
