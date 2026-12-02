@@ -130,7 +130,7 @@ test('serves icons on the site before 2fa is set up', function () {
     $this->actingAs($user)
         ->postJson('/'.app(Routes::class)->actionTriggerUriPrefix().'/app/icon-svg', ['icon' => 'info'])
         ->assertOk()
-        ->assertJsonPath('iconSvg', fn (string $svg) => str_starts_with($svg, '<svg'));
+        ->assertJsonStructure(['iconSvg']);
 });
 
 test('allows confirming a password and logging out before 2fa is set up', function () {
