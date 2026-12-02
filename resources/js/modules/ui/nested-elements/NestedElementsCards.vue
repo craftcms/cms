@@ -6,6 +6,12 @@
   import type {ActionItem} from '@/common/types';
   import {elementTypeName} from '@/common/craft/element-types';
   import ElementCards from '@/modules/elements/components/ElementCards.vue';
+  import {
+    COPY_ACTION,
+    DELETE_ACTION,
+    DUPLICATE_ACTION,
+  } from '@/modules/elements/index/element-action-identity';
+  import type {BulkActionItem} from '@/modules/elements/types/actions';
   import SelectionToolbar from '../element-select/SelectionToolbar.vue';
   import NestedElementsCreateButton from './NestedElementsCreateButton.vue';
   import NestedElementCardActions from './NestedElementCardActions.vue';
@@ -51,6 +57,16 @@
   );
 
   /**
+   * Named like a relation field's selection menu ("Copy selected"): the bar
+   * beside them already says what's selected.
+   */
+  const SELECTION_LABELS: Record<string, () => string> = {
+    [COPY_ACTION]: () => t('Copy selected'),
+    [DUPLICATE_ACTION]: () => t('Duplicate selected'),
+    [DELETE_ACTION]: () => t('Delete selected'),
+  };
+
+  /**
    * The selection's element actions (copy, duplicate, delete), as the first
    * selected card's menu offers them for the whole selection. They run through
    * that card's action events, which act on every selected card.
@@ -76,12 +92,20 @@
       canPaste: false,
       canReorder: false,
       canAdd: props.operations.canAdd,
-    }).filter(
-      (item) =>
-        'action' in item &&
-        item.action?.type === 'event' &&
-        item.action.detail?.action === 'element-action'
-    );
+    }).flatMap((item): ActionItem[] => {
+      if (
+        !('action' in item) ||
+        item.action?.type !== 'event' ||
+        item.action.detail?.action !== 'element-action'
+      ) {
+        return [];
+      }
+
+      const key = (item.action.detail.item as BulkActionItem | undefined)?.key;
+      const label = key ? SELECTION_LABELS[key]?.() : undefined;
+
+      return [label ? ({...item, label} as ActionItem) : item];
+    });
   });
 
   const elementType = computed(() => props.manager?.elementType ?? '');

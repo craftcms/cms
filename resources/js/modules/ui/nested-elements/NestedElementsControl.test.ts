@@ -800,7 +800,7 @@ describe('NestedElementsControl', () => {
       ...selectionToolbar()!.querySelectorAll<HTMLElement>('craft-action-item'),
     ];
     expect(items.map((item) => item.textContent?.trim())).toEqual([
-      'Delete selected entries',
+      'Delete selected',
     ]);
 
     items[0]!.click();
@@ -811,6 +811,28 @@ describe('NestedElementsControl', () => {
       }),
       expect.anything()
     );
+  });
+
+  it('names a selected card’s menu items for the whole selection', async () => {
+    mount({cards: twoCards()});
+    await nextTick();
+    const labels = async () => {
+      const card = root.querySelector<HTMLElement>('li[data-nested-id="14"]')!;
+      openActionMenus(card);
+      await nextTick();
+
+      return [...card.querySelectorAll('craft-action-item')].map((item) =>
+        item.textContent?.trim()
+      );
+    };
+
+    root.querySelector<HTMLElement>('[aria-label="Select 14"]')!.click();
+    await nextTick();
+    expect(await labels()).toEqual(['Delete entry']);
+
+    root.querySelector<HTMLElement>('[aria-label="Select 15"]')!.click();
+    await nextTick();
+    expect(await labels()).toEqual(['Delete selected entries']);
   });
 
   it('offers no selection when the field is limited to one entry and holds one', async () => {
