@@ -12,6 +12,16 @@ date_default_timezone_set('UTC');
 
 define('CRAFT_ROOT_PATH', dirname(__DIR__));
 
+// Site pages read the generated schema.org vocabulary for their JSON-LD. The shared CI workflow that runs this suite
+// doesn't run `composer generate-assets`, so generate it here when it's missing.
+if (!file_exists(dirname(__DIR__, 2) . '/cms-assets/resources/schema-org/vocabulary.php')) {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/scripts/generate-schema-org.php'), $exitCode);
+
+    if ($exitCode !== 0) {
+        throw new RuntimeException('Couldn’t generate the schema.org vocabulary.');
+    }
+}
+
 // Use the current installation of Craft
 const CRAFT_TESTS_PATH = __DIR__;
 !defined('CRAFT_STORAGE_PATH') && define('CRAFT_STORAGE_PATH', __DIR__ . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage');

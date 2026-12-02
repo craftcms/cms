@@ -15,6 +15,7 @@ use craft\test\TestCase;
 use craft\web\View;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Support\Facades\JsonLd;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateMode;
@@ -399,6 +400,9 @@ class ViewTest extends TestCase
 </html>
 
 TWIG;
+
+        // Leave the page's JSON-LD out of the comparison
+        JsonLd::disable();
 
         $view = Craft::$app->getView();
         Craft::$app->set('view', $this->view);
