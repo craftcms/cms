@@ -89,11 +89,14 @@ it('renders inertia pages', function (string $url, string $component, string $ti
     ],
 ]);
 
-it('renders utility pages', function (string $url, string $title, array $extraContent = []) {
+it('renders utility pages', function (string $url, string $title, array $extraContent = [], bool $ui = false) {
     $response = get("/{$this->cpTrigger}{$url}");
 
-    $response->assertInertia(function (AssertableInertia $page) use ($title, $extraContent) {
+    $response->assertInertia(function (AssertableInertia $page) use ($title, $extraContent, $ui) {
         $page->where('title', $title);
+        if ($ui) {
+            $page->has('ui.nodes');
+        }
         foreach ($extraContent as $content) {
             $page->where('contentHtml', fn (string $value) => Str::contains($value, $content['rendered']));
         }
@@ -104,11 +107,7 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/system-report',
         'title' => 'System Report',
-        'extraContent' => [
-            ['rendered' => 'Application Info'],
-            ['rendered' => 'Plugins'],
-            ['rendered' => 'Requirements'],
-        ],
+        'ui' => true,
     ],
     ['url' => '/utilities/updates', 'title' => 'Updates'],
 
@@ -137,30 +136,22 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/find-replace',
         'title' => 'Find and Replace',
-        'extraContent' => [
-            ['rendered' => '<FindReplace'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/migrations',
         'title' => 'Migrations',
-        'extraContent' => [
-            ['rendered' => '<Migrations'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/clear-caches',
         'title' => 'Caches',
-        'extraContent' => [
-            ['rendered' => '<ClearCaches'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/db-backup',
         'title' => 'Database Backup',
-        'extraContent' => [
-            ['rendered' => '<DatabaseBackup'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/system-messages',

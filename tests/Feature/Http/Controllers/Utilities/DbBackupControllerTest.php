@@ -8,6 +8,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities\DbBackup;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
@@ -46,4 +47,28 @@ test('download backup request over inertia is redirected', function () {
             'X-Requested-With' => 'XMLHttpRequest',
         ],
     )->assertRedirect();
+});
+
+test('an inertia visit is sent to download the backup it created', function () {
+    Cms::config()->backups->command = 'touch {file}';
+
+    $response = post(
+        action(DbBackupController::class),
+        ['downloadBackup' => true],
+        [
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ],
+    );
+
+    $response->assertConflict();
+    $location = $response->headers->get('X-Inertia-Location');
+    expect($location)->toBe(action([DbBackupController::class, 'download']));
+
+    $download = get($location);
+    $download->assertOk();
+    expect($download->headers->get('Content-Disposition'))->toContain('attachment');
+
+    // The backup is only handed over once.
+    get($location)->assertNotFound();
 });

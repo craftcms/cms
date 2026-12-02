@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Utilities;
 
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\t;
@@ -27,17 +29,36 @@ readonly class ClearCachesController
         }
     }
 
+    /**
+     * Clears the given `caches` and invalidates the given `tags`. Each takes a
+     * list of keys, or `*` for all of them.
+     */
     public function clearCaches(Request $request): Response
     {
-        $caches = $request->validate([
-            'caches' => ['required'],
-        ])['caches'];
+        $caches = self::selection($request->input('caches'));
+        $tags = self::selection($request->input('tags'));
 
-        ClearCaches::clear(is_array($caches) ? array_values($caches) : '*');
+        if ($caches === [] && $tags === []) {
+            throw ValidationException::withMessages([
+                'caches' => t('Choose the caches to clear.'),
+            ]);
+        }
 
-        // The utility's form announces the result itself; a JSON caller, such
-        // as the command palette, is told what happened.
-        return $request->expectsJson() ? $this->asJsonSuccess(t('Caches cleared.')) : back();
+        if ($caches !== []) {
+            ClearCaches::clear($caches);
+        }
+
+        foreach ($tags === '*' ? array_column(ClearCaches::tagOptions(), 'tag') : $tags as $tag) {
+            TagDependency::invalidate($tag);
+        }
+
+        if ($request->expectsJson()) {
+            return $this->asJsonSuccess(t('Caches cleared.'));
+        }
+
+        Flash::success(t('Caches cleared.'));
+
+        return back();
     }
 
     public function invalidateTags(Request $request): Response
@@ -52,5 +73,21 @@ readonly class ClearCachesController
         }
 
         return back();
+    }
+
+    /**
+     * @return list<string>|'*'
+     */
+    private static function selection(mixed $value): array|string
+    {
+        if ($value === '*' || (is_array($value) && in_array('*', $value, true))) {
+            return '*';
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter($value, fn (mixed $key) => is_string($key) && $key !== ''));
     }
 }

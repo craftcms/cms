@@ -34,15 +34,6 @@ const pageComponents = {
     () =>
       import('@/modules/utilities/components/deprecation-errors/DeprecationErrorsToolbar.vue')
   ),
-  ClearCaches: defineAsyncComponent(
-    () => import('@/modules/utilities/components/clear-caches/ClearCaches.vue')
-  ),
-  DatabaseBackup: defineAsyncComponent(
-    () => import('@/modules/utilities/components/DatabaseBackup.vue')
-  ),
-  Migrations: defineAsyncComponent(
-    () => import('@/modules/utilities/components/Migrations.vue')
-  ),
   Updates: defineAsyncComponent(
     () => import('@/modules/updater/components/Updates.vue')
   ),

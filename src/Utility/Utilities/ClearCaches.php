@@ -8,11 +8,14 @@ use Closure;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
 use CraftCms\Cms\Support\File;
-use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
+use CraftCms\Cms\Utility\UtilityForm;
 use CraftCms\Cms\View\CompiledViews;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -77,32 +80,33 @@ class ClearCaches extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
-        $cacheOptions = [];
-        $tagOptions = [];
-
-        foreach (self::cacheOptions() as $cacheOption) {
-            $cacheOptions[] = [
-                'label' => $cacheOption['label'],
-                'value' => $cacheOption['key'],
-                'info' => isset($cacheOption['info']) ? Str::markdown($cacheOption['info']) : null,
-            ];
-        }
-
-        foreach (self::tagOptions() as $tagOption) {
-            $tagOptions[] = [
-                'label' => $tagOption['label'],
-                'value' => $tagOption['tag'],
-            ];
-        }
-
-        $cacheOptions = Arr::sort($cacheOptions, 'label');
-
-        return Html::tag('ClearCaches', attributes: [
-            ':cacheOptions' => $cacheOptions,
-            ':tagOptions' => $tagOptions,
+        return Ui::make([
+            Field::make(t('Caches'), Choice::make('caches')
+                ->multiple()
+                ->options(array_map(fn (array $option) => [
+                    'label' => $option['label'],
+                    'value' => $option['key'],
+                    ...(isset($option['info']) ? ['info' => Str::markdown($option['info'])] : []),
+                ], self::cacheOptions()))
+                ->allOption()
+                ->value([Choice::ALL_VALUE])),
+            Field::make(t('Data caches'), Choice::make('tags')
+                ->multiple()
+                ->options(array_map(fn (array $option) => [
+                    'label' => $option['label'],
+                    'value' => $option['tag'],
+                ], self::tagOptions()))
+                ->allOption()
+                ->value([Choice::ALL_VALUE])),
         ]);
+    }
+
+    #[Override]
+    public static function form(): UtilityForm
+    {
+        return UtilityForm::make(action([ClearCachesController::class, 'clearCaches']), t('Submit'));
     }
 
     /**
