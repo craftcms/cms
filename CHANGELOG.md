@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The System Report utility now shows when Laravel’s scheduler last ran.
+- The System Report utility now shows when Laravel’s scheduler last ran. ([#21304](https://github.com/craftcms/cms/pull/21304))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
