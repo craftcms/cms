@@ -44,31 +44,29 @@ setIconResolver(
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and
- * `hide-icon`) one value, the one a story set. Otherwise a template sets one
- * after the other, and the default can undo what the story set.
+ * `hide-icon`) one value, the one a story or control set. Otherwise a template
+ * sets one after the other, and the default can undo what the story set.
  */
 function syncPropertyAndAttributeArgs(
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  argTypes: Record<string, {defaultValue?: unknown}>
 ): Record<string, unknown> {
   const synced = {...args};
+  const isSet = (name: string) =>
+    args[name] !== undefined && args[name] !== argTypes[name]?.defaultValue;
 
-  for (const [name, value] of Object.entries(args)) {
+  for (const name of Object.keys(args)) {
     const attribute = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
     if (attribute === name || !(attribute in args)) {
       continue;
     }
 
-    const attributeValue = args[attribute];
-    const merged =
-      attributeValue === undefined
-        ? value
-        : value === undefined
-          ? attributeValue
-          : typeof value === 'boolean' && typeof attributeValue === 'boolean'
-            ? value || attributeValue
-            : value;
-    synced[name] = merged;
-    synced[attribute] = merged;
+    const value =
+      isSet(attribute) || args[name] === undefined
+        ? args[attribute]
+        : args[name];
+    synced[name] = value;
+    synced[attribute] = value;
   }
 
   return synced;
@@ -131,7 +129,10 @@ const preview: Preview = {
   },
   decorators: [
     (story, context) =>
-      story({...context, args: syncPropertyAndAttributeArgs(context.args)}),
+      story({
+        ...context,
+        args: syncPropertyAndAttributeArgs(context.args, context.argTypes),
+      }),
     withThemeByDataAttribute<WebComponentsRenderer>({
       themes: {
         light: 'light',
