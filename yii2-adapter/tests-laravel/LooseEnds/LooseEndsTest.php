@@ -13,6 +13,7 @@ use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Exceptions\InvalidAssetTransformException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -60,6 +61,70 @@ it('ignores legacy usage from installed packages', function(): void {
     $usage->add('project', 'Used by the project.', base_path('modules/Module.php'), 10);
 
     expect(array_column($usage->pending(), 'key'))->toBe(['project']);
+});
+
+it('tracks usage from plugins installed from a local path apart from the project’s', function(): void {
+    // `craftcms/cms-assets` is installed from a `path` repository here, and `guzzlehttp/guzzle` from Packagist.
+    app()->instance(Plugins::class, app()->make(Plugins::class, ['composerPlugins' => [
+        'craftcms/cms-assets' => ['handle' => 'local-plugin', 'name' => 'Local Plugin', 'class' => 'Local\\Plugin'],
+        'guzzlehttp/guzzle' => ['handle' => 'vendor-plugin', 'name' => 'Vendor Plugin', 'class' => 'Vendor\\Plugin'],
+    ]]));
+    $this->actingAs(User::factory()->admin()->create());
+    $usage = app(LegacyUsage::class);
+    $files = [
+        // The same path relative to the project root and to the plugin, which must still be tracked apart.
+        base_path('composer.json'),
+        InstalledVersions::getInstallPath('craftcms/cms-assets') . '/composer.json',
+        InstalledVersions::getInstallPath('guzzlehttp/guzzle') . '/src/Client.php',
+    ];
+
+    foreach ($files as $file) {
+        $usage->add('craft-variable.app', '`craft.app` is used.', $file, 3);
+    }
+
+    $usage->flush();
+
+    expect(app(LooseEndsStore::class)->usages()->map(fn($row) => [$row->plugin, $row->file])->sortBy(0)->values()->all())
+        ->toBe([[null, 'composer.json'], ['local-plugin', 'composer.json']])
+        // The plugin leads the path it's relative to, outside the monospaced path.
+        ->and(LooseEndsUtility::contentHtml())->toMatch('#Local Plugin\s*</span>.*?<code>composer\.json:3</code>#s');
+
+    $plugins = fn(string $source) => collect(LooseEndsUtility::report($source)['sections'])
+        ->flatMap(fn(array $section) => $section['items'])
+        ->map(fn(array $item) => $item['plugin']['handle'] ?? null)
+        ->unique()->values()->all();
+    $filters = fn(string $source) => collect(collect(LooseEndsUtility::report($source)['sections'])->firstWhere('key', 'code')['filters'])
+        ->map(fn(array $filter) => [$filter['label'], $filter['count'], $filter['current']])->all();
+
+    expect($plugins(''))->toEqualCanonicalizing([null, 'local-plugin'])
+        ->and($plugins('project'))->toBe([null])
+        ->and($plugins('plugin:local-plugin'))->toBe(['local-plugin'])
+        // An unknown source shows everything, rather than an empty report.
+        ->and($plugins('plugin:vendor-plugin'))->toEqualCanonicalizing([null, 'local-plugin'])
+        ->and($filters('plugin:local-plugin'))->toBe([['All issues', 2, false], ['Project only', 1, false], ['Local Plugin', 1, true]])
+        ->and($filters('nope')[0][2])->toBeTrue();
+});
+
+it('adds the plugin column to a table created without it', function(): void {
+    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table) {
+        $table->increments('id');
+        $table->string('key');
+        $table->char('fingerprint', 40);
+        $table->string('section', 20);
+        $table->string('severity', 20);
+        $table->text('message');
+        $table->text('file')->nullable();
+        $table->unsignedInteger('line')->nullable();
+        $table->dateTime('lastSeen');
+        $table->unique(['key', 'fingerprint']);
+    });
+
+    LegacyUsage::record('project', 'Used by the project.', base_path('modules/Module.php'), 10);
+    app(LegacyUsage::class)->flush();
+
+    expect(app(LooseEndsStore::class)->usages()->pluck('key')->all())->toBe(['project'])
+        // Without plugin usage, there's nothing to filter by.
+        ->and(collect(LooseEndsUtility::report()['sections'])->pluck('filters')->flatten()->all())->toBe([]);
 });
 
 it('saves usage after each queue job, not only when the worker exits', function(): void {

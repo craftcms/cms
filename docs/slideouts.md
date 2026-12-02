@@ -1,14 +1,14 @@
 # Slideouts
 
 Slideouts render a CP screen in a panel over the current page. A slideout request returns a normal
-Inertia response, so **the same page component renders as either a full page or a slideout** — only
-the shell around it differs.
+Inertia response, so the same page component renders as either a full page or a slideout. Only the
+shell around it differs.
 
 Screens that haven't been ported to a Vue page still work: they fall back to a built-in component
 that draws the server-rendered HTML the response already carries.
 
 > This is the Vue/Inertia system, and the one core uses. The legacy `Craft.CpScreenSlideout`
-> (jQuery/Garnish, in `resources/js/modules/slideout/`) remains for plugins — see
+> (jQuery/Garnish, in `resources/js/modules/slideout/`) remains for plugins. See
 > [Coexisting with the legacy stack](#coexisting-with-the-legacy-stack).
 
 ## Basic Usage
@@ -46,22 +46,23 @@ Craft.closeAllSlideouts();
 
 ### `openSlideout(href, options?)`
 
-Fetches `href` as an Inertia page and mounts it in a panel. Returns the `SlideoutInstance`.
+Fetches `href` as an Inertia page and mounts it in a panel. Resolves to the `SlideoutInstance`, or
+to `null` when the user declined to discard a panel it would have replaced.
 
 | Option | Type | Description |
 | --- | --- | --- |
 | `opener` | `HTMLElement \| null` | Element to refocus when the panel closes, and what the [stacking rules](#stacking-and-nesting) are resolved against. Defaults to whatever had focus when it opened. |
-| `width` | `string` | Width for this panel, as any CSS **length**. Defaults to `--slideout-width`. |
+| `width` | `string` | Width for this panel, as any CSS length. Defaults to `--slideout-width`. |
 | `onSaved` | `(result) => void` | Called when the screen saves. See [Telling the opener](#telling-the-opener). |
-| `onClosed` | `() => void` | Called once the panel is gone, however it closed — including along with its parent. |
+| `onClosed` | `() => void` | Called once the panel is gone, however it closed (including along with its parent). |
 
-Pass `opener` whenever you have it — focus restoration and nesting both depend on it.
+Pass `opener` whenever you have it, since focus restoration and nesting both depend on it.
 
 ### `openSlideoutWith(component, props?, options?)`
 
-Opens a panel around a component you supply, with no fetch. Same `options` as
-`openSlideout`, and returns the `SlideoutInstance` synchronously — or `null` when
-the user declined to discard a panel it would have replaced.
+Opens a panel around a component you supply, with no fetch. It takes the same
+`options` as `openSlideout`, but returns the `SlideoutInstance` synchronously (or
+`null` when the user declined to discard a panel it would have replaced).
 
 Almost every screen lives at a URL and should use `openSlideout`. This is for the
 ones that don't: the field layout designer builds its component settings by
@@ -72,11 +73,11 @@ GET.
 openSlideoutWith(LayoutComponentSettings, {payload, apply}, {opener: button});
 ```
 
-The panel is otherwise ordinary — stacking, the shade, focus, Escape and the
-unsaved-changes prompt all behave the same. `reload()` is a no-op, since there is
-nothing to re-fetch. The component still renders inside `AppLayout`, so it
-configures the shell with `useAppLayout()` like any page; pass a `form` to get a
-Save button and an accurate dirty check.
+Stacking, the shade, focus, Escape and the unsaved-changes prompt all behave the
+same as in any other panel. `reload()` is a no-op, since there is nothing to
+re-fetch. The component still renders inside `AppLayout`, so it configures the
+shell with `useAppLayout()` like any page. Pass a `form` to get a **Save** button
+and an accurate dirty check.
 
 ### Other exports
 
@@ -126,7 +127,7 @@ if (useIsSlideout()) {
 
 ## Making a screen work in a slideout
 
-**Any `CpScreenResponse` already works.** No controller changes are needed.
+Any `CpScreenResponse` already works in a slideout, with no controller changes.
 
 ```php
 return (new CpScreenResponse())
@@ -139,7 +140,7 @@ Requesting that screen with the slideout headers returns an Inertia page. If the
 `inertiaPage()`, the component is `cp/Screen`, which renders the response's HTML fragments
 (`content`, `details`, `tabs`, `contentNotice`, `errorSummary`, `toolbar`) into the shell's slots.
 
-Porting a screen to a real Vue page is then just:
+Porting a screen to a real Vue page then takes one call:
 
 ```php
 ->inertiaPage('settings/entry-types/Edit', $viewModel)
@@ -149,8 +150,8 @@ That same component now serves the full page and the slideout.
 
 ### How a request is routed
 
-`CpScreenResponse::toResponse()` treats a JSON-accepting request as a slideout — the convention
-Craft 5 established — and picks the wire format from `X-Inertia`:
+`CpScreenResponse::toResponse()` treats a request that accepts JSON as a slideout (the convention
+Craft 5 established) and picks the wire format from `X-Inertia`:
 
 | Caller | `Accept` | `X-Inertia` | Result |
 | --- | --- | --- | --- |
@@ -162,12 +163,12 @@ Inertia's own client sends `Accept: text/html`, so an ordinary page visit can ne
 a slideout.
 
 Both formats are built from one pass over the screen, under a per-request input namespace keyed to
-the `X-Craft-Container-Id` header — so two slideouts of the same screen don't collide on input
-names.
+the `X-Craft-Container-Id` header, so two slideouts of the same screen don't collide on input names.
 
 ### Detecting a slideout server-side
 
-Unchanged from Craft 5 — the request accepts JSON:
+This is unchanged from Craft 5. Slideout requests accept JSON and carry an `X-Craft-Container-Id`
+header:
 
 ```php
 if ($this->request->hasHeader('X-Craft-Container-Id')) {
@@ -181,12 +182,12 @@ Saving works in a slideout without navigating, on both kinds of screen. No contr
 needed: `RespondsWithFlash` already answers JSON whenever the request accepts it, so `asSuccess()`
 and `asFailure()` do the right thing on their own.
 
-> Failures come back as **400**, not Laravel's usual 422 — `asJsonFailure()` picks it. Anything
-> reading the status directly needs to expect that.
+> Failures come back as 400 (set by `asJsonFailure()`), not Laravel's usual 422. Anything reading
+> the status directly needs to expect that.
 
 ### Vue pages
 
-Nothing to do. `useSettingsSave` detects the slideout and swaps its own submit strategy:
+Vue pages need no changes. `useSettingsSave` detects the slideout and swaps its own submit strategy:
 
 | | Full page | Slideout |
 | --- | --- | --- |
@@ -197,15 +198,15 @@ Nothing to do. `useSettingsSave` detects the slideout and swaps its own submit s
 
 The elevated-session (423) retry, `transform`, and `elevatedFields` behave identically in both.
 
-<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> is "save and continue editing" — it saves and **keeps the
-panel open**. The Save button closes it. Internally that's the `redirect: false` flag, which is why
-`SlideoutScreen` deliberately doesn't pass it.
+<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> is "save and continue editing": it saves and keeps the
+panel open. The **Save** button closes it. Internally that's the `redirect: false` flag, which is
+why `SlideoutScreen` deliberately doesn't pass it.
 
 ### Server-rendered screens
 
-Screens without an `inertiaPage()` have no Vue form — just markup — so the shell submits its own
-`<form>`. `SlideoutScreen` shows a Save button whenever the response carries a `screen.action`, and
-posts the panel's inputs with `submitScreenForm()`.
+Screens without an `inertiaPage()` have no Vue form, only markup, so the shell submits its own
+`<form>`. `SlideoutScreen` shows a **Save** button whenever the response carries a `screen.action`,
+and posts the panel's inputs with `submitScreenForm()`.
 
 Those inputs are already namespaced per panel (`ns[title]`, `ns[action]`, …), so the request carries
 `X-Craft-Namespace` and `ExtractNamespace` un-prefixes them server-side back to what the controller
@@ -218,7 +219,8 @@ Errors render through the same `ErrorSummary`, flattened to one message per fiel
 ### Telling the opener
 
 By default a successful save reloads the whole page behind the panel. That's the only thing a
-slideout opened from an arbitrary place can safely do — it has no idea what the screen affects.
+slideout opened from an arbitrary place can safely do, because it has no idea what the screen
+affects.
 
 An opener that *does* know should say so:
 
@@ -229,15 +231,15 @@ open(url, {
 });
 ```
 
-Registering `onSaved` also **takes over refreshing**: `saved()` returns `true`, and the panel skips
-its blanket reload. `SlideoutButton` wires this to its `success` emit, so both of its call sites
+Registering `onSaved` also takes over refreshing: `saved()` returns `true`, and the panel skips its
+blanket reload. `SlideoutButton` connects this to its `success` emit, so both of its call sites
 refresh one prop instead of the page.
 
 The result carries `draft: true` for an autosaved draft rather than a finished save. The panel stays
 open and keeps saving as the user types, so an opener that refreshes on it should debounce.
 
-> Save paths must call `saved()` **before** `close()` — closing drops the panel from the store, and
-> its handler with it. `slideouts.test.ts` pins that.
+> Save paths must call `saved()` _before_ `close()`, because closing drops the panel from the store,
+> and its handler with it. `slideouts.test.ts` covers this.
 
 ### The element editor
 
@@ -247,20 +249,20 @@ extend it to customize their payload and save parameters.
 
 `useElementEditor()` drives the native UI renderers, drafts, autosave, and saves in both pages
 and slideouts. The slideout provides its own payload and owner context through the same editor.
-With the Yii adapter installed, element HTML events and `prepareEditScreen()` can wrap or replace the native content and sidebar;
-inputs added by those customizations are included in saves, and registered assets load after the
-content is ready.
+With the Yii adapter installed, element HTML events and `prepareEditScreen()` can wrap or replace
+the native content and sidebar. Inputs added by those customizations are included in saves, and
+registered assets load after the content is ready.
 
 Legacy jQuery slideouts continue to request JSON without the Inertia header. They receive the
 legacy `CpScreenResponse` and use `Craft.ElementEditor`.
 
 ### Unsaved changes
 
-Discarding a panel with unsaved edits prompts first. That covers the close button, Cancel,
-<kbd>Esc</kbd>, the shade — and **replacing**, which is the easy one to miss: opening a slideout
-drops whatever is stacked above its opener, so double-clicking a second row on an index would
-otherwise throw away an edited panel with no warning. Declining leaves everything untouched, and
-`openSlideout()` resolves to `null`.
+Discarding a panel with unsaved edits prompts first. That covers the close button, **Cancel**,
+<kbd>Esc</kbd>, and the shade. It also covers _replacing_ a panel, which is the easy one to miss:
+opening a slideout drops whatever is stacked above its opener, so double-clicking a second row on an
+index would otherwise throw away an edited panel with no warning. Declining leaves everything
+untouched, and `openSlideout()` resolves to `null`.
 
 Closing a panel with dirty children asks once for the whole subtree, not once per panel.
 
@@ -270,17 +272,17 @@ How "dirty" is decided depends on the screen:
 | --- | --- | --- |
 | Vue page | Inertia's `form.isDirty` | Precise — reverting an edit clears it |
 | Server-rendered | any `input`/`change` in the panel | Conservative; `Craft.initUiElements()` rewrites inputs after load, so snapshot-diffing the markup would read as user edits |
-| Element editor, autosaving | never dirty | Every edit is already persisted to a provisional draft, so there's nothing to lose — prompting anyway would make every element slideout ask on close |
+| Element editor, autosaving | never dirty | Every edit is already saved to a provisional draft, so there's nothing to lose. Prompting anyway would make every element slideout ask on close |
 
-A close that follows a successful save passes `{force: true}` and never prompts — Inertia only
-clears `isDirty` when a form's defaults are updated, so the panel still looks dirty at that moment.
+A close that follows a successful save passes `{force: true}` and never prompts. Inertia only clears
+`isDirty` when a form's defaults are updated, so the panel still looks dirty at that moment.
 
 Register a check yourself with `setSlideoutDirtyCheck(id, () => boolean)`; `SlideoutScreen` does
 this automatically and clears it when the panel closes.
 
 ## Writing a page that works in both contexts
 
-Pages render inside a **shell**. `AppLayout` is a dispatcher that picks one:
+Pages render inside a _shell_. `AppLayout` is a dispatcher that picks one:
 
 - `PageScreen` — the full CP shell (global nav, breadcrumbs, sidebar, footer)
 - `SlideoutScreen` — the panel shell (title bar, tabs, body, save/cancel footer)
@@ -307,9 +309,9 @@ teleports work the same way in both.
 
 ### Slots a slideout has no room for
 
-`context-menu`, `title`, `content-toolbar`, `content-sidebar`, `subnav-actions`, `page-header` and `page-footer` are
-still rendered as **hidden outlets** in a slideout, so a page written for a full page doesn't throw
-or lose teleported content — that content is simply not shown.
+`context-menu`, `title`, `content-toolbar`, `content-sidebar`, `subnav-actions`, `page-header` and
+`page-footer` are still rendered as hidden outlets in a slideout, so a page written for a full page
+doesn't throw or lose teleported content. That content just isn't shown.
 
 ### Pages that render `<AppLayout>` inline
 
@@ -319,7 +321,7 @@ apply.
 
 ### Reading page props
 
-`usePage()` always returns the **base** page. That's correct for shared props (flash, CSRF, the
+`usePage()` always returns the _base_ page. That's correct for shared props (flash, CSRF, the
 `craft` bag), but a slideout reading `usePage().props.title` gets the title of the page *behind* it.
 
 Page-specific data arrives as component props, so `defineProps` is the normal answer. If you need
@@ -333,7 +335,7 @@ const pageProps = useScreenPageProps(); // the slideout's own, or the base page'
 
 ## Stacking and nesting
 
-One rule: **opening a slideout closes whatever is stacked above the thing that opened it.**
+Opening a slideout closes whatever is stacked above the thing that opened it:
 
 | Opened from | Result |
 | --- | --- |
@@ -341,21 +343,21 @@ One rule: **opening a slideout closes whatever is stacked above the thing that o
 | Inside panel 1 | Nests as panel 2 |
 | Inside panel 1, while panel 2 is open | Replaces panel 2 |
 
-This is resolved from the `opener` element's position in the DOM, so it needs no configuration —
-double-clicking a second row on an index swaps the panel, while a link inside a panel nests below
-it.
+Craft works this out from the position of the `opener` element in the DOM, so it needs no
+configuration. Double-clicking a second row on an index swaps the panel, while a link inside a
+panel nests below it.
 
 Closing a panel also closes anything nested inside it. Clicking the shade or pressing <kbd>Esc</kbd>
-closes the **top** panel only, so each press peels one layer.
+closes the _top_ panel only, so each press closes one layer.
 
 Stacked panels spread across the space beside the newest one, so the stack never runs off the edge
-however deep it goes — each panel just peeks out a little less.
+however deep it goes. Each panel peeks out a little less instead.
 
 ## Styling
 
 | Custom property | Default | Notes |
 | --- | --- | --- |
-| `--slideout-width` | `55vw` | Must be a **length**, not a percentage — the stack offset subtracts it from `100vw`. |
+| `--slideout-width` | `55vw` | Must be a length, not a percentage, because the stack offset subtracts it from `100vw`. |
 | `--c-surface-shade` | `rgba(0 0 0 / 25%)` | The dimming behind the panel. Shared with the legacy slideouts. |
 
 ```css
@@ -370,30 +372,30 @@ Or per panel:
 open(url, {width: '40rem'});
 ```
 
-The shell lays itself out against the **panel's** width via a container query, not the viewport's —
-the details column stacks below the content under `44rem` and sits beside it above. On screens
-narrower than `640px` the panel becomes a full-width sheet.
+The shell lays itself out against the width of the panel (through a container query), not the
+viewport. The details column stacks below the content under `44rem` and sits beside it above that.
+On screens narrower than `640px` the panel becomes a full-width sheet.
 
 ## The element index
 
 Double-clicking a row on the entries index opens that element in a slideout. It's delegated on the
 element container, so both table and cards views get it.
 
-Double-clicks on interactive elements — links, buttons, checkboxes, action menus, `craft-*` controls
-— are ignored so those keep their own behaviour. Rows are skipped when the element isn't editable,
+Double-clicks on interactive elements (links, buttons, checkboxes, action menus, `craft-*` controls)
+are ignored so those keep their own behaviour. Rows are skipped when the element isn't editable,
 is trashed, or is inside an element picker.
 
 The behaviour lives in `useElementQuickEdit` and reads its metadata from the element chip's
 `data-cp-url` / `data-editable` / `data-trashed` attributes. Those come from
-`ElementHtml::elementChipHtml()` — the generic `chipHtml()` does **not** emit them, so an index
+`ElementHtml::elementChipHtml()`. The generic `chipHtml()` does _not_ emit them, so an index
 rendering chips the other way won't be double-clickable.
 
 ### Keeping the row in sync
 
 Edits made in the slideout show up in the row behind it without a page reload. `useElementQuickEdit`
-registers an `onSaved` handler that calls the index's own `refreshResults()` — the partial Inertia
-reload of `data` / `pagination` / `badgeCounts` that bulk actions already use, minus the selection
-clear, since editing one row shouldn't deselect anything.
+registers an `onSaved` handler that calls the index's own `refreshResults()`. That's the partial
+Inertia reload of `data` / `pagination` / `badgeCounts` that bulk actions already use, minus the
+selection clear, since editing one row shouldn't deselect anything.
 
 That covers both halves of an edit:
 
@@ -403,7 +405,7 @@ That covers both halves of an edit:
 | Full save | immediately | the applied values, badge gone |
 
 Provisional changes appear because `DisplayedInIndex::indexData()` already runs
-`Drafts::loadProvisionalChanges()` over the elements it fetches — the refreshed rows carry them
+`Drafts::loadProvisionalChanges()` over the elements it fetches, so the refreshed rows carry them
 without the index having to know drafts exist.
 
 The shell, the sources sidebar, scroll position and the table's selection all survive: only the
@@ -411,7 +413,7 @@ result props come back, and `rowSelection` is keyed by element id and lives outs
 
 ## Coexisting with the legacy stack
 
-Core opens its slideouts through the Vue stack — all but two-step verification setup, whose
+Core opens all of its slideouts through the Vue stack except two-step verification setup, whose
 auth-method setup flow still hands plugins a legacy panel. The legacy `Craft.Slideout` (and its
 `CpScreenSlideout` / `ElementEditorSlideout` subclasses) remains for plugins and the yii2-adapter's
 nested element manager, so both kinds can be on screen at once: a Vue panel opened over a legacy
@@ -424,10 +426,10 @@ Server-rendered menus open slideouts declaratively, with `{type: 'event'}` actio
 
 > Widgets that open slideouts (the field layout designer, relation fields, component selects) need
 > the Inertia CP shell, which mounts `SlideoutHost`. Craft 5-era screens render inside it, so only
-> pages outside the shell entirely — the `_special/*` pages and the Plugin Store — lack it.
+> pages outside the shell entirely (the `_special/*` pages and the Plugin Store) lack it.
 
 Everything that needs to see *all* open panels rather than one stack's own lives in
-**`resources/js/common/slideouts/panel-stack.ts`**, and both implementations register with it:
+`resources/js/common/slideouts/panel-stack.ts`, and both implementations register with it:
 
 | Shared | Why it has to be |
 | --- | --- |
@@ -441,7 +443,7 @@ Escape isn't in that list because it doesn't need to be: both stacks register a 
 `uiLayerManager()` and put their Escape shortcut on it, so the layer manager already orders them
 against each other and against every modal, HUD, and menu. One press closes one thing.
 
-A panel is anything that satisfies `StackedPanel` — an element, a `position(index, total)`, and a
+A panel is anything that satisfies `StackedPanel`: an element, a `position(index, total)`, and a
 `handleShadeClick()`. The stack owns the *ordering*; each implementation renders its own offset,
 because the two position different things (a `.slideout` inside a full-viewport container versus a
 panel positioned directly, with a configurable width). An optional `suppressShade()` opts a
@@ -449,10 +451,10 @@ full-screen mobile sheet out of the shade.
 
 Two things to know if you touch this area:
 
-- **Don't reuse legacy class names.** The legacy stylesheet owns `.slideout-shade` and hides it with
-  `:not(.visible) { display: none }`. The shared shade is `.cp-slideout-shade` for that reason, and
-  it sits at `z-index: 99` — one below both kinds of panel, so it stays underneath them regardless
-  of the order they were appended to `<body>` in.
+- Don't reuse legacy class names. The legacy stylesheet owns `.slideout-shade` and hides it with
+  `:not(.visible) { display: none }`, so the shared shade is `.cp-slideout-shade`. It has the same
+  `z-index` as both kinds of panel, and `panel-stack.ts` moves it to just before the top panel, so
+  DOM order puts it over every panel except that one.
 - The legacy payload's key order is pinned by `tests/Feature/Http/Responses/CpScreenSlideoutTest.php`.
   If that test goes red, the jQuery slideout stack is broken.
 
@@ -473,7 +475,7 @@ Two things to know if you touch this area:
 | `resources/js/common/composables/screen.ts` | Screen context, shell key, props store |
 | `resources/js/pages/cp/Screen.vue` | Fallback page for screens without `inertiaPage()` |
 | `resources/js/common/slideouts/submitScreenForm.ts` | Saving for server-rendered screens |
-| `resources/js/common/slideouts/useElementEditor.ts` | `Craft.ElementEditor` bridge: drafts, autosave, tabs |
+| `resources/js/modules/elements/composables/useElementEditor.ts` | The element editor for pages and slideouts: drafts, autosave, saves |
 | `resources/js/modules/settings/composables/useSettingsSave.ts` | Saving for Vue pages, both contexts |
 | `resources/js/modules/elements/composables/useElementQuickEdit.ts` | Index double-click |
 | `src/Http/Responses/CpScreenResponse.php` | The slideout branch and its two wire formats |

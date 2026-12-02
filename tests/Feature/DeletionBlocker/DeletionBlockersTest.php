@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
+use CraftCms\Cms\DeletionBlocker\ConditionReferencesBlocker;
 use CraftCms\Cms\DeletionBlocker\EntryTypeUsageBlocker;
 use CraftCms\Cms\DeletionBlocker\FieldUsageBlocker;
 use CraftCms\Cms\DeletionBlocker\SourceUsageBlocker;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\DeletionBlocker\TrashedElementsBlocker;
 use CraftCms\Cms\DeletionBlocker\UserGroupUsageBlocker;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\DeletionBlockersController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -28,6 +36,9 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\User\Conditions\GroupConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
+use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
@@ -198,6 +209,166 @@ it('offers to move a section’s entries only when another section accepts their
         ->and($actionLabels($about))->not->toContain('Move entries');
 });
 
+/**
+ * Saves a Page entry type whose layout has the given elements in a Content tab.
+ *
+ * @param  list<array<string, mixed>>  $elements
+ */
+function conditionBlockerEntryType(array $elements): EntryType
+{
+    $model = EntryTypeModel::factory()->create(['name' => 'Page', 'handle' => 'page']);
+    EntryTypes::refreshEntryTypes();
+    $entryType = EntryTypes::getEntryTypeById($model->id);
+    $entryType->getFieldLayout()->setTabs([['name' => 'Content', 'elements' => $elements]]);
+    expect(EntryTypes::saveEntryType($entryType))->toBeTrue();
+    EntryTypes::refreshEntryTypes();
+
+    return EntryTypes::getEntryTypeById($model->id);
+}
+
+/**
+ * Saves an Entries field with a selection condition.
+ *
+ * @param  array<mixed>  $conditionRules
+ */
+function conditionBlockerEntriesField(string $name, array $conditionRules): void
+{
+    $field = Fields::createField([
+        'type' => EntriesField::class,
+        'name' => $name,
+        'handle' => lcfirst(str_replace(' ', '', $name)),
+        'selectionCondition' => ['class' => EntryCondition::class, 'elementType' => Entry::class, 'conditionRules' => $conditionRules],
+    ]);
+    expect(Fields::saveField($field))->toBeTrue();
+}
+
+/**
+ * @return array<string, string>
+ */
+function conditionReferenceDescriptions(string $type, mixed $subject): array
+{
+    return array_column(activeDeletionBlocker($type, $subject, ConditionReferencesBlocker::class)->getItems(), 'description', 'label');
+}
+
+it('describes what conditions that refer to deleted configuration will do', function () {
+    $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
+    $otherGroup = new UserGroup(['name' => 'Other Group', 'handle' => 'otherGroup']);
+    expect(UserGroups::saveGroup($group))->toBeTrue()
+        ->and(UserGroups::saveGroup($otherGroup))->toBeTrue();
+
+    $summary = Fields::createField(['type' => PlainText::class, 'name' => 'Summary', 'handle' => 'summary']);
+    $related = Fields::createField(['type' => EntriesField::class, 'name' => 'Related', 'handle' => 'related']);
+    Fields::saveField($summary);
+    Fields::saveField($related);
+
+    // Only the Related field has conditions: a user condition that only allows the group, and an element condition
+    // that checks the Summary field
+    $page = conditionBlockerEntryType([
+        ['type' => CustomField::class, 'fieldUid' => $summary->uid],
+        [
+            'type' => CustomField::class,
+            'fieldUid' => $related->uid,
+            'userCondition' => ['class' => UserCondition::class, 'conditionRules' => [
+                ['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid]],
+            ]],
+            'elementCondition' => ['class' => EntryCondition::class, 'elementType' => Entry::class, 'conditionRules' => [
+                ['class' => TextFieldConditionRule::class, 'fieldUid' => $summary->uid, 'operator' => '=', 'value' => 'Yes'],
+            ]],
+        ],
+    ]);
+
+    $blog = SectionModel::factory()->withEntryTypes(EntryTypeModel::factory()->create())->create(['name' => 'Blog']);
+    $pages = SectionModel::factory()->withEntryTypes(EntryTypeModel::factory()->create())->create(['name' => 'Pages']);
+    $unused = SectionModel::factory()->withEntryTypes(EntryTypeModel::factory()->create())->create(['name' => 'Unused']);
+    Sections::refreshSections();
+
+    // One relation field only allows Blog entries, and the other allows Blog or Pages entries
+    conditionBlockerEntriesField('Only Blog', [['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$blog->uid]]]);
+    conditionBlockerEntriesField('Blog Or Pages', [['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$blog->uid, $pages->uid]]]);
+
+    // A custom Entries source that only the group can see, and one the other group can see too
+    app(ElementSources::class)->saveSources(Entry::class, [
+        ['type' => 'native', 'key' => '*'],
+        ['type' => 'custom', 'key' => 'custom:1', 'label' => 'Group Only', 'userGroups' => [$group->uid]],
+        ['type' => 'custom', 'key' => 'custom:2', 'label' => 'Both Groups', 'userGroups' => [$group->uid, $otherGroup->uid]],
+    ]);
+    Fields::refreshFields();
+
+    $actionLabels = fn (string $type, mixed $subject) => array_column(
+        activeDeletionBlocker($type, $subject, ConditionReferencesBlocker::class)->getActions(),
+        'label',
+    );
+    $hasConditionBlocker = fn (string $type, mixed $subject) => array_any(
+        activeDeletionBlockers(app(BlockerRegistry::class)->blockers($type, $subject)),
+        fn ($blocker) => $blocker instanceof ConditionReferencesBlocker,
+    );
+
+    expect(conditionReferenceDescriptions('section', Sections::getSectionById($blog->id)))->toEqual([
+        'Only Blog' => 'The field’s selection condition will no longer limit entries to Blog.',
+        'Blog Or Pages' => 'The field’s selection condition will still list Blog, which will have no effect.',
+    ])
+        ->and(conditionReferenceDescriptions('user-group', UserGroups::getGroupById($group->id)))->toEqual([
+            'Page › Content › Related' => 'The field will be hidden from everyone, including admins, because its current user condition only allows Blocker Group.',
+            'Entries › Group Only' => 'Only admins will see the source because Blocker Group is its only allowed user group.',
+            'Entries › Both Groups' => 'The source will stay visible to its other allowed user groups.',
+        ])
+        // Entry types and relation fields can be edited from the modal, once each; custom sources can’t
+        ->and($actionLabels('section', Sections::getSectionById($blog->id)))->toEqualCanonicalizing(['Edit Only Blog', 'Edit Blog Or Pages', 'Leave the conditions as they are'])
+        ->and($actionLabels('user-group', UserGroups::getGroupById($group->id)))->toBe(['Edit Page', 'Leave the conditions as they are'])
+        // The Summary field’s own layout element goes away with it, and field rules for missing fields are ignored
+        ->and(conditionReferenceDescriptions('field', Fields::getFieldById($summary->id)))->toBe([
+            'Page › Content › Related' => 'The field’s condition will ignore Summary, so the field may be shown more often.',
+        ])
+        // Deleting the entry type deletes its layout, so its conditions don’t count
+        ->and($hasConditionBlocker('entry-type', $page))->toBeFalse()
+        ->and($hasConditionBlocker('section', Sections::getSectionById($unused->id)))->toBeFalse();
+});
+
+it('accounts for earlier deletions, “any” groups, and rules Craft can’t load in conditions', function () {
+    expect(UserGroups::getAllGroups())->toBeEmpty();
+    $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
+    expect(UserGroups::saveGroup($group))->toBeTrue();
+    $deletedUid = fake()->uuid();
+
+    $summary = Fields::createField(['type' => PlainText::class, 'name' => 'Summary', 'handle' => 'summary']);
+    Fields::saveField($summary);
+    conditionBlockerEntryType([
+        [
+            'type' => CustomField::class,
+            'fieldUid' => $summary->uid,
+            'userCondition' => ['class' => UserCondition::class, 'conditionRules' => [
+                ['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$group->uid]],
+            ]],
+        ],
+    ]);
+
+    $blog = SectionModel::factory()->withEntryTypes(EntryTypeModel::factory()->create())->create(['name' => 'Blog']);
+    Sections::refreshSections();
+
+    // One selection condition still lists a section that was deleted before, and one checks the section in an “any” group
+    conditionBlockerEntriesField('Stale', [['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$deletedUid, $blog->uid]]]);
+    conditionBlockerEntriesField('Any', ['operator' => 'or', 'rules' => [
+        ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$blog->uid]],
+        ['class' => SlugConditionRule::class, 'operator' => '=', 'value' => 'featured'],
+    ]]);
+
+    app(ElementSources::class)->saveSources(Entry::class, [
+        ['type' => 'native', 'key' => '*'],
+        ['type' => 'custom', 'key' => 'custom:1', 'label' => 'Stale Group', 'userGroups' => [$deletedUid, $group->uid]],
+    ]);
+    Fields::refreshFields();
+
+    expect(conditionReferenceDescriptions('user-group', UserGroups::getGroupById($group->id)))->toEqual([
+        // Craft can’t load user group rules once no groups are left, so their effect isn’t predicted
+        'Page › Content › Summary' => 'The field’s condition refers to Blocker Group. Check how it behaves after the deletion.',
+        'Entries › Stale Group' => 'Only admins will see the source because Blocker Group is its only allowed user group.',
+    ])
+        ->and(conditionReferenceDescriptions('section', Sections::getSectionById($blog->id)))->toEqual([
+            'Stale' => 'The field’s selection condition will no longer limit entries to Blog.',
+            'Any' => 'The field’s selection condition refers to Blog. Check how it behaves after the deletion.',
+        ]);
+});
+
 it('reports the users in a user group and whether new users join it', function () {
     $groupModel = UserGroupModel::factory()->create();
     $group = UserGroups::getGroupById($groupModel->id);
@@ -252,9 +423,10 @@ it('lets plugins register subject types and add blockers to any type', function 
         ->and($subjectTypes->label('plugin-thing', $thing))->toBe('Plugin thing')
         ->and($blockerRegistry->blockers('plugin-thing', $thing))->toBe([$custom])
         ->and($blockerRegistry->blockers('plugin-thing', (object) []))->toBe([])
-        ->and($userGroupBlockers)->toHaveCount(2)
+        ->and($userGroupBlockers)->toHaveCount(3)
         ->and($userGroupBlockers[0])->toBeInstanceOf(UserGroupUsageBlocker::class)
-        ->and($userGroupBlockers[1])->toBe($custom)
+        ->and($userGroupBlockers[1])->toBeInstanceOf(ConditionReferencesBlocker::class)
+        ->and($userGroupBlockers[2])->toBe($custom)
         ->and(fn () => $subjectTypes->find('nonexistent', 1))->toThrow(InvalidArgumentException::class)
         ->and(fn () => $blockerRegistry->register('nonexistent', fn () => []))->toThrow(InvalidArgumentException::class);
 });

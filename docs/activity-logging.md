@@ -33,7 +33,7 @@ The recorder performs these steps:
 
 The insert uses the caller's database transaction. If the action and activity event run in one transaction, rolling back the action also removes the event. Record an event only after the corresponding action has succeeded, but before committing its transaction.
 
-Craft records its built-in events at the shared write and lifecycle boundaries. For example, entry writes compare the saved entry with its previous state, omit no-op saves, and record only JSON-safe field values. Draft, element lifecycle, structural, and asset replacement operations record their events at their own successful completion points.
+Craft records its built-in events in the shared code that writes and changes elements. For example, entry writes compare the saved entry with its previous state, skip saves that change nothing, and record only JSON-safe field values. Draft operations, element operations like trashing and restoring, structural moves, and asset file replacements each record their events once the operation succeeds.
 
 ## What an event stores
 
@@ -101,7 +101,7 @@ Do not use a translated label, mutable handle, or array index as the subject ID.
 
 ### Data and changes
 
-`data()` returns event-specific values used to describe or inspect the action. It must return a JSON object represented by an associative PHP array. Event type constructors should use specific parameter types; validate untrusted values before constructing the event.
+`data()` returns event-specific values used to describe or inspect the action. It must return a JSON object represented by an associative PHP array. Event type constructors should use specific parameter types. Validate untrusted values before constructing the event.
 
 Use `ActivityChange` when consumers need a consistent old-versus-new representation:
 
@@ -115,7 +115,7 @@ new ActivityChange(
 );
 ```
 
-The label is captured for display. Old and new values must be JSON-encodable. Laravel throws while applying the payload cast if encoding fails. Avoid secrets, access tokens, full request bodies, and other data that should not remain in an audit history.
+The label is captured for display. Old and new values must be JSON-encodable. If encoding fails, Laravel throws an exception when it applies the payload cast. Avoid secrets, access tokens, full request bodies, and other data that should not remain in an audit history.
 
 ## Logging activity from a plugin
 
@@ -286,7 +286,7 @@ Use the formatter instead of calling an event type's `format()` method yourself.
 Craft keeps activity indefinitely by default. Set `activityRetentionDuration` on the `garbageCollection` config setting to let garbage collection delete older events:
 
 ```php
-// config/general.php
+// config/craft/general.php
 
 use CraftCms\Cms\Config\GarbageCollectionConfig;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -297,4 +297,4 @@ return GeneralConfig::create()
 
 Set the value to `0` for unlimited retention. Garbage collection deletes events older than the configured cutoff in chunks.
 
-Choose a retention period based on the history users need and the data included in plugin payloads. Changing the period affects future garbage collection; it does not archive events before deleting them.
+Choose a retention period based on the history users need and the data included in plugin payloads. A new period only affects future garbage collection runs. Craft does not archive events before deleting them.

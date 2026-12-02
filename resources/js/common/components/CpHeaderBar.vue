@@ -94,32 +94,35 @@
       <div class="cp-header-bar__end" v-else-if="section === 'end'">
         <div class="cp-header-bar__actions flex gap-sm items-center">
           <div class="cp-header-bar__icons flex items-center">
-            <craft-info-icon
-              v-if="devMode"
-              class="cp-header-bar__mode"
-              icon="code"
-              :label="t('Dev Mode')"
-              >{{ t('Dev Mode is enabled') }}</craft-info-icon
-            >
-            <craft-badge
-              v-if="devMode && bridged"
-              class="cp-header-bar__bridged"
-              fill="violet"
-              size="small"
-            >
-              <craft-icon name="bridge" slot="prefix"></craft-icon>
-              {{ bridged }}
-            </craft-badge>
-            <craft-info-icon
-              v-if="maintenanceMode"
-              class="cp-header-bar__mode"
-              icon="person-digging"
-              :label="t('Maintenance Mode')"
-              >{{ t('Maintenance Mode is enabled') }}</craft-info-icon
-            >
-            <AboutCraftMenu />
+            <!-- In the global footer from `lg` up. -->
+            <template v-if="!isLarge">
+              <craft-info-icon
+                v-if="devMode"
+                class="cp-header-bar__mode"
+                icon="code"
+                :label="t('Dev Mode')"
+                >{{ t('Dev Mode is enabled') }}</craft-info-icon
+              >
+              <craft-badge
+                v-if="devMode && bridged"
+                class="cp-header-bar__bridged"
+                fill="violet"
+                size="small"
+              >
+                <craft-icon name="bridge" slot="prefix"></craft-icon>
+                {{ bridged }}
+              </craft-badge>
+              <craft-info-icon
+                v-if="maintenanceMode"
+                class="cp-header-bar__mode"
+                icon="person-digging"
+                :label="t('Maintenance Mode')"
+                >{{ t('Maintenance Mode is enabled') }}</craft-info-icon
+              >
+              <AboutCraftMenu />
+            </template>
             <CommandPaletteTrigger />
-            <AssistantToggle v-if="hasAssistant" />
+            <AssistantToggle v-if="hasAssistant && !isLarge" />
             <cp-notification-center
               :notifications.prop="notifications"
             ></cp-notification-center>
@@ -201,10 +204,12 @@
     }
 
     @media (width >= var(--breakpoint-lg)) {
-      /* As tall as the collapsed sidebar and the details rail are wide, so the
-         system icon sits in the corner square they make. */
+      /* As tall as the details rail is wide, with the system icon, the tallest
+         thing in it, centered as a rail centers its tabs. */
       min-height: var(--cp-rail-width);
-      padding-inline-start: var(--c-spacing-md);
+      padding-block: var(--cp-rail-padding);
+      /* As the docked sidebar's items are, below. */
+      padding-inline-start: var(--cp-sidebar-padding);
       padding-inline-end: var(--cp-scrollbar-width, 0px);
       gap: calc(var(--spacing) * 3);
       grid-template-areas: 'breadcrumbs end';
@@ -234,7 +239,9 @@
     /* The bell sits as far from the avatar as the avatar does from the
        details panel's first tab. */
     .cp-header-bar__icons {
-      margin-inline-end: 17px;
+      /* Both gaps share the avatar's padding in its column; down to the tab,
+         the rail adds its top padding and the 1px over its top. */
+      margin-inline-end: calc(var(--cp-header-touch-target-offset) + 1px);
     }
 
     .cp-header-bar__user {
@@ -289,12 +296,17 @@
      content does. */
   .cp-header-bar__system {
     flex: none;
-    inline-size: calc(var(--cp-header-sidebar-width) - var(--c-spacing-md) * 2);
+    inline-size: calc(
+      var(--cp-header-sidebar-width) - var(--cp-sidebar-padding) -
+        var(--c-spacing-md)
+    );
   }
 
   .cp-header-bar__system--collapsed {
     inline-size: auto;
-    max-inline-size: calc(var(--cp-sidebar-width) - var(--c-spacing-md) * 2);
+    max-inline-size: calc(
+      var(--cp-sidebar-width) - var(--cp-sidebar-padding) - var(--c-spacing-md)
+    );
   }
 
   .cp-header-bar__crumbs {
@@ -303,9 +315,7 @@
 
   /* In line with a secondary nav's labels. */
   .cp-header-bar__crumbs--indented {
-    margin-inline-start: calc(
-      var(--cp-body-inset) + var(--c-spacing-md) * 2 + 1px
-    );
+    margin-inline-start: calc(var(--c-spacing-md) * 2 + 1px);
   }
 
   /* Matches craft-breadcrumb-item's separators. */

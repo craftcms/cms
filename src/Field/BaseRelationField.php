@@ -1195,8 +1195,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 if (
                     $this->sortable &&
                     ! $this->maintainHierarchy &&
-                    count($query->orderBy ?? []) === 1 &&
-                    ($query->orderBy[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
+                    count($query->orders ?? []) === 1 &&
+                    ($query->orders[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
                 ) {
                     $query->orderBy("$relationsAlias.sortOrder");
                 }

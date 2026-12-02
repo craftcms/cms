@@ -26,6 +26,7 @@ use Inertia\Response as InertiaResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\craftAuth;
 
 /**
@@ -176,7 +177,7 @@ abstract readonly class AuthenticationController
             return redirect(\CraftCms\Cms\Support\Url::siteUrl($url));
         }
 
-        return redirect(CpAuthPath::Login->value);
+        return cp_redirect(CpAuthPath::Login->value);
     }
 
     protected function onAfterActivateUser(Request $request, User $user): ?Response
