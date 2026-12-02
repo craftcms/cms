@@ -151,9 +151,12 @@ it('adds no space for an empty action, however narrow', async () => {
 });
 
 it.each([
-  ['takes the span its host gets from its width class', 'width-50'],
-  ['keeps a full row without a width class', ''],
-])('%s, at its own height', async (_case, widthClass) => {
+  [
+    'takes the span its host gets from its width class, at its own height',
+    'width-50',
+  ],
+  ['keeps a full row without a width class, at its own height', ''],
+])('%s', async (_case, widthClass) => {
   document.body.innerHTML = `
     <style>
       .grid { display: grid; grid-template-columns: repeat(12, 1fr); inline-size: 48rem; }
