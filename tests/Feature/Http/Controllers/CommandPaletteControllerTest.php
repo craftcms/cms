@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Ai\Models\AgentSkill;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\CommandPalette\ActionRegistry;
 use CraftCms\Cms\Cp\CommandPalette\CommandPaletteItem;
 use CraftCms\Cms\Cp\CommandPalette\Contracts\SearchProvider;
@@ -382,6 +383,7 @@ it('offers to delete releases that can still be changed', function () {
 });
 
 it('keeps release actions to the permissions that allow them', function (array $permissions, array $offered, array $withheld) {
+    app(SchedulerHeartbeat::class)->record();
     $actor = User::findOne();
     $releases = app(Releases::class);
     $release = $releases->create('Palette gated', null, $actor);
@@ -414,6 +416,7 @@ it('doesn’t offer to delete releases that can no longer be changed', function 
 });
 
 it('offers to publish and schedule releases that can be published', function () {
+    app(SchedulerHeartbeat::class)->record();
     $actor = User::findOne();
     $releases = app(Releases::class);
     $release = $releases->create('Palette launch', null, $actor);
@@ -431,6 +434,17 @@ it('offers to publish and schedule releases that can be published', function () 
             'modalUrl' => route('craft.cp.releases.scheduleModal', ['release' => $release->id]),
             'actionUrl' => route('craft.cp.releases.schedule', ['release' => $release->id]),
         ]);
+});
+
+it('doesn’t offer to schedule releases while Laravel’s scheduler is stopped', function () {
+    $actor = User::findOne();
+    $releases = app(Releases::class);
+    $release = $releases->create('Palette launch', null, $actor);
+    $releases->attach($release, paletteDraft($actor), $actor);
+
+    expect(collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id'))
+        ->toContain("publish-release-$release->id")
+        ->not->toContain("schedule-release-$release->id");
 });
 
 it('finds releases by name, published or not, listing unpublished ones first', function () {
