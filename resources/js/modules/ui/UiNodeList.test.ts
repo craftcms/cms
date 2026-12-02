@@ -22,6 +22,21 @@ const heading = (uid: string): UiNodePayload => ({
   gridItem: true,
 });
 
+const field = (name: string): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+  component: 'craft:field',
+  props: {label: name},
+  gridItem: true,
+  control: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+    component: 'craft:text',
+    props: {},
+    path: [name],
+    deltaGroup: [name],
+    mode: 'editable',
+  },
+});
+
 const separator = (uid: string): UiNodePayload => ({
   type: 'CraftCms\\Cms\\Ui\\Nodes\\Separator',
   component: 'craft:separator',
@@ -78,16 +93,18 @@ async function mount(
   return container;
 }
 
-/** Each of the stack's children, as its tag and the UI nodes it holds. */
+/** Each of the stack's children, as its UI node, or a field group and what it holds. Fields show as `field`. */
 function stackShape(container: Element): string[] {
   const stack = container.matches('.ui-node-list')
     ? container
     : container.querySelector('.ui-node-list')!;
 
   const uids = (element: Element) =>
-    [...element.querySelectorAll(':scope > [data-ui-node]')].map((node) =>
-      node.getAttribute('data-ui-node')!
-    );
+    [
+      ...element.querySelectorAll(
+        ':scope > [data-ui-node], :scope > craft-field'
+      ),
+    ].map((node) => node.getAttribute('data-ui-node') ?? 'field');
 
   return [...stack.children].map((child) =>
     child.localName === 'craft-field-group'
@@ -96,50 +113,57 @@ function stackShape(container: Element): string[] {
   );
 }
 
-it('puts each run of field-grid nodes in a field group, with other nodes between them', async () => {
+it('puts each run of field-grid nodes with a field in a field group, with other nodes between them', async () => {
+  const container = await mount([
+    heading('intro'),
+    field('title'),
+    separator('rule'),
+    heading('outro'),
+    field('summary'),
+  ]);
+
+  expect(stackShape(container)).toEqual([
+    'group(intro, field)',
+    'rule',
+    'group(outro, field)',
+  ]);
+});
+
+it('adds no field group to a run without a field', async () => {
   const container = await mount([
     heading('intro'),
     heading('details'),
     separator('rule'),
-    heading('outro'),
   ]);
 
-  expect(stackShape(container)).toEqual([
-    'group(intro, details)',
-    'rule',
-    'group(outro)',
-  ]);
+  expect(stackShape(container)).toEqual(['intro', 'details', 'rule']);
 });
 
 it('lays a scope’s nodes out with the nodes around it', async () => {
   const container = await mount([
     heading('before'),
-    scope('settings', [heading('inside'), separator('rule')]),
+    scope('settings', [field('inside'), separator('rule')]),
     heading('after'),
   ]);
 
   expect(stackShape(container)).toEqual([
-    'group(before, inside)',
+    'group(before, field)',
     'rule',
-    'group(after)',
+    'after',
   ]);
 });
 
-it('lays a block out between field groups, with its own nodes inside', async () => {
+it('lays a block out as one node, with its own nodes inside', async () => {
   const container = await mount([
     heading('intro'),
     block('section', [heading('title'), separator('rule')]),
-    heading('outro'),
+    field('outro'),
   ]);
 
-  expect(stackShape(container)).toEqual([
-    'group(intro)',
-    'section',
-    'group(outro)',
-  ]);
+  expect(stackShape(container)).toEqual(['intro', 'section', 'group(field)']);
   expect(
     stackShape(container.querySelector('[data-ui-node="section"]')!)
-  ).toEqual(['group(title)', 'rule']);
+  ).toEqual(['title', 'rule']);
 });
 
 it('adds no wrappers for a host that lays the nodes out itself', async () => {

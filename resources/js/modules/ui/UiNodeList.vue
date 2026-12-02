@@ -103,6 +103,11 @@
 
   const items = computed(() => flatten(props.nodes));
 
+  /** Whether the node is a field, or holds one. */
+  function hasField(node: UiNodePayload): boolean {
+    return Boolean(node.control) || (node.children ?? []).some(hasField);
+  }
+
   const segments = computed<Segment[]>(() => {
     if (props.layout !== 'stack') {
       return [{key: 'all', grid: props.layout === 'grid', items: items.value}];
@@ -125,7 +130,16 @@
       }
     }
 
-    return result;
+    // Grid items only need a field group to sit beside fields.
+    return result.flatMap((segment) =>
+      !segment.grid || segment.items.some(({node}) => hasField(node))
+        ? [segment]
+        : segment.items.map((item) => ({
+            key: item.key,
+            grid: false,
+            items: [item],
+          }))
+    );
   });
 
   const rootAttributes = computed(() =>
