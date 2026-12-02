@@ -233,6 +233,68 @@ it('still announces the other sites after a listener throws for one', function (
         ->and($siteIds)->toHaveCount(1);
 });
 
+it('still announces the other sites after a listener throws for one, in a transaction', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 12:05:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $thrown = false;
+    $siteIds = [];
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+        if (! $thrown) {
+            $thrown = true;
+            throw new RuntimeException;
+        }
+    });
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds) {
+        $siteIds[] = $event->element->siteId;
+    });
+
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    DB::transaction(function () {
+        expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
+    });
+
+    expect($siteIds)->toHaveCount(1);
+});
+
+it('announces an entry going live in its other sites after one of its sites is deleted', function () {
+    [$deletedSite, $otherSite] = [Site::factory()->create(), Site::factory()->create()];
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($deletedSite, $otherSite)->create();
+    DB::table(Table::SECTIONS_SITES)->where('sectionId', $section->id)->where('siteId', Sites::getPrimarySite()->id)->delete();
+    Sections::refreshSections();
+    $entry = new Entry([
+        'sectionId' => $section->id,
+        'typeId' => $entryType->id,
+        'siteId' => $otherSite->id,
+        'title' => 'Launch',
+        'postDate' => Date::parse('2026-10-01 12:05:00'),
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $this->changes = [];
+    $invalidatedIds = [];
+    Event::listen(ElementCachesInvalidated::class, function (ElementCachesInvalidated $event) use (&$invalidatedIds) {
+        $invalidatedIds[] = $event->element?->id;
+    });
+
+    // Deleting a site soft-deletes it and leaves its `elements_sites` rows until each entry is saved again
+    DB::table(Table::SITES)->where('id', $deletedSite->id)->update(['dateDeleted' => now()]);
+    Sites::refreshSites();
+
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+        ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]])
+        ->and($invalidatedIds)->toBe([$entry->id]);
+});
+
 it('doesn’t report invalidated caches for a run that rolls back', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $invalidatedIds = [];
@@ -510,12 +572,15 @@ it('schedules status updates every minute unless scheduleElementStatusUpdates is
     expect($event->filtersPass(app()))->toBeFalse();
 });
 
-it('doesn’t schedule status updates while a Craft update is pending', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->firstOrFail(fn (ScheduledEvent $event) => $event->description === 'craft:update-element-statuses');
+it('doesn’t update statuses while a Craft update is pending', function () {
+    ($this->scheduledEntry)('2026-10-01 12:05:00');
+    Date::setTestNow('2026-10-01 12:05:00');
     Updates::partialMock()->shouldReceive('isCraftUpdatePending')->andReturnTrue();
 
-    expect($event->filtersPass(app()))->toBeFalse();
+    $this->artisan(UpdateElementStatusesCommand::class)->assertSuccessful();
+
+    expect(app(ElementStatuses::class)->updateScheduled())->toBe(0)
+        ->and($this->changes)->toBe([]);
 });
 
 it('announces an entry expiring once, from the first run in its expiry date’s minute', function () {

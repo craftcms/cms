@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\SchedulableElementInterface;
 use CraftCms\Cms\Element\Events\ElementSaved;
@@ -11,6 +12,7 @@ use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementStatusChanged;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Updates;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -57,6 +59,11 @@ class ElementStatuses
      */
     public function updateScheduled(): int
     {
+        // Until the migration updates stored statuses, every outdated one would look like a new change
+        if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
+            return 0;
+        }
+
         $count = 0;
 
         foreach (Elements::getAllElementTypes() as $elementType) {
@@ -104,6 +111,8 @@ class ElementStatuses
             return;
         }
 
+        $siteId = null;
+
         if ($element->propagating) {
             // The save that propagates the element compares every site when it finishes. Only compare this site if
             // the element is being propagated on its own, such as to a newly added site.
@@ -119,7 +128,7 @@ class ElementStatuses
 
         $this->statusesBeforeSave[$element] = [
             'statuses' => $element->id ? ($element::storedStatuses([$element->id])[$element->id] ?? []) : [],
-            'siteId' => $siteId ?? null,
+            'siteId' => $siteId,
         ];
     }
 
@@ -232,7 +241,13 @@ class ElementStatuses
         array $after,
         bool $invalidateCaches,
     ): void {
-        if ($after === []) {
+        $changedSiteIds = array_keys(array_filter(
+            $after,
+            fn (string $status, int $siteId): bool => ($before[$siteId] ?? null) !== $status,
+            ARRAY_FILTER_USE_BOTH,
+        ));
+
+        if ($changedSiteIds === [] && ! $invalidateCaches) {
             return;
         }
 
@@ -248,33 +263,41 @@ class ElementStatuses
 
             return $query->one();
         };
-        $firstSiteElement = $find(array_key_first($after));
+
+        $siteElements = array_filter(array_map($find, array_combine($changedSiteIds, $changedSiteIds)));
+        $anySiteElement = reset($siteElements) ?: null;
+
+        // Invalidating caches needs the element in any site, if no changed site loaded
+        if ($anySiteElement === null && $invalidateCaches) {
+            foreach (array_diff(array_keys($after), $changedSiteIds) as $siteId) {
+                if (($anySiteElement = $find($siteId)) !== null) {
+                    break;
+                }
+            }
+        }
 
         // Scheduled runs find nested elements added or edited in drafts, because their rows have no draft ID
-        if ($firstSiteElement === null || ElementHelper::isDraftOrRevision($firstSiteElement)) {
+        if ($anySiteElement === null || ElementHelper::isDraftOrRevision($anySiteElement)) {
             return;
         }
 
         if ($invalidateCaches) {
             // The element’s cache tags cover all of its sites
-            ElementCaches::invalidateForElementAfterCommit($firstSiteElement);
+            ElementCaches::invalidateForElementAfterCommit($anySiteElement);
         }
 
-        foreach ($after as $siteId => $status) {
-            $oldStatus = $before[$siteId] ?? null;
-
-            if ($oldStatus === $status || ($siteElement = $find($siteId)) === null) {
-                continue;
+        // Dispatch after commit here rather than letting Laravel defer each event, so the `try` catches a listener
+        // exception when the run is inside a transaction too. The stored status already changed, so a later run
+        // can’t announce it again. Report the exception and still announce the other sites.
+        DB::afterCommit(function () use ($siteElements, $before, $after): void {
+            foreach ($siteElements as $siteId => $siteElement) {
+                try {
+                    event(new ElementStatusChanged($siteElement, $before[$siteId] ?? null, $after[$siteId]));
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
-
-            // The stored status already changed, so a later run can’t announce it again. Report a listener exception
-            // and still announce the other sites.
-            try {
-                event(new ElementStatusChanged($siteElement, $oldStatus, $status));
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
+        });
     }
 
     private static function key(ElementInterface $element): string

@@ -71,14 +71,7 @@ class ElementServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule
                 ->call(fn (): int => app(ElementStatuses::class)->updateScheduled())
-                ->when(function (): bool {
-                    // Until the migration updates stored statuses, every outdated one would look like a new change
-                    if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
-                        return false;
-                    }
-
-                    return Cms::config()->scheduleElementStatusUpdates;
-                })
+                ->when(fn (): bool => Cms::config()->scheduleElementStatusUpdates)
                 ->name('craft:update-element-statuses')
                 ->everyMinute()
                 // Expire the lock after 15 minutes, as the command’s isolation lock does, so a crashed run doesn’t

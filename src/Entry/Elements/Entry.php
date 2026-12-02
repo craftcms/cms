@@ -1696,6 +1696,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         self::canonicalEntryRows()
             ->join(Table::ELEMENTS_SITES.' as elements_sites', 'elements_sites.elementId', '=', 'entries.id')
+            // A deleted site keeps its `elements_sites` rows until the entry is saved again
+            ->join(Table::SITES.' as sites', 'sites.id', '=', 'elements_sites.siteId')
+            ->whereNull('sites.dateDeleted')
             ->whereIn('entries.id', $elementIds)
             ->get(['entries.id', 'elements_sites.siteId', 'entries.status', 'elements.archived', 'elements.enabled', 'elements_sites.enabled as enabledForSite'])
             ->each(function (object $row) use (&$statuses): void {
@@ -2980,6 +2983,8 @@ JS;
         if (! $this->propagating) {
             $section = $this->getSection();
 
+            $replacedStatus = null;
+
             // Lock the entry’s row so a scheduled status update can’t change it until this save commits
             if (! $isNew) {
                 $model = EntryModel::query()->lockForUpdate()->findOrFail($this->id);
@@ -2998,7 +3003,7 @@ JS;
 
             $status = $this->_status();
             $model->status = $status;
-            $this->storedStatusWrite = ['replaced' => $replacedStatus ?? null, 'written' => $status];
+            $this->storedStatusWrite = ['replaced' => $replacedStatus, 'written' => $status];
             // only update $this->status if it's already set, indicating that staticStatuses is enabled
             if (isset($this->status)) {
                 $this->status = $status;
