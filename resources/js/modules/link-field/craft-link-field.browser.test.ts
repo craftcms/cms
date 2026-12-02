@@ -534,7 +534,7 @@ describe('a linked element', () => {
       linkField.modelValue = {...original};
       await new Promise((settle) => setTimeout(settle));
 
-      expect(other.querySelector('craft-chip')).toHaveTextContent('live');
+      expect(other.querySelector('craft-chip')).toMatchTextContent('live');
     } finally {
       post.mockRestore();
       other.remove();
