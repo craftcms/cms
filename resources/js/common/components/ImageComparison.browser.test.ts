@@ -95,11 +95,7 @@ function mount(
   teardown = () => app.unmount();
 }
 
-/**
- * The rows that say they differ, by their row headers: to screen readers, in
- * the cell after the header, and to sighted users, with a badge. Throws if the
- * two disagree.
- */
+/** The rows that differ, by row header; throws unless screen readers and the badges agree. */
 async function marked(): Promise<string[]> {
   const said: string[] = [];
   const badged: string[] = [];
@@ -175,8 +171,7 @@ it('marks each side of a changed row with a bar in forced colors', async () => {
     );
     const middle = (cell: DOMRect) => (cell.top + cell.bottom) / 2;
 
-    // A bar at least 4px wide at the start of each side, so it shows on the
-    // second side too, beside the hairline between them.
+    // 4px wide, so it isn't the 1px hairline between the sides.
     const bar = shot.atPoint(changed[0]!.left + 1, middle(changed[0]!));
     for (const cell of changed) {
       expect(shot.atPoint(cell.left + 1, middle(cell))).toBe(bar);
@@ -185,11 +180,22 @@ it('marks each side of a changed row with a bar in forced colors', async () => {
         contrast(bar, shot.atPoint(cell.left + 10, middle(cell)))
       ).toBeGreaterThanOrEqual(3);
     }
-    // And no bar on a row that doesn't differ.
     for (const cell of unchanged) {
       expect(shot.atPoint(cell.left + 3, middle(cell))).toBe(
         shot.atPoint(cell.left + 10, middle(cell))
       );
+    }
+
+    // The Compare screen's field rows share the bar, through compare.css.
+    const fieldRow = document.createElement('div');
+    fieldRow.className = 'cp-compare-changed';
+    fieldRow.innerHTML =
+      '<div data-compare-side="from">Harbor</div><div data-compare-side="to">Harbor copy</div>';
+    document.body.append(fieldRow);
+    for (const side of fieldRow.children) {
+      const style = getComputedStyle(side);
+      expect(style.borderInlineStartStyle).toBe('solid');
+      expect(style.borderInlineStartWidth).toBe('4px');
     }
   } finally {
     await cdp().send('Emulation.setEmulatedMedia', {features: []});
@@ -233,7 +239,6 @@ it('lays out one row per detail, headed by its name, saying whether it differs b
     expect.stringContaining('harbor.jpg'),
     expect.stringContaining('harbor-copy.jpg'),
   ]);
-  // Said either way, not left blank, when both values are compared.
   expect(rows[2]!.slice(0, 2)).toEqual(['File size', 'No']);
   // Left blank for a detail it isn't told to compare, however it differs.
   expect(rows[3]!.slice(0, 2)).toEqual(['Uploaded', '']);
@@ -242,7 +247,6 @@ it('lays out one row per detail, headed by its name, saying whether it differs b
   await expect
     .element(page.getByRole('cell', {name: 'harbor-copy.jpg', exact: true}))
     .toBeInTheDocument();
-  // And the columns only screen readers get take no room.
   const before = page.getByRole('columnheader', {name: 'Before'}).element();
   expect(
     before.getBoundingClientRect().left -
@@ -273,10 +277,10 @@ it('tells screen readers whether the images look like copies of each other', asy
   teardown();
   document.body.replaceChildren();
 
-  // "No" when they look like copies; nothing when it isn't known.
   for (const [looksDifferent, said] of [
     [false, 'No'],
-    [undefined, ''],
+    [null, 'Not known'],
+    [undefined, 'Not known'],
   ] as const) {
     mount(image('a', 'Harbor'), [
       image('b', 'Harbor copy', {}, {looksDifferent}),
@@ -286,6 +290,23 @@ it('tells screen readers whether the images look like copies of each other', asy
     document.body.replaceChildren();
   }
   teardown = () => {};
+});
+
+it('says a detail’s difference isn’t known when either side has no value', async () => {
+  mount(image('a', 'Harbor'), [image('b', 'Harbor copy', {size: null})]);
+  const sizeRow = () =>
+    page
+      .getByRole('row')
+      .all()
+      .find((row) =>
+        row.getByRole('rowheader', {name: 'File size', exact: true}).query()
+      )
+      ?.getByRole('cell')
+      .first()
+      .element()
+      .textContent?.trim();
+
+  await expect.poll(sizeRow).toBe('Not known');
 });
 
 it('describes each image by its own alternative text, and leaves one without it undescribed', async () => {
@@ -373,7 +394,6 @@ it('slides a divider between the images, by keyboard or a single click', async (
 
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await expect.element(slider).toHaveValue(String(value - 2));
-  // Its value says how much of each image shows, so the ends aren't just numbers.
   await expect
     .element(slider)
     .toHaveAttribute(
@@ -392,11 +412,7 @@ const solid = (fill: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="${fill}"/></svg>`
   )}`;
 
-/**
- * Each theme, with the handle drawn for dark images and for light ones (a
- * dark and a light button), over images the ring is hardest to see on, its
- * focus blue among them.
- */
+/** Each theme and handle tone, over the images a ring is hardest to see on. */
 const ringBackdrops = (['light', 'dark'] as const).flatMap((theme) =>
   (['dark', 'light'] as const).flatMap((handle) =>
     [
@@ -435,17 +451,11 @@ it.each(ringBackdrops)(
         [...box.querySelectorAll('img')].every((img) => img.naturalWidth > 0)
       )
       .toBe(true);
-    // The handle is drawn as this case means it to be.
     expect(box.querySelector<HTMLElement>('craft-button')!.dataset.theme).toBe(
       handleTone
     );
 
-    /**
-     * The colors across the handle's edge, at its vertical middle, on both
-     * sides, where the divider line doesn't cross: 2px in (the handle's
-     * fill, clear of its icon), 1px out (the inner ring), 3px out (the outer
-     * ring) and 8px out (the image, past the ring).
-     */
+    /** Colors 2px inside the handle, then 1px, 3px and 8px outside it, on both sides. */
     const bands = async () => {
       const handle = box
         .querySelector('.image-comparison__slider-handle craft-button')!
@@ -468,7 +478,6 @@ it.each(ringBackdrops)(
       }));
     };
 
-    // Unfocused, there's no ring: what's beside the handle is the image.
     for (const side of await bands()) {
       expect([side.inner, side.outer]).toEqual([side.image, side.image]);
     }
@@ -485,10 +494,7 @@ it.each(ringBackdrops)(
           contrast(side.outer, side.image)
         )
       ).toBeGreaterThanOrEqual(4.5);
-      // Two tones, not one: the rings contrast with each other too.
       expect(contrast(side.inner, side.outer)).toBeGreaterThanOrEqual(4.5);
-      // The inner ring stands off the handle, so focus reads as a ring
-      // around it rather than the handle growing.
       expect(contrast(side.inner, side.fill)).toBeGreaterThanOrEqual(3);
     }
   }
@@ -553,13 +559,22 @@ it.each([
           '.image-comparison__slider-tag'
         ),
       ].map((tag) => tag.getBoundingClientRect());
-      // Side by side, a gap apart, and inside the box.
       expect(from!.right).toBeLessThan(to!.left);
       expect(from!.left).toBeGreaterThanOrEqual(box.left);
       expect(to!.right).toBeLessThanOrEqual(box.right);
-      // On one line each, so they can't grow into each other downwards either.
       expect(from!.height).toBeCloseTo(to!.height, 0);
       expect(from!.top).toBeCloseTo(to!.top, 0);
+      // At body size, as the values in the table are.
+      const value = document.querySelector(
+        '.image-comparison__detail td.image-comparison__side'
+      )!;
+      for (const tag of document.querySelectorAll(
+        '.image-comparison__slider-tag'
+      )) {
+        expect(getComputedStyle(tag).fontSize).toBe(
+          getComputedStyle(value).fontSize
+        );
+      }
     } finally {
       spacing.remove();
     }

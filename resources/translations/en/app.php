@@ -492,6 +492,7 @@ return [
     'Not available' => 'Not available',
     'Not connected' => 'Not connected',
     'Not enough eligible reviewers are available.' => 'Not enough eligible reviewers are available.',
+    'Not known' => 'Not known',
     'Not set' => 'Not set',
     'Notes About Your Changes' => 'Notes About Your Changes',
     'Nothing has been customized.' => 'Nothing has been customized.',

@@ -111,31 +111,38 @@
   }
 
   /**
-   * What a detail's Different cell says to screen readers: "Yes" or "No",
-   * or nothing when it isn't compared, or either side has no value.
+   * What a Different cell says to screen readers: "Yes", "No", or "Not
+   * known" when there's nothing to tell by.
    */
-  function difference(compared: ComparedImage, detail: ComparedDetail) {
-    if (
-      detail.compared === false ||
-      value(props.from, detail) === null ||
-      value(compared, detail) === null
-    ) {
-      return '';
+  function differentText(different: boolean | null): string {
+    if (different === null) {
+      return t('Not known');
     }
 
-    return differs(compared, detail) ? t('Yes') : t('No');
+    return different ? t('Yes') : t('No');
   }
 
   /**
-   * What the Preview row's Different cell says: whether the images don't
-   * look like copies, or nothing when that isn't known.
+   * A detail's Different cell, or `null` to leave it empty when the detail
+   * isn't compared.
    */
-  const looksDifferent = computed(() =>
-    image.value.looksDifferent === true
-      ? t('Yes')
-      : image.value.looksDifferent === false
-        ? t('No')
-        : ''
+  function detailDifferentText(
+    compared: ComparedImage,
+    detail: ComparedDetail
+  ): string | null {
+    if (detail.compared === false) {
+      return null;
+    }
+
+    const known =
+      value(props.from, detail) !== null && value(compared, detail) !== null;
+
+    return differentText(known ? differs(compared, detail) : null);
+  }
+
+  /** The Preview row's Different cell: whether the images look different. */
+  const previewDifferentText = computed(() =>
+    differentText(image.value.looksDifferent ?? null)
   );
 
   /** The images to compare with, to choose from, when there's more than one. */
@@ -259,9 +266,7 @@
           <!-- Whether they look like copies, which only screen readers are
                told: anyone who sees the images can tell. -->
           <td class="image-comparison__hidden-cell">
-            <span v-if="looksDifferent" class="sr-only">{{
-              looksDifferent
-            }}</span>
+            <span class="sr-only">{{ previewDifferentText }}</span>
           </td>
           <td
             v-if="shownView === 'slider'"
@@ -336,17 +341,20 @@
           </td>
           <template v-else>
             <td
-              v-for="side in [from, image]"
-              :key="side === from ? 'from' : 'to'"
+              v-for="[key, side] in [
+                ['from', from],
+                ['to', image],
+              ] as const"
+              :key="key"
               class="image-comparison__side"
-              :data-side="side === from ? 'from' : 'to'"
+              :data-side="key"
             >
               <div class="image-comparison__preview" :style="{aspectRatio}">
                 <img
                   v-if="src(side)"
                   :src="src(side)!"
                   :alt="side.alt ?? ''"
-                  @load="side === from && measure($event)"
+                  @load="key === 'from' && measure($event)"
                   @error="failed.add(side.key)"
                 />
                 <span v-else>{{ t('Preview not available.') }}</span>
@@ -364,8 +372,8 @@
             <span class="sr-only">{{ detail.label }}</span>
           </th>
           <td class="image-comparison__hidden-cell">
-            <span v-if="difference(image, detail)" class="sr-only">{{
-              difference(image, detail)
+            <span v-if="detailDifferentText(image, detail)" class="sr-only">{{
+              detailDifferentText(image, detail)
             }}</span>
           </td>
           <td
@@ -384,7 +392,7 @@
                 >{{ t('Different') }}</span
               >
             </span>
-            {{ value(side === 'from' ? from : image, detail) }}
+            {{ value(shown(side), detail) }}
           </td>
         </tr>
       </tbody>
@@ -423,12 +431,11 @@
     text-align: start;
   }
 
-  /* Rendered, so they stay cells of the table, but no wider than nothing. */
   .image-comparison__hidden-col {
     inline-size: 0;
   }
 
-  /* Their text is `sr-only`, so it takes no height either. */
+  /* Zero width rather than sr-only: positioned cells drop out of the table. */
   .image-comparison__table .image-comparison__hidden-cell {
     position: relative;
     inline-size: 0;
@@ -586,8 +593,6 @@
     font-size: var(--c-text-base);
     font-weight: 600;
     pointer-events: none;
-    /* Each keeps to its own half, a gap apart, so long names never run into
-       each other; the column headers above show them in full. */
     max-inline-size: calc(50% - var(--c-spacing-sm) * 1.5);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -611,13 +616,7 @@
     justify-content: center;
     translate: -50% 0;
     pointer-events: none;
-    /* The focus ring's two tones, pure white and black as on cover cards,
-       so one of them reaches 4.58:1 against any pixel of the image, in
-       either theme. There's no pure black token. They're declared here, not
-       on the themed button, so its theme can't change them. The inner one
-       is the opposite of the handle's fill, so focus reads as a ring rather
-       than the handle growing: white around the dark handle, black around
-       the light one. */
+    /* Pure black and white (no token is), set here so the button's theme can't change them. */
     --_focus-ring-outer: #000;
     --_focus-ring-inner: #fff;
   }
@@ -665,8 +664,6 @@
   .image-comparison__slider-input:focus-visible
     + .image-comparison__slider-handle
     craft-button {
-    /* Two rings that touch: the outline one width out, and a shadow filling
-       the gap between it and the handle. */
     outline: var(--c-focus-outline-width) solid var(--_focus-ring-outer);
     outline-offset: var(--c-focus-outline-width);
     box-shadow: 0 0 0 var(--c-focus-outline-width) var(--_focus-ring-inner);
@@ -683,8 +680,7 @@
   }
 
   @media (forced-colors: active) {
-    /* As compare.css marks changed rows: a bar at the start of each side, in
-       place of the hairline between them. */
+    /* compare.css's bar loses to the hairline rule above, so it's repeated here. */
     .image-comparison__table .cp-compare-changed > .image-comparison__side {
       border-inline-start: 4px solid Highlight;
     }

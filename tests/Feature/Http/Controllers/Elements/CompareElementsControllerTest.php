@@ -708,7 +708,6 @@ it('compares two image assets as images, with their files’ details, but not ot
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('images.details', fn (Collection $details) => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
-            // Only the author's own alternative text, never one made up from the title or filename.
             ->where('images.from.alt', 'Boats moored at dawn')
             ->where('images.to.alt', null)
             ->where('images.from.details.filename', 'harbor.jpg')
@@ -717,32 +716,14 @@ it('compares two image assets as images, with their files’ details, but not ot
             ->where('images.to.details.dimensions', '880 × 587')
             ->where('images.to.details.type', 'PNG')
             ->where('images.to.src', '/thumbs/harbor-hero.png')
-            // Neither has a hash to tell whether they look alike by.
             ->where('images.to.looksDifferent', null));
 
-    // Whether they look like copies, as uploads' duplicates are found: up to 5 bits apart.
     $hash = fn (int $id, string $hash) => AssetModel::query()->whereKey($id)->update(['analysis' => json_encode(['hash' => $hash])]);
     $hash($a->id, '0000000000000000');
-    foreach (['000000000000001f' => false, '00000000000000ff' => true] as $toHash => $looksDifferent) {
-        $hash($b->id, $toHash);
-        get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('images.to.looksDifferent', $looksDifferent));
-    }
-
-    // A hash only follows where an image gets lighter or darker, so an inverted copy can share it: its regions'
-    // colors tell it apart, while a recompressed copy's stay close.
-    $analysis = fn (int $id, string $color) => AssetModel::query()->whereKey($id)->update(['analysis' => json_encode([
-        'hash' => '0051000000005300',
-        'colors' => ['grid' => [['#3a3a3a', $color], [$color, '#3a3a3a']]],
-    ])]);
-    $analysis($a->id, '#ffffff');
-    foreach (['#f4f2f6' => false, '#000000' => true] as $color => $looksDifferent) {
-        $analysis($b->id, $color);
-        get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('images.to.looksDifferent', $looksDifferent));
-    }
+    $hash($b->id, 'ffffffffffffffff');
+    get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('images.to.looksDifferent', true));
 
     get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $text->id]))
         ->assertOk()

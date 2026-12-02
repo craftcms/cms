@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\DB;
 
@@ -104,4 +105,19 @@ it('finds nothing for images without a hash', function () {
 
     expect(duplicateIds(hashedImage(null)))->toBe([])
         ->and(app(ImageDuplicates::class)->findByHash('not a hash'))->toBe([]);
+});
+
+it('tells whether two images look different by their hashes, then their colors', function () {
+    $image = fn (?string $hash, array $grid = []) => new Asset(['analysis' => new ImageAnalysis(colors: new ImageColors(grid: $grid), hash: $hash)]);
+    $grid = fn (string $color) => [['#3a3a3a', $color], [$color, '#3a3a3a']];
+    $duplicates = app(ImageDuplicates::class);
+    $a = $image('0051000000005300', $grid('#ffffff'));
+
+    expect($duplicates->looksDifferent($a, $image(null, $grid('#ffffff'))))->toBeNull()
+        ->and($duplicates->looksDifferent($a, $image('ffffffffffffffff', $grid('#ffffff'))))->toBeTrue()
+        ->and($duplicates->looksDifferent($a, $image('0051000000005301')))->toBeNull()
+        ->and($duplicates->looksDifferent($a, $image('0051000000005301', [['#3a3a3a', '#ffffff', '#3a3a3a']])))->toBeTrue()
+        ->and($duplicates->looksDifferent($a, $image('0051000000005301', $grid('#f4f2f6'))))->toBeFalse()
+        // An inverted copy can share the hash, since a hash only follows changes in lightness
+        ->and($duplicates->looksDifferent($a, $image('0051000000005301', $grid('#000000'))))->toBeTrue();
 });
