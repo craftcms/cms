@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- The System Report utility now shows when Laravel’s scheduler last ran.
+
 ## 6.0.0-beta.3 - 2026-12-01
 
 > [!WARNING]
