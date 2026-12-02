@@ -100,6 +100,34 @@ it('creates a section when the read-only project config confirmation is accepted
         ->assertSuccessful();
 
     expect(Sections::getSectionByHandle('news'))->not->toBeNull();
+    expect(app(ProjectConfig::class)->readOnly)->toBeTrue();
+});
+
+it('skips the read-only project config confirmation when --force is passed', function () {
+    EntryType::factory()->create(['handle' => 'article']);
+    app(ProjectConfig::class)->readOnly = true;
+
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['article'], '--force' => true])
+        ->expectsQuestion('Section name', 'News')
+        ->expectsQuestion('Section handle', 'news')
+        ->expectsQuestion('Section type', 'channel')
+        ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
+        ->assertSuccessful();
+
+    expect(Sections::getSectionByHandle('news'))->not->toBeNull()
+        ->and(app(ProjectConfig::class)->readOnly)->toBeTrue();
+});
+
+it('fails when the section can’t be saved', function () {
+    EntryType::factory()->create(['handle' => 'article']);
+    Sections::partialMock()->shouldReceive('saveSection')->once()->andReturnFalse();
+
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['article']])
+        ->expectsQuestion('Section name', 'News')
+        ->expectsQuestion('Section handle', 'news')
+        ->expectsQuestion('Section type', 'channel')
+        ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
+        ->assertFailed();
 });
 
 it('stops when the read-only project config confirmation is declined', function () {
