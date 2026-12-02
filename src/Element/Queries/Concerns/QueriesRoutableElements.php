@@ -72,6 +72,9 @@ trait QueriesRoutableElements
      *
      * This doesn’t check the {elements}’ statuses; combine it with `status()`. Routes, templates or plugins at the
      * same paths can still answer before the {element} does.
+     *
+     * It reads the templates and routes configured for the {elements}, so it doesn’t see routes that `SetRoute`
+     * listeners add or remove.
      */
     #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Narrows the query results to {elements} that are served as {elements} at their URIs.', requires: ElementCapability::Uris)]
     #[Gql(exclude: true)]
