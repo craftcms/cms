@@ -668,6 +668,10 @@ Message pages
   grid-template-columns: min(100%, 20rem);
 }
 
+.message--wide {
+  grid-template-columns: min(100%, 36rem);
+}
+
 .modal {
   box-shadow: var(--c-shadow-overlay);
 }

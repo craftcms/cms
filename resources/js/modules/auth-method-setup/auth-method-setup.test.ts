@@ -42,6 +42,36 @@ it('replaces the method listing with the refreshed one', async () => {
   expect(Object.keys(setup.methodListings!)).toEqual(['totp', 'webauthn']);
 });
 
+it('keeps a table listing whole when it refreshes', async () => {
+  const table = (rows: string) => `
+    <table id="auth-method-setup">
+      <thead><tr><th scope="col">Method</th><th scope="col">Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  const row = (method: string, status: string) =>
+    `<tr class="auth-method" data-method="${method}"><td>${method}</td><td>${status}</td></tr>`;
+  document.body.innerHTML = table(row('totp', 'Not active'));
+  vi.spyOn(actionClient, 'post').mockResolvedValue({
+    data: {
+      html: table(row('totp', 'Active') + row('recovery', 'Not active')),
+      headHtml: '',
+      bodyHtml: '',
+    },
+  });
+  const setup = new AuthMethodSetup();
+
+  await setup.refresh();
+
+  const refreshed = document.querySelector('table#auth-method-setup')!;
+  expect(
+    [...refreshed.querySelectorAll('thead th')].map((th) => th.textContent)
+  ).toEqual(['Method', 'Status']);
+  expect(
+    [...refreshed.querySelectorAll('tbody > tr')].map((tr) => tr.textContent)
+  ).toEqual(['totpActive', 'recoveryNot active']);
+  expect(Object.keys(setup.methodListings!)).toEqual(['totp', 'recovery']);
+});
+
 describe('focus when the setup slideout closes', () => {
   const setupListing = `
     <div id="auth-method-setup">
@@ -51,8 +81,6 @@ describe('focus when the setup slideout closes', () => {
       </div>
     </div>`;
 
-  // The listing once the method is active: "Set up" is gone, and an Actions
-  // menu, named by its tooltip, takes its place.
   const activeListing = `
     <div id="auth-method-setup">
       <div class="auth-method" data-method="totp" data-active>
@@ -64,10 +92,6 @@ describe('focus when the setup slideout closes', () => {
       </div>
     </div>`;
 
-  /**
-   * Opens the method's setup slideout from its "Set up" button, as a click
-   * does. `listingHtml` is what the next listing refresh returns.
-   */
   async function openSetup(listingHtml: Promise<string>) {
     vi.stubGlobal('Craft', {slideoutPosition: 'end'});
     document.body.innerHTML = setupListing;
@@ -102,7 +126,6 @@ describe('focus when the setup slideout closes', () => {
     return {setup, closeButton};
   }
 
-  /** The element holding focus, through shadow roots. */
   function focused(): Element | null {
     let active = document.activeElement;
     while (active?.shadowRoot?.activeElement) {
@@ -116,7 +139,6 @@ describe('focus when the setup slideout closes', () => {
       Promise.resolve(activeListing)
     );
 
-    // A completed setup refreshes the listing, as the setup screens do.
     await setup.refresh();
     closeButton.click();
 
@@ -150,5 +172,31 @@ describe('focus when the setup slideout closes', () => {
     await vi.waitFor(() =>
       expect(focused()?.textContent?.trim()).toBe('Set up')
     );
+  });
+
+  it('moves to the "Set up" button that replaced Actions after the method is removed', async () => {
+    vi.stubGlobal('Craft', {slideoutPosition: 'end'});
+    document.body.innerHTML = activeListing;
+    vi.spyOn(actionClient, 'post').mockResolvedValue({
+      data: {html: setupListing, headHtml: '', bodyHtml: ''},
+    } as never);
+    const setup = new AuthMethodSetup();
+    const actions = document.querySelector<HTMLElement>('[slot="invoker"]')!;
+    actions.focus();
+
+    const remove = document.createElement('craft-action-item');
+    actions.closest('craft-action-menu')!.append(remove);
+    remove.dispatchEvent(
+      new CustomEvent('craft-state-change', {
+        bubbles: true,
+        composed: true,
+        detail: {state: 'success', actionType: 'http'},
+      })
+    );
+
+    await vi.waitFor(() =>
+      expect(focused()?.textContent?.trim()).toBe('Set up')
+    );
+    expect(Object.keys(setup.methodListings!)).toEqual(['totp']);
   });
 });

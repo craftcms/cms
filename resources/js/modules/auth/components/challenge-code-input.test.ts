@@ -4,7 +4,6 @@ import './totp/totp-form';
 import './recovery-codes/recovery-code-form';
 import type {CraftAuthChallengeForm} from './auth-challenge-form';
 
-/** The native input the person types the code into. */
 async function renderCodeInput(tag: string): Promise<HTMLInputElement> {
   document.body.insertAdjacentHTML(
     'beforeend',

@@ -69,7 +69,16 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           actionType?: string;
         }>;
         if (detail.state === 'success' && detail.actionType === 'http') {
-          void this.refresh();
+          const method = (event.target as Element)
+            .closest('.auth-method')
+            ?.getAttribute('data-method');
+          void this.refresh().then(() => {
+            // The refresh replaced the menu's button, so after a removal
+            // focus goes to the method's "Set up" button instead of the page
+            if (method && document.activeElement === document.body) {
+              this.focusMethod(method);
+            }
+          });
         }
       }
     );
@@ -108,6 +117,11 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
         '.auth-method-setup-btn, craft-action-menu > [slot="invoker"]'
       )
       ?.focus();
+  }
+
+  /** @deprecated Use {@link focusMethod}. */
+  focusMethodButton(method: string): void {
+    this.focusMethod(method);
   }
 
   /**
