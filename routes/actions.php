@@ -139,6 +139,8 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
 
         // App
         Route::allowDuringMaintenance()->get('app/health-check', HealthCheckController::class);
+        // Used by front-end screens too, such as two-step verification setup
+        Route::allowDuring2faSetup()->any('app/icon-svg', [IconController::class, 'svg']);
 
         // Auth
         Route::allowDuringMaintenance()->allowDuring2faSetup()->group(function () {
@@ -227,7 +229,6 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
     Route::any('app/api-headers', [ApiController::class, 'headers']);
     Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
     Route::any('app/get-utilities-badge-count', [UtilitiesController::class, 'badgeCount']);
-    Route::any('app/icon-svg', [IconController::class, 'svg']);
     Route::any('app/icon-picker-options', [IconController::class, 'pickerOptions']);
 
     /**

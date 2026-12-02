@@ -122,6 +122,17 @@ test('allows 2fa setup before 2fa is set up', function () {
         ->assertJsonStructure(['html']);
 });
 
+test('serves icons on the site before 2fa is set up', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $user = UserModel::factory()->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs($user)
+        ->postJson('/'.app(Routes::class)->actionTriggerUriPrefix().'/app/icon-svg', ['icon' => 'info'])
+        ->assertOk()
+        ->assertJsonPath('iconSvg', fn (string $svg) => str_starts_with($svg, '<svg'));
+});
+
 test('allows confirming a password and logging out before 2fa is set up', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
@@ -149,6 +160,8 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
             '{actionTrigger}/auth/method-listing-html',
             '{actionTrigger}/auth/method-setup-html',
             '{actionTrigger}/auth/remove-method',
+            '{actionTrigger}/app/icon-svg',
+            '{cpTrigger}/{actionTrigger}/app/icon-svg',
             '{actionTrigger}/auth/passkey-request-options',
             '{actionTrigger}/auth/verify-recovery-code',
             '{actionTrigger}/auth/verify-totp',
