@@ -202,8 +202,9 @@
   // standing empty.
   const hasFooter = () =>
     !props.hideFooter &&
-    (Boolean(props.form) ||
-      Boolean(props.fullPageForm) ||
+    // a read-only form shows none of its controls, so it leaves nothing to show
+    ((!readOnly.value &&
+      (Boolean(props.form) || Boolean(props.fullPageForm))) ||
       regions.has('content-footer') ||
       regions.has('footer-meta') ||
       regions.has('additional-buttons'));
