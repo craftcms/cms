@@ -140,6 +140,10 @@ it('doesn’t announce a save whose savepoint rolled back', function () {
 
 it('announces a save whose later saves rolled back with their savepoint', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 13:00:00');
+    $announcedStatuses = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$announcedStatuses) {
+        $announcedStatuses[] = $event->element->getStatus();
+    });
 
     DB::transaction(function () use ($entry) {
         $entry->postDate = Date::parse('2026-10-01 11:00:00');
@@ -157,7 +161,8 @@ it('announces a save whose later saves rolled back with their savepoint', functi
         }
     });
 
-    expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
+    expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]])
+        ->and($announcedStatuses)->toBe([Entry::STATUS_LIVE]);
 });
 
 it('announces a new entry saved twice in one transaction as new', function () {
@@ -199,6 +204,55 @@ it('still announces other entries’ changes after a listener throws', function 
         [$first->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE],
         [$second->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE],
     ]);
+});
+
+it('still announces the other sites after a listener throws for one', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 12:05:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $thrown = false;
+    $siteIds = [];
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+        if (! $thrown) {
+            $thrown = true;
+            throw new RuntimeException;
+        }
+    });
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds) {
+        $siteIds[] = $event->element->siteId;
+    });
+
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+        ->and($siteIds)->toHaveCount(1);
+});
+
+it('doesn’t report invalidated caches for a run that rolls back', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
+    $invalidatedIds = [];
+    Event::listen(ElementCachesInvalidated::class, function (ElementCachesInvalidated $event) use (&$invalidatedIds) {
+        $invalidatedIds[] = $event->element?->id;
+    });
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    try {
+        DB::transaction(function () {
+            expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
+
+            throw new RuntimeException;
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect($invalidatedIds)->toBe([])
+        ->and(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+        ->and($invalidatedIds)->toBe([$entry->id]);
 });
 
 it('announces an entry propagated to a new site in that site only', function () {

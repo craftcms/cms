@@ -200,7 +200,6 @@ class ElementStatuses
                     $before,
                     $after,
                     invalidateCaches: false,
-                    element: $element,
                 );
             } catch (Throwable $exception) {
                 report($exception);
@@ -232,18 +231,15 @@ class ElementStatuses
         array $before,
         array $after,
         bool $invalidateCaches,
-        ?ElementInterface $element = null,
     ): void {
         if ($after === []) {
             return;
         }
 
-        // `status(null)` still leaves out archived elements, so ask for them when that’s the new status
-        $find = function (int $siteId) use ($element, $elementType, $elementId, $after): ?ElementInterface {
-            if ($element?->siteId === $siteId) {
-                return $element;
-            }
-
+        // Load the committed element rather than reusing the saved object, which keeps the values of any later save
+        // whose savepoint rolled back. `status(null)` still leaves out archived elements, so ask for them when that’s
+        // the new status.
+        $find = function (int $siteId) use ($elementType, $elementId, $after): ?ElementInterface {
             $query = $elementType::find()->id($elementId)->siteId($siteId)->status(null);
 
             if ($after[$siteId] === Element::STATUS_ARCHIVED) {
@@ -261,14 +257,22 @@ class ElementStatuses
 
         if ($invalidateCaches) {
             // The element’s cache tags cover all of its sites
-            ElementCaches::invalidateForElement($firstSiteElement);
+            ElementCaches::invalidateForElementAfterCommit($firstSiteElement);
         }
 
         foreach ($after as $siteId => $status) {
             $oldStatus = $before[$siteId] ?? null;
 
-            if ($oldStatus !== $status && ($siteElement = $find($siteId)) !== null) {
+            if ($oldStatus === $status || ($siteElement = $find($siteId)) === null) {
+                continue;
+            }
+
+            // The stored status already changed, so a later run can’t announce it again. Report a listener exception
+            // and still announce the other sites.
+            try {
                 event(new ElementStatusChanged($siteElement, $oldStatus, $status));
+            } catch (Throwable $exception) {
+                report($exception);
             }
         }
     }
