@@ -2,11 +2,8 @@
   import {t} from '@craftcms/ui';
   import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
-  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-  import {computed} from 'vue';
-  import DropIndicator from '@/common/components/DropIndicator.vue';
+  import DragList from '@/common/components/DragList.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
   import type {DashboardWidget} from './types';
   import {widgetName} from './widgetName';
 
@@ -43,41 +40,6 @@
         : (value as CraftCms.Cms.Shared.Enums.Color)
     );
   }
-
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.widgets.map((widget) => widget.id),
-      enabled: () => !props.busy,
-      onReorder: (from, to) => emit('reorder', from, to),
-    });
-
-  function isDragging(widget: DashboardWidget): boolean {
-    return getDragState(widget.id).type !== 'idle';
-  }
-
-  const draggingIndex = computed(() => props.widgets.findIndex(isDragging));
-
-  /**
-   * Which edge of this row carries the drop line, if any. Every gap is drawn
-   * by the row below it, and the gap after the last row by that row's bottom,
-   * so the line between two rows has one owner.
-   */
-  function dropEdge(index: number): Edge | null {
-    const gap = getDropIndex();
-    const from = draggingIndex.value;
-
-    // Nowhere new: the widget would land back where it is.
-    if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
-      return null;
-    }
-
-    if (gap === index) return 'top';
-    if (gap === index + 1 && index === props.widgets.length - 1) {
-      return 'bottom';
-    }
-
-    return null;
-  }
 </script>
 
 <template>
@@ -106,21 +68,24 @@
         v-if="!widgets.length"
         :label="t('You don’t have any widgets yet.')"
       ></craft-empty>
-      <ul v-else class="widget-manager__list m-0 p-0 grid gap-sm">
-        <li
-          v-for="(widget, index) in widgets"
-          :key="widget.id"
-          :ref="(el) => setItemRef(el, widget.id)"
-          class="widget-manager__item relative flex flex-wrap items-center gap-sm px-sm py-md rounded bg-(--c-color-fill-quiet)"
-          :class="{'cp-drag-source': isDragging(widget)}"
-        >
+      <DragList
+        v-else
+        class="grid gap-sm"
+        :items="widgets"
+        :item-key="(widget) => widget.id"
+        :item-class="
+          () =>
+            'widget-manager__item flex flex-wrap items-center gap-sm px-sm py-md rounded bg-(--c-color-fill-quiet)'
+        "
+        :enabled="!busy"
+        @reorder="(from, to) => emit('reorder', from, to)"
+      >
+        <template #item="{item: widget, index, setHandleRef, position}">
           <craft-reorder-button
-            :ref="
-              (el: Parameters<typeof setHandleRef>[0]) =>
-                setHandleRef(el, widget.id)
-            "
+            :ref="setHandleRef"
             :label="`${t('Reorder')} ${widgetName(widget)}`"
-            :position="getRowPosition(index)"
+            :position="position"
+            .disabled="busy"
             @craft-reorder="
               emit(
                 'reorder',
@@ -183,18 +148,11 @@
               <craft-icon name="trash" :label="t('Delete')"></craft-icon>
             </craft-button>
           </div>
-          <DropIndicator contained :edge="dropEdge(index)" />
-        </li>
-      </ul>
+        </template>
+      </DragList>
     </div>
   </craft-popover>
 </template>
-
-<style scoped>
-  .widget-manager__list {
-    --cp-drop-gap: var(--c-spacing-sm);
-  }
-</style>
 
 <style scoped>
   craft-popover::part(popup) {

@@ -1,4 +1,13 @@
-import {reactive, ref} from 'vue';
+import {
+  type ComponentPublicInstance,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
+import type {ReorderPosition} from '@craftcms/ui';
 import {
   draggable,
   dropTargetForElements,
@@ -36,9 +45,11 @@ export interface DraggedItem {
 }
 
 export interface UseDragAndDropOptions {
+  /** The items' ids, in order. */
+  getItemIds: () => Array<string | number>;
   onReorder: (startIndex: number, finishIndex: number) => void;
+  enabled?: () => boolean;
   axis?: Axis;
-  allowedEdges?: Edge[];
   /** Tags this list's drags, so another list's `dropInto` can tell them apart. */
   type?: string;
   /**
@@ -52,15 +63,18 @@ export interface UseDragAndDropOptions {
   };
 }
 
+type DragElementRef = Element | ComponentPublicInstance | null;
+
 export interface UseDragAndDropReturn {
-  registerItem: (
-    element: HTMLElement,
-    handleElement: HTMLElement | null,
-    id: string | number,
-    index: number
-  ) => () => void;
+  /** Registers an item's element. Pass it as the item's `ref`. */
+  setItemRef: (el: DragElementRef, id: string | number) => void;
+  /** Registers the element that starts a drag, if not the whole item. */
+  setHandleRef: (el: DragElementRef, id: string | number) => void;
   getDragState: (id: string | number) => DragState;
+  /** Which edge of the item `id` the pointer is nearest, while over it. */
   getDropState: (id: string | number) => DropState;
+  /** The index of the item being dragged, or -1. */
+  getDraggingIndex: () => number;
   /**
    * The gap the dragged item would land in, counted from 0 (before the first
    * item) to the item count (after the last), or null when there's nowhere
@@ -73,7 +87,8 @@ export interface UseDragAndDropReturn {
   getDropIndex: () => number | null;
   /** The item another list's drag would be dropped onto, if any (`dropInto`). */
   getDropIntoId: () => string | number | null;
-  setupMonitor: () => () => void;
+  /** The item's place in the list, for its `craft-reorder-button`. */
+  getPosition: (index: number) => ReorderPosition;
 }
 
 const idleDragState: DragState = {type: 'idle'};
@@ -126,16 +141,14 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
   return preview;
 }
 
-export function useDragAndDrop(
-  options: UseDragAndDropOptions
-): UseDragAndDropReturn {
+/** Pragmatic's drag sources, drop targets, and monitor for one list. */
+function createDragEngine(options: UseDragAndDropOptions) {
   const instanceId = Symbol('drag-instance');
   const itemDataKey = 'craftDragItem';
 
   const axis = options.axis ?? 'vertical';
   const allowedEdges: Edge[] =
-    options.allowedEdges ??
-    (axis === 'vertical' ? ['top', 'bottom'] : ['left', 'right']);
+    axis === 'vertical' ? ['top', 'bottom'] : ['left', 'right'];
 
   type ItemData = {
     craftDragItem: true;
@@ -514,5 +527,144 @@ export function useDragAndDrop(
     getDropIndex,
     getDropIntoId,
     setupMonitor,
+  };
+}
+
+/**
+ * Makes a list's items draggable into a new order, with pragmatic
+ * drag-and-drop. The list registers each item's element (and its handle's)
+ * through `setItemRef` and `setHandleRef`, and draws from the state this
+ * reports. `DragList` does both for most lists.
+ */
+export function useDragAndDrop(
+  options: UseDragAndDropOptions
+): UseDragAndDropReturn {
+  const engine = createDragEngine(options);
+  const itemEls = new Map<string, HTMLElement>();
+  const handleEls = new Map<string, HTMLElement>();
+  const cleanups: Array<() => void> = [];
+  let monitorCleanup: (() => void) | null = null;
+  let mounted = false;
+  let refreshScheduled = false;
+
+  function resolveElement(el: DragElementRef): HTMLElement | null {
+    if (el instanceof HTMLElement) {
+      return el;
+    }
+
+    if (el && !(el instanceof Element) && el.$el instanceof HTMLElement) {
+      return el.$el;
+    }
+
+    return null;
+  }
+
+  function setRef(
+    els: Map<string, HTMLElement>,
+    el: DragElementRef,
+    id: string | number
+  ) {
+    const key = String(id);
+    const element = resolveElement(el);
+
+    if (els.get(key) === (element ?? undefined)) {
+      return;
+    }
+
+    if (element) {
+      els.set(key, element);
+    } else {
+      els.delete(key);
+    }
+
+    scheduleRefresh();
+  }
+
+  function isEnabled(): boolean {
+    return options.enabled?.() ?? true;
+  }
+
+  function scheduleRefresh() {
+    if (!mounted || refreshScheduled) {
+      return;
+    }
+
+    refreshScheduled = true;
+    void nextTick(() => {
+      refreshScheduled = false;
+
+      if (mounted) {
+        refresh();
+      }
+    });
+  }
+
+  function refresh() {
+    cleanups.splice(0).forEach((cleanup) => cleanup());
+
+    if (!isEnabled()) {
+      return;
+    }
+
+    options.getItemIds().forEach((id, index) => {
+      const itemEl = itemEls.get(String(id));
+
+      if (itemEl) {
+        cleanups.push(
+          engine.registerItem(
+            itemEl,
+            handleEls.get(String(id)) ?? null,
+            id,
+            index
+          )
+        );
+      }
+    });
+  }
+
+  watch(() => options.getItemIds(), scheduleRefresh, {deep: true});
+  watch(isEnabled, scheduleRefresh);
+
+  onMounted(() => {
+    mounted = true;
+    monitorCleanup = engine.setupMonitor();
+    scheduleRefresh();
+  });
+
+  onUnmounted(() => {
+    mounted = false;
+    cleanups.splice(0).forEach((cleanup) => cleanup());
+    monitorCleanup?.();
+  });
+
+  function getDraggingIndex(): number {
+    return options
+      .getItemIds()
+      .findIndex((id) => engine.getDragState(id).type !== 'idle');
+  }
+
+  function getPosition(index: number): ReorderPosition {
+    const count = options.getItemIds().length;
+
+    if (count === 1) {
+      return 'only';
+    }
+
+    if (index === 0) {
+      return 'first';
+    }
+
+    return index === count - 1 ? 'last' : 'middle';
+  }
+
+  return {
+    setItemRef: (el, id) => setRef(itemEls, el, id),
+    setHandleRef: (el, id) => setRef(handleEls, el, id),
+    getDragState: engine.getDragState,
+    getDropState: engine.getDropState,
+    getDraggingIndex,
+    getDropIndex: engine.getDropIndex,
+    getDropIntoId: engine.getDropIntoId,
+    getPosition,
   };
 }

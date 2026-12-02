@@ -17,7 +17,10 @@
   import {computed, ref, type ComponentPublicInstance} from 'vue';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {
+    useDragAndDrop,
+    type UseDragAndDropOptions,
+  } from '@/common/composables/useDragAndDrop';
   import type {ReorderPosition} from '@craftcms/ui';
 
   type Key = string | number;
@@ -42,6 +45,18 @@
         item: T,
         index: number
       ) => Record<string, unknown> | undefined;
+      /**
+       * How many items move together starting at `index`, such as a heading
+       * and the items under it. Defaults to 1.
+       */
+      span?: (index: number) => number;
+      /** See `useDragAndDrop()`. */
+      type?: string;
+      /**
+       * See `useDragAndDrop()`. The item under another list's drag gets
+       * `cp-drop-target`.
+       */
+      dropInto?: UseDragAndDropOptions['dropInto'];
     }>(),
     {
       orientation: 'vertical',
@@ -51,10 +66,17 @@
       itemTag: 'li',
       itemClass: undefined,
       itemAttrs: undefined,
+      span: undefined,
+      type: undefined,
+      dropInto: undefined,
     }
   );
 
   const emit = defineEmits<{
+    /**
+     * The items starting at `startIndex` (see `span`) moved, so that the
+     * first of them now sits at `finishIndex`.
+     */
     (event: 'reorder', startIndex: number, finishIndex: number): void;
   }>();
 
@@ -66,19 +88,32 @@
       dragging: boolean;
       position: ReorderPosition;
       orientation: 'vertical' | 'horizontal';
+      /**
+       * Moves the item (and those it carries, see `span`) into a gap, counted
+       * from 0 (before the first item). For keyboard moves.
+       */
+      moveTo: (gap: number) => void;
     }): unknown;
   }>();
 
   const keys = computed(() => props.items.map(props.itemKey));
 
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => keys.value,
-      onReorder: (startIndex, finishIndex) =>
-        emit('reorder', startIndex, finishIndex),
-      enabled: () => props.enabled,
-      axis: props.orientation === 'vertical' ? 'vertical' : 'horizontal',
-    });
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDraggingIndex,
+    getDropIndex,
+    getDropIntoId,
+  } = useDragAndDrop({
+    getItemIds: () => keys.value,
+    // Where a single item would land, as the gap a whole span drops into.
+    onReorder: (from, to) => moveTo(from, to > from ? to + 1 : to),
+    enabled: () => props.enabled,
+    type: props.type,
+    dropInto: props.dropInto,
+    axis: props.orientation === 'vertical' ? 'vertical' : 'horizontal',
+  });
 
   const reorderOrientation = computed(() =>
     props.orientation === 'vertical' ? 'vertical' : 'horizontal'
@@ -86,9 +121,45 @@
 
   const root = ref<HTMLElement | null>(null);
 
-  const draggingIndex = computed(() =>
-    keys.value.findIndex((key) => getDragState(key).type !== 'idle')
-  );
+  function spanOf(index: number): number {
+    return Math.max(1, props.span?.(index) ?? 1);
+  }
+
+  /**
+   * Moves the items starting at `from` into `gap`. A gap inside or at either
+   * end of the items being moved leaves them where they are.
+   */
+  function moveTo(from: number, gap: number): void {
+    const span = spanOf(from);
+
+    if (
+      gap < 0 ||
+      gap > props.items.length ||
+      (gap >= from && gap <= from + span)
+    ) {
+      return;
+    }
+
+    emit('reorder', from, gap > from ? gap - span : gap);
+  }
+
+  /** The item's place in the list, counting the items it carries. */
+  function getPosition(index: number): ReorderPosition {
+    const first = index === 0;
+    const last = index + spanOf(index) >= props.items.length;
+
+    if (first && last) {
+      return 'only';
+    }
+
+    if (first) {
+      return 'first';
+    }
+
+    return last ? 'last' : 'middle';
+  }
+
+  const draggingIndex = computed(getDraggingIndex);
 
   const draggingRect = computed(() => {
     const key = keys.value[draggingIndex.value];
@@ -110,8 +181,9 @@
 
     const index = getDropIndex();
 
-    // The gaps either side of the dragged item both leave it where it is.
-    const unmoved = index === null || index === from || index === from + 1;
+    // The gaps either side of the dragged items all leave them where they are.
+    const unmoved =
+      index === null || (index >= from && index <= from + spanOf(from));
 
     if (props.indicator === 'shadow') {
       // Until it's over somewhere new, the shadow holds the item's own slot.
@@ -185,8 +257,11 @@
     return isStart !== isRtl() ? 'left' : 'right';
   }
 
+  /** Whether the item is being dragged, on its own or with the one above. */
   function isDragging(index: number): boolean {
-    return draggingIndex.value === index;
+    const from = draggingIndex.value;
+
+    return from !== -1 && index >= from && index < from + spanOf(from);
   }
 
   defineExpose({getDragState});
@@ -221,6 +296,7 @@
             'cp-drag-source': isDragging(index) && indicator === 'line',
             'cp-drag-list__item--lifted':
               isDragging(index) && indicator === 'shadow',
+            'cp-drop-target': getDropIntoId() === itemKey(item),
           },
         ]"
       >
@@ -233,8 +309,9 @@
               setHandleRef(el, itemKey(item))
           "
           :dragging="isDragging(index)"
-          :position="getRowPosition(index)"
+          :position="getPosition(index)"
           :orientation="reorderOrientation"
+          :move-to="(gap: number) => moveTo(index, gap)"
         />
         <DropIndicator contained :edge="lineEdge(index)" />
       </component>
@@ -250,7 +327,8 @@
 </template>
 
 <style scoped>
-  .cp-drag-list {
+  /* No weight, so the list's own class can set its margins. */
+  :where(.cp-drag-list) {
     margin: 0;
     padding: 0;
     list-style: none;

@@ -17,7 +17,7 @@
   import TableCell from './table/TableCell.vue';
   import {rowFields} from './table/rowUis';
   import {firstFocusableWithin, isInteractiveClick} from '@/common/utils/dom';
-  import {useReorderableRows} from '@/common/composables/useReorderableRows';
+  import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useAutopopulation} from './table/useAutopopulation';
   import {useTableRows} from './table/useTableRows';
@@ -110,12 +110,13 @@
       !props.control.props.staticRows &&
       props.control.props.allowReorder
   );
-  const {setRowRef, setHandleRef, getDragState, getDropState} =
-    useReorderableRows({
-      getRowIds: () => rows.value.map((row) => row.id),
+  const {setItemRef, setHandleRef, getDragState, getDropState} = useDragAndDrop(
+    {
+      getItemIds: () => rows.value.map((row) => row.id),
       onReorder: moveRow,
       enabled: () => Boolean(canReorder.value),
-    });
+    }
+  );
 
   function closestEdge(id: string) {
     const state = getDropState(id);
@@ -584,7 +585,7 @@
             :key="row.id"
             :ref="
               (element) =>
-                setRowRef(element as HTMLTableRowElement | null, row.id)
+                setItemRef(element as HTMLTableRowElement | null, row.id)
             "
             :class="{
               hidden,

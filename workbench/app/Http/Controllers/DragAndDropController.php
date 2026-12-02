@@ -78,16 +78,16 @@ class DragAndDropController
                                 ->options(array_map(fn (string $label): array => ['label' => $label, 'value' => Str::slug($label)], array_values(self::TableRows)))
                                 ->value(['alpha', 'bravo', 'charlie']))),
                         $this->example('Custom sources', 'The customize-sources modal’s page and source lists. Drag a source onto a page to move it there.',
-                            'pragmatic-drag-and-drop (useReorderableItems)', true, demo: 'custom-sources'),
+                            'pragmatic-drag-and-drop (DragList)', true, demo: 'custom-sources'),
                         $this->example('Dashboard widgets', 'The dashboard’s widget settings popover.',
-                            'pragmatic-drag-and-drop (useReorderableItems)', true, demo: 'widgets'),
+                            'pragmatic-drag-and-drop (DragList)', true, demo: 'widgets'),
                         $this->example('Routes', 'The routes settings page.',
-                            'pragmatic-drag-and-drop (useReorderableItems)', true,
+                            'pragmatic-drag-and-drop (DragList)', true,
                             url: cp_url('settings/routes')),
                     ],
                     'Tables' => [
                         $this->example('Editable table', 'The Table control, as table fields and settings tables render it.',
-                            'pragmatic-drag-and-drop (useReorderableRows)', true,
+                            'pragmatic-drag-and-drop (useDragAndDrop)', true,
                             payload: $this->control('editable-table', 'Table', TableControl::make('table')
                                 ->columns([
                                     'name' => ['heading' => 'Name', 'type' => 'singleline'],
@@ -98,7 +98,7 @@ class DragAndDropController
                                 ->allowReorder()
                                 ->value(array_map(fn (string $name): array => ['name' => $name, 'enabled' => true], array_values(self::TableRows))))),
                         $this->example('Admin table', 'A reorderable Table node, as Sites, Volumes, and the control panel navigation settings use. The order is kept in the session.',
-                            'pragmatic-drag-and-drop (useReorderableRows)', true,
+                            'pragmatic-drag-and-drop (useDragAndDrop)', true,
                             payload: $this->resolve('admin-table', Ui::make([
                                 TableNode::make('admin-table')
                                     ->columns([['key' => 'name', 'label' => 'Name']])
@@ -114,7 +114,7 @@ class DragAndDropController
                     ],
                     'Nested content' => [
                         $this->example('Matrix blocks', 'Nested entries as blocks.',
-                            'pragmatic-drag-and-drop (useReorderableItems)', true,
+                            'pragmatic-drag-and-drop (DragList, SelectableCardList)', true,
                             payload: $this->matrix()),
                     ],
                     'Settings builders' => [
@@ -176,11 +176,11 @@ class DragAndDropController
     {
         $examples = [];
         $engines = [
-            ElementSelect::VIEW_MODE_LIST => ['Chips', 'pragmatic-drag-and-drop (useReorderableItems, ElementChips)'],
-            ElementSelect::VIEW_MODE_LIST_INLINE => ['Inline chips', 'pragmatic-drag-and-drop (useReorderableItems, ElementChips)'],
-            ElementSelect::VIEW_MODE_THUMBS => ['Thumbnails', 'pragmatic-drag-and-drop (useReorderableItems, ElementThumbs)'],
-            ElementSelect::VIEW_MODE_CARDS => ['Cards', 'pragmatic-drag-and-drop (useReorderableItems, SelectableCardList)'],
-            ElementSelect::VIEW_MODE_CARDS_GRID => ['Card grid', 'pragmatic-drag-and-drop (useReorderableItems, SelectableCardList)'],
+            ElementSelect::VIEW_MODE_LIST => ['Chips', 'pragmatic-drag-and-drop (DragList, ElementChips)'],
+            ElementSelect::VIEW_MODE_LIST_INLINE => ['Inline chips', 'pragmatic-drag-and-drop (DragList, ElementChips)'],
+            ElementSelect::VIEW_MODE_THUMBS => ['Thumbnails', 'pragmatic-drag-and-drop (DragList, ElementThumbs)'],
+            ElementSelect::VIEW_MODE_CARDS => ['Cards', 'pragmatic-drag-and-drop (DragList, SelectableCardList)'],
+            ElementSelect::VIEW_MODE_CARDS_GRID => ['Card grid', 'pragmatic-drag-and-drop (DragList, SelectableCardList)'],
         ];
 
         foreach ($engines as $viewMode => [$label, $engine]) {

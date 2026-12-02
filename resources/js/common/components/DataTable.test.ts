@@ -1,23 +1,24 @@
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import '@craftcms/ui/components/checkbox/checkbox';
-import type {useReorderableRows} from '@/common/composables/useReorderableRows';
+import type {useDragAndDrop} from '@/common/composables/useDragAndDrop';
 import DataTable from './DataTable.vue';
 import {useCraftTable} from '@/common/table/craftTable';
 import {useTableRowSelection} from '@/common/composables/useTableRowSelection';
 
-let reorderableRows: Parameters<typeof useReorderableRows>[0] | undefined;
-vi.mock('@/common/composables/useReorderableRows', async (importOriginal) => {
+let reorderableRows: Parameters<typeof useDragAndDrop>[0] | undefined;
+vi.mock('@/common/composables/useDragAndDrop', async (importOriginal) => {
   const actual =
     await importOriginal<
-      typeof import('@/common/composables/useReorderableRows')
+      typeof import('@/common/composables/useDragAndDrop')
     >();
 
   return {
-    useReorderableRows: (options: Parameters<typeof useReorderableRows>[0]) => {
+    ...actual,
+    useDragAndDrop: (options: Parameters<typeof useDragAndDrop>[0]) => {
       reorderableRows = options;
 
-      return actual.useReorderableRows(options);
+      return actual.useDragAndDrop(options);
     },
   };
 });

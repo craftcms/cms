@@ -305,10 +305,13 @@
 </template>
 
 <style scoped lang="scss">
+  // Each chip's item is only as wide as the chip, so a dragged chip's shadow
+  // is too.
   .element-chips {
     display: grid;
     gap: var(--c-spacing-sm);
     align-items: start;
+    justify-items: start;
   }
 
   .element-chips--inline {

@@ -22,7 +22,7 @@
     watch,
   } from 'vue';
   import type {TableRowSelection} from '@/common/composables/useTableRowSelection';
-  import {useReorderableRows} from '@/common/composables/useReorderableRows';
+  import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import {
     TableAppearance,
     TableSpacing,
@@ -190,9 +190,9 @@
   const rootRef = useTemplateRef<HTMLElement>('root-ref');
   const loadingRef = useTemplateRef<CraftSpinner>('loading-ref');
 
-  const {setRowRef, setHandleRef, getDragState, getDropState} =
-    useReorderableRows({
-      getRowIds: () => reorderableRows().map((row) => row.id),
+  const {setItemRef, setHandleRef, getDragState, getDropState} = useDragAndDrop(
+    {
+      getItemIds: () => reorderableRows().map((row) => row.id),
       // Indexes among the reorderable rows, which `reorder` counts among all.
       onReorder: (startIndex, finishIndex) => {
         const indexes = reorderableRows().map((row) => row.index);
@@ -200,7 +200,8 @@
       },
       enabled: () =>
         !readOnly.value && props.reorderable && !props.interactionsDisabled,
-    });
+    }
+  );
 
   function getClosestEdge(rowId: string) {
     const state = getDropState(rowId);
@@ -587,7 +588,7 @@
             :key="row.id"
             :ref="
               (el) => {
-                setRowRef(el as HTMLTableRowElement, row.id);
+                setItemRef(el as HTMLTableRowElement, row.id);
                 emit('rowRef', el as Element | null, row);
               }
             "
