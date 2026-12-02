@@ -4,6 +4,8 @@
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import CpContainer from '@/common/components/CpContainer.vue';
+  import UiRenderer from '@/modules/ui/UiRenderer.vue';
+  import type {UiPayload} from '@/modules/ui/types';
   import {nextTick, useTemplateRef, watch} from 'vue';
 
   // No nav of its own: the utilities hang off the Utilities item in the main
@@ -11,6 +13,8 @@
   const props = defineProps<{
     id: string;
     title: string;
+    /** Takes the place of `contentHtml` when the utility describes its content as UI nodes. */
+    ui?: UiPayload | null;
     contentHtml?: string;
     toolbarHtml?: string;
     footerHtml?: string;
@@ -60,7 +64,8 @@
   </LayoutSlot>
   <CpContainer class="py-lg">
     <div ref="content">
-      <DynamicHtmlRenderer v-if="contentHtml" :html="contentHtml" />
+      <UiRenderer v-if="ui" :payload="ui" />
+      <DynamicHtmlRenderer v-else-if="contentHtml" :html="contentHtml" />
     </div>
   </CpContainer>
   <div ref="footer">

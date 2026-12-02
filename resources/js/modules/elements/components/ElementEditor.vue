@@ -154,16 +154,6 @@
     onBeforeUnmount(registerAssistantEditor(assistantEditor));
   }
 
-  /**
-   * Fields outside of a tab — in a field layout whose tab was never saved,
-   * say — need the spacing a tab would otherwise give them.
-   */
-  const hasUntabbedFields = computed(
-    () =>
-      uiPayload.value?.nodes.some((node) => node.component !== 'craft:tab') ??
-      false
-  );
-
   /** Whether the content starts with a tab strip, which sits flush with its top. */
   const hasContentTabs = computed(
     () =>
@@ -952,10 +942,7 @@
           :is="formWrapper ?? 'div'"
           v-bind="formWrapper ? {editor, region: 'content'} : {}"
         >
-          <component
-            :is="hasUntabbedFields ? 'craft-field-group' : 'div'"
-            v-if="uiPayload"
-          >
+          <div v-if="uiPayload">
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
@@ -966,7 +953,7 @@
               :sidebar-tab-outlets="sidebarTabOutlets"
               @update:mutation="onMutation"
             />
-          </component>
+          </div>
         </component>
 
         <slot :payload="payload" />
@@ -1059,7 +1046,7 @@
               :is="formWrapper ?? 'div'"
               v-bind="formWrapper ? {editor, region: 'sidebar'} : {}"
             >
-              <craft-field-group v-if="sidebarPayload">
+              <div v-if="sidebarPayload">
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
@@ -1068,7 +1055,7 @@
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"
                 />
-              </craft-field-group>
+              </div>
             </component>
           </template>
         </MetadataDetailsContent>

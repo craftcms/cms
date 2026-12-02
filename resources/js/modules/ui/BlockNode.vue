@@ -17,6 +17,8 @@
 
 <template>
   <UiNodeList
+    class="block-node"
+    :data-ui-node="node.uid"
     :nodes="node.children ?? []"
     :values="values"
     :errors="errors"
@@ -26,3 +28,9 @@
     @change="emit('change', $event)"
   />
 </template>
+
+<style scoped>
+  .block-node {
+    gap: 0;
+  }
+</style>

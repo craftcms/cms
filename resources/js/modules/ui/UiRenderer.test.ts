@@ -1954,7 +1954,7 @@ describe('UiRenderer', () => {
     expect(disclosure?.label).toBe('Field Limit');
     expect(disclosure?.classList).toContain('width-25');
     expect(
-      disclosure?.querySelector('craft-field-group[slot="content"]')
+      disclosure?.querySelector(':scope > [slot="content"] > craft-field-group')
     ).not.toBeNull();
   });
 

@@ -42,7 +42,7 @@ class UiHtmlRenderer
         return new UiPayload(
             scope: $this->scope(),
             refreshable: $this->payload->refreshable ?? false,
-            nodes: [new NodePayload(Field::class, 'craft:field', [], control: $control)],
+            nodes: [new NodePayload(Field::class, 'craft:field', [], control: $control, gridItem: true)],
             values: $value,
             errors: array_values(array_filter(
                 $this->payload->errors ?? [],

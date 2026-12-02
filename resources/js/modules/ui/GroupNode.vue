@@ -146,23 +146,22 @@
         slot="warning"
         v-html="node.props.warningHtml"
       />
-      <craft-field-group
+      <!-- One field group, which the fieldset's sub-label styles expect as its direct child. -->
+      <UiNodeList
         slot="input"
+        layout="grid"
         :class="{
           'auto-widths': true,
           'group-fields-loading': showLoading,
         }"
-      >
-        <UiNodeList
-          :nodes="node.children ?? []"
-          :values="values"
-          :errors="errors"
-          :touched-paths="touchedPaths"
-          :scope="scope"
-          :refreshable="refreshable"
-          @change="emit('change', $event)"
-        />
-      </craft-field-group>
+        :nodes="node.children ?? []"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
       <craft-spinner
         v-if="showLoading"
         slot="input"
@@ -191,20 +190,17 @@
       <legend v-if="!node.props.collapsible && node.props.label">
         {{ node.props.label }}
       </legend>
-      <craft-field-group
+      <UiNodeList
         :slot="node.props.collapsible ? 'content' : undefined"
         :class="{'group-fields-loading': showLoading}"
-      >
-        <UiNodeList
-          :nodes="node.children ?? []"
-          :values="values"
-          :errors="errors"
-          :touched-paths="touchedPaths"
-          :scope="scope"
-          :refreshable="refreshable"
-          @change="emit('change', $event)"
-        />
-      </craft-field-group>
+        :nodes="node.children ?? []"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
       <craft-spinner
         v-if="showLoading"
         :slot="node.props.collapsible ? 'content' : undefined"
@@ -232,7 +228,9 @@
   /* Dims the fields rather than the group: in Chrome, changing a
      container-type group's opacity inside a fieldset while the spinner is
      added can leave the group's children without layout boxes. */
-  .group-fields-loading > :deep(*) {
+  .group-fields-loading:is(craft-field-group) > :deep(*),
+  .group-fields-loading > :deep(:not(craft-field-group)),
+  .group-fields-loading > :deep(craft-field-group > *) {
     opacity: 0.5;
   }
 

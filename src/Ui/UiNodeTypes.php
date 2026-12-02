@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
+use CraftCms\Cms\Ui\Nodes\Block;
 use CraftCms\Cms\Ui\Nodes\Callout;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\ElementIndex;
@@ -41,6 +42,7 @@ class UiNodeTypes extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         Action::class,
         ActionMenu::class,
+        Block::class,
         Callout::class,
         CopyAttribute::class,
         ElementIndex::class,

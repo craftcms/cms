@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Utility\Utilities;
 
+use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Support\Facades\Security;
+use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Nodes\Block;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Nodes\Table;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Override;
 
 use function CraftCms\Cms\t;
-use function CraftCms\Cms\template;
 
 /**
- * PhpInfo represents a PhpInfo dashboard widget.
- *
  * @since 6.0.0
  */
 class PhpInfo extends Utility
@@ -43,11 +47,35 @@ class PhpInfo extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
-        return template('_components/utilities/PhpInfo', [
-            'phpInfo' => self::phpInfo(),
-        ]);
+        $ui = Ui::make();
+
+        foreach (self::phpInfo() as $section => $values) {
+            $uid = Str::slug($section);
+            $rows = [];
+
+            foreach ($values as $name => $value) {
+                $rows[] = ['name' => $name, 'value' => $value];
+            }
+
+            $ui->add(
+                Block::make($uid, [
+                    Heading::make("$uid-heading", $section),
+                    Table::make("$uid-table")
+                        ->columns([
+                            ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                            ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
+                        ])
+                        ->rows($rows)
+                        ->appearance(TableAppearance::Aligned)
+                        ->spacing(TableSpacing::Compact)
+                        ->fixedLayout(),
+                ])
+            );
+        }
+
+        return $ui;
     }
 
     /**
@@ -125,7 +153,9 @@ class PhpInfo extends Utility
                     continue;
                 }
 
-                [, $name, $value] = $row;
+                // phpinfo() escapes its HTML output, and the table encodes cells itself.
+                $name = html_entity_decode($row[1], ENT_QUOTES | ENT_HTML5);
+                $value = html_entity_decode($row[2], ENT_QUOTES | ENT_HTML5);
 
                 $phpInfo[$heading][$name] = Security::redactIfSensitive($name, $value);
             }

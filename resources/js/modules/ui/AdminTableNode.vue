@@ -667,6 +667,8 @@
     <AdminTable
       ref="adminTable"
       :appearance="appearance"
+      :layout="node.props.layout"
+      :spacing="node.props.spacing ?? undefined"
       :rows="node.props.rows"
       :columns="columns"
       :load-rows="

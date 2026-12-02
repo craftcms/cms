@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Ui;
 
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Contracts\ReadableValueControl;
 use CraftCms\Cms\Ui\Contracts\WritableValueControl;
@@ -137,6 +138,7 @@ class UiResolver
                     $children,
                 )
                 : null,
+            gridItem: $node instanceof FieldGridItem,
         );
     }
 

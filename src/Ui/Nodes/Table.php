@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Html;
@@ -97,6 +98,10 @@ class Table implements Node
     private ?string $searchPlaceholder = null;
 
     private ?TableAppearance $appearance = null;
+
+    private bool $fixedLayout = false;
+
+    private ?TableSpacing $spacing = null;
 
     private ?bool $showFooter = null;
 
@@ -470,6 +475,27 @@ class Table implements Node
     }
 
     /**
+     * How much room the cells get. Strings are validated against
+     * {@see TableSpacing}. When unset, the table is spacious.
+     */
+    public function spacing(TableSpacing|string|null $spacing): static
+    {
+        $this->spacing = is_string($spacing) ? TableSpacing::from($spacing) : $spacing;
+
+        return $this;
+    }
+
+    /**
+     * Gives the columns equal widths, rather than sizing them to their content.
+     */
+    public function fixedLayout(bool $fixedLayout = true): static
+    {
+        $this->fixedLayout = $fixedLayout;
+
+        return $this;
+    }
+
+    /**
      * Override the automatic footer visibility for pagination and bulk actions.
      */
     public function showFooter(bool $showFooter = true): static
@@ -605,6 +631,8 @@ class Table implements Node
             'searchable' => $this->searchable,
             'searchPlaceholder' => $this->searchPlaceholder,
             'appearance' => $this->appearance?->value,
+            'layout' => $this->fixedLayout ? 'fixed' : 'auto',
+            'spacing' => $this->spacing?->value,
             'showFooter' => $this->showFooter ?? (
                 $this->dataUrl !== null
                 || $this->pagination !== null

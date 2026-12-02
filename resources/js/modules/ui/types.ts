@@ -103,6 +103,14 @@ export type UiControlPayload<Props extends object = UiProperties> = Omit<
   valueScope?: string;
 };
 
+/**
+ * How a node list lays its nodes out. `stack` puts each run of field-grid nodes
+ * in a field group, with other nodes as full-width blocks between them. `grid`
+ * puts every node in one field group. `none` adds no wrappers, for a host that
+ * lays the nodes out itself.
+ */
+export type UiNodeListLayout = 'stack' | 'grid' | 'none';
+
 export type UiNodePayload<
   Props extends object = UiProperties,
   ControlProps extends object = UiProperties,

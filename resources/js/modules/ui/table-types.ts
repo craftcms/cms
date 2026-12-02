@@ -1,6 +1,10 @@
 import type {AdminTableStatusOption} from '@/modules/admin-table/types';
 import type {UiNodePayload, UiValues} from './types';
-import type {PaginationData, TableAppearanceValue} from '@/common/types';
+import type {
+  PaginationData,
+  TableAppearanceValue,
+  TableSpacingValue,
+} from '@/common/types';
 
 export interface TableColumn {
   key: string;
@@ -128,6 +132,8 @@ export interface TableProps {
   searchPlaceholder: string | null;
   /** Null when the page decides; see `AdminTableNode`. */
   appearance: TableAppearanceValue | null;
+  layout?: 'auto' | 'fixed';
+  spacing?: TableSpacingValue | null;
   showFooter?: boolean;
 }
 

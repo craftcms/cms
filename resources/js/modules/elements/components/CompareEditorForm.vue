@@ -363,6 +363,7 @@
 
   <div ref="content">
     <UiRenderer
+      layout="none"
       v-if="pane?.nodes.length"
       ref="renderer"
       :payload="pane"

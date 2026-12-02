@@ -25,6 +25,7 @@
     UiChange,
     UiChangeKind,
     UiControlPayload,
+    UiNodeListLayout,
     UiNodePayload,
     UiPayload,
     UiValue,
@@ -79,6 +80,8 @@
     tabsOutlet?: HTMLElement | null;
     /** Where each field renders, by layout UID, rather than in its place in the form. */
     fieldOutlets?: UiFieldOutlets;
+    /** How the top-level nodes are laid out. See {@link UiNodeListLayout}. */
+    layout?: UiNodeListLayout;
   }>();
   const emit = defineEmits<{
     (
@@ -691,6 +694,7 @@
       :refreshable="payload.refreshable"
       :sidebar-tab-outlets="sidebarTabOutlets"
       :tabs-outlet="tabsOutlet"
+      :layout="layout"
       @change="onControlChange"
     />
   </template>

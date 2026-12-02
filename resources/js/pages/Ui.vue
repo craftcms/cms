@@ -309,10 +309,7 @@
     </LayoutSlot>
     <CpContainer>
       <template #[contentSlot]>
-        <component
-          :is="isBareTable ? 'div' : 'craft-field-group'"
-          :class="isBareTable ? undefined : 'ui-page__fields py-lg'"
-        >
+        <div :class="isBareTable ? undefined : 'py-lg'">
           <UiRenderer
             ref="renderer"
             :payload="shownUi"
@@ -329,19 +326,19 @@
               <slot :name="slotName" v-bind="slotProps" />
             </template>
           </UiRenderer>
-        </component>
+        </div>
       </template>
     </CpContainer>
     <MetadataDetails :html="metadataHtml">
       <template v-if="shownSidebarUi" #default>
-        <craft-field-group>
+        <div>
           <UiRenderer
             ref="sidebarRenderer"
             :payload="shownSidebarUi"
             :errors="sidebarErrors"
             @update:mutation="onSidebarMutation"
           />
-        </craft-field-group>
+        </div>
         <slot
           name="sidebar-actions"
           :form="inertiaForm"
@@ -359,12 +356,3 @@
     </MetadataDetails>
   </component>
 </template>
-
-<style scoped>
-  /* The tab strip spaces itself from the panels, so the group's gap would double it. */
-  .ui-page__fields > :deep(.ui-node-list__tabs) {
-    margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
-    );
-  }
-</style>

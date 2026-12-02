@@ -656,6 +656,7 @@
     >
     <div v-if="actions.length" slot="actions">
       <UiNodeList
+        layout="none"
         :nodes="actions"
         :values="values"
         :errors="errors"

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 use CraftCms\Cms\Cp\Components\FieldGroup;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\NodePayload;
@@ -43,7 +44,7 @@ use InvalidArgumentException;
  *
  * @since 6.0.0
  */
-class Group extends Container
+class Group extends Container implements FieldGridItem
 {
     use HasFieldPresentation;
     use HasVisibility;

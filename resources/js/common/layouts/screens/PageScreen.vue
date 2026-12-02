@@ -229,8 +229,17 @@
     updateDetailsBounds()
   );
 
-  const pageScreenStyle = computed(() => ({
+  // Scroll-driven values go on the elements that use them, not the page: a
+  // custom property changed on the page restyles every element on it.
+  const pageScreenStyle = computed(() =>
+    debugBarHeight.value === null
+      ? {}
+      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}
+  );
+  const sidebarStyle = computed(() => ({
     '--cp-top-bar-visible-height': `${topBarVisibleHeight.value}px`,
+  }));
+  const detailsStyle = computed(() => ({
     '--cp-visible-viewport-top': `${visibleViewport.top.value}px`,
     '--cp-visible-viewport-height': `${visibleViewport.height.value}px`,
     '--cp-details-offset': `${Math.max(
@@ -244,9 +253,6 @@
         (debugBarHeight.value ?? 0) -
         detailsColumnBottom.value
     )}px`,
-    ...(debugBarHeight.value === null
-      ? {}
-      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}),
   }));
 
   // Lets content decide when it's cramped — the element details panels fold away
@@ -305,7 +311,7 @@
       <CpTopBar :crumbs="crumbs" :has-context-menu="hasContextMenu()" />
     </div>
     <div class="cp">
-      <div class="cp__sidebar">
+      <div class="cp__sidebar" :style="sidebarStyle">
         <!-- No props: the sidebar reads the shared store directly, and renders
         the toggle that writes to it. -->
         <CpSidebar />
@@ -510,6 +516,7 @@
                         <!-- Paired ids for the legacy editor's `$('#details .details')`. -->
                         <ContentDetailsAside
                           ref="detailsAside"
+                          :style="detailsStyle"
                           v-show="regions.hasDetails()"
                           :panels="screenPanels"
                           :resizer="detailsResizer"

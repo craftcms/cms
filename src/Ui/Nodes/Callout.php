@@ -8,7 +8,7 @@ use CraftCms\Cms\Cp\Components\Callout as CalloutComponent;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -18,7 +18,7 @@ use Illuminate\Support\Traits\Conditionable;
 /**
  * @since 6.0.0
  */
-class Callout implements Node
+class Callout implements FieldGridItem
 {
     use Conditionable;
 
