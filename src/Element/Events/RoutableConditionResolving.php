@@ -15,12 +15,14 @@ use Illuminate\Database\Query\Builder;
  * Plugins that route elements with `SetRoute` listeners can replace `$condition` to add or remove those elements:
  *
  * ```php
- * Event::listen(function (RoutableConditionResolving $event) {
+ * Event::listen(function (RoutableConditionResolving $event) use ($sectionId) {
  *     if ($event->query instanceof EntryQuery) {
  *         $condition = $event->condition;
  *         $event->condition = fn (Builder $query) => $query
  *             ->where($condition)
- *             ->orWhere('entries.sectionId', $sectionId);
+ *             ->orWhere(fn (Builder $query) => $query
+ *                 ->whereNotNull('entries.sectionId')
+ *                 ->where('entries.sectionId', $sectionId));
  *     }
  * });
  * ```
