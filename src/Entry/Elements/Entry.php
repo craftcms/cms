@@ -105,6 +105,7 @@ use Deprecated;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -1602,6 +1603,16 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
+     * Returns the lock that saves and scheduled status updates take on an entry’s `entries` row. On PostgreSQL,
+     * `FOR NO KEY UPDATE` still makes them wait for each other, without blocking inserts that reference the entry
+     * by foreign key.
+     */
+    private static function rowLock(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'for no key update' : 'for update';
+    }
+
+    /**
      * @return Builder A query for the `entries` rows of entries that aren’t drafts, revisions or deleted
      */
     private static function canonicalEntryRows(): Builder
@@ -1629,19 +1640,28 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         // Saving an entry stores whether its dates make it pending, live or expired. After that, its stored status
         // only goes out of date when its post date or expiry date passes. So this only looks for pending entries
-        // whose post date passed and live entries whose expiry date passed, which the (status, postDate) and
-        // (status, expiryDate) indexes cover.
-        return self::canonicalEntryRows()
-            ->where(fn (Builder $query) => $query
-                ->where(fn (Builder $query) => $query
-                    ->where('entries.status', self::STATUS_PENDING)
-                    ->where('entries.postDate', '<=', $now))
-                ->orWhere(fn (Builder $query) => $query
-                    ->where('entries.status', self::STATUS_LIVE)
-                    ->where('entries.expiryDate', '<=', $now)))
-            ->orderBy('entries.id')
-            ->pluck('entries.id')
+        // whose post date passed and live entries whose expiry date passed. Each runs as its own query on `entries`
+        // alone, so it can use the (status, postDate) or (status, expiryDate) index.
+        $ids = DB::table(Table::ENTRIES)
+            ->where('status', self::STATUS_PENDING)
+            ->where('postDate', '<=', $now)
+            ->pluck('id')
+            ->merge(DB::table(Table::ENTRIES)
+                ->where('status', self::STATUS_LIVE)
+                ->where('expiryDate', '<=', $now)
+                ->pluck('id'));
+
+        return $ids
+            ->chunk(1000)
+            ->flatMap(fn (Collection $chunk) => DB::table(Table::ELEMENTS)
+                ->whereIn('id', $chunk->all())
+                ->whereNull('draftId')
+                ->whereNull('revisionId')
+                ->whereNull('dateDeleted')
+                ->pluck('id'))
             ->map(fn (mixed $id): int => (int) $id)
+            ->sort()
+            ->values()
             ->all();
     }
 
@@ -1653,7 +1673,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             // change, so only one of them dispatches the change.
             $row = DB::table(Table::ENTRIES)
                 ->where('id', $elementId)
-                ->lockForUpdate()
+                ->lock(self::rowLock())
                 ->first(['status', 'postDate', 'expiryDate']);
 
             if ($row === null) {
@@ -2987,7 +3007,7 @@ JS;
 
             // Lock the entry’s row so a scheduled status update can’t change it until this save commits
             if (! $isNew) {
-                $model = EntryModel::query()->lockForUpdate()->findOrFail($this->id);
+                $model = EntryModel::query()->lock(self::rowLock())->findOrFail($this->id);
                 $replacedStatus = $model->status;
             } else {
                 $model = new EntryModel;

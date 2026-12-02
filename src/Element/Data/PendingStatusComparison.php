@@ -42,14 +42,15 @@ readonly class PendingStatusComparison
      *
      * @param  list<int>|null  $siteIds
      * @param  array{replaced: string|null, written: string}|null  $write
+     * @param  array<int, string>|null  $before  Statuses that replace the comparison’s, when they were read before it started
      */
-    public function join(?array $siteIds, ?array $write, bool $invalidateCaches): self
+    public function join(?array $siteIds, ?array $write, bool $invalidateCaches, ?array $before = null): self
     {
         return new self(
             $this->elementType,
             $this->elementId,
             // The first save read every site, so a site it didn’t have is new to the element
-            $this->before,
+            $before ?? $this->before,
             $this->siteIds !== null && $siteIds !== null
                 ? array_values(array_unique([...$this->siteIds, ...$siteIds]))
                 : null,

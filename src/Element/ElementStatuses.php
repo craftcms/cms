@@ -16,6 +16,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Updates;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Throwable;
 use WeakMap;
 
@@ -30,9 +31,10 @@ class ElementStatuses
 {
     /**
      * The statuses by site ID of elements being saved, read before each save. `siteId` is set when the save only
-     * propagates the element to that site, so only that site is compared.
+     * propagates the element to that site, so only that site is compared. `joining` is whether a comparison for the
+     * element was already pending when the save started.
      *
-     * @var WeakMap<ElementInterface, array{statuses: array<int, string>, siteId: int|null}>
+     * @var WeakMap<ElementInterface, array{statuses: array<int, string>, siteId: int|null, joining: bool}>
      */
     private readonly WeakMap $statusesBeforeSave;
 
@@ -105,6 +107,8 @@ class ElementStatuses
 
         if (
             ! $element instanceof SchedulableElementInterface ||
+            // A save’s caches are invalidated by the save itself, so with no listeners there’s nothing to compare
+            ! Event::hasListeners(ElementStatusChanged::class) ||
             // This includes nested elements added or edited in drafts, which have no draft ID of their own
             ElementHelper::isDraftOrRevision($element)
         ) {
@@ -125,12 +129,13 @@ class ElementStatuses
             $siteId = $element->siteId;
         }
 
+        // A save that joins a comparison already pending keeps the comparison’s statuses, so it doesn’t need its own
+        $joining = isset($this->comparingAfterCommit[self::key($element::class, $element->id)]);
+
         $this->statusesBeforeSave[$element] = [
-            // A save that joins a pending comparison keeps the comparison’s statuses, so it doesn’t need its own
-            'statuses' => $element->id && ! isset($this->comparingAfterCommit[self::key($element::class, $element->id)])
-                ? ($element::storedStatuses([$element->id])[$element->id] ?? [])
-                : [],
+            'statuses' => $element->id && ! $joining ? ($element::storedStatuses([$element->id])[$element->id] ?? []) : [],
             'siteId' => $siteId,
+            'joining' => $joining,
         ];
     }
 
@@ -143,7 +148,7 @@ class ElementStatuses
             return;
         }
 
-        ['statuses' => $before, 'siteId' => $siteId] = $this->statusesBeforeSave[$element];
+        ['statuses' => $before, 'siteId' => $siteId, 'joining' => $joining] = $this->statusesBeforeSave[$element];
         unset($this->statusesBeforeSave[$element]);
 
         // Compare the stored status that the save replaced with the one it wrote. Both were read under the row lock,
@@ -163,7 +168,21 @@ class ElementStatuses
             $siteId !== null ? [$siteId] : null,
             $write,
             invalidateCaches: false,
+            // A comparison that started during this save, from a save of the element in a listener, started after
+            // this save’s change, so it compares from this save’s statuses instead
+            replacesBefore: ! $joining,
         );
+    }
+
+    /**
+     * Forgets the statuses read before a save that failed, so a later save of the element object doesn’t take
+     * them for a save in progress.
+     *
+     * @internal
+     */
+    public function forgetSave(ElementInterface $element): void
+    {
+        unset($this->statusesBeforeSave[$element]);
     }
 
     /**
@@ -195,12 +214,13 @@ class ElementStatuses
         ?array $siteIds,
         ?array $write,
         bool $invalidateCaches,
+        bool $replacesBefore = false,
     ): void {
         $key = self::key($elementType, $elementId);
 
         if (isset($this->comparingAfterCommit[$key])) {
             $previous = $this->comparingAfterCommit[$key];
-            $this->comparingAfterCommit[$key] = $previous->join($siteIds, $write, $invalidateCaches);
+            $this->comparingAfterCommit[$key] = $previous->join($siteIds, $write, $invalidateCaches, $replacesBefore ? $before : null);
 
             // If this savepoint rolls back, the comparison goes back to what it was before this change. When several
             // joined changes roll back together, their callbacks can run in any order, so keep the earliest.
@@ -223,9 +243,17 @@ class ElementStatuses
             $comparison = $this->comparingAfterCommit[$key];
             unset($this->comparingAfterCommit[$key]);
 
+            if (! $comparison->invalidateCaches && ! Event::hasListeners(ElementStatusChanged::class)) {
+                return;
+            }
+
             // Report a failure, so Laravel still runs the other elements’ comparisons
             try {
-                $after = $comparison->elementType::storedStatuses([$comparison->elementId])[$comparison->elementId] ?? [];
+                // A scheduled run that nothing joined already knows its statuses. Reading them again could pick up a
+                // change committed since, which that change’s own save announces.
+                $after = $comparison->invalidateCaches && $comparison->joins === 0
+                    ? $comparison->before
+                    : $comparison->elementType::storedStatuses([$comparison->elementId])[$comparison->elementId] ?? [];
 
                 if ($comparison->siteIds !== null) {
                     $after = array_intersect_key($after, array_flip($comparison->siteIds));

@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Commands\UpdateElementStatusesCommand;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementStatuses;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
+use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementStatusChanged;
 use CraftCms\Cms\Element\Revisions;
@@ -31,6 +32,7 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -336,6 +338,43 @@ it('still announces a run’s change after a cache invalidation listener throws'
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
+it('announces a run’s own change, not one committed right after it', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
+    Date::setTestNow('2026-10-01 12:05:00');
+
+    // Another request disables the entry right after the run’s status update commits
+    $disabled = false;
+    Event::listen(TransactionCommitted::class, function () use (&$disabled, $entry) {
+        if (! $disabled) {
+            $disabled = true;
+            DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['enabled' => false]);
+        }
+    });
+
+    expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
+        ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
+});
+
+it('announces a save that a listener saves the entry again inside, in an outer transaction', function () {
+    $entry = ($this->scheduledEntry)('2026-10-01 11:00:00', enabled: false);
+
+    $resaved = false;
+    Event::listen(ElementPersisted::class, function (ElementPersisted $event) use (&$resaved, $entry) {
+        if (! $resaved && $event->element->id === $entry->id) {
+            $resaved = true;
+            expect(Elements::saveElement(Entry::find()->id($entry->id)->status(null)->one()))->toBeTrue();
+        }
+    });
+
+    DB::transaction(function () use ($entry) {
+        $entry->enabled = true;
+        expect(Elements::saveElement($entry))->toBeTrue();
+    });
+
+    expect($resaved)->toBeTrue()
+        ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_DISABLED, Entry::STATUS_LIVE]]);
+});
+
 it('doesn’t report invalidated caches for a run that rolls back', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $invalidatedIds = [];
@@ -368,6 +407,35 @@ it('announces an entry propagated to a new site in that site only', function () 
     expect(Elements::saveElement($entry))->toBeTrue();
     // As if the section was just enabled for the other site
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
+
+    $siteChanges = [];
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+        $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
+    });
+
+    Elements::propagateElement($entry, $otherSite->id);
+
+    expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
+});
+
+it('announces an entry propagated to a new site after a cancelled save of it', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    $entry->postDate = Date::parse('2026-10-01 11:00:00');
+    expect(Elements::saveElement($entry))->toBeTrue();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
+
+    $cancel = true;
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use (&$cancel) {
+        if ($cancel) {
+            $event->isValid = false;
+        }
+    });
+    expect(Elements::saveElement($entry))->toBeFalse();
+    $cancel = false;
 
     $siteChanges = [];
     Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
