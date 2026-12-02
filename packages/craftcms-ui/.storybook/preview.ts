@@ -42,6 +42,38 @@ setIconResolver(
   })
 );
 
+/**
+ * Gives an arg named for a property and its attribute's arg (`hideIcon` and
+ * `hide-icon`) one value, the one a story set. Otherwise a template sets one
+ * after the other, and the default can undo what the story set.
+ */
+function syncPropertyAndAttributeArgs(
+  args: Record<string, unknown>
+): Record<string, unknown> {
+  const synced = {...args};
+
+  for (const [name, value] of Object.entries(args)) {
+    const attribute = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    if (attribute === name || !(attribute in args)) {
+      continue;
+    }
+
+    const attributeValue = args[attribute];
+    const merged =
+      attributeValue === undefined
+        ? value
+        : value === undefined
+          ? attributeValue
+          : typeof value === 'boolean' && typeof attributeValue === 'boolean'
+            ? value || attributeValue
+            : value;
+    synced[name] = merged;
+    synced[attribute] = merged;
+  }
+
+  return synced;
+}
+
 const preview: Preview = {
   parameters: {
     controls: {
@@ -98,6 +130,8 @@ const preview: Preview = {
     },
   },
   decorators: [
+    (story, context) =>
+      story({...context, args: syncPropertyAndAttributeArgs(context.args)}),
     withThemeByDataAttribute<WebComponentsRenderer>({
       themes: {
         light: 'light',

@@ -31,9 +31,9 @@ export default css`
     row-gap: var(--c-spacing-sm);
     padding-block: var(--_callout-padding-block);
     padding-inline: var(--_callout-padding-inline);
-    --c-callout-border: var(--c-color-border-quiet);
-    border: 1px solid var(--c-callout-border);
-    background-color: var(--c-callout-background);
+    --c-border-current: var(--c-color-border-quiet);
+    border: 1px solid var(--c-border-current);
+    background-color: var(--c-surface-current);
     /* The display: contents host cannot take a grid span, so its rendered box does. */
     grid-column: 1 / -1;
   }
@@ -144,7 +144,6 @@ export default css`
     display: flex;
   }
 
-  :host([inline]) .callout {
     display: inline-flex;
     row-gap: 0;
     line-height: 1.25rem;
@@ -177,44 +176,36 @@ export default css`
     --c-text-link: var(--c-color-on-loud);
     /* Unmuted: blending a loud fill toward the surface would drop its text
        below AA contrast. */
-    --c-callout-background: var(--c-color-fill-loud);
+    --c-surface-current: var(--c-color-fill-loud);
     color: var(--c-color-on-loud);
-    --c-callout-border: var(--c-color-border-loud);
+    --c-border-current: var(--c-color-border-loud);
   }
 
   :host([appearance~='fill']) .callout {
     --c-text-link: var(--c-color-on-normal);
     /* Borderless, but keeps the default color for content to draw with. */
     border-color: transparent;
-    --c-callout-background: color-mix(
-      in oklab,
-      var(--c-color-fill-normal),
-      var(--c-surface-default) var(--c-callout-fill-mute, 0%)
-    );
+    --c-surface-current: var(--c-color-fill-normal);
     color: var(--c-color-on-normal);
   }
 
   :host([appearance~='outline-fill']) .callout {
     --c-text-link: var(--c-color-on-normal);
-    --c-callout-background: color-mix(
-      in oklab,
-      var(--c-color-fill-normal),
-      var(--c-surface-default) var(--c-callout-fill-mute, 0%)
-    );
+    --c-surface-current: var(--c-color-fill-normal);
     color: var(--c-color-on-normal);
   }
 
   :host([appearance~='outline']) .callout {
     --c-text-link: var(--c-color-on-quiet);
     /* No fill of its own: the surface stands in as what's behind it. */
-    --c-callout-background: var(--c-surface-default);
+    --c-surface-current: var(--c-surface-default);
     background-color: transparent;
     color: var(--c-color-on-quiet);
   }
 
   :host([appearance~='plain']) .callout {
     --c-text-link: var(--c-color-on-quiet);
-    --c-callout-background: var(--c-surface-default);
+    --c-surface-current: var(--c-surface-default);
     background-color: transparent;
     border-color: transparent;
     color: var(--c-color-on-quiet);

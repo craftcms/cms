@@ -406,34 +406,43 @@ Previously `.readable`
     color: var(--c-text-quiet);
   }
 
+  /* A chip pushed toward the theme's extreme from whatever it sits on, pale
+     with dark text or dark with pale text, so it keeps its contrast on a
+     pale fill and a solid alike. A pale surface in the dark theme, such as a
+     solid, only darkens a little, with dark text. Components with a fill of
+     their own set the current surface and border. */
   :not(pre) > code {
-    padding-inline: 0.25em;
+    font-size: 0.9em;
+    display: inline-flex;
+    padding-inline: var(--c-spacing-sm);
+    border: 1px solid
+      color-mix(
+        in oklab,
+        var(--c-border-current, var(--c-color-neutral-border-quiet)),
+        transparent 40%
+      );
     border-radius: var(--c-radius-sm);
-    background-color: var(--c-surface-sunken);
+    /* The clamp is 1 on a pale surface and 0 on a dark one. */
+    background-color: light-dark(
+      color-mix(
+        in oklab,
+        var(--c-surface-current, var(--c-surface-default)),
+        white 75%
+      ),
+      oklch(
+        from var(--c-surface-current, var(--c-surface-default))
+          calc(l * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1)))
+          calc(c * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1))) h
+      )
+    );
+    color: light-dark(
+      oklch(from var(--c-surface-current, var(--c-surface-default)) 0.3 c h),
+      oklch(
+        from var(--c-surface-current, var(--c-surface-default))
+          calc(0.93 - 0.73 * clamp(0, (l - 0.55) * 100, 1)) c h
+      )
+    );
   }
-}
-
-/* Matches code slotted straight into a callout. */
-craft-callout :not(pre) > code,
-craft-callout .prose :not(pre) > code {
-  font-size: 0.9em;
-  display: inline-flex;
-  padding-inline: var(--c-spacing-sm);
-  border: 1px solid color-mix(var(--c-callout-border), transparent 40%);
-  background-color: color-mix(
-    var(--c-callout-background),
-    var(--c-surface-default) 10%
-  );
-  color: currentColor;
-  border-radius: var(--c-radius-sm);
-}
-
-/* A slightly lighter solid sits between light and dark text, failing AA with
-   both, so solid chips go pale with dark text instead. */
-craft-callout[appearance~='solid'] :not(pre) > code,
-craft-callout[appearance~='solid'] .prose :not(pre) > code {
-  background-color: color-mix(in oklab, var(--c-callout-background), white 75%);
-  color: oklch(from var(--c-callout-background) 0.3 c h);
 }
 
 .cp-group-heading {

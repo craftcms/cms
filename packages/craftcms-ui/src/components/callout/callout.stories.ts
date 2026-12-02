@@ -41,9 +41,7 @@ const meta = {
   argTypes: {...argTypes, padding: paddingArgType},
   // Render from args alone so every control — attributes and slots — drives
   // the story. Stories below vary the args, not the template.
-  // Storybook also infers a `hideIcon` arg from the property, which the
-  // template would set after the `hide-icon` attribute, undoing it.
-  render: ({hideIcon: _hideIcon, ...args}) => template(args),
+  render: (args) => template(args),
 } satisfies Meta<any>;
 
 export default meta;

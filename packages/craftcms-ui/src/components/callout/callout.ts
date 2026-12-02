@@ -65,12 +65,11 @@ import {
  * @cssproperty --c-callout-text-padding-inline - Inline-axis padding around
  *   the title and description. Defaults to `--c-spacing-sm`, or
  *   `--c-spacing-xs` when `small`.
- * @cssproperty --c-callout-background - Read-only. The callout's fill for its
- *   appearance, or the surface color for `outline` and `plain`, which have no
- *   fill. Slotted content can mix with it to stand out from the callout.
- * @cssproperty --c-callout-border - Read-only. The callout's border color for
- *   its appearance. `fill` and `plain` draw no border but keep the default
- *   quiet border color here, for content to draw with.
+ * @cssproperty --c-surface-current - Read-only. The callout's fill for its
+ *   appearance, or the surface for `outline` and `plain`, which have none.
+ *   Content inside it, such as code, can draw with it.
+ * @cssproperty --c-border-current - Read-only. The callout's border color.
+ *   `fill` and `plain` draw no border but keep the quiet border color here.
  * @csspart base - The callout's box, which carries its fill and border.
  */
 export default class CraftCallout extends Paddable(LitElement, {

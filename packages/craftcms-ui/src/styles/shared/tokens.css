@@ -230,8 +230,6 @@
   /* A field whose value differs from the canonical element's */
   --c-field-modified-indicator: var(--color-violet-600);
 
-  --c-callout-fill-mute: 0%;
-
   /* Pending */
   --c-status-pending-fill: var(--color-sky-400);
   --c-status-pending-text: var(--color-sky-700);
@@ -410,15 +408,6 @@
 [data-theme='light'] {
   color-scheme: light;
   --c-badge-icon-color: currentColor;
-  /* Solids sit halfway to the next lighter stop, with white text for AA. */
-  --c-color-fill-loud-lift: 50%;
-  --c-color-on-loud-lift: 100%;
-  --c-color-loud-tuned: 100%;
-  /* How far normal fills blend toward the surface. */
-  --c-color-fill-normal-mute: 60%;
-  --c-color-warning-fill-normal-mute: 80%;
-  /* The pastel warning fill is too faint for a bare status dot. */
-  --c-color-warning-fill-indicator: var(--color-yellow-500);
 }
 
 [data-theme='dark'],
@@ -430,18 +419,10 @@
   craft-info-icon > *
 ) {
   color-scheme: dark;
-  --c-color-fill-loud-lift: 0%;
-  --c-color-on-loud-lift: 0%;
-  --c-color-loud-tuned: 0%;
-  --c-color-fill-normal-mute: 50%;
-  --c-color-warning-fill-normal-mute: 50%;
-  --c-color-warning-fill-indicator: var(--c-color-warning-fill-loud);
   /* Icons in neutral badges stand out from their pale label text. */
   --c-badge-icon-color: var(--c-text-white);
   /* The dark palette's 600 is pale; its 400 keeps the bar vivid. */
   --c-field-modified-indicator: var(--color-violet-400);
-  /* Filled callouts read loud against a dark surface. */
-  --c-callout-fill-mute: 30%;
   /* Like other hairlines here, so the no-color swatch keeps an edge. */
   --c-select-color-swatch-edge: var(--c-color-neutral-border-quiet);
   /* Black checkers barely darken a dark fill, so the no-color swatch's lighten it. */

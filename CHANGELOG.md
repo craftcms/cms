@@ -7,8 +7,8 @@
 
 - Improved the performance of edit pages with many callouts, button groups, and Button Group fields. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21065](https://github.com/craftcms/cms/pull/21065))
 - Element selector modals are now taller by default. ([#21067](https://github.com/craftcms/cms/pull/21067))
-- Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21088](https://github.com/craftcms/cms/pull/21088))
-- Solid callouts, badges, and buttons are now lighter and more vivid in the light theme, and solid warnings are yellow with dark text. Pale color fills, such as those on callouts, chips, and buttons, are lighter too. ([#21088](https://github.com/craftcms/cms/pull/21088))
+- Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21300](https://github.com/craftcms/cms/pull/21300))
+- Solid colors are now lighter and more vivid in the light theme, and yellow, amber, and lime solids are pale with dark text. Pale color fills are lighter in both themes, and status dots and colored icons keep 3:1 contrast in every color. Code in text is now a pale chip that takes on the color of what it sits on. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - Element selector, Customize Sources, stack trace, and element deletion modals now remember the size they were resized to. ([#21045](https://github.com/craftcms/cms/discussions/21045), [#21067](https://github.com/craftcms/cms/pull/21067))
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - `csrfInput()` no longer sets no-cache headers itself. Responses containing the CSRF token get them instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
