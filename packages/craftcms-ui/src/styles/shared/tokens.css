@@ -373,6 +373,15 @@
   --c-layer-dialog: 10002;
   --c-layer-debug: 2147483000;
 
+  /* Drag and drop */
+  --c-drop-line-size: calc(2rem / 16);
+  --c-drop-line-color: var(--c-color-accent-fill-loud);
+  --c-drop-shadow-fill: var(--c-color-neutral-fill-quiet);
+  --c-drop-shadow-border-color: var(--c-color-neutral-border-quiet);
+  --c-drop-shadow-radius: var(--c-radius-md);
+  --c-drop-target-fill: var(--c-color-accent-fill-quiet);
+  --c-drag-source-opacity: 0.4;
+
   /* Callouts */
   --c-callout-radius: var(--c-pane-radius);
 

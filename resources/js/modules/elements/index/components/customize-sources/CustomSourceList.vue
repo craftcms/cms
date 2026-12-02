@@ -230,8 +230,8 @@
         'cs-item': true,
         'cs-item--active': row.id === selected,
         'cs-item--heading': row.type === 'heading',
-        'cs-item--dragging': isDragging(row.index),
-        'cs-item--drop-target': getDropIntoId() === row.id,
+        'cs-item--dragging cp-drag-source': isDragging(row.index),
+        'cs-item--drop-target cp-drop-target': getDropIntoId() === row.id,
         'cs-item--focus-ring': focusRingRowId === row.id,
       }"
     >
@@ -307,11 +307,7 @@
         </ActionMenu>
       </span>
 
-      <DropIndicator
-        contained
-        class="cs-item__drop-indicator"
-        :edge="dropEdge(row.index)"
-      />
+      <DropIndicator contained :edge="dropEdge(row.index)" />
     </li>
   </ol>
 </template>
@@ -329,6 +325,7 @@
 
   .cs-item {
     --_gap: var(--c-spacing-xs);
+    --cp-drop-gap: var(--_gap);
 
     position: relative;
     display: flex;
@@ -412,33 +409,13 @@
     color: var(--c-color-on-quiet);
   }
 
-  // The row being dragged stays where it was, grayed out, so you can see where
-  // it came from while the line shows where it's going.
-  .cs-item--dragging {
-    opacity: 0.4;
-  }
-
-  // A row from the other list is about to be dropped onto this one.
   .cs-item--drop-target {
-    background-color: var(--c-color-accent-fill-quiet);
     border-color: transparent;
   }
 
-  // Centered in the gap between rows rather than on the row's own edge, so the
-  // bottom of one row and the top of the next draw the same line.
-  // Scoped under `.cs-item` to outrank DropIndicator's own contained offsets.
-  .cs-item .cs-item__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--_gap) / -2 - 1px);
-  }
-
-  .cs-item .cs-item__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--_gap) / -2 - 1px);
-  }
-
-  // A heading's margin widens the gap above it, so the line above one belongs
-  // in the middle of that larger gap.
-  .cs-item--heading .cs-item__drop-indicator.drop-indicator--top {
-    inset-block-start: calc((var(--_gap) + var(--c-spacing-md)) / -2 - 1px);
+  // A heading's margin widens the gap above it.
+  .cs-item--heading {
+    --cp-drop-gap: calc(var(--_gap) + var(--c-spacing-md));
   }
 
   // The handle and the menu each sit in a box as tall as a one-line row — the

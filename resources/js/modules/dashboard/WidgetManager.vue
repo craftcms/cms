@@ -106,13 +106,13 @@
         v-if="!widgets.length"
         :label="t('You don’t have any widgets yet.')"
       ></craft-empty>
-      <ul v-else class="m-0 p-0 grid gap-sm">
+      <ul v-else class="widget-manager__list m-0 p-0 grid gap-sm">
         <li
           v-for="(widget, index) in widgets"
           :key="widget.id"
           :ref="(el) => setItemRef(el, widget.id)"
           class="widget-manager__item relative flex flex-wrap items-center gap-sm px-sm py-md rounded bg-(--c-color-fill-quiet)"
-          :class="{'widget-manager__item--dragging': isDragging(widget)}"
+          :class="{'cp-drag-source': isDragging(widget)}"
         >
           <craft-reorder-button
             :ref="
@@ -183,11 +183,7 @@
               <craft-icon name="trash" :label="t('Delete')"></craft-icon>
             </craft-button>
           </div>
-          <DropIndicator
-            contained
-            class="widget-manager__drop-indicator"
-            :edge="dropEdge(index)"
-          />
+          <DropIndicator contained :edge="dropEdge(index)" />
         </li>
       </ul>
     </div>
@@ -195,20 +191,8 @@
 </template>
 
 <style scoped>
-  /* The widget being dragged stays where it was, faded, so you can see where
-     it came from while the line shows where it's going. */
-  .widget-manager__item--dragging {
-    opacity: 0.4;
-  }
-
-  /* Centered in the gap between rows rather than on a row's own edge. Scoped
-     under the item to outrank DropIndicator's contained offsets. */
-  .widget-manager__item .widget-manager__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--c-spacing-sm) / -2 - 1px);
-  }
-
-  .widget-manager__item .widget-manager__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--c-spacing-sm) / -2 - 1px);
+  .widget-manager__list {
+    --cp-drop-gap: var(--c-spacing-sm);
   }
 </style>
 

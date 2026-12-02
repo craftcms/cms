@@ -102,8 +102,8 @@
         :class="{
           route: true,
           'route--readonly': readOnly,
-          'route--dragging':
-            !readOnly && getDragState(route.uid).type === 'is-dragging',
+          'cp-drag-source':
+            !readOnly && getDragState(route.uid).type !== 'idle',
         }"
       >
         <div v-if="isMultiSite" class="route__site">
@@ -168,6 +168,7 @@
     grid-template-areas: 'site parts icon template actions';
     grid-template-columns: auto auto auto 1fr auto;
     gap: var(--c-spacing-sm) 0;
+    --cp-drop-gap: var(--c-spacing-sm);
   }
 
   .route {
@@ -186,10 +187,6 @@
   .route--readonly {
     cursor: pointer;
     opacity: 0.75;
-  }
-
-  .route--dragging {
-    opacity: 0.45;
   }
 
   .route-site {

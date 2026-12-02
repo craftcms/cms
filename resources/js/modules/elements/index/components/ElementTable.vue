@@ -188,7 +188,7 @@
         ? {'--structure-level': row.original.level ?? 1}
         : undefined,
       class: {
-        'row--dragging': structureDrag.isDragging(row.id),
+        'cp-drag-source': structureDrag.isDragging(row.id),
         'row--drop-child':
           structureDrag.instructionFor(row.id)?.type === 'make-child',
       },
@@ -433,11 +433,14 @@
     overflow: visible;
   }
 
-  :deep(.row--dragging) {
-    opacity: 0.4;
+  :deep(.row--drop-child > td) {
+    background-color: var(--c-drop-target-fill);
   }
 
-  :deep(.row--drop-child > td) {
-    background-color: var(--c-color-accent-fill-quiet);
+  @media (forced-colors: active) {
+    :deep(.row--drop-child) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 </style>

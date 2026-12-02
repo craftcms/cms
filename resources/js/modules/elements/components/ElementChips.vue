@@ -2,11 +2,7 @@
   import {computed} from 'vue';
   import {t, type ChipThumbSizeValue} from '@craftcms/ui';
   import '@craftcms/ui/components/chip/chip';
-  import DragShadow from '@/common/components/DragShadow.vue';
-  import {
-    useReorderableItems,
-    type DropState,
-  } from '@/common/composables/useReorderableItems';
+  import DragList from '@/common/components/DragList.vue';
   import {
     useSelectable,
     type Selectable,
@@ -65,8 +61,6 @@
     suffix?(props: SlotProps): unknown;
   }>();
 
-  const ids = computed(() => props.data.map((element) => element.id));
-
   /**
    * The top-level chips, each with the elements nested under it. Elements
    * without a level are all top-level.
@@ -101,31 +95,24 @@
     return element.label;
   }
 
-  const {setItemRef, setHandleRef, getDragState, getDropState, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => ids.value,
-      onReorder: (startIndex, finishIndex) =>
-        emit('reorder', startIndex, finishIndex),
-      enabled: () => props.sortable,
-    });
+  /** Reports a move between top-level chips by the elements' own indexes. */
+  function onReorder(fromBranch: number, toBranch: number): void {
+    const from = branches.value[fromBranch];
+    const to = branches.value[toBranch];
 
-  /** The drop indicator only shows while something is actually over a chip. */
-  function overDropState(
-    id: number | string
-  ): Extract<DropState, {type: 'is-over'}> | null {
-    const state = getDropState(id);
-
-    return state.type === 'is-over' ? state : null;
+    if (from && to) {
+      emit('reorder', from.index, to.index);
+    }
   }
 
-  function move(index: number, delta: number): void {
-    const target = index + delta;
+  function move(branchIndex: number, delta: number): void {
+    const target = branchIndex + delta;
 
-    if (target < 0 || target >= props.data.length) {
+    if (target < 0 || target >= branches.value.length) {
       return;
     }
 
-    emit('reorder', index, target);
+    onReorder(branchIndex, target);
   }
 
   const ownSelection = useSelectable({
@@ -186,24 +173,25 @@
   ride along in the chip body (a relation field's hidden inputs, say).
 -->
 <template>
-  <ul :class="inline ? 'element-chips element-chips--inline' : 'element-chips'">
-    <li
-      v-for="{element, index, descendants} in branches"
-      :key="element.id"
-      :ref="(el) => setItemRef(el as HTMLElement, element.id)"
-      class="element-chips__item"
-      :class="{
-        'element-chips__item--dragging':
-          getDragState(element.id).type === 'is-dragging',
-        'element-chips__item--hidden':
-          getDragState(element.id).type === 'is-dragging-and-left-self',
+  <DragList
+    :class="inline ? 'element-chips element-chips--inline' : 'element-chips'"
+    :items="branches"
+    :item-key="(branch) => branch.element.id"
+    :item-class="() => 'element-chips__item'"
+    :orientation="inline ? 'horizontal' : 'vertical'"
+    indicator="shadow"
+    :enabled="sortable"
+    @reorder="onReorder"
+  >
+    <template
+      #item="{
+        item: {element, index, descendants},
+        index: branchIndex,
+        setHandleRef,
+        position,
+        orientation,
       }"
     >
-      <DragShadow
-        v-if="overDropState(element.id)?.closestEdge === 'top'"
-        :height="overDropState(element.id)?.draggingRect?.height"
-      />
-
       <span
         v-if="nested"
         class="element-chips__branch"
@@ -277,27 +265,18 @@
         <div slot="suffix" class="element-chips__suffix flex items-center">
           <slot name="suffix" :element="element" :index="index"></slot>
 
-          <span
-            v-if="sortable"
-            :ref="(el) => setHandleRef(el as HTMLElement, element.id)"
-            class="drag-handle"
-          >
+          <span v-if="sortable" :ref="setHandleRef" class="drag-handle">
             <craft-reorder-button
-              :position="getRowPosition(index)"
-              :orientation="inline ? 'horizontal' : 'vertical'"
+              :position="position"
+              :orientation="orientation"
               @craft-reorder="
                 (event: CustomEvent<{direction: 'up' | 'down'}>) =>
-                  move(index, event.detail.direction === 'up' ? -1 : 1)
+                  move(branchIndex, event.detail.direction === 'up' ? -1 : 1)
               "
             ></craft-reorder-button>
           </span>
         </div>
       </craft-chip>
-
-      <DragShadow
-        v-if="overDropState(element.id)?.closestEdge === 'bottom'"
-        :height="overDropState(element.id)?.draggingRect?.height"
-      />
 
       <ElementChips
         v-if="descendants.length"
@@ -321,15 +300,12 @@
           <slot name="suffix" v-bind="slotProps"></slot>
         </template>
       </ElementChips>
-    </li>
-  </ul>
+    </template>
+  </DragList>
 </template>
 
 <style scoped lang="scss">
   .element-chips {
-    margin: 0;
-    padding: 0;
-    list-style: none;
     display: grid;
     gap: var(--c-spacing-sm);
     align-items: start;
@@ -342,7 +318,7 @@
 
   // Lets a chip with a long label shrink to the list and truncate, rather
   // than widening it.
-  .element-chips__item {
+  .element-chips :deep(> .element-chips__item) {
     min-width: 0;
   }
 
@@ -358,7 +334,7 @@
     margin-block-start: var(--c-spacing-sm);
     margin-inline-start: var(--c-spacing-md);
 
-    > .element-chips__item {
+    :deep(> .element-chips__item) {
       position: relative;
       display: grid;
       grid-template-columns: var(--c-spacing-lg) minmax(0, 1fr);
@@ -404,21 +380,5 @@
       border-block-end: 1px solid var(--c-color-neutral-border-quiet);
       border-end-start-radius: var(--c-spacing-xs);
     }
-  }
-
-  // Dragging, but still over itself — dim rather than remove, so the list
-  // doesn't reflow under the cursor.
-  .element-chips__item--dragging {
-    opacity: 0.4;
-  }
-
-  // Dragged away from itself: collapse vertically but keep the width, so the
-  // container doesn't shrink when the widest chip is the one being moved.
-  .element-chips__item--hidden {
-    visibility: hidden;
-    height: 0;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
   }
 </style>

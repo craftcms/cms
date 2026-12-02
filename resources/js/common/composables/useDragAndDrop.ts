@@ -20,8 +20,8 @@ export type Axis = 'vertical' | 'horizontal';
 // States for the item being dragged
 export type DragState =
   | {type: 'idle'}
-  | {type: 'is-dragging'}
-  | {type: 'is-dragging-and-left-self'};
+  | {type: 'is-dragging'; rect: DOMRect}
+  | {type: 'is-dragging-and-left-self'; rect: DOMRect};
 
 // States for items being dragged over
 export type DropState =
@@ -199,10 +199,32 @@ export function useDragAndDrop(
     return dropIndex.value;
   }
 
+  /**
+   * The target's closest edge, as the list reads it: in a right-to-left
+   * horizontal list, an item's right edge comes before it.
+   */
+  function logicalEdge(target: {
+    data: Record<string | symbol, unknown>;
+    element: Element;
+  }): Edge | null {
+    const edge = extractClosestEdge(target.data);
+
+    if (
+      (edge === 'left' || edge === 'right') &&
+      getComputedStyle(target.element).direction === 'rtl'
+    ) {
+      return edge === 'left' ? 'right' : 'left';
+    }
+
+    return edge;
+  }
+
   /** The gap under the pointer, from the innermost drop target. */
   function updateDropIndex(
     source: ElementDragPayload,
-    target: {data: Record<string | symbol, unknown>} | undefined
+    target:
+      | {data: Record<string | symbol, unknown>; element: Element}
+      | undefined
   ) {
     const sourceData = source.data;
     const targetData = target?.data;
@@ -220,7 +242,7 @@ export function useDragAndDrop(
       return;
     }
 
-    const edge = extractClosestEdge(targetData);
+    const edge = logicalEdge(target);
 
     dropIndex.value =
       edge === 'bottom' || edge === 'right'
@@ -323,8 +345,13 @@ export function useDragAndDrop(
             nativeSetDragImage,
           });
         },
-        onDragStart() {
-          setDragState(id, {type: 'is-dragging'});
+        onDragStart({source}) {
+          setDragState(id, {
+            type: 'is-dragging',
+            rect: isItemData(source.data)
+              ? source.data.rect
+              : element.getBoundingClientRect(),
+          });
         },
         onDrop() {
           setDragState(id, idleDragState);
@@ -408,7 +435,10 @@ export function useDragAndDrop(
 
           // If the dragged item is leaving itself, update its drag state
           if (source.data.id === id) {
-            setDragState(id, {type: 'is-dragging-and-left-self'});
+            setDragState(id, {
+              type: 'is-dragging-and-left-self',
+              rect: source.data.rect,
+            });
             return;
           }
 
@@ -461,7 +491,7 @@ export function useDragAndDrop(
 
         const startIndex = sourceData.index;
         const indexOfTarget = targetData.index;
-        const closestEdgeOfTarget = extractClosestEdge(targetData);
+        const closestEdgeOfTarget = logicalEdge(target);
 
         const finishIndex = getReorderDestinationIndex({
           startIndex,

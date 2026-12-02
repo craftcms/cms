@@ -28,13 +28,14 @@ export default css`
   }
 
   .items {
+    --_gap: var(--c-checkbox-group-spacing, var(--c-spacing-sm));
     display: grid;
-    gap: var(--c-checkbox-group-spacing, var(--c-spacing-sm));
+    gap: var(--_gap);
     justify-self: stretch;
   }
 
   :host([presentation='add-menu']) .items {
-    gap: var(--c-spacing-xs);
+    --_gap: var(--c-spacing-xs);
   }
 
   .row {
@@ -50,24 +51,30 @@ export default css`
   }
 
   .row--dragging {
-    opacity: 0.4;
+    opacity: var(--c-drag-source-opacity);
   }
 
   .row[data-drop]::before {
+    --_offset: calc(var(--_gap) / -2 - var(--c-drop-line-size) / 2);
     content: '';
     position: absolute;
     inset-inline: 0;
-    border-block-start: calc(2rem / 16) solid
-      var(--c-color-accent-fill-loud, #2563eb);
+    border-block-start: var(--c-drop-line-size) solid var(--c-drop-line-color);
     pointer-events: none;
   }
 
   .row[data-drop='before']::before {
-    inset-block-start: calc(var(--c-spacing-xs) * -1);
+    inset-block-start: var(--_offset);
   }
 
   .row[data-drop='after']::before {
-    inset-block-end: calc(var(--c-spacing-xs) * -1);
+    inset-block-end: var(--_offset);
+  }
+
+  @media (forced-colors: active) {
+    .row[data-drop]::before {
+      border-color: Highlight;
+    }
   }
 
   .handle {

@@ -1,11 +1,6 @@
 <script setup lang="ts">
   import {t, type ChipThumbSizeValue} from '@craftcms/ui';
-  import {computed} from 'vue';
-  import DragShadow from '@/common/components/DragShadow.vue';
-  import {
-    useReorderableItems,
-    type DropState,
-  } from '@/common/composables/useReorderableItems';
+  import DragList from '@/common/components/DragList.vue';
   import DynamicHtmlRenderer from '@/common/components/DynamicHtmlRenderer.vue';
   import PlaceholderShape from '@/common/components/PlaceholderShape.vue';
   import type {Selectable} from '@/common/composables/useSelectable';
@@ -85,24 +80,6 @@
     (event: 'reorder', startIndex: number, finishIndex: number): void;
     (event: 'edit', element: ThumbElement): void;
   }>();
-
-  const ids = computed(() => props.data.map((element) => element.id));
-
-  const {setItemRef, setHandleRef, getDragState, getDropState, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => ids.value,
-      onReorder: (startIndex, finishIndex) =>
-        emit('reorder', startIndex, finishIndex),
-      enabled: () => props.sortable && !props.interactionsDisabled,
-    });
-
-  function overDropState(
-    id: string | number
-  ): Extract<DropState, {type: 'is-over'}> | null {
-    const state = getDropState(id);
-
-    return state.type === 'is-over' ? state : null;
-  }
 
   function move(index: number, delta: number): void {
     const target = index + delta;
@@ -254,30 +231,43 @@
       <slot name="header-after" />
     </div>
 
-    <ul class="thumbsview" :data-thumb-size="thumbSize">
-      <li
-        v-for="(element, thumbIdx) in data"
-        :key="element.id"
-        :data-id="String(element.id)"
-        :ref="(el) => setItemRef(el as HTMLElement, element.id)"
-        v-bind="itemBehavior?.attrs?.(element)"
-        :tabindex="selectable ? 0 : undefined"
-        @keydown="onTileKeydown(element.id, thumbIdx, $event)"
-        @click="onTileClick(element, $event)"
-        @dblclick="onTileDblclick(element, $event)"
-        :class="{
+    <DragList
+      class="thumbsview"
+      :data-thumb-size="thumbSize"
+      :items="data"
+      :item-key="(element) => element.id"
+      orientation="grid"
+      indicator="shadow"
+      :enabled="sortable && !interactionsDisabled"
+      :item-class="
+        (element) => ({
           element: true,
           'element--selectable': selectable,
           'element--selected': selection.isSelected(element.id),
-          'element--dragging': getDragState(element.id).type === 'is-dragging',
-          'element--hidden':
-            getDragState(element.id).type === 'is-dragging-and-left-self',
+        })
+      "
+      :item-attrs="
+        (element, thumbIdx) => ({
+          'data-id': String(element.id),
+          ...itemBehavior?.attrs?.(element),
+          tabindex: selectable ? 0 : undefined,
+          onKeydown: (event: KeyboardEvent) =>
+            onTileKeydown(element.id, thumbIdx, event),
+          onClick: (event: MouseEvent) => onTileClick(element, event),
+          onDblclick: (event: MouseEvent) => onTileDblclick(element, event),
+        })
+      "
+      @reorder="(from, to) => emit('reorder', from, to)"
+    >
+      <template
+        #item="{
+          item: element,
+          index: thumbIdx,
+          setHandleRef,
+          position,
+          orientation,
         }"
       >
-        <DragShadow
-          v-if="overDropState(element.id)?.closestEdge === 'top'"
-          :height="overDropState(element.id)?.draggingRect?.height"
-        />
         <craft-chip
           prefix-placement="block-start"
           appearance="outline-fill"
@@ -326,13 +316,13 @@
             <slot name="actions" :element="element" :index="thumbIdx"></slot>
             <span
               v-if="sortable"
-              :ref="(el) => setHandleRef(el as HTMLElement, element.id)"
+              :ref="setHandleRef"
               class="thumb-handle drag-handle"
             >
               <craft-reorder-button
                 .disabled="interactionsDisabled"
-                :position="getRowPosition(thumbIdx)"
-                orientation="horizontal"
+                :position="position"
+                :orientation="orientation"
                 @craft-reorder="
                   (event: CustomEvent<{direction: 'up' | 'down'}>) =>
                     move(thumbIdx, event.detail.direction === 'up' ? -1 : 1)
@@ -341,12 +331,8 @@
             </span>
           </div>
         </craft-chip>
-        <DragShadow
-          v-if="overDropState(element.id)?.closestEdge === 'bottom'"
-          :height="overDropState(element.id)?.draggingRect?.height"
-        />
-      </li>
-    </ul>
+      </template>
+    </DragList>
   </template>
   <template v-else>
     <slot name="empty">
@@ -401,14 +387,15 @@
 
   // The chip draws the tile; the item only holds it, so its focus ring
   // follows the tile's corners.
-  .thumbsview > li {
+  .thumbsview > li,
+  .thumbsview :deep(> li) {
     position: relative;
     display: flex;
     border-radius: var(--c-radius-lg);
   }
 
-  .thumbsview[data-thumb-size='sm'] > li,
-  .thumbsview[data-thumb-size='md'] > li {
+  .thumbsview[data-thumb-size='sm'] :deep(> li),
+  .thumbsview[data-thumb-size='md'] :deep(> li) {
     border-radius: var(--c-radius-md);
   }
 
@@ -447,17 +434,5 @@
   .thumb-label-placeholder {
     inline-size: 6rem;
     margin-block: 0.25rem;
-  }
-
-  // Dragging, but still over itself — dim rather than remove, so the grid
-  // doesn't reflow under the cursor.
-  .thumbsview > li.element--dragging {
-    opacity: 0.4;
-  }
-
-  // Dragged away from itself: hide it but keep the footprint, so the grid
-  // doesn't reshuffle around the gap.
-  .thumbsview > li.element--hidden {
-    visibility: hidden;
   }
 </style>

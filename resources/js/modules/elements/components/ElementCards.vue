@@ -366,18 +366,6 @@
     position: relative;
   }
 
-  // Dragging, but still over itself — dim rather than remove, so the grid
-  // doesn't reflow under the cursor.
-  .card-grid > li.is-dragging {
-    opacity: 0.4;
-  }
-
-  // Dragged away from itself: collapse but keep the footprint, so the grid
-  // doesn't reshuffle around the gap.
-  .card-grid > li.is-dragging-away {
-    visibility: hidden;
-  }
-
   .card-grid :deep(> li > craft-card) {
     height: 100%;
   }

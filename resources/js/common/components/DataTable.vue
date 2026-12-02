@@ -597,8 +597,8 @@
               sel: !!selection && row.getIsSelected(),
               'cp-table-row--clickable':
                 selectable && !selectionDisabled && row.getCanSelect(),
-              'row--dragging':
-                !readOnly && getDragState(row.id).type === 'is-dragging',
+              'cp-drag-source':
+                !readOnly && getDragState(row.id).type !== 'idle',
             }"
             :tabindex="selectable ? 0 : undefined"
             v-bind="rowAttributes?.(row)"
@@ -628,7 +628,10 @@
               >
             </td>
             <template v-if="reorderable && !readOnly">
-              <td :class="{'border-b-0': hideBottomBorder(rowIdx)}">
+              <td
+                class="cp-table-cell--reorder"
+                :class="{'border-b-0': hideBottomBorder(rowIdx)}"
+              >
                 <div v-if="isRowReorderable(row)">
                   <craft-reorder-button
                     .disabled="interactionsDisabled"
@@ -733,8 +736,8 @@
     white-space: normal;
     background-color: var(--c-surface-sunken);
   }
-  :deep(.row--dragging) {
-    opacity: 0.4;
+  .cp-table-cell--reorder {
+    overflow: visible;
   }
 
   .cp-table-placeholder-checkbox {

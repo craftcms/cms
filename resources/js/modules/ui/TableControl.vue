@@ -588,7 +588,7 @@
             "
             :class="{
               hidden,
-              'row--dragging': getDragState(row.id).type === 'is-dragging',
+              'cp-drag-source': getDragState(row.id).type !== 'idle',
             }"
             :hidden="hidden"
             :data-row-id="row.id"
@@ -740,10 +740,6 @@
     margin-inline: calc(var(--cp-scroll-bleed, 0px) * -1);
     padding-inline: var(--cp-scroll-bleed, 0px);
     scroll-padding-inline: var(--cp-scroll-bleed, 0px);
-  }
-
-  .row--dragging {
-    opacity: 0.4;
   }
 
   /* Row action buttons sit as close to the cell edge as the money input's clear button */
