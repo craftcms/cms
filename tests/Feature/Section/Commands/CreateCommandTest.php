@@ -87,11 +87,12 @@ it('preserves rejection of duplicate entry type assignments', function () {
         ->run())->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('creates a section when project config is read-only and --force is passed', function () {
+it('creates a section when the read-only project config confirmation is accepted', function () {
     EntryType::factory()->create(['handle' => 'article']);
     app(ProjectConfig::class)->readOnly = true;
 
-    $this->artisan('craft:sections:create', ['--entryTypes' => ['article'], '--force' => true])
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['article']])
+        ->expectsConfirmation('Are you sure you want to run this command?', 'yes')
         ->expectsQuestion('Section name', 'News')
         ->expectsQuestion('Section handle', 'news')
         ->expectsQuestion('Section type', 'channel')

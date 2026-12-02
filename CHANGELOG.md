@@ -124,7 +124,7 @@
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
 - Fixed a bug where `craft:migrate:all` exited successfully when its confirmation was declined. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where `craft:update` could finish successfully without running migrations in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
-- Fixed a bug where `craft:install` had no `--force` option to run it non-interactively in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- `craft:install` no longer asks for confirmation in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed bugs where `craft:sections:create` and `craft:sections:delete` continued after their read-only project config confirmation was declined, and failed after it was accepted. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))

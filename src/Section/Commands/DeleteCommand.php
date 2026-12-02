@@ -26,10 +26,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
     use CraftCommand;
 
     #[\Override]
-    protected $signature = 'craft:sections:delete
-        {sectionHandle : The section handle}
-        {--force : Force the operation to run when project config changes aren’t allowed.}
-    ';
+    protected $signature = 'craft:sections:delete {sectionHandle : The section handle}';
 
     #[\Override]
     protected $description = 'Delete a section';

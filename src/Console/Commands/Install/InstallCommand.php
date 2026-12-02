@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -40,7 +39,6 @@ use function Laravel\Prompts\warning;
  */
 class InstallCommand extends Command
 {
-    use ConfirmableTrait;
     use CraftCommand;
     use SiteDefaults;
 
@@ -53,7 +51,6 @@ class InstallCommand extends Command
         {--siteUrl= : The default site URL for the first site to create during install.}
         {--language= : The default language for the first site to create during install.}
         {--timezone= : The app’s default timezone, typically configured in Settings → General.}
-        {--force : Force the operation to run when in production.}
     ';
 
     #[Override]
@@ -71,10 +68,6 @@ class InstallCommand extends Command
             warning('Craft is already installed!');
 
             return self::SUCCESS;
-        }
-
-        if (! $this->confirmToProceed()) {
-            return self::FAILURE;
         }
 
         try {

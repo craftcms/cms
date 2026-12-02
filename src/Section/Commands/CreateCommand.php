@@ -47,7 +47,6 @@ class CreateCommand extends Command
         {--entryTypes=* : Comma-separated list of entry type handles to assign to the section.}
         {--uriFormat= : The entry URI format to set for each site.}
         {--template= : The template to load when an entry’s URL is requested.}
-        {--force : Force the operation to run when project config changes aren’t allowed.}
     ';
 
     #[\Override]
