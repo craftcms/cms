@@ -44,7 +44,7 @@ export const Default: Story = {
     await expect(indicator.getAttribute('fill')).toBe('gray');
     const dot = indicator.shadowRoot!.querySelector('.indicator')!;
     await expect(dot.getAttribute('style')).toContain(
-      'var(--c-color-gray-fill-loud)'
+      'var(--c-color-gray-border-normal)'
     );
     // … and the host reflects the resolved color for its own surface styling.
     await expect(host.dataset.color).toBe('gray');

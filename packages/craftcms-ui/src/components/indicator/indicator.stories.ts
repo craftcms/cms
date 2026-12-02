@@ -28,7 +28,7 @@ const row = (label: string, attrs: {fill?: string; size?: string}) => html`
       (appearance) => html`
         <td style="padding: 0.25rem 0.75rem">
           <craft-indicator
-            fill="${attrs.fill ?? 'var(--c-color-fill-loud)'}"
+            fill="${attrs.fill ?? 'var(--c-color-border-normal)'}"
             size="${attrs.size ?? 'md'}"
             appearance="${appearance}"
             label="${label} ${appearance}"

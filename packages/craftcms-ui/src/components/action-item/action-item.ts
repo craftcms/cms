@@ -136,8 +136,8 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   @property({attribute: 'icon-color'}) iconColor: string | null = null;
 
   /**
-   * The icon's color: the color's loud tone, which stays vibrant in both
-   * themes. Black and white are the same in both themes, so one of them would
+   * The icon's color: the color's mark color, which keeps 3:1 against the
+   * surface. Black and white are the same in both themes, so one of them would
    * vanish against the surface; they take the default text color instead.
    */
   #iconColorValue(color: string): string {
@@ -147,7 +147,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
 
     return color === 'black' || color === 'white'
       ? 'var(--c-text-default)'
-      : `var(--c-color-${color}-fill-loud, currentColor)`;
+      : `var(--c-color-${color}-border-normal, currentColor)`;
   }
 
   /** Renders the item as a link to this URL instead of as a button. */
