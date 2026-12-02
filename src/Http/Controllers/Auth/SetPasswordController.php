@@ -69,8 +69,8 @@ readonly class SetPasswordController extends AuthenticationController
     public function store(Request $request, Users $users, Elements $elements): Response|View|InertiaResponse
     {
         $request->validate([
-            'code' => ['required'],
-            'uid' => ['required'],
+            'code' => ['required', 'string'],
+            'uid' => ['required', 'string'],
             'newPassword' => ['required', Password::default()],
         ]);
 

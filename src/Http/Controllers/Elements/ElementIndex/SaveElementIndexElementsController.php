@@ -50,6 +50,14 @@ class SaveElementIndexElementsController
         ]);
 
         $data = $this->request->array($namespace);
+
+        // Elements are identified by their data keys, so their IDs can't be posted too
+        foreach ($data as $elementData) {
+            if (is_array($elementData) && Arr::hasAny($elementData, ['id', 'uid', 'canonicalId'])) {
+                abort(400, 'Changing an element’s ID is not allowed.');
+            }
+        }
+
         $originalIds = $this->elementIds($data);
         $embeddedScope = $request->context() === ElementSources::CONTEXT_EMBEDDED_INDEX ? $request->embeddedIndexScope() : null;
         $embedded = $embeddedScope instanceof EmbeddedNestedElementScope;

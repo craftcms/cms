@@ -93,6 +93,11 @@ test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [
         'password' => 'secret',
     ])->assertJsonValidationErrors(['loginName']);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => ['admin'],
+        'password' => 'secret',
+    ])->assertJsonValidationErrors(['loginName']);
 });
 
 test('attemptLogin counts a wrong password once', function () {
