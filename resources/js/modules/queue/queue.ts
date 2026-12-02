@@ -36,7 +36,6 @@ export class QueueService extends EventTarget {
   enabled: boolean = true;
   #appId: string = '';
   canAccessQueueManager: boolean = false;
-  #runAutomatically: boolean = true;
 
   // Job state
   totalJobs: number = 0;
@@ -75,7 +74,6 @@ export class QueueService extends EventTarget {
   initialize(options: QueueServiceOptions = {}) {
     this.#appId = options.appId ?? '';
     this.canAccessQueueManager = options.canAccessQueueManager ?? false;
-    this.#runAutomatically = options.runAutomatically ?? true;
     this.#initBroadcaster();
   }
 
@@ -84,16 +82,8 @@ export class QueueService extends EventTarget {
   /**
    * Run the queue and start tracking jobs.
    * Sends a request to execute waiting jobs.
-   * Does nothing if runAutomatically is false, unless `force` is set — for
-   * someone who asked for the queue to run.
    */
-  async runQueue({force = false}: {force?: boolean} = {}): Promise<void> {
-    if (!this.#runAutomatically && !force) {
-      // Just track progress without triggering queue execution
-      this.startTracking(false, true);
-      return;
-    }
-
+  async runQueue(): Promise<void> {
     try {
       await http.post(this.#config.getActionUrl('queue/run'));
     } catch (e: unknown) {

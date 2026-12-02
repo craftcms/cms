@@ -10,9 +10,9 @@ it('is unique while queued or running', function () {
     expect(new RunGarbageCollection)->toBeInstanceOf(ShouldBeUnique::class);
 });
 
-it('forces garbage collection when handled', function () {
+it('runs garbage collection when handled', function () {
     $garbageCollection = Mockery::mock(GarbageCollection::class);
-    $garbageCollection->shouldReceive('run')->once()->with(true);
+    $garbageCollection->shouldReceive('run')->once();
 
     new RunGarbageCollection()->handle($garbageCollection);
 });

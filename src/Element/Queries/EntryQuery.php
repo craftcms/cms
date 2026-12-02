@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries;
 
 use Closure;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
@@ -133,10 +132,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             'entries.expiryDate as expiryDate',
         ]);
 
-        if (Cms::config()->staticStatuses) {
-            $this->query->addSelect(['entries.status as status']);
-        }
-
         $this->beforeQuery(static function (self $query) {
             static::applyEditable($query, $query->editable, $query);
             static::applySavable($query, $query->savable, $query);
@@ -146,16 +141,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     #[Override]
     protected function statusCondition(string $status): Closure
     {
-        if (
-            Cms::config()->staticStatuses &&
-            in_array($status, [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED])
-        ) {
-            return fn (Builder $query) => $query
-                ->whereBool('elements.enabled', true)
-                ->whereBool('elements_sites.enabled', true)
-                ->where('entries.status', $status);
-        }
-
         // Always consider “now” to be the current time @ 59 seconds into the minute.
         // This makes entry queries more cacheable, since they only change once every minute (https://github.com/craftcms/cms/issues/5389),
         // while not excluding any entries that may have just been published in the past minute (https://github.com/craftcms/cms/issues/7853).
@@ -368,7 +353,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     #[Override]
     protected function nextStatusChangeDate(): ?DateTimeInterface
     {
-        if (Cms::config()->staticStatuses || $this->archived || ! $this->status) {
+        if ($this->archived || ! $this->status) {
             return null;
         }
 

@@ -4,7 +4,7 @@ import AssetUploadButton from './AssetUploadButton.vue';
 import {Uploader} from '@/modules/uploader/uploader';
 
 vi.mock('@/modules/queue/queue', () => ({
-  QueueService: {getInstance: () => ({runQueue: vi.fn(async () => {})})},
+  QueueService: {getInstance: () => ({startTracking: vi.fn()})},
 }));
 vi.mock('@/modules/uploader/uploader', () => ({Uploader: vi.fn()}));
 import {assetUploadQueue} from '@/modules/uploader/asset-upload-queue';

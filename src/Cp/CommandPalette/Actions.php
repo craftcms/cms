@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Cp\CommandPalette;
 use CraftCms\Cms\Ai\Skills\AgentSkills;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Config\GeneralConfig;
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Edition;
@@ -175,9 +174,6 @@ class Actions
             return $actions;
         }
 
-        // Laravel's scheduler publishes scheduled releases, so only offer to schedule them while it's running.
-        $schedulerRunning = app(SchedulerHeartbeat::class)->isRunning();
-
         foreach ($releases as $release) {
             /** @var Release $release */
             if ($user->can('publish', $release)) {
@@ -194,7 +190,7 @@ class Actions
                     ]);
             }
 
-            if ($schedulerRunning && $release->status === ReleaseStatus::Draft && $user->can('publish', $release)) {
+            if ($release->status === ReleaseStatus::Draft && $user->can('publish', $release)) {
                 $actions[] = new CommandPaletteItem()
                     ->id("schedule-release-$release->id")
                     ->label(t('Schedule {release}', ['release' => $release->name]))

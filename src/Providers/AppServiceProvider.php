@@ -10,7 +10,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
-use CraftCms\Cms\GarbageCollection\GarbageCollection;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Http\Mixins\RequestMixin;
 use CraftCms\Cms\Http\Mixins\SessionMixin;
@@ -18,7 +17,6 @@ use CraftCms\Cms\Http\Mixins\TestResponseMixin;
 use CraftCms\Cms\Http\RequestBodyLogProcessor;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Env;
-use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Template;
@@ -139,10 +137,6 @@ class AppServiceProvider extends ServiceProvider
              */
             if (! Password::$defaultCallback) {
                 Password::defaults(fn () => Password::min(self::$minPasswordLength)->max(self::$maxPasswordLength));
-            }
-
-            if (Cms::isInstalled() && ! Updates::isCraftUpdatePending()) {
-                app(GarbageCollection::class)->queue();
             }
         });
 

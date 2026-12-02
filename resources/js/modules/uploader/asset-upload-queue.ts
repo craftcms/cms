@@ -253,7 +253,7 @@ export class AssetUploadQueue extends UploadQueue<
       this.completedBatches.add(batch);
     }
     batch.notification.update(batch.completed);
-    void QueueService.getInstance().runQueue();
+    QueueService.getInstance().startTracking(false, true);
   }
 
   private changed(job: QueuedAssetUpload): void {

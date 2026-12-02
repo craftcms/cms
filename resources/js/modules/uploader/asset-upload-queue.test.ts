@@ -4,7 +4,7 @@ import type {LitElement} from 'lit';
 import type {FileUploadNotificationElement} from './file-upload-notification.ce';
 
 vi.mock('@/modules/queue/queue', () => ({
-  QueueService: {getInstance: () => ({runQueue: vi.fn(async () => {})})},
+  QueueService: {getInstance: () => ({startTracking: vi.fn()})},
 }));
 
 const ui = vi.hoisted(() => ({on: vi.fn(), post: vi.fn(), visit: vi.fn()}));

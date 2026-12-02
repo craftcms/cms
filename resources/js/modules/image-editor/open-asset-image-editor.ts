@@ -32,7 +32,7 @@ export async function openAssetImageEditor(
       : asset;
 
   await openImageEditorDialog(settings, (result) => {
-    void QueueService.getInstance().runQueue();
+    QueueService.getInstance().startTracking(false, true);
     refreshPreviews();
     onSaved?.(result);
   });

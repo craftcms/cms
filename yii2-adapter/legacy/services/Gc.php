@@ -41,16 +41,10 @@ class Gc extends Component
     public const EVENT_RUN = 'run';
 
     /**
-     * @var int the probability (parts per million) that garbage collection (GC) should be performed
-     * on a request. Defaults to 10, meaning 0.001% chance.
-     *
-     * This number should be between 0 and 1000000. A value 0 means no GC will be performed at all unless forced.
+     * @var int No longer used. Garbage collection runs daily on Laravel’s scheduler.
+     * @deprecated 7.0.0
      */
-    public int $probability {
-        /** @phpstan-ignore-next-line */
-        get => app(GarbageCollection::class)->probability;
-        set(int $value) => app(GarbageCollection::class)->probability = $value;
-    }
+    public int $probability = 10;
 
     /**
      * @var bool whether [[hardDelete()]] should delete *all* soft-deleted rows,
@@ -74,14 +68,16 @@ class Gc extends Component
     }
 
     /**
-     * Possibly runs garbage collection.
+     * Runs garbage collection, if forced.
      *
-     * @param bool $force Whether garbage collection should be forced. If left as `false`, then
-     * garbage collection will only run if a random condition passes, factoring in [[probability]].
+     * @param bool $force Whether to run garbage collection. Unforced runs do nothing, because garbage collection
+     * runs daily on Laravel’s scheduler.
      */
     public function run(bool $force = false): void
     {
-        app(GarbageCollection::class)->run($force);
+        if ($force) {
+            app(GarbageCollection::class)->run();
+        }
     }
 
     /**

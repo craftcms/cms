@@ -299,7 +299,7 @@ export class AssetSelectInput extends BaseElementSelectInput {
         }
       });
 
-    void QueueService.getInstance().runQueue();
+    QueueService.getInstance().startTracking(false, true);
   }
 
   _onUploadFailure({

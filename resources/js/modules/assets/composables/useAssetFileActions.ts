@@ -128,7 +128,7 @@ export function useAssetFileActions(
       onActionPerformed();
       // Renaming onto an existing file merges the two, which can leave
       // reference tags to update.
-      void QueueService.getInstance().runQueue();
+      QueueService.getInstance().startTracking(false, true);
     } catch (error) {
       const message = isHttpError<{message?: string}>(error)
         ? (error.response?.data?.message ?? t('A server error occurred.'))

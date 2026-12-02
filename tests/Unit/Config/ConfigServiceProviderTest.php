@@ -330,7 +330,7 @@ it('forwards the renamed image, backup, and queue settings', function () {
 
     new ConfigServiceProvider(app())->register();
 
-    $config = app(GeneralConfig::class)->runQueueAutomatically(false);
+    $config = app(GeneralConfig::class);
 
     expect($config->images->upscale)->toBeFalse()
         ->and($config->images->defaultQuality)->toBe(90)
@@ -338,7 +338,6 @@ it('forwards the renamed image, backup, and queue settings', function () {
         ->and($config->backups->command)->toBeFalse()
         ->and($config->getBackupOnUpdate())->toBeFalse()
         ->and($config->queue->name)->toBe('craft')
-        ->and($config->queue->runAutomatically)->toBeFalse()
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->not->toContain(GeneralConfig::class.'::queueName');
 });
 

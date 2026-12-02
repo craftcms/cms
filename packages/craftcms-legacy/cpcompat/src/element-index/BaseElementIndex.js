@@ -2009,7 +2009,7 @@ Craft.BaseElementIndex = Garnish.Base.extend(
     },
 
     afterAction: function (action, params) {
-      // There may be a new background job that needs to be run
+      // Show progress for any background jobs the action queued
       Craft.cp.runQueue();
 
       this.onAfterAction(action, params);

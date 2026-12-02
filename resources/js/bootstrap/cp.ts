@@ -160,7 +160,6 @@ const Cp = {
     }));
 
     queue.initialize({
-      runAutomatically: config.get('runQueueAutomatically', true),
       enabled: true,
       appId: config.get('systemUid', ''),
       canAccessQueueManager: config.get('canAccessQueueManager', false),
@@ -177,7 +176,7 @@ const Cp = {
 
     // The command palette's “Run pending queue jobs”.
     window.addEventListener('craft:run-queue', () => {
-      void queue.runQueue({force: true});
+      void queue.runQueue();
     });
 
     setTranslations(this.initialConfig.translations ?? {});

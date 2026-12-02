@@ -1411,13 +1411,9 @@ Craft.CP = Garnish.Base.extend(
       );
     },
 
-    /** @deprecated since 6.0. */
+    /** @deprecated since 6.0. Tracks job progress; a queue worker runs the jobs. */
     runQueue: function () {
-      if (Craft.runQueueAutomatically) {
-        Craft.queue.push(() => this.QueueService.runQueue());
-      } else {
-        this.QueueService.startTracking(false, true);
-      }
+      this.QueueService.startTracking(false, true);
     },
 
     /** @deprecated since 6.0. Use QueueService.startTracking() instead */
