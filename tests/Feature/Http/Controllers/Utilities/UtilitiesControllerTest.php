@@ -98,6 +98,26 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
         );
 });
 
+it('submits a utility’s UI to its form action, from the footer', function () {
+    get('/admin/utilities/find-replace')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.control.path', ['find'])
+            ->where('ui.nodes.1.control.path', ['replace'])
+            ->where('submit.method', 'post')
+            ->where('submit.url', fn (string $url): bool => str_ends_with($url, '/utilities/find-and-replace'))
+            ->where('submitButtonLabel', 'Find and Replace')
+            ->where('resetOnSuccess', true)
+            ->etc()
+        );
+
+    get('/admin/utilities/system-report')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('submit', null)
+            ->etc()
+        );
+});
+
 it('leaves the utilities nav to the main navigation', function () {
     // The utilities hang off the Utilities item in `Cp\Navigation` now, so the
     // page no longer describes a nav of its own — and without a `subnav` prop

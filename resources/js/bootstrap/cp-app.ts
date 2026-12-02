@@ -37,9 +37,6 @@ const pageComponents = {
   ClearCaches: defineAsyncComponent(
     () => import('@/modules/utilities/components/clear-caches/ClearCaches.vue')
   ),
-  FindReplace: defineAsyncComponent(
-    () => import('@/modules/utilities/components/find-replace/FindReplace.vue')
-  ),
   DatabaseBackup: defineAsyncComponent(
     () => import('@/modules/utilities/components/DatabaseBackup.vue')
   ),

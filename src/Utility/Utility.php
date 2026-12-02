@@ -53,6 +53,16 @@ abstract class Utility implements ComponentInterface
     }
 
     /**
+     * Returns where the utility’s {@see self::ui()} is submitted, if it’s a form.
+     *
+     * The submit button sits in the page footer.
+     */
+    public static function form(): ?UtilityForm
+    {
+        return null;
+    }
+
+    /**
      * Returns the utility's content HTML.
      */
     public static function contentHtml(): string
