@@ -1016,15 +1016,15 @@
   --c-color-accent-on-loud: var(--c-color-blue-on-loud);
 
   /* info */
-  --c-color-info-fill-quiet: var(--c-color-sky-fill-quiet);
-  --c-color-info-fill-normal: var(--c-color-sky-fill-normal);
-  --c-color-info-fill-loud: var(--c-color-sky-fill-loud);
-  --c-color-info-border-quiet: var(--c-color-sky-border-quiet);
-  --c-color-info-border-normal: var(--c-color-sky-border-normal);
-  --c-color-info-border-loud: var(--c-color-sky-border-loud);
-  --c-color-info-on-quiet: var(--c-color-sky-on-quiet);
-  --c-color-info-on-normal: var(--c-color-sky-on-normal);
-  --c-color-info-on-loud: var(--c-color-sky-on-loud);
+  --c-color-info-fill-quiet: var(--c-color-blue-fill-quiet);
+  --c-color-info-fill-normal: var(--c-color-blue-fill-normal);
+  --c-color-info-fill-loud: var(--c-color-blue-fill-loud);
+  --c-color-info-border-quiet: var(--c-color-blue-border-quiet);
+  --c-color-info-border-normal: var(--c-color-blue-border-normal);
+  --c-color-info-border-loud: var(--c-color-blue-border-loud);
+  --c-color-info-on-quiet: var(--c-color-blue-on-quiet);
+  --c-color-info-on-normal: var(--c-color-blue-on-normal);
+  --c-color-info-on-loud: var(--c-color-blue-on-loud);
 
   /* success */
   --c-color-success-fill-quiet: var(--c-color-emerald-fill-quiet);

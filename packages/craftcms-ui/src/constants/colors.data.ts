@@ -53,7 +53,7 @@ export const brightColors = ['amber', 'yellow', 'lime'] as const;
 export const semanticColors = {
   neutral: 'slate',
   accent: 'blue',
-  info: 'sky',
+  info: 'blue',
   success: 'emerald',
   warning: 'yellow',
   danger: 'red',
