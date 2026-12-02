@@ -428,14 +428,13 @@ it('announces an entry propagated to a new site after a cancelled save of it', f
     expect(Elements::saveElement($entry))->toBeTrue();
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
 
-    $cancel = true;
-    Event::listen(ElementSaving::class, function (ElementSaving $event) use (&$cancel) {
-        if ($cancel) {
+    // Cancel the save, but not the propagation below
+    Event::listen(ElementSaving::class, function (ElementSaving $event) {
+        if (! $event->element->propagating) {
             $event->isValid = false;
         }
     });
     expect(Elements::saveElement($entry))->toBeFalse();
-    $cancel = false;
 
     $siteChanges = [];
     Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
