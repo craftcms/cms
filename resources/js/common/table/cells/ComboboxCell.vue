@@ -23,6 +23,11 @@
 
   const emit = defineEmits<{change: [value: string]}>();
 
+  defineSlots<{
+    /** Shown inside the field, before its clear button. */
+    suffix?: () => any;
+  }>();
+
   const emptyOption = computed(() =>
     options.find((option) => option.value === '')
   );
@@ -60,7 +65,11 @@
       :placeholder="emptyOption?.label ?? ''"
       :clearable="emptyOption !== undefined"
       @change="onChange"
-    ></craft-combobox>
+    >
+      <span v-if="$slots.suffix" slot="suffix"
+        ><slot name="suffix"></slot
+      ></span>
+    </craft-combobox>
   </div>
 </template>
 

@@ -4,6 +4,7 @@
    * for a container column, a nested mapping of its own. A template is entered in the
    * Preview column.
    */
+  import '@craftcms/ui/components/badge/badge';
   import {t} from '@craftcms/ui';
   import {computed, ref, watch} from 'vue';
   import ComboboxCell from '@/common/table/cells/ComboboxCell.vue';
@@ -79,7 +80,13 @@
       :invalid="errors.length > 0"
       :data-mapping-invalid="errors.length ? context.panelId : undefined"
       @change="onChoose"
-    />
+    >
+      <template v-if="isSuggested" #suffix>
+        <craft-badge size="small" fill="blue" no-prefix>{{
+          t('Suggested')
+        }}</craft-badge>
+      </template>
+    </ComboboxCell>
     <ul v-if="errors.length" class="error-list">
       <li v-for="error in errors" :key="error">{{ error }}</li>
     </ul>
