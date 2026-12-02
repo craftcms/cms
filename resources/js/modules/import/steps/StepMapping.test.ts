@@ -217,7 +217,7 @@ function apply(): MappingValues {
   return applied!;
 }
 
-type ColumnId = 'incoming' | 'preview' | 'match' | 'whenEmpty';
+type ColumnId = 'incoming' | 'preview' | 'whenEmpty';
 
 /** The first row's cell in a column. */
 function cell(column: ColumnId): HTMLTableCellElement {
@@ -296,16 +296,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('renders the mapping table edge to edge in the field group, with what to do when matched contained below', () => {
+it('puts the mapping table edge to edge on one tab, and what to match on, contained, on another', () => {
   mount([title]);
 
+  const [mapping, matching] = [
+    ...container.querySelectorAll(':scope > section'),
+  ] as [Element, Element];
+
+  expect(mapping.querySelector('craft-field-group table')).not.toBeNull();
+  expect(mapping.querySelector('.cp-container')).toBeNull();
+  expect(matching.classList.contains('hidden')).toBe(true);
+  expect(matching.querySelector('.cp-container .match-fields')).not.toBeNull();
   expect(
-    container.querySelector(
-      'craft-field-group > .cp-container .matching-section'
-    )
+    matching.querySelector('.cp-container .matching-section')
   ).not.toBeNull();
-  expect(container.querySelector('craft-field-group table')).not.toBeNull();
-  expect(container.querySelector('.cp-container table')).toBeNull();
 });
 
 it('writes a chosen source column to the destination column’s path', async () => {
@@ -375,7 +379,7 @@ it('offers no Match or When empty on a container row', () => {
   mount([outerMatrix], {...emptyValues(), map: {outerMatrix: {x: 'name'}}});
 
   expect(cell('incoming').querySelector('craft-button')).not.toBeNull();
-  expect(cell('match').querySelector('craft-radio-group')).toBeNull();
+  expect(matchBox()).toBeNull();
   expect(cell('whenEmpty').querySelector('craft-select')).toBeNull();
 });
 
@@ -739,11 +743,9 @@ it('keeps a compound column’s heading only while one of its subfields is shown
   expect(rowLabels()).toEqual(['title']);
 });
 
-/** The first row's Match checkbox. */
+/** The first field's checkbox on the Matching tab. */
 function matchBox(): (HTMLElement & {checked?: boolean}) | null {
-  return container.querySelector(
-    'tbody .mapping-table__cell--match craft-checkbox'
-  );
+  return container.querySelector('.match-fields craft-checkbox');
 }
 
 function tickMatch(checked: boolean): void {
@@ -752,19 +754,16 @@ function tickMatch(checked: boolean): void {
   box.dispatchEvent(new Event('change', {bubbles: true}));
 }
 
-it('heads a Match column after Preview, empty until a row is mapped, then ticked to match rows on it', async () => {
+it('lists a field on the Matching tab once it’s mapped, to be ticked to match rows on it', async () => {
   mount([title]);
 
-  expect(headers()[3]).toMatch(/^Match/);
-  expect(headers()[3]).toContain(
-    'Existing elements are found by the ticked fields'
-  );
-  expect(cell('match').textContent!.trim()).toBe('');
+  expect(headers().some((header) => header.startsWith('Match'))).toBe(false);
+  expect(matchBox()).toBeNull();
 
   chooseSource('name');
   await nextTick();
 
-  expect(matchBox()!.textContent!.trim()).toBe('Match on title');
+  expect((matchBox() as {label?: string}).label).toBe('title');
   expect(matchBox()!.checked).toBe(false);
 
   tickMatch(true);
@@ -826,17 +825,12 @@ it('marks the destinations whose fields are required, after their label', () => 
   expect(summary!.querySelector('craft-icon')).toBeNull();
 });
 
-it('offers no Match checkbox to a mapped column that can’t be matched on, or to one that isn’t mapped', () => {
+it('lists no field to match on that can’t be matched on, or isn’t mapped', () => {
   mount([relation, outerMatrix], {
     ...emptyValues(),
     map: {outerMatrix: {outerEt: {title: 'name'}}},
   });
 
-  expect(
-    [...container.querySelectorAll('tbody .mapping-table__cell--match')].map(
-      (td) => td.textContent!.trim()
-    )
-  ).toEqual(['', '']);
   expect(matchBox()).toBeNull();
 });
 
@@ -1015,11 +1009,19 @@ function suggestedOptions(): string[] {
     .map((option) => option.value);
 }
 
+/** The Suggested badge in the field, while the guess is what's chosen. */
+function suggestedBadge(): Element | null {
+  return cell('incoming').querySelector(
+    'craft-combobox [slot="suffix"] craft-badge'
+  );
+}
+
 it('marks the suggested source column’s option, and goes on marking it once another is chosen', async () => {
   mount([title], {...emptyValues(), map: {title: 'name'}}, {title: true});
 
   expect(sourceSelect().value).toBe('name');
   expect(suggestedOptions()).toEqual(['name']);
+  expect(suggestedBadge()?.textContent).toContain('Suggested');
   // the column's sample stays in the hint after it
   expect(
     sourceSelect().options.find((option) => option.value === 'name')?.data?.hint
@@ -1029,12 +1031,14 @@ it('marks the suggested source column’s option, and goes on marking it once an
   await nextTick();
 
   expect(suggestedOptions()).toEqual(['name']);
+  expect(suggestedBadge()).toBeNull();
 });
 
 it('marks no option for a column the user mapped themselves', () => {
   mount([title], {...emptyValues(), map: {title: 'name'}});
 
   expect(suggestedOptions()).toEqual([]);
+  expect(suggestedBadge()).toBeNull();
 });
 
 it('keeps a freshly guessed column selected and marked once the select renders', async () => {

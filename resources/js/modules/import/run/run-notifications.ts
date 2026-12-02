@@ -1,16 +1,21 @@
 /**
  * Shows how each running import is going in a notification, on whichever page
  * the user is on: from the page loads that report a run going, and from the
- * "Import started." message of a run started in the background.
+ * "Import started." message of a run, which offers canceling it until the
+ * queue picks it up.
  */
+import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/progress-bar/progress-bar';
 import {t} from '@craftcms/ui';
+import {http, isHttpError} from '@craftcms/ui/utilities/api/http';
 import {router} from '@inertiajs/vue3';
 import {html, render} from 'lit';
 import {effectScope, watch, type EffectScope, type ShallowRef} from 'vue';
+import {cancelRun} from '@actions/Import/ImportPlansController';
 import {
   registerMessageOutlet,
   showError,
+  showMessagesFromResponse,
   showPersistentNotice,
   showSuccess,
   type CpMessage,
@@ -24,7 +29,16 @@ export interface RunningImport {
   run: RunState | null;
 }
 
-/** Where the server sends the message for a run started in the background. */
+/** A run that was just started, as its "Import started." message describes it. */
+interface StartedRun {
+  id: string;
+  url: string | null;
+  /** How many seconds it waits for the queue, during which it can be canceled. */
+  delay: number;
+  background: boolean;
+}
+
+/** Where the server sends the message for a run that was just started. */
 const OUTLET = 'import-runs';
 const DISMISSED_KEY = 'Craft-import-runs.dismissed';
 
@@ -93,7 +107,7 @@ function renderProgress(entry: Followed, run: RunState): void {
   ).format(run.progress / 100);
 
   render(
-    html`<div class="flex flex-col items-start gap-2">
+    html`<div class="flex flex-col items-start gap-md">
       <craft-progress-bar
         class="w-full"
         .progress=${run.progress}
@@ -101,7 +115,7 @@ function renderProgress(entry: Followed, run: RunState): void {
         smooth
         label=${t('Progress')}
       ></craft-progress-bar>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-md">
         <span>${pending ? t('Waiting to run') : percent}</span>
         ${runLink(run)}
       </div>
@@ -220,13 +234,87 @@ function handlePage(page: {props: Record<string, unknown>}): void {
   [...followed.keys()].forEach(update);
 }
 
+/**
+ * Says a run started, with a Cancel button while it waits for the queue. One started in the
+ * background is followed from here once it's underway; one started in the foreground has its own page.
+ */
+function showStarted(
+  message: string,
+  plan: {handle: string; name: string} | undefined,
+  run: StartedRun
+): void {
+  const details = document.createElement('div');
+  let canceling = false;
+
+  const button = () =>
+    html`<craft-button
+      size="small"
+      type="button"
+      .loading=${canceling}
+      @click=${cancel}
+      >${t('Cancel')}</craft-button
+    >`;
+
+  render(button(), details);
+  const notification = showSuccess(message, {details});
+
+  const underway = window.setTimeout(() => {
+    render(html``, details);
+
+    if (run.background && plan) {
+      notification?.close();
+      follow(plan, null);
+    }
+  }, run.delay * 1000);
+
+  async function cancel(): Promise<void> {
+    if (canceling) {
+      return;
+    }
+
+    canceling = true;
+    render(button(), details);
+
+    try {
+      const {data} = await http.post<{planUrl?: string}>(cancelRun().url, {
+        runId: run.id,
+      });
+      window.clearTimeout(underway);
+      notification?.close();
+      // a page may already be following it, from before it was canceled
+      finished.add(run.id);
+      if (plan) {
+        stop(plan.handle);
+      }
+      showMessagesFromResponse(data);
+
+      // the run's page has nothing left to show
+      if (run.url && isOnPage(run.url) && data.planUrl) {
+        router.visit(data.planUrl);
+      }
+    } catch (error) {
+      notification?.close();
+
+      if (
+        !isHttpError(error) ||
+        !showMessagesFromResponse(error.response?.data)
+      ) {
+        showError();
+      }
+    }
+  }
+}
+
 export function setUpImportRunNotifications(): void {
   registerMessageOutlet(OUTLET, (message: CpMessage) => {
     const plan = message.settings?.importPlan as
       | {handle: string; name: string}
       | undefined;
+    const run = message.settings?.importRun as StartedRun | undefined;
 
-    if (plan) {
+    if (run?.id) {
+      showStarted(message.message, plan, run);
+    } else if (plan) {
       follow(plan, null);
     } else {
       showSuccess(message.message);

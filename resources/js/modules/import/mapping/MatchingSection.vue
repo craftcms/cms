@@ -1,7 +1,7 @@
 <script setup lang="ts">
   /**
    * What a step does with the rows that match an existing element. The fields rows are
-   * matched by are chosen in the mapping table's Mode column.
+   * matched by are chosen just above it.
    */
   import '@craftcms/ui/components/field/field';
   import {t} from '@craftcms/ui';
@@ -81,7 +81,7 @@
       </label>
     </div>
     <span v-if="!hasCriteria" slot="warning">{{
-      t('Set a field’s mode to Match to update existing elements.')
+      t('Tick a field to match on to update existing elements.')
     }}</span>
   </craft-field>
 </template>

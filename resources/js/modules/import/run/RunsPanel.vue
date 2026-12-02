@@ -49,7 +49,7 @@
     icon="wave-pulse"
     :order="1"
     :alert="alert"
-    closed-by-default
+    :closed-by-default="!runs.length"
   >
     <template v-if="count > runs.length" #header-actions>
       <CpLink :href="url" class="text-sm me-md">

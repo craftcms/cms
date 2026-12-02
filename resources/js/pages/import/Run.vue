@@ -3,7 +3,6 @@
    * One run of an import plan: how it went overall, what each step run did with
    * its items and why the failed ones failed, and the changes it made.
    */
-  import '@craftcms/ui/components/progress-bar/progress-bar';
   import {t} from '@craftcms/ui';
   import {router} from '@inertiajs/vue3';
   import {useIntervalFn} from '@vueuse/core';
@@ -71,7 +70,9 @@
       case 'pending':
         return t('Waiting to run');
       case 'running':
-        return t('Running');
+        return t('Running ({percent})', {
+          percent: percentFormat.format(step.progress / 100),
+        });
       case 'successful':
         return t('Successful');
       case 'failed':
@@ -106,20 +107,6 @@
           <div class="import-run__step-status">
             <RunIndicator :status="step.status" :progress="step.progress" />
             <span class="font-semibold">{{ stepStatus(step) }}</span>
-            <div
-              v-if="step.status === 'running'"
-              class="import-run__step-progress"
-            >
-              <span class="import-run__step-percent text-quiet">{{
-                percentFormat.format(step.progress / 100)
-              }}</span>
-              <craft-progress-bar
-                class="import-run__step-progress-bar"
-                :progress="step.progress"
-                :label="t('Progress')"
-                smooth
-              ></craft-progress-bar>
-            </div>
           </div>
           <StepCardLayout
             :number="index + 1"
@@ -220,26 +207,5 @@
     padding-block: var(--c-spacing-sm) calc(var(--c-spacing-sm) + 2px);
     padding-inline: var(--c-spacing-md);
     color: var(--_status-color, inherit);
-  }
-
-  /* at the end of the row, where it doesn't push the status aside as it fills */
-  .import-run__step-progress {
-    display: flex;
-    flex: 0 1 24rem;
-    align-items: center;
-    gap: var(--c-spacing-md);
-    margin-inline-start: auto;
-  }
-
-  .import-run__step-progress-bar {
-    --c-progress-bar-height: 0.25rem;
-    flex: 1;
-  }
-
-  /* as wide as 100%, so the bar doesn't move as it counts up */
-  .import-run__step-percent {
-    min-inline-size: 5ch;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
   }
 </style>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Import\EntryImporter;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -550,13 +551,55 @@ it('stays put when a run is started in the background', function () {
     Bus::fake();
     ($this->createImportPlan)('Fixture Import', 'fixtureImport');
 
-    postJson(action([ImportPlansController::class, 'run']), ['handle' => 'fixtureImport', 'background' => true])
+    $response = postJson(action([ImportPlansController::class, 'run']), ['handle' => 'fixtureImport', 'background' => true])
         ->assertOk()
         ->assertJsonPath('redirect', null)
         ->assertJsonPath('messages.0.target', 'import-runs')
         ->assertJsonPath('messages.0.settings.importPlan', ['handle' => 'fixtureImport', 'name' => 'Fixture Import']);
 
+    $run = app(ImportRuns::class)->latest(app(ImportPlans::class)->getImportPlanByHandle('fixtureImport'));
+    expect($response->json('messages.0.settings.importRun'))->toMatchArray(['id' => $run->uid, 'delay' => 5, 'background' => true]);
     Bus::assertDispatchedTimes(ImportPipeline::class, 1);
+});
+
+it('waits the configured delay before a run started from the control panel is picked up', function () {
+    Bus::fake();
+    Cms::config()->importRunDelay(12);
+    ($this->createImportPlan)('Fixture Import', 'fixtureImport');
+
+    postJson(action([ImportPlansController::class, 'run']), ['handle' => 'fixtureImport'])->assertOk();
+
+    Bus::assertDispatched(fn (ImportPipeline $pipeline) => $pipeline->delay === 12);
+});
+
+it('cancels a run that’s still waiting, so the plan can be run again', function () {
+    Bus::fake();
+    ($this->createImportPlan)('Fixture Import', 'fixtureImport');
+    $importPlan = app(ImportPlans::class)->getImportPlanByHandle('fixtureImport');
+    postJson(action([ImportPlansController::class, 'run']), ['handle' => 'fixtureImport'])->assertOk();
+    $run = app(ImportRuns::class)->latest($importPlan);
+
+    postJson(action([ImportPlansController::class, 'cancelRun']), ['runId' => $run->uid])
+        ->assertOk()
+        ->assertJsonPath('message', 'Import canceled.')
+        ->assertJsonPath('planUrl', route('craft.cp.import.edit', ['handle' => 'fixtureImport']));
+
+    expect(app(ImportRuns::class)->latest($importPlan))->toBeNull()
+        ->and(app(Import::class)->isRunning($importPlan))->toBeFalse();
+});
+
+it('won’t cancel a run that’s underway', function () {
+    Bus::fake();
+    ($this->createImportPlan)('Fixture Import', 'fixtureImport');
+    $importPlan = app(ImportPlans::class)->getImportPlanByHandle('fixtureImport');
+    postJson(action([ImportPlansController::class, 'run']), ['handle' => 'fixtureImport'])->assertOk();
+    $run = app(ImportRuns::class)->latest($importPlan);
+    app(ImportRuns::class)->claim($run->uid);
+
+    postJson(action([ImportPlansController::class, 'cancelRun']), ['runId' => $run->uid])->assertBadRequest()
+        ->assertJsonPath('message', 'The import has already started, so it can’t be canceled.');
+
+    expect(app(ImportRuns::class)->latest($importPlan)?->uid)->toBe($run->uid);
 });
 
 it('tells every page about a running import, for those who can see import plans', function (array $permissions, int $count) {
@@ -626,21 +669,6 @@ it('lists which import plans are running', function () {
             // nothing to show until the queue picks it up
             ->where('editableImportPlans.1.progress', null)
             ->where('editableImportPlans.1.run.status', 'pending'));
-});
-
-it('lists how many fields each step maps, and what it does with rows it matches', function () {
-    $mapping = ['title' => 'title', 'slug' => '', 'plainText' => ['nested' => '']];
-    $matching = ($this->entryStep)(['map' => $mapping, 'matchCriteria' => ['title' => '1'], 'matchMode' => 'updateOnly']);
-    $notMatching = ($this->entryStep)(['map' => $mapping]);
-    expect(app(ImportPlans::class)->saveImportPlan(
-        new ImportPlanData(['editable' => true])->name('Fixture Import')->handle('fixtureImport')->steps([$matching, $notMatching]),
-    ))->toBeTrue();
-
-    get(action([ImportPlansController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('editableImportPlans.0.steps.0.mappedFields', 1)
-            ->where('editableImportPlans.0.steps.0.matchMode', 'updateOnly')
-            ->where('editableImportPlans.0.steps.1.matchMode', null));
 });
 
 it('lists how far a running import plan has got across its enabled steps', function () {
@@ -806,7 +834,7 @@ it('shows a plan registered in code on a read-only page, with its runs and nothi
             ->where('runs.count', 1));
 });
 
-it('links a plan’s slideout to the plan’s own page, once the plan exists', function () {
+it('links a plan’s slideout to the plan’s own page', function () {
     ($this->createImportPlan)('Alpha', 'alpha');
 
     $this->withHeaders(['X-Craft-Container-Id' => 'slideout-1'])
@@ -815,7 +843,7 @@ it('links a plan’s slideout to the plan’s own page, once the plan exists', f
 
     $this->withHeaders(['X-Craft-Container-Id' => 'slideout-1'])
         ->getJson(route('craft.cp.import.create'))
-        ->assertJsonPath('editUrl', null);
+        ->assertJsonPath('editUrl', route('craft.cp.import.create'));
 });
 
 it('opens a new plan for editing', function () {
@@ -1155,19 +1183,6 @@ describe('step pages', function () {
 
         expect(array_keys($response->json('errors')))->toContain("steps.{$step['uid']}.source")
             ->and(($this->plan)()->steps)->toHaveCount(1);
-    });
-
-    it('returns a saved step by its plan and uid', function () {
-        $step = ($this->plan)()->serializeSteps()[0];
-
-        $this->getJson(action([ImportPlansController::class, 'showStep'], ['planUid' => ($this->plan)()->uid, 'uid' => $step['uid']]))
-            ->assertOk()
-            ->assertJsonPath('step', $step);
-    });
-
-    it('can’t return a step its plan doesn’t have', function () {
-        $this->getJson(action([ImportPlansController::class, 'showStep'], ['planUid' => ($this->plan)()->uid, 'uid' => Str::uuid()->toString()]))
-            ->assertNotFound();
     });
 
     it('deletes a step from its plan and goes back to the plan', function () {

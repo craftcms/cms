@@ -92,6 +92,33 @@ class ImportRuns
     }
 
     /**
+     * Deletes a run that's still waiting for the queue, returning whether there was one.
+     */
+    public function discardPending(string $runId): bool
+    {
+        return ImportRun::query()
+            ->where('uid', $runId)
+            ->where('status', ImportRunStatus::Pending)
+            ->delete() > 0;
+    }
+
+    public function find(string $runId): ?ImportRun
+    {
+        return ImportRun::query()->where('uid', $runId)->first();
+    }
+
+    /**
+     * Marks a waiting run as underway, so it can no longer be canceled. Returns false if it was canceled first.
+     */
+    public function claim(string $runId): bool
+    {
+        return ImportRun::query()
+            ->where('uid', $runId)
+            ->where('status', ImportRunStatus::Pending)
+            ->update(['status' => ImportRunStatus::Running]) > 0;
+    }
+
+    /**
      * Returns the import plan's latest run, if it has one.
      */
     public function latest(ImportPlanData $importPlan): ?ImportRun

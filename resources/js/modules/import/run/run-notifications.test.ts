@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   showSuccess: vi.fn(),
   showError: vi.fn(),
   registerMessageOutlet: vi.fn(),
+  showMessagesFromResponse: vi.fn(),
+  post: vi.fn(),
+  close: vi.fn(),
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -19,13 +22,20 @@ vi.mock('@craftcms/ui', () => ({
     message.replace(/\{(\w+)\}/g, (_, key) => params[key] ?? `{${key}}`),
   actionClient: {get: mocks.get},
 }));
+vi.mock('@craftcms/ui/utilities/api/http', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  http: {post: mocks.post},
+  isHttpError: () => false,
+}));
 vi.mock('@actions/Import/ImportPlansController', () => ({
   runState: {url: () => '/actions/import/run-state'},
+  cancelRun: () => ({url: '/actions/import/cancel-run'}),
 }));
 vi.mock('@/modules/messages/messages', () => ({
   showPersistentNotice: mocks.showPersistentNotice,
   showSuccess: mocks.showSuccess,
   showError: mocks.showError,
+  showMessagesFromResponse: mocks.showMessagesFromResponse,
   registerMessageOutlet: mocks.registerMessageOutlet,
 }));
 
@@ -113,19 +123,36 @@ it('leaves a run to its own page', async () => {
   expect(mocks.showPersistentNotice).not.toHaveBeenCalled();
 });
 
-it('follows a run started in the background from its “Import started.” message', async () => {
+/** The "Import started." message the server sends with a run it just started. */
+function started(background: boolean, url = run().url) {
+  return {
+    type: 'success' as const,
+    message: 'Import started.',
+    settings: {
+      importPlan: guides,
+      importRun: {id: 'run-1', url, delay: 5, background},
+    },
+  };
+}
+
+it('follows a run started in the background once the queue can pick it up', async () => {
   const {outlet} = await setUp();
+  mocks.showSuccess.mockReturnValue({close: mocks.close});
   mocks.get.mockResolvedValue({
     data: {runState: run({status: 'pending', progress: 0})},
   });
 
-  outlet({
-    type: 'success',
-    message: 'Import started.',
-    settings: {importPlan: guides},
-  });
+  outlet(started(true));
   await vi.advanceTimersByTimeAsync(0);
 
+  expect(mocks.showSuccess).toHaveBeenCalledWith('Import started.', {
+    details: expect.any(HTMLElement),
+  });
+  expect(mocks.get).not.toHaveBeenCalled();
+
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(mocks.close).toHaveBeenCalledOnce();
   expect(mocks.get).toHaveBeenCalledWith('/actions/import/run-state', {
     params: {handle: 'guides'},
   });
@@ -144,4 +171,51 @@ it('doesn’t show a run again once it’s been dismissed', async () => {
   visit([{...guides, run: run()}]);
 
   expect(mocks.showPersistentNotice).toHaveBeenCalledOnce();
+});
+
+it('cancels a run from its “Import started.” message, leaving the run’s page for the plan’s', async () => {
+  const {outlet, visit} = await setUp();
+  const runPage = new URL(location.href).href;
+  mocks.showSuccess.mockReturnValue({close: mocks.close});
+  mocks.post.mockResolvedValue({
+    data: {message: 'Import canceled.', planUrl: '/admin/import/guides'},
+  });
+
+  outlet(started(false, runPage));
+  const details = mocks.showSuccess.mock.calls[0]![1].details as HTMLElement;
+  details.querySelector('craft-button')!.dispatchEvent(new Event('click'));
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(mocks.post).toHaveBeenCalledWith('/actions/import/cancel-run', {
+    runId: 'run-1',
+  });
+  expect(mocks.close).toHaveBeenCalledOnce();
+  expect(mocks.showMessagesFromResponse).toHaveBeenCalledWith({
+    message: 'Import canceled.',
+    planUrl: '/admin/import/guides',
+  });
+  expect(mocks.visit).toHaveBeenCalledWith('/admin/import/guides');
+
+  // the plan's page still reports the run it loaded with, which isn't shown
+  visit([{...guides, run: run({status: 'pending', progress: 0})}]);
+  expect(mocks.showPersistentNotice).not.toHaveBeenCalled();
+
+  // canceled, it isn't followed once the delay is up
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(mocks.close).toHaveBeenCalledOnce();
+});
+
+it('drops the Cancel button once the queue can pick the run up', async () => {
+  const {outlet} = await setUp();
+  mocks.showSuccess.mockReturnValue({close: mocks.close});
+
+  outlet(started(false));
+  const details = mocks.showSuccess.mock.calls[0]![1].details as HTMLElement;
+
+  expect(details.querySelector('craft-button')).not.toBeNull();
+
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(details.querySelector('craft-button')).toBeNull();
+  expect(mocks.close).not.toHaveBeenCalled();
 });

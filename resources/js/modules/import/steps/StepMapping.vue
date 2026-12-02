@@ -6,9 +6,7 @@
    * The panel edits its own copy of the step's mapping trees and hands them back on
    * Apply, so canceling leaves the step behind untouched.
    */
-  import {t} from '@craftcms/ui';
-  import CpContainer from '@/common/components/CpContainer.vue';
-  import MappingTable from '@/modules/import/mapping/MappingTable.vue';
+  import MappingTabs from '@/modules/import/mapping/MappingTabs.vue';
   import MatchingSection from '@/modules/import/mapping/MatchingSection.vue';
   import {useMappingPanel} from '@/modules/import/mapping/useMappingPanel';
   import {
@@ -41,11 +39,9 @@
 </script>
 
 <template>
-  <craft-field-group class="py-md">
-    <MappingTable :cols="context.destinationCols" />
-
-    <CpContainer>
+  <MappingTabs :groups="[{label: null, cols: context.destinationCols}]">
+    <template #matching>
       <MatchingSection :cols="context.destinationCols" />
-    </CpContainer>
-  </craft-field-group>
+    </template>
+  </MappingTabs>
 </template>

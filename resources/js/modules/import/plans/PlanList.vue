@@ -1,13 +1,8 @@
 <script setup lang="ts">
-  /**
-   * Import plans as a list, each with its steps beneath it when shown. Each plan is its own
-   * article, named by its heading, and its steps an ordered list, so nothing is a table within
-   * a table.
-   */
+  /** Import plans as a list, each its own article, named by its heading. */
   import '@craftcms/ui/components/badge/badge';
   import '@craftcms/ui/components/button/button';
   import '@craftcms/ui/components/checkbox/checkbox';
-  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/tooltip/tooltip';
   import {t} from '@craftcms/ui';
   import {computed, ref, watch} from 'vue';
@@ -17,17 +12,13 @@
   import type {ActionItems} from '@/common/types';
   import AdminTableBulkActionsBar from '@/modules/admin-table/components/AdminTableBulkActionsBar.vue';
   import type {BulkAction} from '@/modules/elements/types/actions';
-  import {matchModeLabel} from '@/modules/import/mapping/matching';
   import RunButton from '@/modules/import/run/RunButton.vue';
   import RunIndicator from '@/modules/import/run/RunIndicator.vue';
   import {runCounts} from '@/modules/import/run/run-format';
-  import StepNumber from '@/modules/import/steps/StepNumber.vue';
-  import {stepDestination} from '@/modules/import/steps/step-settings';
   import type {RunState, RunStatus} from '@/modules/import/run/run-state';
   import type {PlanBulkAction} from './types';
 
   type ImportPlan = CraftCms.Cms.Import.Data.ImportPlanIndexData;
-  type ImportStep = ImportPlan['steps'][number];
 
   const {
     plans,
@@ -36,10 +27,7 @@
     bulkActions = [],
     actions,
     planUrl,
-    stepUrl,
     isRunning,
-    canEditMapping = () => false,
-    openingMapping = null,
   } = defineProps<{
     plans: ImportPlan[];
     /** Names the list for screen readers. */
@@ -51,45 +39,13 @@
     actions: (plan: ImportPlan) => ActionItems;
     /** Each plan's edit page, if it has one. */
     planUrl: (plan: ImportPlan) => string | null;
-    /** Each step's edit page, if it has one. */
-    stepUrl: (plan: ImportPlan, step: ImportStep) => string | null;
     /** Whether the plan is running, or about to. */
     isRunning: (plan: ImportPlan) => boolean;
-    /** Whether a step's mapping can be edited from the list. */
-    canEditMapping?: (plan: ImportPlan, step: ImportStep) => boolean;
-    /** The uid of the step whose mapping is opening. */
-    openingMapping?: string | null;
   }>();
 
   const emit = defineEmits<{
     run: [plan: ImportPlan];
-    editMapping: [plan: ImportPlan, step: ImportStep, opener: HTMLElement];
   }>();
-
-  /** The plans showing their steps, by handle. */
-  const expanded = ref(new Set<string>());
-  const withSteps = computed(() => plans.filter((plan) => plan.stepCount > 0));
-  const allExpanded = computed(
-    () =>
-      withSteps.value.length > 0 &&
-      withSteps.value.every((plan) => expanded.value.has(plan.handle))
-  );
-
-  function toggleSteps(plan: ImportPlan): void {
-    const next = new Set(expanded.value);
-
-    if (!next.delete(plan.handle)) {
-      next.add(plan.handle);
-    }
-
-    expanded.value = next;
-  }
-
-  function toggleAll(): void {
-    expanded.value = allExpanded.value
-      ? new Set()
-      : new Set(withSteps.value.map((plan) => plan.handle));
-  }
 
   /** The selected plans, by handle. */
   const selected = ref(new Set<string>());
@@ -206,41 +162,6 @@
     return runCounts(run).failed;
   }
 
-  /** What the step imports into, e.g. “Guides › Guide”: its settings other than the site. */
-  function destination(step: ImportStep): string {
-    return stepDestination(step.settings);
-  }
-
-  function site(step: ImportStep): string {
-    return step.settings.find((setting) => setting.key === 'site')?.value ?? '';
-  }
-
-  function fileName(source: string | null): string {
-    return source?.split('/').pop() ?? '';
-  }
-
-  function fieldCount(step: ImportStep): string {
-    return t('{count, plural, =1 {# field} other {# fields}}', {
-      count: step.mappedFields,
-    });
-  }
-
-  /** How a step is getting on in the run under way; once the run's over, its steps show nothing. */
-  function stepRun(
-    plan: ImportPlan,
-    step: ImportStep
-  ): {status: RunStatus; progress: number} | null {
-    // not until the server has the new run, either, or they'd show how the last one went
-    const run =
-      step.uid && plan.running && inProgress(plan)
-        ? plan.run?.steps[step.uid]
-        : undefined;
-
-    return run
-      ? {status: run.status as RunStatus, progress: run.progress}
-      : null;
-  }
-
   /** Double-clicking a row opens its edit page in a slideout, as an element index does. */
   function openFromRow(event: MouseEvent, url: string | null): void {
     const target = event.target instanceof Element ? event.target : null;
@@ -257,23 +178,6 @@
 <template>
   <div class="plan-list" :class="{'plan-list--selectable': selectable}">
     <div class="plan-list__toolbar">
-      <span class="plan-list__toggle">
-        <craft-button
-          v-if="withSteps.length"
-          id="plan-list-toggle-all"
-          type="button"
-          variant="plain"
-          size="small"
-          :icon="allExpanded ? 'arrows-to-line' : 'arrows-from-line'"
-          :aria-label="
-            allExpanded ? t('Collapse all plans') : t('Expand all plans')
-          "
-          @click="toggleAll"
-        ></craft-button>
-        <craft-tooltip v-if="withSteps.length" for="plan-list-toggle-all">{{
-          allExpanded ? t('Collapse all') : t('Expand all')
-        }}</craft-tooltip>
-      </span>
       <craft-checkbox
         v-if="selectable"
         class="plan-list__select-all"
@@ -283,12 +187,7 @@
         @change="selectAll(($event.target as HTMLInputElement).checked)"
         ><label slot="label">{{ t('Select all') }}</label></craft-checkbox
       >
-      <div v-if="$slots['toolbar-filters']" class="plan-list__toolbar-filters">
-        <slot name="toolbar-filters"></slot>
-      </div>
-      <div v-if="$slots['toolbar-actions']" class="plan-list__toolbar-actions">
-        <slot name="toolbar-actions"></slot>
-      </div>
+      <slot name="toolbar-filters"></slot>
     </div>
 
     <ul class="plan-list__plans" :aria-label="label">
@@ -301,28 +200,6 @@
       >
         <article :aria-labelledby="headingId(plan)">
           <div class="plan-list__header">
-            <span class="plan-list__toggle">
-              <craft-button
-                v-if="plan.stepCount"
-                type="button"
-                variant="plain"
-                size="small"
-                icon=""
-                :aria-expanded="String(expanded.has(plan.handle))"
-                @click="toggleSteps(plan)"
-              >
-                <craft-icon
-                  :name="
-                    expanded.has(plan.handle) ? 'chevron-down' : 'chevron-right'
-                  "
-                  :label="
-                    expanded.has(plan.handle)
-                      ? t('Hide {name}’s steps', {name: plan.name})
-                      : t('Show {name}’s steps', {name: plan.name})
-                  "
-                ></craft-icon>
-              </craft-button>
-            </span>
             <craft-checkbox
               v-if="selectable"
               class="plan-list__select"
@@ -433,102 +310,6 @@
               />
             </span>
           </div>
-
-          <template v-if="expanded.has(plan.handle) && plan.steps.length">
-            <div class="plan-list__columns" aria-hidden="true">
-              <span></span>
-              <span>{{ t('Summary') }}</span>
-              <span>{{ t('Site') }}</span>
-              <span>{{ t('Source') }}</span>
-              <span>{{ t('Mapping') }}</span>
-              <span>{{ t('If matched') }}</span>
-              <span></span>
-            </div>
-            <ol
-              class="plan-list__steps"
-              :aria-label="t('Steps of {name}', {name: plan.name})"
-            >
-              <li
-                v-for="(step, stepIndex) in plan.steps"
-                :key="step.uid ?? stepIndex"
-                class="plan-list__step"
-                :class="{'plan-list__step--disabled': !step.enabled}"
-                @dblclick="openFromRow($event, stepUrl(plan, step))"
-              >
-                <StepNumber
-                  class="plan-list__step-number"
-                  size="small"
-                  :number="stepIndex + 1"
-                />
-                <div class="plan-list__step-name">
-                  <CpLink
-                    v-if="stepUrl(plan, step)"
-                    :href="stepUrl(plan, step)!"
-                    >{{ step.label }}</CpLink
-                  >
-                  <template v-else>{{ step.label }}</template>
-                  <span v-if="destination(step)" class="text-quiet"
-                    >→ {{ destination(step) }}</span
-                  >
-                  <craft-badge v-if="!step.enabled" size="small" no-prefix>{{
-                    t('Disabled')
-                  }}</craft-badge>
-                </div>
-                <span class="plan-list__step-detail" :data-label="t('Site')">{{
-                  site(step)
-                }}</span>
-                <code
-                  class="plan-list__step-source"
-                  :data-label="t('Source')"
-                  :title="step.source ?? undefined"
-                  >{{ fileName(step.source) }}</code
-                >
-                <span
-                  class="plan-list__step-detail plan-list__step-mapping"
-                  :data-label="t('Mapping')"
-                  >{{ fieldCount(step)
-                  }}<template v-if="canEditMapping(plan, step)"
-                    ><craft-button
-                      :id="`plan-list-mapping-${step.uid}`"
-                      type="button"
-                      size="small"
-                      variant="plain"
-                      icon="pencil"
-                      .loading="openingMapping === step.uid"
-                      :aria-label="
-                        t('Edit mapping for {step}', {step: step.label})
-                      "
-                      @click="
-                        emit(
-                          'editMapping',
-                          plan,
-                          step,
-                          $event.currentTarget as HTMLElement
-                        )
-                      "
-                    ></craft-button
-                    ><craft-tooltip :for="`plan-list-mapping-${step.uid}`">{{
-                      t('Edit')
-                    }}</craft-tooltip></template
-                  ></span
-                >
-                <span
-                  class="plan-list__step-detail"
-                  :data-label="t('If matched')"
-                  >{{
-                    step.matchMode ? matchModeLabel(step.matchMode) : ''
-                  }}</span
-                >
-                <span class="plan-list__step-status">
-                  <RunIndicator
-                    v-if="stepRun(plan, step)"
-                    :status="stepRun(plan, step)!.status"
-                    :progress="stepRun(plan, step)!.progress"
-                  />
-                </span>
-              </li>
-            </ol>
-          </template>
         </article>
       </li>
     </ul>
@@ -544,34 +325,34 @@
 </template>
 
 <style scoped>
-  /*
-   * The toggle, checkbox and run columns are one width apiece in the toolbar, each plan
-   * and its steps, so they line up: each step's status under its plan's run button.
-   */
   .plan-list {
     /* the container's padding, so the checkboxes start where its content does */
     --_edge: var(--cp-container-padding, var(--c-spacing-md));
-    /* the expand toggles hang off to the left of them, in that padding */
-    --_hang: max(var(--_edge), var(--_control) + var(--_toggle-gap));
-    --_toggle-gap: calc(var(--_select-gap) / 2);
-    /* a step's number column spans the checkbox and its gap, so the step's name lines up with its plan's */
-    --_number-col: calc(var(--_checkbox) + var(--_select-gap) - var(--_gap));
-    /* a small step number's */
-    --_number-size: 1.25rem;
     --_gap: var(--c-spacing-md);
-    /* past the checkboxes, so the plan names and the toolbar's filters stand clear of them */
+    /* past the checkboxes, so the plan names stand clear of them */
     --_select-gap: var(--c-spacing-lg);
     --_control: var(--c-size-control-sm);
-    --_checkbox: var(--c-checkbox-size);
     /* room either side of the run column */
     --_run-inset: var(--c-spacing-lg);
     container-type: inline-size;
     display: grid;
-    gap: var(--_gap);
-    padding-block-start: var(--_gap);
+    gap: 0;
   }
 
-  .plan-list__toggle,
+  /* the select-all box sits over the plans' boxes, with the filters where their names start */
+  .plan-list__toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--c-spacing-md);
+    min-block-size: var(--c-size-header);
+    padding-inline: var(--_edge);
+    border-block-end: 1px solid var(--c-color-neutral-border-quiet);
+  }
+
+  .plan-list__select-all {
+    margin-inline-end: calc(var(--_select-gap) - var(--c-spacing-md));
+  }
+
   .plan-list__run,
   .plan-list__actions {
     display: inline-grid;
@@ -580,18 +361,12 @@
     inline-size: var(--_control);
   }
 
-  .plan-list__toggle {
-    box-sizing: border-box;
-    justify-items: end;
-    inline-size: var(--_hang);
-    padding-inline-end: var(--_toggle-gap);
-  }
-
   .plan-list__plans {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-block: 1px solid var(--c-color-neutral-border-quiet);
+    /* the row above the list rules its top */
+    border-block-end: 1px solid var(--c-color-neutral-border-quiet);
   }
 
   .plan-list__plan + .plan-list__plan {
@@ -608,45 +383,20 @@
    * room left for them; each item brings its own gap for the same
    * reason.
    */
-  .plan-list__toolbar,
   .plan-list__header {
     display: grid;
     grid-template-columns:
-      [toggle] auto [select] auto [title] minmax(0, 1fr)
+      [select] auto [title] minmax(0, 1fr)
       [handle] auto [count] auto [run] auto [actions] auto [end];
     align-items: center;
-    padding-inline: 0 var(--_edge);
-  }
-
-  .plan-list__header {
+    padding-inline: var(--_edge);
     padding-block: var(--c-spacing-lg);
   }
 
-  /* the toolbar's checkbox lines up with the plans' */
-  .plan-list__select-all {
-    grid-column: select;
-  }
-
-  .plan-list__toolbar-filters {
-    grid-column: title;
-  }
-
-  .plan-list__toolbar-actions {
-    grid-column: handle / end;
-    justify-self: end;
-    display: flex;
-    gap: var(--c-spacing-sm);
-  }
-
-  .plan-list__toolbar > *,
   .plan-list__header > *,
   .plan-list__meta > *,
   .plan-list__name {
     grid-row: 1;
-  }
-
-  .plan-list__toggle {
-    grid-column: toggle;
   }
 
   .plan-list__select {
@@ -658,8 +408,7 @@
     margin-inline-end: var(--_gap);
   }
 
-  .plan-list__select,
-  .plan-list__select-all {
+  .plan-list__select {
     margin-inline-end: var(--_select-gap);
   }
 
@@ -742,95 +491,10 @@
     text-align: end;
   }
 
-  /*
-   * Each step's number starts under its plan's name, and its status ends under the run
-   * button: past it are the action menu's column and the edge.
-   */
-  .plan-list__columns,
-  .plan-list__step {
-    display: grid;
-    grid-template-columns:
-      var(--_number-col) minmax(0, 1fr) minmax(0, 10rem) minmax(0, 13rem)
-      minmax(0, 9rem) minmax(0, 10rem) var(--_control);
-    align-items: center;
-    column-gap: var(--_gap);
-    padding-inline: var(--_hang)
-      calc(var(--_edge) + var(--_gap) + var(--_control) + var(--_run-inset) / 2);
-    background-color: color-mix(
-      in srgb,
-      var(--c-surface-sunken) 50%,
-      var(--c-surface-default)
-    );
-  }
-
-  /* as a table's heading row */
-  .plan-list__columns {
-    min-block-size: var(--c-size-header);
-    padding-block: var(--c-spacing-sm);
-    border-block: 1px solid var(--c-color-neutral-border-quiet);
-    color: var(--c-color-on-quiet);
-    font-size: var(--c-text-sm);
-    font-weight: var(--font-weight-bold);
-  }
-
-  .plan-list__steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* as a spacious table's row */
-  .plan-list__step {
-    min-block-size: calc(50rem / 16);
-    padding-block: var(--c-spacing-lg);
-  }
-
-  .plan-list__step + .plan-list__step {
-    border-block-start: 1px solid var(--c-color-neutral-border-quiet);
-  }
-
-  .plan-list__step--disabled {
-    opacity: 0.6;
-  }
-
-  /* centred under the plan's checkbox, which is narrower */
-  /* centred under the plan's checkbox */
-  .plan-list__step-number {
-    justify-self: start;
-    margin-inline-start: calc((var(--_checkbox) - var(--_number-size)) / 2);
-  }
-
-  .plan-list__step-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--c-spacing-xs) var(--c-spacing-sm);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .plan-list__step-name .text-quiet {
-    font-weight: normal;
-  }
-
-  .plan-list__step-detail {
-    color: var(--c-color-on-quiet);
-  }
-
-  .plan-list__step-mapping {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--c-spacing-sm);
-  }
-
-  .plan-list__step-source {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   /* stays in view at the bottom of the window while plans are selected, as an admin table's footer does */
   .plan-list__bulk {
+    /* its rule lands on the list's last one when scrolled to the end */
+    margin-block-start: -1px;
     position: sticky;
     inset-block-end: 0;
     z-index: 1;
@@ -842,24 +506,12 @@
     background-color: var(--c-surface-default);
   }
 
-  .plan-list__step-status {
-    display: grid;
-    place-items: center;
-  }
-
-  /*
-   * Narrow, a plan's handle and step count drop below its title, and each step's details
-   * stack under its name, labelled, as the column headings are left out.
-   */
+  /* Narrow, a plan's handle and step count drop below its title. */
   @container (inline-size < 48rem) {
-    /* what's worked out from these is redeclared, or it keeps the wider values */
     .plan-list > * {
       --_gap: var(--c-spacing-sm);
       --_select-gap: var(--c-spacing-md);
       --_run-inset: var(--c-spacing-sm);
-      --_toggle-gap: calc(var(--_select-gap) / 2);
-      --_hang: max(var(--_edge), var(--_control) + var(--_toggle-gap));
-      --_number-col: calc(var(--_checkbox) + var(--_select-gap) - var(--_gap));
     }
 
     /* the handle and step count drop below the description, from the title's column */
@@ -880,43 +532,6 @@
     .plan-list__step-count {
       margin-inline-end: 0;
       inline-size: auto;
-    }
-
-    .plan-list__columns {
-      display: none;
-    }
-
-    .plan-list__step {
-      grid-template-columns: var(--_number-col) minmax(0, 1fr) var(--_control);
-      row-gap: var(--c-spacing-xs);
-      padding-inline-end: calc(
-        var(--_edge) + var(--_gap) + var(--_control) + var(--_run-inset) / 2
-      );
-    }
-
-    .plan-list__step > * {
-      grid-column: 2;
-    }
-
-    .plan-list__step-number {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    .plan-list__step-status {
-      grid-column: 3;
-      grid-row: 1;
-    }
-
-    .plan-list__step-detail:empty {
-      display: none;
-    }
-
-    .plan-list__step-detail::before,
-    .plan-list__step-source::before {
-      content: attr(data-label) ': ';
-      font-family: var(--c-font-body);
-      font-weight: var(--font-weight-semibold);
     }
   }
 </style>

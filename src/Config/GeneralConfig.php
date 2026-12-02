@@ -704,6 +704,25 @@ class GeneralConfig extends BaseConfig
     public ?string $importDisk = null;
 
     /**
+     * @var int How many seconds an import run started from the control panel waits before the queue picks it up,
+     *          so it can be canceled if it was started by mistake.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->importRunDelay(10)
+     * ```
+     * ```shell Environment Override
+     * CRAFT_IMPORT_RUN_DELAY=10
+     * ```
+     * :::
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public int $importRunDelay = 5;
+
+    /**
      * @var ImagesConfig Settings for how Craft cleanses and transforms images.
      *
      * Supported settings:
@@ -1771,6 +1790,26 @@ class GeneralConfig extends BaseConfig
     public function importDisk(?string $value): self
     {
         $this->importDisk = $value;
+
+        return $this;
+    }
+
+    /**
+     * How many seconds an import run started from the control panel waits before the queue picks it up,
+     * so it can be canceled if it was started by mistake.
+     *
+     * ```php
+     * ->importRunDelay(10)
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $importRunDelay
+     */
+    public function importRunDelay(int $value): self
+    {
+        $this->importRunDelay = $value;
 
         return $this;
     }

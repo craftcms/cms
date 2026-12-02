@@ -18,7 +18,6 @@
   import {createCraftColumnHelper} from '@/common/table/createCraftColumnHelper';
   import DestinationCell from './cells/DestinationCell.vue';
   import IncomingCell from './cells/IncomingCell.vue';
-  import MatchCell from './cells/MatchCell.vue';
   import PreviewCell from './cells/PreviewCell.vue';
   import WhenEmptyCell from './cells/WhenEmptyCell.vue';
   import {emptyValueModes, handlesEmptyUnmapped} from './empty-values';
@@ -138,21 +137,6 @@
             : null,
       }),
       columnHelper.display({
-        id: 'match',
-        header: t('Match'),
-        meta: {
-          columnClass: 'thin',
-          cellClass: 'mapping-table__cell--match',
-          headerTip: t(
-            'Existing elements are found by the ticked fields, to update them.'
-          ),
-        },
-        cell: ({row}) =>
-          row.original.kind === 'column'
-            ? h(MatchCell, {col: row.original.col})
-            : null,
-      }),
-      columnHelper.display({
         id: 'whenEmpty',
         header: t('When empty'),
         meta: {
@@ -202,7 +186,7 @@
     min-inline-size: 52rem;
   }
 
-  /* as wide as a When empty button whether or not a row has one, so ticking Match (which hides it) moves nothing */
+  /* as wide as a When empty button whether or not a row has one, so the column keeps its width */
   .mapping-table :deep(.mapping-table__when-empty-space) {
     inline-size: 11rem;
   }
@@ -236,7 +220,6 @@
   .mapping-table
     :deep(
       :is(
-        .mapping-table__cell--match,
         .mapping-table__cell--incoming,
         .mapping-table__cell--preview,
         .mapping-table__cell--whenEmpty

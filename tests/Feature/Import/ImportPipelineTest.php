@@ -105,6 +105,21 @@ it('chains a batch per step followed by the finish import job', function () {
     ]);
 });
 
+it('dispatches nothing for a run canceled before the queue picked it up', function () {
+    expect(app(Import::class)->cancelRun($this->importPlan, 'run-id'))->toBeTrue();
+
+    new ImportPipeline([($this->step)('step-1')], $this->importPlan, 'run-id')->handle();
+
+    Bus::assertNothingDispatched();
+});
+
+it('can’t be canceled once the queue has picked it up', function () {
+    new ImportPipeline([($this->step)('step-1')], $this->importPlan, 'run-id')->handle();
+
+    expect(app(Import::class)->cancelRun($this->importPlan, 'run-id'))->toBeFalse()
+        ->and(($this->run)()->status)->toBe(ImportRunStatus::Running);
+});
+
 it('dispatches nothing when there are no steps', function () {
     new ImportPipeline([], $this->importPlan, 'run-id')->handle();
 

@@ -58,32 +58,26 @@
     return Array.isArray(value) ? (value as unknown as ImportStep[]) : [];
   }
 
-  const planName = String(props.ui.values.name ?? '');
   /** Whether a run has been asked for that the page doesn't know about yet. */
   const starting = shallowRef(false);
   const running = computed(
     () => run.value?.status === 'pending' || run.value?.status === 'running'
   );
 
+  const runTarget = props.ui.values.uid
+    ? {uid: props.ui.values.uid}
+    : {handle: savedHandle};
+
   /** Runs the plan as it's saved, then follows the run to its page. */
   function startRun(): void {
-    if (
-      !savedHandle ||
-      !window.confirm(
-        t('Are you sure you want to run “{name}”?', {name: planName})
-      )
-    ) {
+    if (!savedHandle) {
       return;
     }
 
-    router.post(
-      runAction().url,
-      props.ui.values.uid ? {uid: props.ui.values.uid} : {handle: savedHandle},
-      {
-        onStart: () => (starting.value = true),
-        onFinish: () => (starting.value = false),
-      }
-    );
+    router.post(runAction().url, runTarget, {
+      onStart: () => (starting.value = true),
+      onFinish: () => (starting.value = false),
+    });
   }
 
   /** Runs the plan as it's saved, beside the Save button that can save and run it. */
@@ -94,6 +88,18 @@
             label: t('Run plan'),
             disabled: starting.value || running.value,
             onClick: startRun,
+            menu: [
+              {
+                label: t('Run in the background'),
+                disabled: starting.value || running.value,
+                action: {
+                  type: 'http',
+                  method: 'POST',
+                  url: runAction().url,
+                  body: {...runTarget, background: true},
+                },
+              },
+            ],
           },
         ]
       : []

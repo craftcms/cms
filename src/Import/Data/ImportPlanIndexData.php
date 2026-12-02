@@ -14,7 +14,6 @@ use JsonSerializable;
 readonly class ImportPlanIndexData implements JsonSerializable
 {
     /**
-     * @param  list<array{uid: string|null, label: string, enabled: bool, source: string|null, settings: list<array{key: string, label: string, value: string}>, mappedFields: int, matchMode: string|null}>  $steps
      * @param  array<string, mixed>|null  $run  The plan's latest run, without its failures.
      */
     public function __construct(
@@ -23,7 +22,6 @@ readonly class ImportPlanIndexData implements JsonSerializable
         public string $handle,
         public ?string $description,
         public int $stepCount,
-        public array $steps,
         public bool $editable,
         public bool $running,
         public ?int $progress,
@@ -40,7 +38,6 @@ readonly class ImportPlanIndexData implements JsonSerializable
             'handle' => $this->handle,
             'description' => $this->description,
             'stepCount' => $this->stepCount,
-            'steps' => $this->steps,
             'editable' => $this->editable,
             'running' => $this->running,
             'progress' => $this->progress,

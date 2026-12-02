@@ -10,7 +10,7 @@
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
   import CpContainer from '@/common/components/CpContainer.vue';
-  import MappingTable from './MappingTable.vue';
+  import MappingTabs from './MappingTabs.vue';
   import {checkedValue, getAt, isChecked, keepFlagPath, setAt} from './paths';
   import {takeNestedMappingContext} from './nested-mapping';
   import {useMappingPanel} from './useMappingPanel';
@@ -60,9 +60,7 @@
 </script>
 
 <template>
-  <craft-field-group class="py-md">
-    <MappingTable :groups="tableGroups" />
-
+  <MappingTabs :groups="tableGroups">
     <CpContainer v-if="context.col.canKeepMissingNestedElements">
       <craft-checkbox
         :label="
@@ -73,5 +71,5 @@
         @change="onKeepMissingChanged"
       ></craft-checkbox>
     </CpContainer>
-  </craft-field-group>
+  </MappingTabs>
 </template>

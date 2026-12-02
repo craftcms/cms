@@ -271,7 +271,7 @@ class Import
      * @param  string|null  $connection  The queue connection to run the import on, e.g. `sync` to run it in the current process.
      * @param  ImportRunTrigger|null  $trigger  How the run was started, if it was by a person.
      */
-    public function dispatchImport(ImportPlanData $importPlan, ?string $connection = null, ?ImportRunTrigger $trigger = null): bool
+    public function dispatchImport(ImportPlanData $importPlan, ?string $connection = null, ?ImportRunTrigger $trigger = null, int $delay = 0): bool
     {
         $runId = (string) Str::uuid();
 
@@ -287,7 +287,7 @@ class Import
         try {
             // queued jobs carry the context with them, so everything the run records is part of it
             $dispatched = Context::scope(
-                fn (): bool => $this->dispatchPipeline($importPlan, $runId, $connection),
+                fn (): bool => $this->dispatchPipeline($importPlan, $runId, $connection, $delay),
                 hidden: [ActivityEventRecorder::ContextOperation => ImportRunOperation::make($importPlan, $runId)],
             );
         } catch (Throwable $e) {
@@ -303,6 +303,20 @@ class Import
         }
 
         return $dispatched;
+    }
+
+    /**
+     * Cancels a run that the queue hasn't picked up yet, returning whether it could.
+     */
+    public function cancelRun(ImportPlanData $importPlan, string $runId): bool
+    {
+        if (! $this->importRuns->discardPending($runId)) {
+            return false;
+        }
+
+        self::releaseRunLock($importPlan, $runId);
+
+        return true;
     }
 
     /**
@@ -408,7 +422,7 @@ class Import
     /**
      * Fires the dispatching event and dispatches the ImportPipeline job for the import plan's enabled steps.
      */
-    private function dispatchPipeline(ImportPlanData $importPlan, string $runId, ?string $connection): bool
+    private function dispatchPipeline(ImportPlanData $importPlan, string $runId, ?string $connection, int $delay = 0): bool
     {
         $steps = [];
 
@@ -439,6 +453,10 @@ class Import
 
         if ($connection !== null) {
             $pipeline->onConnection($connection);
+        }
+
+        if ($delay > 0) {
+            $pipeline->delay($delay);
         }
 
         dispatch($pipeline);

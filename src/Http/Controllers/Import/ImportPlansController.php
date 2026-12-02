@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Import;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Cp\Data\ActionItem;
-use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Element\Contracts\ImportableContainerPropertiesInterface;
 use CraftCms\Cms\Element\Data\FieldComparisonRow;
 use CraftCms\Cms\Element\FieldChangeComparisons;
@@ -101,35 +101,12 @@ class ImportPlansController
             handle: (string) $importPlan->handle,
             description: $importPlan->description,
             stepCount: count($importPlan->steps ?? []),
-            steps: array_values(array_map(
-                fn (BaseImporter $step): array => [
-                    'uid' => $step->uid,
-                    'label' => $step::displayName(),
-                    'enabled' => $step->enabled,
-                    'source' => $step->source,
-                    'settings' => StepSummary::fromImporter($step)->settings,
-                    'mappedFields' => count(array_filter($step->map, self::isMapped(...))),
-                    // only rows a step matches on have a mode to follow
-                    'matchMode' => $step instanceof ElementImporter && self::isMapped($step->matchCriteria)
-                        ? $step->matchMode->value
-                        : null,
-                ],
-                $importPlan->steps ?? [],
-            )),
             editable: $editable,
             running: $running,
             progress: $running && $run !== null && $run['status'] === ImportRunStatus::Running->value ? $run['progress'] : null,
             run: $run,
             runsUrl: route('craft.cp.import.activity.index', ['plan' => $importPlan->handle]),
         );
-    }
-
-    /** Whether anything is mapped, or checked, at a mapping value or anywhere under it. */
-    private static function isMapped(mixed $value): bool
-    {
-        return is_array($value)
-            ? array_any($value, self::isMapped(...))
-            : $value !== null && $value !== '' && $value !== false;
     }
 
     public function create(): CpScreenResponse
@@ -257,23 +234,6 @@ class ImportPlansController
         );
     }
 
-    /** One saved step, as its slideouts take it, for opening it from outside its plan's page. */
-    public function showStep(): JsonResponse
-    {
-        $data = $this->request->validate([
-            'planUid' => ['required', 'string', 'max:36'],
-            'uid' => ['required', 'string', 'max:36'],
-        ]);
-
-        abort_if(is_null($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 404, 'Import plan not found');
-
-        $step = collect($importPlan->serializeSteps() ?? [])->first(fn (array $step) => $step['uid'] === $data['uid']);
-
-        abort_if(is_null($step), 404, 'Import step not found');
-
-        return new JsonResponse(['step' => $step]);
-    }
-
     /** Deletes one step from its plan, then goes back to the plan. */
     public function destroyStep(): Response
     {
@@ -329,12 +289,16 @@ class ImportPlansController
             return $this->asModelFailure($importPlan, t('Couldn’t save import plan.'), 'import');
         }
 
+        [$message, $started] = $run ? $this->startAfterSaving($importPlan) : [t('Import plan saved.'), false];
+
         return $this->asModelSuccess(
             $importPlan,
-            $run ? $this->startAfterSaving($importPlan) : t('Import plan saved.'),
+            $message,
             'import',
             // the run's page shows how it's going
             redirect: $run ? ($this->latestRunUrl($importPlan) ?? route('craft.cp.import.edit', ['handle' => $importPlan->handle])) : null,
+            notificationSettings: $started ? $this->startedRunSettings($importPlan) : [],
+            target: $started ? 'import-runs' : null,
         );
     }
 
@@ -860,7 +824,7 @@ class ImportPlansController
         }
 
         try {
-            $dispatched = $this->importService->dispatchImport($importPlan, trigger: ImportRunTrigger::ControlPanel);
+            $dispatched = $this->importService->dispatchImport($importPlan, trigger: ImportRunTrigger::ControlPanel, delay: Cms::config()->importRunDelay);
         } catch (Throwable $e) {
             ImportLog::warning("Import failed: {$e->getMessage()}");
 
@@ -871,17 +835,54 @@ class ImportPlansController
             return $this->asFailure(t('Import could not be started.'));
         }
 
-        // the run's page shows how it's going, unless it was asked to run in the background
-        if (! $this->request->boolean('background')) {
-            return $this->asSuccess(t('Import started.'), redirect: $this->latestRunUrl($importPlan));
-        }
+        $background = $this->request->boolean('background');
 
-        // a page that can follow the run swaps this message for its progress
         return $this->asSuccess(
             t('Import started.'),
-            notificationSettings: ['importPlan' => ['handle' => $importPlan->handle, 'name' => (string) $importPlan->name]],
+            // the run's page shows how it's going, unless it was asked to run in the background
+            redirect: $background ? null : $this->latestRunUrl($importPlan),
+            notificationSettings: $this->startedRunSettings($importPlan, $background),
             target: 'import-runs',
         );
+    }
+
+    /**
+     * Cancels a run that's still waiting for the queue.
+     */
+    public function cancelRun(): Response
+    {
+        $run = $this->importRuns->find((string) $this->request->input('runId'));
+        $importPlan = match (true) {
+            $run === null => null,
+            $run->planUid !== null => $this->importsService->getImportPlanByUid($run->planUid),
+            default => $this->importsService->getImportPlanByHandle($run->planHandle),
+        };
+
+        if ($importPlan === null || ! $this->importService->cancelRun($importPlan, $run->uid)) {
+            return $this->asFailure(t('The import has already started, so it can’t be canceled.'));
+        }
+
+        return $this->asSuccess(t('Import canceled.'), [
+            'planUrl' => route('craft.cp.import.edit', ['handle' => $importPlan->handle]),
+        ]);
+    }
+
+    /**
+     * What the "Import started." message needs to offer canceling the run, and to follow it once it's underway.
+     *
+     * @return array<string, mixed>
+     */
+    private function startedRunSettings(ImportPlanData $importPlan, bool $background = false): array
+    {
+        return [
+            'importPlan' => ['handle' => $importPlan->handle, 'name' => (string) $importPlan->name],
+            'importRun' => [
+                'id' => $this->importRuns->latest($importPlan)?->uid,
+                'url' => $this->latestRunUrl($importPlan),
+                'delay' => Cms::config()->importRunDelay,
+                'background' => $background,
+            ],
+        ];
     }
 
     /** The page of the plan's latest run, to follow one that was just started. */
@@ -894,15 +895,17 @@ class ImportPlansController
 
     /**
      * Starts a run of a plan that was just saved, and says how both went.
+     *
+     * @return array{string, bool} The message, and whether the run started.
      */
-    private function startAfterSaving(ImportPlanData $importPlan): string
+    private function startAfterSaving(ImportPlanData $importPlan): array
     {
         if ($this->importService->isRunning($importPlan)) {
-            return t('Import plan saved. It’s already running, so it wasn’t started again.');
+            return [t('Import plan saved. It’s already running, so it wasn’t started again.'), false];
         }
 
         try {
-            $dispatched = $this->importService->dispatchImport($importPlan, trigger: ImportRunTrigger::ControlPanel);
+            $dispatched = $this->importService->dispatchImport($importPlan, trigger: ImportRunTrigger::ControlPanel, delay: Cms::config()->importRunDelay);
         } catch (Throwable $e) {
             ImportLog::warning("Import failed: {$e->getMessage()}");
 
@@ -910,27 +913,8 @@ class ImportPlansController
         }
 
         return $dispatched
-            ? t('Import plan saved and started.')
-            : t('Import plan saved, but it couldn’t be started.');
-    }
-
-    /**
-     * Every import plan, to move between them without going back to the index.
-     *
-     * @return list<NavItem>
-     */
-    private function planNav(ImportPlanData $importPlan): array
-    {
-        $saved = $importPlan->uid !== null || ! $importPlan->isEditable();
-
-        return $this->importsService->getAllImportPlans()
-            ->sortBy(fn (ImportPlanData $plan) => (string) $plan->name, SORT_NATURAL | SORT_FLAG_CASE)
-            ->map(fn (ImportPlanData $plan) => new NavItem()
-                ->label((string) $plan->name)
-                ->href(route('craft.cp.import.edit', ['handle' => $plan->handle]))
-                ->selected($saved && $plan->handle === $importPlan->handle))
-            ->values()
-            ->all();
+            ? [t('Import plan saved and started.'), true]
+            : [t('Import plan saved, but it couldn’t be started.'), false];
     }
 
     private function cpScreenResponse(ImportPlanData $importPlan): CpScreenResponse
@@ -948,7 +932,6 @@ class ImportPlansController
             ->addCrumb(t('Import'), route('craft.cp.import.index'))
             // lets a slideout of the plan open it in a tab of its own
             ->editUrl($importPlan->uid !== null || ! $importPlan->isEditable() ? "import/$importPlan->handle" : null)
-            ->subnav($this->planNav($importPlan))
             ->formAttributes(['action' => action([self::class, 'store'])])
             ->inertiaPage('import/Edit', new ImportPlanEditViewModel(
                 $importPlan,
@@ -971,7 +954,7 @@ class ImportPlansController
             ))
             ->when(
                 $canSave,
-                callback: function (CpScreenResponse $response) use ($importPlan, $currentUser) {
+                callback: function (CpScreenResponse $response) use ($currentUser) {
                     $response
                         ->action('import/save')
                         ->redirectUrl('import')
@@ -986,17 +969,6 @@ class ImportPlansController
                         // saves, then goes to the run it starts to watch it
                         $response->addAltAction(t('Save and run'), [
                             'params' => ['run' => true],
-                        ]);
-                        $response->addAltAction(t('Run in the background'), [
-                            'action' => [
-                                'type' => 'http',
-                                'method' => 'POST',
-                                'url' => action([self::class, 'run']),
-                                'body' => ['uid' => $importPlan->uid, 'background' => true],
-                                'confirm' => t('Are you sure you want to run “{name}”?', [
-                                    'name' => $importPlan->name,
-                                ]),
-                            ],
                         ]);
                     }
                 },

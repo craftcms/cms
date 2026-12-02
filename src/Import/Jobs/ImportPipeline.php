@@ -46,6 +46,11 @@ class ImportPipeline extends Job
      */
     public function handle(): void
     {
+        // canceled while it waited for the queue; once claimed, it can't be
+        if (! app(ImportRuns::class)->claim($this->runId)) {
+            return;
+        }
+
         if (empty($this->steps)) {
             ImportService::releaseRunLock($this->importPlan, $this->runId);
 

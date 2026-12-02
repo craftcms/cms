@@ -383,7 +383,6 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('import/preview-step', [ImportPlansController::class, 'previewStep']);
             Route::post('import/preview-item', [ImportPlansController::class, 'previewItem']);
             Route::get('import/run-state', [ImportPlansController::class, 'runState']);
-            Route::get('import/step', [ImportPlansController::class, 'showStep']);
         });
         Route::middleware('can:saveImportPlans')->group(function () {
             Route::post('import/save', [ImportPlansController::class, 'store']);
@@ -395,6 +394,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         });
         Route::middleware('can:deleteImportPlans')->delete('import/delete', [ImportPlansController::class, 'destroy']);
         Route::middleware('can:triggerImportPlans')->post('import/run', [ImportPlansController::class, 'run']);
+        Route::middleware('can:triggerImportPlans')->post('import/cancel-run', [ImportPlansController::class, 'cancelRun']);
 
         // Matrix
         Route::post('matrix/default-table-column-options', [MatrixController::class, 'defaultTableColumnOptions']);

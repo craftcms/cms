@@ -144,13 +144,18 @@ trait RespondsWithFlash
         return $this->asFailure($message, $data);
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $notificationSettings
+     */
     public function asModelSuccess(
         object $model,
         ?string $message = null,
         ?string $modelName = null,
         array $data = [],
         ?string $redirect = null,
+        array $notificationSettings = [],
+        ?string $target = null,
     ): Response {
         $modelName ??= 'model';
         $modelData = Arr::toArray($model);
@@ -175,7 +180,7 @@ trait RespondsWithFlash
             $redirect = $model->getCpEditUrl();
         }
 
-        return $this->asSuccess($message, $data, $redirect);
+        return $this->asSuccess($message, $data, $redirect, $notificationSettings, $target);
     }
 
     public function redirectToPostedUrl(?object $object = null, ?string $redirect = null): RedirectResponse
