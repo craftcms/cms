@@ -119,5 +119,7 @@ it('tells whether two images look different by their hashes, then their colors',
         ->and($duplicates->looksDifferent($a, $image('0051000000005301', [['#3a3a3a', '#ffffff', '#3a3a3a']])))->toBeTrue()
         ->and($duplicates->looksDifferent($a, $image('0051000000005301', $grid('#f4f2f6'))))->toBeFalse()
         // An inverted copy can share the hash, since a hash only follows changes in lightness
-        ->and($duplicates->looksDifferent($a, $image('0051000000005301', $grid('#000000'))))->toBeTrue();
+        ->and($duplicates->looksDifferent($a, $image('0051000000005301', $grid('#000000'))))->toBeTrue()
+        ->and($duplicates->looksDifferent($image('0000000000000000', [['#000000']]), $image('0000000000000000', [['#00000033']])))->toBeTrue()
+        ->and($duplicates->looksDifferent($image('0000000000000000', [['#000000']]), $image('0000000000000000', [['#000000f0']])))->toBeFalse();
 });

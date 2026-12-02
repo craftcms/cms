@@ -33,8 +33,8 @@ class ImageDuplicates
     public const int MAX_DISTANCE = 5;
 
     /**
-     * How far apart two images’ average colors can be, in any region and any channel from 0 to 255, for them to still
-     * look like copies. Recompressed and resized copies stay within a few; a recolored or inverted one doesn’t.
+     * How far apart two images’ average colors can be, in any region and any channel from 0 to 255, including opacity,
+     * for them to still look like copies. Recompressed and resized copies stay within a few; a recolored or inverted one doesn’t.
      */
     public const int MAX_COLOR_DIFFERENCE = 32;
 
@@ -159,11 +159,13 @@ class ImageDuplicates
 
         foreach ($gridA as $row => $cells) {
             foreach ($cells as $column => $hex) {
-                $colorA = ColorGrid::parse($hex);
-                $colorB = ColorGrid::parse($gridB[$row][$column]);
+                [$redA, $greenA, $blueA, $alphaA] = ColorGrid::parse($hex);
+                [$redB, $greenB, $blueB, $alphaB] = ColorGrid::parse($gridB[$row][$column]);
+                $channelsA = [$redA, $greenA, $blueA, $alphaA * 255];
+                $channelsB = [$redB, $greenB, $blueB, $alphaB * 255];
 
-                for ($channel = 0; $channel < 3; $channel++) {
-                    if (abs($colorA[$channel] - $colorB[$channel]) > self::MAX_COLOR_DIFFERENCE) {
+                foreach ($channelsA as $channel => $valueA) {
+                    if (abs($valueA - $channelsB[$channel]) > self::MAX_COLOR_DIFFERENCE) {
                         return true;
                     }
                 }
