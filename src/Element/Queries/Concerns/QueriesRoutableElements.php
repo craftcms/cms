@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Queries\Concerns;
 use Closure;
 use CraftCms\Cms\Element\Enums\ElementCapability;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
+use CraftCms\Cms\Element\Events\RoutableConditionResolving;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Gql\Attributes\Gql;
@@ -54,9 +55,11 @@ trait QueriesRoutableElements
                 $query->whereRaw('1 = 0');
 
                 foreach ($sites as $site) {
+                    event($event = new RoutableConditionResolving($elementQuery, $site, $elementQuery->routableCondition($site)));
+
                     $query->orWhere(fn (Builder $query) => $query
                         ->where('elements_sites.siteId', $site->id)
-                        ->where($elementQuery->routableCondition($site)));
+                        ->where($event->condition));
                 }
             });
 
@@ -74,7 +77,7 @@ trait QueriesRoutableElements
      * same paths can still answer before the {element} does.
      *
      * It reads the templates and routes configured for the {elements}, so it doesn’t see routes that `SetRoute`
-     * listeners add or remove.
+     * listeners add or remove. Those plugins can adjust the condition with a `RoutableConditionResolving` listener.
      */
     #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Narrows the query results to {elements} that are served as {elements} at their URIs.', requires: ElementCapability::Uris)]
     #[Gql(exclude: true)]

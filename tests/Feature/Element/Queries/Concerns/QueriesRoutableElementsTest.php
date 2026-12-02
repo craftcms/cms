@@ -7,6 +7,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Events\RoutableConditionResolving;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
@@ -328,6 +330,23 @@ it('splits every entry between routable and routable(false)', function () {
     expect($routable)->toEqualCanonicalizing([$ids[0], $ids[2]])
         ->and($notRoutable)->toEqualCanonicalizing([$ids[1], $ids[3], $ids[4]])
         ->and([...$routable, ...$notRoutable])->toEqualCanonicalizing($all);
+});
+
+it('lets RoutableConditionResolving listeners add and remove elements', function () {
+    $routedByPlugin = routableEntry(routableSection(['hasUrls' => true, 'uriFormat' => 'p/{slug}']));
+    $templateSection = routableSection(['hasUrls' => true, 'uriFormat' => 'a/{slug}', 'template' => 'a/_entry']);
+    $suppressedByPlugin = routableEntry($templateSection);
+    $ids = [$routedByPlugin, $suppressedByPlugin];
+
+    Event::listen(function (RoutableConditionResolving $event) use ($routedByPlugin, $suppressedByPlugin) {
+        $condition = $event->condition;
+        $event->condition = fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->where($condition)->where('entries.id', '!=', $suppressedByPlugin))
+            ->orWhere('entries.id', $routedByPlugin);
+    });
+
+    expect(Entry::find()->routable()->status(null)->id($ids)->ids())->toBe([$routedByPlugin])
+        ->and(Entry::find()->routable(false)->status(null)->id($ids)->ids())->toBe([$suppressedByPlugin]);
 });
 
 it('leaves out drafts, revisions and trashed entries', function () {
