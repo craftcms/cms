@@ -5,7 +5,7 @@ export default css`
     display: contents;
     /* Taller than the gap between wrapped lines, so a callout's text doesn't
        crowd its border. */
-    --_callout-default-padding-block: calc(var(--c-spacing) * 2.5);
+    --_callout-default-padding-block: var(--c-spacing-md);
     --_callout-default-inner-padding-inline: var(--c-spacing-sm);
   }
 
@@ -69,7 +69,7 @@ export default css`
   }
 
   :host(:not([inline])) .callout--small {
-    --_callout-default-padding-block: calc(var(--c-spacing) * 1.5);
+    --_callout-default-padding-block: var(--c-spacing-sm);
   }
 
   .callout__title,

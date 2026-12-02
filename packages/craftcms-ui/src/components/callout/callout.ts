@@ -43,8 +43,8 @@ import {
  *   scale are ignored; set `--c-callout-padding-block` /
  *   `--c-callout-padding-inline` for anything else.
  *
- *   The callout's own default is asymmetric — 2.5 × `--c-spacing` on the
- *   block axis (1.5 × for a `small` one, none for an `inline` one),
+ *   The callout's own default is asymmetric — `--c-spacing-md` on the
+ *   block axis (`--c-spacing-sm` for a `small` one, none for an `inline` one),
  *   `--c-spacing-sm` on the inline one (`--c-spacing-xs` for an `inline`
  *   one) — so leaving `padding` off keeps
  *   exactly that pair. A value that *is* given applies to both axes, the way a
@@ -55,7 +55,7 @@ import {
  * @cssproperty --c-callout-radius - Corner radius, applied to whichever
  *   corners `rounded` selects. Defaults to `--c-radius-md`.
  * @cssproperty --c-callout-padding-block - Block-axis padding of the callout
- *   box when `padding` is absent. Defaults to 2.5 × `--c-spacing`, 1.5 × for
+ *   box when `padding` is absent. Defaults to `--c-spacing-md`, `--c-spacing-sm` for
  *   a `small` callout, or none for an `inline` one.
  * @cssproperty --c-callout-padding-inline - Inline-axis padding of the callout
  *   box when `padding` is absent. Defaults to `--c-spacing-sm`, or

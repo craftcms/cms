@@ -193,7 +193,7 @@ it('adds no space for an empty action, however narrow', async () => {
 
 it.each([
   // Taller than the gap between wrapped lines.
-  ['', '10px'],
+  ['', '8px'],
   // An inline pill's line height sets its height.
   ['inline', '0px'],
   // An explicit padding still wins, inline too.
@@ -202,7 +202,7 @@ it.each([
   ['padding="sm"', '2px'],
 ])('pads the block axis (%s)', async (attrs, expected) => {
   document.body.innerHTML = `
-    <div style="--c-spacing: 4px; --c-spacing-sm: 2px">
+    <div style="--c-spacing: 4px; --c-spacing-sm: 2px; --c-spacing-md: 8px">
       <craft-callout ${attrs}>Showing your unsaved changes.</craft-callout>
     </div>`;
   const callout = document.querySelector<CraftCallout>('craft-callout')!;
