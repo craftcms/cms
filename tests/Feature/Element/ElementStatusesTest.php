@@ -559,17 +559,12 @@ it('logs a deprecation when the command runs by a deprecated name, with or witho
     ['craft:update-statuses', true],
 ]);
 
-it('schedules status updates every minute unless scheduleElementStatusUpdates is off', function () {
+it('schedules status updates every minute', function () {
     $event = collect(app(Schedule::class)->events())
         ->firstOrFail(fn (ScheduledEvent $event) => $event->description === 'craft:update-element-statuses');
-    $config = app(GeneralConfig::class);
 
     expect($event->expression)->toBe('* * * * *')
         ->and($event->filtersPass(app()))->toBeTrue();
-
-    $config->scheduleElementStatusUpdates = false;
-
-    expect($event->filtersPass(app()))->toBeFalse();
 });
 
 it('doesn’t update statuses while a Craft update is pending', function () {

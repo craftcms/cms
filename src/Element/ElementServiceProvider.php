@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Activity\DraftActivity;
 use CraftCms\Cms\Activity\ElementWriteActivity;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\Commands\DeleteAllOfTypeCommand;
@@ -71,7 +70,6 @@ class ElementServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule
                 ->call(fn (): int => app(ElementStatuses::class)->updateScheduled())
-                ->when(fn (): bool => Cms::config()->scheduleElementStatusUpdates)
                 ->name('craft:update-element-statuses')
                 ->everyMinute()
                 // Expire the lock after 15 minutes, as the command’s isolation lock does, so a crashed run doesn’t

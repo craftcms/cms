@@ -337,7 +337,6 @@
 - Craft now supports Laravel Octane, on Swoole and RoadRunner. Requests served by the same worker no longer share state such as live preview drafts, control panel assets, translated element type names, view namespaces, or routes from the project config, and changes made by other workers or commands, such as to the project config, are picked up by the next request. ([#20641](https://github.com/craftcms/cms/pull/20641))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Entries’ `getStatus()` and the `craft:update-statuses` command now consider “now” to be the end of the current minute, as entry queries do. ([#21096](https://github.com/craftcms/cms/pull/21096))
-- Added the `scheduleElementStatusUpdates` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `craft:update-statuses` command, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))

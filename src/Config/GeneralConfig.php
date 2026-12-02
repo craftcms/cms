@@ -900,24 +900,6 @@ class GeneralConfig extends BaseConfig
     public SecurityConfig $security;
 
     /**
-     * @var bool Whether Laravel’s scheduler should run the `craft:update-element-statuses` command every minute.
-     *
-     * When an entry’s post date or expiry date passes, the command updates its stored status, clears its caches and
-     * dispatches {@see ElementStatusChanged}. Entry queries don’t depend on it, so entries still go live and expire on
-     * time without it. Turn this off to avoid running it every minute, such as on usage-billed hosting, and schedule or
-     * run the command yourself. Each run catches up on every date that passed since the last one.
-     *
-     * ```php
-     * ->scheduleElementStatusUpdates(false)
-     * ```
-     *
-     * @group System
-     *
-     * @since 6.0.0
-     */
-    public bool $scheduleElementStatusUpdates = true;
-
-    /**
      * @var bool Whether an `X-Powered-By: Craft CMS` header should be sent, helping services like [BuiltWith](https://builtwith.com/) and
      *           [Wappalyzer](https://www.wappalyzer.com/) identify that the site is running on Craft.
      *
@@ -1964,30 +1946,6 @@ class GeneralConfig extends BaseConfig
     public function security(SecurityConfig|array|string $value): self
     {
         $this->security->merge($value);
-
-        return $this;
-    }
-
-    /**
-     * Whether Laravel’s scheduler should run the `craft:update-element-statuses` command every minute.
-     *
-     * When an entry’s post date or expiry date passes, the command updates its stored status, clears its caches and
-     * dispatches {@see ElementStatusChanged}. Entry queries don’t depend on it, so entries still go live and expire on
-     * time without it. Turn this off to avoid running it every minute, such as on usage-billed hosting, and schedule or
-     * run the command yourself. Each run catches up on every date that passed since the last one.
-     *
-     * ```php
-     * ->scheduleElementStatusUpdates(false)
-     * ```
-     *
-     * @group System
-     *
-     * @since 6.0.0
-     * @see $scheduleElementStatusUpdates
-     */
-    public function scheduleElementStatusUpdates(bool $value = true): self
-    {
-        $this->scheduleElementStatusUpdates = $value;
 
         return $this;
     }
