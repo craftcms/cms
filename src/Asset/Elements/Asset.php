@@ -454,6 +454,8 @@ class Asset extends Element
 
     private ?int $_oldVolumeId = null;
 
+    private ?int $_oldFolderId = null;
+
     public function __construct($config = [])
     {
         parent::__construct($config);
@@ -463,6 +465,7 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     #[Override]
@@ -1481,6 +1484,26 @@ class Asset extends Element
     /**
      * Sets the volume’s ID.
      */
+    /**
+     * Returns the volume ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldVolumeId(): ?int
+    {
+        return $this->_oldVolumeId;
+    }
+
+    /**
+     * Returns the folder ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldFolderId(): ?int
+    {
+        return $this->_oldFolderId;
+    }
+
     public function setVolumeId(?int $id = null): void
     {
         if ($id !== $this->getVolumeId()) {
@@ -2941,6 +2964,9 @@ class Asset extends Element
     {
         // Determined from the file itself when one comes in, not by whoever's saving.
         unset($values['colors'], $values['analysis'], $values['previewText']);
+
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
 
         parent::setAttributesFromRequest($values);
     }
