@@ -149,3 +149,28 @@ it('adds no space for an empty action, however narrow', async () => {
     )
   ).toBe(0);
 });
+
+it.each([
+  ['takes the span its host gets from its width class', 'width-50'],
+  ['keeps a full row without a width class', ''],
+])('%s, at its own height', async (_case, widthClass) => {
+  document.body.innerHTML = `
+    <style>
+      .grid { display: grid; grid-template-columns: repeat(12, 1fr); inline-size: 48rem; }
+      .grid > * { grid-column: 1 / -1; }
+      .grid > .width-50 { grid-column: auto / span 6; }
+    </style>
+    <div class="grid">
+      <craft-callout class="${widthClass}">Keep it short.</craft-callout>
+      <div class="${widthClass}" style="block-size: 12rem"></div>
+    </div>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const grid = document.querySelector('.grid')!.getBoundingClientRect();
+  const base = callout
+    .shadowRoot!.querySelector('.callout')!
+    .getBoundingClientRect();
+
+  expect(base.width).toBeCloseTo(widthClass ? grid.width / 2 : grid.width, 0);
+  expect(base.height).toBeLessThan(100);
+});

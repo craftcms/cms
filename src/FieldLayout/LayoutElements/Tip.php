@@ -81,6 +81,12 @@ class Tip extends BaseUiElement
     }
 
     #[Override]
+    public function hasCustomWidth(): bool
+    {
+        return true;
+    }
+
+    #[Override]
     public function hasSettings(): bool
     {
         return true;
