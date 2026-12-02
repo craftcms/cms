@@ -1661,6 +1661,19 @@ describe('ElementSelectControl', () => {
     expect(root.textContent).toContain('2 entries selected');
   });
 
+  it('labels Select all until something is selected', async () => {
+    const root = await mount({props: {limit: null}, value: [5, 6]});
+    const selectAll = root.querySelector(
+      '.element-selections-header craft-checkbox'
+    ) as HTMLElement & {labelSrOnly: boolean};
+
+    expect(selectAll.labelSrOnly).toBe(false);
+
+    selectChip(chips(root)[0]!, true);
+    await nextTick();
+    expect(selectAll.labelSrOnly).toBe(true);
+  });
+
   it('selects a range when the chip reports a shift-click', async () => {
     const root = await mount({props: {limit: 3}, value: [5, 6, 7]});
 

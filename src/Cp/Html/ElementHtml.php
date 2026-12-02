@@ -974,27 +974,33 @@ readonly class ElementHtml
     /** @return array{type: string, name: string, detail: array{action: string, elementId: int|null, bulkLabel?: string}} */
     private function nestedCardAction(ElementInterface $element, string $action): array
     {
-        $bulkLabel = match ($action) {
-            'copy' => t('Copy selected {type}', ['type' => $element::pluralLowerDisplayName()]),
-            'delete' => t('Delete selected {type}', ['type' => $element::pluralLowerDisplayName()]),
-            'duplicate' => t('Duplicate selected {type}', ['type' => $element::pluralLowerDisplayName()]),
-            default => null,
-        };
-
         return [
             'type' => 'event',
             'name' => 'craft:nested-element-action',
             'detail' => Arr::whereNotNull([
                 'action' => $action,
                 'elementId' => $element->id,
-                'bulkLabel' => $bulkLabel,
+                'bulkLabel' => $this->nestedBulkLabel($element, $action),
             ]),
         ];
     }
 
     /**
+     * The label for a nested card action run on several selected elements, if it has one.
+     */
+    private function nestedBulkLabel(ElementInterface $element, string $action): ?string
+    {
+        return match ($action) {
+            'copy' => t('Copy selected {type}', ['type' => $element::pluralLowerDisplayName()]),
+            'delete' => t('Delete selected {type}', ['type' => $element::pluralLowerDisplayName()]),
+            'duplicate' => t('Duplicate selected {type}', ['type' => $element::pluralLowerDisplayName()]),
+            default => null,
+        };
+    }
+
+    /**
      * @param  ClientAction|class-string<Duplicate|Delete>  $action
-     * @return array{type: string, name: string, detail: array{action: string, elementId: int|null, item: array<string, mixed>}}
+     * @return array{type: string, name: string, detail: array{action: string, elementId: int|null, item: array<string, mixed>, bulkLabel?: string}}
      */
     private function nestedElementAction(ElementInterface $element, ClientAction|string $action): array
     {
@@ -1019,11 +1025,16 @@ readonly class ElementHtml
         return [
             'type' => 'event',
             'name' => 'craft:nested-element-action',
-            'detail' => [
+            'detail' => Arr::whereNotNull([
                 'action' => 'element-action',
                 'elementId' => $element->id,
                 'item' => $item,
-            ],
+                'bulkLabel' => $this->nestedBulkLabel($element, match (true) {
+                    $action instanceof ClientAction => $action->key,
+                    $action === Duplicate::class => 'duplicate',
+                    default => 'delete',
+                }),
+            ]),
         ];
     }
 

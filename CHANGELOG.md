@@ -6,10 +6,14 @@
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
+- Nested entries shown as cards now have the same selection bar as relation fields, with a count of the selected entries, a “Clear selection” button, and an “Actions” menu for them. ([#21316](https://github.com/craftcms/cms/pull/21316))
+- The “Select all” checkbox above relation fields and nested entry cards is now labelled while nothing is selected. ([#21316](https://github.com/craftcms/cms/pull/21316))
+- Nested entry cards no longer offer selection when their field is limited to one entry and holds no more than one. ([#21316](https://github.com/craftcms/cms/pull/21316))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 - Fixed a bug where `<craft-button>` could shrink past its label in flex layouts. ([#21311](https://github.com/craftcms/cms/pull/21311))
+- Fixed a bug where nested entry cards’ “Copy”, “Duplicate”, and “Delete” menu items weren’t labelled for the whole selection when several entries were selected. ([#21316](https://github.com/craftcms/cms/pull/21316))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
