@@ -1,7 +1,8 @@
 <script setup lang="ts">
   /**
    * The current conversation’s title, as a menu of the user’s conversations,
-   * grouped by day, which can switch to one of them or start a new one.
+   * grouped by day, which can switch to one of them or start a new one. The
+   * global footer gives it its own invoker, an icon.
    */
   import {t} from '@craftcms/ui';
   import {computed, shallowRef, watch} from 'vue';
@@ -56,18 +57,20 @@
 
 <template>
   <craft-action-menu class="assistant-history" @craft-show="refresh()">
-    <craft-button
-      slot="invoker"
-      type="button"
-      variant="plain"
-      size="small"
-      icon="chevron-down"
-      icon-position="suffix"
-      class="assistant-history__invoker"
-      :aria-label="t('{title}, chat history', {title})"
-    >
-      <span class="assistant-history__title">{{ title }}</span>
-    </craft-button>
+    <slot name="invoker">
+      <craft-button
+        slot="invoker"
+        type="button"
+        variant="plain"
+        size="small"
+        icon="chevron-down"
+        icon-position="suffix"
+        class="assistant-history__invoker"
+        :aria-label="t('{title}, chat history', {title})"
+      >
+        <span class="assistant-history__title">{{ title }}</span>
+      </craft-button>
+    </slot>
     <div slot="content">
       <craft-action-item icon="plus" @click="emit('new')">
         {{ t('New chat') }}

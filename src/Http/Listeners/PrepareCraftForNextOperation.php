@@ -39,6 +39,13 @@ use Laravel\Octane\Events\TickReceived;
  */
 class PrepareCraftForNextOperation
 {
+    /**
+     * PHP settings that `CraftCms\Cms\maxPowerCaptain()` raises, with the values they had before the first operation.
+     *
+     * @var array<string, string|false>|null
+     */
+    private static ?array $startingIniValues = null;
+
     public function handle(RequestReceived|TaskReceived|TickReceived $event): void
     {
         $this->prepare($event->sandbox);
@@ -78,5 +85,19 @@ class PrepareCraftForNextOperation
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
         $app->make(ProjectConfigRoutes::class)->refresh();
+
+        // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
+        // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.
+        self::$startingIniValues ??= [
+            'memory_limit' => ini_get('memory_limit'),
+            'max_execution_time' => ini_get('max_execution_time'),
+        ];
+
+        foreach (self::$startingIniValues as $name => $value) {
+            if (ini_get($name) !== $value) {
+                // Fails with a warning while the process uses more memory than its starting memory_limit
+                @ini_set($name, $value);
+            }
+        }
     }
 }

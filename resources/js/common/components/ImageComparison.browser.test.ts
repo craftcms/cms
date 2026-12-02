@@ -333,24 +333,35 @@ const solid = (fill: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="${fill}"/></svg>`
   )}`;
 
-/** Each theme, with images the ring is hardest to see on, its focus blue among them. */
+/**
+ * Each theme, with the handle drawn for dark images and for light ones (a
+ * dark and a light button), over images the ring is hardest to see on, its
+ * focus blue among them.
+ */
 const ringBackdrops = (['light', 'dark'] as const).flatMap((theme) =>
-  [
-    ['white', '#ffffff'],
-    ['black', '#000000'],
-    ['its focus blue', theme === 'light' ? '#3c75f1' : '#6c98f7'],
-    ['mid gray', '#777777'],
-  ].map(([name, fill]) => [theme, name!, fill!] as const)
+  (['dark', 'light'] as const).flatMap((handle) =>
+    [
+      ['white', '#ffffff'],
+      ['black', '#000000'],
+      ['its focus blue', theme === 'light' ? '#3c75f1' : '#6c98f7'],
+      ['mid gray', '#777777'],
+    ].map(([name, fill]) => [theme, handle, name!, fill!] as const)
+  )
 );
 
 it.each(ringBackdrops)(
-  'rings the focused slider’s handle in the %s theme in two tones that show on %s',
-  async (theme, _, fill) => {
+  'rings the focused slider’s %s-theme %s handle in two tones that show on %s',
+  async (theme, handleTone, _, fill) => {
     document.documentElement.dataset.theme = theme;
     // Small enough that the test frame isn't scaled to fit, which pixels() needs.
     await page.viewport(414, 720);
-    mount(image('a', 'Harbor', {}, {src: solid(fill)}), [
-      image('b', 'Harbor copy', {}, {src: solid(fill)}),
+    // Luminance that draws the handle for light images, or none, for dark ones.
+    const luminance =
+      handleTone === 'light'
+        ? [[[0.3, 0.95] as const, [0.9, 1] as const]]
+        : null;
+    mount(image('a', 'Harbor', {}, {src: solid(fill), luminance}), [
+      image('b', 'Harbor copy', {}, {src: solid(fill), luminance}),
     ]);
     await page.getByRole('button', {name: 'Slider'}).click();
     const slider = page.getByRole('slider', {
@@ -365,6 +376,10 @@ it.each(ringBackdrops)(
         [...box.querySelectorAll('img')].every((img) => img.naturalWidth > 0)
       )
       .toBe(true);
+    // The handle is drawn as this case means it to be.
+    expect(box.querySelector<HTMLElement>('craft-button')!.dataset.theme).toBe(
+      handleTone
+    );
 
     /**
      * The colors across the handle's edge, at its vertical middle, on both
@@ -459,3 +474,30 @@ it('names the columns only for screen readers when the host already does', async
   ).toBeLessThan(2);
   expect(page.getByRole('link').query()).toBeNull();
 });
+
+const light = [[[0.3, 0.95] as const, [0.9, 1] as const]];
+// Light on the whole, but with one region whose darker part is too dark for dark ink.
+const mostlyLight = [[[0.9, 1] as const, [0.2, 0.95] as const]];
+
+it.each([
+  ['both images are light throughout', light, light, 'light'],
+  ['one image is only mostly light', light, mostlyLight, 'dark'],
+  ['one image’s luminance isn’t known', light, null, 'dark'],
+] as const)(
+  'draws the slider’s divider for the images’ tone when %s',
+  async (_, fromLuminance, toLuminance, theme) => {
+    mount(image('a', 'Harbor', {}, {luminance: fromLuminance}), [
+      image('b', 'Harbor copy', {}, {luminance: toLuminance}),
+    ]);
+    await page.getByRole('button', {name: 'Slider'}).click();
+    const handle = document.querySelector<HTMLElement>(
+      '.image-comparison__slider-handle'
+    )!;
+    await expect.poll(() => handle.isConnected).toBe(true);
+
+    expect(handle.querySelector('craft-button')!.dataset.theme).toBe(theme);
+    expect(getComputedStyle(handle, '::before').backgroundColor).toBe(
+      theme === 'light' ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.72)'
+    );
+  }
+);

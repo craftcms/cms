@@ -7,6 +7,7 @@
    * larger box, and a divider between them slides to show more of either.
    */
   import {t} from '@craftcms/ui';
+  import {luminanceTheme} from '@craftcms/ui/components/card/cover';
   import {computed, reactive, shallowRef, useId, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {
@@ -78,6 +79,19 @@
       ratio.value = image.naturalWidth / image.naturalHeight;
     }
   }
+
+  /**
+   * Whether the slider's divider and its button are drawn for light images,
+   * dark on light-theme styling: when both images are light throughout, by
+   * the same rule as a cover card's ink. Otherwise, or when either image's
+   * luminance isn't known, they're drawn for dark ones.
+   */
+  const lightImages = computed(() =>
+    [props.from, image.value].every(
+      (compared) =>
+        compared.luminance && luminanceTheme(compared.luminance) === 'light'
+    )
+  );
 
   /**
    * How far the slider's divider is across the box, from the inline start, as
@@ -228,6 +242,7 @@
           >
             <div
               class="image-comparison__slider"
+              :class="{'image-comparison__slider--light': lightImages}"
               :style="{'--position': `${position}%`, '--ratio': ratio}"
             >
               <img
@@ -274,16 +289,14 @@
                   })
                 "
               />
-              <!-- Only shows where the range input above is; it's never focused itself.
-                   Light-themed, so its line is white and near-black in either theme. -->
+              <!-- Only shows where the range input above is; it's never focused itself. -->
               <span
                 class="image-comparison__slider-handle"
-                data-theme="light"
                 aria-hidden="true"
                 inert
               >
                 <craft-button
-                  data-theme="dark"
+                  :data-theme="lightImages ? 'light' : 'dark'"
                   :aria-label="t('Divider')"
                   type="button"
                   variant="outline"
@@ -565,20 +578,39 @@
     align-items: center;
     justify-content: center;
     translate: -50% 0;
-    /* Not the fill that `[data-theme]` gives a themed subtree. */
-    background-color: transparent;
     pointer-events: none;
     /* The focus ring's two tones, pure white and black as on cover cards,
-       so one of them reaches 4.58:1 against any pixel of the image. There's
-       no pure black token. They're declared here, not on the dark-themed
-       button, so its theme can't change them. White is inside, against the
-       dark handle, so focus reads as a ring rather than the handle growing. */
+       so one of them reaches 4.58:1 against any pixel of the image, in
+       either theme. There's no pure black token. They're declared here, not
+       on the themed button, so its theme can't change them. The inner one
+       is the opposite of the handle's fill, so focus reads as a ring rather
+       than the handle growing: white around the dark handle, black around
+       the light one. */
     --_focus-ring-outer: #000;
     --_focus-ring-inner: #fff;
   }
 
+  .image-comparison__slider--light .image-comparison__slider-handle {
+    --_focus-ring-outer: #fff;
+    --_focus-ring-inner: #000;
+  }
+
   :dir(rtl) .image-comparison__slider-handle {
     translate: 50% 0;
+  }
+
+  /* The divider and its button's border are light on dark images, and dark
+     on light ones, which `lightImages` picks. At 72%, the dark ink stands
+     out by at least 3:1 from anything with a relative luminance of 0.14 or
+     more, which covers nearly all of a light image, and the light ink from
+     anything up to 0.2. Images with both light and dark parts get the light
+     ink, which can fall short over their light parts. */
+  .image-comparison__slider {
+    --_divider: rgb(255 255 255 / 0.72);
+  }
+
+  .image-comparison__slider--light {
+    --_divider: rgb(0 0 0 / 0.72);
   }
 
   .image-comparison__slider-handle::before {
@@ -587,15 +619,11 @@
     inset-block: 0;
     inset-inline-start: 50%;
     inline-size: 1px;
-    /* Two tones, like a two-tone focus ring: whatever pixel is behind the
-       line, one of them contrasts with it by at least 3:1. The handle's
-       light theme keeps them white and near-black in the dark theme too. */
-    background: var(--c-color-white-fill-loud);
-    box-shadow: 0 0 0 1px var(--c-color-black-fill-loud);
+    background: var(--_divider);
   }
 
   .image-comparison__slider-handle craft-button {
-    --c-form-control-border-color: var(--cp-compare-hairline);
+    --c-form-control-border-color: var(--_divider);
 
     position: relative;
     border-radius: var(--c-radius-md);

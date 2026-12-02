@@ -17,5 +17,6 @@
     :element-id="payload.canonicalId"
     :site-id="payload.siteId"
     :refresh-token="refreshToken"
+    in-panel
   />
 </template>

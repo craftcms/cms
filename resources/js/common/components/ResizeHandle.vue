@@ -1,15 +1,18 @@
 <script setup lang="ts">
   /**
-   * The draggable divider for a {@link useResizable} column.
+   * The draggable divider for a {@link useResizable} column or box.
    *
    * Renders the WAI-ARIA window splitter: a focusable `separator` reporting the
-   * column's width through `aria-valuenow`/`valuemin`/`valuemax`, driven by
-   * arrow keys (Shift for a bigger step), Home/End for the bounds, and Enter to
-   * return to the default width — the keyboard counterpart to double-clicking.
+   * size through `aria-valuenow`/`valuemin`/`valuemax`, driven by arrow keys
+   * along its axis (Shift for a bigger step), Home/End for the bounds, and
+   * Enter to return to the default size — the keyboard counterpart to
+   * double-clicking.
    *
-   * Positioning is the caller's job: the handle is absolutely positioned and
-   * stretches the block axis, so give it an inline offset and make sure it has
-   * a positioned ancestor.
+   * Positioning is the caller's job, and it needs a positioned ancestor. On an
+   * inline edge, the handle stretches the block axis, centered on the inline
+   * offset the caller gives it. On a block edge, it stretches the inline axis
+   * and sits inside that edge, its grip line along it, so it fits within a box
+   * that clips its overflow, such as a popover.
    */
   import type {UseResizableReturn} from '@/common/composables/useResizable';
 
@@ -25,9 +28,11 @@
   // Pulled out so the template gets automatic ref unwrapping.
   const {
     isResizing,
+    edge,
+    axis,
     valueNow,
-    minWidth,
-    maxWidth,
+    minSize,
+    maxSize,
     setHandle,
     onKeydown,
     reset,
@@ -38,15 +43,15 @@
   <div
     :ref="(el) => setHandle(el as HTMLElement | null)"
     class="resize-handle"
-    :class="{'resize-handle--active': isResizing}"
+    :class="[`resize-handle--${edge}`, {'resize-handle--active': isResizing}]"
     role="separator"
     tabindex="0"
-    aria-orientation="vertical"
+    :aria-orientation="axis === 'block' ? 'horizontal' : 'vertical'"
     :aria-label="label"
     :aria-controls="controls"
     :aria-valuenow="valueNow"
-    :aria-valuemin="minWidth"
-    :aria-valuemax="maxWidth"
+    :aria-valuemin="minSize"
+    :aria-valuemax="maxSize"
     @keydown="onKeydown"
     @dblclick="reset"
   >
@@ -73,6 +78,27 @@
     transform: translateX(-50%);
   }
 
+  .resize-handle--block-start,
+  .resize-handle--block-end {
+    inset-block: auto;
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: calc(8rem / 16);
+    flex-direction: column;
+    cursor: row-resize;
+    transform: none;
+  }
+
+  .resize-handle--block-start {
+    inset-block-start: 0;
+    justify-content: flex-start;
+  }
+
+  .resize-handle--block-end {
+    inset-block-end: 0;
+    justify-content: flex-end;
+  }
+
   .resize-handle:focus-visible {
     outline: 2px solid var(--c-color-accent-border-loud);
     outline-offset: -2px;
@@ -88,6 +114,12 @@
   .resize-handle:hover .resize-handle__grip,
   .resize-handle:focus-visible .resize-handle__grip {
     background-color: var(--c-color-accent-border-normal);
+  }
+
+  .resize-handle--block-start .resize-handle__grip,
+  .resize-handle--block-end .resize-handle__grip {
+    inline-size: auto;
+    block-size: 2px;
   }
 
   .resize-handle--active .resize-handle__grip {

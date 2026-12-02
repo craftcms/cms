@@ -223,6 +223,7 @@ readonly class CompareElementsController
             // The author's own, or none: never made up from the title or filename (ATAG B.2.3.2).
             'alt' => $asset->alt,
             'src' => app(Assets::class)->getThumbUrl($asset, 1280, 1280, false, ImageTransformMode::Fit),
+            'luminance' => $asset->analysis?->colors?->luminance ?: null,
             'details' => [
                 'filename' => $asset->getFilename(),
                 'dimensions' => $asset->getWidth() && $asset->getHeight() ? "{$asset->getWidth()} × {$asset->getHeight()}" : null,
