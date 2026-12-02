@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Tracks whether Laravel’s scheduler is running.
  *
- * The last run is stored in the `info` table rather than the cache, so clearing the cache doesn’t reset it,
- * and every server that shares the database sees it.
+ * The last run is stored in the `info` table, so every server that shares the database sees it.
  *
  * @internal
  *
@@ -51,11 +50,11 @@ class SchedulerHeartbeat
     /**
      * Returns whether something has run `schedule:run` in the last three minutes.
      *
-     * It stays `true` while the scheduler is paused or the system is offline, and isn’t affected by
-     * clearing the cache. The scheduler doesn’t record its runs while a Craft update is pending, so it
-     * returns `false` from three minutes into a pending update until the scheduler’s first run after it.
-     * On `false`, either do the work another way, as garbage collection does, or hide work that only
-     * the scheduler can finish, as release scheduling does.
+     * It stays `true` while the scheduler is paused or the system is offline. The scheduler doesn’t
+     * record its runs while a Craft update is pending, so it returns `false` from three minutes into a
+     * pending update until the scheduler’s first run after it. On `false`, either do the work another
+     * way, as garbage collection does, or hide work that only the scheduler can finish, as release
+     * scheduling does.
      */
     public function isRunning(): bool
     {
