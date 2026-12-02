@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementIndexes;
 use CraftCms\Cms\Element\ElementIndexState;
 use CraftCms\Cms\Element\ElementSources as ElementSourcesService;
@@ -40,6 +41,7 @@ readonly class PasteableElementsController
         ElementIndexes $elementIndexes,
         ElementIndexState $elementIndexState,
         RequestedSite $requestedSite,
+        Drafts $drafts,
     ): JsonResponse {
         $request->validate([
             'elementIds' => ['required', 'array', 'max:'.self::LIMIT],
@@ -112,6 +114,8 @@ readonly class PasteableElementsController
             ->id($matchedIds)
             ->fixedOrder()
             ->all();
+
+        $drafts->loadProvisionalChanges($elements);
 
         return new JsonResponse([
             'elements' => array_values(array_map(

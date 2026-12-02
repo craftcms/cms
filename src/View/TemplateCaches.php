@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
@@ -14,6 +16,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 
@@ -39,6 +42,7 @@ class TemplateCaches
     public function __construct(
         private readonly DependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
+        private readonly ElementCaches $elementCaches,
     ) {}
 
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
@@ -50,7 +54,7 @@ class TemplateCaches
         $context = $this->context($key, $global, $registerResources);
         $data = $this->normalizeCachedValue(DependencyCache::get($context->cacheKey));
 
-        if ($data === null) {
+        if ($data === null || $this->elementCaches->hasPendingInvalidations($data['cacheInfo']['tags'])) {
             return null;
         }
 
@@ -141,7 +145,7 @@ class TemplateCaches
         $duration = $this->normalizeDuration($duration, $expiration);
         $maxDuration = $this->durationFromCacheInfo($cacheInfo);
 
-        if ($maxDuration === 0) {
+        if ($maxDuration === 0 || $this->elementCaches->hasPendingInvalidations($cacheInfo['tags'])) {
             return;
         }
 
@@ -219,10 +223,10 @@ class TemplateCaches
     private function isTemplateCachingEnabled(bool $global): bool
     {
         if ($this->enabled === null || $this->enabledGlobally === null) {
-            if (! Cms::config()->enableTemplateCaching) {
+            if (! Cms::config()->templates->enableCaching) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
-            } elseif (request()->isPreview() || request()->getHadToken()) {
+            } elseif (request()->isPreview() || request()->getHadToken() || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
             } else {
@@ -267,7 +271,7 @@ class TemplateCaches
         $isCpRequest = request()->isCpRequest();
         $path = request()->craftPath();
 
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $pageNum = AbstractPaginator::resolveCurrentPage($pageParam);
 
         $this->path = ($isCpRequest ? 'cp:' : 'site:').$path;

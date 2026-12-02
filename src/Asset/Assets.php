@@ -12,6 +12,7 @@ use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
 use CraftCms\Cms\Asset\Events\PreviewHandlerResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
+use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Exceptions\AssetNotPreviewableException;
 use CraftCms\Cms\Asset\Exceptions\AssetOperationException;
 use CraftCms\Cms\Asset\Exceptions\VolumeException;
@@ -96,6 +97,8 @@ class Assets
      *
      * Each asset will be returned once, in the requested site if it exists there, or in another site
      * it exists in otherwise (e.g. for volumes with custom propagation).
+     *
+     * @return AssetQuery<Asset>
      */
     public function findAcrossSites(): AssetQuery
     {
@@ -131,6 +134,14 @@ class Assets
         ));
 
         $filename = $event->filename;
+
+        // The filename may be the asset's current one, which won't get validated when saving
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (! in_array($extension, Cms::config()->assets->allowedFileExtensions, true)) {
+            throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                'extension' => $extension,
+            ]));
+        }
 
         $asset->tempFilePath = $pathOnServer;
         $asset->newFilename = $filename;
@@ -423,7 +434,7 @@ class Assets
      */
     public function getTempAssetUploadDisk(): FilesystemAdapter
     {
-        $disk = Storage::disk(Cms::config()->getTempAssetUploadDisk());
+        $disk = Storage::disk(Cms::config()->assets->getTempUploadDisk());
 
         if (! $disk instanceof FilesystemAdapter) {
             throw new RuntimeException('The temporary asset upload disk did not resolve to a Laravel filesystem adapter.');
@@ -432,6 +443,7 @@ class Assets
         return $disk;
     }
 
+    /** @return AssetQuery<Asset> */
     public function createTempAssetQuery(): AssetQuery
     {
         return new AssetQuery()->volumeId(':empty:');

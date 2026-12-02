@@ -290,50 +290,52 @@ readonly class ElementWrites
             $position = 0;
 
             try {
+                // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
                 $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds) {
-                    $position++;
+                    $this->elementCaches->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds) {
+                        $position++;
 
-                    event(new ElementPropagating($query, $element, $position));
+                        event(new ElementPropagating($query, $element, $position));
 
-                    $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-                    $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
-                    $supportedSiteIds = array_keys($supportedSites);
-                    $elementSiteIds = $siteIds !== null ? array_intersect($siteIds,
-                        $supportedSiteIds) : $supportedSiteIds;
-                    $elementType = $element::class;
+                        $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+                        $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
+                        $supportedSiteIds = array_keys($supportedSites);
+                        $elementSiteIds = $siteIds !== null ? array_intersect($siteIds,
+                            $supportedSiteIds) : $supportedSiteIds;
 
-                    $throwable = null;
-                    try {
-                        $element->newSiteIds = [];
-                        $siteElements = [];
+                        $throwable = null;
+                        try {
+                            $element->newSiteIds = [];
+                            $siteElements = [];
 
-                        foreach ($elementSiteIds as $siteId) {
-                            if ($siteId === $element->siteId) {
-                                continue;
+                            foreach ($elementSiteIds as $siteId) {
+                                if ($siteId === $element->siteId) {
+                                    continue;
+                                }
+
+                                $siteElement = $this->siteElement($element, $siteId, $element->archived);
+                                if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+                                    $siteElement ??= false;
+                                    $this->propagate($element, $supportedSites, $siteId, $siteElement);
+                                    $siteElements[$siteId] = $siteElement;
+                                }
                             }
 
-                            $siteElement = $this->elements->getElementById($element->id, $elementType, $siteId);
-                            if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
-                                $siteElement ??= false;
-                                $this->propagate($element, $supportedSites, $siteId, $siteElement);
-                                $siteElements[$siteId] = $siteElement;
+                            $element->markAsDirty();
+                            $this->afterPropagate($element, false, $siteElements);
+                        } catch (Throwable $throwable) {
+                            if (! $continueOnError) {
+                                throw $throwable;
                             }
+
+                            report($throwable);
                         }
 
-                        $element->markAsDirty();
-                        $this->afterPropagate($element, false, $siteElements);
-                    } catch (Throwable $throwable) {
-                        if (! $continueOnError) {
-                            throw $throwable;
-                        }
+                        event(new ElementPropagated($query, $element, $position, $throwable));
 
-                        report($throwable);
-                    }
-
-                    event(new ElementPropagated($query, $element, $position, $throwable));
-
-                    BulkOps::trackElement($element);
-                    $this->elementCaches->invalidateForElement($element);
+                        BulkOps::trackElement($element);
+                        $this->elementCaches->invalidateForElement($element);
+                    });
                 });
             } catch (QueryAbortedException) {
                 // Fail silently
@@ -674,9 +676,8 @@ readonly class ElementWrites
 
                         if (! empty($otherSiteIds)) {
                             if (! $isNewElement) {
-                                $siteElements = $element->getLocalizedQuery()
+                                $siteElements = $this->otherSiteElements($element)
                                     ->siteId($otherSiteIds)
-                                    ->status(null)
                                     ->indexBy('siteId')
                                     ->all();
                             }
@@ -829,12 +830,41 @@ readonly class ElementWrites
             $element->ruleset->useScenario($originalScenario);
         }
 
+        $this->elementCaches->flushBeforeFinalEvent();
+
         event(new ElementSaved($element, $isNewElement));
 
         $element->markAsClean();
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    /**
+     * Returns a query for the element’s copies in its other sites, whatever their status.
+     *
+     * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
+     * states, so it follows this element’s; `trashed(null)` matches either.
+     */
+    public function otherSiteElements(ElementInterface $element): ElementQueryInterface
+    {
+        return $element->getLocalizedQuery()
+            ->status(null)
+            ->archived($element->archived)
+            ->trashed(null);
+    }
+
+    /**
+     * Returns the element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @see otherSiteElements()
+     */
+    private function siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->elements->getElementById($element->id, $element::class, $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
     }
 
     /**
@@ -860,7 +890,9 @@ readonly class ElementWrites
         $siteInfo = $supportedSites[$siteId];
 
         if ($siteElement === null && $element->id) {
-            $siteElement = $this->elements->getElementById($element->id, $element::class, $siteInfo['siteId']);
+            // The element’s archived state may not be saved yet, so also check the other one
+            $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->siteElement($element, $siteInfo['siteId'], ! $element->archived);
         } elseif (! $siteElement) {
             $siteElement = null;
         }

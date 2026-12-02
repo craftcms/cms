@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
-use CraftCms\Cms\Support\Json;
-use CraftCms\Cms\Support\Typecast;
-use InvalidArgumentException;
-
 /**
  * @since 6.0.0
  */
@@ -16,25 +12,23 @@ class McpConfig extends BaseConfig
     /** @var list<string> */
     public array $middleware = [];
 
-    /** Additional instructions appended to the full admin MCP guidance returned by info_get. */
+    /**
+     * Additional instructions appended to the full admin MCP guidance returned by info_get, which requires control
+     * panel access. Use it for longer or internal guidance. See {@see $serverInstructions} for guidance every client
+     * receives when it connects.
+     */
     public string $instructions = '';
 
-    /** @param array<string, mixed>|string $value */
-    public static function fromConfig(array|string $value): self
-    {
-        $value = self::configurationArray($value);
-        Typecast::properties(self::class, $value);
-
-        $config = self::create();
-
-        foreach ($value as $property => $propertyValue) {
-            if (property_exists($config, $property) && method_exists($config, $property)) {
-                $config->{$property}($propertyValue);
-            }
-        }
-
-        return $config;
-    }
+    /**
+     * Short site-specific instructions the authenticated and stdio MCP servers send every client when it connects,
+     * such as the content language or that new entries should be saved as drafts. The public server doesn’t send them.
+     *
+     * Every user who can connect receives them, including users without control panel access, so they mustn’t contain
+     * anything internal. Keep them short, since they’re sent with every session; some clients truncate connect-time
+     * instructions, such as Claude Code at 2,048 characters, including Craft’s own. Put longer or internal guidance in
+     * {@see $instructions}.
+     */
+    public string $serverInstructions = '';
 
     /** @param list<string> $value */
     public function middleware(array $value): self
@@ -51,22 +45,10 @@ class McpConfig extends BaseConfig
         return $this;
     }
 
-    /**
-     * @param  array<string, mixed>|string  $value
-     * @return array<string, mixed>
-     */
-    private static function configurationArray(array|string $value): array
+    public function serverInstructions(string $value): self
     {
-        if (is_array($value)) {
-            return $value;
-        }
+        $this->serverInstructions = $value;
 
-        $decoded = Json::decode($value);
-
-        if (! is_array($decoded)) {
-            throw new InvalidArgumentException('The MCP configuration must be an array or a JSON object.');
-        }
-
-        return $decoded;
+        return $this;
     }
 }

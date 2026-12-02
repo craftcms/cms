@@ -13,7 +13,7 @@ New core work is Laravel-first. The Yii adapter exists only for plugins and inte
 
 Boost's `search-docs` covers Laravel ecosystem documentation. Use Craft's source and documentation for Craft-specific APIs; detecting `craftcms/cms` does not mean Boost has indexed its documentation.
 
-Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php artisan` commands, the package source under `vendor/`, and the packages' online documentation instead.
+Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php vendor/bin/testbench` commands, the package source under `vendor/`, and the packages' online documentation instead.
 
 This is a large codebase with some large files. Search narrowly before reading full files.
 
@@ -52,6 +52,17 @@ Some files contain Unicode characters in comments and strings. If a text edit fa
 - Prefix the title with the origin version branch, such as `[6.x]` or `[5.x]`.
 - Use the `pr` skill to write the pull request body.
 - Use the `requesting-accessibility-reviews` skill to request an accessibility review.
+
+## Screenshots in pull requests
+
+- Take and add every screenshot in a pull request's description or comments by following the `feature-screenshots` skill.
+- Host every image on GitHub, as a `https://github.com/user-attachments/assets/…` URL. Never use images hosted on ampcode.com, such as Amp attachment, artifact, or file URLs, or anywhere else.
+- When the Claude in Chrome tools aren't available to upload the screenshots yourself, ask the user to:
+  1. Download the screenshots.
+  2. Drop them into any comment box on GitHub, such as the pull request's, without saving the comment.
+  3. Paste the Markdown or HTML that GitHub inserts for each image back into the thread.
+
+  Then add those images to the pull request description, as the `feature-screenshots` skill describes.
 
 ## Workspace skills
 
@@ -167,7 +178,7 @@ Before relying on a package's API, confirm its installed version:
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -186,7 +197,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `pnpm run build` or ask the user to run `pnpm run dev` or `composer run dev`.
+- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `pnpm run build` or ask the user to run `pnpm run dev`.
 
 ## Documentation Files
 
@@ -223,15 +234,15 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Artisan
 
-- Run Artisan commands directly via the command line (e.g., `php artisan route:list`). Use `php artisan list` to discover available commands and `php artisan [command] --help` to check parameters.
-- Inspect routes with `php artisan route:list`. Filter with: `--method=GET`, `--name=users`, `--path=api`, `--except-vendor`, `--only-vendor`.
-- Read configuration values using dot notation: `php artisan config:show app.name`, `php artisan config:show database.default`. Or read config files directly from the `config/` directory.
+- Run Artisan commands directly via the command line (e.g., `php vendor/bin/testbench route:list`). Use `php vendor/bin/testbench list` to discover available commands and `php vendor/bin/testbench [command] --help` to check parameters.
+- Inspect routes with `php vendor/bin/testbench route:list`. Filter with: `--method=GET`, `--name=users`, `--path=api`, `--except-vendor`, `--only-vendor`.
+- Read configuration values using dot notation: `php vendor/bin/testbench config:show app.name`, `php vendor/bin/testbench config:show database.default`. Or read config files directly from the `config/` directory.
 
 ## Tinker
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
-- Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+- Always use single quotes to prevent shell expansion: `php vendor/bin/testbench tinker --execute 'Your::code();'`
+  - Double quotes for PHP strings inside: `php vendor/bin/testbench tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 

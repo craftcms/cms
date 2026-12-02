@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Element as BaseElement;
 use CraftCms\Cms\Element\ElementTypes;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Mcp\Elements\BaseElementAdapter;
 use CraftCms\Cms\Mcp\Elements\ElementAdapterRegistry;
+use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
@@ -108,6 +114,104 @@ it('manages element types that plugins register with an adapter', function (): v
 
     expect(TestMcpPluginElement::find()->id($created['id'])->exists())->toBeFalse();
 });
+
+it('deletes elements only once the deletion blockers are acknowledged', function (): void {
+    $target = EntryModel::factory()->createElement();
+    EntryModel::factory()->withField('links', EntriesField::class, value: [$target->id])->createElementWithFields();
+
+    $refused = ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id])
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+
+    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'The entry is related by 1 other entry.']]])
+        ->and(($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => 'made-up'])->json('result.structuredContent.deleted'))->toBeFalse()
+        ->and(Entry::find()->id($target->id)->status(null)->exists())->toBeTrue();
+
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => $refused['acknowledgement']])
+        ->assertJsonPath('result.structuredContent', ['deleted' => true]);
+
+    expect(Entry::find()->id($target->id)->status(null)->exists())->toBeFalse();
+});
+
+it('replaces relations to a deleted element with another element the user can edit', function (): void {
+    $target = EntryModel::factory()->createElement();
+    $replacement = EntryModel::factory()->createElement();
+    $result = EntryModel::factory()->withField('links', EntriesField::class, value: [$target->id])->createElementWithFields();
+    $relatedIds = fn (): array => DB::table(Table::RELATIONS)
+        ->where('sourceId', $result->element->id)
+        ->where('fieldId', $result->fields->get('links')->id)
+        ->pluck('targetId')
+        ->all();
+
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $target->id])
+        ->assertJsonPath('result.isError', true);
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'hardDelete' => true, 'replaceRelationsWith' => $replacement->id])
+        ->assertJsonPath('result.content.0.text', 'replaceRelationsWith can’t be combined with hardDelete.');
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id])
+        ->assertJsonPath('result.structuredContent', ['deleted' => true]);
+
+    expect($relatedIds())->toBe([$replacement->id]);
+});
+
+it('transfers a deleted user’s entries to another user when asked', function (): void {
+    $author = User::factory()->createElement();
+    $admin = User::query()->firstOrFail();
+    $entry = EntryModel::factory()
+        ->hasAttached(User::query()->find($author->id), ['sortOrder' => 0], 'authors')
+        ->createElement();
+
+    expect(($this->call)('elements_delete', ['type' => 'users', 'id' => $author->id])->json('result.structuredContent.blockers.0.summary'))
+        ->toBe('1 entry has the user assigned as an author.');
+
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $entry->id, 'transferContentTo' => $admin->id])
+        ->assertJsonPath('result.content.0.text', 'transferContentTo only applies to users.');
+    ($this->call)('elements_delete', ['type' => 'users', 'id' => $author->id, 'transferContentTo' => $admin->id])
+        ->assertJsonPath('result.structuredContent', ['deleted' => true]);
+
+    expect(Entry::find()->id($entry->id)->status(null)->one()->getAuthorIds())->toBe([$admin->id]);
+});
+
+it('saves drafts for any adapter whose element type has drafts', function (): void {
+    app(ElementAdapterRegistry::class)->register(TestMcpDraftEntryAdapter::class);
+    $section = SectionModel::factory()->withEntryTypes(EntryTypeModel::factory()->create())->create();
+
+    $created = ($this->call)('elements_create', ['type' => 'test-entries', 'attributes' => ['sectionId' => $section->id, 'title' => 'MCP draft'], 'asUnpublishedDraft' => true])
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+    $updated = ($this->call)('elements_update', ['type' => 'test-entries', 'id' => $created['element']['id'], 'attributes' => ['title' => 'MCP draft 2']])
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+
+    expect($created['savedAsDraft'])->toBeTrue()
+        ->and($created['instructions'])->toStartWith('The entry was saved as an unpublished draft')
+        ->and($updated['savedAsDraft'])->toBeTrue()
+        ->and($updated['element']['id'])->toBe($created['element']['id'])
+        ->and(Entry::find()->id($created['element']['id'])->drafts()->status(null)->one()->title)->toBe('MCP draft 2')
+        ->and(Entry::find()->drafts()->draftOf(false)->title('MCP draft*')->status(null)->count())->toBe(1);
+});
+
+class TestMcpDraftEntryAdapter extends BaseElementAdapter
+{
+    public static function handle(): string
+    {
+        return 'test-entries';
+    }
+
+    public static function elementType(): string
+    {
+        return Entry::class;
+    }
+
+    protected function createAttributesSchema(): array
+    {
+        return ['type' => 'object', 'properties' => ['sectionId' => ['type' => 'integer'], 'title' => ['type' => 'string']]];
+    }
+
+    protected function updateAttributesSchema(): array
+    {
+        return ['type' => 'object', 'properties' => ['title' => ['type' => 'string']]];
+    }
+}
 
 class TestMcpPluginElement extends BaseElement
 {

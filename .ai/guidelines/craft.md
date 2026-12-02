@@ -6,7 +6,7 @@ New core work is Laravel-first. The Yii adapter exists only for plugins and inte
 
 Boost's `search-docs` covers Laravel ecosystem documentation. Use Craft's source and documentation for Craft-specific APIs; detecting `craftcms/cms` does not mean Boost has indexed its documentation.
 
-Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php artisan` commands, the package source under `vendor/`, and the packages' online documentation instead.
+Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php vendor/bin/testbench` commands, the package source under `vendor/`, and the packages' online documentation instead.
 
 This is a large codebase with some large files. Search narrowly before reading full files.
 
@@ -45,6 +45,17 @@ Some files contain Unicode characters in comments and strings. If a text edit fa
 - Prefix the title with the origin version branch, such as `[6.x]` or `[5.x]`.
 - Use the `pr` skill to write the pull request body.
 - Use the `requesting-accessibility-reviews` skill to request an accessibility review.
+
+## Screenshots in pull requests
+
+- Take and add every screenshot in a pull request's description or comments by following the `feature-screenshots` skill.
+- Host every image on GitHub, as a `https://github.com/user-attachments/assets/…` URL. Never use images hosted on ampcode.com, such as Amp attachment, artifact, or file URLs, or anywhere else.
+- When the Claude in Chrome tools aren't available to upload the screenshots yourself, ask the user to:
+  1. Download the screenshots.
+  2. Drop them into any comment box on GitHub, such as the pull request's, without saving the comment.
+  3. Paste the Markdown or HTML that GitHub inserts for each image back into the thread.
+
+  Then add those images to the pull request description, as the `feature-screenshots` skill describes.
 
 ## Workspace skills
 

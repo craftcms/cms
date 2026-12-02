@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
@@ -277,12 +278,17 @@ readonly class ElementRefs
             return $fallback;
         }
 
-        if (empty($attribute) || ! isset($element->$attribute)) {
+        // {asset:123:transform:handle} references a transform of the asset
+        $transform = $element instanceof Asset && $attribute !== null && str_starts_with($attribute, 'transform:')
+            ? substr($attribute, 10)
+            : null;
+
+        if (empty($attribute) || ($transform === null && ! isset($element->$attribute))) {
             return (string) $element->getUrl();
         }
 
         try {
-            $value = $element->$attribute;
+            $value = $transform !== null ? $element->transform($transform)->url : $element->$attribute;
 
             if (is_object($value) && ! method_exists($value, '__toString')) {
                 throw new Exception('Object of class '.$value::class.' could not be converted to string');
