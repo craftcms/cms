@@ -26,6 +26,7 @@
 ### Reflow and zoom
 
 - [ ] The icon, title, body and action stay readable without horizontal scrolling at a 320px viewport and at 200% zoom. Per WCAG 1.4.10 (Reflow) and 1.4.4 (Resize Text). Not yet verified at 320px or at 200% zoom. The action moves below the body when they don't both fit, as `puts its action below its body when they don’t both fit` in `callout.browser.test.ts` shows.
+- [x] A callout with a `width-*` class takes the grid span its host gets, so in a field group it shares a row only where the group's width rules give it part of one, and takes a full row where they don't, as at narrow widths. Without a width class it always takes a full row. Per WCAG 1.4.10 (Reflow). Verified by `takes the span its host gets from its width class, at its own height` and `keeps a full row without a width class, at its own height` in `callout.browser.test.ts`.
 
 ## Depends on usage
 

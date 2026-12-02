@@ -26,6 +26,14 @@ export default css`
     grid-column: 1 / -1;
   }
 
+  /* A host with a width class (from a field layout) passes on the span its
+     field group gives that width. Top-aligned, so it stays its own height
+     beside a taller field rather than stretching to the row's. */
+  :host([class*='width-']) .callout {
+    grid-column: inherit;
+    align-self: start;
+  }
+
   .callout__body {
     display: flex;
     flex: 1 1 0;
