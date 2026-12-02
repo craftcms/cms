@@ -42,6 +42,8 @@ export interface TableMenu {
 export interface TableIcon {
   icon: string;
   label?: string;
+  /** A palette color, such as `success`. */
+  color?: string;
 }
 
 export interface TableHtml {

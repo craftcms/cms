@@ -7,13 +7,22 @@ namespace CraftCms\Cms\Utility\Utilities;
 use Composer\InstalledVersions;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Database\ConnectionConfig;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Image\Enums\ImageDriver;
 use CraftCms\Cms\Image\Images;
+use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\PHP;
+use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Nodes\Block;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Nodes\MarkdownContent;
+use CraftCms\Cms\Ui\Nodes\Table;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Facades\DB;
 use OutOfBoundsException;
@@ -21,11 +30,8 @@ use Override;
 
 use function CraftCms\Cms\normalizeVersion;
 use function CraftCms\Cms\t;
-use function CraftCms\Cms\template;
 
 /**
- * SystemReport represents a SystemReport dashboard widget.
- *
  * @since 6.0.0
  */
 class SystemReport extends Utility
@@ -49,17 +55,95 @@ class SystemReport extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
         $aliases = Aliases::getAll();
         ksort($aliases);
 
-        return template('_components/utilities/SystemReport', [
-            'appInfo' => self::appInfo(),
-            'plugins' => app(Plugins::class)->getAllPlugins(),
-            'aliases' => $aliases,
-            'requirements' => self::requirementResults(),
+        $plugins = array_map(
+            fn (PluginInterface $plugin): array => ['name' => $plugin->name, 'value' => $plugin->version],
+            array_values(app(Plugins::class)->getAllPlugins()),
+        );
+
+        return Ui::make([
+            self::section('application-info', t('Application Info'), [
+                self::valueTable('application-info', self::rows(self::appInfo())),
+            ]),
+            self::section('plugins', t('Plugins'), [
+                $plugins === []
+                    ? MarkdownContent::make('plugins-none', t('No plugins are enabled.'))->displayInPane(false)
+                    : self::valueTable('plugins', $plugins),
+            ]),
+            self::section('aliases', t('Aliases'), [
+                MarkdownContent::make('aliases-intro', t('The following <a href="{url}">aliases</a> are defined:', [
+                    'url' => 'https://craftcms.com/docs/5.x/configure.html#aliases',
+                ]))->displayInPane(false),
+                self::valueTable('aliases', self::rows($aliases)),
+            ]),
+            self::section('requirements', t('Requirements'), [
+                Table::make('requirements-table')
+                    ->columns([
+                        ['key' => 'status', 'label' => t('Status'), 'headerSrOnly' => true, 'thin' => true],
+                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                        ['key' => 'memo', 'label' => t('Details'), 'headerSrOnly' => true, 'wrap' => true],
+                    ])
+                    ->rows(array_map(self::requirementRow(...), self::requirementResults()))
+                    ->appearance(TableAppearance::Aligned)
+                    ->spacing(TableSpacing::Compact),
+            ]),
         ]);
+    }
+
+    /** @param list<Node> $nodes */
+    private static function section(string $uid, string $heading, array $nodes): Block
+    {
+        return Block::make($uid, [Heading::make("$uid-heading", $heading), ...$nodes]);
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @return list<array{name: string, value: string}>
+     */
+    private static function rows(array $values): array
+    {
+        return array_map(
+            fn (string $name, string $value): array => ['name' => $name, 'value' => $value],
+            array_keys($values),
+            array_values($values),
+        );
+    }
+
+    /** @param list<array{name: ?string, value: string}> $rows */
+    private static function valueTable(string $uid, array $rows): Table
+    {
+        return Table::make("$uid-table")
+            ->columns([
+                ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
+            ])
+            ->rows($rows)
+            ->appearance(TableAppearance::Aligned)
+            ->spacing(TableSpacing::Compact)
+            ->fixedLayout();
+    }
+
+    /**
+     * @param  array<string, bool|string>  $requirement
+     * @return array<string, mixed>
+     */
+    private static function requirementRow(array $requirement): array
+    {
+        [$icon, $label, $color] = match (true) {
+            (bool) ($requirement['error'] ?? false) => ['triangle-exclamation', t('Failed'), 'danger'],
+            (bool) ($requirement['warning'] ?? false) => ['circle-exclamation', t('Passed with warning'), 'warning'],
+            default => ['circle-check', t('Passed'), 'success'],
+        };
+
+        return [
+            'status' => ['icon' => $icon, 'label' => $label, 'color' => $color],
+            'name' => (string) $requirement['name'],
+            'memo' => ['html' => (string) ($requirement['memo'] ?? '')],
+        ];
     }
 
     /**

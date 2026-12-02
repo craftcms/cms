@@ -281,7 +281,11 @@
   }
 
   function renderIcon(icon: TableIcon) {
-    return h('craft-icon', {name: icon.icon, label: icon.label});
+    return h('craft-icon', {
+      name: icon.icon,
+      label: icon.label,
+      'data-color': icon.color,
+    });
   }
 
   function renderHtmlCell(cell: TableHtml) {

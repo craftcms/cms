@@ -133,7 +133,7 @@ class Table implements Node
      * Rows are keyed by column `key`, with an `id` when reordering or deleting.
      * Cells accept scalars, `['label' => string, 'url' => ?string]` links, lists of
      * links, `['label' => string, 'items' => list<links>]` menus, `['icon' => string,
-     * 'label' => ?string]` icons, `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
+     * 'label' => ?string, 'color' => ?string]` icons (`color` is a palette color such as `success`), `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
      * without sanitization in both renderers. Encode untrusted content with
      * {@see Html::encode()} before passing it.
      *
