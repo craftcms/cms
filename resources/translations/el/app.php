@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Ετικέτα ON',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Από τους ενεργοποιημένους ιστότοπους παραπάνω, σε ποιους ιστότοπους πρέπει να αποθηκεύονται οι καταχωρήσεις σε αυτήν την ενότητα;',
     'One of {name}’s migrations failed.' => 'Μία από τις μεταναστεύσεις του {name} απέτυχε.',
+    'One update available!' => 'Μία ενημέρωση διαθέσιμη!',
     'Only allow {type} to be selected if they match the following rules:' => 'Να επιτρέπεται η επιλογή στοιχείων ({type}) μόνο εάν ταιριάζουν με τους ακόλουθους κανόνες:',
     'Only make editable for users who match the following rules:' => 'Να είναι επεξεργάσιμο μόνο για χρήστες που ταιριάζουν με τους ακόλουθους κανόνες:',
     'Only make editable when editing {type} that match the following rules:' => 'Να είναι επεξεργάσιμο μόνο κατά την επεξεργασία στοιχείων ({type}) που ταιριάζουν με τους παρακάτω κανόνες:',

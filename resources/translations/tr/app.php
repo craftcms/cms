@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'AÇIK Etiketi',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Yukarıdaki etkinleştirilen sitelerden hangileri bu bölümdeki kayıtlara kaydedilsin?',
     'One of {name}’s migrations failed.' => '{name} geçişlerinden biri başarısız oldu.',
+    'One update available!' => 'Bir güncelleme mevcut!',
     'Only allow {type} to be selected if they match the following rules:' => 'Yalnızca aşağıdaki kuralları karşılandığında {type} öğesinin seçilmesine izin verin:',
     'Only make editable for users who match the following rules:' => 'Yalnızca aşağıdaki kuralları karşılayan kullanıcılar için düzenlenebilir hâle getir:',
     'Only make editable when editing {type} that match the following rules:' => 'Yalnızca aşağıdaki koşulları karşılayan {type} öğelerini düzenlerken düzenlenebilir hâle getir:',

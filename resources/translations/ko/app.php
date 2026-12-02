@@ -2367,6 +2367,7 @@ return [
     'ON Label' => '켜기 라벨',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => '위의 활성화된 사이트 중에서 이 항목을 어떤 사이트에 저장해야 하나요?',
     'One of {name}’s migrations failed.' => '{name}의 마이그레이션 중 하나가 실패했습니다.',
+    'One update available!' => '한 개의 업데이트가 이용 가능합니다!',
     'Only allow {type} to be selected if they match the following rules:' => '다음 규칙과 일치하는 경우 {type}만 선택할 수 있도록 허용:',
     'Only make editable for users who match the following rules:' => '다음 규칙과 일치하는 사용자만 편집할 수 있습니다:',
     'Only make editable when editing {type} that match the following rules:' => '다음 규칙과 일치하는 {type} 편집 시에만 편집 가능하도록 지정합니다:',

@@ -721,7 +721,7 @@ class Search
         if ($term->term !== null) {
             $keywords = $this->normalizeTerm($term->term, $siteId);
 
-            if ($keywords !== '' || $term->subLeft) {
+            if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 $pgsqlPhrase = $this->isPgsql && $term->phrase;
                 if ($pgsqlPhrase && $term->exact) {
                     $sql = $this->sqlPhraseExactMatch($keywords);

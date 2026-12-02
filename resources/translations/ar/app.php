@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'تسمية التشغيل',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'من بين المواقع الممكّنة أعلاه، ما هي المواقع التي يجب حفظ الإدخالات في هذا القسم عليها؟',
     'One of {name}’s migrations failed.' => 'فشلت إحدى عمليات ترحيل {name}.',
+    'One update available!' => 'يتوفر تحديث واحد!',
     'Only allow {type} to be selected if they match the following rules:' => 'السماح بتحديد العناصر ({type}) فقط إذا كانت تتطابق مع القواعد التالية:',
     'Only make editable for users who match the following rules:' => 'تمكين قابلية التعديل للمستخدمين الذين يطابقون القواعد التالية:',
     'Only make editable when editing {type} that match the following rules:' => 'اجعلها قابلة للتعديل فقط عند تعديل العناصر ({type}) التي تطابق القواعد التالية:',

@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Á Label',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Á hvaða vefjum ætti að vista færslur í þessu svæði af virku vefjunum hér að ofan?',
     'One of {name}’s migrations failed.' => 'Einn af flutningum {name} mistókst.',
+    'One update available!' => 'Ein uppfærsla í boði!',
     'Only allow {type} to be selected if they match the following rules:' => 'Leyfðu aðeins að velja {type} ef þau passa við eftirfarandi reglur:',
     'Only make editable for users who match the following rules:' => 'Gerðu aðeins breytilegan fyrir notendur sem passa við eftirfarandi reglur:',
     'Only make editable when editing {type} that match the following rules:' => 'Gera aðeins breytanlegt þegar {type} er breytt sem passa við eftirfarandi reglur:',

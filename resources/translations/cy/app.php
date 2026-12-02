@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'Label YMLAEN',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'O’r gwefannau sydd wedi’u galluogi uchod, i ba wefannau y dylid cadw cofnodion yn yr adran hon?',
     'One of {name}’s migrations failed.' => 'Methodd un o fudiadau {name}.',
+    'One update available!' => 'Mae un diweddariad ar gael!',
     'Only allow {type} to be selected if they match the following rules:' => 'Caniatáu dewis {type} dim ond os ydynt yn cyfateb i’r rheolau canlynol:',
     'Only make editable for users who match the following rules:' => 'Gwneud yn olygadwy dim ond i ddefnyddwyr sy’n cyfateb i’r rheolau canlynol:',
     'Only make editable when editing {type} that match the following rules:' => 'Gwneud yn olygadwy dim ond wrth olygu {type} sy’n cyfateb i’r rheolau canlynol:',

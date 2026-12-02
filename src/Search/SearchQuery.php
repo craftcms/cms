@@ -133,6 +133,11 @@ class SearchQuery
                 $term->subRight = false;
             }
 
+            if ($token === '') {
+                // Only an explicit wildcard can enable subLeft for an empty token.
+                $term->subLeft ??= false;
+            }
+
             // If either subLeft or subRight have been enabled, make sure the other is set to false if not also set
             // overriding whatever the default subLeft/subRight term options are.
             // (see https://github.com/craftcms/cms/discussions/10613)

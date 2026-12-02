@@ -2367,6 +2367,7 @@ return [
     'ON Label' => 'PÅ-etikett',
     'Of the enabled sites above, which sites should entries in this section be saved to?' => 'Av dei aktiverte nettstadene ovanfor, kva nettstader skal artiklar i denne seksjonen lagrast på?',
     'One of {name}’s migrations failed.' => 'Ei av overføringane til {name} var mislukka.',
+    'One update available!' => 'Éi oppdatering tilgjengeleg!',
     'Only allow {type} to be selected if they match the following rules:' => 'Tillat berre at {type} vert valde dersom dei samsvarer med desse reglane:',
     'Only make editable for users who match the following rules:' => 'Gjer redigerbar berre for brukarar som samsvarer med desse reglane:',
     'Only make editable when editing {type} that match the following rules:' => 'Gjer redigerbar berre ved redigering av {type} som samsvarer med desse reglane:',
