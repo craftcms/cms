@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\SchedulableElementInterface;
+use CraftCms\Cms\Element\Data\PendingStatusComparison;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementStatusChanged;
@@ -37,11 +38,9 @@ class ElementStatuses
 
     /**
      * Comparisons waiting for their transaction to commit, by element type and ID. Saving the element again in that
-     * transaction joins its comparison, so the change is announced once, from the first save’s statuses. `siteIds`
-     * lists the sites to compare, or is `null` for every site. `joins` counts the saves that joined, so a rollback only
-     * ever restores an earlier state.
+     * transaction joins its comparison, so the change is announced once, from the first save’s statuses.
      *
-     * @var array<string, array{element: ElementInterface&SchedulableElementInterface, before: array<int, string>, siteIds: list<int>|null, write: array{replaced: string|null, written: string}|null, joins: int}>
+     * @var array<string, PendingStatusComparison>
      */
     private array $comparingAfterCommit = [];
 
@@ -118,8 +117,7 @@ class ElementStatuses
             // the element is being propagated on its own, such as to a newly added site.
             $from = $element->propagatingFrom;
 
-            // A pending comparison that covers only some sites doesn’t cover this one, so this save joins it instead
-            if ($from !== null && (isset($this->statusesBeforeSave[$from]) || (isset($this->comparingAfterCommit[self::key($from)]) && $this->comparingAfterCommit[self::key($from)]['siteIds'] === null))) {
+            if ($from !== null && $this->comparesEverySite($from)) {
                 return;
             }
 
@@ -127,7 +125,10 @@ class ElementStatuses
         }
 
         $this->statusesBeforeSave[$element] = [
-            'statuses' => $element->id ? ($element::storedStatuses([$element->id])[$element->id] ?? []) : [],
+            // A save that joins a pending comparison keeps the comparison’s statuses, so it doesn’t need its own
+            'statuses' => $element->id && ! isset($this->comparingAfterCommit[self::key($element)])
+                ? ($element::storedStatuses([$element->id])[$element->id] ?? [])
+                : [],
             'siteId' => $siteId,
         ];
     }
@@ -159,21 +160,12 @@ class ElementStatuses
 
         if (isset($this->comparingAfterCommit[$key])) {
             $previous = $this->comparingAfterCommit[$key];
-            $this->comparingAfterCommit[$key] = [
-                'element' => $element,
-                // The first save read every site, so a site it didn’t have is new to the element
-                'before' => $previous['before'],
-                'siteIds' => $previous['siteIds'] !== null && $siteIds !== null
-                    ? array_values(array_unique([...$previous['siteIds'], ...$siteIds]))
-                    : null,
-                'write' => $write ?? $previous['write'],
-                'joins' => $previous['joins'] + 1,
-            ];
+            $this->comparingAfterCommit[$key] = $previous->join($siteIds, $write);
 
             // If this save’s savepoint rolls back, the comparison goes back to what it was before this save. When
             // several joined saves roll back together, their callbacks can run in any order, so keep the earliest.
             DB::afterRollBack(function () use ($key, $previous): void {
-                if (isset($this->comparingAfterCommit[$key]) && $this->comparingAfterCommit[$key]['joins'] > $previous['joins']) {
+                if (isset($this->comparingAfterCommit[$key]) && $this->comparingAfterCommit[$key]->joins > $previous->joins) {
                     $this->comparingAfterCommit[$key] = $previous;
                 }
             });
@@ -181,32 +173,32 @@ class ElementStatuses
             return;
         }
 
-        $this->comparingAfterCommit[$key] = ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write, 'joins' => 0];
+        $this->comparingAfterCommit[$key] = new PendingStatusComparison($element::class, $element->id, $before, $siteIds, $write);
 
         DB::afterRollBack(function () use ($key): void {
             unset($this->comparingAfterCommit[$key]);
         });
 
         DB::afterCommit(function () use ($key): void {
-            ['element' => $element, 'before' => $before, 'siteIds' => $siteIds, 'write' => $write] = $this->comparingAfterCommit[$key];
+            $comparison = $this->comparingAfterCommit[$key];
             unset($this->comparingAfterCommit[$key]);
 
             // Report a listener exception, so Laravel still runs the other elements’ comparisons
             try {
-                $after = $element::storedStatuses([$element->id])[$element->id] ?? [];
+                $after = $comparison->elementType::storedStatuses([$comparison->elementId])[$comparison->elementId] ?? [];
 
-                if ($siteIds !== null) {
-                    $after = array_intersect_key($after, array_flip($siteIds));
+                if ($comparison->siteIds !== null) {
+                    $after = array_intersect_key($after, array_flip($comparison->siteIds));
                 }
 
-                if ($write !== null) {
-                    $after = self::withDateStatus($after, $write['written']);
+                if ($comparison->write !== null) {
+                    $after = self::withDateStatus($after, $comparison->write['written']);
                 }
 
                 $this->dispatchChanges(
-                    $element::class,
-                    $element->id,
-                    $before,
+                    $comparison->elementType,
+                    $comparison->elementId,
+                    $comparison->before,
                     $after,
                     invalidateCaches: false,
                 );
@@ -298,6 +290,22 @@ class ElementStatuses
                 }
             }
         });
+    }
+
+    /**
+     * Returns whether a save of the element is already being compared in every site, so a save that propagates it
+     * doesn’t need comparing on its own. A pending comparison that covers only some sites doesn’t cover the
+     * propagated one, so that save joins it instead.
+     */
+    private function comparesEverySite(ElementInterface $element): bool
+    {
+        if (isset($this->statusesBeforeSave[$element])) {
+            return true;
+        }
+
+        $comparison = $this->comparingAfterCommit[self::key($element)] ?? null;
+
+        return $comparison !== null && $comparison->siteIds === null;
     }
 
     private static function key(ElementInterface $element): string
