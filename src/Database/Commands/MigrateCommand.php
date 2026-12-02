@@ -97,7 +97,7 @@ class MigrateCommand extends Command implements Isolatable
         ProjectConfig $projectConfig,
     ): int {
         if (! $this->confirmToProceed()) {
-            return self::SUCCESS;
+            return self::FAILURE;
         }
 
         $this->prepareProjectConfig($projectConfig);

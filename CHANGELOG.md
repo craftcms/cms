@@ -22,6 +22,9 @@
 > [!WARNING]
 > Sites that set `CRAFT_EPHEMERAL` on a read-only filesystem should now turn off automatic project config YAML writes by calling `writeYamlAutomatically(false)` on `CraftCms\Cms\ProjectConfig\ProjectConfig` from a service provider, and make sure Laravel’s storage path is writable. With the Yii adapter installed, `resourceBasePath` should also point to a writable directory, or the `assetManager` component should serve resources published at build time.
 
+> [!WARNING]
+> `craft:migrate:all`, `craft:migrate:sessions-table`, and the Yii adapter’s commands for adding and dropping support for categories, tags, and global sets now exit with a failure when their confirmation is declined, including when they’re run non-interactively without `--force`. Deploy scripts should pass `--force` to `craft:migrate:all` in environments named `production`, and to the other commands when `allowAdminChanges` is disabled.
+
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
@@ -43,6 +46,8 @@
 - Element indexes now load their rows along with the page, rather than showing placeholders first. ([#21156](https://github.com/craftcms/cms/pull/21156))
 - Slideouts now slide in, and step aside for the next one, smoothly while their content renders, easing into place. ([#21155](https://github.com/craftcms/cms/issues/21155), [#21157](https://github.com/craftcms/cms/pull/21157))
 - Element selector modals are now taller by default. ([#21067](https://github.com/craftcms/cms/pull/21067))
+- Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21300](https://github.com/craftcms/cms/pull/21300))
+- Solid colors are now lighter and more vivid in the light theme, and yellow, amber, and lime solids are pale with dark text. Pale color fills are lighter in both themes, and status dots and colored icons keep 3:1 contrast in every color. Info is now the same blue as the accent color, and code in text is now a chip that takes on the color of what it sits on. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - Element selector, Customize Sources, stack trace, and element deletion modals now remember the size they were resized to. ([#21045](https://github.com/craftcms/cms/discussions/21045), [#21067](https://github.com/craftcms/cms/pull/21067))
 - Navigation section headings and the items after expanded subnavs now have more space above them. ([#21102](https://github.com/craftcms/cms/pull/21102))
 - Navigation chevrons are now a step lighter than their labels. ([#21102](https://github.com/craftcms/cms/pull/21102))
@@ -152,7 +157,16 @@
 - Added `CraftCms\Cms\Cp\Alerts::areCached()`. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
+- Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- `craft:install` no longer asks for confirmation in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
+- Fixed a bug where `craft:migrate:all` exited successfully when its confirmation was declined. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed a bug where `craft:update` could finish successfully without running migrations in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed bugs where `craft:sections:create` and `craft:sections:delete` continued after their read-only project config confirmation was declined, and failed after it was accepted. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed a bug where `craft:sections:create` and `craft:sections:delete` exited successfully when the section couldn’t be saved or deleted. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
 - Fixed a bug where deleting items from control panel tables didn’t show a success message. ([#21272](https://github.com/craftcms/cms/pull/21272))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))
