@@ -145,8 +145,8 @@ class ImageDuplicates
             return true;
         }
 
-        $gridA = $a->analysis?->colors?->grid ?? [];
-        $gridB = $b->analysis?->colors?->grid ?? [];
+        $gridA = $a->analysis?->colors->grid ?? [];
+        $gridB = $b->analysis?->colors->grid ?? [];
 
         if ($gridA === [] || $gridB === []) {
             return null;
