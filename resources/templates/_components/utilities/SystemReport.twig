@@ -14,6 +14,16 @@
     </table>
   </div>
 
+  <div id="health">
+    <h2 class="cp-h2 mb-3">{{ 'Health'|t('app') }}</h2>
+    <p>
+      {{ healthSummary }}
+      {% if healthUrl %}
+        <a href="{{ healthUrl }}">{{ 'View health checks'|t('app') }}</a>
+      {% endif %}
+    </p>
+  </div>
+
   <div id="plugins">
 
     <h2 class="cp-h2 mb-3">{{ "Plugins"|t('app') }}</h2>

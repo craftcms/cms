@@ -294,6 +294,18 @@ class Install extends Migration
             $table->primary(['assetId', 'siteId']);
         });
 
+        $logger?->subLabel('healthchecks');
+        Schema::create(Table::HEALTHCHECKS, function (Blueprint $table) {
+            $table->string('handle');
+            $table->string('status');
+            $table->text('message')->nullable();
+            $table->text('actions')->nullable();
+            $table->string('fingerprint')->nullable();
+            $table->dateTime('dateChecked');
+            $table->dateTime('dateNotified')->nullable();
+            $table->primary('handle');
+        });
+
         $logger?->subLabel('imagehashes');
         Schema::create(Table::IMAGEHASHES, function (Blueprint $table) {
             $table->integer('assetId');

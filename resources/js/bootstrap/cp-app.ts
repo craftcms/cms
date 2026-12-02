@@ -34,6 +34,12 @@ const pageComponents = {
     () =>
       import('@/modules/utilities/components/deprecation-errors/DeprecationErrorsToolbar.vue')
   ),
+  HealthChecks: defineAsyncComponent(
+    () => import('@/modules/utilities/components/HealthChecks.vue')
+  ),
+  HealthToolbar: defineAsyncComponent(
+    () => import('@/modules/utilities/components/HealthToolbar.vue')
+  ),
   ClearCaches: defineAsyncComponent(
     () => import('@/modules/utilities/components/clear-caches/ClearCaches.vue')
   ),

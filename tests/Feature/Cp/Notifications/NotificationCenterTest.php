@@ -19,7 +19,7 @@ it('shows unread and recently read notifications for the current user', function
     $user = User::query()->firstOrFail();
     actingAs($user);
 
-    $user->notify(new CraftNotification('Hello <script>alert(1)</script> **world**')
+    $user->notify(new CraftNotification("Hello <script>alert(1)</script> **world**\n\n- First\n- Second\n\nSee [the docs](https://example.test/docs)")
         ->title('A title')
         ->byline('Editorial team')
         ->image(url: 'https://example.com/avatar.jpg', alt: '')
@@ -48,6 +48,8 @@ it('shows unread and recently read notifications for the current user', function
         ->and($unreadNotification->imageAlt)->toBe('')
         ->and($unreadNotification->messageHtml)->toContain('&lt;script&gt;')
         ->and($unreadNotification->messageHtml)->toContain('<strong>world</strong>')
+        ->and($unreadNotification->messageHtml)->toContain('<p>See <a href="https://example.test/docs">the docs</a></p>')
+        ->and($unreadNotification->messageHtml)->toMatch('/<ul>\s*<li>First<\/li>\s*<li>Second<\/li>\s*<\/ul>/')
         ->and($unreadNotification->buttons[0]->variant)->toBe(ButtonVariant::Primary);
 });
 

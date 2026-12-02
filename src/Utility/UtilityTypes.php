@@ -14,6 +14,7 @@ use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\Cms\Utility\Utilities\DbBackup;
 use CraftCms\Cms\Utility\Utilities\DeprecationErrors;
 use CraftCms\Cms\Utility\Utilities\FindAndReplace;
+use CraftCms\Cms\Utility\Utilities\Health;
 use CraftCms\Cms\Utility\Utilities\Migrations;
 use CraftCms\Cms\Utility\Utilities\PhpInfo;
 use CraftCms\Cms\Utility\Utilities\ProjectConfig;
@@ -46,6 +47,7 @@ class UtilityTypes extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         Updates::class,
         SystemReport::class,
+        Health::class,
         ProjectConfig::class,
         PhpInfo::class,
         SystemMessages::class,
