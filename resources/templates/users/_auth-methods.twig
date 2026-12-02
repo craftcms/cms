@@ -41,15 +41,15 @@
             {{ create('CraftCms\\Cms\\Cp\\Components\\ActionMenu')
               .menuItems(actionMenuItems)
               .invoker(create('CraftCms\\Cms\\Cp\\Components\\Button')
+                .id("#{headingId}-actions")
                 .variant('plain')
                 .size('small')
                 .icon('ellipsis')
-                .accessibleName('Actions'|t('app'))
                 .attributes({
-                  title: 'Actions'|t('app'),
                   'aria-describedby': headingId,
                 }))
               .toHtml()|raw }}
+            <craft-tooltip for="{{ headingId }}-actions" invoker-relation="label">{{ 'Actions'|t('app') }}</craft-tooltip>
           </div>
         {% endif %}
       </div>
