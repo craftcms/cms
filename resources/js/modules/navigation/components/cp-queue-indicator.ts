@@ -69,10 +69,8 @@ class CpQueueIndicator extends LitElement {
   };
 
   #updateQueue() {
-    if (this.hasReservedJobs) {
+    if (this.hasReservedJobs || this.hasWaitingJobs) {
       this.#queue.startTracking();
-    } else if (this.hasWaitingJobs) {
-      this.#queue.runQueue();
     }
   }
 

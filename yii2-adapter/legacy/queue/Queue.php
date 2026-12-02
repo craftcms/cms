@@ -15,12 +15,9 @@ use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
 use craft\helpers\Queue as QueueHelper;
 use craft\queue\jobs\Proxy;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\I18N;
-use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
-use CraftCms\Cms\Support\Url;
 use DateTime;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
@@ -32,7 +29,6 @@ use yii\di\Instance;
 use yii\mutex\Mutex;
 use yii\queue\ExecEvent;
 use yii\queue\Queue as BaseQueue;
-use yii\web\Response;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -119,11 +115,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      * @var int|null The timestamp the last job was reserved
      */
     private ?int $_reserveTime = null;
-
-    /**
-     * @var bool Whether we're already listening for the web response
-     */
-    private bool $_listeningForResponse = false;
 
     /**
      * @var bool Whether a mutex lock has been acquired
@@ -288,15 +279,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
         if (($id = parent::push($job)) === null) {
             return null;
-        }
-
-        // Have the response kick off a new queue runner if this is a site request
-        if (Cms::config()->queue->runAutomatically && !$this->_listeningForResponse) {
-            $request = Craft::$app->getRequest();
-            if ($request->getIsSiteRequest() && !$request->getIsAjax()) {
-                Craft::$app->getResponse()->on(Response::EVENT_AFTER_PREPARE, [$this, 'handleResponse']);
-                $this->_listeningForResponse = true;
-            }
         }
 
         return $id;
@@ -613,53 +595,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
         // Don't tell run() to release the job
         return false;
-    }
-
-    /**
-     * Figure out how to initiate a new worker.
-     */
-    public function handleResponse(): void
-    {
-        // Prevent this from getting called twice
-        $response = Craft::$app->getResponse();
-        $response->off(Response::EVENT_AFTER_PREPARE, [$this, 'handleResponse']);
-
-        // Ignore if any jobs are currently reserved
-        if ($this->getHasReservedJobs()) {
-            return;
-        }
-
-        // Ignore if this isn't an HTML/XHTML response
-        if (!in_array($response->getContentType(), ['text/html', 'application/xhtml+xml'], true)) {
-            return;
-        }
-
-        // Include JS that tells the browser to fire an Ajax request to kick off a new queue runner
-        // (Ajax request code adapted from http://www.quirksmode.org/js/xmlhttp.html - thanks ppk!)
-        $url = Json::encode(Url::actionUrl('queue/run', null, null));
-        $js = <<<EOD
-<script type="text/javascript">
-/*<![CDATA[*/
-(function(){
-  try {
-    var req = new XMLHttpRequest();
-    req.open('GET', $url, true)
-    req.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-    if (req.readyState === 4) return;
-    req.send();
-  } catch (e) {}
-})();
-/*]]>*/
-</script>
-EOD;
-
-        $response->content ??= '';
-        $pos = strripos($response->content, '</body>');
-        if ($pos !== false) {
-            $response->content = substr($response->content, 0, $pos) . $js . substr($response->content, $pos);
-        } else {
-            $response->content .= $js;
-        }
     }
 
     /**

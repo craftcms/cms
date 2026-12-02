@@ -32,7 +32,7 @@ readonly class QueueController
 
     public function run(): Response
     {
-        if (app()->isDownForMaintenance() || ! Cms::config()->queue->runAutomatically) {
+        if (app()->isDownForMaintenance()) {
             return response()->make();
         }
 

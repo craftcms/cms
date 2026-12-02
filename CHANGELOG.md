@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+> [!WARNING]
+> Craft 7 requires Laravel’s scheduler and a queue worker. Sites should run `php artisan schedule:run` every minute and a `php artisan queue:work` worker.
+
+- Craft no longer runs queued jobs from browser requests. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Garbage collection now only runs daily on Laravel’s scheduler. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Releases can now be scheduled whether or not Laravel’s scheduler is running. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Entry statuses now always come from their post and expiry dates. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Removed the `staticStatuses` config setting. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Removed the `runQueueAutomatically` config setting and `CraftCms\Cms\Config\QueueConfig::$runAutomatically`. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Removed the `craft:update-statuses` command. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Removed `CraftCms\Cms\GarbageCollection\GarbageCollection::$probability` and `queue()`. ([#21314](https://github.com/craftcms/cms/pull/21314))
+- Removed `CraftCms\Cms\Http\Middleware\RunQueue`. ([#21314](https://github.com/craftcms/cms/pull/21314))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))

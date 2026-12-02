@@ -17,6 +17,6 @@ class RunGarbageCollection extends Job implements ShouldBeUnique
 
     public function handle(GarbageCollection $garbageCollection): void
     {
-        $garbageCollection->run(force: true);
+        $garbageCollection->run();
     }
 }

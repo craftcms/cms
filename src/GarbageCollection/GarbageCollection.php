@@ -6,7 +6,6 @@ namespace CraftCms\Cms\GarbageCollection;
 
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -39,12 +38,10 @@ use CraftCms\Cms\GarbageCollection\Actions\PurgePendingUsers;
 use CraftCms\Cms\GarbageCollection\Actions\PurgeUnsavedDrafts;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveEmptyTempFolders;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveExpiredUploads;
-use CraftCms\Cms\GarbageCollection\Jobs\RunGarbageCollection;
 use CraftCms\Cms\Queue\Models\JobProgress;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Lottery;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -56,15 +53,6 @@ class GarbageCollection
      * @var int The number of items that should be deleted in a single batch.
      */
     public const int CHUNK_SIZE = 10_000;
-
-    /**
-     * @var int the probability (parts per million) that garbage collection (GC) should be performed
-     *          on a request while Laravel’s scheduler isn’t running. Defaults to 10, meaning 0.001% chance.
-     *          While the scheduler is running, GC runs daily instead.
-     *
-     * This number should be between 0 and 1000000. A value 0 means no GC will be performed at all unless forced.
-     */
-    public int $probability = 10;
 
     /**
      * @var bool whether [[hardDelete()]] should delete *all* soft-deleted rows,
@@ -88,17 +76,10 @@ class GarbageCollection
     ) {}
 
     /**
-     * Possibly runs garbage collection.
-     *
-     * @param  bool  $force  Whether garbage collection should be forced. If left as `false`, then
-     *                       garbage collection will only run if a random condition passes, factoring in [[probability]].
+     * Runs garbage collection.
      */
-    public function run(bool $force = false): void
+    public function run(): void
     {
-        if (! $force && ! $this->shouldRun()) {
-            return;
-        }
-
         $this->runActions([
             PurgeUnsavedDrafts::class,
             PurgePendingUsers::class,
@@ -161,15 +142,6 @@ class GarbageCollection
         $this->elementCaches->invalidateAll();
     }
 
-    public function queue(): void
-    {
-        if (! $this->shouldRun() || app(SchedulerHeartbeat::class)->isRunning()) {
-            return;
-        }
-
-        dispatch(new RunGarbageCollection);
-    }
-
     /**
      * @param array<array{
      *     0: class-string<GarbageCollectionAction>,
@@ -187,10 +159,5 @@ class GarbageCollection
                 'garbageCollection' => $this,
             ], $params ?? []))();
         }
-    }
-
-    private function shouldRun(): bool
-    {
-        return Lottery::odds($this->probability, 1_000_000)->choose();
     }
 }

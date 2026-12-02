@@ -3,7 +3,6 @@
 declare(strict_types=1);
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
-use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -23,7 +22,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Lottery;
 
 arch('All actions extend GarbageCollectionAction')
     ->expect('CraftCms\Cms\GarbageCollection\Actions')
@@ -33,53 +31,16 @@ it('is not a singleton', function () {
     expect(app(GarbageCollection::class))->not()->toBe(app(GarbageCollection::class));
 });
 
-it('runs on a lottery', function () {
-    Lottery::fix([false, true]);
-
-    $runActionsCalls = 0;
-    $garbageCollection = garbageCollectionForTest(function () use (&$runActionsCalls) {
-        $runActionsCalls++;
-    });
-
-    $garbageCollection->run();
-    $garbageCollection->run();
-
-    expect($runActionsCalls)->toBe(1);
-});
-
-it('queues garbage collection on a lottery', function () {
+it('queues garbage collection daily on the scheduler', function (string $time, int $expected) {
     Queue::fake();
-    Lottery::fix([false, true]);
-
-    $garbageCollection = app(GarbageCollection::class);
-    $garbageCollection->queue();
-    $garbageCollection->queue();
-
-    Queue::assertPushed(RunGarbageCollection::class, 1);
-});
-
-it('skips the lottery while the scheduler is running', function () {
-    Queue::fake();
-    Lottery::fix([true]);
-
-    app(SchedulerHeartbeat::class)->record();
-    app(GarbageCollection::class)->queue();
-
-    Queue::assertNothingPushed();
-});
-
-it('queues garbage collection daily on the scheduler', function (string $time, int $probability, int $expected) {
-    Queue::fake();
-    app()->resolving(GarbageCollection::class, fn (GarbageCollection $gc) => $gc->probability = $probability);
 
     Date::setTestNow($time);
     $this->artisan('schedule:run')->assertSuccessful();
 
     Queue::assertPushed(RunGarbageCollection::class, $expected);
 })->with([
-    'at midnight' => ['2026-10-01 00:00:00 UTC', 10, 1],
-    'during the day' => ['2026-10-01 12:00:00 UTC', 10, 0],
-    'when disabled' => ['2026-10-01 00:00:00 UTC', 0, 0],
+    'at midnight' => ['2026-10-01 00:00:00 UTC', 1],
+    'during the day' => ['2026-10-01 12:00:00 UTC', 0],
 ])->after(fn () => Date::setTestNow());
 
 it('uses every action at least once', function () {
@@ -189,7 +150,7 @@ function runGarbageCollectionForTest(callable $assertActions): void
         $assertActions($actions);
     });
 
-    $garbageCollection->run(force: true);
+    $garbageCollection->run();
 
     expect($runActionsWasCalled)->toBeTrue();
 }

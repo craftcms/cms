@@ -39,7 +39,7 @@ class RunCommand extends Command
             $this->components->info('Running garbage collection ...');
         }
 
-        $garbageCollection->run(force: true);
+        $garbageCollection->run();
 
         if (! $garbageCollection->silent) {
             $this->components->success('Finished running garbage collection.');

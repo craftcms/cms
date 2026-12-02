@@ -43,11 +43,11 @@ describe('QueueService', () => {
   });
 
   describe('runQueue', () => {
-    test('makes HTTP request and starts tracking when runAutomatically is true', async () => {
+    test('makes HTTP request and starts tracking', async () => {
       const {http} = await import('@craftcms/ui/utilities/api/http');
       const postSpy = vi.spyOn(http, 'post');
       const queue = QueueService.getInstance();
-      queue.initialize({runAutomatically: true});
+      queue.initialize();
 
       const startTrackingSpy = vi.spyOn(queue, 'startTracking');
       await queue.runQueue();
@@ -55,19 +55,6 @@ describe('QueueService', () => {
       expect(postSpy).toHaveBeenCalledWith(
         'https://example.com/actions/queue/run'
       );
-      expect(startTrackingSpy).toHaveBeenCalledWith(false, true);
-    });
-
-    test('skips HTTP request but still tracks when runAutomatically is false', async () => {
-      const {http} = await import('@craftcms/ui/utilities/api/http');
-      const postSpy = vi.spyOn(http, 'post');
-      const queue = QueueService.getInstance();
-      queue.initialize({runAutomatically: false});
-
-      const startTrackingSpy = vi.spyOn(queue, 'startTracking');
-      await queue.runQueue();
-
-      expect(postSpy).not.toHaveBeenCalled();
       expect(startTrackingSpy).toHaveBeenCalledWith(false, true);
     });
   });

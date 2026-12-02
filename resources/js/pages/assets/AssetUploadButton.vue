@@ -180,7 +180,7 @@
       on: {
         start: () => promptHandler.resetPrompts(),
         done: ({result}: {result: UploadResult}) => {
-          void QueueService.getInstance().runQueue();
+          QueueService.getInstance().startTracking(false, true);
 
           if (result.assetId && result.filename && result.conflict) {
             queueConflict(result as Omit<ConflictPrompt, 'prompt'>);

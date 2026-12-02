@@ -30,7 +30,6 @@ use CraftCms\Cms\Console\Commands\Utils\PruneProvisionalDraftsCommand;
 use CraftCms\Cms\Console\Commands\Utils\PruneRevisionsCommand;
 use CraftCms\Cms\Console\Commands\Utils\UpdateUsernamesCommand;
 use CraftCms\Cms\GarbageCollection\Commands\RunCommand;
-use CraftCms\Cms\GarbageCollection\GarbageCollection;
 use CraftCms\Cms\GarbageCollection\Jobs\RunGarbageCollection;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Updates;
@@ -99,9 +98,7 @@ class ConsoleServiceProvider extends ServiceProvider
                 ->job(RunGarbageCollection::class)
                 ->name('craft:gc')
                 ->daily()
-                ->when(fn (): bool => Cms::isInstalled()
-                    && ! Updates::isCraftUpdatePending()
-                    && $this->app->make(GarbageCollection::class)->probability > 0);
+                ->when(fn (): bool => Cms::isInstalled() && ! Updates::isCraftUpdatePending());
         });
 
         if (! $this->app->runningInConsole()) {

@@ -3,7 +3,7 @@ import {effectScope} from 'vue';
 import {useAssetFileActions} from './useAssetFileActions';
 
 vi.mock('@/modules/queue/queue', () => ({
-  QueueService: {getInstance: () => ({runQueue: vi.fn(async () => {})})},
+  QueueService: {getInstance: () => ({startTracking: vi.fn()})},
 }));
 
 const post = vi.hoisted(() => vi.fn());

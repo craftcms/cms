@@ -370,7 +370,7 @@ export class AssetMover extends Base {
               Craft.elementIndex.setIndexAvailable();
               Craft.elementIndex.progressBar.hideProgressBar();
               // If assets were just merged we should get the reference tags updated right away
-              void QueueService.getInstance().runQueue();
+              QueueService.getInstance().startTracking(false, true);
               resolve(responses);
             } else {
               Craft.elementIndex.progressBar.incrementProcessedItemCount(1);

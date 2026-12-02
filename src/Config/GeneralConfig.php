@@ -121,7 +121,6 @@ class GeneralConfig extends BaseConfig
         'restoreCommand' => 'backups.restoreCommand',
         'revAssetUrls' => 'assets.revUrls',
         'rotateImagesOnUploadByExifData' => 'images.rotateOnUploadByExifData',
-        'runQueueAutomatically' => 'queue.runAutomatically',
         'sanitizeCpImageUploads' => 'assets.sanitizeCpImageUploads',
         'sanitizeSvgUploads' => 'assets.sanitizeSvgUploads',
         'setGraphqlDatesToSystemTimeZone' => 'gql.setDatesToSystemTimeZone',
@@ -796,14 +795,12 @@ class GeneralConfig extends BaseConfig
      *
      * Supported settings:
      *
-     * - `runAutomatically` – Whether to run pending queue jobs automatically when someone visits the control panel. If disabled, run a Laravel queue worker, such as `php artisan queue:work`, and include any custom queue names in its `--queue` option. (Default is `true`.)
      * - `name` – The name of the queue Craft jobs are sent to. (Default is `'default'`.)
      * - `lowPriorityName` – The name of the queue lower-priority Craft jobs are sent to. (Default is `'default'`.)
      * - `trackedNames` – The names of the queues whose jobs have their progress tracked. (Default is `['default']`.)
      *
      * ```php
      * ->queue(\CraftCms\Cms\Config\QueueConfig::create()
-     *     ->runAutomatically(false)
      *     ->name('craft')
      * )
      * ```
@@ -932,18 +929,6 @@ class GeneralConfig extends BaseConfig
      * @since 6.0.0
      */
     public SlugsConfig $slugs;
-
-    /**
-     * @var bool Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     *           `update-statuses` command is executed.
-     *
-     * ```php
-     * ->staticStatuses()
-     * ```
-     *
-     * @group System
-     */
-    public bool $staticStatuses = false;
 
     /**
      * @var TemplatesConfig Settings for how Craft finds, routes, and compiles templates.
@@ -1858,7 +1843,6 @@ class GeneralConfig extends BaseConfig
      *
      * ```php
      * ->queue(\CraftCms\Cms\Config\QueueConfig::create()
-     *     ->runAutomatically(false)
      *     ->name('craft')
      * )
      * ```
@@ -1984,25 +1968,6 @@ class GeneralConfig extends BaseConfig
     public function slugs(SlugsConfig|array|string $value): self
     {
         $this->slugs->merge($value);
-
-        return $this;
-    }
-
-    /**
-     * Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     * `update-statuses` command is executed.
-     *
-     * ```php
-     * ->staticStatuses()
-     * ```
-     *
-     * @group System
-     *
-     * @see $staticStatuses
-     */
-    public function staticStatuses(bool $value = true): self
-    {
-        $this->staticStatuses = $value;
 
         return $this;
     }

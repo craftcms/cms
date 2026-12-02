@@ -201,11 +201,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     public ?string $oldStatus = null;
 
     /**
-     * @var self::STATUS_LIVE|self::STATUS_PENDING|self::STATUS_EXPIRED
-     */
-    private string $status;
-
-    /**
      * @var bool Whether the entry was deleted along with its entry type
      *
      * @see beforeDelete()
@@ -1895,7 +1890,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             return $status;
         }
 
-        return $this->status ?? $this->_status();
+        return $this->_status();
     }
 
     /**
@@ -1910,16 +1905,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $this->expiryDate && $this->expiryDate <= $now => self::STATUS_EXPIRED,
             default => self::STATUS_LIVE,
         };
-    }
-
-    /**
-     * Sets the status, if it’s stored statically.
-     *
-     * @param  self::STATUS_LIVE|self::STATUS_PENDING|self::STATUS_EXPIRED  $status
-     */
-    public function setStatus(string $status): void
-    {
-        $this->status = $status;
     }
 
     public function createAnother(): self
@@ -2860,13 +2845,6 @@ JS;
             $model->typeId = $this->getType()->id;
             $model->postDate = Query::prepareDateForDb($this->postDate);
             $model->expiryDate = Query::prepareDateForDb($this->expiryDate);
-
-            $status = $this->_status();
-            $model->status = $status;
-            // only update $this->status if it's already set, indicating that staticStatuses is enabled
-            if (isset($this->status)) {
-                $this->status = $status;
-            }
 
             // Capture the dirty attributes from the record
             $dirtyAttributes = array_keys($model->getDirty());

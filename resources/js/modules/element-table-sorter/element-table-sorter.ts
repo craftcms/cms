@@ -317,8 +317,8 @@ export class ElementTableSorter extends DragSort {
             this.tableView._expandElement($toggle, true);
           }
 
-          // See if we should run any pending tasks
-          void QueueService.getInstance().runQueue();
+          // Show progress for any jobs the reorder queued
+          QueueService.getInstance().startTracking(false, true);
         })
         .catch((e: any) => {
           showError(e?.response?.data?.message);
