@@ -747,6 +747,88 @@ describe('NestedElementsControl', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
+  function selectionToolbar(): HTMLElement | null {
+    return root.querySelector('.element-selections-header');
+  }
+
+  /** A card's delete item, with the label it takes for several cards. */
+  function deleteItem(elementId: number): ActionItemButton {
+    const item = menuAction(elementId, 'delete', 'Delete entry');
+    const action = item.action as unknown as {detail: Record<string, unknown>};
+
+    return {
+      ...item,
+      action: {
+        ...action,
+        detail: {...action.detail, bulkLabel: 'Delete selected entries'},
+      },
+    } as unknown as ActionItemButton;
+  }
+
+  function twoCards(): NestedElement[] {
+    return [14, 15].map((id) =>
+      nestedElement({id, siteId: 1, actionMenuItems: [deleteItem(id)]})
+    );
+  }
+
+  it('labels Select all until cards are selected, then counts them', async () => {
+    mount({cards: twoCards()});
+    await nextTick();
+
+    const selectAll = selectionToolbar()!.querySelector(
+      'craft-checkbox'
+    ) as HTMLElement & {labelSrOnly: boolean};
+    expect(selectAll.labelSrOnly).toBe(false);
+
+    root.querySelector<HTMLElement>('[aria-label="Select 14"]')!.click();
+    await nextTick();
+
+    expect(selectAll.labelSrOnly).toBe(true);
+    expect(selectionToolbar()!.textContent).toContain('1 entry selected');
+  });
+
+  it('runs the toolbar’s actions on every selected card', async () => {
+    const {refresh} = mount({cards: twoCards()});
+    await nextTick();
+    root.querySelector<HTMLElement>('[aria-label="Select 14"]')!.click();
+    root.querySelector<HTMLElement>('[aria-label="Select 15"]')!.click();
+    await nextTick();
+
+    openActionMenus(selectionToolbar()!);
+    await nextTick();
+    const items = [
+      ...selectionToolbar()!.querySelectorAll<HTMLElement>('craft-action-item'),
+    ];
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Delete selected entries',
+    ]);
+
+    items[0]!.click();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(actions.run).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({elementIds: [14, 15]}),
+      }),
+      expect.anything()
+    );
+  });
+
+  it('offers no selection when the field is limited to one entry and holds one', async () => {
+    mount({manager: {maxElements: 1}});
+    await nextTick();
+
+    expect(selectionToolbar()).toBeNull();
+    expect(root.querySelector('[aria-label="Select 14"]')).toBeNull();
+  });
+
+  it('keeps the selection when a field limited to one entry holds more', async () => {
+    mount({manager: {maxElements: 1}, cards: twoCards()});
+    await nextTick();
+
+    expect(selectionToolbar()).not.toBeNull();
+    expect(root.querySelector('[aria-label="Select 15"]')).not.toBeNull();
+  });
+
   it('opens cards in a new tab rather than a slideout in a preview', async () => {
     mount({
       editable: false,

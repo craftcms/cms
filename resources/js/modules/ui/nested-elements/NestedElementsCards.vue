@@ -3,7 +3,10 @@
   import {onLongPress} from '@vueuse/core';
   import {computed, useTemplateRef} from 'vue';
   import type {Selectable} from '@/common/composables/useSelectable';
+  import type {ActionItem} from '@/common/types';
+  import {elementTypeName} from '@/common/craft/element-types';
   import ElementCards from '@/modules/elements/components/ElementCards.vue';
+  import SelectionToolbar from '../element-select/SelectionToolbar.vue';
   import NestedElementsCreateButton from './NestedElementsCreateButton.vue';
   import NestedElementCardActions from './NestedElementCardActions.vue';
   import {
@@ -12,6 +15,7 @@
     type NestedElementsManager,
   } from './nested-elements';
   import {
+    nestedElementActions,
     useNestedElementActions,
     useNestedElementActionEvents,
   } from './nested-element-actions';
@@ -35,6 +39,52 @@
   const reorderable = computed(
     () => props.operations.canReorder.value && !props.operations.busy.value
   );
+  /**
+   * A field limited to one entry offers no selection, like a relation field
+   * limited to one, unless it holds more than that (the limit lowered after
+   * entries were added), so the extras can be selected and deleted together.
+   */
+  const selectable = computed(
+    () =>
+      props.editable &&
+      !(props.manager?.maxElements === 1 && props.cards.length <= 1)
+  );
+
+  /**
+   * The selection's element actions (copy, duplicate, delete), as the first
+   * selected card's menu offers them for the whole selection. They run through
+   * that card's action events, which act on every selected card.
+   */
+  const selectionActions = computed((): ActionItem[] => {
+    const ids = [...props.selection.selectedIds.value];
+    const selectedElements = props.cards.filter((card) =>
+      ids.includes(card.id)
+    );
+    const element = selectedElements[0];
+    if (!element) {
+      return [];
+    }
+
+    return nestedElementActions({
+      element,
+      selectedElements,
+      ids,
+      index: props.cards.indexOf(element),
+      count: props.cards.length,
+      editable: props.editable,
+      busy: props.operations.busy.value,
+      canPaste: false,
+      canReorder: false,
+      canAdd: props.operations.canAdd,
+    }).filter(
+      (item) =>
+        'action' in item &&
+        item.action?.type === 'event' &&
+        item.action.detail?.action === 'element-action'
+    );
+  });
+
+  const elementType = computed(() => props.manager?.elementType ?? '');
   const actions = useNestedElementActions({
     elements: () => props.cards,
     manager: () => props.manager,
@@ -80,6 +130,17 @@
       @click.capture="quickEdit.onPrimaryLink"
       @dblclick="quickEdit.onDblClick"
     >
+      <SelectionToolbar
+        v-if="selectable && cards.length"
+        :selection="selection"
+        :actions="selectionActions"
+        :total="cards.length"
+        :element-display-name="elementTypeName(elementType) ?? t('element')"
+        :element-plural-display-name="
+          elementTypeName(elementType, true) ?? t('elements')
+        "
+        :limit="null"
+      />
       <ElementCards
         :data="cards"
         :item-behavior="{
@@ -89,7 +150,8 @@
           }),
         }"
         :selection="selection"
-        :selectable="editable"
+        :selectable="selectable"
+        :select-all="false"
         :read-only="!editable"
         :placeholder-select-all="!editable"
         :single-column="singleColumn"

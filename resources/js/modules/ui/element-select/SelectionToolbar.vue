@@ -40,8 +40,11 @@
 <template>
   <div class="element-selections-header flex justify-between items-center">
     <div class="flex items-center gap-2">
+      <!-- Labelled while nothing is selected, so the checkbox says what it
+           does. With a selection, the count takes its place. -->
       <craft-checkbox
-        label-sr-only
+        class="select-all"
+        .labelSrOnly="hasSelection"
         .checked="allSelected"
         .indeterminate="someSelected"
         @change="
@@ -103,5 +106,12 @@
     padding-block: 0 var(--c-spacing-sm);
     padding-inline: 0;
     border-block-end: 1px solid var(--c-color-neutral-border-quiet);
+  }
+
+  /* Sized like the selection count that replaces it, and quieter. */
+  .select-all {
+    --gap-x: var(--c-spacing-sm);
+    font-size: var(--c-text-sm);
+    color: var(--c-text-quiet);
   }
 </style>

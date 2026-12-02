@@ -577,7 +577,14 @@ it('provides permitted card menu events for the hosting field', function (bool $
 
     expect($nestedActions['move-forward']['label'])->toBe($showInGrid ? 'Move forward' : 'Move up')
         ->and($nestedActions['move-backward']['label'])->toBe($showInGrid ? 'Move backward' : 'Move down')
-        ->and($elementActions[Delete::class]['variant'])->toBe('danger');
+        ->and($elementActions[Delete::class]['variant'])->toBe('danger')
+        // What each element action is called when it runs on several selected cards.
+        ->and($elementActions->map(fn (array $item): ?string => $item['action']['detail']['bulkLabel'] ?? null)->all())
+        ->toEqual([
+            'copy' => 'Copy selected addresses',
+            Duplicate::class => 'Duplicate selected addresses',
+            Delete::class => 'Delete selected addresses',
+        ]);
 })->with([
     'cards' => [false, false, true],
     'card grid' => [true, false, true],
