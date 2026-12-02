@@ -204,6 +204,7 @@ Route::prefix($routes->actionTriggerRoutePrefix())->group(function () {
 
     Route::middleware([RequireToken::class])->group(function () {
         Route::any('users/impersonate-with-token', [ImpersonationController::class, 'withToken']);
+        Route::any('assets/download-file', [AssetsActionController::class, 'downloadFile']);
     });
 });
 

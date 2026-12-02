@@ -50,7 +50,8 @@ class SchedulerHeartbeat
      *
      * It stays `true` while the scheduler is paused or the system is offline. It needs a cache store
      * shared with the server that runs `schedule:run`, and returns `false` for up to a minute after
-     * the cache is cleared, so treat `false` as a reason to fall back, not as an error.
+     * the cache is cleared. On `false`, either do the work another way, as garbage collection does,
+     * or hide work that only the scheduler can finish, as release scheduling does.
      */
     public function isRunning(): bool
     {

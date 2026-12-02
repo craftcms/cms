@@ -30,8 +30,13 @@ class ElementPreview
     /** @var array<string, mixed>|null */
     private ?array $tokenParams = null;
 
+    /**
+     * @param  int|null  $releaseId  The release the element is previewed with. Its other drafts stand in for the
+     *                               elements they'll replace once it's published.
+     */
     public function __construct(
         private readonly ElementInterface $element,
+        private readonly ?int $releaseId = null,
     ) {}
 
     /**
@@ -167,6 +172,7 @@ class ElementPreview
             'siteId' => $element->siteId,
             'revisionId' => $element->revisionId,
             'draftId' => $element->isProvisionalDraft ? null : $element->draftId,
+            'releaseId' => $this->releaseId,
             'previewToken' => Crypt::encrypt($this->token()),
         ], fn (mixed $value): bool => $value !== null);
     }

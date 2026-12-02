@@ -245,9 +245,10 @@ readonly class SaveUserController
         if ($isPublicRegistration) {
             // set the default group on the user, so that any content
             // based on user group condition can be validated and saved against them
+            // (an existing inactive user doesn't keep the groups they had before)
             $groups = $this->users->getDefaultUserGroups($user);
 
-            if (! empty($groups)) {
+            if (! empty($groups) || $isInactiveUserRegistration) {
                 $user->setGroups($groups);
             }
 
@@ -322,6 +323,13 @@ readonly class SaveUserController
             );
         }
 
+        // If an existing inactive user was just registered, clear out any permissions and groups they had
+        // right away, before anything else can fail and leave the account with them
+        if (Edition::isAtLeast(Edition::Pro) && $isInactiveUserRegistration) {
+            $this->users->assignUserToGroups($user->id, []);
+            UserPermissions::saveUserPermissions($user->id, []);
+        }
+
         // If this is a new user and email verification isn't required,
         // go ahead and activate them now.
         if ($isNewUser && ! $requireEmailVerification && ! $deactivateByDefault) {
@@ -337,15 +345,16 @@ readonly class SaveUserController
         // Save the user’s photo, if it was submitted
         $this->processUserPhoto($request, app(Elements::class), $user, $decodedUserPhoto, $selectedPhoto);
 
-        // If an existing inactive user was just registered, clear out any permissions they had
-        if (Edition::isAtLeast(Edition::Pro) && $isInactiveUserRegistration) {
-            UserPermissions::saveUserPermissions($user->id, []);
-        }
-
         // If this is public registration, assign the user to the default user group
         if (Edition::isAtLeast(Edition::Pro) && $isPublicRegistration) {
             // Assign them to the default user group
             $this->users->assignUserToDefaultGroup($user);
+
+            // Forget the permissions cached when an existing inactive user's permissions were cleared,
+            // so the default group's permissions apply for the rest of the request
+            if ($isInactiveUserRegistration) {
+                UserPermissions::reset();
+            }
         }
 
         // Do we need to send a verification email out?

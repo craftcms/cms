@@ -43,7 +43,8 @@ it('creates a draft and redirects to it', function () {
     get(cp_url('entries/blog/new'))->assertFound()
         ->assertRedirectContains(cp_url('content/entries/blog/'))
         ->assertRedirectContains('draftId')
-        ->assertRedirectContains('fresh=1');
+        ->assertRedirectContains('fresh=1')
+        ->assertNoCpMessages();
 
     getJson(cp_url('entries/blog/new'))
         ->assertJsonStructure([
@@ -52,8 +53,8 @@ it('creates a draft and redirects to it', function () {
             'modelClass',
             'entry',
             'modelId',
-            'message',
-        ]);
+        ])
+        ->assertJsonMissingPath('message');
 });
 
 it('passes the index it was created from on to the editor', function () {

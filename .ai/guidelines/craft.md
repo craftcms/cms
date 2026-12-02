@@ -6,7 +6,7 @@ New core work is Laravel-first. The Yii adapter exists only for plugins and inte
 
 Boost's `search-docs` covers Laravel ecosystem documentation. Use Craft's source and documentation for Craft-specific APIs; detecting `craftcms/cms` does not mean Boost has indexed its documentation.
 
-Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php artisan` commands, the package source under `vendor/`, and the packages' online documentation instead.
+Boost's tools (`search-docs`, `database-query`, `database-schema`, `get-absolute-url`, and the rest) come from the `laravel-boost` MCP server in `.mcp.json`, which not every agent loads. When they aren't available, use `php vendor/bin/testbench` commands, the package source under `vendor/`, and the packages' online documentation instead.
 
 This is a large codebase with some large files. Search narrowly before reading full files.
 

@@ -138,6 +138,7 @@ export default css`
     */
     min-block-size: 0;
     overflow: auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     padding: var(--c-spacing-lg);
   }

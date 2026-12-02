@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
@@ -50,13 +51,15 @@ readonly class TwoFactorAuthenticationController
                 return redirect($loginPath);
             }
 
-            return redirect(CpAuthPath::Login->value);
+            return cp_redirect(CpAuthPath::Login->value);
         }
 
         $activeMethods = $auth->getActiveMethods($user);
         $methodHandle = $request->input('method');
 
         if ($methodHandle) {
+            abort_unless(is_string($methodHandle), 400, 'Invalid method handle.');
+
             /** @var AuthMethodInterface|null $method */
             $method = $activeMethods->first(
                 fn (AuthMethodInterface $method) => $method::handle() === $methodHandle,
@@ -74,7 +77,9 @@ readonly class TwoFactorAuthenticationController
         $returnUrl = $request->input('returnUrl');
 
         if ($returnUrl) {
-            $returnUrl = preg_replace('/[\t\r\n]/', '', trim((string) $returnUrl));
+            abort_unless(is_string($returnUrl), 400, 'Invalid return URL.');
+
+            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($returnUrl));
             if (Str::startsWith(Str::lower($returnUrl), 'javascript:')) {
                 $returnUrl = null;
             }
