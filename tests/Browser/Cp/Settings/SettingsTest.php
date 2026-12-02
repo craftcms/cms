@@ -88,7 +88,7 @@ describe('with the workbench content', function () {
         it('edits a notification in a slideout', function () {
             $slideout = visitCp('settings/notifications')
                 ->click('#main >> role=button[name="Edit “Release publication failed”"]')
-                ->assertVisible('role=dialog >> text=Email Messages');
+                ->assertVisible('role=dialog >> role=heading[name="System Messages"]');
 
             assertNoAccessibilityIssues($slideout);
         });

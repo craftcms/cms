@@ -21,6 +21,7 @@
         "octane-development",
         "socialite-development",
         "inertia-vue-development",
+        "tailwindcss-development",
         "pest-plugin-agent"
     ]
 }

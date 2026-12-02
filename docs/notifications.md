@@ -38,7 +38,7 @@ Flip the switch on a card to turn a notification type on or off. For a type with
 - **Status**: choose **Enabled**, **Disabled**, or an environment variable reference such as `$SEND_REVIEWS`. When controlled by an environment variable, Craft parses it as a boolean. An unset variable leaves the notification enabled, and `false` turns it off. The card displays the variable name in place of the switch because its value can differ per environment.
 - **Recipients**: for site-wide types, select **Admins** (`admins`) and any number of user groups. Leave this empty to use the type's default recipients. Craft also falls back to the default recipients if every chosen user group is later deleted. For personal types, this field is read-only and displays who receives the notification.
 - **Channels**: choose any combination of **Control panel**, **Email**, and (for site-wide types) configured destination channels. Clearing all channels and saving stops the notification from sending anywhere; only types with no saved configuration use their `defaultChannels()`.
-- **Email Messages** (Craft Pro): lists the system messages the type uses when sending through the **Email** channel so you can customize subjects and bodies per language directly from the slideout. Changes apply to every notification that uses that system message. Because Craft stores system messages in the database rather than project config, you can still edit them when `allowAdminChanges` is disabled.
+- **System Messages** (Craft Pro): previews the system messages the type uses when sending through the **Email** channel so you can customize subjects and bodies per language directly from the slideout. Changes apply everywhere that system message is used. Because Craft stores system messages in the database rather than project config, you can still edit them when `allowAdminChanges` is disabled.
 
 ### Project config
 
@@ -377,7 +377,7 @@ public function toMail(CraftUser $notifiable): SystemMessageMailable
 }
 ```
 
-The message then appears under **Email Messages** inside the notification type's slideout as well as in **Utilities → System Messages**.
+The message then appears under **System Messages** inside the notification type's slideout as well as in **Utilities → System Messages**.
 
 ## Creating a destination channel type
 
@@ -452,7 +452,7 @@ Parameters of `ChannelTypes::extend()`:
 | `icon` | `string` | Optional Craft icon name. Defaults to `'paper-plane'`. |
 | `sensitive` | `?list<string>` | Optional. The settings that hold credentials, such as a webhook URL or a bot token, which Craft redacts for MCP clients. Defaults to every setting. |
 
-You can also wrap a custom Laravel channel class this way (see `workbench/app/Notifications/WebhookChannel.php` and `workbench/app/Providers/WorkbenchServiceProvider.php` for a working webhook example).
+You can also wrap a custom Laravel notification channel class this way.
 
 ### Registering a channel type class from a plugin
 

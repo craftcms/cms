@@ -134,7 +134,7 @@ readonly class SettingsUi
                 ->multiple()
                 ->options($this->channelOptions($settings, $isSiteWide)))
                 ->instructions($isSiteWide
-                    ? t('Control panel and Email go to each recipient. Other channels send to one fixed destination.')
+                    ? t('Control panel and Email go to each recipient. Other channels use their own configuration and ignore the Recipients setting.')
                     : t('Personal notifications only go to each recipient, never to a shared destination.')),
         ];
     }
@@ -142,7 +142,7 @@ readonly class SettingsUi
     /**
      * Lists the system messages a type’s emails use, the way the System Messages utility does.
      *
-     * Messages are saved in the database for each language, so admins can edit them even when admin changes are
+     * Messages are saved in the database for each language, so administrators can edit them even when admin changes are
      * disallowed.
      *
      * @param  class-string<NotificationTypeInterface>  $type
@@ -155,8 +155,8 @@ readonly class SettingsUi
         }
 
         return [
-            Heading::make('notification-system-messages-heading', t('Email Messages'))
-                ->description(t('Emails sent through the Email channel. Changes apply to every notification that uses the message.')),
+            Heading::make('notification-system-messages-heading', t('System Messages'))
+                ->description(t('Previews of the system messages sent through the Email channel. Changes apply everywhere the message is used.')),
             SystemMessages::make('notification-system-messages', $type::systemMessages())
                 ->headingLevel(3),
         ];
@@ -263,7 +263,7 @@ readonly class SettingsUi
     }
 
     /**
-     * Builds the channels screen: a table of the destination channels admins created.
+     * Builds the channels screen: a table of the destination channels administrators created.
      */
     public function channels(Settings $settings, bool $readOnly): Ui
     {

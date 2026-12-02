@@ -15,7 +15,7 @@ use CraftCms\Cms\Validation\Contracts\Validatable;
  * A kind of channel that sends notifications to one fixed destination, such as a Slack channel, through a Laravel
  * notification channel.
  *
- * Each channel an admin creates is an instance of its type, holding that channel’s settings. Extend
+ * Each channel an administrator creates is an instance of its type, holding that channel’s settings. Extend
  * {@see ChannelType}, or define a type without a class with {@see ChannelTypes::extend()}.
  *
  * @since 6.0.0
@@ -28,7 +28,7 @@ interface ChannelTypeInterface extends Validatable
     public function handle(): string;
 
     /**
-     * Returns the type’s label, shown to admins.
+     * Returns the type’s label, shown to administrators.
      */
     public function label(): string;
 

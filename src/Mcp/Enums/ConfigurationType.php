@@ -18,12 +18,13 @@ use CraftCms\Cms\Mcp\Capabilities\Sites;
 use CraftCms\Cms\Mcp\Capabilities\UserGroups;
 use CraftCms\Cms\Mcp\Capabilities\Volumes;
 use CraftCms\Cms\Mcp\Capabilities\Workflows;
+use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 
 /**
  * @since 6.0.0
  */
-enum ConfigurationType: string
+enum ConfigurationType: string implements ConfigurationTypeInterface
 {
     case Sections = 'sections';
     case EntryTypes = 'entry-types';
@@ -55,6 +56,11 @@ enum ConfigurationType: string
         $edition = $this->requiredEdition();
 
         return $edition === null || Edition::isAtLeast($edition);
+    }
+
+    public function handle(): string
+    {
+        return $this->value;
     }
 
     /**
@@ -156,6 +162,49 @@ enum ConfigurationType: string
             self::Routes => ProjectConfig::PATH_ROUTES,
             self::Workflows => ProjectConfig::PATH_WORKFLOWS,
         }.'.'.$item['uid']];
+    }
+
+    public function lookupParameters(ConfigurationOperation $operation): array
+    {
+        return match ($this) {
+            self::Routes => ['uid', 'uri'],
+            self::Notifications, self::NotificationChannels => [$operation === ConfigurationOperation::Update ? 'currentHandle' : 'handle'],
+            self::CpNavigations => ['userGroup'],
+            self::SiteGroups, self::Workflows => ['id', 'uid'],
+            self::Sites => ['id', 'uid', 'handle'],
+            default => ['id', 'uid', $operation === ConfigurationOperation::Update ? 'currentHandle' : 'handle'],
+        };
+    }
+
+    public function scopeParameters(): array
+    {
+        return [];
+    }
+
+    public function acquireLock(): void
+    {
+        app(ProjectConfig::class)->acquireLock();
+    }
+
+    /**
+     * Leaves the project config lock held, as the project config releases it once it saves the change.
+     */
+    public function releaseLock(): void {}
+
+    /**
+     * Returns the record’s complete, unredacted project config, from {@see configPaths()}.
+     *
+     * @return array<string, mixed>
+     */
+    public function revisionData(array $item): array
+    {
+        $config = [];
+
+        foreach ($this->configPaths($item) as $path) {
+            $config[$path] = app(ProjectConfig::class)->get($path);
+        }
+
+        return $config;
     }
 
     /** @return list<string> */

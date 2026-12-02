@@ -20,6 +20,7 @@ use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Site\Data\SiteGroup;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Data\UserGroup;
@@ -68,9 +69,11 @@ class BlockerRegistry
                 ['typeId' => $entryType->id],
                 fn (int $num) => t('{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
             ),
+            $this->conditionReferences('entry-type', $entryType, $entryType->getFieldLayout()->id),
         ]);
         $this->register('field', fn (FieldInterface $field) => [
             new FieldUsageBlocker($field),
+            $this->conditionReferences('field', $field),
         ]);
         $this->register('notification-channel', fn (string $handle) => [
             new NotificationChannelUsageBlocker($handle, app(Settings::class), app(NotificationTypes::class)),
@@ -90,12 +93,18 @@ class BlockerRegistry
                 ['sectionId' => $section->id],
                 fn (int $num) => t('The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
             ),
+            $this->conditionReferences('section', $section),
         ]);
         $this->register('site', fn (Site $site) => [
             new SiteSectionsBlocker($site),
+            $this->conditionReferences('site', $site),
+        ]);
+        $this->register('site-group', fn (SiteGroup $group) => [
+            $this->conditionReferences('site-group', $group),
         ]);
         $this->register('user-group', fn (UserGroup $group) => [
             new UserGroupUsageBlocker($group),
+            $this->conditionReferences('user-group', $group),
         ]);
         $this->register('volume', fn (Volume $volume) => [
             new TrashedElementsBlocker(
@@ -112,6 +121,7 @@ class BlockerRegistry
                 fn (int $num) => t('The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
             ),
             new UserPhotoVolumeBlocker($volume),
+            $this->conditionReferences('volume', $volume, $volume->fieldLayoutId),
         ]);
     }
 
@@ -180,6 +190,21 @@ class BlockerRegistry
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Returns a blocker that lists the conditions that refer to a subject.
+     *
+     * @param  object{uid: string|null}  $subject
+     * @param  int|null  $fieldLayoutId  The ID of the subject’s field layout, which is deleted along with it
+     */
+    private function conditionReferences(string $type, object $subject, ?int $fieldLayoutId = null): ConditionReferencesBlocker
+    {
+        return new ConditionReferencesBlocker(
+            (string) $subject->uid,
+            $this->subjectTypes->label($type, $subject),
+            $fieldLayoutId,
+        );
     }
 
     /**

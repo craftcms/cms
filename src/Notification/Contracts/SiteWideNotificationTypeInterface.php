@@ -9,16 +9,16 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 
 /**
- * A notification type about the whole site, such as a failed release, whose recipients admins can choose.
+ * A notification type about the whole site, such as a failed release, whose recipients administrators can choose.
  *
- * {@see Notifications::send()} sends notifications of these types to the recipients admins chose, without notifiables.
+ * {@see Notifications::send()} sends notifications of these types to the recipients administrators chose, without notifiables.
  *
  * @since 6.0.0
  */
 interface SiteWideNotificationTypeInterface extends NotificationTypeInterface
 {
     /**
-     * Returns the active users who receive notifications of this type when an admin hasn’t chosen any.
+     * Returns the active users who receive notifications of this type when an administrator hasn’t chosen any.
      *
      * @return Collection<int, User>
      */

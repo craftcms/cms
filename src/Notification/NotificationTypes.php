@@ -19,7 +19,7 @@ use InvalidArgumentException;
  * ```php
  * public function boot(NotificationTypes $types): void
  * {
- *     $types->register(OrderPlaced::class);
+ *     $types->register(OrderPlacedNotificationType::class);
  * }
  * ```
  *

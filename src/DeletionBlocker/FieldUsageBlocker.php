@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\DeletionBlocker;
 
-use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -19,13 +18,6 @@ use function CraftCms\Cms\t;
  */
 class FieldUsageBlocker extends BaseResolvableDeletionBlocker
 {
-    /**
-     * Field layouts fetched from their element types, indexed by element type.
-     *
-     * @var array<class-string<ElementInterface>, FieldLayout[]>
-     */
-    private array $typeLayouts = [];
-
     /** @param array<string, mixed> $config */
     public function __construct(
         protected readonly FieldInterface $field,
@@ -80,24 +72,5 @@ class FieldUsageBlocker extends BaseResolvableDeletionBlocker
             })
             ->values()
             ->all();
-    }
-
-    private function layoutLabel(FieldLayout $layout): string
-    {
-        /** @var class-string<ElementInterface> $elementType */
-        $elementType = $layout->type;
-
-        // Element types set their layouts’ providers, so look the layout up there to name it after its provider
-        $this->typeLayouts[$elementType] ??= $elementType::fieldLayouts(null);
-
-        foreach ($this->typeLayouts[$elementType] as $typeLayout) {
-            if ($typeLayout->uid === $layout->uid && $typeLayout->provider instanceof Chippable) {
-                return $typeLayout->provider->getUiLabel();
-            }
-        }
-
-        return t('{type} field layout', [
-            'type' => $elementType::displayName(),
-        ]);
     }
 }

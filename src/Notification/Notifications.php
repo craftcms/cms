@@ -23,7 +23,7 @@ use Throwable;
 use function CraftCms\Cms\t;
 
 /**
- * Routes notifications to the channels and recipients admins chose for their types.
+ * Routes notifications to the channels and recipients administrators chose for their types.
  *
  * @since 6.0.0
  */
@@ -35,9 +35,9 @@ readonly class Notifications
     ) {}
 
     /**
-     * Sends a notification through the channels admins chose for its type.
+     * Sends a notification through the channels administrators chose for its type.
      *
-     * Notifications of site-wide types go to the recipients admins chose, and to the type’s destination channels, so
+     * Notifications of site-wide types go to the recipients administrators chose, and to the type’s destination channels, so
      * they take no notifiables. Other notifications go to the given notifiables:
      *
      * ```php
@@ -130,7 +130,7 @@ readonly class Notifications
     }
 
     /**
-     * Sends a test notification through a channel right away, so admins can check its settings before saving them.
+     * Sends a test notification through a channel right away, so administrators can check its settings before saving them.
      */
     public function sendTest(ChannelTypeInterface $channel): void
     {
@@ -180,8 +180,8 @@ readonly class Notifications
     }
 
     /**
-     * Returns the active users a site-wide type goes to: those in the user groups an admin chose, or the type’s
-     * default recipients when an admin hasn’t chosen any, or every group they chose was deleted.
+     * Returns the active users a site-wide type goes to: those in the user groups an administrator chose, or the type’s
+     * default recipients when an administrator hasn’t chosen any, or every group they chose was deleted.
      *
      * @param  class-string<SiteWideNotificationTypeInterface>  $type
      * @return Collection<int, User>

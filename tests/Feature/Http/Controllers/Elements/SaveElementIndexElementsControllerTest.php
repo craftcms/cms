@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -28,6 +29,8 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\SaveElementIndexElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -368,7 +371,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
-    $postedUid = (string) Str::uuid();
 
     ($this->postSaveElements)([
         ...$manager,
@@ -379,8 +381,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
         'elementindex-test' => [
             "element-{$fixture['nested']->id}" => [
                 'title' => 'Safely updated',
-                'uid' => $postedUid,
-                'canonicalId' => $unrelated['nested']->id,
                 'draftId' => $unrelated['draft']->draftId,
                 'revisionId' => 999999,
                 'fieldId' => $unrelated['field']->id,
@@ -399,7 +399,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
 
     expect($draftNested)->not->toBeNull()
         ->and($draftNested->title)->toBe('Safely updated')
-        ->and($draftNested->uid)->not->toBe($postedUid)
         ->and($draftNested->getCanonicalId())->toBe($fixture['nested']->id)
         ->and($draftNested->draftId)->toBeNull()
         ->and($draftNested->revisionId)->toBeNull()
@@ -600,3 +599,49 @@ it('preserves the legacy action route contract for save-elements', function () {
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
+
+it('rejects inline edits that post an element ID', function (string $attribute) {
+    Edition::set(Edition::Pro);
+    $allowedSection = Section::factory()->create();
+    $deniedSection = Section::factory()->create();
+    $editor = UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:$allowedSection->uid",
+        "saveEntries:$allowedSection->uid",
+        "viewPeerEntries:$allowedSection->uid",
+        "savePeerEntries:$allowedSection->uid",
+    ])->createElement();
+    app(Sections::class)->refreshSections();
+    $entry = EntryModel::factory()->forSection($allowedSection)->createElement(['title' => 'Editable entry']);
+    $target = EntryModel::factory()->forSection($deniedSection)->createElement(['title' => 'Protected entry']);
+    actingAs($editor);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$target->id" => ['title' => 'Changed'],
+        ],
+    ])->assertForbidden();
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => [
+                $attribute => $attribute === 'uid' ? $target->uid : $target->id,
+                'title' => 'Changed',
+            ],
+        ],
+    ])->assertBadRequest();
+
+    $savedEntry = Entry::find()->id($entry->id)->status(null)->one();
+    $savedTarget = Entry::find()->id($target->id)->status(null)->one();
+
+    expect($savedTarget->title)->toBe('Protected entry')
+        ->and($savedTarget->sectionId)->toBe($deniedSection->id)
+        ->and($savedTarget->uid)->toBe($target->uid)
+        ->and($savedEntry->title)->toBe('Editable entry')
+        ->and($savedEntry->uid)->toBe($entry->uid)
+        ->and($savedEntry->getCanonicalId())->toBe($entry->id);
+})->with(['id', 'uid', 'canonicalId']);
