@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Console;
 
 use Carbon\CarbonInterface;
-use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Support\DateTimeHelper;
-use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Shared\Models\Info;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Tracks whether Laravel’s scheduler is running.
@@ -34,7 +31,7 @@ class SchedulerHeartbeat
      */
     public function record(): void
     {
-        DB::table(Table::INFO)->where('id', 1)->update(['schedulerLastRanAt' => Query::prepareDateForDb(Date::now())]);
+        Info::withoutTimestamps(fn () => Info::fetch()->update(['schedulerLastRanAt' => Date::now()]));
     }
 
     /**
@@ -42,9 +39,7 @@ class SchedulerHeartbeat
      */
     public function lastRanAt(): ?CarbonInterface
     {
-        $lastRanAt = DateTimeHelper::toDateTime(DB::table(Table::INFO)->where('id', 1)->value('schedulerLastRanAt'));
-
-        return $lastRanAt === false ? null : Date::instance($lastRanAt);
+        return Info::fetch()->schedulerLastRanAt;
     }
 
     /**
