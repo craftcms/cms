@@ -11,7 +11,7 @@
  *   unifies mouse + touch + pen.
  * - `$.data(item, 'drag')` → a module-level `WeakMap<Element, BaseDrag>`.
  * - `$()` collections → native `Element[]`; `$.scrollParent()` →
- *   `getScrollParent` (`utils/scroll.ts`); `$.offset()` → `getOffset`.
+ *   `getScrollParent` (`utils/scroll.ts`); `$.offset()` → `getPageOffset`.
  * - `Garnish.requestAnimationFrame` etc. → `utils/animation.ts`.
  *
  * Consumers honor the `$`-prefixed public names (`$items`, `$targetItem`) for
@@ -23,7 +23,7 @@ import {Base} from '../base';
 import {X_AXIS, Y_AXIS} from '../constants';
 import {doc, globals, win} from '../globals';
 import {requestAnimationFrame, cancelAnimationFrame} from '../utils/animation';
-import {coerceElements, getOffset} from '../utils/dom';
+import {coerceElements, getPageOffset} from '../utils/dom';
 import {isPrimaryClick} from '../utils/env';
 import {getDist, isPlainObject} from '../utils/misc';
 import {getScrollParent, isWindowScrollContainer} from '../utils/scroll';
@@ -467,7 +467,7 @@ export class BaseDrag<
     this.setScrollContainer();
 
     // Capture the difference between the pointer position and the target's offset.
-    const offset = getOffset(this.$targetItem);
+    const offset = getPageOffset(this.$targetItem);
     this.mouseOffsetX = ev.pageX - offset.left;
     this.mouseOffsetY = ev.pageY - offset.top;
 
@@ -555,7 +555,7 @@ export class BaseDrag<
         max = min + win.innerHeight;
       } else {
         const el = container as Element;
-        min = getOffset(el).top;
+        min = getPageOffset(el).top;
         // Behavior fix (doc 07 §4.2): clientHeight, not the legacy outerHeight.
         max = min + el.clientHeight;
       }
@@ -587,7 +587,7 @@ export class BaseDrag<
         max = min + win.innerWidth;
       } else {
         const el = container as Element;
-        min = getOffset(el).left;
+        min = getPageOffset(el).left;
         max = min + el.clientWidth;
       }
       min += edge;

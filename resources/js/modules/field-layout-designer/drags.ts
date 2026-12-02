@@ -3,7 +3,7 @@ import {
   Drag,
   FX_DURATION,
   getDist,
-  getOffset,
+  getPageOffset,
   getOuterHeight,
   getOuterWidth,
   getUserPreferredAnimationDuration,
@@ -136,7 +136,7 @@ export class BaseDrag extends Drag {
       }
 
       // (relative to the scroll container's pointer-down scroll position)
-      const offset = getOffset(item);
+      const offset = getPageOffset(item);
       midpointData.set(item, {
         left: offset.left + this.scrollDeltaX + getOuterWidth(item) / 2,
         top: offset.top + this.scrollDeltaY + getOuterHeight(item) / 2,
@@ -215,7 +215,7 @@ export class BaseDrag extends Drag {
 
     // return the helpers to the draggees
     const first = this.$draggee[0];
-    const offset = first ? getOffset(first) : null;
+    const offset = first ? getPageOffset(first) : null;
     if (!offset || (offset.top === 0 && offset.left === 0)) {
       for (const el of this.$draggee) {
         el.style.display = this.draggeeDisplay ?? '';

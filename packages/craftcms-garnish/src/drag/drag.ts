@@ -11,7 +11,7 @@
  *
  * - `$draggee.clone()` → `draggee.cloneNode(true)`.
  * - `$.outerWidth()/outerHeight()` → `getOuterWidth/getOuterHeight`.
- * - `$.offset()` → `getOffset`; `$.hide()/.show()` → native display stash.
+ * - `$.offset()` → `getPageOffset`; `$.hide()/.show()` → native display stash.
  * - `Garnish.copyInputValues` → `copyInputValues` (`utils/forms.ts`).
  * - `$helper.velocity({left,top})` return tween → the Web Animations API,
  *   mirroring `Modal._fade` (tracked, cancelable, reduced-motion gated).
@@ -28,7 +28,7 @@ import {
 } from '../utils/animation';
 import {
   coerceElements,
-  getOffset,
+  getPageOffset,
   getOuterHeight,
   getOuterWidth,
 } from '../utils/dom';
@@ -390,7 +390,7 @@ export class Drag<S extends DragSettings = DragSettings> extends BaseDrag<S> {
         draggee.style.visibility = this.settings!.hideDraggee ? 'hidden' : '';
       }
 
-      const targetOffset = draggee ? getOffset(draggee) : {left: 0, top: 0};
+      const targetOffset = draggee ? getPageOffset(draggee) : {left: 0, top: 0};
 
       const finalize = (): void => {
         helper.style.left = `${targetOffset.left}px`;
@@ -406,8 +406,9 @@ export class Drag<S extends DragSettings = DragSettings> extends BaseDrag<S> {
         return;
       }
 
-      const fromLeft = parseFloat(helper.style.left) || getOffset(helper).left;
-      const fromTop = parseFloat(helper.style.top) || getOffset(helper).top;
+      const fromLeft =
+        parseFloat(helper.style.left) || getPageOffset(helper).left;
+      const fromTop = parseFloat(helper.style.top) || getPageOffset(helper).top;
 
       const anim = helper.animate(
         [

@@ -6,7 +6,7 @@ import {
   DOWN_KEY,
   DragSort,
   firstFocusableElement,
-  getOffset,
+  getPageOffset,
   hasAttr,
   isCtrlKeyPressed,
   isFocusable,
@@ -1029,7 +1029,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
     element: HTMLElement,
     callback?: () => void
   ): Promise<void> {
-    const offset = getOffset(element);
+    const offset = getPageOffset(element);
     const width = element.getBoundingClientRect().width;
 
     document.body.append(element);
