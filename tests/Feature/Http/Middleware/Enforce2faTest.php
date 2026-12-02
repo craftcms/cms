@@ -44,6 +44,19 @@ test('allows user through when 2fa is not required', function () {
         ->assertContent('ok');
 });
 
+test('sends an Inertia visit to a full page load of the 2fa setup screen', function () {
+    $user = UserModel::factory()->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+
+    // As when removing the last method reloads My Account's props: the setup
+    // screen is a full document whose scripts only run on a real page load.
+    $this->actingAs($user)
+        ->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
+        ->get('/test-2fa')
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', url('/test-2fa'));
+});
+
 test('redirects user to 2fa setup when required but not active', function () {
     $user = UserModel::factory()->createElement();
 
