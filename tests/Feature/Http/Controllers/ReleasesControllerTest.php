@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Database\Table;
@@ -45,6 +46,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
+    app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -762,6 +764,33 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('release.canPublish', true)
             ->where('release.canSchedule', false)
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
+});
+
+it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function () {
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+    $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canSchedule', true)
+        ->where('schedulerWarning', null));
+
+    Date::setTestNow(now()->addMinutes(4));
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canSchedule', false)
+        ->where('release.canPublish', true)
+        ->where('schedulerWarning', null));
+
+    $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => now()->addDay()]);
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canUnschedule', true)
+        ->where('schedulerWarning', 'Scheduled releases can’t be published in this environment.'));
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulerWarning', null));
 });
 
 it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status) {
