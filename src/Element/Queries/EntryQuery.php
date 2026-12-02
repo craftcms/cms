@@ -188,16 +188,20 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             ->orWhere(fn (Builder $query) => $query
                 ->whereNotNull('entries.fieldId')
                 ->whereIn('entries.fieldId', $fieldIds)
+                ->whereNull('elements.canonicalId')
                 ->whereRaw(self::ownersAreLiveSql($query)));
     }
 
     /**
-     * Returns SQL that walks from a nested entry up its primary owners to the root and checks that none of them,
-     * including the entry itself, is derived (`canonicalId` set), a draft, a revision or trashed. Owners can be
-     * entries, content blocks or addresses, which each keep their own `primaryOwnerId`. Each step looks up one owner
-     * by primary key. The SQL refers only to `entries` columns of the outer query, so MySQL runs it once per row
-     * instead of again when it joins `elements`.
-     * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops.
+     * Returns SQL that checks that none of a nested entry’s primary owners, up to the root, is derived
+     * (`canonicalId` set), a draft, a revision or trashed. Owners can be entries, content blocks or addresses, which
+     * each keep their own `primaryOwnerId`. The caller checks the entry itself.
+     *
+     * The CTE walks down from those owners once and collects every element nested under them, instead of walking up
+     * from each row, and it doesn’t refer to the outer query, which MariaDB doesn’t allow inside a recursive CTE.
+     * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops. `SELECT DISTINCT` lowers Postgres’s row
+     * estimate for the CTE so it hashes the set instead of scanning it for every row. The set never holds NULL, so
+     * the condition is never NULL either.
      */
     private static function ownersAreLiveSql(Builder $query): string
     {
@@ -214,23 +218,22 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $draftId = $grammar->wrap('draftId');
         $revisionId = $grammar->wrap('revisionId');
         $dateDeleted = $grammar->wrap('dateDeleted');
-        $nextOwnerId = "COALESCE(e.$primaryOwnerId, b.$primaryOwnerId, a.$primaryOwnerId)";
+
+        $owned = "SELECT $id, $primaryOwnerId FROM $entriesTable WHERE $primaryOwnerId IS NOT NULL"
+            ." UNION ALL SELECT $id, $primaryOwnerId FROM $contentBlocksTable WHERE $primaryOwnerId IS NOT NULL"
+            ." UNION ALL SELECT $id, $primaryOwnerId FROM $addressesTable WHERE $primaryOwnerId IS NOT NULL";
 
         return <<<SQL
-            NOT EXISTS (
+            $outerEntryId NOT IN (
                 WITH RECURSIVE $chain ($id) AS (
-                    SELECT o.$id FROM $elementsTable o
-                    WHERE o.$id = $outerEntryId
+                    SELECT x.$id FROM ($owned) x
+                    INNER JOIN $elementsTable o ON o.$id = x.$primaryOwnerId
+                    WHERE o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$revisionId IS NOT NULL OR o.$dateDeleted IS NOT NULL
                     UNION
-                    SELECT $nextOwnerId FROM $chain c
-                    LEFT JOIN $entriesTable e ON e.$id = c.$id
-                    LEFT JOIN $contentBlocksTable b ON b.$id = c.$id
-                    LEFT JOIN $addressesTable a ON a.$id = c.$id
-                    WHERE $nextOwnerId IS NOT NULL
+                    SELECT x.$id FROM ($owned) x
+                    INNER JOIN $chain c ON x.$primaryOwnerId = c.$id
                 )
-                SELECT 1 FROM $chain c
-                INNER JOIN $elementsTable o ON o.$id = c.$id
-                WHERE o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$revisionId IS NOT NULL OR o.$dateDeleted IS NOT NULL
+                SELECT DISTINCT $id FROM $chain
             )
             SQL;
     }
