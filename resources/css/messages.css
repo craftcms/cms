@@ -114,8 +114,17 @@
     width: 100%;
   }
 
+  /* as tall as the message's first line, with the icon centered in it */
+  .notification-icon-line {
+    align-self: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 1lh;
+  }
+
   .notification-icon {
-    font-size: calc(20rem / 16);
+    font-size: 1.125em;
     color: var(--c-color-info-on-quiet);
 
     svg {
