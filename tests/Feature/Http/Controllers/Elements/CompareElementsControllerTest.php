@@ -701,18 +701,29 @@ it('compares two image assets as images, with their files’ details, but not ot
     ]);
     $a = $image('harbor.jpg', 960, 640, 74_000);
     $b = $image('harbor-hero.png', 880, 587, 76_800);
+    AssetModel::find($a->id)->sites()->syncWithoutDetaching([$a->siteId => ['alt' => 'Boats moored at dawn']]);
     $text = comparedAsset();
 
     get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('images.details', fn (Collection $details) => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
+            ->where('images.from.alt', 'Boats moored at dawn')
+            ->where('images.to.alt', null)
             ->where('images.from.details.filename', 'harbor.jpg')
             ->where('images.from.details.dimensions', '960 × 640')
             ->where('images.from.details.type', 'JPG')
             ->where('images.to.details.dimensions', '880 × 587')
             ->where('images.to.details.type', 'PNG')
-            ->where('images.to.src', '/thumbs/harbor-hero.png'));
+            ->where('images.to.src', '/thumbs/harbor-hero.png')
+            ->where('images.to.looksDifferent', null));
+
+    $hash = fn (int $id, string $hash) => AssetModel::query()->whereKey($id)->update(['analysis' => json_encode(['hash' => $hash])]);
+    $hash($a->id, '0000000000000000');
+    $hash($b->id, 'ffffffffffffffff');
+    get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('images.to.looksDifferent', true));
 
     get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $text->id]))
         ->assertOk()
