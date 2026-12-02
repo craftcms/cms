@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Blade templates for sections and Settings → Routes can now be Livewire single-file components, and Livewire class components can now be element routes. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added the `livewire()` Twig function. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added the `CraftCms\Cms\Livewire` namespace. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\Http\PreviewRequestPreparer::preparePreviewElement()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\View\TemplateManager::isRenderingPageRootTemplate()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\Http\ResponseHeaders::modify()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance::allowRouteDuringMaintenance()` and `preventRequest()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 
 ## 6.0.0-beta.3 - 2026-12-01
