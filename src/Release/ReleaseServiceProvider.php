@@ -26,7 +26,10 @@ class ReleaseServiceProvider extends ServiceProvider
                     && app(Releases::class)->hasDue())
                 ->name('craft:publish-releases')
                 ->everyMinute()
-                // A killed scheduler process leaves its lock behind until it expires, so keep it short.
+                // A killed scheduler process leaves its lock behind until it expires, so keep it short. Runs that
+                // overlap once it expires are safe: publishRelease() locks each release and checks it's still
+                // scheduled, so a later run waits for the earlier one and skips what it published. Run
+                // `schedule:clear-cache` to release a stuck lock sooner.
                 ->withoutOverlapping(5);
         });
     }
