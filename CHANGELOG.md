@@ -5,6 +5,7 @@
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
+- Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
