@@ -211,6 +211,7 @@ it('checks the entry and every owner up the chain', function () {
     $derived = routableNestedEntry($field, $liveRoot);
     $inDraft = routableNestedEntry($field, routableNestedEntry($field, routableNestedEntry($field, $draftRoot)));
     $inRevision = routableNestedEntry($field, $revisionRoot);
+    markAsRevision($inRevision);
     $inTrash = routableNestedEntry($field, routableNestedEntry($field, $trashedRoot));
 
     DB::table(Table::ELEMENTS)->where('id', $derived)->update(['canonicalId' => $live]);

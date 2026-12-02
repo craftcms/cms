@@ -199,6 +199,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      *
      * The CTE walks down from those owners once and collects every element nested under them, instead of walking up
      * from each row, and it doesn’t refer to the outer query, which MariaDB doesn’t allow inside a recursive CTE.
+     * It doesn’t start at revisions. Craft copies a revision’s nested entries as revisions, which `routable()` already
+     * leaves out, and starting there would collect every nested copy in every revision.
      * `UNION` (not `UNION ALL`) stops the walk if the chain ever loops. `SELECT DISTINCT` lowers Postgres’s row
      * estimate for the CTE so it hashes the set instead of scanning it for every row. The set never holds NULL, so
      * the condition is never NULL either.
@@ -228,7 +230,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                 WITH RECURSIVE $chain ($id) AS (
                     SELECT x.$id FROM ($owned) x
                     INNER JOIN $elementsTable o ON o.$id = x.$primaryOwnerId
-                    WHERE o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$revisionId IS NOT NULL OR o.$dateDeleted IS NOT NULL
+                    WHERE o.$revisionId IS NULL AND (o.$canonicalId IS NOT NULL OR o.$draftId IS NOT NULL OR o.$dateDeleted IS NOT NULL)
                     UNION
                     SELECT x.$id FROM ($owned) x
                     INNER JOIN $chain c ON x.$primaryOwnerId = c.$id
