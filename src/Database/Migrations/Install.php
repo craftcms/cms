@@ -705,6 +705,7 @@ class Install extends Migration
             $table->string('version', 50);
             $table->string('schemaVersion', 15);
             $table->char('configVersion', 12)->default('000000000000');
+            $table->dateTime('schedulerLastRanAt')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');
