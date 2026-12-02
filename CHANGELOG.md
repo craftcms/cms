@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 
 ## 6.0.0-beta.3 - 2026-12-01
