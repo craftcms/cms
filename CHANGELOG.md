@@ -5,6 +5,9 @@
 > [!WARNING]
 > Sites that set `CRAFT_EPHEMERAL` on a read-only filesystem should now turn off automatic project config YAML writes by calling `writeYamlAutomatically(false)` on `CraftCms\Cms\ProjectConfig\ProjectConfig` from a service provider, and make sure Laravel’s storage path is writable. With the Yii adapter installed, `resourceBasePath` should also point to a writable directory, or the `assetManager` component should serve resources published at build time.
 
+> [!WARNING]
+> `craft:migrate:all`, `craft:migrate:sessions-table`, and the Yii adapter’s commands for adding and dropping support for categories, tags, and global sets now exit with a failure when their confirmation is declined, including when they’re run non-interactively without `--force`. Deploy scripts should pass `--force` to `craft:migrate:all` in environments named `production`, and to the other commands when `allowAdminChanges` is disabled.
+
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
 - GraphQL requests authenticated with OAuth access tokens now work while the system is offline, for users who can access the site or control panel while it’s offline.
