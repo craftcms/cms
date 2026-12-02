@@ -283,14 +283,21 @@ class ReleaseViewModel extends ViewModel
         return $this->releases->schedulingDisabledReason() ?? $this->publishDisabledReason();
     }
 
-    /** Warns that a scheduled release won't publish while Laravel's scheduler isn't running. */
+    /**
+     * Warns, while Laravel's scheduler isn't running, that a scheduled release won't publish, or that a release
+     * the actor could otherwise schedule can't be. Shown on the page as well as in the Schedule button's tooltip,
+     * which touch screens don't show.
+     */
     public function schedulerWarning(): ?string
     {
-        if (! $this->canMonitorSchedule() || $this->releases->schedulingDisabledReason() === null) {
-            return null;
-        }
+        $reason = $this->releases->schedulingDisabledReason();
 
-        return t('Scheduled releases can’t be published in this environment.');
+        return match (true) {
+            $reason === null => null,
+            $this->canMonitorSchedule() => t('Scheduled releases can’t be published in this environment.'),
+            $this->couldSchedule() => $reason,
+            default => null,
+        };
     }
 
     public function ui(): UiPayload

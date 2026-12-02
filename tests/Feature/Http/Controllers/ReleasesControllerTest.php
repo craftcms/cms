@@ -766,7 +766,7 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
 });
 
-it('disables scheduling and warns about scheduled releases while Laravel’s scheduler is stopped', function () {
+it('disables scheduling, and warns about it and about scheduled releases, while Laravel’s scheduler is stopped', function () {
     $schedulerStopped = 'Releases can’t be scheduled in this environment.';
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
@@ -784,7 +784,7 @@ it('disables scheduling and warns about scheduled releases while Laravel’s sch
         ->where('scheduleDisabledReason', $schedulerStopped)
         ->where('release.canPublish', true)
         ->where('publishDisabledReason', null)
-        ->where('schedulerWarning', null));
+        ->where('schedulerWarning', $schedulerStopped));
 
     getJson(route('craft.cp.releases.scheduleModal', $release))
         ->assertOk()
