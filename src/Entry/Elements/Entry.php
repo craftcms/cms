@@ -66,6 +66,7 @@ use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\DefaultPlacement;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
@@ -81,6 +82,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -103,6 +105,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Normalizer;
 use Override;
 use RuntimeException;
 
@@ -2270,9 +2273,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 $slug
                     ->source('title')
                     ->autoGenerate(
-                        $this->isProvisionalDraft
-                        || $this->slug === null
-                        || ElementHelper::isTempSlug($this->slug),
+                        $this->slug === null
+                        || ElementHelper::isTempSlug($this->slug)
+                        // A new entry's autosave stores the generated slug, which mustn't stop generation.
+                        || ($this->getIsUnpublishedDraft() && $this->slugMatchesTitle()),
                     );
             }
 
@@ -2373,6 +2377,55 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'time' => $value?->format('H:i') ?? '',
             'timezone' => $value?->getTimezone()->getName() ?? Cms::timezone(),
         ];
+    }
+
+    /**
+     * Returns whether the entry's slug is the one the Slug field generates from its title.
+     *
+     * Mirrors `generateSlug()` in `resources/js/modules/input-generators/slug-generator.ts`, which
+     * differs from {@see ElementHelper::generateSlug()}: it lowercases without language rules, only
+     * strips complete HTML tags, and drops characters outside the Basic Multilingual Plane.
+     */
+    private function slugMatchesTitle(): bool
+    {
+        $config = Cms::config()->slugs;
+        $title = (string) preg_replace(['/<(.*?)>/u', '/[\'"‘’“”ʻ\[\](){}:]/u'], '', (string) $this->title);
+
+        if ($config->limitAutoToAscii) {
+            $title = strtr(
+                (string) Normalizer::normalize($title, Normalizer::FORM_C),
+                Str::asciiCharMap(true, $this->getSite()->getLanguage()),
+            );
+        }
+
+        if (! $config->allowUppercase) {
+            $title = mb_strtolower($title);
+        }
+
+        preg_match_all('/(?:(?![\x{10000}-\x{10FFFF}])[\p{L}\p{N}\p{M}])+/u', $title, $words);
+        $generatedSlug = implode($config->wordSeparator, $words[0]);
+
+        if ($this->slug === $generatedSlug) {
+            return true;
+        }
+
+        // Saving may have shortened the generated slug or appended a number to make the URI unique.
+        $unsuffixedSlug = preg_replace(sprintf('/%s\d+$/', preg_quote($config->wordSeparator, '/')), '', (string) $this->slug);
+
+        if (! str_starts_with($generatedSlug, (string) $unsuffixedSlug)) {
+            return false;
+        }
+
+        $entry = clone $this;
+        $entry->slug = $generatedSlug;
+
+        try {
+            ElementHelper::setUniqueUri($entry);
+        } catch (OperationAbortedException) {
+            return false;
+        }
+
+        return $entry->slug === $this->slug;
     }
 
     /**
@@ -3102,7 +3155,7 @@ JS;
             $templates[] = [
                 'template' => sprintf(
                     '%s/%s/%s',
-                    Cms::config()->partialTemplatesPath,
+                    Cms::config()->templates->partialsPath,
                     self::refHandle(),
                     $entryType->original->handle,
                 ),

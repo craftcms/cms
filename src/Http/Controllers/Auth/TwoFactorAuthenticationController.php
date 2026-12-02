@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
@@ -43,20 +44,22 @@ readonly class TwoFactorAuthenticationController
 
         if (! $user) {
             if ($request->isSiteRequest()) {
-                if (! $loginPath = $this->generalConfig->getLoginPath()) {
+                if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
                     throw new RuntimeException('The loginPath config setting is disabled.');
                 }
 
                 return redirect($loginPath);
             }
 
-            return redirect(CpAuthPath::Login->value);
+            return cp_redirect(CpAuthPath::Login->value);
         }
 
         $activeMethods = $auth->getActiveMethods($user);
         $methodHandle = $request->input('method');
 
         if ($methodHandle) {
+            abort_unless(is_string($methodHandle), 400, 'Invalid method handle.');
+
             /** @var AuthMethodInterface|null $method */
             $method = $activeMethods->first(
                 fn (AuthMethodInterface $method) => $method::handle() === $methodHandle,
@@ -74,7 +77,9 @@ readonly class TwoFactorAuthenticationController
         $returnUrl = $request->input('returnUrl');
 
         if ($returnUrl) {
-            $returnUrl = preg_replace('/[\t\r\n]/', '', trim((string) $returnUrl));
+            abort_unless(is_string($returnUrl), 400, 'Invalid return URL.');
+
+            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($returnUrl));
             if (Str::startsWith(Str::lower($returnUrl), 'javascript:')) {
                 $returnUrl = null;
             }
@@ -83,9 +88,9 @@ readonly class TwoFactorAuthenticationController
         if (! $returnUrl) {
             if ($request->isCpRequest()) {
                 // explicitly set the default return URL here, since checkPermission('accessCp') will be false
-                $defaultReturnUrl = \CraftCms\Cms\Support\Url::cpUrl($this->generalConfig->getPostCpLoginRedirect());
+                $defaultReturnUrl = \CraftCms\Cms\Support\Url::cpUrl($this->generalConfig->routing->getPostCpLoginRedirect());
             } else {
-                $defaultReturnUrl = \CraftCms\Cms\Support\Url::siteUrl($this->generalConfig->getPostLoginRedirect());
+                $defaultReturnUrl = \CraftCms\Cms\Support\Url::siteUrl($this->generalConfig->routing->getPostLoginRedirect());
             }
 
             $returnUrl = URL::returnUrl($defaultReturnUrl);

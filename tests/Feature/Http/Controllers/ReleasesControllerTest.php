@@ -29,8 +29,10 @@ use CraftCms\Cms\Tests\TestClasses\Release\ReleasePermissions;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -232,7 +234,7 @@ it('filters, paginates, and sorts release rows through Ui reloads', function () 
 
     get(route('craft.cp.releases.index', [
         ...$query,
-        Cms::config()->getPageTriggerParam() => 2,
+        Cms::config()->routing->getPageTriggerParam() => 2,
     ]), headers: [
         'X-Inertia' => 'true',
         'X-Inertia-Partial-Component' => 'Ui',
@@ -516,6 +518,83 @@ it('previews every release draft in Live Preview, opening on the requested one',
             ->where('preview.items.0.title', 'First changed')
             ->where('preview.items.0.editUrl', null)
             ->etc());
+});
+
+it('loads the release’s other drafts into each draft’s preview', function () {
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create([
+        'previewTargets' => [['label' => 'Entry page', 'urlFormat' => '{url}', 'refresh' => '1']],
+    ]);
+    SectionSiteSettings::query()->where('sectionId', $section->id)->update([
+        'hasUrls' => true,
+        'uriFormat' => 'news/{slug}',
+        'template' => 'news/_entry',
+    ]);
+    Sections::refreshSections();
+    // Can view their own drafts, but not other people's.
+    $viewer = UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:$section->uid",
+        "viewPeerEntries:$section->uid",
+    ])->createElement();
+    $draft = function (string $title, bool $enabled = true, ?User $creator = null) use ($section, $entryType): EntryElement {
+        $canonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => $title]);
+        $canonical->enabled = $enabled;
+        expect(Elements::saveElement($canonical))->toBeTrue();
+        $draft = app(Drafts::class)->createDraft(canonical: $canonical, creatorId: ($creator ?? $this->actor)->id, name: "$title draft");
+        $draft->title = "$title changed";
+        $draft->enabled = true;
+        expect(Elements::saveElement($draft))->toBeTrue();
+
+        return $draft;
+    };
+    $previewed = $draft('Previewed', creator: $viewer);
+    $other = $draft('Other');
+    $hidden = $draft('Hidden', enabled: false);
+    $outside = $draft('Outside');
+    $release = $this->releases->create('Previewed release', null, $this->actor);
+    foreach ([$previewed, $other, $hidden] as $releaseDraft) {
+        $this->releases->attach($release, $releaseDraft, $this->actor);
+    }
+
+    $tokenParams = get(route('craft.cp.releases.preview', $release))
+        ->inertiaProps('preview.items.0.preview.tokenParams');
+    $token = postJson(Url::actionUrl('preview/create-token'), $tokenParams)->assertOk()->json('token');
+    Route::get('/release-preview-titles', fn () => new JsonResponse(
+        EntryElement::find()->sectionId($section->id)->orderBy('elements.id')->collect()->pluck('title'),
+    ));
+
+    Route::get('/release-preview-uris', function () use ($other, $hidden) {
+        $otherByUri = Elements::getElementByUri($other->getCanonical()->uri, $other->siteId, true);
+
+        return new JsonResponse([
+            'other' => [$otherByUri?->title, $otherByUri?->getRoute() !== null],
+            'hidden' => Elements::getElementByUri($hidden->getCanonical()->uri, $hidden->siteId, true)?->title,
+        ]);
+    });
+
+    // The disabled entry stays out of the results, though its draft enables it.
+    get('/release-preview-titles?token='.$token)
+        ->assertOk()
+        ->assertExactJson(['Previewed changed', 'Other changed', 'Outside']);
+    get('/release-preview-uris?token='.$token)
+        ->assertOk()
+        ->assertExactJson(['other' => ['Other changed', true], 'hidden' => null]);
+
+    // Someone who can't view the other drafts doesn't see them in the preview either.
+    // A real request starts without the last one's placeholders.
+    app()->forgetScopedInstances();
+    $this->flushSession();
+    actingAs($viewer);
+    $tokenParams = get(route('craft.cp.releases.preview', $release))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('preview.items', fn ($items) => $items->pluck('title')->all() === ['Previewed changed'])
+            ->etc())
+        ->inertiaProps('preview.items.0.preview.tokenParams');
+    $token = postJson(Url::actionUrl('preview/create-token'), $tokenParams)->assertOk()->json('token');
+    get('/release-preview-titles?token='.$token)
+        ->assertOk()
+        ->assertExactJson(['Previewed changed', 'Other', 'Outside']);
 });
 
 it('has no preview for a release without drafts', function () {

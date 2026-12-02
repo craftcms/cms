@@ -10,7 +10,6 @@ use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Site\Models\Site;
-use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Twig;
 use CraftCms\Cms\SystemMessage\Actions\RenderSystemMessageAction;
@@ -28,7 +27,7 @@ beforeEach(function () {
 it('requests immediate transforms while rendering system messages', function () {
     $driver = new SystemMessageAssetTransformDriver;
     app(AssetTransformers::class)->extend('system-message', fn () => $driver);
-    config()->set('filesystems.disks.local.asset_transformer', 'system-message');
+    useAssetTransformer('system-message');
     $asset = Asset::factory()->createElement();
     $this->systemMessages->register('asset-transform', fn () => new SystemMessage([
         'key' => 'asset-transform',
@@ -70,33 +69,25 @@ it('resolves registered messages in the site locale', function () {
     }
 });
 
-it('caches defaults within a scope and resolves them again for the next locale scope', function () {
-    $originalLocale = app()->getLocale();
-    I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect(['en-US', 'fr']));
-    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message) => $message);
-    app(SystemMessages::class)->register('scoped', fn () => new SystemMessage([
-        'key' => 'scoped',
-        'heading' => app()->getLocale(),
-        'subject' => app()->getLocale(),
-        'body' => app()->getLocale(),
-    ]));
+it('renders defaults in each recipient’s language within a scope, resolving each language once', function () {
+    Site::factory()->create(['handle' => 'french', 'language' => 'fr', 'baseUrl' => 'https://example.test/fr/']);
+    $resolvedLocales = [];
+    $this->systemMessages->register('scoped', function () use (&$resolvedLocales) {
+        $resolvedLocales[] = app()->getLocale();
 
-    try {
-        app()->setLocale('en-US');
-        $systemMessages = app(SystemMessages::class);
+        return new SystemMessage([
+            'key' => 'scoped',
+            'heading' => app()->getLocale(),
+            'subject' => app()->getLocale(),
+            'body' => app()->getLocale(),
+        ]);
+    });
+    $subject = fn (string $language) => app(RenderSystemMessageAction::class)->handle('scoped', language: $language)->subject;
 
-        expect($systemMessages->getAllDefaultMessages()['scoped']->subject)->toBe('en-US');
-
-        app()->setLocale('fr');
-
-        expect($systemMessages->getAllDefaultMessages()['scoped']->subject)->toBe('en-US');
-
-        app()->forgetScopedInstances();
-
-        expect(app(SystemMessages::class)->getAllDefaultMessages()['scoped']->subject)->toBe('fr');
-    } finally {
-        app()->setLocale($originalLocale);
-    }
+    expect($subject('en-US'))->toBe('en-US')
+        ->and($subject('fr'))->toBe('fr')
+        ->and($subject('en-US'))->toBe('en-US')
+        ->and($resolvedLocales)->toBe(['en-US', 'fr']);
 });
 
 it('can get messages including overrides', function () {

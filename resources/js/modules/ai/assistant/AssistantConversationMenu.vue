@@ -157,11 +157,14 @@
 </script>
 
 <template>
-  <!-- Links make Inertia visits, as `ActionMenu` renders them as `CpLink`s. -->
+  <!-- Links make Inertia visits, as `ActionMenu` renders them as `CpLink`s.
+    Not flush, as it sits among the chat header's other buttons, spaced as
+    they are. -->
   <ActionMenu
     v-if="actions.length"
     :label="t('Chat actions')"
     :actions="actions"
+    :flush="false"
   />
 
   <ModalForm

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
@@ -15,6 +16,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 
@@ -221,10 +223,10 @@ class TemplateCaches
     private function isTemplateCachingEnabled(bool $global): bool
     {
         if ($this->enabled === null || $this->enabledGlobally === null) {
-            if (! Cms::config()->enableTemplateCaching) {
+            if (! Cms::config()->templates->enableCaching) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
-            } elseif (request()->isPreview() || request()->getHadToken()) {
+            } elseif (request()->isPreview() || request()->getHadToken() || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
             } else {
@@ -269,7 +271,7 @@ class TemplateCaches
         $isCpRequest = request()->isCpRequest();
         $path = request()->craftPath();
 
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $pageNum = AbstractPaginator::resolveCurrentPage($pageParam);
 
         $this->path = ($isCpRequest ? 'cp:' : 'site:').$path;

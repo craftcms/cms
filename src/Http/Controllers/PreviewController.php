@@ -41,6 +41,7 @@ readonly class PreviewController
             'siteId' => $request->input('siteId'),
             'draftId' => $request->input('draftId'),
             'revisionId' => $request->input('revisionId'),
+            'releaseId' => $request->input('releaseId'),
             'redirect' => $request->input('redirect'),
         ], fn (mixed $value): bool => $value !== null));
 
@@ -56,6 +57,10 @@ readonly class PreviewController
             default => $this->requireSessionAuthorization("previewElement:{$tokenData->getCanonicalId()}"),
         };
 
+        if (isset($tokenData->releaseId)) {
+            $this->requireSessionAuthorization("previewRelease:{$tokenData->releaseId}");
+        }
+
         $route = [
             ActionRoute::uriForSegments(['preview', 'preview'], false), [
                 'elementType' => $tokenData->elementType,
@@ -64,6 +69,7 @@ readonly class PreviewController
                 'draftId' => $tokenData->draftId ?? null,
                 'revisionId' => $tokenData->revisionId ?? null,
                 'userId' => $request->craftUser()?->getCraftUserId(),
+                ...(isset($tokenData->releaseId) ? ['releaseId' => $tokenData->releaseId] : []),
             ],
         ];
 

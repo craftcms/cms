@@ -177,6 +177,8 @@ class ReleaseViewModel extends ViewModel
     {
         $items = [];
         $readiness = $this->readiness();
+        // Lets each draft's preview load the release's other drafts along with it.
+        SessionAuth::authorize("previewRelease:{$this->release->id}");
 
         foreach ($this->itemModels() as $item) {
             if ($item->draftId === null) {
@@ -239,7 +241,7 @@ class ReleaseViewModel extends ViewModel
 
         return $this->itemPreviews[$item->id] = $element === null
             ? null
-            : ['element' => $element, 'preview' => new ElementPreview($element)];
+            : ['element' => $element, 'preview' => new ElementPreview($element, $this->release->id)];
     }
 
     public function readiness(): ?ReleaseReadiness

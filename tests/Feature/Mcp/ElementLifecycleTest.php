@@ -132,7 +132,7 @@ it('restores discoverable deleted elements and leaves active elements unchanged 
             'driver' => 'local', 'root' => storage_path('framework/testing/lifecycle-trashed-assets'),
         ]);
         Storage::fake('lifecycle-trashed-assets');
-        Cms::config()->trashedAssetDisk('lifecycle-trashed-assets');
+        Cms::config()->assets->trashDisk('lifecycle-trashed-assets');
     }
 
     app(Elements::class)->deleteElement($element);
@@ -383,6 +383,7 @@ it('validates proposed nested content without saving or deleting nested entries'
         'fields' => ['blocks' => [
             'entries' => [['proposedBlock' => ['title' => str_repeat('x', 256)]]],
             'sortOrder' => ['new:1'],
+            'delete' => [$source->id],
         ]],
     ])->assertOk()->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.valid', false)
@@ -394,6 +395,7 @@ it('validates proposed nested content without saving or deleting nested entries'
         'fields' => ['blocks' => [
             'entries' => [['proposedBlock' => ['title' => 'Proposed block']]],
             'sortOrder' => ['new:1'],
+            'delete' => [$source->id],
         ]],
     ])->assertOk()->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.valid', true);

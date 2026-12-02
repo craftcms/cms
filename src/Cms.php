@@ -30,9 +30,9 @@ readonly class Cms
 {
     public const string NAME = 'Craft CMS';
 
-    public const string VERSION = '6.0.0-beta.2';
+    public const string VERSION = '6.0.0-beta.3';
 
-    public const string SCHEMA_VERSION = '6.0.0.44';
+    public const string SCHEMA_VERSION = '6.0.0.45';
 
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 
@@ -185,7 +185,7 @@ readonly class Cms
             return $language;
         }
 
-        return self::config()->defaultCpLanguage ?? self::fallbackLanguage($request);
+        return self::config()->cp->defaultLanguage ?? self::fallbackLanguage($request);
     }
 
     private static function fallbackLanguage(Request $request): string
