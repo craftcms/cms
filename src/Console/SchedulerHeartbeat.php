@@ -35,7 +35,6 @@ class SchedulerHeartbeat
      */
     public function record(): void
     {
-        // A query rather than Info::save(), which would change the row’s dateUpdated
         DB::table(Table::INFO)->where('id', 1)->update(['schedulerLastRanAt' => Query::prepareDateForDb(Date::now())]);
     }
 
