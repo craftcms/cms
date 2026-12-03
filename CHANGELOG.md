@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed a bug where the `status` entry query param treated entries with a future or missing post date and a past expiry date as expired rather than pending. ([#10074](https://github.com/craftcms/cms/issues/10074))
+- Fixed a bug where the `status` entry query param didn’t treat entries with no post date, or with a future post date and a past expiry date, as pending. ([#10074](https://github.com/craftcms/cms/issues/10074), [#21338](https://github.com/craftcms/cms/pull/21338))
 
 ## 5.12.5 - 2026-12-01
 
