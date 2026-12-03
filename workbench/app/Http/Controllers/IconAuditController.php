@@ -21,7 +21,7 @@ use function Orchestra\Testbench\package_path;
 class IconAuditController
 {
     /** Quoted words on an icon line that are never the icon itself. */
-    private const array NOT_ICONS = ['success', 'error', 'notice', 'icon', 'name', 'prefix', 'suffix', 'slot', 'small', 'plain', 'primary', 'danger', 'warning', 'label', 'select', 'true', 'false'];
+    private const array NOT_ICONS = ['success', 'error', 'notice', 'icon', 'name', 'prefix', 'suffix', 'slot', 'small', 'plain', 'primary', 'danger', 'warning', 'label', 'select', 'true', 'false', 'draft', 'type'];
 
     public function __invoke(string $concept): CpScreenResponse
     {
