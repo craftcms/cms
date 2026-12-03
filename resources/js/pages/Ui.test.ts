@@ -59,6 +59,7 @@ type UiPageExposed = ComponentPublicInstance & {
 vi.mock('@craftcms/ui', async (importOriginal) => ({
   ...(await importOriginal()),
   actionClient: {post: state.post},
+  getActionUrl: (path: string) => `/actions/${path}`,
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -215,6 +216,40 @@ it.each([
     );
   }
 );
+
+it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a slideout', async () => {
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal('confirm', confirm);
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/assets/volumes'},
+    formActions: [
+      {
+        label: 'Save and continue editing',
+        shortcut: true,
+        action: 'plugin/save-volume',
+        params: {extra: 'yes'},
+        confirm: 'Are you sure?',
+      },
+    ],
+  });
+  app.provide(ScreenContextKey, {mode: 'slideout'});
+  app.mount(container);
+  await nextTick();
+
+  const layoutCall = state.layout.mock.calls.at(-1);
+  if (!layoutCall) throw new Error('Expected the layout registration.');
+  layoutCall[0].onSave({redirect: false});
+
+  expect(confirm).toHaveBeenCalledWith('Are you sure?');
+  expect(state.submit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      url: '/actions/plugin/save-volume',
+    }),
+    expect.anything()
+  );
+  vi.unstubAllGlobals();
+});
 
 it.each([
   ['centers a form page', {}, [], true],
