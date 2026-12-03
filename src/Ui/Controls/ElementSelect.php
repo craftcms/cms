@@ -551,7 +551,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
      * The chip's status dot, resolved the way an element index chip resolves
      * it — see `Cp\Html\ElementHtml::chipHtml()`, which shows the indicator
      * only for a draft or an element whose type opts in, and colors it from
-     * the status definition falling back to {@see Color::tryFromStatus()}.
+     * the status definition falling back to {@see StatusHtml::indicatorFill()}.
      *
      * Resolved here rather than on the client because the status definitions,
      * their labels and their colors are all element-type concerns.
@@ -578,7 +578,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
         $definition = is_string($definition) ? ['label' => $definition] : $definition;
 
         $statusHtml = app(StatusHtml::class);
-        $color = $definition['color'] ?? $statusHtml->statusFill($status) ?? Color::tryFromStatus($status) ?? Color::Gray;
+        $color = $definition['color'] ?? $statusHtml->indicatorFill($status);
 
         return [
             'fill' => $color instanceof Color ? $color->value : (string) $color,

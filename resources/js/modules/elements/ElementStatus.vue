@@ -42,11 +42,9 @@
       return 'danger';
     }
 
-    return (
-      statusFill(value) ??
-      ([...variants, ...colors] as string[]).find((name) => name === value) ??
-      null
-    );
+    const named = ([...variants, ...colors] as string[]).includes(value);
+
+    return statusFill(value) ?? (named ? value : null);
   });
 
   /** The badge's tint: the variant a status shares its colors with. */

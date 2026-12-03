@@ -147,13 +147,15 @@ export default class CraftIndicator extends LitElement {
   size: 'md' | 'lg' = 'md';
 
   /**
-   * The dot's color. A status (`live`, `enabled`, `pending`, `expired`,
-   * `disabled`) resolves to its `--c-status-*` colors, as `craft-status` draws
-   * it, and so do `success`, `info` and `danger`, as `enabled`, `pending` and
-   * `expired`; `warning` takes the warning
-   * solid, ringed in its loud border; any other variant (`danger`, `info`) or
-   * a palette swatch resolves to the matching `--c-color-*` token; any other value — a hex
-   * code, `rgb()`, a custom property — is used verbatim.
+   * The dot's color.
+   *
+   * - A status (`live`, `enabled`, `pending`, `expired`, `disabled`) draws its
+   *   `--c-status-*` fill and border, as `craft-status` does.
+   * - `success`, `info` and `danger` draw the `enabled`, `pending` and
+   *   `expired` dots.
+   * - `warning` draws the warning solid, ringed in its loud border.
+   * - Any other variant or palette swatch resolves to its `--c-color-*` token.
+   * - Anything else (a hex code, `rgb()`, a custom property) is used verbatim.
    *
    * @phpType {Color|string}
    */
@@ -201,10 +203,10 @@ export default class CraftIndicator extends LitElement {
   }
 
   /**
-   * The fill and border for a fill that draws its own border: a status, or a
+   * The dot's fill, and its border when the fill draws one: a status, or a
    * variant that matches one.
    */
-  private get statusColors(): {fill: string; border: string} | null {
+  private getColors(): {fill: string; border: string | null} {
     const status = variantStatus(this.fill) ?? this.fill;
 
     if ((statusFills as string[]).includes(status)) {
@@ -223,15 +225,7 @@ export default class CraftIndicator extends LitElement {
       };
     }
 
-    return null;
-  }
-
-  protected getFill() {
-    if (this.statusColors) {
-      return this.statusColors.fill;
-    }
-
-    return markColor(this.fill);
+    return {fill: markColor(this.fill), border: null};
   }
 
   /** The dot's accessible name, if it has one. */
@@ -251,20 +245,24 @@ export default class CraftIndicator extends LitElement {
   }
 
   protected override render(): unknown {
+    const {fill, border} = this.getColors();
+    const label = this.getLabel();
+    const style = [`--fill: ${fill}`, `--size: ${this.getSize()}`];
+    if (border) {
+      style.push(`--_status-border: ${border}`);
+    }
+
     // Without a label the indicator is purely decorative, so omit the image role
     // and name rather than exposing an unnamed `role="img"`.
     return html`<span
-      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this
-        .statusColors
-        ? `; --_status-border: ${this.statusColors.border}`
-        : ''}"
-      aria-label="${this.getLabel() ?? nothing}"
-      role="${this.getLabel() ? 'img' : nothing}"
+      style="${style.join('; ')}"
+      aria-label="${label ?? nothing}"
+      role="${label ? 'img' : nothing}"
       class="${classMap({
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
         [`indicator--${this.shape}`]: true,
-        'indicator--status': this.statusColors !== null,
+        'indicator--status': border !== null,
         'indicator--white': this.fill === Color.White,
         'indicator--black': this.fill === Color.Black,
       })}"

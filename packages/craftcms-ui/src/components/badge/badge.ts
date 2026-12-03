@@ -118,11 +118,6 @@ export default class CraftBadge extends LitElement {
     );
   }
 
-  /** The resolved color value used for the badge fill. */
-  private getFill(): string {
-    return this.fill;
-  }
-
   protected override willUpdate(changed: PropertyValues<this>): void {
     // Set the colorable context from `fill` so the badge's own surface/border/
     // text colors (which read --c-color-*) reflect the chosen color.
@@ -148,7 +143,7 @@ export default class CraftBadge extends LitElement {
               <slot name="prefix" part="prefix">
                 <craft-indicator
                   part="indicator"
-                  fill="${this.getFill()}"
+                  fill="${this.fill}"
                   shape="${this.shape}"
                 ></craft-indicator>
               </slot>

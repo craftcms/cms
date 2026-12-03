@@ -1482,14 +1482,6 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
         return $items;
     }
 
-    /** The indicator fill for an option's status: its status colors, the color it names, or the status as given. */
-    private static function statusFill(string $status): string
-    {
-        return app(StatusHtml::class)->statusFill($status)
-            ?? Color::tryFromStatus($status)?->value
-            ?? $status;
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -1511,7 +1503,7 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
             'disabled' => (bool) ($option['disabled'] ?? false),
             'data' => array_filter([
                 ...$data,
-                'indicator' => $status !== null ? ['fill' => self::statusFill((string) $status)] : null,
+                'indicator' => $status !== null ? ['fill' => app(StatusHtml::class)->indicatorFill((string) $status)] : null,
                 'icon' => $icon,
                 'color' => $color,
                 'hint' => $hint,
