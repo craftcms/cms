@@ -40,8 +40,7 @@ Ask whether the text suggests something the person could do. If it does, it's a 
 | <craft-icon name="floppy-disk"></craft-icon>                | `floppy-disk`                | Saves                                    | Save commands, such as Save, Save draft and Apply draft in the command palette                                                                  |
 | <craft-icon name="trash"></craft-icon>                      | `trash`                      | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs                       |
 | <craft-icon name="xmark-large"></craft-icon><sup>\*</sup>   | `xmark-large`                | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing                    |
-| <craft-icon name="clipboard"></craft-icon>                  | `clipboard`                  | Copies text to the clipboard             | Copy buttons and links, Copy ID, Copy URL, Copy handle: anything the person pastes outside Craft                                                |
-| <craft-icon name="custom-icons/clone-dashed"></craft-icon>  | `clone-dashed`               | Copies content to paste in Craft         | Copy an entry, a field value or all nested entries, ready for Paste                                                                             |
+| <craft-icon name="custom-icons/clone-dashed"></craft-icon>  | `clone-dashed`               | Copies                                   | Every copy: copy buttons and links, Copy ID, Copy URL, Copy handle, and copying an entry, field value or nested entries to paste                |
 | <craft-icon name="duplicate"></craft-icon>                  | `duplicate`                  | Pastes copied content                    | Paste a field value or nested entry                                                                                                             |
 | <craft-icon name="clone"></craft-icon>                      | `clone`                      | Duplicates in place                      | Duplicate an element or nested entry                                                                                                            |
 | <craft-icon name="arrow-up-right-from-square"></craft-icon> | `arrow-up-right-from-square` | Opens in a new tab                       | View or Open in a new tab, links off-site, and the cue after a link's text that opens a new window                                              |
@@ -57,7 +56,7 @@ Chips are the exception: their remove button uses the smaller `xmark`, since `xm
 
 ### Which copy?
 
-Ask where the copy is going. Text the person will paste somewhere else, such as an ID, a URL or a token, uses `clipboard`. Content they'll paste back into Craft, such as an entry or a field value, uses `clone-dashed`, and pasting it uses `duplicate`.
+Every copy uses `clone-dashed`, whether it's text such as an ID, a URL or a token, or content the person will paste back into Craft. Don't use `clipboard`. Pasting copied content uses `duplicate`.
 
 ### Edit, or fields?
 
@@ -66,6 +65,15 @@ Use `pencil` for editing and renaming, not `pen` or `pen-to-square`. `pen-to-squ
 ### Opens in a new tab?
 
 If a link or action opens a new tab or window, use `arrow-up-right-from-square`, whether it's an icon button, a menu item or a small cue after the link's text. Don't use `share`: it reads as sending something to someone.
+
+## AI
+
+| Icon                                      | Name       | Means     | Use for                                                                     |
+| ----------------------------------------- | ---------- | --------- | --------------------------------------------------------------------------- |
+| <craft-icon name="sparkles"></craft-icon> | `sparkles` | AI        | Ask AI, generating content, AI settings and skills, prompts for an AI agent |
+| <craft-icon name="robot"></craft-icon>    | `robot`    | AI agents | MCP, which connects agents to Craft                                         |
+
+Keep sparkles for AI. Icons that include them, such as `wand-magic-sparkles`, read as AI too, so don't use them for features that aren't.
 
 ## Callouts
 
