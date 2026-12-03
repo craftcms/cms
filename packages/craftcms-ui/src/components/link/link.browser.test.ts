@@ -198,7 +198,7 @@ it('shows and announces that the address was copied', async () => {
   await vi.waitFor(() => expect(copied).not.toEqual([]));
   await link().updateComplete;
   const icon = root.querySelector('.details__copy craft-icon')!;
-  expect(icon.getAttribute('name')).toBe('circle-check');
+  expect(icon.getAttribute('name')).toBe('check');
   expect(icon.getAttribute('label')).toBe('Copied');
   expect(root.querySelector('[role="status"]')!.textContent).toBe('Copied');
   writeText.mockRestore();

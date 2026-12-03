@@ -13,7 +13,7 @@ import type CraftButton from '../button/button.js';
 const STATUS_ICONS = {
   rest: 'custom-icons/clone-dashed',
   copying: 'custom-icons/clone-dashed',
-  success: 'circle-check',
+  success: 'check',
   error: 'xmark-large',
 } as const;
 

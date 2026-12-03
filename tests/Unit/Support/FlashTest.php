@@ -29,7 +29,7 @@ it('collects control panel messages into one list with ids and default settings'
         ->and($messages[0])->toMatchArray([
             'type' => 'success',
             'message' => 'Entry saved.',
-            'settings' => ['icon' => 'check', 'iconLabel' => 'Success'],
+            'settings' => ['icon' => 'circle-check', 'iconLabel' => 'Success'],
             'target' => null,
         ])
         ->and($messages[1]['settings'])->toBe(['icon' => 'draft', 'iconLabel' => 'Notice'])

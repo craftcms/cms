@@ -983,7 +983,7 @@ Craft.CP = Garnish.Base.extend(
         message,
         Object.assign(
           {
-            icon: 'check',
+            icon: 'circle-check',
             iconLabel: Craft.t('app', 'Success'),
           },
           settings

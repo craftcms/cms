@@ -162,7 +162,7 @@ export default class CraftLink extends LitElement {
   get #copyFeedback(): {icon: string; label: string} {
     switch (this.copyState) {
       case AsyncStates.Success:
-        return {icon: 'circle-check', label: t('Copied')};
+        return {icon: 'check', label: t('Copied')};
       case AsyncStates.Error:
         return {icon: 'xmark-large', label: t('Copy failed')};
       default:
