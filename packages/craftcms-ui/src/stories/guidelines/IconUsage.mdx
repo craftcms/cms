@@ -15,6 +15,8 @@ One meaning, one icon. When people see the same icon in two places, they read it
 | <craft-icon name="check"></craft-icon>                | `check`                | Selected, on or current      | Selected options and checked menu items, the current site or revision, booleans that are on, things installed or active  |
 | <craft-icon name="triangle-exclamation"></craft-icon> | `triangle-exclamation` | Error, or something blocking | Error messages and callouts, failed checks, tabs and fields with errors, anything that stops the person from carrying on |
 | <craft-icon name="circle-exclamation"></craft-icon>   | `circle-exclamation`   | Warning                      | Things worth knowing that don't stop the person: warnings, stale data, checks that passed with a warning                 |
+| <craft-icon name="circle-info"></craft-icon>          | `circle-info`          | Information                  | Info callouts, notices and notifications, Info and Details panels, `<craft-info-icon>`                                   |
+| <craft-icon name="lightbulb"></craft-icon>            | `lightbulb`            | A tip                        | Field layout tips and advice on how to do something better. Never plain information                                      |
 
 ### Success or selected?
 
@@ -25,6 +27,10 @@ The one exception is copy confirmations: `<craft-copy-button>` and `<craft-link>
 ### Error or warning?
 
 Ask whether the person can carry on. If something failed or is blocking them, use `triangle-exclamation`. If they can carry on but should know something, use `circle-exclamation`.
+
+### Information or a tip?
+
+Ask whether the text suggests something the person could do. If it does, it's a tip: use `lightbulb`. If it only tells them how things are, use `circle-info`.
 
 ## Actions
 
@@ -70,6 +76,6 @@ Don't pass an `icon` to a callout just to show its variant's meaning. The varian
 | `success` | <craft-icon name="circle-check"></craft-icon> `circle-check`                 |
 | `danger`  | <craft-icon name="triangle-exclamation"></craft-icon> `triangle-exclamation` |
 | `warning` | <craft-icon name="circle-exclamation"></craft-icon> `circle-exclamation`     |
-| `info`    | <craft-icon name="lightbulb"></craft-icon> `lightbulb`                       |
+| `info`    | <craft-icon name="circle-info"></craft-icon> `circle-info`                   |
 
-Set `icon` only when it says something more specific than the variant, such as a lock on a warning about a locked release.
+Set `icon` only when it says something more specific than the variant, such as a lock on a warning about a locked release, or `lightbulb` on an info callout that gives a tip.
