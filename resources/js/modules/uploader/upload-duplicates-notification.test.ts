@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from 'vite-plus/test';
+import {getRole} from 'dom-accessibility-api';
 
 import {
   type UploadDuplicate,
@@ -37,7 +38,7 @@ async function notification(count = 2): Promise<{
   return {
     element,
     chips: [
-      ...element.querySelectorAll<HTMLElement>('.copied-chips > craft-chip'),
+      ...element.querySelectorAll<HTMLElement>('.copied-chips craft-chip'),
     ],
     links: [...element.querySelectorAll('a')],
   };
@@ -60,6 +61,18 @@ describe('craft-upload-duplicates-notification', () => {
     expect(chips).toHaveLength(1);
     expect(chips[0]!.dataset.id).toBe('5');
     expect(links[0]!.getAttribute('href')).toBe('/admin/assets/edit/5');
+  });
+
+  it('lists the images, one list item per image', async () => {
+    const {element, chips} = await notification(3);
+
+    const list = element.querySelector('.copied-chips')!;
+    expect(getRole(list)).toBe('list');
+    expect(chips.map((chip) => getRole(chip.parentElement!))).toEqual([
+      'listitem',
+      'listitem',
+      'listitem',
+    ]);
   });
 
   it('shows every image as a small rounded chip, side by side', async () => {

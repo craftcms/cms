@@ -382,6 +382,17 @@
   padding: 0;
 }
 
+/* A list of the images, and the count of those cut off at its end. */
+.cp-messages ul.copied-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-messages .upload-duplicates-more {
+  margin: 0;
+}
+
 :root:not([data-cp-messages]) [data-messages-skip-link] {
   display: none;
 }

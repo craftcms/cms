@@ -109,6 +109,7 @@ vi.mock('@/upload-client', () => ({
 }));
 
 import {AssetUploadQueue} from './asset-upload-queue';
+import {heldUploads} from './held-uploads';
 import {createFileUploadNotification} from './upload-notification';
 
 let queue: AssetUploadQueue;
@@ -229,56 +230,27 @@ it('starts selections in parallel and retains their original destinations', asyn
   expect(transfers[0]!.cancel).not.toHaveBeenCalled();
 });
 
-it('holds uploads that look like images already uploaded, linking to them', async () => {
+it('holds uploads that look like images already uploaded in the page, not their notifications', async () => {
   queue.enqueue(file(), destination, []);
   queue.enqueue(file(), destination, []);
   await vi.waitFor(() => expect(transfers[1]!.upload).toHaveBeenCalledOnce());
 
   transfers[0]!.complete(duplicated);
   transfers[1]!.complete({assetId: 13, duplicates: []});
-  await vi.waitFor(() =>
-    expect(notices[0]!.textContent).toContain(
-      'looks like an image you already have.'
-    )
-  );
+  await vi.waitFor(() => expect(heldUploads.value).toHaveLength(1));
+
+  expect(heldUploads.value[0]).toMatchObject({
+    filename: 'photo.png',
+    duplicates: duplicated.duplicates,
+  });
+  expect(notices[0]!.isConnected).toBe(false);
   expect(queue.hasPending).toBe(true);
-  const details = notices[0]!.querySelector<
-    HTMLElement & {updateComplete: Promise<boolean>}
-  >('craft-upload-duplicates-notification')!;
-  await details.updateComplete;
-  const link = details.querySelector('a')!;
-  expect(link.textContent).toBe('Harbor at dusk');
-  expect(link.getAttribute('href')).toBe('/admin/assets/edit/5');
 
-  link.click();
-  expect(ui.visit).toHaveBeenCalledWith('/admin/assets/edit/5');
-
-  await clickNotice(0, 'Keep it');
+  heldUploads.value[0]!.keep();
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
+  expect(heldUploads.value).toHaveLength(0);
   expect(ui.post).not.toHaveBeenCalled();
 });
-
-it.each([
-  [1, '“photo.png” looks like an image you already have.'],
-  [2, '“photo.png” looks like 2 images you already have.'],
-])(
-  'leaves discarding and replacing an upload that looks like a copy of %i to the comparison',
-  async (count, message) => {
-    await uploadDuplicate({
-      ...duplicated,
-      duplicates: [chip(5, 'Harbor at dusk'), chip(6, 'Harbor at night')].slice(
-        0,
-        count
-      ),
-    });
-    expect(notices[0]!.textContent).toContain(message);
-    expect(
-      [...notices[0]!.querySelectorAll('craft-button')].map((button) =>
-        button.textContent?.trim()
-      )
-    ).toEqual(['Keep it', 'Compare']);
-  }
-);
 
 it('replaces the image picked in the comparison, of several an upload looks like a copy of', async () => {
   const duplicates = [...duplicated.duplicates, chip(6, 'Harbor at night')];
@@ -286,8 +258,9 @@ it('replaces the image picked in the comparison, of several an upload looks like
   await uploadDuplicate({...duplicated, duplicates, luminance});
   compareModal.mockResolvedValue({choice: 'replace', assetId: 6});
 
-  await clickNotice(0, 'Compare');
+  heldUploads.value[0]!.compare();
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
+  expect(heldUploads.value).toHaveLength(0);
   expect(compareModal).toHaveBeenCalledWith({
     file: expect.objectContaining({name: 'photo.png'}),
     location: 'Images',
@@ -304,38 +277,44 @@ it('keeps an upload held when its comparison is closed without a choice', async 
   await uploadDuplicate();
   compareModal.mockResolvedValue(undefined);
 
-  await clickNotice(0, 'Compare');
+  heldUploads.value[0]!.compare();
   await vi.waitFor(() => expect(compareModal).toHaveBeenCalledOnce());
   await Promise.resolve();
   expect(queue.hasPending).toBe(true);
+  expect(heldUploads.value).toHaveLength(1);
   expect(ui.post).not.toHaveBeenCalled();
 
-  await clickNotice(0, 'Keep it');
+  heldUploads.value[0]!.keep();
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
 });
 
 it('discards an upload that looks like a copy when its comparison discards it', async () => {
   await uploadDuplicate();
   compareModal.mockResolvedValue({choice: 'cancel', assetId: 5});
-  await clickNotice(0, 'Compare');
+  heldUploads.value[0]!.compare();
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
+  expect(heldUploads.value).toHaveLength(0);
   expect(ui.post).toHaveBeenCalledWith('/admin/actions/assets/delete-asset', {
     assetId: 12,
   });
 });
 
+it('releases held uploads from the page when the queue is canceled', async () => {
+  await uploadDuplicate();
+
+  await queue.cancelAll();
+
+  expect(heldUploads.value).toHaveLength(0);
+});
+
 it('holds a copy after keeping both files for its filename conflict', async () => {
   await uploadConflict({...conflict, duplicates: duplicated.duplicates});
   await clickNotice(0, 'Keep both');
-  await vi.waitFor(() =>
-    expect(notices[0]!.textContent).toContain(
-      'looks like an image you already have.'
-    )
-  );
+  await vi.waitFor(() => expect(heldUploads.value).toHaveLength(1));
   expect(queue.hasPending).toBe(true);
 
   compareModal.mockResolvedValue({choice: 'replace', assetId: 5});
-  await clickNotice(0, 'Compare');
+  heldUploads.value[0]!.compare();
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).toHaveBeenCalledWith(
     '/admin/actions/assets/resolve-upload-conflict',
@@ -516,9 +495,7 @@ async function uploadDuplicate(
   queue.enqueue(file(), destination, []);
   await vi.waitFor(() => expect(transfers[0]!.upload).toHaveBeenCalled());
   transfers[0]!.complete(result);
-  await vi.waitFor(() =>
-    expect(notices[0]!.textContent).toContain('you already have.')
-  );
+  await vi.waitFor(() => expect(heldUploads.value).toHaveLength(1));
 }
 
 function deferred<T>(): {
