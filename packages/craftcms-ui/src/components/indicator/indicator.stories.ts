@@ -7,6 +7,7 @@ import './indicator.js';
 import type CraftIndicator from './indicator.js';
 import {Variant} from '@src/constants/variants';
 import {colors} from '@src/constants/colors';
+import {statusFills, statusShape} from '@src/constants/statuses';
 
 /**
  * `args` and `argTypes` are derived from the custom elements manifest, so the
@@ -76,7 +77,18 @@ type Story = StoryObj<IndicatorArgs>;
 export const Default: Story = {};
 
 /**
- * `fill` takes a status variant, which resolves to that variant's fill token.
+ * `fill` takes a status, which draws the dot in that status's own colors,
+ * exactly as `craft-status` does: a fill, and a border that only differs from
+ * it for `disabled`.
+ */
+export const Statuses: Story = {
+  parameters: {controls: {disable: true}},
+  render: () =>
+    matrix(statusFills.map((status) => row(status, {fill: status}))),
+};
+
+/**
+ * `fill` takes a variant, which resolves to that variant's token.
  */
 export const Variants: Story = {
   parameters: {controls: {disable: true}},
@@ -129,21 +141,21 @@ export const Shapes: Story = {
   parameters: {controls: {disable: true}},
   render: () => html`
     <div class="use-shapes" style="display: flex; gap: 1.5rem">
-      ${(
-        [
-          ['teal', 'circle', 'Live'],
-          ['sky', 'triangle', 'Pending'],
-          ['red', 'square', 'Expired'],
-          ['violet', 'diamond', 'All'],
-        ] as const
-      ).map(
-        ([fill, shape, label]) => html`
+      ${statusFills.map(
+        (status) => html`
           <span style="display: inline-flex; align-items: center; gap: 0.5rem">
-            <craft-indicator fill="${fill}" shape="${shape}"></craft-indicator>
-            ${label}
+            <craft-indicator
+              fill="${status}"
+              shape="${statusShape(status)}"
+            ></craft-indicator>
+            ${status[0].toUpperCase() + status.slice(1)}
           </span>
         `
       )}
+      <span style="display: inline-flex; align-items: center; gap: 0.5rem">
+        <craft-indicator fill="violet" shape="diamond"></craft-indicator>
+        All
+      </span>
     </div>
   `,
 };
