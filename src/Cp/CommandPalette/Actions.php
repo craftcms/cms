@@ -265,7 +265,7 @@ class Actions
                     ->id('release-all-jobs')
                     ->label(t('Release all jobs'))
                     ->description($description)
-                    ->icon('trash')
+                    ->icon('xmark')
                     ->variant('danger')
                     ->action([
                         ...$this->utilityRequest('utilities/queue-manager/release-all'),
@@ -601,7 +601,7 @@ class Actions
                 $actions[] = $this->pluginAction($handle, 'enable', t('Enable the {plugin} plugin', ['plugin' => $name]), 'circle-play');
             }
 
-            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'trash')
+            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'xmark')
                 ->variant('danger')
                 ->action([
                     'type' => 'http',

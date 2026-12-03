@@ -61,7 +61,7 @@
       @click="releaseAll"
       .loading="releaseAllForm.processing"
     >
-      <craft-icon name="trash" slot="prefix"></craft-icon>
+      <craft-icon name="xmark" slot="prefix"></craft-icon>
       {{ t('Release all jobs') }}
     </craft-button>
   </template>

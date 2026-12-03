@@ -46,7 +46,6 @@ class CpAsset implements LegacyAssetInterface
             'remove',
             'trash',
             'xmark',
-            'xmark-large',
         ]);
     }
 }

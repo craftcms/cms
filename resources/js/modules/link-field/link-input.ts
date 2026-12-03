@@ -285,7 +285,7 @@ export class LinkInput extends Base<LinkInputSettings> {
         },
       },
       {
-        icon: 'xmark-large',
+        icon: 'xmark',
         label: t('Remove'),
         destructive: true,
         onActivate: () => {

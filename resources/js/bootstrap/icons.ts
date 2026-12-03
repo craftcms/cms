@@ -38,7 +38,7 @@ const LEGACY_NAMES = new Map(
     plugin: 'plug',
     rarr: 'arrow-right',
     refresh: 'arrows-rotate',
-    remove: 'xmark-large',
+    remove: 'xmark',
     rightangle: 'angle-right',
     rotate: 'rotate-left',
     routes: 'signs-post',

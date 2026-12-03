@@ -1063,7 +1063,7 @@ class Workflows
                     WorkflowActivityType::Comment => 'comment',
                     WorkflowActivityType::Approve, WorkflowActivityType::StageApproved, WorkflowActivityType::Override => 'circle-check',
                     WorkflowActivityType::Publish => 'arrow-up-from-bracket',
-                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark-large',
+                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark',
                     WorkflowActivityType::Edit => 'pencil',
                     default => 'rotate',
                 },

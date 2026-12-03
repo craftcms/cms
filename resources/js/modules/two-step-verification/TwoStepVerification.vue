@@ -182,7 +182,7 @@
             {
               type: 'button',
               label: t('Remove'),
-              icon: 'trash',
+              icon: 'xmark',
               variant: 'danger',
               onClick: () => removeMethod(method),
             },

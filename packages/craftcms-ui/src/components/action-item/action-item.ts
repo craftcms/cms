@@ -413,7 +413,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
         ></craft-icon>`;
       case AsyncStates.Error:
         return html`<craft-icon
-          name="xmark-large"
+          name="xmark"
           style="color: var(--c-color-danger-on-normal)"
         ></craft-icon>`;
       default:

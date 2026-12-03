@@ -906,7 +906,7 @@ export class EditableTable extends Base<EditableTableSettings> {
         .append(
           $('<craft-button/>', {
             type: 'button',
-            icon: 'xmark-large',
+            icon: 'xmark',
             size: 'small',
             variant: 'danger-plain',
             'aria-label': t('Delete'),
