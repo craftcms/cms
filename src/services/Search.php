@@ -987,7 +987,7 @@ SQL;
 
             // Make sure that it didn't result in an empty string (e.g. if they entered '&')
             // unless it's meant to search for *anything* (e.g. if they entered 'attribute:*').
-            if ($keywords !== '' || $term->subLeft) {
+            if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
                 if ($pgsqlPhrase && $term->exact) {

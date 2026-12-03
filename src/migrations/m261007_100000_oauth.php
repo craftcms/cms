@@ -17,6 +17,7 @@ class m261007_100000_oauth extends Migration
 {
     public function safeUp(): bool
     {
+        $this->safeDown();
         $this->createTables();
         return true;
     }

@@ -14,12 +14,17 @@ use Closure;
 use Craft;
 use craft\base\Element;
 use craft\base\Field;
+use craft\base\Model;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\Entry;
+use craft\elements\GlobalSet;
 use craft\elements\User;
+use craft\enums\CmsEdition;
 use craft\enums\PropagationMethod;
 use craft\events\AuthorizationCheckEvent;
+use craft\events\DefineBehaviorsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Matrix;
@@ -42,6 +47,8 @@ use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserFixture;
 use ReflectionMethod;
 use RuntimeException;
+use yii\base\Behavior;
+use yii\base\Event;
 
 /**
  * Unit tests for the config service
@@ -75,6 +82,20 @@ class ElementsTest extends TestCase
             ->slug('With--URL--1')
             ->one();
 
+        $assetWithoutAlt = Asset::find()
+            ->filename('shinybrad.png')
+            ->one();
+
+        $defineBehaviors = function(DefineBehaviorsEvent $event) {
+            $event->behaviors['nullAttribute'] = new class() extends Behavior {
+                public function getNullBehaviorAttribute(): null
+                {
+                    return null;
+                }
+            };
+        };
+        Event::on(Entry::class, Model::EVENT_DEFINE_BEHAVIORS, $defineBehaviors);
+
         $strings = [
             // Things that should stay the same:
             'no-tags' => ['No tags here!', 'No tags here!'],
@@ -93,6 +114,13 @@ class ElementsTest extends TestCase
             'entry-other-site-id' => ['Theories of life', '{entry:test1/Theories--of--life@1001:title}'],
             'entry-other-site-handle' => ['Theories of life', '{entry:test1/Theories--of--life@testSite2:title}'],
             'entry-other-site-uuid' => ['Theories of life', '{entry:test1/Theories--of--life@e9c6ae73-c175-4a3c-afa4-1ee095aa4b55:title}'],
+            'entry-null-property' => ['', "{entry:$entryWithUrl->id:expiryDate}"],
+            'entry-null-behavior-property' => ['', "{entry:$entryWithUrl->id:nullBehaviorAttribute}"],
+            'entry-nonexistent-property' => [TestSetup::SITE_URL . 'some-uri/With--URL--1', "{entry:$entryWithUrl->id:propertyThatIsNotDefined}"],
+
+            // Assets
+            'asset-default-property-id' => [$assetWithoutAlt->getUrl(), "{asset:$assetWithoutAlt->id}"],
+            'asset-null-alt' => ['', "{asset:$assetWithoutAlt->id:alt}"],
 
             // Things that should use fallback text:
             'fallback-invalid-type' => ['Fallback text', '{beeble:bobbing:bubbles||Fallback text}'],
@@ -108,6 +136,8 @@ class ElementsTest extends TestCase
         foreach ($strings as $label => [$expected, $text]) {
             self::assertEquals($expected, $this->elements->parseRefs($text), $label);
         }
+
+        Event::off(Entry::class, Model::EVENT_DEFINE_BEHAVIORS, $defineBehaviors);
     }
 
     /**
@@ -630,6 +660,39 @@ class ElementsTest extends TestCase
             $event->authorized = true;
         });
         self::assertTrue($entry->canDeleteForSite($user));
+    }
+
+    public function testGlobalSetSaveRequiresEditGlobalSetPermission(): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+
+        try {
+            $globalSet = GlobalSet::find()->handle('aGlobalSet')->one();
+            $otherGlobalSet = GlobalSet::find()->handle('aDifferentGlobalSet')->one();
+            self::assertNotNull($globalSet);
+            self::assertNotNull($otherGlobalSet);
+
+            $user = User::find()->admin(false)->status(null)->one();
+            self::assertNotNull($user);
+            $userPermissions = Craft::$app->getUserPermissions();
+
+            // A control panel user without the global set permission can't save it
+            $userPermissions->saveUserPermissions($user->id, ['accessCp']);
+            self::assertFalse($globalSet->canSave($user));
+
+            // The permission for one global set only allows saving that set
+            $userPermissions->saveUserPermissions($user->id, ['accessCp', "editGlobalSet:$globalSet->uid"]);
+            self::assertTrue($globalSet->canSave($user));
+            self::assertFalse($otherGlobalSet->canSave($user));
+
+            // Admins can still save any global set
+            $admin = User::find()->admin()->status(null)->one();
+            self::assertNotNull($admin);
+            self::assertTrue($otherGlobalSet->canSave($admin));
+        } finally {
+            Craft::$app->edition = $edition;
+        }
     }
 
     private function _createTwoSiteSection(string $handle, PropagationMethod $propagationMethod, bool $enableVersioning = false): Section

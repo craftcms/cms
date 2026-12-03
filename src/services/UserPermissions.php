@@ -291,6 +291,30 @@ class UserPermissions extends Component
     }
 
     /**
+     * Returns a user’s or user group’s stored permissions that aren’t registered right now, such as a disabled
+     * plugin’s, so permission forms can post them back.
+     *
+     * For users, only their own permissions are returned, not the ones they get from their groups.
+     *
+     * @param User|UserGroup $subject
+     * @return string[]
+     * @internal
+     */
+    public function getStoredUnregisteredPermissions(User|UserGroup $subject): array
+    {
+        if ($subject instanceof UserGroup) {
+            $permissions = $this->getPermissionsByGroupId($subject->id);
+        } else {
+            $permissions = $this->_createUserPermissionsQuery()
+                ->innerJoin(['p_u' => Table::USERPERMISSIONS_USERS], '[[p_u.permissionId]] = [[p.id]]')
+                ->where(['p_u.userId' => $subject->id])
+                ->column();
+        }
+
+        return array_values(array_filter($permissions, fn(string $permission) => !$this->validatePermission($permission)));
+    }
+
+    /**
      * @param string $permission
      * @return bool
      * @since 5.8.13.2

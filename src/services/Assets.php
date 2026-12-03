@@ -19,6 +19,7 @@ use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\elements\User;
+use craft\errors\AssetDisallowedExtensionException;
 use craft\errors\AssetException;
 use craft\errors\AssetOperationException;
 use craft\errors\FsException;
@@ -177,6 +178,14 @@ class Assets extends Component
             ]);
             $this->trigger(self::EVENT_BEFORE_REPLACE_ASSET, $event);
             $filename = $event->filename;
+        }
+
+        // The filename may be the asset's current one, which won't get validated when saving
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (!in_array($extension, Craft::$app->getConfig()->getGeneral()->allowedFileExtensions, true)) {
+            throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                'extension' => $extension,
+            ]));
         }
 
         $asset->tempFilePath = $pathOnServer;

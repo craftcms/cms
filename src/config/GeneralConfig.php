@@ -3021,13 +3021,12 @@ class GeneralConfig extends BaseConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])
      * ```
      * ```shell Environment Override
-     * CRAFT_SECURE_HEADERS=X-Forwarded-For,X-Forwarded-Host,X-Forwarded-Proto,X-Rewrite-Url,X-Original-Host,CF-Connecting-IP
+     * CRAFT_SECURE_HEADERS=X-Forwarded-For,X-Forwarded-Host,X-Forwarded-Proto,X-Original-Host,CF-Connecting-IP
      * ```
      * :::
      *
@@ -6849,7 +6848,6 @@ class GeneralConfig extends BaseConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])
