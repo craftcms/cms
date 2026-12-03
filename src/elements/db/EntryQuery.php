@@ -1021,7 +1021,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     'elements.enabled' => true,
                     'elements_sites.enabled' => true,
                 ],
-                ['>', 'entries.postDate', $currentTimeDb],
+                [
+                    'or',
+                    ['entries.postDate' => null],
+                    ['>', 'entries.postDate', $currentTimeDb],
+                ],
             ],
             Entry::STATUS_EXPIRED => [
                 'and',
@@ -1029,7 +1033,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     'elements.enabled' => true,
                     'elements_sites.enabled' => true,
                 ],
-                ['not', ['entries.expiryDate' => null]],
+                ['<=', 'entries.postDate', $currentTimeDb],
                 ['<=', 'entries.expiryDate', $currentTimeDb],
             ],
             default => parent::statusCondition($status),

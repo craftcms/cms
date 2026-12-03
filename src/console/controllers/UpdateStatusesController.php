@@ -50,10 +50,14 @@ class UpdateStatusesController extends Controller
                     ['>', 'entries.expiryDate', $now],
                 ],
             ],
-            Entry::STATUS_PENDING => ['>', 'entries.postDate', $now],
+            Entry::STATUS_PENDING => [
+                'or',
+                ['entries.postDate' => null],
+                ['>', 'entries.postDate', $now],
+            ],
             Entry::STATUS_EXPIRED => [
                 'and',
-                ['not', ['entries.expiryDate' => null]],
+                ['<=', 'entries.postDate', $now],
                 ['<=', 'entries.expiryDate', $now],
             ],
         ];

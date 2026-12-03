@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a bug where the `status` entry query param treated entries with a future or missing post date and a past expiry date as expired rather than pending. ([#10074](https://github.com/craftcms/cms/issues/10074))
+
 ## 5.12.5 - 2026-12-01
 
 - Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
