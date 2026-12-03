@@ -103,6 +103,17 @@
     </div>
 {% endfor %}
 
+{# Keep stored permissions that aren't registered right now, such as a disabled plugin's #}
+{% if subject.id ?? false %}
+    {% set permissionsService = craft.app.userPermissions %}
+    {% set storedPermissions = subject is instance of('craft\\elements\\User')
+        ? permissionsService.getPermissionsByUserId(subject.id)
+        : permissionsService.getPermissionsByGroupId(subject.id) %}
+    {% for permission in storedPermissions|filter(p => not permissionsService.validatePermission(p)) %}
+        {{ hiddenInput('permissions[]', permission) }}
+    {% endfor %}
+{% endif %}
+
 {% js %}
     $('.{{ wrapperClass }}').each((i, wrapper) => {
         new Craft.UserPermissions(wrapper);

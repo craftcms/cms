@@ -11,6 +11,7 @@ use Craft;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\helpers\StringHelper;
+use craft\models\UserGroup;
 use FunctionalTester;
 
 /**
@@ -72,6 +73,21 @@ class EditUserCest
             'IM A CHANGED FULLNAME',
             $user->fullName
         );
+    }
+
+    public function testSavingPermissionsKeepsUnregisteredOnes(FunctionalTester $I): void
+    {
+        $group = new UserGroup(['name' => 'Editors', 'handle' => 'editors']);
+        Craft::$app->getUserGroups()->saveGroup($group);
+        // A permission that isn't registered right now, such as a disabled plugin's
+        Craft::$app->getProjectConfig()->set("users.groups.$group->uid.permissions", ['accesscp', 'myplugin:useapi']);
+
+        $I->amOnPage("/$this->cpTrigger/settings/users/groups/$group->id");
+        $I->submitForm('#main-form', []);
+
+        $permissions = Craft::$app->getUserPermissions()->getPermissionsByGroupId($group->id);
+        $I->assertContains('accesscp', $permissions);
+        $I->assertContains('myplugin:useapi', $permissions);
     }
 
     public function testTokensPageExplainsMissingOAuthKeys(FunctionalTester $I): void
