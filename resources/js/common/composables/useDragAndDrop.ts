@@ -32,11 +32,6 @@ export type DragState =
   | {type: 'is-dragging'; rect: DOMRect}
   | {type: 'is-dragging-and-left-self'; rect: DOMRect};
 
-// States for items being dragged over
-export type DropState =
-  | {type: 'idle'}
-  | {type: 'is-over'; closestEdge: Edge; draggingRect: DOMRect};
-
 /** An item being dragged, as another list sees it. */
 export interface DraggedItem {
   /** The dragging list's `type`, if it set one. */
@@ -71,28 +66,29 @@ export interface UseDragAndDropReturn {
   /** Registers the element that starts a drag, if not the whole item. */
   setHandleRef: (el: DragElementRef, id: string | number) => void;
   getDragState: (id: string | number) => DragState;
-  /** Which edge of the item `id` the pointer is nearest, while over it. */
-  getDropState: (id: string | number) => DropState;
   /** The index of the item being dragged, or -1. */
   getDraggingIndex: () => number;
   /**
    * The gap the dragged item would land in, counted from 0 (before the first
    * item) to the item count (after the last), or null when there's nowhere
-   * new to put it.
-   *
-   * One answer for the whole list, where `getDropState()` answers per item:
-   * the bottom of B and the top of C are the same gap, so a list that draws
-   * its line from this can't draw it twice.
+   * new to put it. The bottom of B and the top of C are the same gap, so a
+   * list that draws its line from this can't draw it twice.
    */
   getDropIndex: () => number | null;
   /** The item another list's drag would be dropped onto, if any (`dropInto`). */
   getDropIntoId: () => string | number | null;
+  /**
+   * Which edge of the item `id` carries the drop line in a vertical list, if
+   * any. Each gap is drawn by the item after it, and the gap after the last
+   * item by that item, so a gap is only ever drawn once. Nothing is drawn
+   * while the item would land back where it is.
+   */
+  getDropEdge: (id: string | number) => 'top' | 'bottom' | null;
   /** The item's place in the list, for its `craft-reorder-button`. */
   getPosition: (index: number) => ReorderPosition;
 }
 
 const idleDragState: DragState = {type: 'idle'};
-const idleDropState: DropState = {type: 'idle'};
 
 /**
  * Clones `element` for a drag preview. `cloneNode()` copies attributes but not
@@ -202,9 +198,8 @@ function createDragEngine(options: UseDragAndDropOptions) {
     return dropIntoId.value;
   }
 
-  // Use reactive objects for state - keys are stringified IDs
+  // Keyed by stringified id.
   const dragStates = reactive<Record<string, DragState>>({});
-  const dropStates = reactive<Record<string, DropState>>({});
 
   const dropIndex = ref<number | null>(null);
 
@@ -267,16 +262,8 @@ function createDragEngine(options: UseDragAndDropOptions) {
     dragStates[String(id)] = state;
   }
 
-  function setDropState(id: string | number, state: DropState) {
-    dropStates[String(id)] = state;
-  }
-
   function getDragState(id: string | number): DragState {
     return dragStates[String(id)] ?? idleDragState;
-  }
-
-  function getDropState(id: string | number): DropState {
-    return dropStates[String(id)] ?? idleDropState;
   }
 
   function registerItem(
@@ -291,9 +278,6 @@ function createDragEngine(options: UseDragAndDropOptions) {
     const key = String(id);
     if (!(key in dragStates)) {
       dragStates[key] = idleDragState;
-    }
-    if (!(key in dropStates)) {
-      dropStates[key] = idleDropState;
     }
 
     return combine(
@@ -398,47 +382,10 @@ function createDragEngine(options: UseDragAndDropOptions) {
             }
           );
         },
-        onDragEnter({source, self}) {
+        onDragEnter({source}) {
           if (!isOwnItem(source.data)) {
             dropIntoId.value = id;
-            return;
           }
-
-          // Ignore if dragging over self
-          if (source.data.id === id) return;
-
-          const closestEdge = extractClosestEdge(self.data);
-          if (!closestEdge) return;
-
-          setDropState(id, {
-            type: 'is-over',
-            closestEdge,
-            draggingRect: source.data.rect,
-          });
-        },
-        onDrag({source, self}) {
-          if (!isOwnItem(source.data)) return;
-
-          // Ignore if dragging over self
-          if (source.data.id === id) return;
-
-          const closestEdge = extractClosestEdge(self.data);
-          if (!closestEdge) return;
-
-          // Only update if changed (optimization)
-          const current = getDropState(id);
-          if (
-            current.type === 'is-over' &&
-            current.closestEdge === closestEdge
-          ) {
-            return;
-          }
-
-          setDropState(id, {
-            type: 'is-over',
-            closestEdge,
-            draggingRect: source.data.rect,
-          });
         },
         onDragLeave({source}) {
           if (!isOwnItem(source.data)) {
@@ -452,15 +399,9 @@ function createDragEngine(options: UseDragAndDropOptions) {
               type: 'is-dragging-and-left-self',
               rect: source.data.rect,
             });
-            return;
           }
-
-          // Otherwise, clear this item's drop state
-          setDropState(id, idleDropState);
         },
         onDrop({source, location}) {
-          setDropState(id, idleDropState);
-
           if (isOwnItem(source.data) || !isItemData(source.data)) return;
 
           dropIntoId.value = null;
@@ -523,7 +464,6 @@ function createDragEngine(options: UseDragAndDropOptions) {
   return {
     registerItem,
     getDragState,
-    getDropState,
     getDropIndex,
     getDropIntoId,
     setupMonitor,
@@ -643,6 +583,28 @@ export function useDragAndDrop(
       .findIndex((id) => engine.getDragState(id).type !== 'idle');
   }
 
+  function getDropEdge(id: string | number): 'top' | 'bottom' | null {
+    const gap = engine.getDropIndex();
+    const from = getDraggingIndex();
+
+    if (gap === null || gap === from || gap === from + 1) {
+      return null;
+    }
+
+    const ids = options.getItemIds();
+    const index = ids.findIndex((itemId) => String(itemId) === String(id));
+
+    if (index === -1) {
+      return null;
+    }
+
+    if (gap === index) {
+      return 'top';
+    }
+
+    return gap === ids.length && index === ids.length - 1 ? 'bottom' : null;
+  }
+
   function getPosition(index: number): ReorderPosition {
     const count = options.getItemIds().length;
 
@@ -661,10 +623,10 @@ export function useDragAndDrop(
     setItemRef: (el, id) => setRef(itemEls, el, id),
     setHandleRef: (el, id) => setRef(handleEls, el, id),
     getDragState: engine.getDragState,
-    getDropState: engine.getDropState,
     getDraggingIndex,
     getDropIndex: engine.getDropIndex,
     getDropIntoId: engine.getDropIntoId,
+    getDropEdge,
     getPosition,
   };
 }

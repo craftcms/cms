@@ -110,18 +110,12 @@
       !props.control.props.staticRows &&
       props.control.props.allowReorder
   );
-  const {setItemRef, setHandleRef, getDragState, getDropState} = useDragAndDrop(
-    {
-      getItemIds: () => rows.value.map((row) => row.id),
-      onReorder: moveRow,
-      enabled: () => Boolean(canReorder.value),
-    }
-  );
+  const {setItemRef, setHandleRef, getDragState, getDropEdge} = useDragAndDrop({
+    getItemIds: () => rows.value.map((row) => row.id),
+    onReorder: moveRow,
+    enabled: () => Boolean(canReorder.value),
+  });
 
-  function closestEdge(id: string) {
-    const state = getDropState(id);
-    return state.type === 'is-over' ? state.closestEdge : null;
-  }
   const effectiveValues = computed(() => props.values ?? {});
   const effectiveTouched = computed(
     () => props.touchedPaths ?? new Set<string>()
@@ -614,7 +608,7 @@
               @paste="paste(index, key, $event)"
               @click="focusCell"
             >
-              <DropIndicator :edge="closestEdge(row.id)" contained />
+              <DropIndicator :edge="getDropEdge(row.id)" contained />
               <input
                 v-if="
                   editable &&
@@ -674,7 +668,7 @@
               "
               class="thin row-actions"
             >
-              <DropIndicator :edge="closestEdge(row.id)" contained />
+              <DropIndicator :edge="getDropEdge(row.id)" contained />
               <div class="flex items-center justify-end gap-xs">
                 <slot
                   name="row-actions"

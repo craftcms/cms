@@ -190,23 +190,16 @@
   const rootRef = useTemplateRef<HTMLElement>('root-ref');
   const loadingRef = useTemplateRef<CraftSpinner>('loading-ref');
 
-  const {setItemRef, setHandleRef, getDragState, getDropState} = useDragAndDrop(
-    {
-      getItemIds: () => reorderableRows().map((row) => row.id),
-      // Indexes among the reorderable rows, which `reorder` counts among all.
-      onReorder: (startIndex, finishIndex) => {
-        const indexes = reorderableRows().map((row) => row.index);
-        emit('reorder', indexes[startIndex]!, indexes[finishIndex]!);
-      },
-      enabled: () =>
-        !readOnly.value && props.reorderable && !props.interactionsDisabled,
-    }
-  );
-
-  function getClosestEdge(rowId: string) {
-    const state = getDropState(rowId);
-    return state.type === 'is-over' ? state.closestEdge : null;
-  }
+  const {setItemRef, setHandleRef, getDragState, getDropEdge} = useDragAndDrop({
+    getItemIds: () => reorderableRows().map((row) => row.id),
+    // Indexes among the reorderable rows, which `reorder` counts among all.
+    onReorder: (startIndex, finishIndex) => {
+      const indexes = reorderableRows().map((row) => row.index);
+      emit('reorder', indexes[startIndex]!, indexes[finishIndex]!);
+    },
+    enabled: () =>
+      !readOnly.value && props.reorderable && !props.interactionsDisabled,
+  });
 
   const id = useId();
   const columnSortInstructionId = `column-sort-instructions-${id}`;
@@ -653,7 +646,7 @@
                 </div>
 
                 <!-- Drop indicator spans entire row, positioned from this cell -->
-                <DropIndicator :edge="getClosestEdge(row.id)" />
+                <DropIndicator :edge="getDropEdge(row.id)" />
               </td>
             </template>
             <component
