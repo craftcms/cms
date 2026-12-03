@@ -219,6 +219,7 @@ class MatrixController extends Controller
         $view = $this->getView();
         $field = null;
         $entryTypes = null;
+        $multipleSitesByOwner = [];
         $html = '';
 
         if (!empty($entries)) {
@@ -232,9 +233,12 @@ class MatrixController extends Controller
                     throw new ForbiddenHttpException('User not authorized to view this element.');
                 }
 
+                $hasMultipleSites = $multipleSitesByOwner[$entry->getOwnerId()] ??=
+                    Craft::$app->getIsMultiSite() && count($entry->getSupportedSites()) > 1;
                 $html .= $view->namespaceInputs(fn() => $view->renderTemplate('_components/fieldtypes/Matrix/block.twig', [
                     'name' => $field->handle,
                     'entryTypes' => $entryTypes,
+                    'hasMultipleSites' => $hasMultipleSites,
                     'entry' => $entry,
                 ]), $namespace);
             }

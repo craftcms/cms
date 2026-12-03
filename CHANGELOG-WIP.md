@@ -108,6 +108,10 @@
 - Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - `craft\services\Elements::EVENT_AFTER_BULK_OP` is now triggered when a batched element job is released or fails partway through. ([#21224](https://github.com/craftcms/cms/pull/21224))
 
+### Fields
+
+- Matrix blocks can now be enabled or disabled for an individual site or globally. ([#15093](https://github.com/craftcms/cms/issues/15093))
+
 ### Performance
 
 - Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))

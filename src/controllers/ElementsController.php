@@ -136,8 +136,9 @@ class ElementsController extends Controller
         $this->_ownerId = $this->_param('ownerId') ?: null;
         $this->_newOwnerId = $this->_param('newOwnerId') ?: null;
         $this->_siteId = $this->_param('siteId');
-        $this->_enabled = $this->_param('enabled', $this->_param('setEnabled', true) ? true : null);
         $this->_enabledForSite = $this->_param('enabledForSite');
+        $setEnabled = $this->_param('setEnabled', true);
+        $this->_enabled = $this->_param('enabled', $setEnabled && $this->_enabledForSite === null ? true : null);
         $this->_slug = $this->_param('slug');
         $this->_fresh = (bool)$this->_param('fresh');
         $this->_draftName = $this->_param('draftName');
@@ -2951,21 +2952,21 @@ JS, [
             return;
         }
 
-        if (isset($this->_enabledForSite)) {
-            if (is_array($this->_enabledForSite)) {
-                // Make sure they are allowed to edit all of the posted site IDs
-                $editableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
-                if (array_diff(array_keys($this->_enabledForSite), $editableSiteIds)) {
-                    throw new ForbiddenHttpException('User not authorized to edit element statuses for all the submitted site IDs.');
-                }
-
-                // Set the global status to true if it's enabled for *any* sites, or if already enabled.
-                $element->enabled = in_array(true, $this->_enabledForSite) || $element->enabled;
+        if (is_array($this->_enabledForSite)) {
+            // Make sure they are allowed to edit all of the posted site IDs
+            $editableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
+            if (array_diff(array_keys($this->_enabledForSite), $editableSiteIds)) {
+                throw new ForbiddenHttpException('User not authorized to edit element statuses for all the submitted site IDs.');
             }
 
-            $element->setEnabledForSite($this->_enabledForSite);
+            // Set the global status to true if it's enabled for *any* sites, or if already enabled.
+            $element->enabled = in_array(true, $this->_enabledForSite) || $element->enabled;
         } elseif (isset($this->_enabled)) {
             $element->enabled = $this->_enabled;
+        }
+
+        if (isset($this->_enabledForSite)) {
+            $element->setEnabledForSite($this->_enabledForSite);
         }
 
         if ($this->_fresh) {

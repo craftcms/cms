@@ -35,6 +35,7 @@ use craft\errors\InvalidFieldException;
 use craft\events\BulkElementsEvent;
 use craft\events\CancelableEvent;
 use craft\events\DefineEntryTypesForFieldEvent;
+use craft\events\DuplicateNestedElementsEvent;
 use craft\fields\conditions\EmptyFieldConditionRule;
 use craft\gql\arguments\elements\Entry as EntryArguments;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
@@ -450,6 +451,7 @@ class Matrix extends Field implements
             );
 
             $this->_entryManager->on(NestedElementManager::EVENT_AFTER_SAVE_ELEMENTS, [$this, 'afterSaveEntries']);
+            $this->_entryManager->on(NestedElementManager::EVENT_AFTER_DUPLICATE_NESTED_ELEMENTS, $this->rememberPublishedCollapsedEntries(...));
         }
 
         return $this->_entryManager;
@@ -822,6 +824,7 @@ class Matrix extends Field implements
                 'slug' => $entry->slug,
                 'type' => $entry->getType()->handle,
                 'enabled' => $entry->enabled,
+                'enabledForSite' => $entry->getEnabledForSite(),
                 'collapsed' => $entry->collapsed,
                 'fields' => $entry->getSerializedFieldValues(),
             ];
@@ -847,6 +850,7 @@ class Matrix extends Field implements
                 'slug' => $entry->slug,
                 'type' => $entry->getType()->handle,
                 'enabled' => $entry->enabled,
+                'enabledForSite' => $entry->getEnabledForSite(),
                 'collapsed' => $entry->collapsed,
                 'fields' => $entry->getSerializedFieldValuesForDb(),
             ];
@@ -1193,6 +1197,8 @@ JS;
             'name' => $this->handle,
             'entryTypes' => $entryTypes,
             'entries' => $value,
+            'hasMultipleSites' => !empty($value) && Craft::$app->getIsMultiSite() &&
+                count($this->entryManager()->getSupportedSiteIds($element)) > 1,
             'static' => $static,
             'staticEntries' => $staticEntries,
             'createButtonLabel' => $this->createButtonLabel(),
@@ -1355,7 +1361,7 @@ JS,
                 /** @var Entry $entry */
                 $entry->setOwner($element);
 
-                if (!$entry->enabled) {
+                if (!$entry->enabled || !$entry->getEnabledForSite()) {
                     $entry->setScenario(Element::SCENARIO_ESSENTIALS);
                 } else {
                     $entry->setScenario($scenario);
@@ -1639,21 +1645,45 @@ JS,
             !Craft::$app->getResponse()->isSent
         ) {
             // Tell the browser to collapse any new entry IDs
-            $collapsedIds = Collection::make($event->elements)
+            $collapsedEntries = Collection::make($event->elements)
                 /** @phpstan-ignore-next-line */
                 ->filter(fn(Entry $entry) => $entry->collapsed)
-                /** @phpstan-ignore-next-line */
-                ->map(fn(Entry $entry) => $entry->id)
                 ->all();
 
-            if (!empty($collapsedIds)) {
+            if (!empty($collapsedEntries)) {
                 Craft::$app->getSession()->addAssetBundleFlash(MatrixAsset::class);
 
-                foreach ($collapsedIds as $id) {
-                    Craft::$app->getSession()->addJsFlash("Craft.MatrixInput.rememberCollapsedEntryId($id);", View::POS_END);
+                foreach ($collapsedEntries as $entry) {
+                    $siteId = $entry->siteId ?? 'null';
+                    Craft::$app->getSession()->addJsFlash("Craft.MatrixInput.rememberCollapsedEntryId($entry->id, $siteId);", View::POS_END);
                 }
             }
         }
+    }
+
+    private function rememberPublishedCollapsedEntries(DuplicateNestedElementsEvent $event): void
+    {
+        if (
+            !$event->target->updatingFromDerivative ||
+            !$event->source->getIsDraft() ||
+            Craft::$app->getRequest()->getIsConsoleRequest() ||
+            !Craft::$app->getRequest()->getIsCpRequest() ||
+            Craft::$app->getResponse()->isSent
+        ) {
+            return;
+        }
+
+        // Publishing can give blocks created on the draft new IDs.
+        $newIds = array_filter($event->newElementIds, fn(int $newId, int $oldId) => $newId !== $oldId, ARRAY_FILTER_USE_BOTH);
+        if (!$newIds) {
+            return;
+        }
+
+        $idMap = Json::encode((object)$newIds);
+        $siteIds = Json::encode($this->entryManager()->getSupportedSiteIds($event->target));
+        $session = Craft::$app->getSession();
+        $session->addAssetBundleFlash(MatrixAsset::class);
+        $session->addJsFlash("Craft.MatrixInput.copyCollapsedEntryIds($idMap, $siteIds);", View::POS_END);
     }
 
     /**
@@ -1873,6 +1903,10 @@ JS,
                 $entry->enabled = (bool)$entryData['enabled'];
             }
 
+            if (isset($entryData['enabledForSite'])) {
+                $entry->setEnabledForSite((bool)$entryData['enabledForSite']);
+            }
+
             if (isset($entryData['fresh'])) {
                 $entry->setIsFresh();
                 $entry->propagateAll = true;
@@ -1892,7 +1926,7 @@ JS,
             }
 
             // Skip disabled entries on Live Preview requests
-            if ($hideDisabledEntries && !$entry->enabled) {
+            if ($hideDisabledEntries && (!$entry->enabled || !$entry->getEnabledForSite())) {
                 continue;
             }
 
