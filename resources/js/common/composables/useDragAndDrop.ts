@@ -22,6 +22,12 @@ import {
 import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source';
 import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
 import {getReorderDestinationIndex} from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index';
+import {
+  attachInstruction,
+  extractInstruction,
+  type Instruction,
+  type ItemMode,
+} from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
 import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
 
 export type Axis = 'vertical' | 'horizontal';
@@ -39,10 +45,39 @@ export interface DraggedItem {
   id: string | number;
 }
 
+/**
+ * Makes the list a tree, such as a structure's rows: an item's upper or lower
+ * edge places the dragged item before or after it, its middle makes it the
+ * item's first child, and dragging left past the last item of a group moves
+ * it out to an ancestor's level (pragmatic's tree-item hitbox).
+ */
+export interface DragTreeOptions {
+  /** The item's level, counted from 1 at the top. */
+  getLevel: (id: string | number) => number;
+  /** How far each level is indented, in pixels. */
+  indentPerLevel: number;
+  /** The element the indentation is measured from, if not the item. */
+  getIndentElement?: (item: HTMLElement) => Element;
+  /** Whether the dragged item can go anywhere near the target at all. */
+  canDrop?: (sourceId: string | number, targetId: string | number) => boolean;
+  /** Drops to refuse for the dragged item over a target. */
+  blocked?: (
+    sourceId: string | number,
+    targetId: string | number
+  ) => Array<Exclude<Instruction['type'], 'instruction-blocked'>>;
+  onDrop: (
+    sourceId: string | number,
+    targetId: string | number,
+    instruction: Instruction
+  ) => void;
+}
+
 export interface UseDragAndDropOptions {
   /** The items' ids, in order. */
   getItemIds: () => Array<string | number>;
-  onReorder: (startIndex: number, finishIndex: number) => void;
+  /** A flat list's reorder. A tree reports its drops through `tree`. */
+  onReorder?: (startIndex: number, finishIndex: number) => void;
+  tree?: DragTreeOptions;
   enabled?: () => boolean;
   axis?: Axis;
   /** Tags this list's drags, so another list's `dropInto` can tell them apart. */
@@ -86,6 +121,8 @@ export interface UseDragAndDropReturn {
   getDropEdge: (id: string | number) => 'top' | 'bottom' | null;
   /** The item's place in the list, for its `craft-reorder-button`. */
   getPosition: (index: number) => ReorderPosition;
+  /** In a tree, where the dragged item would go relative to the item `id`. */
+  getInstruction: (id: string | number) => Instruction | null;
 }
 
 const idleDragState: DragState = {type: 'idle'};
@@ -200,6 +237,27 @@ function createDragEngine(options: UseDragAndDropOptions) {
 
   // Keyed by stringified id.
   const dragStates = reactive<Record<string, DragState>>({});
+  const instructions = reactive<Record<string, Instruction | null>>({});
+
+  function getInstruction(id: string | number): Instruction | null {
+    return instructions[String(id)] ?? null;
+  }
+
+  /** How the tree-item hitbox treats the item at `index`. */
+  function treeModeFor(tree: DragTreeOptions, index: number): ItemMode {
+    const ids = options.getItemIds();
+    const level = tree.getLevel(ids[index]!);
+    const next = ids[index + 1];
+    const nextLevel = next === undefined ? null : tree.getLevel(next);
+
+    if (nextLevel !== null && nextLevel > level) {
+      return 'expanded';
+    }
+
+    return nextLevel === null || nextLevel < level
+      ? 'last-in-group'
+      : 'standard';
+  }
 
   const dropIndex = ref<number | null>(null);
 
@@ -236,6 +294,12 @@ function createDragEngine(options: UseDragAndDropOptions) {
   ) {
     const sourceData = source.data;
     const targetData = target?.data;
+
+    // A tree places its drops by instruction, not by gap.
+    if (options.tree) {
+      dropIndex.value = null;
+      return;
+    }
 
     // Over the dragged item itself it would stay where it is, which the item's
     // own placeholder already shows. Over another list — dropping onto one of
@@ -370,9 +434,31 @@ function createDragEngine(options: UseDragAndDropOptions) {
         // it, or letting go anywhere would still drop it there.
         getIsSticky: ({source}) => isOwnItem(source.data),
         canDrop({source}) {
-          return isOwnItem(source.data) || acceptsInto(source.data, id);
+          if (isOwnItem(source.data)) {
+            return options.tree?.canDrop?.(source.data.id, id) ?? true;
+          }
+
+          return acceptsInto(source.data, id);
         },
-        getData({input}) {
+        getData({input, source}) {
+          const tree = options.tree;
+
+          if (tree) {
+            return attachInstruction(
+              getItemData(id, index, element.getBoundingClientRect()),
+              {
+                element: tree.getIndentElement?.(element) ?? element,
+                input,
+                currentLevel: tree.getLevel(id) - 1,
+                indentPerLevel: tree.indentPerLevel,
+                mode: treeModeFor(tree, index),
+                block: isItemData(source.data)
+                  ? tree.blocked?.(source.data.id, id)
+                  : undefined,
+              }
+            );
+          }
+
           return attachClosestEdge(
             getItemData(id, index, element.getBoundingClientRect()),
             {
@@ -387,7 +473,14 @@ function createDragEngine(options: UseDragAndDropOptions) {
             dropIntoId.value = id;
           }
         },
+        onDrag({source, self}) {
+          if (options.tree && isOwnItem(source.data)) {
+            instructions[String(id)] = extractInstruction(self.data);
+          }
+        },
         onDragLeave({source}) {
+          instructions[String(id)] = null;
+
           if (!isOwnItem(source.data)) {
             if (dropIntoId.value === id) dropIntoId.value = null;
             return;
@@ -402,6 +495,8 @@ function createDragEngine(options: UseDragAndDropOptions) {
           }
         },
         onDrop({source, location}) {
+          instructions[String(id)] = null;
+
           if (isOwnItem(source.data) || !isItemData(source.data)) return;
 
           dropIntoId.value = null;
@@ -443,6 +538,20 @@ function createDragEngine(options: UseDragAndDropOptions) {
         // Dropped onto another list's item: that list handles it (`dropInto`).
         if (!isItemData(sourceData) || !isOwnItem(targetData)) return;
 
+        if (options.tree) {
+          const instruction = extractInstruction(targetData);
+
+          if (
+            instruction &&
+            instruction.type !== 'instruction-blocked' &&
+            targetData.id !== sourceData.id
+          ) {
+            options.tree.onDrop(sourceData.id, targetData.id, instruction);
+          }
+
+          return;
+        }
+
         const startIndex = sourceData.index;
         const indexOfTarget = targetData.index;
         const closestEdgeOfTarget = logicalEdge(target);
@@ -455,7 +564,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
         });
 
         if (finishIndex !== startIndex) {
-          options.onReorder(startIndex, finishIndex);
+          options.onReorder?.(startIndex, finishIndex);
         }
       },
     });
@@ -466,6 +575,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
     getDragState,
     getDropIndex,
     getDropIntoId,
+    getInstruction,
     setupMonitor,
   };
 }
@@ -628,5 +738,6 @@ export function useDragAndDrop(
     getDropIntoId: engine.getDropIntoId,
     getDropEdge,
     getPosition,
+    getInstruction: engine.getInstruction,
   };
 }

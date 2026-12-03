@@ -109,7 +109,7 @@ class DragAndDropController
                                     ->reorderable(route('workbench.drag-and-drop.reorder')),
                             ]))),
                         $this->example('Element index (structure)', 'A structure source. Embedded indexes can’t reorder, so this one opens the real index.',
-                            'pragmatic-drag-and-drop (useStructureDrag)', true,
+                            'pragmatic-drag-and-drop (useDragAndDrop tree, useStructureDrag)', true,
                             url: cp_url('content/entries/pages')),
                     ],
                     'Nested content' => [

@@ -228,7 +228,7 @@ it('reports a drop among rows after one that can’t be reordered by their index
   mountTable({canReorderRow: (row) => row.id !== 1, onReorder});
   await nextTick();
 
-  reorderableRows!.onReorder(0, 1);
+  reorderableRows!.onReorder!(0, 1);
 
   expect(onReorder).toHaveBeenCalledWith(1, 2);
 });
