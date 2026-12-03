@@ -196,6 +196,20 @@ test('store validates on unique handle and name', function () {
     expect(UserPermissions::getPermissionsByGroupId($newGroup->id)->all())->toEqualCanonicalizing(['viewUsers', 'editUsers', "assignUserGroup:$newGroup->uid"]);
 });
 
+test('store 404s when the group does not exist', function () {
+    Edition::set(Edition::Pro);
+
+    postJson(action([UserGroupsController::class, 'store']), [
+        'id' => 9999,
+        'name' => 'X',
+        'handle' => 'x',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'Invalid user group ID: 9999');
+
+    expect(UserGroup::count())->toBe(0);
+});
+
 it('lands on a new group when saved without a redirect', function () {
     Edition::set(Edition::Pro);
 
