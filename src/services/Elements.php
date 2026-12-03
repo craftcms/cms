@@ -4972,8 +4972,16 @@ SQL;
             return $fallback;
         }
 
-        if (empty($attribute) || !isset($element->$attribute)) {
-            // Default to the URL
+        if (
+            empty($attribute) ||
+            (
+                !isset($element->$attribute) &&
+                !property_exists($element, $attribute) &&
+                !method_exists($element, "get$attribute")
+            )
+        ) {
+            // Default to the URL if no attribute was given, or the element doesn't have it.
+            // (Attributes that exist but are null, like an asset's alt text, resolve to an empty string.)
             return (string)$element->getUrl();
         }
 

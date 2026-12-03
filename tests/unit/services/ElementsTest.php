@@ -16,6 +16,7 @@ use craft\base\Element;
 use craft\base\Field;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\User;
@@ -77,6 +78,10 @@ class ElementsTest extends TestCase
             ->slug('With--URL--1')
             ->one();
 
+        $assetWithoutAlt = Asset::find()
+            ->filename('shinybrad.png')
+            ->one();
+
         $strings = [
             // Things that should stay the same:
             'no-tags' => ['No tags here!', 'No tags here!'],
@@ -95,6 +100,12 @@ class ElementsTest extends TestCase
             'entry-other-site-id' => ['Theories of life', '{entry:test1/Theories--of--life@1001:title}'],
             'entry-other-site-handle' => ['Theories of life', '{entry:test1/Theories--of--life@testSite2:title}'],
             'entry-other-site-uuid' => ['Theories of life', '{entry:test1/Theories--of--life@e9c6ae73-c175-4a3c-afa4-1ee095aa4b55:title}'],
+            'entry-null-property' => ['', "{entry:$entryWithUrl->id:expiryDate}"],
+            'entry-nonexistent-property' => [TestSetup::SITE_URL . 'some-uri/With--URL--1', "{entry:$entryWithUrl->id:propertyThatIsNotDefined}"],
+
+            // Assets
+            'asset-default-property-id' => [$assetWithoutAlt->getUrl(), "{asset:$assetWithoutAlt->id}"],
+            'asset-null-alt' => ['', "{asset:$assetWithoutAlt->id:alt}"],
 
             // Things that should use fallback text:
             'fallback-invalid-type' => ['Fallback text', '{beeble:bobbing:bubbles||Fallback text}'],
