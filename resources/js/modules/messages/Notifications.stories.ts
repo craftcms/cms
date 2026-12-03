@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/vue3-vite';
-import {onBeforeUnmount, onMounted, useTemplateRef} from 'vue';
+import {onBeforeUnmount, onMounted, useTemplateRef, watchEffect} from 'vue';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/progress-bar/progress-bar';
@@ -40,7 +40,7 @@ actionClient.post = (async (url: string, data?: any, config?: any) => {
 
 type Position = 'start-start' | 'start-end' | 'end-start' | 'end-end';
 
-interface NotificationArgs {
+export interface NotificationArgs {
   position: Position;
   /** How long, in milliseconds, a notification stays before closing itself. */
   duration: number;
@@ -54,11 +54,15 @@ function useMessages(args: NotificationArgs, show?: () => void) {
   const root = useTemplateRef<HTMLElement>('root');
   let stack: HTMLElement | null = null;
 
-  window.Craft = {
-    ...window.Craft,
-    notificationDuration: args.duration,
-    notificationPosition: args.position,
-  } as typeof window.Craft;
+  // Storybook changes args in place rather than remounting the story
+  watchEffect(() => {
+    window.Craft = {
+      ...window.Craft,
+      notificationDuration: args.duration,
+      notificationPosition: args.position,
+    } as typeof window.Craft;
+    stack?.setAttribute('position', args.position);
+  });
 
   onMounted(() => {
     resetMessages();
