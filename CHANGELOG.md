@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))

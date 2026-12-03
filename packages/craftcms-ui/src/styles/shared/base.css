@@ -456,7 +456,7 @@ Previously `.readable`
 
 .cp-group-heading {
   font-size: var(--c-text-sm);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-prose {
@@ -692,11 +692,12 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
   thead th {
     height: calc(var(--c-size-header) + 1px);
     padding-block: var(--c-spacing-sm);
+    font-weight: 600;
   }
 
   tbody th {
     text-align: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
   }
 
   /* Add a rule to the first cells, unless the header row's border already does */

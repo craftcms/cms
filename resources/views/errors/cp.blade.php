@@ -85,8 +85,9 @@
 
           h1 {
             margin: 0 0 8px;
-            font-size: 20px;
-            line-height: 1.3;
+            font-size: 28px;
+            font-weight: normal;
+            line-height: 1.2;
           }
 
           p {
