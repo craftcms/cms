@@ -259,7 +259,7 @@ class Actions
                     ->id('retry-failed-jobs')
                     ->label(t('Retry all failed jobs'))
                     ->description($description)
-                    ->icon('rotate')
+                    ->icon('arrows-rotate')
                     ->action($this->utilityRequest('utilities/queue-manager/retry-all')),
                 new CommandPaletteItem()
                     ->id('release-all-jobs')

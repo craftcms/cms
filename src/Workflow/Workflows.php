@@ -1065,7 +1065,7 @@ class Workflows
                     WorkflowActivityType::Publish => 'arrow-up-from-bracket',
                     WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark',
                     WorkflowActivityType::Edit => 'pencil',
-                    default => 'rotate',
+                    default => 'arrow-rotate-left',
                 },
                 description: match ($type) {
                     WorkflowActivityType::Submit => t('requested review'),

@@ -53,7 +53,7 @@
       @click="retryAll"
       .loading="retryAllForm.processing"
     >
-      <craft-icon name="play" slot="prefix"></craft-icon>
+      <craft-icon name="arrows-rotate" slot="prefix"></craft-icon>
       {{ t('Retry all failed jobs') }}
     </craft-button>
     <craft-button

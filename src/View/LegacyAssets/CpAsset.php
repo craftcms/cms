@@ -28,6 +28,7 @@ class CpAsset implements LegacyAssetInterface
             'arrow-down',
             'arrow-left',
             'arrow-right',
+            'arrow-right-arrow-left',
             'arrow-up',
             'arrow-up-right-from-square',
             'arrows-rotate',

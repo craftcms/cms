@@ -135,7 +135,7 @@ export function chipMenu(
   if (field.editable) {
     if (field.elementType) {
       fieldSection.push({
-        icon: 'arrows-rotate',
+        icon: 'arrow-right-arrow-left',
         label: t('Replace'),
         onClick: handlers.replace,
       });
