@@ -89,6 +89,11 @@
               >Server error flash</craft-button
             >
             <craft-button
+              v-if="has('flash-notice')"
+              :href="getCpUrl('workbench/icon-audit/flash/notice')"
+              >Server notice flash</craft-button
+            >
+            <craft-button
               v-if="has('show-error')"
               type="button"
               @click="showError('Couldn’t save. (showError)')"
@@ -123,6 +128,9 @@
           </craft-callout>
           <craft-callout v-if="has('callout-warning')" variant="warning">
             A warning callout with its default icon.
+          </craft-callout>
+          <craft-callout v-if="has('callout-info')" variant="info">
+            An info callout with its default icon.
           </craft-callout>
         </div>
       </craft-pane>

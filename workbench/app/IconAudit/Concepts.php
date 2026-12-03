@@ -19,6 +19,7 @@ final class Concepts
         $callout = 'packages/craftcms-ui/src/components/callout/callout.ts';
         $danger = ['file' => $callout, 'anchor' => 'case Variant.Danger', 'via' => 'danger callout default'];
         $warning = ['file' => $callout, 'anchor' => 'case Variant.Warning', 'via' => 'warning callout default'];
+        $info = ['file' => $callout, 'anchor' => 'case Variant.Info', 'via' => 'info callout default'];
 
         return [
             'success' => [
@@ -238,7 +239,7 @@ final class Concepts
                         'rows' => [
                             ['label' => 'Copy button', 'context' => '<craft-copy-button>, <craft-input-copy>, <craft-copy-attribute>. Was the dashed clone', 'file' => 'packages/craftcms-ui/src/components/copy-button/copy-button.ts', 'anchor' => "rest: '", 'onAnchor' => true, 'demo' => 'copy-button'],
                             ['label' => 'Copy link', 'context' => '<craft-link> details. Was the dashed clone', 'file' => 'packages/craftcms-ui/src/components/link/link.ts', 'anchor' => "label: t('Copy')}", 'demo' => 'copy-link'],
-                            ['label' => 'Copy file text', 'context' => 'File preview modal, text files. Was the dashed clone', 'file' => 'resources/js/modules/preview-file-modal/preview-file-modal.ts', 'anchor' => 'const copyButton = this.#footerButton(', 'offset' => 2],
+                            ['label' => 'Copy file text', 'context' => 'File preview modal, text files. Was the dashed clone', 'file' => 'resources/js/modules/preview-file-modal/preview-file-modal.ts', 'anchor' => 'const copyButton = this.#footerButton(', 'onAnchor' => true],
                             ['label' => 'Copy token', 'context' => 'GraphQL → Tokens → edit. Was copy', 'file' => 'resources/js/pages/graphql/tokens/Edit.vue', 'anchor' => 'slot="prefix"', 'href' => 'graphql/tokens'],
                             ['label' => 'Copy ID', 'context' => 'Element editor menu', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => "action: {type: 'clipboard', value: String(id)}", 'before' => true, 'href' => 'entries'],
                             ['label' => 'Copy reference tag', 'context' => 'Element editor menu', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'value: `{${payload.refHandle}', 'before' => true, 'href' => 'entries'],
@@ -403,6 +404,47 @@ final class Concepts
                         'rows' => [
                             ['label' => 'Settings → Fields', 'context' => 'Settings index', 'file' => 'src/Cp/Settings.php', 'anchor' => "'iconName' => 'pen-to-square'", 'onAnchor' => true, 'href' => 'settings'],
                             ['label' => 'Field (command palette)', 'context' => 'Command palette, a field without its own icon', 'file' => 'src/Cp/CommandPalette/Pages.php', 'anchor' => "?? 'pen-to-square'", 'onAnchor' => true],
+                        ],
+                    ],
+                ],
+            ],
+            'info' => [
+                'title' => 'Info & Tips',
+                'summary' => 'The circled i is for information. The lightbulb is only for tips and advice. Info callouts used to default to the lightbulb, so every note looked like a tip.',
+                'demos' => ['flash-notice', 'callout-info'],
+                'groups' => [
+                    [
+                        'heading' => 'Information',
+                        'expect' => 'circle-info',
+                        'note' => 'The info alias resolves to the circled i.',
+                        'rows' => [
+                            ['label' => 'Info callout', 'context' => '<craft-callout variant="info">. Was lightbulb', 'file' => 'packages/craftcms-ui/src/components/callout/callout.ts', 'anchor' => 'case Variant.Info', 'demo' => 'callout-info'],
+                            ['label' => 'Project Config note', 'context' => 'Utilities → Project Config', 'file' => 'resources/js/modules/utilities/components/project-config/ProjectConfig.vue', 'anchor' => 'v-html="noteMessage"', 'iconFrom' => $info, 'href' => 'utilities/project-config'],
+                            ['label' => 'License mismatch', 'context' => 'Plugin Store plugin page. Was lightbulb', 'file' => 'resources/js/modules/plugin-store/components/PluginOverview.vue', 'anchor' => 'v-if="licenseMismatched"', 'iconFrom' => $info, 'href' => 'plugin-store'],
+                            ['label' => 'Viewing a revision', 'context' => 'Element edit page notice. Was lightbulb', 'file' => 'src/Http/Controllers/Elements/EditElementController.php', 'anchor' => "'class' => ['content-notice-icon']"],
+                            ['label' => 'Notice flash', 'context' => 'Flash::notice()', 'file' => 'src/Support/Flash.php', 'anchor' => "default => ['icon' => 'info'", 'onAnchor' => true, 'demo' => 'flash-notice'],
+                            ['label' => 'Inline flash notice', 'context' => 'Message beside a form’s buttons', 'file' => 'resources/js/common/components/InlineFlash.vue', 'anchor' => ":icon=\"current.type === 'success'", 'onAnchor' => true, 'pick' => 2],
+                            ['label' => 'Notification default', 'context' => 'Notifications without their own icon', 'file' => 'resources/js/modules/messages/notification.ts', 'anchor' => 'this.settings = {'],
+                            ['label' => 'Notification icon fallback', 'context' => 'Notifications', 'file' => 'resources/js/modules/messages/notification.ts', 'anchor' => "this.settings.icon ?? 'info'", 'onAnchor' => true],
+                            ['label' => 'Notice (legacy)', 'context' => 'Craft.cp.displayNotice()', 'file' => 'packages/craftcms-legacy/cpcompat/src/craft-cp.js', 'anchor' => "icon: 'info',", 'onAnchor' => true],
+                            ['label' => 'Notification default (legacy)', 'context' => 'Legacy notifications', 'file' => 'packages/craftcms-legacy/cpcompat/src/craft-cp.js', 'anchor' => "icon: 'info',", 'occurrence' => 2, 'onAnchor' => true],
+                            ['label' => 'Info icon', 'context' => '<craft-info-icon> default', 'file' => 'packages/craftcms-ui/src/components/info-icon/info-icon.ts', 'anchor' => '@property() icon =', 'onAnchor' => true],
+                            ['label' => 'Info panel', 'context' => 'Element details', 'file' => 'resources/js/modules/elements/components/ElementDetailsPanels.vue', 'anchor' => '<ScreenPanel id="info"', 'onAnchor' => true, 'href' => 'entries'],
+                            ['label' => 'Info panel (metadata)', 'context' => 'Metadata details', 'file' => 'resources/js/common/components/MetadataDetails.vue', 'anchor' => 'icon="circle-info"', 'onAnchor' => true],
+                            ['label' => 'Info panel (user)', 'context' => 'User edit screen', 'file' => 'resources/js/modules/user/components/UserScreen.vue', 'anchor' => 'icon="circle-info"', 'onAnchor' => true, 'href' => 'users'],
+                            ['label' => 'Details panel (slideout)', 'context' => 'Slideout details', 'file' => 'resources/js/common/layouts/screens/SlideoutScreen.vue', 'anchor' => 'icon="circle-info"', 'onAnchor' => true],
+                            ['label' => 'Details panel (page)', 'context' => 'Page details aside', 'file' => 'resources/js/common/layouts/screens/page/ContentDetailsAside.vue', 'anchor' => 'icon="circle-info"', 'onAnchor' => true],
+                            ['label' => 'PHP Info', 'context' => 'Utilities → PHP Info', 'file' => 'src/Utility/Utilities/PhpInfo.php', 'anchor' => "return 'circle-info'", 'onAnchor' => true, 'href' => 'utilities/php-info'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Tips',
+                        'expect' => 'lightbulb',
+                        'rows' => [
+                            ['label' => 'Tip', 'context' => 'Field layout Tip element, set by the Tip now that info callouts use the circled i', 'file' => 'src/FieldLayout/LayoutElements/Tip.php', 'anchor' => "->icon(\$this->_isTip() ? 'lightbulb'", 'onAnchor' => true],
+                            ['label' => 'Tip (field layout designer)', 'context' => 'Tip element in the designer', 'file' => 'src/FieldLayout/LayoutElements/Tip.php', 'anchor' => "return \$this->_isTip() ? 'lightbulb'", 'onAnchor' => true],
+                            ['label' => 'This field has a tip', 'context' => 'Field layout designer indicator', 'file' => 'src/FieldLayout/LayoutElements/BaseField.php', 'anchor' => "t('This field has a tip')"],
+                            ['label' => 'Knowledge Base', 'context' => 'Craft Support widget', 'file' => 'src/Dashboard/Widgets/CraftSupport.php', 'anchor' => "t('Knowledge Base')", 'onAnchor' => true, 'href' => 'dashboard'],
                         ],
                     ],
                 ],
