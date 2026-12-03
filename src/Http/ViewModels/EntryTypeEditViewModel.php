@@ -183,7 +183,6 @@ class EntryTypeEditViewModel extends ViewModel
                     ->withCardViewDesigner()
                     ->cardViewDesignerOutlet('entry-type.card-view-designer')),
             ]),
-            $this->structuredDataTab($values),
             Tab::make('appearance', t('Appearance'), [
                 // Shown beside the card preview, in the card view designer’s
                 // settings, since they appear on cards too.
@@ -197,6 +196,7 @@ class EntryTypeEditViewModel extends ViewModel
                 ])->outlet('field-layout-designer.appearance'),
                 Outlet::make('card-view-designer', 'entry-type.card-view-designer'),
             ]),
+            $this->structuredDataTab($values),
         ]);
 
         return app(UiResolver::class)->resolve($ui, new UiContext(
