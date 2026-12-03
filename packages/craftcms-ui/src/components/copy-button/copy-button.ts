@@ -11,8 +11,8 @@ import {ButtonVariant} from '../button/button.js';
 import type CraftButton from '../button/button.js';
 
 const STATUS_ICONS = {
-  rest: 'custom-icons/clone-dashed',
-  copying: 'custom-icons/clone-dashed',
+  rest: 'clipboard',
+  copying: 'clipboard',
   success: 'check',
   error: 'xmark-large',
 } as const;
