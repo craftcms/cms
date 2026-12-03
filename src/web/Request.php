@@ -608,6 +608,10 @@ class Request extends \yii\web\Request
      * Tokens must be sent either as a query string param named after the <config5:siteToken> config setting
      * (`siteToken` by default), or an `X-Craft-Site-Token` HTTP header on the request.
      *
+     * Valid tokens are hashed with [[\craft\services\Security::hashData()]], and contain a site ID and the
+     * Unix timestamp they were created at, separated by a colon (`<siteId>:<timestamp>`). They expire once
+     * the <config5:defaultTokenDuration> has passed.
+     *
      * @return string|null The token, or `null` if there isn’t one.
      * @since 3.6.0
      */
@@ -1766,9 +1770,13 @@ class Request extends \yii\web\Request
         if ($siteToken === null) {
             return null;
         }
-        $siteId = Craft::$app->getSecurity()->validateData($siteToken);
-        if (!is_numeric($siteId)) {
+        $data = Craft::$app->getSecurity()->validateData($siteToken);
+        [$siteId, $timestamp] = array_pad(explode(':', (string)$data, 2), 2, null);
+        if (!is_numeric($siteId) || !is_numeric($timestamp)) {
             throw new BadRequestHttpException('Invalid site token');
+        }
+        if (time() - (int)$timestamp > $this->generalConfig->defaultTokenDuration) {
+            throw new BadRequestHttpException('Expired site token');
         }
         $site = $this->sites->getSiteById((int)$siteId, true);
         if (!$site) {
