@@ -24,26 +24,29 @@ driven by attributes.
 
 `fill` sets the dot's color. A **status** (`live`, `enabled`, `pending`,
 `expired`, `disabled`) draws the dot in that status's `--c-status-*` fill and
-border, exactly as `<craft-status>` does, including the ring a selected card's
-header gives it. Use `statusFill()` to get the fill for an element's status: it
-maps `on` and `active` to `enabled`, `off` and `suspended` to `expired`, and
-`inactive` to `disabled`, and returns `null` for any other status. A
-`success` dot marks something on, so it takes the `enabled` colors too. A
-`warning` dot takes the warning solid, the same yellow as a solid warning
-callout, ringed in the darker `--c-color-warning-border-loud`, since the solid
-alone falls short of 3:1 in the light theme. `statusFill('warning')` gives
-`warning`.
+border, including the ring a selected card's header gives it. `<craft-status>`
+is this, taking only a status.
+
+`statusFill()` is the one place a status name becomes a fill. It maps `on` and
+`active` to `enabled`, `off` and `suspended` to `expired`, `inactive` to
+`disabled` and `warning` to the warning variant, and returns `null` for any
+other status.
+
+The variants that share a status's meaning draw that status's dot: `success`
+as `enabled`, `info` as `pending` and `danger` as `expired`. A `warning` dot
+takes the warning solid, the same yellow as a solid warning callout, ringed in
+the darker `--c-color-warning-border-loud`, since the solid alone falls short
+of 3:1 in the light theme.
 
 <Canvas of={IndicatorStories.Statuses} />
 
 ```ts
-import {statusColor, statusFill} from '@craftcms/ui';
+import {statusFill} from '@craftcms/ui';
 
-indicator.fill = statusFill(entry.status) ?? statusColor(entry.status);
+indicator.fill = statusFill(entry.status) ?? 'gray';
 ```
 
-A recognized **variant** (`default`,
-`success`, `warning`, `danger`, `info`) or **palette swatch** (`red`, `orange`,
+Any other **variant** (`neutral`, `accent`) or **palette swatch** (`red`, `orange`,
 `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`,
 `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `gray`, `white`,
 `black`) resolves to the matching `--c-color-<name>-border-normal` design token,

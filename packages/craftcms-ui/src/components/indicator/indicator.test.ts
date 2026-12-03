@@ -26,20 +26,24 @@ beforeEach(() => {
 describe('craft-indicator', () => {
   /** A recognized variant resolves to that variant's mark color. */
   it('resolves a variant to its token', async () => {
-    const element = await createIndicator({fill: 'danger'});
+    const element = await createIndicator({fill: 'neutral'});
 
     expect(dot(element).getAttribute('style')).toContain(
-      'var(--c-color-danger-border-normal)'
+      'var(--c-color-neutral-border-normal)'
     );
   });
 
-  /** A success dot marks something on, like an enabled one. */
-  it('draws success in the enabled status colors', async () => {
-    const element = await createIndicator({fill: 'success'});
+  /** A variant that shares a status's meaning draws that status's dot. */
+  it.each([
+    ['success', 'enabled'],
+    ['info', 'pending'],
+    ['danger', 'expired'],
+  ])('draws %s in the %s status colors', async (fill, status) => {
+    const element = await createIndicator({fill});
     const style = dot(element).getAttribute('style');
 
-    expect(style).toContain('var(--c-status-enabled-fill)');
-    expect(style).toContain('var(--c-status-enabled-border)');
+    expect(style).toContain(`var(--c-status-${status}-fill)`);
+    expect(style).toContain(`var(--c-status-${status}-border)`);
   });
 
   /** So does a palette swatch, which is the same lookup. */

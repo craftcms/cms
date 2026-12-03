@@ -123,7 +123,7 @@ describe.each(themes)('a status fill in the %s theme', (theme) => {
     await craftStatus.updateComplete;
 
     const expected = getComputedStyle(
-      craftStatus.shadowRoot!.querySelector('.status')!
+      craftStatus.shadowRoot!.querySelector('.indicator')!
     );
     const actual = getComputedStyle(dot);
 

@@ -5,8 +5,8 @@ import variantsStyles from '@src/styles/variants.styles';
 import {Color} from '@src/constants/colors';
 import {Appearance} from '@src/constants/appearances';
 import {
-  StatusFill,
   statusFills,
+  variantStatus,
   type StatusShape,
 } from '@src/constants/statuses';
 import {Variant} from '@src/constants/variants';
@@ -36,6 +36,8 @@ export default class CraftIndicator extends LitElement {
       .indicator {
         --_fill: var(--fill, var(--c-color-border-normal));
         --_size: var(--size, 0.5em);
+        --_ring: var(--_fill);
+        position: relative;
         display: inline-flex;
         aspect-ratio: 1;
         width: var(--_size);
@@ -46,61 +48,68 @@ export default class CraftIndicator extends LitElement {
            keeps its size. */
         border-width: 1px;
         border-style: solid;
-        border-color: var(--_fill);
+        border-color: var(--_ring);
       }
 
       /*
-       * Appearances. Classes rather than :host([appearance]) selectors, because
-       * the default depends on the fill (see effectiveAppearance), and an
-       * unset appearance isn't reflected to the attribute.
+       * Appearances, each as the color of the dot's ring. Classes rather than
+       * :host([appearance]) selectors, because the default depends on the fill
+       * (see effectiveAppearance), and an unset appearance isn't reflected to
+       * the attribute.
        */
       .indicator--outline-fill {
-        border-color: rgba(0, 0, 0, 0.5);
+        --_ring: rgba(0, 0, 0, 0.5);
       }
 
       .indicator--outline-fill.indicator--white {
-        border-color: var(--c-indicator-white-ring);
+        --_ring: var(--c-indicator-white-ring);
       }
 
       /* A dark outline would vanish against a black dot. */
       .indicator--outline-fill.indicator--black {
-        border-color: var(--color-white);
+        --_ring: var(--color-white);
       }
 
       .indicator--solid {
-        border-color: var(--c-indicator-ring, transparent);
+        --_ring: var(--c-indicator-ring, transparent);
       }
 
-      /* A status fill draws its border like craft-status does, including the
-         ring a selected card's header sets through --c-status-ring. */
+      /* A status fill draws its border, and takes the ring a selected card's
+         header sets through --c-status-ring. */
       .indicator--solid.indicator--status {
-        --_status-ring: var(
+        --_ring: var(
           --c-indicator-ring,
           var(--c-status-ring, var(--_status-border))
         );
-        position: relative;
-        border-color: var(--_status-ring);
-      }
-
-      /* The triangle's clip cuts the border off its sloped sides, so a layer
-         above it paints the ring as a band along all three edges. The band
-         only exists with the use-shapes preference on. */
-      .indicator--solid.indicator--status.indicator--triangle::before {
-        content: '';
-        position: absolute;
-        inset: -1px;
-        background-color: var(--_status-ring);
-        clip-path: var(--c-status-triangle-ring-clip, inset(50%));
       }
 
       .indicator--outline {
+        --_ring: var(--_fill);
         background: transparent;
-        border-color: var(--_fill);
       }
 
       /* A pale status fill would make a faint ring, so it takes its border. */
       .indicator--outline.indicator--status {
-        border-color: var(--_status-border);
+        --_ring: var(--_status-border);
+      }
+
+      /* A clip cuts the border off a triangle's sloped sides and a diamond's
+         every edge, so a layer above the shape paints the ring as a band
+         along them. The band only exists with the use-shapes preference on. */
+      .indicator--triangle::before,
+      .indicator--diamond::before {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        background-color: var(--_ring);
+      }
+
+      .indicator--triangle::before {
+        clip-path: var(--c-status-triangle-ring-clip, inset(50%));
+      }
+
+      .indicator--diamond::before {
+        clip-path: var(--c-status-diamond-ring-clip, inset(50%));
       }
 
       .indicator--square,
@@ -116,6 +125,17 @@ export default class CraftIndicator extends LitElement {
       .indicator--diamond {
         clip-path: var(--c-status-diamond-clip, none);
       }
+
+      /* Forced colors would replace the fill and the band's background with
+         the page's, so a clipped shape would lose its outline. Every dot draws
+         as an outline instead; its name carries what it means. */
+      @media (forced-colors: active) {
+        .indicator {
+          --_ring: CanvasText !important;
+          forced-color-adjust: none;
+          background: Canvas;
+        }
+      }
     `,
   ];
 
@@ -129,7 +149,8 @@ export default class CraftIndicator extends LitElement {
   /**
    * The dot's color. A status (`live`, `enabled`, `pending`, `expired`,
    * `disabled`) resolves to its `--c-status-*` colors, as `craft-status` draws
-   * it, and so does `success`, as `enabled`; `warning` takes the warning
+   * it, and so do `success`, `info` and `danger`, as `enabled`, `pending` and
+   * `expired`; `warning` takes the warning
    * solid, ringed in its loud border; any other variant (`danger`, `info`) or
    * a palette swatch resolves to the matching `--c-color-*` token; any other value — a hex
    * code, `rgb()`, a custom property — is used verbatim.
@@ -184,9 +205,7 @@ export default class CraftIndicator extends LitElement {
    * variant that matches one.
    */
   private get statusColors(): {fill: string; border: string} | null {
-    // A success dot marks something on, so it matches an enabled one.
-    const status =
-      this.fill === Variant.Success ? StatusFill.Enabled : this.fill;
+    const status = variantStatus(this.fill) ?? this.fill;
 
     if ((statusFills as string[]).includes(status)) {
       return {
@@ -215,7 +234,12 @@ export default class CraftIndicator extends LitElement {
     return markColor(this.fill);
   }
 
-  protected getSize() {
+  /** The dot's accessible name, if it has one. */
+  protected getLabel(): string | null {
+    return this.label;
+  }
+
+  protected getSize(): string {
     switch (this.size) {
       case 'md':
         return '0.6em';
@@ -234,8 +258,8 @@ export default class CraftIndicator extends LitElement {
         .statusColors
         ? `; --_status-border: ${this.statusColors.border}`
         : ''}"
-      aria-label="${this.label ?? nothing}"
-      role="${this.label ? 'img' : nothing}"
+      aria-label="${this.getLabel() ?? nothing}"
+      role="${this.getLabel() ? 'img' : nothing}"
       class="${classMap({
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
