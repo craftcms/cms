@@ -53,6 +53,12 @@ class Resource extends BaseObject
      */
     public function scopesForUser(User $user, array $scopes): array
     {
+        foreach ($this->permissions as $permission) {
+            if (!$user->can($permission)) {
+                return [];
+            }
+        }
+
         return $this->userScopes ? array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes))) : $scopes;
     }
 

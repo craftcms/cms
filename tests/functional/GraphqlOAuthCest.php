@@ -125,7 +125,7 @@ class GraphqlOAuthCest
 
     public function testPersonalAccessTokensCanMixApis(FunctionalTester $I): void
     {
-        $user = $this->user(['viewUsers', 'accessCp', 'useCraftMcp']);
+        $user = $this->user(['viewUsers', 'accessCp', 'accessMcp']);
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $tokens = new PersonalAccessTokens();
         // Users can't grant MCP scopes from the Tokens screen, but tokens can still be issued for several APIs
@@ -195,7 +195,7 @@ class GraphqlOAuthCest
         ])->execute();
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $tokens = new PersonalAccessTokens();
-        $user = $this->user([]);
+        $user = $this->user(['accessMcp']);
 
         // MCP tokens come from MCP clients, not the Tokens screen
         $I->assertArrayNotHasKey('mcp', $tokens->scopeGroupsFor(User::find()->admin()->one()));
@@ -229,7 +229,7 @@ class GraphqlOAuthCest
         }
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $general = Craft::$app->getConfig()->getGeneral();
-        $user = $this->user(['accessCp']);
+        $user = $this->user(['accessCp', 'accessMcp']);
         $this->token($user, Mcp::SCOPE_READ, 'mcp', 'test-mcp');
         $this->token($user, Mcp::SCOPE_READ, 'mcp', 'test-mcp-2');
         $I->amLoggedInAs($user);
@@ -326,7 +326,7 @@ class GraphqlOAuthCest
         $headers = ['X-Craft-Gql-Token' => $gqlToken->accessToken, 'Authorization' => "Bearer $userToken"];
         $editableQuery = '{ entries(editable: true) { title } }';
         $I->assertSame([], $this->request($I, $editableQuery, $headers)['data']['entries']);
-        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ["viewEntries:$section->uid", "viewPeerEntries:$section->uid"]);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessGraphql', "viewEntries:$section->uid", "viewPeerEntries:$section->uid"]);
         $I->assertSame([['title' => 'Published']], $this->request($I, $editableQuery, $headers)['data']['entries']);
 
         $this->request($I, $query, ['X-Craft-Gql-Token' => 'nope', 'Authorization' => "Bearer $userToken"], 400);
@@ -372,6 +372,26 @@ class GraphqlOAuthCest
         }
     }
 
+    public function testApiRequiresPermission(FunctionalTester $I): void
+    {
+        // Users without the permission can't authorize clients or create personal access tokens
+        $user = $this->user([], false);
+        $tokens = Craft::$app->getPersonalAccessTokens();
+        $I->assertSame([], $tokens->scopeGroupsFor($user));
+        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($user));
+
+        // Admins don't need it
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token(User::find()->admin()->one()))['data']);
+
+        // Tokens stop working when the user loses it
+        $user = $this->user([]);
+        $token = $this->token($user);
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $token)['data']);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        $this->graphql($I, '{ ping }', $token, status: 401);
+    }
+
     public function testInvalidTokensAreRejected(FunctionalTester $I): void
     {
         $I->haveHttpHeader('Authorization', 'Bearer aaa.bbb.ccc');
@@ -384,8 +404,12 @@ class GraphqlOAuthCest
         );
     }
 
-    private function user(array $permissions): User
+    private function user(array $permissions, bool $accessGraphql = true): User
     {
+        if ($accessGraphql) {
+            $permissions[] = 'accessGraphql';
+        }
+
         $user = new User([
             'username' => 'gql-' . StringHelper::randomString(6),
             'email' => 'gql-' . StringHelper::randomString(6) . '@example.com',
