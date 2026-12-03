@@ -33,6 +33,8 @@
   import CpSidebar from '@/common/components/CpSidebar.vue';
   import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
   import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
+  import FooterCopiedButton from '@/modules/messages/components/FooterCopiedButton.vue';
+  import {minimizedCopy} from '@/modules/messages/copied-notification';
   import AssistantHistoryButton from '@/modules/ai/assistant/AssistantHistoryButton.vue';
   import AssistantToggle from '@/modules/ai/assistant/AssistantToggle.vue';
   import {useConversations} from '@/modules/ai/assistant/history';
@@ -610,6 +612,7 @@
       class="cp-global-footer"
       :class="{
         'cp-global-footer--history': assistantEnabled && hasChatHistory,
+        'cp-global-footer--copied': !!minimizedCopy,
       }"
     >
       <div class="cp-global-footer__start">
@@ -617,6 +620,9 @@
         <span class="cp-global-footer__separator" aria-hidden="true"></span>
       </div>
       <GlobalFooterStatus v-if="isLarge" />
+      <!-- Only while the footer shows; minimized "copied" cards dock below
+        the messages otherwise. -->
+      <FooterCopiedButton v-if="isLarge" />
       <!-- Only while the footer shows; the header bar has Ask AI otherwise. -->
       <div v-if="assistantEnabled && isLarge" class="cp-global-footer__end">
         <AssistantMinimizedChats />
@@ -714,6 +720,30 @@ Shell
     align-items: center;
     justify-content: flex-end;
     min-inline-size: 0;
+  }
+
+  .cp-global-footer > .footer-copied {
+    display: none;
+  }
+
+  /* With a minimized "copied" card, it's centered between the badges and the
+     assistant's buttons, which take only the room they need, the minimized
+     chats scrolling past it. On either side it keeps at least twice the room
+     between the footer's items (two gaps and a divider), past its own gaps. */
+  .cp-global-footer--copied {
+    --_copied-room: calc(var(--c-spacing-md) * 2 + 2px);
+    grid-template-columns:
+      max-content max-content minmax(var(--_copied-room), 1fr)
+      max-content minmax(var(--_copied-room), 1fr) minmax(0, max-content);
+
+    > .footer-copied {
+      display: flex;
+      grid-column: 4;
+    }
+
+    > .cp-global-footer__end {
+      grid-column: 6;
+    }
   }
 
   /* With the chat history menu at the end, the footer's end padding centers
