@@ -100,6 +100,6 @@ it('suggests only variables that render for the message', function (string $key,
     'message sent to a user' => ['forgot_password', fn () => app(SystemMessages::class)->mailable(
         'forgot_password',
         User::find()->id(UserModel::factory()->createElement()->id)->one(),
-        ['link' => 'https://example.test/reset'],
+        ['link' => 'https://example.test/reset', 'code' => 'K7QF-9M2P'],
     )->variables, true],
 ]);

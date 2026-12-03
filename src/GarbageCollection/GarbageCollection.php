@@ -42,6 +42,7 @@ use CraftCms\Cms\GarbageCollection\Actions\RemoveExpiredUploads;
 use CraftCms\Cms\GarbageCollection\Jobs\RunGarbageCollection;
 use CraftCms\Cms\Queue\Models\JobProgress;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\VerificationCode;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Lottery;
@@ -154,7 +155,7 @@ class GarbageCollection
         ]);
 
         Artisan::call('model:prune', [
-            '--model' => [JobProgress::class],
+            '--model' => [JobProgress::class, VerificationCode::class],
         ], $this->output);
 
         // Invalidate all element caches so any hard-deleted elements don't look like they still exist

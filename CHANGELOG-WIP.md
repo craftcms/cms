@@ -138,6 +138,7 @@
 - Added the `security.authGuard` and `security.authPasswordBroker` config settings, allowing Craft authentication to use a dedicated Laravel guard, provider, and password broker. ([#19598](https://github.com/craftcms/cms/issues/19598))
 - The `loginPath` config setting is now `false` by default.
 - Personal access tokens created on the **My Account** → **Tokens** screen are now Laravel Passport tokens.
+- Activation, email verification, and password reset emails now include a short code, which users can enter instead of following the link.
 
 ### Conditions
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))

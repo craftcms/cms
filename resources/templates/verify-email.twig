@@ -4,11 +4,14 @@
 {% set title = 'Verify your email address'|t('app') %}
 
 {% block message %}
-  {% set verificationErrors = errors.get('code') ?: errors.get('uid') %}
+  {% set errorField = ['code', 'loginName', 'uid']|filter(f => errors.get(f))|first %}
 
   <craft-verify-email-form {{ attr({
     uid: uid,
     code: code,
-    'initial-error': verificationErrors ? verificationErrors|first : null,
+    'login-name': loginName ?? null,
+    'use-email-as-username': useEmailAsUsername ?? false,
+    'initial-error': errorField ? errors.get(errorField)|first : null,
+    'error-field': errorField ?: null,
   }) }}></craft-verify-email-form>
 {% endblock %}

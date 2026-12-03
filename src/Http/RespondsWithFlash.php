@@ -30,7 +30,8 @@ trait RespondsWithFlash
             return $this->asJsonFailure($message, $data);
         }
 
-        request()->flash();
+        // Like Laravel’s exception handler, never keep passwords or verification codes in the session
+        request()->flashExcept(['password', 'currentPassword', 'newPassword', 'code']);
 
         // Attributes with no messages must not reach the session error bag:
         // Inertia's middleware resolves each entry's first message and 500s

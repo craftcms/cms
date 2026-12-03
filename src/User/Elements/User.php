@@ -63,6 +63,7 @@ use CraftCms\Cms\User\Concerns\LegacyConstants;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
 use CraftCms\Cms\User\Events\UserFriendlyNameResolving;
 use CraftCms\Cms\User\Events\UserNameResolving;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -2361,6 +2362,11 @@ XML;
             if (! $this->isInGroup($group)) {
                 Users::assignUserToGroups($this->id, [$group->id]);
             }
+        }
+
+        // A new password makes any outstanding password reset link or code pointless
+        if (! $isNew && $changePassword) {
+            Users::revokeVerification($this, VerificationPurpose::SetPassword);
         }
 
         if (! $isNew && $changePassword && isset($newPassword) && ! app()->runningInConsole()) {

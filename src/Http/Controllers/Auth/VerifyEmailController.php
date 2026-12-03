@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthMethods;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
 use CraftCms\Cms\User\Users;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -24,7 +26,12 @@ readonly class VerifyEmailController extends AuthenticationController
 {
     public function show(Request $request): Response|View|InertiaResponse
     {
-        if (! is_array($info = $this->processTokenRequest($request))) {
+        // Without a link's uid and code, ask for the code from the email instead
+        if ($this->wantsCodeForm($request)) {
+            return $this->renderVerifyEmailForm($request, uid: '', code: '');
+        }
+
+        if (! is_array($info = $this->processTokenRequest($request, VerificationPurpose::VerifyEmail))) {
             return $info;
         }
 
@@ -35,36 +42,33 @@ readonly class VerifyEmailController extends AuthenticationController
 
         app(AuthMethods::class)->setRememberedUsername($user);
 
-        // Send them to the set verify-email template
+        return $this->renderVerifyEmailForm($request, $uid, $code);
+    }
+
+    private function renderVerifyEmailForm(Request $request, string $uid, string $code): Response|View|InertiaResponse
+    {
+        $data = [
+            'uid' => $uid,
+            'code' => $code,
+            'loginName' => $uid === '' ? $this->codeLoginName($request, VerificationPurpose::VerifyEmail) : '',
+            'useEmailAsUsername' => Cms::config()->users->useEmailAsUsername,
+        ];
+
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/VerifyEmail',
             inertiaProps: [
-                'uid' => $uid,
-                'code' => $code,
+                ...$data,
                 'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/verify-email'),
             ],
-            data: [
-                'uid' => $uid,
-                'code' => $code,
-            ],
+            data: $data,
         );
     }
 
     public function store(Request $request, Users $users): Response|View|InertiaResponse
     {
-        $request->validate([
-            'code' => ['required', 'string'],
-            'uid' => ['required', 'string'],
-        ]);
+        $request->validate($this->verificationRules($request));
 
-        $user = $users->getUserByUid($request->input('uid'));
-
-        abort_if(! $user, 400, 'Invalid user UUID: '.$request->input('uid'));
-
-        if (! $this->isValidCode($user, $request->input('code'))) {
-            return $this->processInvalidToken($request, $user);
-        }
-
+        $user = $this->verifySubmission($request, VerificationPurpose::VerifyEmail);
         $pending = $user->pending;
 
         // Do they have an unverified email?
@@ -80,6 +84,9 @@ readonly class VerifyEmailController extends AuthenticationController
         } elseif ($pending) {
             // No unverified email so just get on with activating their account
             $users->activateUser($user);
+        } else {
+            // Nothing left to verify, so the link and code have done their job
+            $users->revokeVerification($user, VerificationPurpose::VerifyEmail);
         }
 
         if ($request->craftUser()) {
@@ -92,10 +99,5 @@ readonly class VerifyEmailController extends AuthenticationController
         }
 
         return $this->redirectUserToCp($user) ?? $this->redirectUserAfterEmailVerification($user);
-    }
-
-    protected function isValidCode(User $user, string $code): bool
-    {
-        return app(Users::class)->isEmailVerificationCodeValid($user, $code);
     }
 }

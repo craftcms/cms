@@ -35,6 +35,7 @@ use Illuminate\Contracts\Log\ContextLogProcessor;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Foundation\Events\LocaleUpdated;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -289,6 +290,11 @@ class AppServiceProvider extends ServiceProvider
     private function registerThrottleExceptionHandler(): void
     {
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            // Validation failures flash the input back; keep passwords and verification codes out of the session
+            if ($handler instanceof Handler) {
+                $handler->dontFlash(['currentPassword', 'newPassword', 'code']);
+            }
+
             $handler->renderable(function (ThrottleRequestsException $e, $request) {
                 if ($request->inertia()) {
                     Flash::error(t('Too many requests. Please wait a moment before trying again.'));

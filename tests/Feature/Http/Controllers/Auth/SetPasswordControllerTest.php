@@ -3,13 +3,20 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Auth\Events\SettingPassword;
+use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\VerifyEmailNotification;
+use CraftCms\Cms\User\VerificationCodes;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password as PasswordFacade;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia;
@@ -17,6 +24,7 @@ use Inertia\Testing\AssertableInertia;
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 test('show validates required uid and code parameters', function () {
@@ -171,4 +179,109 @@ test('store refuses an email verification code', function () {
     ])->assertBadRequest();
 
     expect(UserModel::whereKey($user->id)->value('password'))->toBe($password);
+});
+
+test('store sets the password with an emailed code and the user’s login name', function () {
+    $user = UserModel::factory()->createElement(['username' => 'ada', 'email' => 'ada@example.com']);
+    $token = Users::setVerificationCodeOnUser($user);
+    $code = app(VerificationCodes::class)->issue($user, VerificationPurpose::SetPassword);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada@example.com',
+        'code' => strtolower($code),
+        'newPassword' => 'a-new-password-123',
+    ])->assertSuccessful();
+
+    expect(Hash::check('a-new-password-123', UserModel::whereKey($user->id)->value('password')))->toBeTrue();
+    expect(PasswordFacade::broker()->tokenExists($user, $token))->toBeFalse();
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => $code,
+        'newPassword' => 'another-password-456',
+    ])->assertJsonPath('errorCode', 'InvalidVerificationCode');
+
+    expect(Hash::check('a-new-password-123', UserModel::whereKey($user->id)->value('password')))->toBeTrue();
+});
+
+test('a code still works after a password that couldn’t be saved', function () {
+    $user = UserModel::factory()->createElement(['username' => 'ada', 'email' => 'ada@example.com']);
+    UserModel::whereKey($user->id)->update(['password' => Hash::make('the-old-password-123'), 'passwordResetRequired' => true]);
+    $code = app(VerificationCodes::class)->issue($user, VerificationPurpose::SetPassword);
+
+    // A required reset has to choose a different password, which only saving the user checks
+    postJson(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => $code,
+        'newPassword' => 'the-old-password-123',
+    ])->assertBadRequest();
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => $code,
+        'newPassword' => 'a-new-password-123',
+    ])->assertSuccessful();
+
+    expect(Hash::check('a-new-password-123', UserModel::whereKey($user->id)->value('password')))->toBeTrue();
+});
+
+test('SettingPassword listeners can accept a rejected link token, but never see a rejected code', function () {
+    $user = UserModel::factory()->createElement(['username' => 'ada', 'email' => 'ada@example.com']);
+    $statuses = [];
+
+    // Like the Yii adapter, which accepts tokens from Craft 5 password reset emails
+    Event::listen(SettingPassword::class, function (SettingPassword $event) use (&$statuses) {
+        $statuses[] = $event->status;
+
+        if ($event->code === 'legacy-token') {
+            $event->user->newPassword = $event->newPassword;
+            $event->status = app(Elements::class)->saveElement($event->user, false) ? PasswordFacade::PASSWORD_RESET : 'password.save_failed';
+        }
+    });
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => 'AAAA-AAAA',
+        'newPassword' => 'a-new-password-123',
+    ])->assertJsonPath('errorCode', 'InvalidVerificationCode');
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => 'legacy-token',
+        'newPassword' => 'a-new-password-123',
+    ])->assertSuccessful();
+
+    expect($statuses)->toBe([PasswordFacade::INVALID_TOKEN]);
+    expect(Hash::check('a-new-password-123', UserModel::whereKey($user->id)->value('password')))->toBeTrue();
+});
+
+test('a rejected code doesn’t keep the new password in the session', function () {
+    UserModel::factory()->createElement(['username' => 'ada']);
+
+    post(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => 'AAAA-AAAA',
+        'newPassword' => 'a-new-password-123',
+    ])->assertRedirect()->assertSessionHasErrors('code');
+
+    expect(session()->getOldInput())->toHaveKey('loginName')->not->toHaveKeys(['newPassword', 'code']);
+});
+
+test('a rejected new password doesn’t keep it or the code in the session', function () {
+    UserModel::factory()->createElement(['username' => 'ada']);
+
+    post(action([SetPasswordController::class, 'store']), [
+        'loginName' => 'ada',
+        'code' => 'AAAA-AAAA',
+        'newPassword' => 'x',
+    ])->assertRedirect()->assertSessionHasErrors('newPassword');
+
+    expect(session()->getOldInput())->toHaveKey('loginName')->not->toHaveKeys(['newPassword', 'code']);
+});
+
+test('store needs a uid or login name with the code', function () {
+    postJson(action([SetPasswordController::class, 'store']), [
+        'code' => 'AAAA-AAAA',
+        'newPassword' => 'a-new-password-123',
+    ])->assertJsonValidationErrors(['uid', 'loginName']);
 });

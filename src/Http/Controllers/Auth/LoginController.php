@@ -62,6 +62,8 @@ readonly class LoginController extends AuthenticationController
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 'oauthLoginButtons' => $oauthLoginButtons,
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
+                // For the new password on the reset-password view
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
             ],
             data: [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),

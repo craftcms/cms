@@ -1023,6 +1023,21 @@ class Install extends Migration
             $table->primary('id');
         });
 
+        $logger?->subLabel('verificationcodes');
+        Schema::create(Table::VERIFICATIONCODES, function (Blueprint $table) {
+            $table->integer('id', true);
+            $table->integer('userId');
+            $table->string('purpose', 20);
+            $table->char('codeHash', 64);
+            $table->string('email')->nullable();
+            $table->unsignedSmallInteger('attempts')->default(0);
+            $table->dateTime('dateExpires');
+            $table->dateTime('dateCreated');
+            $table->dateTime('dateUpdated');
+            $table->unique(['userId', 'purpose']);
+            $table->index('dateExpires');
+        });
+
         $logger?->subLabel('volumefolders');
         Schema::create(Table::VOLUMEFOLDERS, function (Blueprint $table) {
             $table->integer('id', true);
@@ -1352,6 +1367,7 @@ class Install extends Migration
         Schema::table(Table::USERS, fn (Blueprint $table) => $table->foreign('id')->references('id')->on(Table::ELEMENTS)->cascadeOnDelete());
         Schema::table(Table::USERS, fn (Blueprint $table) => $table->foreign('photoId')->references('id')->on(Table::ASSETS)->nullOnDelete());
         Schema::table(Table::USERS, fn (Blueprint $table) => $table->foreign('affiliatedSiteId')->references('id')->on(Table::SITES)->nullOnDelete());
+        Schema::table(Table::VERIFICATIONCODES, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
         Schema::table(Table::VOLUMEFOLDERS, fn (Blueprint $table) => $table->foreign('parentId')->references('id')->on(Table::VOLUMEFOLDERS)->cascadeOnDelete());
         Schema::table(Table::VOLUMEFOLDERS, fn (Blueprint $table) => $table->foreign('volumeId')->references('id')->on(Table::VOLUMES)->cascadeOnDelete());
         Schema::table(Table::VOLUMES, fn (Blueprint $table) => $table->foreign('fieldLayoutId')->references('id')->on(Table::FIELDLAYOUTS)->nullOnDelete());

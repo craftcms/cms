@@ -12,6 +12,8 @@ use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
 use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
+use CraftCms\Cms\User\VerificationCodes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Channels\MailChannel;
@@ -32,6 +34,17 @@ class ActivationNotification extends Notification implements ShouldQueue
     public string $url;
 
     /**
+     * The activation code, which the user can type in instead of following the URL. It’s issued when the email is sent, so its lifetime starts then.
+     */
+    public ?string $code = null;
+
+    /**
+     * Whether the user activates by setting a password or by verifying their email, which decides where the
+     * token and code are stored.
+     */
+    public ?VerificationPurpose $purpose = null;
+
+    /**
      * The ID of the site the message is sent from.
      */
     public int $siteId;
@@ -46,6 +59,7 @@ class ActivationNotification extends Notification implements ShouldQueue
 
         // The message is sent from a queue worker, which has no request or current site of its own
         $user = $user->asElement();
+        $this->purpose = Users::activationPurpose($user);
         $this->url = Users::getActivationUrl($user, $token);
         $this->siteId = $this->mailable($user)->siteId ?? Sites::getCurrentSite()->id;
     }
@@ -59,11 +73,21 @@ class ActivationNotification extends Notification implements ShouldQueue
     public function shouldSend(CraftUser $user, string $channel): bool
     {
         return (($this->recipient ?? null) === null || $this->recipient === $user->getEmailForVerification())
-            && (Password::tokenExists($user, $this->token) || Users::isEmailVerificationCodeValid($user->asElement(), $this->token));
+            && Users::isVerificationTokenValid($user->asElement(), $this->purpose($user), $this->token);
+    }
+
+    /**
+     * Notifications queued before `$purpose` existed don’t have one, so it’s worked out again for them.
+     */
+    private function purpose(CraftUser $user): VerificationPurpose
+    {
+        return $this->purpose ?? Users::activationPurpose($user->asElement());
     }
 
     public function toMail(CraftUser $user): SystemMessageMailable
     {
+        $this->code ??= app(VerificationCodes::class)->issue($user->asElement(), $this->purpose($user), $this->recipient);
+
         $user = $user->asElement();
 
         $mailable = $this->mailable($user);
@@ -78,7 +102,10 @@ class ActivationNotification extends Notification implements ShouldQueue
         return app(SystemMessages::class)->mailable(
             key: 'account_activation',
             user: $user,
-            variables: ['link' => Template::raw($this->url)],
+            variables: [
+                'link' => Template::raw($this->url),
+                'code' => $this->code,
+            ],
         );
     }
 }

@@ -46,15 +46,15 @@ class SystemMessageCatalog
     private static function defaultVariables(string $key): array
     {
         return match ($key) {
-            'account_activation' => ['link' => t('Activation link')],
+            'account_activation' => ['link' => t('Activation link'), 'code' => t('Activation code')],
             'comment_mention' => [
                 'author' => t('Comment author'),
                 'subject' => t('Commented item'),
                 'comment' => t('Comment'),
                 'link' => t('Comment link'),
             ],
-            'verify_new_email' => ['link' => t('Verification link')],
-            'forgot_password' => ['link' => t('Password reset link')],
+            'verify_new_email' => ['link' => t('Verification link'), 'code' => t('Verification code')],
+            'forgot_password' => ['link' => t('Password reset link'), 'code' => t('Password reset code')],
             'test_email' => ['settings' => t('Email settings')],
             default => [],
         } + [

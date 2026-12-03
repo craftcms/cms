@@ -14,20 +14,25 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
+use CraftCms\Cms\User\Enums\VerificationResult;
 use CraftCms\Cms\User\Events\EmailVerified;
 use CraftCms\Cms\User\Events\UserEmailVerifying;
+use CraftCms\Cms\User\Users;
+use CraftCms\Cms\User\VerificationCodes;
 use Illuminate\Auth\Events\Failed;
-use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
 use Inertia\Response as InertiaResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -120,20 +125,21 @@ abstract readonly class AuthenticationController
         );
     }
 
-    /** @return Response|array{User, string, string} */
-    protected function processTokenRequest(Request $request): Response|array
+    /**
+     * Checks the `uid` and token from an emailed link.
+     *
+     * @param  VerificationPurpose  $purpose  What the link was sent for, which decides where its token is stored. It
+     *                                        defaults to password resets, which is all this checked before 6.0.0-beta.4.
+     * @return Response|array{User, string, string}
+     */
+    protected function processTokenRequest(Request $request, VerificationPurpose $purpose = VerificationPurpose::SetPassword): Response|array
     {
         $request->validate([
             'uid' => ['required'],
             'code' => ['required'],
         ]);
 
-        /** @var User|null $user */
-        $user = User::find()
-            ->uid($request->input('uid'))
-            ->status(null)
-            ->addSelect(['users.password'])
-            ->one();
+        $user = $this->findUserByUid($request->input('uid'));
 
         if (! $user) {
             return $this->processInvalidToken($request);
@@ -146,7 +152,7 @@ abstract readonly class AuthenticationController
 
         event(new UserEmailVerifying($user));
 
-        if (! $this->isValidCode($user, $request->input('code'))) {
+        if (! app(Users::class)->isVerificationTokenValid($user, $purpose, $request->input('code'))) {
             return $this->processInvalidToken($request, $user);
         }
 
@@ -155,15 +161,14 @@ abstract readonly class AuthenticationController
         return [$user, $request->input('uid'), $request->input('code')];
     }
 
-    /**
-     * Returns whether a code from a token request is valid for the user.
-     */
-    protected function isValidCode(User $user, string $code): bool
+    private function findUserByUid(string $uid): ?User
     {
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-
-        return $broker->tokenExists($user, $code);
+        /** @var User|null */
+        return User::find()
+            ->uid($uid)
+            ->status(null)
+            ->addSelect(['users.password'])
+            ->one();
     }
 
     protected function processInvalidToken(Request $request, ?User $user = null): Response
@@ -187,6 +192,119 @@ abstract readonly class AuthenticationController
         }
 
         return cp_redirect(CpAuthPath::Login->value);
+    }
+
+    /**
+     * Returns whether a set-password or verify-email page request has no link token, so the page should ask for the
+     * code from the email instead.
+     */
+    protected function wantsCodeForm(Request $request): bool
+    {
+        return ! $request->has('uid') && ! $request->has('code') && ! $request->wantsJson();
+    }
+
+    /**
+     * Returns the login name to prefill on a code-entry form: the one in the query string, or the signed-in user’s
+     * address the code was sent to.
+     */
+    protected function codeLoginName(Request $request, VerificationPurpose $purpose): string
+    {
+        $loginName = $request->query('loginName');
+
+        if (is_string($loginName)) {
+            return $loginName;
+        }
+
+        $user = $request->craftUser()?->asElement();
+
+        if ($purpose === VerificationPurpose::VerifyEmail && $user?->unverifiedEmail) {
+            return $user->unverifiedEmail;
+        }
+
+        return (string) $user?->email;
+    }
+
+    /**
+     * Returns the validation rules for what verifySubmission() checks: a link’s `uid` and token, or a typed code with
+     * the username or email it was sent for. A signed-in user can leave the username or email out.
+     *
+     * @return array<string, array<mixed>>
+     */
+    protected function verificationRules(Request $request): array
+    {
+        $signedIn = $request->craftUser() !== null;
+
+        return [
+            'code' => ['required', 'string'],
+            'uid' => [Rule::requiredIf(! $signedIn && ! $request->filled('loginName')), 'nullable', 'string'],
+            'loginName' => [Rule::requiredIf(! $signedIn && ! $request->filled('uid')), 'nullable', 'string'],
+        ];
+    }
+
+    /**
+     * Returns the user a set-password or verify-email submission verifies, after checking its link token or typed
+     * code. Validate the request with verificationRules() first.
+     *
+     * A typed code that checks out fires the same email verification events as following a link. It stays valid
+     * until whatever it unlocked is done, so a failed save doesn’t use it up.
+     *
+     * @throws HttpResponseException when the submission isn’t accepted, with respondToInvalidLink()’s or
+     *                               rejectEmailedCode()’s response
+     */
+    protected function verifySubmission(Request $request, VerificationPurpose $purpose): User
+    {
+        if ($request->filled('uid')) {
+            $user = $this->findUserByUid($request->input('uid'));
+            abort_if(! $user, 400, 'Invalid user UUID: '.$request->input('uid'));
+
+            if (! app(Users::class)->isVerificationTokenValid($user, $purpose, $request->input('code'))) {
+                throw new HttpResponseException($this->respondToInvalidLink($request, $user));
+            }
+
+            return $user;
+        }
+
+        $codes = app(VerificationCodes::class);
+        $signedInUser = $request->filled('loginName') ? null : $request->craftUser()?->asElement();
+        $result = $signedInUser
+            ? $codes->attemptForUser($signedInUser, $purpose, $request->input('code'))
+            : $codes->attempt((string) $request->input('loginName'), $purpose, $request->input('code'));
+
+        if (! $result instanceof User) {
+            throw new HttpResponseException($this->rejectEmailedCode($result, $signedInUser));
+        }
+
+        event(new UserEmailVerifying($result));
+        event(new EmailVerified($result));
+
+        return $result;
+    }
+
+    /**
+     * Responds to a submitted link whose token isn’t valid. An override may still accept the submission another way and
+     * return a success response.
+     */
+    protected function respondToInvalidLink(Request $request, User $user): Response
+    {
+        return $this->processInvalidToken($request, $user);
+    }
+
+    /**
+     * Responds to a typed-in verification code that wasn’t accepted, on the form it was typed into.
+     */
+    protected function rejectEmailedCode(VerificationResult $result, ?User $user = null): Response
+    {
+        event(new InvalidUserToken($user));
+
+        [$message, $errorCode] = match ($result) {
+            VerificationResult::TooManyAttempts => [t('Too many attempts. Try again later.'), 'TooManyAttempts'],
+            VerificationResult::Invalid => [t('That code isn’t valid. Check it, or request a new one.'), 'InvalidVerificationCode'],
+        };
+
+        return $this->asFailure($message, [
+            'errors' => ['code' => [$message]],
+            'errorCode' => $errorCode,
+        ]);
     }
 
     protected function onAfterActivateUser(Request $request, User $user): ?Response

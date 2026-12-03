@@ -40,6 +40,7 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Enums\UserAccountTransition;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
 use CraftCms\Cms\User\Events\DefaultUserGroupsResolving;
 use CraftCms\Cms\User\Events\UserActivated;
 use CraftCms\Cms\User\Events\UserActivating;
@@ -277,8 +278,7 @@ class Users
      */
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
-        // Users with a password activate through the verify email link; others set their password
-        $token = $user->getHasPassword()
+        $token = $this->activationPurpose($user) === VerificationPurpose::VerifyEmail
             ? $this->setEmailVerificationCodeOnUser($user)
             : $this->setVerificationCodeOnUser($user);
 
@@ -307,12 +307,31 @@ class Users
      */
     public function getActivationUrl(User $user, ?string $token = null): string
     {
-        // If the user doesn't have a password yet, use a Password Reset URL
-        if (! $user->getHasPassword()) {
+        if ($this->activationPurpose($user) === VerificationPurpose::SetPassword) {
             return $this->getPasswordResetUrl($user, $token);
         }
 
         return $this->getEmailVerifyUrl($user, $token);
+    }
+
+    /**
+     * Deletes the user’s emailed link token and code for a purpose, once it has been done some other way or no longer
+     * applies.
+     */
+    public function revokeVerification(User $user, VerificationPurpose $purpose): void
+    {
+        $this->passwordBroker()->deleteToken($this->verificationTokenOwner($user, $purpose));
+
+        app(VerificationCodes::class)->revoke($user, $purpose);
+    }
+
+    /**
+     * Returns how a user activates their account: users with a password verify their email address, and others set
+     * a password.
+     */
+    public function activationPurpose(User $user): VerificationPurpose
+    {
+        return $user->getHasPassword() ? VerificationPurpose::VerifyEmail : VerificationPurpose::SetPassword;
     }
 
     /**
@@ -631,6 +650,8 @@ class Users
         $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
+        $this->revokeVerification($user, VerificationPurpose::VerifyEmail);
+
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
@@ -677,6 +698,7 @@ class Users
         $this->ensureCredentialsAvailable($user, $changes);
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
+        $this->revokeVerification($user, VerificationPurpose::VerifyEmail);
 
         // If the user status is pending, let's activate them.
         if ($userModel->pending) {
@@ -1005,14 +1027,11 @@ class Users
     }
 
     /**
-     * Returns whether a code is the user’s current, unexpired email verification code.
+     * Returns whether a token from an emailed link is the user’s current, unexpired token for a purpose.
      */
-    public function isEmailVerificationCodeValid(User $user, string $code): bool
+    public function isVerificationTokenValid(User $user, VerificationPurpose $purpose, string $token): bool
     {
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-
-        return $broker->tokenExists($this->emailVerificationTokenOwner($user), $code);
+        return $this->passwordBroker()->tokenExists($this->verificationTokenOwner($user, $purpose), $token);
     }
 
     /**
@@ -1038,6 +1057,21 @@ class Users
         }
 
         return $token;
+    }
+
+    private function passwordBroker(): PasswordBroker
+    {
+        /** @var PasswordBroker */
+        return Password::broker(Cms::config()->security->getAuthPasswordBroker());
+    }
+
+    /**
+     * Returns who a purpose’s link tokens are stored under: the user for password resets, and their UID for email
+     * verification, so the two never replace each other.
+     */
+    private function verificationTokenOwner(User $user, VerificationPurpose $purpose): CanResetPassword
+    {
+        return $purpose === VerificationPurpose::VerifyEmail ? $this->emailVerificationTokenOwner($user) : $user;
     }
 
     /**

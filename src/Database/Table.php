@@ -168,6 +168,8 @@ readonly class Table
 
     public const string USERS = 'users';
 
+    public const string VERIFICATIONCODES = 'verificationcodes';
+
     public const string VOLUMEFOLDERS = 'volumefolders';
 
     public const string VOLUMES = 'volumes';

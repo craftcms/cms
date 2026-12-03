@@ -12,6 +12,7 @@
     authFormData?: Record<string, string>;
     oauthLoginButtons?: string[];
     action: string;
+    passwordRules?: string;
   }>();
 
   const oauthLoginButtonsHtml = computed(
@@ -42,6 +43,7 @@
     <craft-login-form
       :action="action"
       show-reset-password
+      :password-rules="passwordRules"
       show-remember-me
       :username="page.props.username"
       :initial-error="loginError"

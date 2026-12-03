@@ -12,6 +12,8 @@ use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
 use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
+use CraftCms\Cms\User\VerificationCodes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Channels\MailChannel;
@@ -29,6 +31,11 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
      * The password reset URL, built for the request that asked for the reset.
      */
     public string $url;
+
+    /**
+     * The password reset code, which the user can type in instead of following the URL. It’s issued when the email is sent, so its lifetime starts then.
+     */
+    public ?string $code = null;
 
     /**
      * The ID of the site the message is sent from.
@@ -54,8 +61,19 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
         return [MailChannel::class];
     }
 
+    /**
+     * Skips the email if its token was revoked while it waited in the queue, such as by a password change, so it
+     * doesn’t issue a new code.
+     */
+    public function shouldSend(CraftUser $user, string $channel): bool
+    {
+        return Users::isVerificationTokenValid($user->asElement(), VerificationPurpose::SetPassword, $this->token);
+    }
+
     public function toMail(CraftUser $user): SystemMessageMailable
     {
+        $this->code ??= app(VerificationCodes::class)->issue($user->asElement(), VerificationPurpose::SetPassword);
+
         $mailable = $this->mailable($user->asElement());
         $mailable->siteId = $this->siteId;
 
@@ -67,7 +85,10 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
         return app(SystemMessages::class)->mailable(
             key: 'forgot_password',
             user: $user,
-            variables: ['link' => Template::raw($this->url)],
+            variables: [
+                'link' => Template::raw($this->url),
+                'code' => $this->code,
+            ],
         );
     }
 }

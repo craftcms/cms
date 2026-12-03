@@ -46,6 +46,9 @@ export default class CraftLoginForm extends LitElement {
   @property({type: Boolean, attribute: 'show-reset-password'})
   showResetPassword = false;
 
+  /** The new password’s rules, for password managers on the reset-password view */
+  @property({attribute: 'password-rules'}) passwordRules = '';
+
   /** Show the "Stay signed in" checkbox */
   @property({type: Boolean, attribute: 'show-remember-me'})
   showRememberMe = false;
@@ -71,6 +74,7 @@ export default class CraftLoginForm extends LitElement {
 
   @state() private _view: View = 'login';
   @state() private _error = '';
+  @state() private _notice = '';
   @state() private _loginBusy = false;
   @state() private _passkeyBusy = false;
   @state() private _canUsePasskey = false;
@@ -110,6 +114,7 @@ export default class CraftLoginForm extends LitElement {
     event.preventDefault();
 
     this._error = '';
+    this._notice = '';
     this._loginBusy = true;
 
     try {
@@ -155,6 +160,7 @@ export default class CraftLoginForm extends LitElement {
     if (this._passkeyBusy) return;
 
     this._error = '';
+    this._notice = '';
     this._passkeyBusy = true;
 
     try {
@@ -184,8 +190,15 @@ export default class CraftLoginForm extends LitElement {
 
   #showResetPasswordForm() {
     this._error = '';
+    this._notice = '';
     this._resetUsername = this._usernameInput?.value ?? '';
     this._view = 'reset-password';
+  }
+
+  #onPasswordSet(event: CustomEvent<{username?: string}>) {
+    this._notice = t('Password updated. Sign in with your new password.');
+    useAnnouncer().announce(this._notice);
+    this.#onResetBack(event);
   }
 
   #onResetBack(event: CustomEvent<{username?: string}>) {
@@ -221,6 +234,7 @@ export default class CraftLoginForm extends LitElement {
 
   #setError(message: string) {
     const {announce} = useAnnouncer();
+    this._notice = '';
     this._error = message.trim();
     announce(this._error);
   }
@@ -258,7 +272,9 @@ export default class CraftLoginForm extends LitElement {
                 <craft-login-reset-password
                   ?use-email-as-username="${this.useEmailAsUsername}"
                   username="${this._resetUsername}"
+                  password-rules="${this.passwordRules}"
                   @craft:login:reset-back="${this.#onResetBack}"
+                  @craft:login:password-set="${this.#onPasswordSet}"
                 ></craft-login-reset-password>
               `
             : html`
@@ -362,6 +378,11 @@ export default class CraftLoginForm extends LitElement {
         ${this._error
           ? html`<craft-callout class="auth-form__error" variant="danger"
               >${this._error}</craft-callout
+            >`
+          : nothing}
+        ${this._notice
+          ? html`<craft-callout class="auth-form__error" variant="success"
+              >${this._notice}</craft-callout
             >`
           : nothing}
       </craft-pane>

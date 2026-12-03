@@ -7,15 +7,21 @@ use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
+use CraftCms\Cms\User\Events\EmailVerified;
+use CraftCms\Cms\User\Events\UserEmailVerifying;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\ResetPasswordNotification;
 use CraftCms\Cms\User\Users as UsersService;
+use CraftCms\Cms\User\VerificationCodes;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\MessageBag;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
@@ -208,4 +214,41 @@ test('store refuses a password reset code', function () {
     expect(UserModel::whereKey($user->id)->first())
         ->email->toBe($user->email)
         ->unverifiedEmail->toBe('claimed@example.com');
+});
+
+test('store verifies a new email with an emailed code and that address', function () {
+    Event::fake([UserEmailVerifying::class, EmailVerified::class]);
+    $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
+    UserModel::whereKey($user->id)->update(['unverifiedEmail' => 'new@example.com']);
+    $code = app(VerificationCodes::class)->issue($user, VerificationPurpose::VerifyEmail, 'new@example.com');
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'loginName' => 'new@example.com',
+        'code' => $code,
+    ])->assertRedirect();
+
+    expect(UserModel::whereKey($user->id)->value('email'))->toBe('new@example.com');
+    Event::assertDispatched(fn (UserEmailVerifying $event) => $event->user->id === $user->id);
+    Event::assertDispatched(fn (EmailVerified $event) => $event->user->id === $user->id);
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'loginName' => 'new@example.com',
+        'code' => $code,
+    ])->assertJsonPath('errorCode', 'InvalidVerificationCode');
+});
+
+test('store verifies the signed-in user’s new email with an emailed code alone', function () {
+    $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
+    UserModel::whereKey($user->id)->update(['unverifiedEmail' => 'new@example.com']);
+    $user = User::find()->id($user->id)->status(null)->one();
+    $code = app(VerificationCodes::class)->issue($user, VerificationPurpose::VerifyEmail, 'new@example.com');
+
+    actingAs(UserModel::query()->findOrFail($user->id));
+
+    postJson(action([VerifyEmailController::class, 'store']), ['code' => 'AAAA-AAAA'])
+        ->assertJsonPath('errorCode', 'InvalidVerificationCode');
+
+    postJson(action([VerifyEmailController::class, 'store']), ['code' => $code])->assertRedirect();
+
+    expect(UserModel::whereKey($user->id)->value('email'))->toBe('new@example.com');
 });

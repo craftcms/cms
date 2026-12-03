@@ -8,6 +8,8 @@
   const props = defineProps<{
     uid: string;
     code: string;
+    loginName: string;
+    useEmailAsUsername: boolean;
     newUser: boolean;
     action: string;
     passwordRules: string;
@@ -16,6 +18,12 @@
   const page = usePage<{
     errors?: Record<string, string>;
   }>();
+
+  const errorField = computed(() =>
+    ['code', 'loginName', 'newPassword'].find(
+      (field) => page.props.errors?.[field]
+    )
+  );
 
   const title = computed(() =>
     props.newUser ? t('Set Your Password') : t('Set Your New Password')
@@ -28,7 +36,10 @@
       :action="action"
       :uid="uid"
       :code="code"
-      :initial-error="page.props.errors?.newPassword"
+      :login-name="loginName"
+      :use-email-as-username="useEmailAsUsername ? '' : null"
+      :initial-error="errorField ? page.props.errors?.[errorField] : undefined"
+      :error-field="errorField"
       :new-user="newUser ? '' : null"
       :password-rules="passwordRules"
     ></craft-set-password-form>

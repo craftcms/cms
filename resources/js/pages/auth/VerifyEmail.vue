@@ -8,6 +8,8 @@
   defineProps<{
     uid: string;
     code: string;
+    loginName: string;
+    useEmailAsUsername: boolean;
     action: string;
   }>();
 
@@ -15,8 +17,11 @@
     errors?: Record<string, string>;
   }>();
 
-  const initialError = computed(
-    () => page.props.errors?.code ?? page.props.errors?.uid
+  const errorField = computed(() =>
+    ['code', 'loginName', 'uid'].find((field) => page.props.errors?.[field])
+  );
+  const initialError = computed(() =>
+    errorField.value ? page.props.errors?.[errorField.value] : undefined
   );
 </script>
 
@@ -26,7 +31,10 @@
       :action="action"
       :uid="uid"
       :code="code"
+      :login-name="loginName"
+      :use-email-as-username="useEmailAsUsername ? '' : null"
       :initial-error="initialError"
+      :error-field="errorField"
     ></craft-verify-email-form>
   </AuthBase>
 </template>

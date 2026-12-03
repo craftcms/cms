@@ -9,7 +9,10 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\VerificationPurpose;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Models\VerificationCode;
+use CraftCms\Cms\User\VerificationCodes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Channels\DatabaseChannel;
@@ -68,10 +71,28 @@ test('queued verification keeps account identity and sends only to the pending a
 
     expect($mail->to)->toBe([['name' => $user->fullName, 'address' => $user->unverifiedEmail]]);
     expect($user->email)->toBe('original@example.com');
-    expect(Users::isEmailVerificationCodeValid($user, $query['code']))->toBeTrue();
+    expect(Users::isVerificationTokenValid($user, VerificationPurpose::VerifyEmail, $query['code']))->toBeTrue();
+    expect(app(VerificationCodes::class)->attemptForUser($user, VerificationPurpose::VerifyEmail, $mail->variables['code']))->toBeInstanceOf(User::class);
     post(action([VerifyEmailController::class, 'store']), $query)->assertRedirect();
     expect(UserModel::query()->find($user->id)->email)->toBe($user->unverifiedEmail);
 })->with([false, true]);
+
+test('a queued password reset email isn’t sent once the password has changed', function () {
+    config()->set('queue.default', 'database');
+    $channel = Mockery::mock(MailChannel::class);
+    $channel->shouldNotReceive('send');
+    app()->instance(MailChannel::class, $channel);
+    $user = UserModel::factory()->createElement();
+
+    Users::sendPasswordResetEmail($user);
+    $job = Queue::pop();
+
+    $user->newPassword = 'a-new-password-123';
+    app(Elements::class)->saveElement($user, false);
+    $job->fire();
+
+    expect(VerificationCode::query()->where('userId', $user->id)->exists())->toBeFalse();
+});
 
 class QueuedUserNotification extends LaravelNotification implements ShouldQueue
 {
