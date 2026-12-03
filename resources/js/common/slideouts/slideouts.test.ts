@@ -1408,7 +1408,9 @@ describe('SlideoutPanel', () => {
     });
   });
 
-  it('leaves out the Save menu, even when the page has alternate saves', async () => {
+  it('offers only "Save and continue editing" in the Save menu', async () => {
+    const onSave = vi.fn();
+
     const Page = defineComponent({
       setup() {
         const form: UiPayload = {
@@ -1421,7 +1423,7 @@ describe('SlideoutPanel', () => {
         };
         useAppLayout({
           form,
-          onSave: vi.fn(),
+          onSave,
           formActions: [{label: 'Save and add another', onClick: vi.fn()}],
         });
 
@@ -1429,10 +1431,17 @@ describe('SlideoutPanel', () => {
       },
     });
 
-    saveMenu.actions = null;
-    await mountPanel(Page);
+    const {instance} = await mountPanel(Page);
     await nextTick();
 
-    expect(saveMenu.actions).toEqual([]);
+    expect(saveMenu.actions?.map((action) => action.label)).toEqual([
+      'Save and continue editing',
+    ]);
+
+    // Saves without closing: in a slideout, that's what `redirect: false` means.
+    saveMenu.actions?.[0]?.onClick?.();
+
+    expect(onSave).toHaveBeenCalledWith({redirect: false});
+    expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);
   });
 });

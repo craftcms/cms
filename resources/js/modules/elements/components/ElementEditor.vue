@@ -299,7 +299,8 @@
   }
 
   function primaryAction(options?: FormSaveOptions): void {
-    if (payload.editorActions.primary.panelId) {
+    // A slideout's "Save and continue editing" saves, as Cmd/Ctrl+S does.
+    if (payload.editorActions.primary.panelId && options?.redirect !== false) {
       detailsPanels.value?.select(payload.editorActions.primary.panelId);
       return;
     }
@@ -605,7 +606,8 @@
     submitButtonLabel: payload.editorActions.primary.label,
     // The element supplies its own full set of alternate saves — including its
     // own "Save and continue editing" — so the layout's default would duplicate.
-    defaultFormActions: [],
+    // A slideout leaves the element's out, so it gets the layout's instead.
+    defaultFormActions: isSlideout && !workflowActionsOnly ? undefined : [],
     formActions: workflowActionsOnly ? [] : formActionItems.value,
     formAdditionalButtons: workflowActionsOnly ? [] : saveButtons.value,
     editUrl: payload.cpEditUrl,

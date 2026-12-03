@@ -9,7 +9,7 @@ export const DEFAULT_FORM_ACTIONS: Array<DefaultFormAction> = [
 
 /**
  * The items in the Save button's menu: the built-in actions first, then the
- * page's own. Slideouts have no Save menu.
+ * page's own. Slideouts leave out the page's own.
  */
 export function formActionItems(
   defaults: Array<DefaultFormAction>,
