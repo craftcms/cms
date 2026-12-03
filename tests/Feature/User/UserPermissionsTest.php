@@ -131,6 +131,30 @@ test('getAssignablePermissions includes existing recipient permissions without a
     expect($permissions)->toContain('accessSiteWhenSystemIsOff');
 });
 
+test('getAssignablePermissions includes permissions held by either the current user or the recipient', function () {
+    $currentUser = CraftCms\Cms\User\Models\User::factory()->create();
+    $this->userPermissions->saveUserPermissions($currentUser->id, ['accessCp', 'viewUsers', 'editUsers', 'registerUsers', 'assignUserPermissions']);
+
+    $recipient = CraftCms\Cms\User\Models\User::factory()->create();
+    $this->userPermissions->saveUserPermissions($recipient->id, ['accessSiteWhenSystemIsOff']);
+
+    actingAs($currentUser->asElement());
+
+    $queue = $this->userPermissions
+        ->getAssignablePermissions($recipient->asElement())
+        ->flatMap(fn (PermissionGroup $group) => $group->permissions);
+    $keys = [];
+
+    while ($permission = $queue->shift()) {
+        $keys[] = $permission->key;
+        $queue = $queue->merge($permission->nested);
+    }
+
+    expect($keys)
+        ->toContain('accessCp', 'viewUsers', 'editUsers', 'registerUsers', 'assignUserPermissions', 'accessSiteWhenSystemIsOff')
+        ->not->toContain('deleteUsers', 'moderateUsers');
+});
+
 test('getPermissionsByGroupId & doesGroupHavePermission', function () {
     $group = UserGroup::factory()->create();
 

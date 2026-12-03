@@ -1030,9 +1030,18 @@ export function useElementEditor({
       forceClose: () => nestedOwnerId.value !== null,
       // Applying a provisional draft deletes it, and replaces the nested
       // elements created in it with new ones, so the panel is still showing
-      // the draft, with blocks that no longer exist.
+      // the draft, with blocks that no longer exist. A save that made a new
+      // draft of this element, as saving one under a workflow does, leaves
+      // the panel on what the draft was made from, and saving that again
+      // would make another draft. The full-page editor goes to the draft.
       reloadKeptOpen: (data) => {
-        if (!draftIsProvisional.value) {
+        const saved = data?.element;
+        const madeDraft =
+          typeof saved?.draftId === 'number' &&
+          saved.draftId !== props.draftId &&
+          saved.canonicalId === props.canonicalId;
+
+        if (!draftIsProvisional.value && !madeDraft) {
           return false;
         }
 
