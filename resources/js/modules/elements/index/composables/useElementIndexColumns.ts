@@ -68,12 +68,20 @@ export function useElementIndexColumns(
     () => viewState.value.sources?.[sourceKey.value]
   );
 
-  // The source's configured columns (custom sources only).
-  const sourceTableAttributes = computed<Array<string> | undefined>(() =>
-    props.source && 'tableAttributes' in props.source
-      ? props.source.tableAttributes
-      : undefined
-  );
+  // The source's configured columns (custom sources only). A stored non-array
+  // value such as `'-'` means the source shows no columns.
+  const sourceTableAttributes = computed<Array<string> | undefined>(() => {
+    const attributes =
+      props.source && 'tableAttributes' in props.source
+        ? props.source.tableAttributes
+        : undefined;
+
+    if (attributes == null) {
+      return undefined;
+    }
+
+    return Array.isArray(attributes) ? attributes : [];
+  });
 
   // Default visible set when the user hasn't customized this source: the
   // source's own `tableAttributes` win over the element-type defaults.
