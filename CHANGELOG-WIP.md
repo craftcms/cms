@@ -12,7 +12,6 @@
 - Commands suggested by the `entrify/*`, `entry-types/merge`, `fields/merge`, `fields/auto-merge`, `setup`, `setup/welcome`, and `update` console commands now use `ddev craft` when Craft is running in DDEV, and `php craft` otherwise. ([#20702](https://github.com/craftcms/cms/pull/20702))
 - Added the “HTML Purifier caches” option to the Caches utility and the `clear-caches/html-purifier` command. ([#20861](https://github.com/craftcms/cms/pull/20861))
 - Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
-- Saving user and user group permissions in the control panel no longer drops stored permissions that aren’t currently registered, such as a disabled plugin’s. ([#21344](https://github.com/craftcms/cms/pull/21344))
 
 ### Assets
 
