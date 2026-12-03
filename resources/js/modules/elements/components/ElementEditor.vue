@@ -514,7 +514,7 @@
             id: `editor-button-${index}`,
             label: button.label,
             description,
-            icon: 'pen-to-square',
+            icon: 'floppy-disk',
             run: button.onClick,
           }))
       );
