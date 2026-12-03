@@ -113,6 +113,10 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/headings')
                         ->icon('heading'),
                     new NavItem()
+                        ->label('Icon Audit')
+                        ->href('workbench/icon-audit')
+                        ->icon('icons'),
+                    new NavItem()
                         ->label('Tab Spacing')
                         ->href('workbench/tab-spacing')
                         ->icon('ruler-vertical'),

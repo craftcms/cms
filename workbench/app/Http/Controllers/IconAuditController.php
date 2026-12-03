@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Workbench\App\Http\Controllers;
+
+use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Icons;
+use CraftCms\Cms\Http\Responses\CpScreenResponse;
+use CraftCms\Cms\Support\Flash;
+use Illuminate\Http\RedirectResponse;
+use ReflectionClassConstant;
+use Workbench\App\IconAudit\Concepts;
+
+use function Orchestra\Testbench\package_path;
+
+/**
+ * Every place a concept shows an icon, with the icon read from source so the
+ * page reflects edits on reload.
+ */
+class IconAuditController
+{
+    /** Quoted words on an icon line that are never the icon itself. */
+    private const array NOT_ICONS = ['success', 'error', 'notice', 'icon', 'name', 'prefix', 'suffix', 'slot', 'small', 'plain', 'primary', 'danger', 'warning', 'label', 'select', 'true', 'false'];
+
+    public function __invoke(string $concept): CpScreenResponse
+    {
+        $data = Concepts::all()[$concept];
+
+        $groups = array_map(fn (array $group) => [
+            ...$group,
+            'rows' => array_map(fn (array $row) => [...$row, ...$this->locate($row)], $group['rows']),
+        ], $data['groups']);
+
+        return new CpScreenResponse()
+            ->title("Icon Audit: {$data['title']}")
+            ->addCrumb('Workbench', 'workbench/icon-audit')
+            ->subnav(collect(Concepts::all())
+                ->map(fn (array $c, string $slug) => new NavItem()
+                    ->label($c['title'])
+                    ->href("workbench/icon-audit/{$slug}"))
+                ->values()
+                ->all())
+            ->inertiaPage('workbench/IconAudit', [
+                'concept' => $concept,
+                'summary' => $data['summary'],
+                'demos' => $data['demos'],
+                'groups' => $groups,
+            ]);
+    }
+
+    public function flash(string $type): RedirectResponse
+    {
+        match ($type) {
+            'success' => Flash::success('Saved. (Server flash)'),
+            'error' => Flash::error('Couldn’t save. (Server flash)'),
+            default => Flash::notice('Heads up. (Server flash)'),
+        };
+
+        return back();
+    }
+
+    /** @return array{icon: ?string, resolved: ?string, line: ?int} */
+    private function locate(array $row): array
+    {
+        $lines = @file(package_path($row['file']), FILE_IGNORE_NEW_LINES) ?: [];
+        $seen = 0;
+        $anchor = array_find_key($lines, fn ($line) => str_contains($line, $row['anchor']) && ++$seen === ($row['occurrence'] ?? 1));
+
+        if ($anchor === null) {
+            return ['icon' => null, 'resolved' => null, 'line' => null];
+        }
+
+        $step = ($row['before'] ?? false) ? -1 : 1;
+
+        for ($i = $anchor, $n = 0; $n <= 10 && isset($lines[$i]); $i += $step, $n++) {
+            // Away from the anchor line, only consider lines that set an icon.
+            if ($n > 0 && ! preg_match('/icon|name=|setAttribute\(.name|return [\'"]/i', $lines[$i])) {
+                continue;
+            }
+
+            foreach ($this->iconsOn($lines[$i]) as $icon) {
+                return ['icon' => $icon, 'resolved' => $this->resolve($icon), 'line' => $i + 1];
+            }
+        }
+
+        return ['icon' => null, 'resolved' => null, 'line' => $anchor + 1];
+    }
+
+    /** @return list<string> */
+    private function iconsOn(string $line): array
+    {
+        preg_match_all('/[\'"]([a-z][a-z0-9-]*(?:\/[a-z0-9-]+)?)[\'"]/', $line, $matches);
+
+        return array_values(array_filter(
+            $matches[1],
+            fn (string $name) => ! in_array($name, self::NOT_ICONS, true) && $this->exists($this->resolve($name)),
+        ));
+    }
+
+    private function resolve(string $name): string
+    {
+        static $legacy;
+        $legacy ??= new ReflectionClassConstant(Icons::class, 'LEGACY_ICON_MAP')->getValue();
+
+        return $legacy[$name] ?? $name;
+    }
+
+    private function exists(string $name): bool
+    {
+        $dir = package_path('cms-assets/resources/icons');
+
+        if (str_contains($name, '/')) {
+            return is_file("{$dir}/{$name}.svg");
+        }
+
+        return in_array($name, ['world', 'earth'], true)
+            || is_file("{$dir}/light/{$name}.svg")
+            || is_file("{$dir}/custom-icons/{$name}.svg");
+    }
+}
