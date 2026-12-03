@@ -98,6 +98,11 @@ export default class CraftIndicator extends LitElement {
         border-color: var(--_fill);
       }
 
+      /* A pale status fill would make a faint ring, so it takes its border. */
+      .indicator--outline.indicator--status {
+        border-color: var(--_status-border);
+      }
+
       .indicator--square,
       .indicator--triangle,
       .indicator--diamond {
@@ -124,8 +129,9 @@ export default class CraftIndicator extends LitElement {
   /**
    * The dot's color. A status (`live`, `enabled`, `pending`, `expired`,
    * `disabled`) resolves to its `--c-status-*` colors, as `craft-status` draws
-   * it, and so does `success`, as `enabled`; a variant (`warning`, `danger`,
-   * `info`) or a palette swatch resolves to the matching `--c-color-*` token; any other value — a hex
+   * it, and so does `success`, as `enabled`; `warning` takes the warning
+   * solid, ringed in its loud border; any other variant (`danger`, `info`) or
+   * a palette swatch resolves to the matching `--c-color-*` token; any other value — a hex
    * code, `rgb()`, a custom property — is used verbatim.
    *
    * @phpType {Color|string}
@@ -173,19 +179,37 @@ export default class CraftIndicator extends LitElement {
       : Appearance.Solid;
   }
 
-  /** The status whose colors the dot takes, if any. */
-  private get status(): string | null {
+  /**
+   * The fill and border for a fill that draws its own border: a status, or a
+   * variant that matches one.
+   */
+  private get statusColors(): {fill: string; border: string} | null {
     // A success dot marks something on, so it matches an enabled one.
-    if (this.fill === Variant.Success) {
-      return StatusFill.Enabled;
+    const status =
+      this.fill === Variant.Success ? StatusFill.Enabled : this.fill;
+
+    if ((statusFills as string[]).includes(status)) {
+      return {
+        fill: `var(--c-status-${status}-fill)`,
+        border: `var(--c-status-${status}-border)`,
+      };
     }
 
-    return (statusFills as string[]).includes(this.fill) ? this.fill : null;
+    // The warning solid is too pale to reach 3:1 by itself in the light
+    // theme, so the dot takes the darker border as a ring.
+    if (this.fill === Variant.Warning) {
+      return {
+        fill: 'var(--c-color-warning-fill-loud)',
+        border: 'var(--c-color-warning-border-loud)',
+      };
+    }
+
+    return null;
   }
 
   protected getFill() {
-    if (this.status) {
-      return `var(--c-status-${this.status}-fill)`;
+    if (this.statusColors) {
+      return this.statusColors.fill;
     }
 
     return markColor(this.fill);
@@ -206,8 +230,9 @@ export default class CraftIndicator extends LitElement {
     // Without a label the indicator is purely decorative, so omit the image role
     // and name rather than exposing an unnamed `role="img"`.
     return html`<span
-      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this.status
-        ? `; --_status-border: var(--c-status-${this.status}-border)`
+      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this
+        .statusColors
+        ? `; --_status-border: ${this.statusColors.border}`
         : ''}"
       aria-label="${this.label ?? nothing}"
       role="${this.label ? 'img' : nothing}"
@@ -215,7 +240,7 @@ export default class CraftIndicator extends LitElement {
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
         [`indicator--${this.shape}`]: true,
-        'indicator--status': this.status !== null,
+        'indicator--status': this.statusColors !== null,
         'indicator--white': this.fill === Color.White,
         'indicator--black': this.fill === Color.Black,
       })}"

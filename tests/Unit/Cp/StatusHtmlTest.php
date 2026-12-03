@@ -35,7 +35,8 @@ describe('statusIndicatorHtml', function () {
         ['suspended', 'expired'],
         ['disabled', 'disabled'],
         ['inactive', 'disabled'],
-        ['warning', 'amber'],
+        ['warning', 'warning'],
+        ['amber', 'amber'],
     ]);
 
     it('passes an appearance through to the indicator', function () {

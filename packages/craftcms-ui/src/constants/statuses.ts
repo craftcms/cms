@@ -1,4 +1,5 @@
 import {colors, type ColorValue} from './colors';
+import {Variant} from './variants';
 
 /**
  * The known element statuses.
@@ -76,15 +77,18 @@ export const statusFills = Object.values(StatusFill);
 export type StatusFillValue = (typeof StatusFill)[keyof typeof StatusFill];
 
 /**
- * Maps a status name to the status colors its dot takes, or `null` for a
- * status without them, which falls back to `statusColor()`.
+ * Maps a status name to the `craft-indicator` fill its dot takes: its status
+ * colors, or the warning variant for `warning`. Returns `null` for any other
+ * status, which falls back to `statusColor()`.
  *
  * Mirrors `\CraftCms\Cms\Cp\Html\StatusHtml::statusFill()`.
  */
 export function statusFill(
   status: string | null | undefined
-): StatusFillValue | null {
+): StatusFillValue | typeof Variant.Warning | null {
   switch (status) {
+    case 'warning':
+      return Variant.Warning;
     case 'live':
       return StatusFill.Live;
     case 'on':

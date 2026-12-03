@@ -58,7 +58,8 @@ describe.each(themes)('in the %s theme', (theme) => {
   it.each(surfaces)(
     'draws every solid fill at 3:1 against %s',
     async (surface) => {
-      for (const fill of fills) {
+      // A warning dot leans on its ring instead (see below).
+      for (const fill of fills.filter((fill) => fill !== 'warning')) {
         const {dot, background} = await render(
           theme,
           surface,
@@ -186,6 +187,29 @@ describe.each(themes)('a pending triangle in the %s theme', (theme) => {
 
     expect(failures).toEqual([]);
   });
+});
+
+describe.each(themes)('a warning dot in the %s theme', (theme) => {
+  it.each(surfaces)(
+    'takes the warning solid, ringed at 3:1 against %s',
+    async (surface) => {
+      const {dot, background} = await render(theme, surface, 'fill="warning"');
+      const style = getComputedStyle(dot);
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<div data-theme="${theme}" style="color: var(--c-color-warning-fill-loud)"></div>`
+      );
+      const solid = getComputedStyle(document.body.lastElementChild!).color;
+
+      expect(style.backgroundColor).toBe(solid);
+      expect(
+        Math.max(
+          contrast(style.backgroundColor, background),
+          contrast(style.borderTopColor, background)
+        )
+      ).toBeGreaterThanOrEqual(3);
+    }
+  );
 });
 
 it('draws a white dot solid, like a gray one, in the dark theme', async () => {

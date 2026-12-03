@@ -45,8 +45,8 @@ describe('ElementStatus', () => {
     expect((await indicatorFor({value})).fill).toBe(fill);
   });
 
-  it('fills a warning dot with amber', async () => {
-    expect((await indicatorFor({value: 'warning'})).fill).toBe('amber');
+  it('fills a warning dot with the warning variant', async () => {
+    expect((await indicatorFor({value: 'warning'})).fill).toBe('warning');
   });
 
   it.each(['success', 'danger', 'info'])(

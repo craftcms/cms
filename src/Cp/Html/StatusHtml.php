@@ -55,12 +55,12 @@ readonly class StatusHtml
     }
 
     /**
-     * Returns the `craft-indicator` fill that draws a status in its own status colors, or `null`
-     * for a status without them.
+     * Returns the `craft-indicator` fill for a status's dot: its own status colors, or the warning
+     * variant for `warning`. Returns `null` for any other status.
      *
      * Mirrors `statusFill()` in `@craftcms/ui`.
      *
-     * @return 'live'|'enabled'|'pending'|'expired'|'disabled'|null
+     * @return 'live'|'enabled'|'pending'|'expired'|'disabled'|'warning'|null
      */
     public function statusFill(string $status): ?string
     {
@@ -70,6 +70,7 @@ readonly class StatusHtml
             'pending' => 'pending',
             'off', 'suspended', 'expired' => 'expired',
             'disabled', 'inactive' => 'disabled',
+            'warning' => 'warning',
             default => null,
         };
     }
