@@ -44,7 +44,6 @@
   import {useScreenRegions} from './useScreenRegions';
   import CpContainer from '@/common/components/CpContainer.vue';
   import ContentFooter from './page/ContentFooter.vue';
-  import {DEFAULT_FORM_ACTIONS} from './formActionItems';
   import {useHtmlScreenSubmit} from './slideout/useHtmlScreenSubmit';
   import {useSlideoutDirtyCheck} from './slideout/useSlideoutDirtyCheck';
   import {useSlideoutSaveHandlers} from './slideout/useSlideoutSaveHandlers';
@@ -122,13 +121,6 @@
 
   // Slot presence isn't reactive, so the template calls these on each render.
   const regions = useScreenRegions(slots, registry, panels);
-
-  // The Save menu's entries. "Save and continue editing" keeps the panel open:
-  // in a slideout that's what `redirect: false` means.
-  function saveWithOptions(options?: FormSaveOptions): void {
-    emit('save', options);
-    store?.save(options);
-  }
 
   const submitLabel = computed(
     () =>
@@ -375,12 +367,13 @@
       </LayoutSlotOutlet>
     </div>
 
+    <!-- Slideouts have no Save menu, as in Craft 5. Its alternate saves, such
+      as "Save and add another", go to another page, which a slideout can't. -->
     <footer v-if="!props.hideFooter" class="slideout-screen__footer">
       <ContentFooter
         :read-only="readOnly"
         :form="form"
-        :default-form-actions="props.defaultFormActions ?? DEFAULT_FORM_ACTIONS"
-        :form-actions="props.formActions"
+        :default-form-actions="[]"
         :form-additional-actions="props.formAdditionalActions"
         :form-additional-buttons="props.formAdditionalButtons"
         :full-page-form="canSave && !props.saveDisabled"
@@ -388,7 +381,6 @@
         :primary-action-html="chrome.primaryAction"
         :submitting="htmlScreen.submitting.value"
         :save-disabled="props.saveDisabled"
-        @save="saveWithOptions"
       >
         <template v-for="name in regions.footerSlots()" :key="name" #[name]>
           <slot :name="name"></slot>
