@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Venstre',
     'Let each asset choose which sites it should be saved to' => 'Lad hver fil vælge, hvilke sites den skal gemmes på',
     'Let each entry choose which sites it should be saved to' => 'Lad hver post vælge, hvilke sites den skal gemmes i',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Lader MCP-klienter handle som en Craft-bruger, efter at brugeren har logget ind og godkendt adgangen. Alle aktive brugere kan logge ind. Værktøjerne kontrollerer stadig deres tilladelser.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Lader alle bruge de værktøjer og det indhold, du godkender nedenfor, uden at logge ind.',
     'Letterbox' => 'Brevkasse',
     'Level {num}' => 'Niveau {num}',

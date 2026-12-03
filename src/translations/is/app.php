@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Vinstri',
     'Let each asset choose which sites it should be saved to' => 'Leyfa hverri skrá að velja á hvaða vefjum hún skuli vistuð',
     'Let each entry choose which sites it should be saved to' => 'Leyfðu hverri færslu að velja á hvaða vefjum hún skuli vistuð',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Leyfir MCP-biðlurum að starfa sem Craft-notandi eftir að notandinn skráir sig inn og samþykkir aðgang. Allir virkir notendur geta skráð sig inn. Verkfærin athuga samt heimildir þeirra.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Leyfir hverjum sem er að nota verkfærin og efnið sem þú samþykkir hér að neðan, án þess að skrá sig inn.',
     'Letterbox' => 'Bréfakassi',
     'Level {num}' => 'Stig {num}',

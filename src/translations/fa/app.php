@@ -1026,7 +1026,6 @@ return [
     'Left' => 'چپ',
     'Let each asset choose which sites it should be saved to' => 'اجازه دهید هر فایل انتخاب کند در کدام سایت‌ها ذخیره شود',
     'Let each entry choose which sites it should be saved to' => 'هر محتوا بتواند سایت هایی که باید در آنها ذخیره گردد را انتخاب نماید',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'به کلاینت‌های MCP اجازه می‌دهد پس از ورود کاربر و تأیید دسترسی، به‌عنوان یک کاربر Craft عمل کنند. هر کاربر فعالی می‌تواند وارد شود. ابزارها همچنان مجوزهای او را بررسی می‌کنند.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'به هر کسی اجازه می‌دهد بدون ورود، از ابزارها و محتوایی که در زیر تأیید می‌کنید استفاده کند.',
     'Letterbox' => 'جعبه نامه',
     'Level {num}' => 'سطح {num}',

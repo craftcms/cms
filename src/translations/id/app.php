@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Kiri',
     'Let each asset choose which sites it should be saved to' => 'Biarkan setiap aset memilih situs mana yang menjadi tempat penyimpanannya',
     'Let each entry choose which sites it should be saved to' => 'Biarkan setiap entri memilih situs mana yang menjadi tempat penyimpanannya',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Memungkinkan klien MCP bertindak sebagai pengguna Craft setelah pengguna masuk dan menyetujui akses. Setiap pengguna aktif dapat masuk. Alat tetap memeriksa izin mereka.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Memungkinkan siapa saja menggunakan alat dan konten yang Anda setujui di bawah, tanpa perlu masuk.',
     'Letterbox' => 'Letterbox',
     'Level {num}' => 'Level {num}',

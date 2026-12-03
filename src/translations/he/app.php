@@ -1026,7 +1026,6 @@ return [
     'Left' => 'שמאל',
     'Let each asset choose which sites it should be saved to' => 'אפשר לכל נכס לבחור באילו אתרים יש לשמור אותו',
     'Let each entry choose which sites it should be saved to' => 'אפשר לכל רשומה לבחור באילו אתרים היא צריכה להישמר',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'מאפשר ללקוחות MCP לפעול כמשתמש Craft לאחר שהמשתמש מתחבר ומאשר גישה. כל משתמש פעיל יכול להתחבר. הכלים עדיין בודקים את ההרשאות שלו.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'מאפשר לכל אחד להשתמש בכלים ובתוכן שתאשר למטה, ללא התחברות.',
     'Letterbox' => 'תיבת מכתבים',
     'Level {num}' => 'רמה {num}',

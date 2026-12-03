@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Αριστερά',
     'Let each asset choose which sites it should be saved to' => 'Να επιλέγει κάθε αρχείο σε ποιους ιστότοπους θα αποθηκεύεται',
     'Let each entry choose which sites it should be saved to' => 'Αφήστε κάθε καταχώρηση να επιλέγει σε ποιους ιστότοπους θα αποθηκεύεται',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Επιτρέπει στους πελάτες MCP να ενεργούν ως χρήστης του Craft αφού ο χρήστης συνδεθεί και εγκρίνει την πρόσβαση. Οποιοσδήποτε ενεργός χρήστης μπορεί να συνδεθεί. Τα εργαλεία εξακολουθούν να ελέγχουν τα δικαιώματά του.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Επιτρέπει σε οποιονδήποτε να χρησιμοποιεί τα εργαλεία και το περιεχόμενο που εγκρίνετε παρακάτω, χωρίς σύνδεση.',
     'Letterbox' => 'Letterbox',
     'Level {num}' => 'Επίπεδο {num}',

@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Lijevo',
     'Let each asset choose which sites it should be saved to' => 'Neka svaki resurs odabere na koja web-mjesta treba biti spremljen',
     'Let each entry choose which sites it should be saved to' => 'Neka svaki unos odabere na koja web-mjesta treba biti spremljen',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Omogućuje MCP klijentima da djeluju kao Craft korisnik nakon što se korisnik prijavi i odobri pristup. Prijaviti se može svaki aktivni korisnik. Alati i dalje provjeravaju njegove dozvole.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Omogućuje svima korištenje alata i sadržaja koje odobrite u nastavku, bez prijave.',
     'Letterbox' => 'Letterbox',
     'Level {num}' => 'Razina {num}',

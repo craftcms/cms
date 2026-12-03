@@ -1026,7 +1026,6 @@ return [
     'Left' => '左',
     'Let each asset choose which sites it should be saved to' => '各アセットに保存先のサイトを選択させる',
     'Let each entry choose which sites it should be saved to' => '各エントリで保存先のサイトを選択する',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'ユーザーがサインインしてアクセスを承認すると、MCP クライアントがそのユーザーとして Craft を操作できるようになります。有効なユーザーなら誰でもサインインできます。ツールは引き続きユーザーの権限を確認します。',
     'Lets anyone use the tools and content you approve below, without signing in.' => '以下で承認したツールとコンテンツを、サインインなしで誰でも利用できるようにします。',
     'Letterbox' => 'レターボックス',
     'Level {num}' => 'レベル{num}',

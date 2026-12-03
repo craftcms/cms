@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Сол',
     'Let each asset choose which sites it should be saved to' => 'Ар бир ресурска кайсы сайттарга сакталарын тандоого уруксат берүү',
     'Let each entry choose which sites it should be saved to' => 'Ар бир жазууга кайсы сайттарга сакталарын тандоого уруксат берүү',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Колдонуучу киргенден жана мүмкүндүккө макулдук бергенден кийин MCP кардарларына Craft колдонуучусунун атынан аракет кылууга мүмкүндүк берет. Каалаган активдүү колдонуучу кире алат. Куралдар баары бир алардын уруксаттарын текшерет.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Ар кимге төмөндө сиз бекиткен куралдарды жана мазмунду кирбестен колдонууга мүмкүндүк берет.',
     'Letterbox' => 'Кара тилкелер менен батыруу',
     'Level {num}' => '{num}-деңгээл',

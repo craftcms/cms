@@ -1026,7 +1026,6 @@ return [
     'Left' => 'ซ้าย',
     'Let each asset choose which sites it should be saved to' => 'ให้แต่ละแอสเซทเลือกว่าจะบันทึกไปยังเว็บไซต์ใด',
     'Let each entry choose which sites it should be saved to' => 'ให้แต่ละรายการเลือกเว็บไซต์ที่จะบันทึก',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'ให้ไคลเอนต์ MCP ดำเนินการในฐานะผู้ใช้ Craft หลังจากผู้ใช้ลงชื่อเข้าใช้และอนุมัติการเข้าถึงแล้ว ผู้ใช้ที่ใช้งานอยู่ทุกคนสามารถลงชื่อเข้าใช้ได้ เครื่องมือต่างๆ ยังคงตรวจสอบสิทธิ์ของผู้ใช้',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'ให้ทุกคนใช้เครื่องมือและเนื้อหาที่คุณอนุมัติด้านล่างได้โดยไม่ต้องลงชื่อเข้าใช้',
     'Letterbox' => 'ตู้จดหมาย',
     'Level {num}' => 'เลเวล {num}',

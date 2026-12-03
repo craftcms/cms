@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Chwith',
     'Let each asset choose which sites it should be saved to' => 'Gadael i bob ased ddewis pa wefannau y dylid ei gadw iddynt',
     'Let each entry choose which sites it should be saved to' => 'Gadael i bob cofnod ddewis pa wefannau y dylid ei gadw iddynt',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Mae’n gadael i gleientiaid MCP weithredu fel defnyddiwr Craft ar ôl i’r defnyddiwr fewngofnodi a chymeradwyo mynediad. Gall unrhyw ddefnyddiwr gweithredol fewngofnodi. Mae’r offer yn dal i wirio eu caniatâd.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Mae’n gadael i unrhyw un ddefnyddio’r offer a’r cynnwys rydych chi’n eu cymeradwyo isod, heb fewngofnodi.',
     'Letterbox' => 'Blwch Llythyrau',
     'Level {num}' => 'Lefel {num}',

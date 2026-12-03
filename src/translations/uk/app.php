@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Ліворуч',
     'Let each asset choose which sites it should be saved to' => 'Дозволити кожному ресурсу вибирати, на яких сайтах його зберігати',
     'Let each entry choose which sites it should be saved to' => 'Дозволити вибирати по кожному запису, на яких сайтах його слід зберігати',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Дозволяє MCP-клієнтам діяти від імені користувача Craft після того, як він увійде й схвалить доступ. Увійти може будь-який активний користувач. Інструменти й надалі перевіряють його дозволи.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Дозволяє будь-кому використовувати схвалені нижче інструменти та вміст без входу.',
     'Letterbox' => 'Формат Letterbox',
     'Level {num}' => 'Рівень {num}',

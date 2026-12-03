@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Vänster',
     'Let each asset choose which sites it should be saved to' => 'Låt varje mediefil välja vilka webbplatser den ska sparas på',
     'Let each entry choose which sites it should be saved to' => 'Låt varje inlägg välja vilka webbplatser det ska sparas på',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Låter MCP-klienter agera som en Craft-användare efter att användaren har loggat in och godkänt åtkomst. Alla aktiva användare kan logga in. Verktygen kontrollerar fortfarande deras behörigheter.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Låter vem som helst använda verktygen och innehållet som du godkänner nedan, utan att logga in.',
     'Letterbox' => 'Letterbox',
     'Level {num}' => 'Nivå {num}',

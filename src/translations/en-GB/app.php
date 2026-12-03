@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Left',
     'Let each asset choose which sites it should be saved to' => 'Let each asset choose which sites it should be saved to',
     'Let each entry choose which sites it should be saved to' => 'Let each entry choose which sites it should be saved to',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Lets anyone use the tools and content you approve below, without signing in.',
     'Letterbox' => 'Letterbox',
     'Level {num}' => 'Level {num}',

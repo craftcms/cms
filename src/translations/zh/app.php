@@ -1026,7 +1026,6 @@ return [
     'Left' => '左侧',
     'Let each asset choose which sites it should be saved to' => '让每个资源自行选择要保存到哪些站点',
     'Let each entry choose which sites it should be saved to' => '使每个条目选择应保存到的站点',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => '用户登录并批准访问后，MCP 客户端可以作为该 Craft 用户执行操作。任何活跃用户都可以登录。工具仍会检查其权限。',
     'Lets anyone use the tools and content you approve below, without signing in.' => '允许任何人无需登录即可使用您在下方批准的工具和内容。',
     'Letterbox' => '信箱',
     'Level {num}' => '级别 {num}',

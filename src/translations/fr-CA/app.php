@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Gauche',
     'Let each asset choose which sites it should be saved to' => 'Laisser chaque ressource choisir les sites sur lesquels elle doit être enregistrée',
     'Let each entry choose which sites it should be saved to' => 'Laisser chaque entrée choisir dans quels sites elles devront être enregistrées',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Permet aux clients MCP d’agir en tant qu’utilisateur Craft une fois que celui-ci s’est connecté et a approuvé l’accès. Tout utilisateur actif peut se connecter. Les outils vérifient toujours ses permissions.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Permet à tout le monde d’utiliser les outils et le contenu que vous approuvez ci-dessous, sans se connecter.',
     'Letterbox' => 'Panoramique',
     'Level {num}' => 'Niveau {num}',

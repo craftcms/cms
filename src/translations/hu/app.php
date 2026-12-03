@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Bal',
     'Let each asset choose which sites it should be saved to' => 'Minden médiafájl maga választhassa ki, mely webhelyekre legyen mentve',
     'Let each entry choose which sites it should be saved to' => 'Az egyes bejegyzések megválaszthatják, hogy melyik webhelyen legyen elmentve',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Lehetővé teszi, hogy az MCP-kliensek egy Craft-felhasználóként járjanak el, miután a felhasználó bejelentkezett és jóváhagyta a hozzáférést. Bármely aktív felhasználó bejelentkezhet. Az eszközök továbbra is ellenőrzik a jogosultságait.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Lehetővé teszi, hogy bárki bejelentkezés nélkül használja az alább jóváhagyott eszközöket és tartalmakat.',
     'Letterbox' => 'Postaláda',
     'Level {num}' => '{num} szint',

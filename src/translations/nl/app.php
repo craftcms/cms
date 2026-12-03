@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Links',
     'Let each asset choose which sites it should be saved to' => 'Laat elk bestand kiezen op welke sites het moet worden opgeslagen',
     'Let each entry choose which sites it should be saved to' => 'Laat elk item kiezen op welke sites het wordt opgeslagen',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Hiermee kunnen MCP-clients optreden als een Craft-gebruiker nadat die gebruiker heeft ingelogd en toegang heeft goedgekeurd. Elke actieve gebruiker kan inloggen. Tools controleren nog steeds hun rechten.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Hiermee kan iedereen de tools en inhoud die u hieronder goedkeurt gebruiken, zonder in te loggen.',
     'Letterbox' => 'Opvulbalken',
     'Level {num}' => 'NIveau {num}',

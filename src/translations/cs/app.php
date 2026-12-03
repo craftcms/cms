@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Levý',
     'Let each asset choose which sites it should be saved to' => 'Nechat každý asset vybrat, na které weby se má uložit',
     'Let each entry choose which sites it should be saved to' => 'Nechat každý záznam zvolit, na které weby se má uložit',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Umožňuje klientům MCP jednat jako uživatel Craftu poté, co se uživatel přihlásí a schválí přístup. Přihlásit se může kterýkoli aktivní uživatel. Nástroje i nadále kontrolují jeho oprávnění.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Umožňuje komukoli používat nástroje a obsah, které níže schválíte, bez přihlášení.',
     'Letterbox' => 'Schránka',
     'Level {num}' => 'Úroveň {num}',

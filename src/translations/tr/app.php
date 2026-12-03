@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Sol',
     'Let each asset choose which sites it should be saved to' => 'Her varlığın hangi sitelere kaydedileceğini kendisinin seçmesine izin ver',
     'Let each entry choose which sites it should be saved to' => 'Her kaydın kaydedilmesi gereken siteleri seçmesine izin verin',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Kullanıcı oturum açıp erişimi onayladıktan sonra MCP istemcilerinin bir Craft kullanıcısı olarak işlem yapmasını sağlar. Etkin olan her kullanıcı oturum açabilir. Araçlar yine de kullanıcının izinlerini denetler.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Herkesin, aşağıda onayladığınız araçları ve içeriği oturum açmadan kullanmasını sağlar.',
     'Letterbox' => 'Posta Kutusu',
     'Level {num}' => '{num}. Seviye',

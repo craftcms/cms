@@ -1026,7 +1026,6 @@ return [
     'Left' => 'Слева',
     'Let each asset choose which sites it should be saved to' => 'Позволить каждому ресурсу выбирать, на каких сайтах его сохранять',
     'Let each entry choose which sites it should be saved to' => 'Разрешить каждой записи выбирать, в каких сайтах она будет сохранена',
-    'Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.' => 'Позволяет MCP-клиентам действовать от имени пользователя Craft после того, как он войдёт в систему и одобрит доступ. Войти может любой активный пользователь. Инструменты по-прежнему проверяют его права.',
     'Lets anyone use the tools and content you approve below, without signing in.' => 'Позволяет любому использовать одобренные ниже инструменты и контент без входа в систему.',
     'Letterbox' => 'Почтовый ящик',
     'Level {num}' => 'Уровень {num}',
