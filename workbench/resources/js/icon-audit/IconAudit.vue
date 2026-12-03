@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {computed} from 'vue';
-  import {getCpUrl, showSuccess} from '@craftcms/cp';
+  import {getCpUrl, showError, showSuccess} from '@craftcms/cp';
   import CpContainer from '@/common/components/CpContainer.vue';
 
   interface Row {
@@ -12,6 +12,7 @@
     icon: string | null;
     resolved: string | null;
     line: number | null;
+    via?: string;
   }
 
   interface Group {
@@ -41,13 +42,12 @@
     return row.resolved === group.expect;
   }
 
-  function legacyDisplaySuccess() {
-    (
-      window as unknown as {
-        Craft: {cp: {displaySuccess(message: string): void}};
-      }
-    ).Craft.cp.displaySuccess('Saved. (Craft.cp.displaySuccess)');
-  }
+  type LegacyCp = Record<
+    'displaySuccess' | 'displayError',
+    (message: string) => void
+  >;
+  const legacyCp = () =>
+    (window as unknown as {Craft: {cp: LegacyCp}}).Craft.cp;
 </script>
 
 <template>
@@ -78,8 +78,31 @@
             <craft-button
               v-if="has('display-success')"
               type="button"
-              @click="legacyDisplaySuccess"
+              @click="
+                legacyCp().displaySuccess('Saved. (Craft.cp.displaySuccess)')
+              "
               >Craft.cp.displaySuccess()</craft-button
+            >
+            <craft-button
+              v-if="has('flash-error')"
+              :href="getCpUrl('workbench/icon-audit/flash/error')"
+              >Server error flash</craft-button
+            >
+            <craft-button
+              v-if="has('show-error')"
+              type="button"
+              @click="showError('Couldn’t save. (showError)')"
+              >showError()</craft-button
+            >
+            <craft-button
+              v-if="has('display-error')"
+              type="button"
+              @click="
+                legacyCp().displayError(
+                  'Couldn’t save. (Craft.cp.displayError)'
+                )
+              "
+              >Craft.cp.displayError()</craft-button
             >
             <craft-copy-button
               v-if="has('copy-button')"
@@ -94,6 +117,12 @@
 
           <craft-callout v-if="has('callout')" variant="success">
             A success callout with its default icon.
+          </craft-callout>
+          <craft-callout v-if="has('callout-danger')" variant="danger">
+            A danger callout with its default icon.
+          </craft-callout>
+          <craft-callout v-if="has('callout-warning')" variant="warning">
+            A warning callout with its default icon.
           </craft-callout>
         </div>
       </craft-pane>
@@ -136,6 +165,9 @@
                     ></craft-icon>
                     <code v-if="row.icon">{{ row.icon }}</code>
                     <span v-else class="text-(--c-text-danger)">not found</span>
+                    <span v-if="row.via" class="text-xs text-(--c-text-quiet)"
+                      >({{ row.via }})</span
+                    >
                     <span
                       v-if="row.icon && row.resolved !== row.icon"
                       class="text-xs text-(--c-text-quiet)"
@@ -150,7 +182,7 @@
                   </div>
                 </td>
                 <td>
-                  <code class="text-xs"
+                  <code class="text-xs break-all"
                     >{{ row.file }}{{ row.line ? `:${row.line}` : '' }}</code
                   >
                 </td>

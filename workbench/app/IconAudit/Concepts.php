@@ -16,6 +16,10 @@ final class Concepts
     /** @return array<string, array{title: string, summary: string, demos: list<string>, groups: list<array<string, mixed>>}> */
     public static function all(): array
     {
+        $callout = 'packages/craftcms-ui/src/components/callout/callout.ts';
+        $danger = ['file' => $callout, 'anchor' => 'case Variant.Danger', 'via' => 'danger callout default'];
+        $warning = ['file' => $callout, 'anchor' => 'case Variant.Warning', 'via' => 'warning callout default'];
+
         return [
             'success' => [
                 'title' => 'Success',
@@ -82,6 +86,72 @@ final class Concepts
                             ['label' => 'Added to cart', 'context' => 'Upgrade Craft screen', 'file' => 'resources/js/pages/plugin-store/UpgradeCraft.vue', 'anchor' => "purchase === 'in-cart'", 'href' => 'plugin-store/upgrade-craft'],
                             ['label' => 'Installed edition', 'context' => 'Upgrade Craft screen', 'file' => 'resources/js/pages/plugin-store/UpgradeCraft.vue', 'anchor' => "card.actions.status === 'installed' ||", 'href' => 'plugin-store/upgrade-craft'],
                             ['label' => 'Craft partner badge', 'context' => 'Plugin Store developer badge', 'file' => 'resources/js/modules/plugin-store/components/PartnerBadge.vue', 'anchor' => 'craft:'],
+                        ],
+                    ],
+                ],
+            ],
+            'errors' => [
+                'title' => 'Errors & Warnings',
+                'summary' => 'Errors and anything blocking use the triangle. Warnings, which let you carry on, use the circle. Callouts take theirs from the variant, so don’t pass an icon to one.',
+                'demos' => ['flash-error', 'show-error', 'display-error', 'callout-danger', 'callout-warning'],
+                'groups' => [
+                    [
+                        'heading' => 'Error or blocking',
+                        'expect' => 'triangle-exclamation',
+                        'rows' => [
+                            ['label' => 'Danger callout', 'context' => 'Default icon for <craft-callout variant="danger">', 'file' => $callout, 'anchor' => 'case Variant.Danger', 'demo' => 'callout-danger'],
+                            ['label' => 'Server error flash', 'context' => 'Flash::error()', 'file' => 'src/Support/Flash.php', 'anchor' => "'error' => [", 'demo' => 'flash-error'],
+                            ['label' => 'JS error message', 'context' => 'showError() from @craftcms/cp', 'file' => 'resources/js/modules/messages/messages.ts', 'anchor' => "error: ['", 'demo' => 'show-error'],
+                            ['label' => 'Legacy displayError()', 'context' => 'Craft.cp.displayError(). Needs the legacy bundle rebuilt.', 'file' => 'packages/craftcms-legacy/cpcompat/src/craft-cp.js', 'anchor' => 'displayError: function', 'demo' => 'display-error'],
+                            ['label' => 'CP alert banner', 'context' => 'Alerts across the top of the CP (license, critical updates)', 'file' => 'resources/js/common/components/CpAlerts.vue', 'anchor' => 'v-if="alert.showIcon"'],
+                            ['label' => 'CP alert banner (Twig)', 'context' => 'Legacy layout alerts', 'file' => 'resources/templates/_layouts/components/alerts.twig', 'anchor' => "type: 'craft-icon'"],
+                            ['label' => 'Legacy alert banner', 'context' => 'Alerts loaded by Craft.cp', 'file' => 'packages/craftcms-legacy/cpcompat/src/craft-cp.js', 'anchor' => 'if (alert.showIcon)'],
+                            ['label' => 'Element save errors', 'context' => 'Error summary above a form with errors', 'file' => 'resources/js/common/form/ErrorSummary.vue', 'anchor' => '<craft-callout', 'iconFrom' => $danger],
+                            ['label' => 'Element save errors (server)', 'context' => 'Error summary in a server-rendered element response', 'file' => 'src/Http/Responses/ElementResponse.php', 'anchor' => "'class' => 'notification-icon',"],
+                            ['label' => 'Inline flash error', 'context' => 'Error beside a form’s buttons', 'file' => 'resources/js/common/components/InlineFlash.vue', 'anchor' => 'v-if="current && isError"', 'iconFrom' => $danger],
+                            ['label' => 'Tab has errors', 'context' => 'Modern screens with tabs', 'file' => 'resources/js/modules/ui/UiNodeList.vue', 'anchor' => 'v-if="tabHasErrors(tab)"'],
+                            ['label' => 'Tab has errors (Compare)', 'context' => 'Compare revisions screen', 'file' => 'resources/js/pages/elements/Compare.vue', 'anchor' => 'erroredTabs[key].has(tab.key)'],
+                            ['label' => 'Tab has errors (layout designer)', 'context' => 'Field layout designer tabs', 'file' => 'resources/js/modules/ui/FieldLayoutDesignerControl.vue', 'anchor' => "icon = document.createElement('craft-icon')"],
+                            ['label' => 'Tab has errors (layout view)', 'context' => 'Field layout view tabs', 'file' => 'resources/views/forms/fld/field.blade.php', 'anchor' => '$errorIcon ='],
+                            ['label' => 'Tab has errors (Twig)', 'context' => 'Legacy tabs', 'file' => 'resources/templates/_includes/tabs.twig', 'anchor' => "if 'error' in tab.class"],
+                            ['label' => 'Tab menu has errors (Twig)', 'context' => 'Legacy tabs overflow menu', 'file' => 'resources/templates/_includes/tabs.twig', 'anchor' => 'if tabsHaveErrors'],
+                            ['label' => 'Tab has errors (slideout)', 'context' => 'Legacy slideout tabs', 'file' => 'resources/js/modules/slideout/cp-screen-slideout.ts', 'anchor' => 'const tabErrorIndicator ='],
+                            ['label' => 'Nested entry has errors', 'context' => 'Matrix block titlebar', 'file' => 'resources/js/modules/ui/nested-elements/NestedElementBlocksControl.vue', 'anchor' => 'v-if="hasErrors(uid)"'],
+                            ['label' => 'Element chip has errors', 'context' => 'Element chip in a relation field', 'file' => 'src/Cp/Html/ElementHtml.php', 'anchor' => "'aria' => ['label' => t('Error')],", 'before' => true],
+                            ['label' => 'Element card has errors', 'context' => 'Card or chip after a slideout save fails', 'file' => 'resources/js/modules/slideout/element-editor-slideout.ts', 'anchor' => 'for (let i = 0; i < $errorCardsAndChips.length'],
+                            ['label' => 'Column has invalid settings', 'context' => 'Table columns control', 'file' => 'resources/js/modules/ui/TableColumnsControl.vue', 'anchor' => 'invalidSettingsColumns.has(rowKey) ?'],
+                            ['label' => 'Template error', 'context' => 'Template UI element in a field layout (adapter)', 'file' => 'yii2-adapter/src/FieldLayout/LayoutElements/Template.php', 'anchor' => 'private function error('],
+                            ['label' => 'Requirement failed', 'context' => 'Utilities → System Report', 'file' => 'resources/templates/_components/utilities/SystemReport.twig', 'anchor' => "'Failed'|t", 'href' => 'utilities/system-report'],
+                            ['label' => 'Couldn’t check for updates', 'context' => 'About Craft → Updates row', 'file' => 'resources/js/common/components/AboutCraftUpdates.vue', 'anchor' => 'v-else-if="!known"'],
+                            ['label' => 'Couldn’t fetch updates', 'context' => 'Updates screen error state. Was a missing icon', 'file' => 'resources/js/modules/updater/components/Updates.vue', 'anchor' => '<!-- Error State -->', 'href' => 'updates'],
+                            ['label' => 'Update failed', 'context' => 'Updater error state. Was a missing icon', 'file' => 'resources/js/pages/updater/Index.vue', 'anchor' => 'v-else-if="hasError"', 'href' => 'workbench/ported-pages/updater-progress'],
+                            ['label' => 'Live Preview failed', 'context' => 'Live Preview error', 'file' => 'resources/js/modules/elements/live-preview/PreviewLayout.vue', 'anchor' => 'v-if="preview.error.value"', 'iconFrom' => $danger],
+                            ['label' => 'Release is blocked', 'context' => 'Release screen', 'file' => 'resources/js/pages/releases/Show.vue', 'anchor' => 'v-if="blockingSummary"', 'iconFrom' => $danger, 'href' => 'releases'],
+                            ['label' => 'Release publish failed', 'context' => 'Release screen', 'file' => 'resources/js/pages/releases/Show.vue', 'anchor' => 'v-if="release.lastError"', 'iconFrom' => $danger, 'href' => 'releases'],
+                            ['label' => 'Release callout, blocking', 'context' => 'Release callout on an element', 'file' => 'resources/js/modules/releases/components/ReleaseCallout.vue', 'anchor' => 'return blocking.value ?'],
+                            ['label' => 'Release item blockers', 'context' => 'Release preview list', 'file' => 'resources/js/modules/releases/components/ReleasePreview.vue', 'anchor' => 'class="release-preview__blockers"', 'href' => 'releases'],
+                            ['label' => 'Workflow action failed', 'context' => 'Workflow actions', 'file' => 'resources/js/modules/workflows/components/WorkflowDefaultActions.vue', 'anchor' => '<craft-callout', 'iconFrom' => $danger],
+                            ['label' => 'Workflow review failed', 'context' => 'Workflow user review actions', 'file' => 'resources/js/modules/workflows/user-review/WorkflowUserReviewActions.vue', 'anchor' => '<craft-callout', 'iconFrom' => $danger],
+                            ['label' => 'Plugin Store unavailable', 'context' => 'Plugin Store', 'file' => 'resources/js/modules/plugin-store/components/StoreContainer.vue', 'anchor' => 'v-if="failed"', 'iconFrom' => $danger, 'href' => 'plugin-store'],
+                            ['label' => 'Featured plugins failed', 'context' => 'Plugin Store', 'file' => 'resources/js/pages/plugin-store/Index.vue', 'anchor' => 'v-if="sectionsFailed"', 'iconFrom' => $danger, 'href' => 'plugin-store'],
+                            ['label' => 'Plugin failed to load', 'context' => 'Plugin Store plugin screen', 'file' => 'resources/js/pages/plugin-store/Plugin.vue', 'anchor' => "loadError === 'failed'", 'iconFrom' => $danger],
+                            ['label' => 'Plugin abandoned', 'context' => 'Plugin Store plugin screen', 'file' => 'resources/js/modules/plugin-store/components/PluginOverview.vue', 'anchor' => 'v-if="plugin.abandoned"', 'iconFrom' => $danger],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Warning',
+                        'expect' => 'circle-exclamation',
+                        'rows' => [
+                            ['label' => 'Warning callout', 'context' => 'Default icon for <craft-callout variant="warning">', 'file' => $callout, 'anchor' => 'case Variant.Warning', 'demo' => 'callout-warning'],
+                            ['label' => 'Field has a warning', 'context' => 'Indicator beside a field label', 'file' => 'src/FieldLayout/LayoutElements/BaseField.php', 'anchor' => "t('This field has a warning')"],
+                            ['label' => 'Warning UI element', 'context' => 'Field layout designer: the Warning element’s icon', 'file' => 'src/FieldLayout/LayoutElements/Tip.php', 'anchor' => 'protected function selectorIcon()', 'pick' => 2],
+                            ['label' => 'Converted to a draft', 'context' => 'Element editor notice', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'payload.workflow.convertedToDraft', 'iconFrom' => $warning],
+                            ['label' => 'Activity is stale', 'context' => 'Element editor notice', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'v-if="activity.isStale.value"', 'iconFrom' => $warning],
+                            ['label' => 'Merged changes', 'context' => 'Element editor notice', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'v-if="payload.mergeNotice"', 'iconFrom' => $warning],
+                            ['label' => 'Scheduler not running', 'context' => 'Release screen', 'file' => 'resources/js/pages/releases/Show.vue', 'anchor' => 'v-if="schedulerWarning"', 'iconFrom' => $warning, 'href' => 'releases'],
+                            ['label' => 'Requirement passed with warning', 'context' => 'Utilities → System Report', 'file' => 'resources/templates/_components/utilities/SystemReport.twig', 'anchor' => "label=\"{{ 'Passed with warning'|t('app') }}\"", 'before' => true, 'href' => 'utilities/system-report'],
+                            ['label' => 'Requirement passed with warning (second icon)', 'context' => 'Utilities → System Report. Sits after the callout, so the row shows two icons', 'file' => 'resources/templates/_components/utilities/SystemReport.twig', 'anchor' => "label=\"{{ 'Passed with warning'|t('app') }}\"", 'occurrence' => 2, 'href' => 'utilities/system-report'],
+                            ['label' => 'Scheduler not running', 'context' => 'Utilities → System Report', 'file' => 'resources/templates/_components/utilities/SystemReport.twig', 'anchor' => 'scheduler.isRunning ?', 'href' => 'utilities/system-report', 'pick' => 2],
                         ],
                     ],
                 ],

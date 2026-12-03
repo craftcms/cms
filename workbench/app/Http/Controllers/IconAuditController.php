@@ -29,7 +29,7 @@ class IconAuditController
 
         $groups = array_map(fn (array $group) => [
             ...$group,
-            'rows' => array_map(fn (array $row) => [...$row, ...$this->locate($row)], $group['rows']),
+            'rows' => array_map(fn (array $row) => [...$row, ...$this->locate($row), ...$this->inherited($row)], $group['rows']),
         ], $data['groups']);
 
         return new CpScreenResponse()
@@ -60,12 +60,28 @@ class IconAuditController
         return back();
     }
 
+    /**
+     * Where the row takes the icon its component supplies, show that one.
+     *
+     * @return array{icon?: ?string, resolved?: ?string, via?: string}
+     */
+    private function inherited(array $row): array
+    {
+        if (! isset($row['iconFrom'])) {
+            return [];
+        }
+
+        $icon = $this->locate($row['iconFrom']);
+
+        return ['icon' => $icon['icon'], 'resolved' => $icon['resolved'], 'via' => $row['iconFrom']['via']];
+    }
+
     /** @return array{icon: ?string, resolved: ?string, line: ?int} */
     private function locate(array $row): array
     {
         $lines = @file(package_path($row['file']), FILE_IGNORE_NEW_LINES) ?: [];
-        $seen = 0;
-        $anchor = array_find_key($lines, fn ($line) => str_contains($line, $row['anchor']) && ++$seen === ($row['occurrence'] ?? 1));
+        $matches = array_keys(array_filter($lines, fn (string $line) => str_contains($line, $row['anchor'])));
+        $anchor = $matches[($row['occurrence'] ?? 1) - 1] ?? null;
 
         if ($anchor === null) {
             return ['icon' => null, 'resolved' => null, 'line' => null];
@@ -73,13 +89,15 @@ class IconAuditController
 
         $step = ($row['before'] ?? false) ? -1 : 1;
 
-        for ($i = $anchor, $n = 0; $n <= 10 && isset($lines[$i]); $i += $step, $n++) {
+        for ($i = $anchor, $n = 0; $n <= 14 && isset($lines[$i]); $i += $step, $n++) {
             // Away from the anchor line, only consider lines that set an icon.
-            if ($n > 0 && ! preg_match('/icon|name=|setAttribute\(.name|return [\'"]/i', $lines[$i])) {
+            if ($n > 0 && ! preg_match('/icon|name|return/i', $lines[$i])) {
                 continue;
             }
 
-            foreach ($this->iconsOn($lines[$i]) as $icon) {
+            $icon = $this->iconsOn($lines[$i])[($row['pick'] ?? 1) - 1] ?? null;
+
+            if ($icon !== null) {
                 return ['icon' => $icon, 'resolved' => $this->resolve($icon), 'line' => $i + 1];
             }
         }
