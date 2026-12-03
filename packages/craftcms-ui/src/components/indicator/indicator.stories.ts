@@ -148,7 +148,7 @@ export const Shapes: Story = {
               fill="${status}"
               shape="${statusShape(status)}"
             ></craft-indicator>
-            ${status[0].toUpperCase() + status.slice(1)}
+            ${status.charAt(0).toUpperCase() + status.slice(1)}
           </span>
         `
       )}
