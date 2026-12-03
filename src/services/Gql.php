@@ -944,6 +944,7 @@ class Gql extends Component
                 self::SCOPE_READ => Craft::t('app', 'Read only'),
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
+            'permissions' => ['accessGraphql'],
             'resourceUrl' => function() {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;

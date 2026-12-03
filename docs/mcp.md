@@ -4,7 +4,7 @@ Craft exposes content and configuration through the Model Context Protocol. It u
 
 ## Servers
 
-- **Authenticated HTTP:** a configurable endpoint, plus an authorization endpoint. They default to `/{cpTrigger}/mcp` and `/{cpTrigger}/mcp/auth`, such as `/admin/mcp`, or to `/mcp` and `/mcp/auth` when public registration is enabled or `cpTrigger` is empty. Users sign in through Craft and authorize the client through OAuth. Any active user can use it. Craft checks the user's current account state and permissions for each request. It is disabled until an administrator enables it under **Settings → MCP**.
+- **Authenticated HTTP:** a configurable endpoint, plus an authorization endpoint. They default to `/{cpTrigger}/mcp` and `/{cpTrigger}/mcp/auth`, such as `/admin/mcp`, or to `/mcp` and `/mcp/auth` when public registration is enabled or `cpTrigger` is empty. Users sign in through Craft and authorize the client through OAuth. Admins and users with the “Access the authenticated MCP server” (`accessMcp`) permission can use it. Craft checks the user's current account state and permissions for each request. It is disabled until an administrator enables it under **Settings → MCP**.
 - **Public HTTP:** a configurable endpoint, `/mcp` by default. It is disabled until an administrator enables it and approves capabilities and content sources under **Settings → MCP**.
 - **Stdio:** `php craft mcp/serve --user=…`. The argument accepts a user ID, username, or email. That user must be active. The process acts as that user.
 

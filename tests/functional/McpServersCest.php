@@ -22,6 +22,7 @@ use DateTime;
 use FunctionalTester;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use ReflectionProperty;
 
 /**
@@ -180,6 +181,28 @@ class McpServersCest
         $I->dontSeeResponseCodeIs(403);
     }
 
+    public function testAuthenticatedServerRequiresPermission(FunctionalTester $I): void
+    {
+        $this->settings(['enabled' => true, 'route' => '/mcp']);
+
+        // Users without the permission can't authorize clients
+        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($this->user([], false)));
+
+        // Admins don't need it
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token(User::find()->admin()->one()));
+        $I->sendAjaxPostRequest('/mcp');
+        $I->dontSeeResponseCodeIs(401);
+
+        // Tokens stop working when the user loses it
+        $user = $this->user([]);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token($user));
+        $I->sendAjaxPostRequest('/mcp');
+        $I->dontSeeResponseCodeIs(401);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        $I->sendAjaxPostRequest('/mcp');
+        $I->seeResponseCodeIs(401);
+    }
+
     public function testBasicHttpAuthLogin(FunctionalTester $I): void
     {
         $this->settings(['enabled' => true, 'route' => '/mcp']);
@@ -199,6 +222,12 @@ class McpServersCest
             $I->dontSeeResponseCodeIs(401);
             $I->assertSame($user->id, Craft::$app->getUser()->getId());
             $I->assertEqualsCanonicalizing([Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN], Craft::$app->get('mcp')->tokenScopes);
+
+            // Users without the permission are rejected, as with access tokens
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+            $I->sendAjaxPostRequest('/mcp');
+            $I->seeResponseCodeIs(401);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessMcp']);
 
             // Locked accounts are rejected, as with access tokens
             Craft::$app->getDb()->createCommand()->update(Table::USERS, ['locked' => true, 'lockoutDate' => Db::prepareDateForDb(new DateTime())], ['id' => $user->id])->execute();
@@ -341,8 +370,12 @@ class McpServersCest
         (new ReflectionProperty($mcp, 'settings'))->setValue($mcp, new Settings($config));
     }
 
-    private function user(array $permissions): User
+    private function user(array $permissions, bool $accessMcp = true): User
     {
+        if ($accessMcp) {
+            $permissions[] = 'accessMcp';
+        }
+
         $user = new User([
             'username' => 'mcp-' . StringHelper::randomString(6),
             'email' => 'mcp-' . StringHelper::randomString(6) . '@example.com',
