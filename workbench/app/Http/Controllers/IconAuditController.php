@@ -30,7 +30,12 @@ class IconAuditController
 
         $groups = array_map(fn (array $group) => [
             ...$group,
-            'rows' => array_map(fn (array $row) => [...$row, ...$this->locate($row), ...$this->inherited($row)], $group['rows']),
+            'expectIcon' => $this->drawable($group['expect']),
+            'rows' => array_map(function (array $row) {
+                $row = $this->flagUnprefixed([...$row, ...$this->locate($row), ...$this->inherited($row)]);
+
+                return [...$row, 'drawIcon' => $row['resolved'] ? $this->drawable($row['resolved']) : null];
+            }, $group['rows']),
         ], $data['groups']);
 
         return new CpScreenResponse()
@@ -76,6 +81,30 @@ class IconAuditController
         $icon = $this->locate($row['iconFrom']);
 
         return ['icon' => $icon['icon'], 'resolved' => $icon['resolved'], 'via' => $row['iconFrom']['via']];
+    }
+
+    /**
+     * The browser resolves icon names without Craft's custom icon list, so it
+     * only finds a custom icon by its `custom-icons/` name. PHP adds the prefix
+     * itself, as do notifications, which fetch their icon from the server.
+     */
+    private function flagUnprefixed(array $row): array
+    {
+        $icon = $row['icon'] ?? null;
+        $clientSide = preg_match('#^(resources/js|packages/craftcms-ui/src)/#', $row['file']) && ! ($row['server'] ?? false);
+
+        if (! $clientSide || ! $icon || str_contains($icon, '/') || ($row['via'] ?? null)) {
+            return $row;
+        }
+
+        $dir = package_path('cms-assets/resources/icons');
+        $resolved = $this->resolve($icon);
+
+        if (! is_file("{$dir}/solid/{$resolved}.svg") && is_file("{$dir}/custom-icons/{$resolved}.svg")) {
+            $row['problem'] = "Renders blank: write custom-icons/{$resolved}";
+        }
+
+        return $row;
     }
 
     /** @return array{icon: ?string, resolved: ?string, line: ?int} */
@@ -125,6 +154,16 @@ class IconAuditController
             $matches[1],
             fn (string $name) => ! in_array($name, self::NOT_ICONS, true) && $this->exists($this->resolve($name)),
         ));
+    }
+
+    /** The name the browser can draw: custom icons need their folder. */
+    private function drawable(string $resolved): string
+    {
+        $dir = package_path('cms-assets/resources/icons');
+
+        return ! str_contains($resolved, '/') && ! is_file("{$dir}/solid/{$resolved}.svg") && is_file("{$dir}/custom-icons/{$resolved}.svg")
+            ? "custom-icons/{$resolved}"
+            : $resolved;
     }
 
     private function resolve(string $name): string

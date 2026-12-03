@@ -13,11 +13,14 @@
     resolved: string | null;
     line: number | null;
     via?: string;
+    problem?: string;
+    drawIcon: string | null;
   }
 
   interface Group {
     heading: string;
     expect: string;
+    expectIcon: string;
     note?: string;
     rows: Row[];
   }
@@ -39,7 +42,7 @@
   );
 
   function matches(row: Row, group: Group) {
-    return row.resolved === group.expect;
+    return row.resolved === group.expect && !row.problem;
   }
 
   type LegacyCp = Record<
@@ -142,7 +145,7 @@
       >
         <div class="grid gap-md">
           <h2 class="cp-h2 flex items-center gap-sm">
-            <craft-icon :name="group.expect"></craft-icon>
+            <craft-icon :name="group.expectIcon"></craft-icon>
             {{ group.heading }}
             <code class="text-sm font-normal">{{ group.expect }}</code>
           </h2>
@@ -167,8 +170,8 @@
                 <td class="whitespace-nowrap">
                   <span class="flex items-center gap-sm">
                     <craft-icon
-                      v-if="row.icon"
-                      :name="row.icon"
+                      v-if="row.drawIcon"
+                      :name="row.drawIcon"
                       class="text-lg"
                     ></craft-icon>
                     <code v-if="row.icon">{{ row.icon }}</code>
@@ -185,6 +188,12 @@
                 </td>
                 <td>
                   <strong>{{ row.label }}</strong>
+                  <div
+                    v-if="row.problem"
+                    class="text-sm text-(--c-text-danger)"
+                  >
+                    {{ row.problem }}
+                  </div>
                   <div class="text-sm text-(--c-text-quiet)">
                     {{ row.context }}
                   </div>
