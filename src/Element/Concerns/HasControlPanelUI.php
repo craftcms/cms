@@ -220,7 +220,7 @@ trait HasControlPanelUI
             $viewId = sprintf('action-view-%s', mt_rand());
             $items[] = [
                 'id' => $viewId,
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'label' => t('View in a new tab'),
                 'url' => $url,
                 'attributes' => [
@@ -354,7 +354,7 @@ JS, [
         if ($url = $this->getUrl()) {
             $items[] = [
                 'label' => t('View in a new tab'),
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'behavior' => ['type' => 'link', 'href' => $url, 'newTab' => true],
             ];
         }

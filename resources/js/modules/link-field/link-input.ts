@@ -257,7 +257,7 @@ export class LinkInput extends Base<LinkInputSettings> {
     // divider is needed (icons are name strings resolved by craft-action-item).
     const actions = [
       {
-        icon: 'share',
+        icon: 'arrow-up-right-from-square',
         label: t('View in a new tab'),
         onActivate: () => {
           const href = this.#chip?.querySelector('a')?.getAttribute('href');

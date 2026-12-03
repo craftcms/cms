@@ -63,7 +63,7 @@ function elementActions(
 
   if (element.url) {
     actions.push({
-      icon: 'share',
+      icon: 'arrow-up-right-from-square',
       label: t('View in a new tab'),
       onClick: () => window.open(element.url!, '_blank', 'noopener'),
     });
