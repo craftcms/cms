@@ -800,8 +800,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      * | Value | Fetches entries…
      * | - | -
      * | `'live'` _(default)_ | that are live.
-     * | `'pending'` | that are pending (enabled with a Post Date in the future).
-     * | `'expired'` | that are expired (enabled with an Expiry Date in the past).
+     * | `'pending'` | that are pending (enabled with no Post Date, or a Post Date in the future).
+     * | `'expired'` | that are expired (enabled with a Post Date and an Expiry Date both in the past).
      * | `'disabled'` | that are disabled.
      * | `['live', 'pending']` | that are live or pending.
      * | `['not', 'live', 'pending']` | that are not live or pending.
@@ -1001,6 +1001,9 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $now->setTime((int)$now->format('H'), (int)$now->format('i'), 59);
         $currentTimeDb = Db::prepareDateForDb($now);
 
+        // Keep these date conditions in sync with Entry::_status() and UpdateStatusesController::actionIndex().
+        // Comparisons with null dates are unknown in SQL, and so is NOT (unknown), so the live and expired
+        // conditions check for null dates explicitly. Otherwise negated status params would exclude those entries.
         return match ($status) {
             Entry::STATUS_LIVE => [
                 'and',
@@ -1008,7 +1011,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     'elements.enabled' => true,
                     'elements_sites.enabled' => true,
                 ],
-                // Checking for nulls keeps negated status params from excluding entries with no dates
                 ['not', ['entries.postDate' => null]],
                 ['<=', 'entries.postDate', $currentTimeDb],
                 [

@@ -40,6 +40,7 @@ class UpdateStatusesController extends Controller
         $now = Db::prepareDateForDb(DateTimeHelper::now());
         $elementsService = Craft::$app->getElements();
 
+        // Keep these date conditions in sync with Entry::_status() and EntryQuery::statusCondition()
         $conditions = [
             Entry::STATUS_LIVE => [
                 'and',

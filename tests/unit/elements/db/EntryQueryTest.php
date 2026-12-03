@@ -79,7 +79,7 @@ class EntryQueryTest extends TestCase
             'expiryDate' => $expiryDate ? Db::prepareDateForDb($now->modify($expiryDate)) : null,
         ], ['id' => $id]);
 
-        self::assertSame($expected, Entry::find()->id($id)->status(null)->one()->getStatus());
+        self::assertSame($expected, Entry::find()->id($id)->status(null)->one()->getStatus(), 'getStatus()');
 
         foreach ([Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED] as $status) {
             $matches = $status === $expected;
@@ -94,7 +94,9 @@ class EntryQueryTest extends TestCase
             'future post date, past expiry date' => ['+1 day', '-1 day', Entry::STATUS_PENDING],
             'no post date, past expiry date' => [null, '-1 day', Entry::STATUS_PENDING],
             'no post date, no expiry date' => [null, null, Entry::STATUS_PENDING],
+            'future post date, no expiry date' => ['+1 day', null, Entry::STATUS_PENDING],
             'past post date, no expiry date' => ['-2 days', null, Entry::STATUS_LIVE],
+            'past post date, future expiry date' => ['-2 days', '+1 day', Entry::STATUS_LIVE],
             'past post date, past expiry date' => ['-2 days', '-1 day', Entry::STATUS_EXPIRED],
         ];
     }

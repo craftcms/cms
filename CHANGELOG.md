@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
-- Fixed a bug where the `status` entry query param didn’t treat entries with no post date, or with a future post date and a past expiry date, as pending. ([#10074](https://github.com/craftcms/cms/issues/10074), [#21338](https://github.com/craftcms/cms/pull/21338))
+- Fixed a bug where the `status` entry query param didn’t treat entries with no post date, or with a future post date and a past expiry date, as pending, and excluded entries with no post date from `['not', 'live']`. ([#10074](https://github.com/craftcms/cms/issues/10074), [#21338](https://github.com/craftcms/cms/pull/21338))
 
 ## 5.12.5 - 2026-12-01
 
