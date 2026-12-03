@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
+import {expect} from 'storybook/test';
 import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-money.js';
@@ -72,6 +73,12 @@ export const JapaneseYen: Story = {
  */
 export const WithoutAffordances: Story = {
   args: {'show-currency': false, clearable: false},
+  play: async ({canvasElement}) => {
+    const input =
+      canvasElement.querySelector<CraftInputMoney>('craft-input-money')!;
+    await expect(input.showCurrency).toBe(false);
+    await expect(input.clearable).toBe(false);
+  },
 };
 
 export const Disabled: Story = {

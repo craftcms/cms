@@ -2,10 +2,10 @@ import {css, html, LitElement, nothing} from 'lit';
 import {property} from 'lit/decorators.js';
 import {classMap} from 'lit/directives/class-map.js';
 import variantsStyles from '@src/styles/variants.styles';
-import {Color, colors} from '@src/constants/colors';
-import {variants} from '@src/constants/variants';
+import {Color} from '@src/constants/colors';
 import {Appearance} from '@src/constants/appearances';
 import type {StatusShape} from '@src/constants/statuses';
+import {defaultMarkColor, markColor} from '@src/utilities/mark-color';
 
 /**
  * @summary A small dot representing the status of an object.
@@ -29,7 +29,7 @@ export default class CraftIndicator extends LitElement {
       }
 
       .indicator {
-        --_fill: var(--fill, var(--c-color-fill-loud));
+        --_fill: var(--fill, var(--c-color-border-normal));
         --_size: var(--size, 0.5em);
         display: inline-flex;
         aspect-ratio: 1;
@@ -103,7 +103,7 @@ export default class CraftIndicator extends LitElement {
    * @phpType {Color|string}
    */
   @property({reflect: true})
-  fill: string = 'var(--c-color-fill-loud)';
+  fill: string = defaultMarkColor;
 
   /**
    * Accessible name, exposed as `aria-label`. Set it whenever the dot is not
@@ -146,17 +146,7 @@ export default class CraftIndicator extends LitElement {
   }
 
   protected getFill() {
-    // If the fill is known swatch
-    if ((colors as string[]).includes(this.fill)) {
-      return `var(--c-color-${this.fill}-fill-loud)`;
-    }
-
-    // If it's a known variant
-    if ((variants as string[]).includes(this.fill)) {
-      return `var(--c-color-${this.fill}-fill-loud)`;
-    }
-
-    return this.fill;
+    return markColor(this.fill);
   }
 
   protected getSize() {

@@ -31,6 +31,7 @@ use Throwable;
 use WeakMap;
 
 use function CraftCms\Cms\t;
+use function Illuminate\Support\defer;
 
 /**
  * @since 6.0.0

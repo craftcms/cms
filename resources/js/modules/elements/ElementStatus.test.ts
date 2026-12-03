@@ -67,12 +67,12 @@ describe('ElementStatus', () => {
     const indicator = await indicatorFor({value: 'disabled'});
 
     expect(indicator.appearance).toBe('outline');
-    expect(indicator.fill).toBe('var(--c-color-fill-loud)');
+    expect(indicator.fill).toBe('var(--c-color-border-normal)');
   });
 
   it('leaves an unrecognized status on the default fill', async () => {
     expect((await indicatorFor({value: 'archived'})).fill).toBe(
-      'var(--c-color-fill-loud)'
+      'var(--c-color-border-normal)'
     );
   });
 

@@ -413,12 +413,45 @@ Previously `.readable`
     border-inline-start: 3px solid var(--c-color-neutral-border-normal);
     color: var(--c-text-quiet);
   }
+}
 
-  :not(pre) > code {
-    padding-inline: 0.25em;
-    border-radius: var(--c-radius-sm);
-    background-color: var(--c-surface-sunken);
-  }
+/* A chip pushed toward the theme's extreme from whatever it sits on, pale
+   with dark text or dark with pale text, so it keeps its contrast on a pale
+   fill and a solid alike. A pale surface in the dark theme, such as a solid,
+   only darkens a little, with dark text. Components with a fill of their own
+   set the current surface and border. Callouts and field notices get chips
+   without a prose wrapper. */
+:is(.prose, craft-callout, [slot='tip'], [slot='warning']) code:not(pre code) {
+  font-size: 0.9em;
+  display: inline-flex;
+  padding-inline: var(--c-spacing-sm);
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--c-border-current, var(--c-color-neutral-border-quiet)),
+      transparent 40%
+    );
+  border-radius: var(--c-radius-sm);
+  /* The clamp is 1 on a pale surface and 0 on a dark one. */
+  background-color: light-dark(
+    color-mix(
+      in oklab,
+      var(--c-surface-current, var(--c-surface-default)),
+      white 75%
+    ),
+    oklch(
+      from var(--c-surface-current, var(--c-surface-default))
+        calc(l * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1)))
+        calc(c * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1))) h
+    )
+  );
+  color: light-dark(
+    oklch(from var(--c-surface-current, var(--c-surface-default)) 0.3 c h),
+    oklch(
+      from var(--c-surface-current, var(--c-surface-default))
+        calc(0.93 - 0.73 * clamp(0, (l - 0.55) * 100, 1)) c h
+    )
+  );
 }
 
 .cp-group-heading {

@@ -2,7 +2,7 @@
 
 Craft 6 includes a Laravel-native Markdown service built on [league/commonmark](https://commonmark.thephpleague.com/).
 
-The service lives in `CraftCms\Cms\Markdown\Markdown`, is exposed via `CraftCms\Cms\Support\Facades\Markdown`, and supports named Markdown flavors which resolve to CommonMark converters.
+The service class is `CraftCms\Cms\Markdown\Markdown`, and the `CraftCms\Cms\Support\Facades\Markdown` facade exposes it. It supports named Markdown _flavors_, each of which resolves to a CommonMark converter.
 
 ## Basic Usage
 
@@ -22,19 +22,19 @@ $inlineHtml = Markdown::parseParagraph('**Hello**');
 
 The main methods are:
 
-- `Markdown::parse()` full Markdown-to-HTML rendering
-- `Markdown::parseParagraph()` inline-only rendering with no wrapping `<p>` tags
-- `Markdown::convert()` low-level rendering with a `MarkdownOptions` object
+- `Markdown::parse()` — Full Markdown-to-HTML rendering.
+- `Markdown::parseParagraph()` — Inline-only rendering, with no wrapping `<p>` tags.
+- `Markdown::convert()` — Low-level rendering with a `MarkdownOptions` object.
 
 ## Built-In Flavors
 
 Craft registers these flavors by default in `src/Markdown/Markdown.php`:
 
-- `original` CommonMark-style rendering
-- `gfm` GitHub-flavored Markdown
-- `gfm-comment` GitHub-flavored Markdown with `<br>` soft line breaks for comment-style text
-- `extra` CommonMark + table support for legacy Markdown Extra compatibility
-- `pre-encoded` compatibility mode for Markdown that has already been HTML-encoded before parsing
+- `original` — CommonMark-style rendering.
+- `gfm` — GitHub-flavored Markdown.
+- `gfm-comment` — GitHub-flavored Markdown with `<br>` soft line breaks, for comment-style text.
+- `extra` — CommonMark plus table support, for legacy Markdown Extra compatibility.
+- `pre-encoded` — Compatibility mode for Markdown that was HTML-encoded before parsing.
 
 Use a flavor by passing its name to `parse()` or `parseParagraph()`:
 
@@ -61,13 +61,13 @@ use CraftCms\Cms\Support\Facades\Markdown;
 $html = Markdown::parseParagraph('A **bold** word and a [link](https://craftcms.com).');
 ```
 
-This uses CommonMark's `InlinesOnlyExtension` under the hood.
+This uses CommonMark's `InlinesOnlyExtension`.
 
 ## Unsafe Link Handling
 
-By default, Craft configures CommonMark with `allow_unsafe_links = false`, so links like `javascript:` are not rendered with unsafe `href` attributes.
+By default, Craft configures CommonMark with `allow_unsafe_links = false`, so unsafe link targets like `javascript:` URLs don't end up in `href` attributes.
 
-If you need to allow them for backwards compatibility, pass `true` as the third argument:
+If you need to allow them for backwards compatibility, pass `true` as the third argument (`allowUnsafeLinks`):
 
 ```php
 <?php
@@ -77,7 +77,7 @@ use CraftCms\Cms\Support\Facades\Markdown;
 $html = Markdown::parse($markdown, allowUnsafeLinks: true);
 ```
 
-This option exists to preserve the legacy `parseJavaScriptLinks` opt-in behavior exposed by the yii2-adapter Markdown classes.
+This option keeps the legacy `parseJavaScriptLinks` opt-in from the yii2-adapter Markdown classes working.
 
 ## Extending Markdown
 
@@ -179,10 +179,10 @@ $html = Markdown::convert(
 
 `MarkdownOptions` supports:
 
-- `flavor` the registered flavor name
-- `inlineOnly` whether to render only inline elements
-- `allowUnsafeLinks` whether CommonMark should allow unsafe link targets
-- `indentedCode` whether indented lines can start code blocks, enabled by default
+- `flavor` — The registered flavor name.
+- `inlineOnly` — Whether to render only inline elements.
+- `allowUnsafeLinks` — Whether CommonMark should allow unsafe link targets.
+- `indentedCode` — Whether indented lines can start code blocks. Enabled by default.
 
 All built-in flavors honor `indentedCode` in block rendering. Set it to `false` when indentation formats HTML rather than code. Fenced code blocks are unaffected. Inline-only rendering has no code blocks, so this option has no effect there. Custom flavor callables receive the option and are responsible for honoring it.
 
@@ -208,14 +208,14 @@ If you do not need that legacy compatibility, prefer the standard `original`, `g
 
 ## Adapter Compatibility
 
-Legacy parser classes still exist in `yii2-adapter/legacy/markdown/`, but they now forward to the new Markdown service.
+Legacy parser classes still exist in `yii2-adapter/legacy/markdown/`, but they forward to the Markdown service.
 
 The compatibility toggles that still affect rendering are:
 
 - `parseJavaScriptLinks` on the legacy parser classes
 - `enableNewlines` on `GithubMarkdown`
 
-The legacy `html5` and `codeAttributesOnPre` properties no longer map to CommonMark options. If they are changed from their defaults, Craft logs a deprecation warning and ignores them.
+The legacy `html5` and `codeAttributesOnPre` properties no longer map to CommonMark options. If they're changed from their defaults, Craft logs a deprecation warning and ignores them.
 
 Those classes are deprecated. New code should call the Markdown facade or resolve `CraftCms\Cms\Markdown\Markdown` from the container directly.
 
