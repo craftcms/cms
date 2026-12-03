@@ -51,7 +51,7 @@
       <span v-if="replacementHtml" v-html="replacementHtml"></span>
     </craft-callout>
 
-    <craft-callout v-if="licenseMismatched" variant="info" icon="lightbulb">
+    <craft-callout v-if="licenseMismatched" variant="info">
       <span v-html="mismatchedHtml"></span>
     </craft-callout>
 
