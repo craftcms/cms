@@ -53,7 +53,7 @@
   }
 }
 
-.cp-messages .messages-stack {
+.messages-stack {
   position: relative;
   isolation: isolate;
   block-size: calc(
@@ -73,7 +73,7 @@
 /* Each card's distance from the screen edge is `--cp-message-y`: lifted a
    little per card while stacked, its full offset while expanded, and its own
    height away while entering or leaving. */
-.cp-messages .notification {
+.notification {
   --cp-message-y: calc(
     var(--cp-messages-direction) * var(--cp-message-index, 0) *
       var(--cp-messages-lift)
@@ -122,8 +122,8 @@
   }
 }
 
-/* Flat, so entering and leaving win over expanded */
-.cp-messages[data-expanded] .notification {
+/* `:where()` so entering and leaving win over expanded */
+:where(.cp-messages[data-expanded]) .notification {
   --cp-message-y: calc(
     var(--cp-messages-direction) *
       (var(--cp-message-offset, 0px) + var(--cp-message-index, 0) *
@@ -132,18 +132,18 @@
   scale: 1;
 }
 
-.cp-messages .notification:is(.notification--entering, .notification--leaving) {
+.notification:is(.notification--entering, .notification--leaving) {
   --cp-message-y: calc(var(--cp-messages-direction) * -100%);
   opacity: 0;
   scale: 1;
 }
 
-.cp-messages .notification.notification--leaving {
+.notification.notification--leaving {
   transition-duration: 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cp-messages :is(.messages-stack, .notification, .notification > *) {
+  :is(.messages-stack, .notification, .notification > *) {
     transition: none;
   }
 }
@@ -151,7 +151,7 @@
 /* One grid for the whole card: the icon, the message with any details under
    it, and the close button. The body and main wrappers drop out of the
    layout. */
-.cp-messages .notification-inner {
+.notification-inner {
   display: grid;
   grid-template-columns: calc(20rem / 16) minmax(0, 1fr) auto;
   grid-template-areas:
@@ -177,13 +177,13 @@
 }
 
 /* as tall as the message's first line, with the icon centered in it */
-.cp-messages .notification-icon-line {
+.notification-icon-line {
   display: grid;
   place-items: center;
   block-size: 1lh;
 }
 
-.cp-messages .notification-icon {
+.notification-icon {
   font-size: 1.125em;
   color: var(--c-color-info-on-quiet);
 
@@ -200,19 +200,19 @@
   }
 }
 
-.cp-messages .notification-message {
+.notification-message {
   grid-area: message;
   font-weight: var(--font-weight-bold);
   word-break: normal;
   overflow-wrap: anywhere;
 }
 
-.cp-messages .notification-details {
+.notification-details {
   grid-area: details;
   margin-block-start: var(--c-spacing-sm);
 }
 
-.cp-messages .notification-close-btn {
+.notification-close-btn {
   margin-block-start: calc(var(--c-spacing) * -1);
   margin-inline-end: calc(var(--c-spacing) * -1.5);
 }
@@ -221,7 +221,7 @@
    runs under the Cancel button, and off the card's right and bottom edges
    when it's too big for the card, fading out as it reaches them.
    `copied-notification.ts` says which edges it runs off. */
-.cp-messages .copied-notification {
+.copied-notification {
   padding: 2px;
   background: linear-gradient(
     135deg,
@@ -255,7 +255,7 @@
 
 /* Content that fits keeps the card's padding; content that doesn't runs
    through it to the edge. */
-.cp-messages .copied-notification-value {
+.copied-notification-value {
   --fade-inline: linear-gradient(#000, #000);
   --fade-block: linear-gradient(#000, #000);
 
@@ -284,21 +284,21 @@
   }
 }
 
-.cp-messages .copied-notification-text {
+.copied-notification-text {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 /* Copied text, such as a value's, a link's, or code, in an outlined pane
    as wide as its text, which wraps within the card. */
-.cp-messages .copied-notification-pane {
+.copied-notification-pane {
   inline-size: fit-content;
   max-inline-size: 100%;
 }
 
 /* Code whose lines shouldn't wrap, such as JSON, widens its pane past the
    card's edge, where it fades out. */
-.cp-messages .copied-notification-pane--nowrap {
+.copied-notification-pane--nowrap {
   max-inline-size: none;
 
   .copied-field-value-code {
@@ -307,19 +307,19 @@
 }
 
 /* A copied link's label, above its URL, each on one line, cut short. */
-.cp-messages .copied-field-value-link > * {
+.copied-field-value-link > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cp-messages .copied-field-value-link-url {
+.copied-field-value-link-url {
   color: var(--c-text-quiet);
   font-size: var(--c-text-sm);
 }
 
 /* Copied code, such as JSON or Markdown, with its indentation. */
-.cp-messages .copied-field-value-code {
+.copied-field-value-code {
   margin: 0;
   font-family: var(--c-font-mono);
   font-size: var(--c-text-sm);
@@ -329,14 +329,14 @@
 
 /* Copied elements' chips, and a copied value's items, such as selected
    options, or a color or an icon, as badges, side by side. */
-.cp-messages :is(.copied-chips, .copied-field-value-badges) {
+:is(.copied-chips, .copied-field-value-badges) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--c-spacing-sm);
 }
 
 /* A copied table's first rows, with long cells cut short. */
-.cp-messages .copied-field-value-table {
+.copied-field-value-table {
   border: 1px solid var(--c-color-neutral-border-quiet);
   border-radius: var(--c-radius-md);
   border-spacing: 0;
