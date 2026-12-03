@@ -155,6 +155,11 @@
                   inherit
                   @click="upload.compare()"
                 >
+                  <craft-icon
+                    slot="prefix"
+                    name="code-compare"
+                    class="text-(--c-field-modified-indicator)"
+                  ></craft-icon>
                   {{ t('Compare') }}
                 </craft-button>
               </div>
