@@ -563,6 +563,43 @@ final class Concepts
                     ],
                 ],
             ],
+            'disclosure' => [
+                'title' => 'Disclosure',
+                'summary' => 'Chevrons show and hide things: menus, nested items and panels. Never angles, which looked the same but smaller, and only the Twig templates used them.',
+                'demos' => [],
+                'groups' => [
+                    [
+                        'heading' => 'Opens a menu or expands below',
+                        'expect' => 'chevron-down',
+                        'rows' => [
+                            ['label' => 'Nested sources', 'context' => 'Twig element index sources. Was angle-down', 'file' => 'resources/templates/_elements/sources.twig', 'anchor' => "iconSvg('chevron-down')", 'onAnchor' => true],
+                            ['label' => 'Nested sources (custom)', 'context' => 'Twig element index sources. Was angle-down', 'file' => 'resources/templates/_elements/sources.twig', 'anchor' => "iconSvg('chevron-down')", 'onAnchor' => true, 'occurrence' => 2],
+                            ['label' => 'Subnavigation', 'context' => 'Nav item toggle', 'file' => 'packages/craftcms-ui/src/components/nav-item/nav-item.ts', 'anchor' => 'Toggle subnavigation', 'offset' => -2],
+                            ['label' => 'Select', 'context' => 'Select indicator', 'file' => 'packages/craftcms-ui/src/components/select/select.ts', 'anchor' => 'class="indicator"', 'onAnchor' => true],
+                            ['label' => 'Combobox', 'context' => 'Combobox indicator', 'file' => 'packages/craftcms-ui/src/components/combobox/combobox.ts', 'anchor' => 'name="chevron-down"', 'onAnchor' => true],
+                            ['label' => 'Breadcrumb menu', 'context' => 'Breadcrumbs', 'file' => 'resources/js/common/components/Breadcrumbs.vue', 'anchor' => 'icon="chevron-down"', 'onAnchor' => true],
+                            ['label' => 'Save menu', 'context' => 'Form actions', 'file' => 'resources/js/common/components/FormActions.vue', 'anchor' => '<ActionMenu icon=', 'onAnchor' => true],
+                            ['label' => 'Bulk actions', 'context' => 'Element index bulk actions bar', 'file' => 'resources/js/modules/elements/index/components/ElementBulkActionsBar.vue', 'anchor' => 'name="chevron-down" slot="suffix"', 'onAnchor' => true],
+                            ['label' => 'downangle', 'context' => 'Legacy alias (PHP). Was angle-down', 'file' => 'src/Cp/Icons.php', 'anchor' => "'downangle' =>", 'onAnchor' => true],
+                            ['label' => 'downangle', 'context' => 'Legacy alias (browser). Was angle-down', 'file' => 'resources/js/bootstrap/icons.ts', 'anchor' => 'downangle:', 'onAnchor' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Collapsed, or opens to the side',
+                        'expect' => 'chevron-right',
+                        'note' => 'Flips to chevron-left in right-to-left languages.',
+                        'rows' => [
+                            ['label' => 'Details sidebar', 'context' => 'Twig CP layout. Was angle-right', 'file' => 'resources/templates/_layouts/cp.twig', 'anchor' => 'Toggle details sidebar', 'before' => true, 'onAnchor' => false],
+                            ['label' => 'Toggle sidebar', 'context' => 'Twig global sidebar. Was angle-right', 'file' => 'resources/templates/_layouts/components/global-sidebar.twig', 'anchor' => '{% else %}', 'offset' => 1],
+                            ['label' => 'Flyout', 'context' => 'Nav item submenu', 'file' => 'packages/craftcms-ui/src/components/nav-item/nav-item.ts', 'anchor' => 'class="flyout-indicator"'],
+                            ['label' => 'Disclosure button', 'context' => 'craft-disclosure', 'file' => 'packages/craftcms-ui/src/components/disclosure/disclosure.ts', 'anchor' => "button.setAttribute('icon'", 'onAnchor' => true],
+                            ['label' => 'Release notes', 'context' => 'Updater', 'file' => 'resources/js/modules/updater/components/Release.vue', 'anchor' => ":name=\"open ? 'chevron-down' : 'chevron-right'\"", 'onAnchor' => true, 'pick' => 2],
+                            ['label' => 'rightangle', 'context' => 'Legacy alias (PHP). Was angle-right', 'file' => 'src/Cp/Icons.php', 'anchor' => "'rightangle' =>", 'onAnchor' => true],
+                            ['label' => 'rightangle', 'context' => 'Legacy alias (browser). Was angle-right', 'file' => 'resources/js/bootstrap/icons.ts', 'anchor' => 'rightangle:', 'onAnchor' => true],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }
