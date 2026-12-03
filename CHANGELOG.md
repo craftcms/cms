@@ -7,6 +7,7 @@
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
+- Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 - Fixed a bug where `<craft-button>` could shrink past its label in flex layouts. ([#21311](https://github.com/craftcms/cms/pull/21311))
