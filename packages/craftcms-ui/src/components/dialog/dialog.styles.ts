@@ -125,7 +125,7 @@ export default css`
 
   .title {
     font-size: var(--c-text-sm);
-    font-weight: var(--font-weight-semibold, 600);
+    font-weight: 600;
     margin: 0;
   }
 

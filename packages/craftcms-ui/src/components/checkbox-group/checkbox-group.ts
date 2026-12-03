@@ -39,7 +39,7 @@ export default class CraftCheckboxGroup extends ChoiceGroup(LitElement, {
       }
 
       ::slotted(label) {
-        font-weight: var(--font-weight-semibold, 600);
+        font-weight: 600;
       }
     `,
   ];
