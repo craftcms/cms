@@ -7,17 +7,13 @@ use CraftCms\Cms\Shared\Enums\Color;
 test('try from status', function (string $status, ?Color $expected) {
     expect(Color::tryFromStatus($status))->toBe($expected);
 })->with([
-    ['on', Color::Teal],
-    ['live', Color::Teal],
-    ['active', Color::Teal],
-    ['enabled', Color::Teal],
     ['turquoise', Color::Teal],
-    ['off', Color::Red],
-    ['suspended', Color::Red],
-    ['expired', Color::Red],
-    ['warning', Color::Amber],
-    ['pending', Color::Sky],
+    ['red', Color::Red],
     ['grey', Color::Gray],
+    // Statuses with colors of their own aren't colors.
+    ['live', null],
+    ['pending', null],
+    ['warning', null],
     ['gray', Color::Gray],
     ['unknown', null],
 ]);

@@ -161,7 +161,7 @@ readonly class StatusHtml
         if (is_string($config)) {
             $config = ['label' => $config];
         }
-        $config['color'] ??= Color::tryFromStatus($status) ?? Color::Gray;
+        $config['color'] ??= $this->statusFill($status) ?? Color::tryFromStatus($status) ?? Color::Gray;
         $config['shape'] ??= $this->statusShape($status);
         $config['label'] ??= match ($status) {
             'draft' => t('Draft'),

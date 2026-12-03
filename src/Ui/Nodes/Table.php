@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Html;
@@ -204,7 +205,8 @@ class Table implements Node
 
     private static function statusFill(string $status): string
     {
-        return (Color::tryFromStatus($status) ?? Color::Gray)->value;
+        return app(StatusHtml::class)->statusFill($status)
+            ?? (Color::tryFromStatus($status) ?? Color::Gray)->value;
     }
 
     /**

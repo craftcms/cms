@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Shared\Enums;
 
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use InvalidArgumentException;
 
 enum Color: string
@@ -30,15 +31,15 @@ enum Color: string
     case Black = 'black';
 
     /**
-     * Returns the color associated with a given status name, if known.
+     * Returns the color a status names, if it names one, such as `red` or `grey`.
+     *
+     * A status with colors of its own (`live`, `pending`, …) isn't a color: see
+     * {@see StatusHtml::statusFill()}.
      */
     public static function tryFromStatus(string $status): ?self
     {
         return match ($status) {
-            'on', 'live', 'active', 'enabled', 'turquoise' => self::Teal,
-            'off', 'suspended', 'expired' => self::Red,
-            'warning' => self::Amber,
-            'pending' => self::Sky,
+            'turquoise' => self::Teal,
             'grey' => self::Gray,
             default => self::tryFrom($status),
         };

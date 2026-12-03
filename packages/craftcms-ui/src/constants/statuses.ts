@@ -1,5 +1,4 @@
-import {colors, type ColorValue} from './colors';
-import {Variant} from './variants';
+import {Variant, type VariantValue} from './variants';
 
 /**
  * The known element statuses.
@@ -22,45 +21,6 @@ export const statuses = Object.values(Status);
 export type StatusKey = (typeof Status)[keyof typeof Status];
 
 /**
- * Maps a status name to a known color.
- *
- * Mirrors `\CraftCms\Cms\Shared\Enums\Color::tryFromStatus()` so the front-end
- * resolves the same color as server-rendered status indicators. Unknown
- * statuses fall back to `gray`.
- */
-const statusColors: Record<string, ColorValue> = {
-  on: 'teal',
-  live: 'teal',
-  active: 'teal',
-  enabled: 'teal',
-  turquoise: 'teal',
-  off: 'red',
-  suspended: 'red',
-  expired: 'red',
-  warning: 'amber',
-  pending: 'sky',
-  grey: 'gray',
-};
-
-export function statusColor(status: string | null | undefined): ColorValue {
-  if (!status) {
-    return 'gray';
-  }
-
-  const mapped = statusColors[status];
-  if (mapped) {
-    return mapped;
-  }
-
-  // The status may itself be a known color name (mirrors `Color::tryFrom()`).
-  if ((colors as string[]).includes(status)) {
-    return status as ColorValue;
-  }
-
-  return 'gray';
-}
-
-/**
  * The states with their own status colors (the `--c-status-*` tokens), which
  * `craft-status` and `craft-indicator`'s `fill` both take.
  */
@@ -77,9 +37,10 @@ export const statusFills = Object.values(StatusFill);
 export type StatusFillValue = (typeof StatusFill)[keyof typeof StatusFill];
 
 /**
- * Maps a status name to the `craft-indicator` fill its dot takes: its status
- * colors, or the warning variant for `warning`. Returns `null` for any other
- * status, which falls back to `statusColor()`.
+ * Maps a status name to the fill its dot takes: its status colors, or the
+ * warning variant for `warning`. Returns `null` for any other status. This is
+ * the only place a status name becomes a color; `craft-indicator`,
+ * `craft-status` and `craft-badge` all take what it returns as their `fill`.
  *
  * Mirrors `\CraftCms\Cms\Cp\Html\StatusHtml::statusFill()`.
  */
@@ -104,6 +65,44 @@ export function statusFill(
     case 'disabled':
     case 'inactive':
       return StatusFill.Disabled;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The variant that shares a status's colors, for what a status tints beyond
+ * its dot, such as a badge's pill. Returns `null` for a fill that isn't a
+ * status.
+ */
+export function statusVariant(fill: string): VariantValue | null {
+  switch (fill) {
+    case StatusFill.Live:
+    case StatusFill.Enabled:
+      return Variant.Success;
+    case StatusFill.Pending:
+      return Variant.Info;
+    case StatusFill.Expired:
+      return Variant.Danger;
+    case StatusFill.Disabled:
+      return Variant.Neutral;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The status whose colors a variant's dot takes, so a success dot matches an
+ * enabled one, an info dot a pending one, and a danger dot an expired one.
+ */
+export function variantStatus(variant: string): StatusFillValue | null {
+  switch (variant) {
+    case Variant.Success:
+      return StatusFill.Enabled;
+    case Variant.Info:
+      return StatusFill.Pending;
+    case Variant.Danger:
+      return StatusFill.Expired;
     default:
       return null;
   }

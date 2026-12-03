@@ -3,7 +3,11 @@ import {property, state} from 'lit/decorators.js';
 import type {CSSResultGroup, PropertyValues} from 'lit';
 import styles from './badge.styles.js';
 import {Color, type ColorValue} from '@src/constants/colors';
-import type {StatusShape} from '@src/constants/statuses';
+import {
+  statusVariant,
+  type StatusFillValue,
+  type StatusShape,
+} from '@src/constants/statuses';
 import '../indicator/indicator.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {Size, type SizeValue} from '@src/constants/size';
@@ -12,7 +16,8 @@ import {Size, type SizeValue} from '@src/constants/size';
  * @summary A colored status pill: a `<craft-indicator>` dot (by default)
  * followed by a label. `fill` sets the badge color from the shared `Color`
  * palette — the surface renders in the quiet tone of that color and the
- * indicator in the loud tone.
+ * indicator in the loud tone. A status `fill` (`live`, `pending`, …) draws the
+ * dot in the status's colors and the pill in the variant that shares them.
  *
  * @slot - The label content shown after the indicator.
  * @slot prefix - The leading content; defaults to a `<craft-indicator>` whose
@@ -33,8 +38,11 @@ import {Size, type SizeValue} from '@src/constants/size';
 export default class CraftBadge extends LitElement {
   static override styles: CSSResultGroup = [styles];
 
-  /** The badge color — a color value from `Color` (e.g. `red`, `emerald`). */
-  @property({reflect: true}) fill: ColorValue = Color.Gray;
+  /**
+   * The badge color — a color value from `Color` (e.g. `red`, `emerald`), or a
+   * status from `statusFill()`.
+   */
+  @property({reflect: true}) fill: ColorValue | StatusFillValue = Color.Gray;
 
   /**
    * The shape of the default indicator when the user's "Use shapes to
@@ -111,7 +119,7 @@ export default class CraftBadge extends LitElement {
   }
 
   /** The resolved color value used for the badge fill. */
-  private getFill(): ColorValue {
+  private getFill(): string {
     return this.fill;
   }
 
@@ -119,7 +127,7 @@ export default class CraftBadge extends LitElement {
     // Set the colorable context from `fill` so the badge's own surface/border/
     // text colors (which read --c-color-*) reflect the chosen color.
     if (changed.has('fill')) {
-      this.dataset.color = this.getFill();
+      this.dataset.color = statusVariant(this.fill) ?? this.fill;
     }
   }
 

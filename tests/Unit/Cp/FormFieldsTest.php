@@ -465,7 +465,7 @@ describe('selectizeHtml', function () {
             ],
         ]);
 
-        expect(html_entity_decode($html))->toContain('"indicator":{"fill":"teal"}')
+        expect(html_entity_decode($html))->toContain('"indicator":{"fill":"enabled"}')
             ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"white"}');
     });
 
