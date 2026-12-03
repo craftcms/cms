@@ -54,6 +54,7 @@ class UiResolver
             values: $this->values,
             errors: $errors,
             globalErrors: $globalErrors,
+            gap: $ui->getGap()?->value,
         );
 
         Json::encode($payload, JSON_THROW_ON_ERROR);
@@ -253,6 +254,7 @@ class UiResolver
             deltaGroup: $deltaGroup,
             uis: $uis,
             reactive: $control->isReactive(),
+            reloadsScreen: $control instanceof Controls\Control && $control->getReloadsScreen(),
             emptyValue: $control->emptyValue(),
             nestsUis: $control->nestsUis(),
             omitNullValue: $control->omitNullValue(),

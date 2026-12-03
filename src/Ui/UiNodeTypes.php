@@ -8,8 +8,9 @@ use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
-use CraftCms\Cms\Ui\Nodes\Block;
+use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Callout;
+use CraftCms\Cms\Ui\Nodes\Card;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\ElementIndex;
 use CraftCms\Cms\Ui\Nodes\Field;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Nodes\TemplateContent;
+use CraftCms\Cms\Ui\Nodes\TextContent;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
@@ -42,8 +44,9 @@ class UiNodeTypes extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         Action::class,
         ActionMenu::class,
-        Block::class,
+        Button::class,
         Callout::class,
+        Card::class,
         CopyAttribute::class,
         ElementIndex::class,
         Field::class,
@@ -59,5 +62,6 @@ class UiNodeTypes extends TypeRegistry
         Tab::class,
         Table::class,
         TemplateContent::class,
+        TextContent::class,
     ];
 }

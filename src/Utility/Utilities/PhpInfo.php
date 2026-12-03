@@ -8,7 +8,8 @@ use CraftCms\Cms\Cp\Enums\TableAppearance;
 use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Support\Facades\Security;
 use CraftCms\Cms\Support\Str;
-use CraftCms\Cms\Ui\Nodes\Block;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
@@ -49,7 +50,7 @@ class PhpInfo extends Utility
     #[Override]
     public static function ui(): Ui
     {
-        $ui = Ui::make();
+        $sections = [];
 
         foreach (self::phpInfo() as $section => $values) {
             $uid = Str::slug($section);
@@ -59,23 +60,21 @@ class PhpInfo extends Utility
                 $rows[] = ['name' => $name, 'value' => $value];
             }
 
-            $ui->add(
-                Block::make($uid, [
-                    Heading::make("$uid-heading", $section),
-                    Table::make("$uid-table")
-                        ->columns([
-                            ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
-                            ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
-                        ])
-                        ->rows($rows)
-                        ->appearance(TableAppearance::Aligned)
-                        ->spacing(TableSpacing::Compact)
-                        ->fixedLayout(),
-                ])
-            );
+            $sections[] = Group::make($uid, [
+                Heading::make("$uid-heading", $section),
+                Table::make("$uid-table")
+                    ->columns([
+                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                        ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
+                    ])
+                    ->rows($rows)
+                    ->appearance(TableAppearance::Aligned)
+                    ->spacing(TableSpacing::Compact)
+                    ->fixedLayout(),
+            ])->gap(Spacing::None);
         }
 
-        return $ui;
+        return Ui::make($sections);
     }
 
     /**

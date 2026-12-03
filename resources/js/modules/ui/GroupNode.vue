@@ -7,7 +7,8 @@
   import {useMounted} from '@vueuse/core';
   import {computed} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
-  import UiNodeList from './UiNodeList.vue';
+  import UiLayoutList from './UiLayoutList.vue';
+  import type {UiLayout} from './layout';
   import {useOptionalUiRenderer} from './renderer/context';
   import {useOutlets} from './outlets';
   import type {UiChange, UiNodePayload, UiPayload} from './types';
@@ -45,6 +46,7 @@
     hidden?: boolean;
     /** A named outlet to render in, when one is present — see `outlets.ts`. */
     outlet?: string;
+    layout?: UiLayout;
   };
 
   const props = defineProps<{
@@ -147,11 +149,12 @@
         v-html="node.props.warningHtml"
       />
       <!-- One field group, which the fieldset's sub-label styles expect as its direct child. -->
-      <UiNodeList
+      <UiLayoutList
         slot="input"
-        layout="grid"
+        :layout="node.props.layout"
+        list-layout="grid"
         :class="{
-          'auto-widths': true,
+          'auto-widths': !node.props.layout,
           'group-fields-loading': showLoading,
         }"
         :nodes="node.children ?? []"
@@ -173,7 +176,13 @@
     </craft-field>
     <component
       v-else
-      :is="node.props.collapsible ? 'craft-disclosure' : 'fieldset'"
+      :is="
+        node.props.collapsible
+          ? 'craft-disclosure'
+          : node.props.label
+            ? 'fieldset'
+            : 'div'
+      "
       :label="node.props.collapsible ? node.props.label : undefined"
       .open="
         node.props.collapsible ? (node.props.expanded ?? false) : undefined
@@ -190,8 +199,9 @@
       <legend v-if="!node.props.collapsible && node.props.label">
         {{ node.props.label }}
       </legend>
-      <UiNodeList
+      <UiLayoutList
         :slot="node.props.collapsible ? 'content' : undefined"
+        :layout="node.props.layout ?? {direction: 'vertical'}"
         :class="{'group-fields-loading': showLoading}"
         :nodes="node.children ?? []"
         :values="values"

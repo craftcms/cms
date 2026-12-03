@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
   import type {UrlMethodPair} from '@inertiajs/core';
-  import {useForm, usePage} from '@inertiajs/vue3';
-  import {computed, provide, shallowRef, toRaw, watch} from 'vue';
+  import {router, useForm, usePage} from '@inertiajs/vue3';
+  import {computed, nextTick, provide, shallowRef, toRaw, watch} from 'vue';
   import type {
     ActionItem,
     ActionItemButton,
@@ -14,8 +14,9 @@
     type UseAppLayoutOptions,
   } from '@/common/composables/useAppLayout';
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
+  import {useSlideout} from '@/common/slideouts';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
-  import {UiTableFlush} from '@/modules/ui/runtime';
+  import {UiTableFlush, valueAt} from '@/modules/ui/runtime';
   import type {
     UiChange,
     UiChangeKind,
@@ -268,6 +269,51 @@
 
   function onChange(change: UiChange, values: UiPayload['values']): void {
     emit('change', change, values);
+
+    if (change.reloadsScreen) {
+      reloadScreen(change.path, values);
+    }
+  }
+
+  const slideout = useSlideout();
+  let revertingReload = false;
+
+  /** Fetches the screen again for a changed value. See `Control::reloadsScreen()`. */
+  function reloadScreen(path: string[], values: UiPayload['values']): void {
+    if (revertingReload) {
+      return;
+    }
+
+    const baseline = shownUi.value.values;
+    const [key] = path;
+    const others = (source: UiPayload['values']) =>
+      JSON.stringify({...source, [key!]: undefined});
+
+    if (
+      others(values) !== others(baseline) &&
+      !window.confirm(t('Are you sure you want to discard your changes?'))
+    ) {
+      // Next tick, so the control renders the chosen value before it's put back.
+      void nextTick(() => {
+        revertingReload = true;
+        setValue(path, valueAt(baseline, path));
+        revertingReload = false;
+      });
+
+      return;
+    }
+
+    const url = new URL(
+      slideout?.instance.href || window.location.href,
+      window.location.origin
+    );
+    url.searchParams.set(path.at(-1)!, String(valueAt(values, path) ?? ''));
+
+    if (slideout) {
+      void slideout.reload({href: url.toString()});
+    } else {
+      router.visit(url.toString(), {preserveScroll: true});
+    }
   }
 
   defineExpose({save, setValue});

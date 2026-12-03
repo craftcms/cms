@@ -16,8 +16,14 @@
         "component": "craft:choice",
         "props": {
           "options": [
-            {"label": "Normal", "value": "normal"},
-            {"label": "Enlarged", "value": "enlarged"}
+            {
+              "label": "Normal",
+              "value": "normal"
+            },
+            {
+              "label": "Enlarged",
+              "value": "enlarged"
+            }
           ],
           "multiple": false,
           "presentation": "select",
@@ -75,7 +81,11 @@
           "control": {
             "type": "CraftCms\\Cms\\Ui\\Controls\\Number",
             "component": "craft:number",
-            "props": {"inputType": "number", "min": 1, "size": 3},
+            "props": {
+              "inputType": "number",
+              "min": 1,
+              "size": 3
+            },
             "path": ["settings", "fieldLimit"],
             "mode": "editable",
             "deltaGroup": ["settings"],
@@ -87,14 +97,24 @@
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
           "component": "craft:field",
-          "props": {"label": "Unit", "instructions": null, "required": false},
+          "props": {
+            "label": "Unit",
+            "instructions": null,
+            "required": false
+          },
           "control": {
             "type": "CraftCms\\Cms\\Ui\\Controls\\Choice",
             "component": "craft:choice",
             "props": {
               "options": [
-                {"label": "Characters", "value": "chars"},
-                {"label": "Bytes", "value": "bytes"}
+                {
+                  "label": "Characters",
+                  "value": "chars"
+                },
+                {
+                  "label": "Bytes",
+                  "value": "bytes"
+                }
               ],
               "multiple": false,
               "presentation": "select"
@@ -110,54 +130,45 @@
       ]
     },
     {
-      "type": "CraftCms\\Cms\\Ui\\Nodes\\Group",
-      "component": "craft:group",
-      "props": {"label": null},
-      "uid": "plain-text-behavior",
-      "gridItem": true,
-      "children": [
-        {
-          "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
-          "component": "craft:field",
-          "props": {
-            "label": "Use a monospaced font",
-            "instructions": null,
-            "required": false
-          },
-          "control": {
-            "type": "CraftCms\\Cms\\Ui\\Controls\\Lightswitch",
-            "component": "craft:lightswitch",
-            "props": [],
-            "path": ["settings", "code"],
-            "mode": "editable",
-            "deltaGroup": ["settings", "code"],
-            "readable": true,
-            "writable": true
-          },
-          "gridItem": true
-        },
-        {
-          "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
-          "component": "craft:field",
-          "props": {
-            "label": "Allow line breaks",
-            "instructions": null,
-            "required": false
-          },
-          "control": {
-            "type": "CraftCms\\Cms\\Ui\\Controls\\Lightswitch",
-            "component": "craft:lightswitch",
-            "props": [],
-            "path": ["settings", "multiline"],
-            "mode": "editable",
-            "deltaGroup": ["settings", "multiline"],
-            "reactive": true,
-            "readable": true,
-            "writable": true
-          },
-          "gridItem": true
-        }
-      ]
+      "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
+      "component": "craft:field",
+      "props": {
+        "label": "Use a monospaced font",
+        "instructions": null,
+        "required": false
+      },
+      "control": {
+        "type": "CraftCms\\Cms\\Ui\\Controls\\Lightswitch",
+        "component": "craft:lightswitch",
+        "props": [],
+        "path": ["settings", "code"],
+        "mode": "editable",
+        "deltaGroup": ["settings", "code"],
+        "readable": true,
+        "writable": true
+      },
+      "gridItem": true
+    },
+    {
+      "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
+      "component": "craft:field",
+      "props": {
+        "label": "Allow line breaks",
+        "instructions": null,
+        "required": false
+      },
+      "control": {
+        "type": "CraftCms\\Cms\\Ui\\Controls\\Lightswitch",
+        "component": "craft:lightswitch",
+        "props": [],
+        "path": ["settings", "multiline"],
+        "mode": "editable",
+        "deltaGroup": ["settings", "multiline"],
+        "reactive": true,
+        "readable": true,
+        "writable": true
+      },
+      "gridItem": true
     },
     {
       "type": "CraftCms\\Cms\\Ui\\Nodes\\Group",
@@ -180,7 +191,10 @@
           "control": {
             "type": "CraftCms\\Cms\\Ui\\Controls\\Number",
             "component": "craft:number",
-            "props": {"inputType": "number", "min": 1},
+            "props": {
+              "inputType": "number",
+              "min": 1
+            },
             "path": ["settings", "initialRows"],
             "mode": "editable",
             "deltaGroup": ["settings", "initialRows"],

@@ -3077,8 +3077,8 @@ describe('UiRenderer', () => {
       'Expected the field limit group.'
     ).props.dependsOn = ['settings', 'placeholder'];
     required(
-      refreshable.nodes[3],
-      'Expected the behavior group.'
+      refreshable.nodes[5],
+      'Expected the multiline group.'
     ).props.dependsOn = ['settings', 'uiMode'];
     await mount(refreshable, {refresh});
 
@@ -3100,7 +3100,7 @@ describe('UiRenderer', () => {
     );
     const otherGroup = required(
       container.querySelector<HTMLElement>(
-        '[data-ui-node="plain-text-behavior"]'
+        '[data-ui-node="plain-text-multiline-settings"]'
       ),
       'Expected the other group.'
     );
@@ -3224,8 +3224,7 @@ describe('UiRenderer', () => {
     const refreshable = clonePayload();
     Object.assign(refreshable, {refreshable: true});
     required(
-      required(refreshable.nodes[3], 'Expected the behavior field group.')
-        .children?.[0],
+      refreshable.nodes[3],
       'Expected the code field node.'
     ).control!.reactive = true;
     await mount(refreshable, {refresh});
@@ -3253,8 +3252,7 @@ describe('UiRenderer', () => {
     const refreshable = clonePayload();
     Object.assign(refreshable, {refreshable: true});
     required(
-      required(refreshable.nodes[3], 'Expected the behavior field group.')
-        .children?.[0],
+      refreshable.nodes[3],
       'Expected the code field node.'
     ).control!.reactive = true;
     await mount(refreshable, {refresh});

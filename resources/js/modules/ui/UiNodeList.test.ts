@@ -52,11 +52,16 @@ const scope = (uid: string, children: UiNodePayload[]): UiNodePayload => ({
   children,
 });
 
-const block = (uid: string, children: UiNodePayload[]): UiNodePayload => ({
-  type: 'CraftCms\\Cms\\Ui\\Nodes\\Block',
-  component: 'craft:block',
+const group = (
+  uid: string,
+  children: UiNodePayload[],
+  direction: 'vertical' | 'horizontal' = 'vertical'
+): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+  component: 'craft:group',
   uid,
-  props: {},
+  props: {label: null, layout: {direction, gap: 'sm'}},
+  gridItem: true,
   children,
 });
 
@@ -129,6 +134,15 @@ it('puts each run of field-grid nodes with a field in a field group, with other 
   ]);
 });
 
+it('adds no field group to a run of hidden fields', async () => {
+  const container = await mount([
+    {...field('key'), component: 'craft:hidden-field'},
+    separator('rule'),
+  ]);
+
+  expect(container.querySelector('craft-field-group')).toBeNull();
+});
+
 it('adds no field group to a run without a field', async () => {
   const container = await mount([
     heading('intro'),
@@ -153,17 +167,33 @@ it('lays a scope’s nodes out with the nodes around it', async () => {
   ]);
 });
 
-it('lays a block out as one node, with its own nodes inside', async () => {
+it('lays a group out as one node, with its own nodes inside', async () => {
   const container = await mount([
     heading('intro'),
-    block('section', [heading('title'), separator('rule')]),
+    group('section', [heading('title'), separator('rule')]),
     field('outro'),
   ]);
 
-  expect(stackShape(container)).toEqual(['intro', 'section', 'group(field)']);
+  expect(stackShape(container)).toEqual(['group(intro, section, field)']);
   expect(
     stackShape(container.querySelector('[data-ui-node="section"]')!)
   ).toEqual(['title', 'rule']);
+});
+
+it('makes each node in a row its own item, keeping its width', async () => {
+  const container = await mount([
+    group('row', [field('start'), field('end')], 'horizontal'),
+  ]);
+  const row = container.querySelector('[data-ui-node="row"] > .ui-layout')!;
+
+  expect(row.classList).toContain('ui-layout--horizontal');
+  expect(row.getAttribute('style')).toContain(
+    '--ui-layout-gap: var(--c-spacing-sm)'
+  );
+  expect([...row.children].map((child) => child.localName)).toEqual([
+    'craft-field',
+    'craft-field',
+  ]);
 });
 
 it('adds no wrappers for a host that lays the nodes out itself', async () => {

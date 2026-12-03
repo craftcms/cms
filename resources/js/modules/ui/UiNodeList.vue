@@ -103,9 +103,12 @@
 
   const items = computed(() => flatten(props.nodes));
 
-  /** Whether the node is a field, or holds one. */
+  /** Whether the node is a visible field, or holds one. */
   function hasField(node: UiNodePayload): boolean {
-    return Boolean(node.control) || (node.children ?? []).some(hasField);
+    return (
+      (Boolean(node.control) && node.component !== 'craft:hidden-field') ||
+      (node.children ?? []).some(hasField)
+    );
   }
 
   const segments = computed<Segment[]>(() => {
@@ -469,9 +472,9 @@
 </template>
 
 <style scoped>
-  .ui-node-list {
+  /* A layout lays its own nodes out; see `UiLayoutList.vue`. */
+  .ui-node-list:not(.ui-layout) {
     display: grid;
-    gap: var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)));
   }
 
   .ui-node-list > * {

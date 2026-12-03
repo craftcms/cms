@@ -334,6 +334,7 @@
       path: control.value.path,
       scope: props.scope,
       refreshable: refreshable.value,
+      reloadsScreen: control.value.reloadsScreen,
       control: detail,
     });
   }

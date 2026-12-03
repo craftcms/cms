@@ -18,7 +18,8 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\PHP;
 use CraftCms\Cms\Ui\Contracts\Node;
-use CraftCms\Cms\Ui\Nodes\Block;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Table;
@@ -95,9 +96,9 @@ class SystemReport extends Utility
     }
 
     /** @param list<Node> $nodes */
-    private static function section(string $uid, string $heading, array $nodes): Block
+    private static function section(string $uid, string $heading, array $nodes): Group
     {
-        return Block::make($uid, [Heading::make("$uid-heading", $heading), ...$nodes]);
+        return Group::make($uid, [Heading::make("$uid-heading", $heading), ...$nodes])->gap(Spacing::None);
     }
 
     /**

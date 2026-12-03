@@ -12,6 +12,7 @@ use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\Nodes\Concerns\HasFieldPresentation;
+use CraftCms\Cms\Ui\Nodes\Concerns\HasLayout;
 use CraftCms\Cms\Ui\Nodes\Concerns\HasVisibility;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -47,6 +48,7 @@ use InvalidArgumentException;
 class Group extends Container implements FieldGridItem
 {
     use HasFieldPresentation;
+    use HasLayout;
     use HasVisibility;
 
     private bool $collapsible = false;
@@ -70,9 +72,9 @@ class Group extends Container implements FieldGridItem
             return self::fieldHtml($node, $payload, $renderer);
         }
 
-        $children = FieldGroup::make()
-            ->children([new HtmlString($renderer->renderNodes($node->children ?? [], $payload))])
-            ->attributes(['slot' => ($node->props['collapsible'] ?? false) ? 'content' : null]);
+        $children = self::childrenHtml($node, $payload, $renderer, [
+            'slot' => ($node->props['collapsible'] ?? false) ? 'content' : null,
+        ]);
         $attributes = [
             'data-ui-node' => $node->uid,
             ...self::visibilityAttributes($node->props),
@@ -83,14 +85,38 @@ class Group extends Container implements FieldGridItem
         }
 
         if ($node->props['collapsible'] ?? false) {
-            return Html::tag('craft-disclosure', $children->toHtml(), [
+            return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
                 'open' => $node->props['expanded'] ?? false,
                 ...$attributes,
             ]);
         }
 
-        return Html::tag('fieldset', ($label ? Html::tag('legend', Html::encode($label)) : '').$children->toHtml(), $attributes);
+        if (! $label) {
+            return Html::tag('div', $children, $attributes);
+        }
+
+        return Html::tag('fieldset', Html::tag('legend', Html::encode($label)).$children, $attributes);
+    }
+
+    /**
+     * The group’s children: on the field grid, or in the group’s layout when it has one.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private static function childrenHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer, array $attributes = []): string
+    {
+        $html = $renderer->renderNodes($node->children ?? [], $payload);
+        $layout = $node->props['layout'] ?? null;
+
+        if ($layout !== null) {
+            return Html::tag('div', $html, [...$attributes, ...self::layoutAttributes($layout)]);
+        }
+
+        return FieldGroup::make()
+            ->children([new HtmlString($html)])
+            ->attributes($attributes)
+            ->toHtml();
     }
 
     /** @param list<Node> $children */
@@ -187,6 +213,7 @@ class Group extends Container implements FieldGridItem
                 'dependsOn' => $this->dependsOn,
                 'outlet' => $this->outlet,
             ]),
+            ...$this->layoutProps(),
             ...$this->visibilityProps(),
         ];
     }
@@ -200,13 +227,12 @@ class Group extends Container implements FieldGridItem
 
         return self::fieldComponent($props)
             ->fieldset()
-            ->input(
-                FieldGroup::make()
-                    ->children([
-                        new HtmlString($renderer->renderNodes($node->children ?? [], $payload)),
-                    ])
-                    ->attributes(['class' => 'auto-widths']),
-            )
+            ->input(new HtmlString(self::childrenHtml(
+                $node,
+                $payload,
+                $renderer,
+                isset($props['layout']) ? [] : ['class' => 'auto-widths'],
+            )))
             ->attributes([
                 'class' => isset($props['width']) ? "width-{$props['width']}" : null,
                 'data-ui-node' => $node->uid,
