@@ -26,6 +26,19 @@ The one exception is copy confirmations: `<craft-copy-button>` and `<craft-link>
 
 Ask whether the person can carry on. If something failed or is blocking them, use `triangle-exclamation`. If they can carry on but should know something, use `circle-exclamation`.
 
+## Actions
+
+| Icon                                         | Name          | Means                                    | Use for                                                                                                                      |
+| -------------------------------------------- | ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <craft-icon name="trash"></craft-icon>       | `trash`       | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs    |
+| <craft-icon name="xmark-large"></craft-icon> | `xmark-large` | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing |
+
+### Delete or remove?
+
+Ask whether the action destroys something that's saved on its own. If it does, use `trash`, even when the label says "Remove", "Revoke" or "Release". If it only takes an item out of the value being edited, which the person can still discard by not saving, use `xmark-large`.
+
+Chips are the exception: their remove button uses the smaller `xmark`, since `xmark-large` is too big at chip size.
+
 ## Callouts
 
 Don't pass an `icon` to a callout just to show its variant's meaning. The variant already supplies one, so leave it out:
