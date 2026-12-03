@@ -91,6 +91,8 @@
   box-shadow:
     0 0 0 1px var(--c-color-neutral-border-quiet),
     var(--c-shadow-overlay);
+  /* forced colors drop the box shadow; this edge shows in its place */
+  outline: 1px solid transparent;
   color: var(--c-text-default);
 
   > * {
