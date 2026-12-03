@@ -341,6 +341,72 @@ final class Concepts
                     ],
                 ],
             ],
+            'edit' => [
+                'title' => 'Edit',
+                'summary' => 'The pencil means edit or rename. The pen and pen-to-square were used for the same thing in a few places. Pen-to-square stays as the icon for fields, and save commands use the floppy disk.',
+                'demos' => [],
+                'groups' => [
+                    [
+                        'heading' => 'Edit or rename',
+                        'expect' => 'pencil',
+                        'note' => 'The edit alias resolves to the pencil.',
+                        'rows' => [
+                            ['label' => 'Edit element', 'context' => 'Element action menu', 'file' => 'src/Element/Concerns/HasControlPanelUI.php', 'anchor' => "sprintf('action-edit-%s'", 'href' => 'entries'],
+                            ['label' => 'Edit (card)', 'context' => 'Element card edit button', 'file' => 'src/Cp/Html/ElementHtml.php', 'anchor' => "->icon('edit')", 'onAnchor' => true],
+                            ['label' => 'Edit (relation chip menu)', 'context' => 'Relation field chip menu', 'file' => 'resources/js/modules/ui/element-select/chipMenu.ts', 'anchor' => 'if (handlers.edit && element.canEdit === true)'],
+                            ['label' => 'Edit (relation card)', 'context' => 'Relation field, card view', 'file' => 'resources/js/modules/ui/ElementSelectControl.vue', 'anchor' => 'v-if="list.isCards.value && canEditElement(element.id)"'],
+                            ['label' => 'Edit (nested card)', 'context' => 'Nested element cards', 'file' => 'resources/js/modules/ui/nested-elements/NestedElementCardActions.vue', 'anchor' => 'data-edit-element'],
+                            ['label' => 'Edit (release preview)', 'context' => 'Release preview toolbar. Was pen', 'file' => 'resources/js/modules/releases/components/ReleasePreview.vue', 'anchor' => 'ref="editButton"'],
+                            ['label' => 'Open in Image Editor', 'context' => 'Asset action menu', 'file' => 'src/Asset/Elements/Asset.php', 'anchor' => "t('Open in Image Editor')", 'href' => 'assets'],
+                            ['label' => 'Open in Image Editor (menu button)', 'context' => 'Asset edit page menu', 'file' => 'src/Asset/Elements/Asset.php', 'anchor' => "t('Open in Image Editor')", 'occurrence' => 2, 'before' => true],
+                            ['label' => 'Edit link', 'context' => 'Link field chip menu', 'file' => 'resources/js/modules/link-field/link-input.ts', 'anchor' => "label: t('Edit'),", 'before' => true],
+                            ['label' => 'Edit comment', 'context' => 'Activity timeline comment menu', 'file' => 'resources/js/modules/activity/components/ActivityTimelineComment.vue', 'anchor' => "[{label: t('Edit'), icon:", 'onAnchor' => true],
+                            ['label' => 'Edit token', 'context' => 'My Account → Tokens', 'file' => 'resources/js/pages/users/Tokens.vue', 'anchor' => 'onClick: () => openTokenModal(row.original)', 'before' => true],
+                            ['label' => 'Edit system message', 'context' => 'Utilities → System Messages', 'file' => 'resources/js/modules/utilities/components/system-messages/SystemMessages.vue', 'anchor' => '@click="openEditor(message, $event)"', 'href' => 'utilities/system-messages'],
+                            ['label' => 'Edit skill', 'context' => 'AI skills', 'file' => 'resources/js/modules/ai/skills/AiSkills.vue', 'anchor' => '@click="openEditor(skill.editUrl, $event)"'],
+                            ['label' => 'Edit route', 'context' => 'Settings → Routes', 'file' => 'resources/js/pages/settings/routes/Index.vue', 'anchor' => '<craft-icon name="pencil"', 'onAnchor' => true, 'href' => 'settings/routes'],
+                            ['label' => 'Edit route (legacy)', 'context' => 'Legacy routes page', 'file' => 'packages/craftcms-legacy/routes/src/routes.js', 'anchor' => "Craft.ui.icon('edit')", 'onAnchor' => true],
+                            ['label' => 'Edit route button (legacy)', 'context' => 'Legacy routes page', 'file' => 'packages/craftcms-legacy/routes/src/routes.js', 'anchor' => "class: 'chromeless small edit-btn'"],
+                            ['label' => 'Edit referencing condition', 'context' => 'Deletion blocker', 'file' => 'src/DeletionBlocker/ConditionReferencesBlocker.php', 'anchor' => "t('Edit {name}'", 'before' => true],
+                            ['label' => 'Rename conversation', 'context' => 'AI assistant conversation menu', 'file' => 'resources/js/modules/ai/assistant/AssistantConversationMenu.vue', 'anchor' => "label: t('Rename…'),"],
+                            ['label' => 'Rename group', 'context' => 'Grouped entry type manager', 'file' => 'resources/js/modules/grouped-entry-type-manager/grouped-entry-type-manager.ts', 'anchor' => "label: t('Rename'),", 'before' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Edited or changed',
+                        'expect' => 'pencil',
+                        'note' => 'Things that were edited, or are being edited.',
+                        'rows' => [
+                            ['label' => 'Unsaved changes notice', 'context' => 'Element editor callout', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'v-if="payload.notice"', 'href' => 'entries'],
+                            ['label' => 'Draft notice', 'context' => 'Element edit page', 'file' => 'src/Http/Controllers/Elements/EditElementController.php', 'anchor' => "'class' => ['draft-icon']"],
+                            ['label' => 'Draft notice (legacy)', 'context' => 'Legacy element editor', 'file' => 'packages/craftcms-legacy/cpcompat/src/element-editor.js', 'anchor' => "class: 'draft-icon'"],
+                            ['label' => 'Activity: Updated', 'context' => 'Element activity timeline', 'file' => 'src/Activity/EventTypes/ElementUpdated.php', 'anchor' => 'ICON ='],
+                            ['label' => 'Workflow: edited', 'context' => 'Workflow timeline', 'file' => 'src/Workflow/Workflows.php', 'anchor' => 'WorkflowActivityType::Edit =>', 'onAnchor' => true],
+                            ['label' => 'AI: Proposed changes', 'context' => 'AI assistant tool step. Was pen-to-square', 'file' => 'resources/js/modules/ai/assistant/AssistantChat.vue', 'anchor' => "done: () => t('Proposed changes')", 'before' => true],
+                            ['label' => 'Overridden field', 'context' => 'Field layout designer indicator', 'file' => 'src/FieldLayout/LayoutElements/CustomField.php', 'anchor' => "'iconColor' => 'teal'", 'before' => true],
+                            ['label' => 'Overridden entry type', 'context' => 'Field layout designer indicator', 'file' => 'src/Entry/Data/EntryType.php', 'anchor' => "'iconColor' => 'teal'", 'before' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Save commands',
+                        'expect' => 'floppy-disk',
+                        'rows' => [
+                            ['label' => 'Save', 'context' => 'Command palette, in the element editor', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => "id: 'editor-save',"],
+                            ['label' => 'Save menu items', 'context' => 'Command palette, in the element editor', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'id: `editor-save-menu-${index}`'],
+                            ['label' => 'Footer buttons', 'context' => 'Command palette, in the element editor. Apply draft and the like. Was pen-to-square', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => 'id: `editor-button-${index}`'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Fields',
+                        'expect' => 'pen-to-square',
+                        'note' => 'The icon for fields themselves, not an action.',
+                        'rows' => [
+                            ['label' => 'Settings → Fields', 'context' => 'Settings index', 'file' => 'src/Cp/Settings.php', 'anchor' => "'iconName' => 'pen-to-square'", 'onAnchor' => true, 'href' => 'settings'],
+                            ['label' => 'Field (command palette)', 'context' => 'Command palette, a field without its own icon', 'file' => 'src/Cp/CommandPalette/Pages.php', 'anchor' => "?? 'pen-to-square'", 'onAnchor' => true],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }
