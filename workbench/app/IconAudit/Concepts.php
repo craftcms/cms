@@ -600,6 +600,81 @@ final class Concepts
                     ],
                 ],
             ],
+            'arrows' => [
+                'title' => 'Undo, Refresh & Replace',
+                'summary' => 'Circular arrows meant undo, refresh, retry and replace. Now going back, undoing a step, doing it again and swapping each have their own icon, and rotating an image no longer looks like undo.',
+                'demos' => [],
+                'groups' => [
+                    [
+                        'heading' => 'Goes back to an earlier state',
+                        'expect' => 'arrow-rotate-left',
+                        'rows' => [
+                            ['label' => 'Discard changes', 'context' => 'Element editor action menu', 'file' => 'resources/js/modules/elements/components/ElementEditor.vue', 'anchor' => "id: 'editor-discard-changes',", 'href' => 'entries'],
+                            ['label' => 'Reset to original', 'context' => 'Image editor', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => "@click=\"askToConfirm('reset')\"", 'before' => true, 'href' => 'assets'],
+                            ['label' => 'Restored', 'context' => 'Element activity timeline. Was rotate-left', 'file' => 'src/Activity/EventTypes/ElementRestored.php', 'anchor' => 'ICON ='],
+                            ['label' => 'Revision restored', 'context' => 'Element activity timeline. Was rotate-left', 'file' => 'src/Activity/EventTypes/RevisionRestored.php', 'anchor' => 'ICON ='],
+                            ['label' => 'Review reset, withdrawn or sent back', 'context' => 'Workflow activity. Was rotate', 'file' => 'src/Workflow/Workflows.php', 'anchor' => "default => 'arrow-rotate-left'", 'onAnchor' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Undoes one step',
+                        'expect' => 'arrow-turn-left',
+                        'rows' => [
+                            ['label' => 'Undo', 'context' => 'Image editor', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => ':id="undoButtonId"', 'href' => 'assets'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Redoes one step',
+                        'expect' => 'arrow-turn-right',
+                        'rows' => [
+                            ['label' => 'Redo', 'context' => 'Image editor', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => ':id="redoButtonId"', 'href' => 'assets'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Does it again',
+                        'expect' => 'arrows-rotate',
+                        'note' => 'Refreshing, regenerating, rebuilding and retrying.',
+                        'rows' => [
+                            ['label' => 'Refresh', 'context' => 'Live preview', 'file' => 'resources/js/modules/elements/live-preview/PreviewLayout.vue', 'anchor' => ":label=\"t('Refresh')\"", 'before' => true],
+                            ['label' => 'Refresh', 'context' => 'Licensing issues', 'file' => 'resources/js/pages/licensing/Issues.vue', 'anchor' => 'slot="secondary-action"'],
+                            ['label' => 'Check for updates', 'context' => 'About Craft', 'file' => 'resources/js/common/components/AboutCraftUpdates.vue', 'anchor' => 'ref="checkButton"'],
+                            ['label' => 'Check for updates', 'context' => 'Command palette', 'file' => 'src/Cp/CommandPalette/Actions.php', 'anchor' => "->id('check-for-updates')"],
+                            ['label' => 'Rebuild project config', 'context' => 'Command palette', 'file' => 'src/Cp/CommandPalette/Actions.php', 'anchor' => "->id('rebuild-project-config')"],
+                            ['label' => 'Regenerate slug', 'context' => 'Slug field', 'file' => 'resources/js/modules/ui/SlugControl.vue', 'anchor' => ":aria-label=\"t('Regenerate slug')\"", 'before' => true, 'href' => 'entries'],
+                            ['label' => 'Retry', 'context' => 'Utilities → Queue Manager, a failed job. Was play', 'file' => 'resources/js/modules/utilities/components/queue-manager/RetryJobButton.vue', 'anchor' => '@click="retryJob"', 'href' => 'utilities/queue-manager'],
+                            ['label' => 'Retry all failed jobs', 'context' => 'Utilities → Queue Manager. Was play', 'file' => 'resources/js/modules/utilities/components/queue-manager/QueueManagerToolbar.vue', 'anchor' => '@click="retryAll"', 'href' => 'utilities/queue-manager'],
+                            ['label' => 'Retry all failed jobs', 'context' => 'Command palette. Was rotate, which resolves to undo’s rotate-left', 'file' => 'src/Cp/CommandPalette/Actions.php', 'anchor' => "->id('retry-failed-jobs')"],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Swaps one thing for another',
+                        'expect' => 'arrow-right-arrow-left',
+                        'note' => 'Replace used the refresh arrows.',
+                        'rows' => [
+                            ['label' => 'Replace', 'context' => 'Relation field chip menu', 'file' => 'resources/js/modules/ui/element-select/chipMenu.ts', 'anchor' => "label: t('Replace'),", 'before' => true, 'href' => 'entries'],
+                            ['label' => 'Replace', 'context' => 'Component select', 'file' => 'resources/js/modules/component-select/component-select.ts', 'anchor' => "label: t('Replace'),", 'before' => true],
+                            ['label' => 'Replace', 'context' => 'Element select input', 'file' => 'resources/js/modules/element-select-input/base-element-select-input.ts', 'anchor' => "label: t('Replace'),", 'before' => true],
+                            ['label' => 'Replace (adapter)', 'context' => 'Yii 2 adapter element select input', 'file' => 'yii2-adapter/resources/js/element-select-input/base-element-select-input.ts', 'anchor' => "label: t('Replace'),", 'before' => true],
+                            ['label' => 'Replace (legacy)', 'context' => 'Legacy component select input', 'file' => 'packages/craftcms-legacy/cpcompat/src/component-select-input.js', 'anchor' => "label: Craft.t('app', 'Replace'),", 'before' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Rotates an image left',
+                        'expect' => 'rotate-left',
+                        'rows' => [
+                            ['label' => 'Rotate Left', 'context' => 'Image editor. Was arrow-rotate-left, the undo icon', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => '@click="editor.rotate(-90)"', 'before' => true, 'href' => 'assets'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Rotates an image right',
+                        'expect' => 'rotate-right',
+                        'rows' => [
+                            ['label' => 'Rotate tab', 'context' => 'Image editor. Was rotate, which resolves to rotate-left', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => "{{ t('Rotate') }}", 'before' => true, 'href' => 'assets'],
+                            ['label' => 'Rotate Right', 'context' => 'Image editor. Was arrow-rotate-right', 'file' => 'resources/js/modules/image-editor/components/ImageEditorDialog.vue', 'anchor' => '@click="editor.rotate(90)"', 'before' => true, 'href' => 'assets'],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }
