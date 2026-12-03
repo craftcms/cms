@@ -359,14 +359,18 @@ export class PreviewFileModal {
 
     if (text === undefined) return;
 
-    const copyButton = this.#footerButton(t('Copy'), 'clipboard', async () => {
-      try {
-        await navigator.clipboard.writeText(text);
-        showNotice(t('Copied to clipboard.'));
-      } catch {
-        showError(t('Couldn’t copy to the clipboard.'));
+    const copyButton = this.#footerButton(
+      t('Copy'),
+      'custom-icons/clone-dashed',
+      async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          showNotice(t('Copied to clipboard.'));
+        } catch {
+          showError(t('Couldn’t copy to the clipboard.'));
+        }
       }
-    });
+    );
     this.#downloadButton.after(copyButton);
     this.#previewFooterItems.push(copyButton);
   }

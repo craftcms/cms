@@ -1182,7 +1182,7 @@ abstract class BaseField extends FieldLayoutElement
     {
         $config += [
             'id' => sprintf('action-copy-handle-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => t('Copy attribute name'),
             'promptLabel' => t('Attribute Name'),
             'attribute' => $this->attribute(),

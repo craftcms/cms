@@ -33,7 +33,6 @@ class CpAsset implements LegacyAssetInterface
             'arrows-rotate',
             'asterisk',
             'asterisk-slash',
-            'clipboard',
             'clone',
             'clone-dashed',
             'duplicate',

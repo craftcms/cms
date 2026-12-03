@@ -24,7 +24,7 @@
   const actions = computed(() => {
     const items: Array<ActionItem> = [
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy plugin handle'),
         action: {
           type: 'clipboard',
@@ -37,7 +37,7 @@
         },
       },
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy package name'),
         action: {
           type: 'clipboard',

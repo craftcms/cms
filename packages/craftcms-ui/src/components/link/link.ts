@@ -166,7 +166,7 @@ export default class CraftLink extends LitElement {
       case AsyncStates.Error:
         return {icon: 'xmark-large', label: t('Copy failed')};
       default:
-        return {icon: 'clipboard', label: t('Copy')};
+        return {icon: 'custom-icons/clone-dashed', label: t('Copy')};
     }
   }
 

@@ -561,7 +561,7 @@
         id: 'editor-copy-id',
         label: t('Copy ID'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: String(id)},
       });
 
@@ -570,7 +570,7 @@
           id: 'editor-copy-reference-tag',
           label: t('Copy reference tag'),
           description,
-          icon: 'clipboard',
+          icon: 'custom-icons/clone-dashed',
           action: {type: 'clipboard', value: `{${payload.refHandle}:${id}}`},
         });
       }
@@ -581,7 +581,7 @@
         id: 'editor-copy-url',
         label: t('Copy URL'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: payload.elementUrl},
       });
     }
