@@ -517,6 +517,52 @@ final class Concepts
                     ],
                 ],
             ],
+            'globe' => [
+                'title' => 'Sites & Webpages',
+                'summary' => 'A globe means a site or a webpage. Write `world`, which shows the globe for the system’s time zone, and never name a continent. The plain globe is for global sets.',
+                'demos' => [],
+                'groups' => [
+                    [
+                        'heading' => 'Sites',
+                        'expect' => 'world',
+                        'note' => 'PHP may call Icons::earth(), which returns the same globe.',
+                        'rows' => [
+                            ['label' => 'Site switcher', 'context' => 'Breadcrumbs on multi-site screens', 'file' => 'src/Cp/SiteSwitcher.php', 'anchor' => "->id('site-crumb')"],
+                            ['label' => 'Site switcher (element editor)', 'context' => 'Breadcrumbs in the element editor', 'file' => 'src/Http/ViewModels/ElementEditViewModel.php', 'anchor' => "'icon' => Icons::earth(),", 'onAnchor' => true],
+                            ['label' => 'Site switcher (element index)', 'context' => 'Breadcrumbs on Twig element indexes', 'file' => 'resources/templates/_layouts/elementindex.twig', 'anchor' => "id: 'site-crumb',"],
+                            ['label' => 'Site menu', 'context' => 'Element index toolbar', 'file' => 'resources/js/modules/elements/index/components/ElementIndexToolbar.vue', 'anchor' => ":name.attr=\"'world'\"", 'onAnchor' => true, 'href' => 'entries'],
+                            ['label' => 'Site menu (legacy)', 'context' => 'Legacy site menu button', 'file' => 'resources/templates/_elements/sitemenu.twig', 'anchor' => 'sitemenubtn', 'onAnchor' => true],
+                            ['label' => 'Site switcher (global sets)', 'context' => 'Breadcrumbs when editing a global set', 'file' => 'yii2-adapter/resources/templates/globals/_edit.twig', 'anchor' => "id: 'site-crumb',"],
+                            ['label' => 'Sites', 'context' => 'Settings', 'file' => 'src/Cp/Settings.php', 'anchor' => "'label' => t('Sites'),", 'before' => true, 'href' => 'settings'],
+                            ['label' => 'No sites exist yet', 'context' => 'Settings → Sites empty state', 'file' => 'resources/js/pages/settings/sites/Index.vue', 'anchor' => 'No sites exist yet.', 'onAnchor' => true],
+                            ['label' => 'Site', 'context' => 'Command palette, a site’s settings', 'file' => 'src/Cp/CommandPalette/Pages.php', 'anchor' => '$add("site-$site->id"', 'onAnchor' => true],
+                            ['label' => 'Affiliated Site', 'context' => 'User field layout element. Was earth-americas', 'file' => 'src/FieldLayout/LayoutElements/Users/AffiliatedSiteField.php', 'anchor' => 'function uiIcon()'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Webpages',
+                        'expect' => 'world',
+                        'note' => 'The Link column keeps the globe in its header and each row’s link, though the link opens a new tab.',
+                        'rows' => [
+                            ['label' => 'Link column', 'context' => 'Element index table header', 'file' => 'src/Element/Concerns/DisplayedInIndex.php', 'anchor' => "'link' => ['label' => t('Link')", 'onAnchor' => true, 'pick' => 2, 'href' => 'entries'],
+                            ['label' => 'Link column (assets)', 'context' => 'Asset index table header', 'file' => 'src/Asset/Elements/Asset.php', 'anchor' => "'link' => ['label' => t('Link')", 'onAnchor' => true, 'pick' => 2, 'href' => 'assets'],
+                            ['label' => 'Visit webpage', 'context' => 'Link column cell', 'file' => 'src/Element/ElementAttributeRenderer.php', 'anchor' => "'title' => t('Visit webpage'),"],
+                            ['label' => 'Front end', 'context' => 'Command palette, a site’s front end', 'file' => 'src/Cp/CommandPalette/Pages.php', 'anchor' => "->description(t('Front end'))"],
+                            ['label' => 'craftcms.com', 'context' => 'Plugin Store sidebar. Was earth-americas', 'file' => 'resources/js/modules/plugin-store/composables/usePluginStoreLayout.ts', 'anchor' => "label: 'craftcms.com',", 'href' => 'plugin-store'],
+                            ['label' => 'Craft Console', 'context' => 'Plugin Store sidebar. Was earth-americas', 'file' => 'resources/js/modules/plugin-store/composables/usePluginStoreLayout.ts', 'anchor' => "label: 'Craft Console',", 'href' => 'plugin-store'],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Global sets',
+                        'expect' => 'globe',
+                        'note' => 'Global sets aren’t sites, so they get the plain globe.',
+                        'rows' => [
+                            ['label' => 'Globals', 'context' => 'Main navigation', 'file' => 'yii2-adapter/src/DeprecatedConcepts.php', 'anchor' => "'url' => 'globals',"],
+                            ['label' => 'Globals', 'context' => 'Settings → Deprecated', 'file' => 'yii2-adapter/src/DeprecatedConcepts.php', 'anchor' => "\$event->settings[\$label]['globals']"],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }

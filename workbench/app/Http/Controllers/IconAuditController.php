@@ -148,10 +148,10 @@ class IconAuditController
     /** @return list<string> */
     private function iconsOn(string $line): array
     {
-        preg_match_all('/[\'"]([a-z][a-z0-9-]*(?:\/[a-z0-9-]+)?)[\'"]/', $line, $matches);
+        preg_match_all('/[\'"]([a-z][a-z0-9-]*(?:\/[a-z0-9-]+)?)[\'"]|Icons::(earth)\(\)/', $line, $matches);
 
         return array_values(array_filter(
-            $matches[1],
+            array_map(fn (string $quoted, string $earth) => $earth !== '' ? 'world' : $quoted, $matches[1], $matches[2]),
             fn (string $name) => ! in_array($name, self::NOT_ICONS, true) && $this->exists($this->resolve($name)),
         ));
     }
@@ -171,7 +171,7 @@ class IconAuditController
         static $legacy;
         $legacy ??= new ReflectionClassConstant(Icons::class, 'LEGACY_ICON_MAP')->getValue();
 
-        return $legacy[$name] ?? (str_starts_with($name, 'custom-icons/') ? substr($name, 13) : $name);
+        return $legacy[$name] ?? preg_replace('#^(custom-icons|light|regular|solid)/#', '', $name);
     }
 
     private function exists(string $name): bool
