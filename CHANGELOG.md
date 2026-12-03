@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
+- Fixed a bug where routes’ action menus were empty in Settings → Routes when only one route existed. ([#21303](https://github.com/craftcms/cms/issues/21303), [#21339](https://github.com/craftcms/cms/pull/21339))
 
 ## 5.12.5 - 2026-12-01
 
