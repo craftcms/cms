@@ -953,7 +953,7 @@
       <div class="compare__title">
         <h1
           v-if="headingHtml"
-          class="compare__heading text-xl"
+          class="compare__heading cp-h1"
           v-html="headingHtml"
         ></h1>
         <h1 v-else class="compare__heading cp-h1">{{ title }}</h1>
@@ -963,7 +963,7 @@
           v-model="imageView"
           class="compare__image-views"
         />
-        <div v-if="closeUrl" class="compare__close text-xl">
+        <div v-if="closeUrl" class="compare__close cp-h1">
           <CpButtonLink
             id="compare-close"
             :href="closeUrl"
