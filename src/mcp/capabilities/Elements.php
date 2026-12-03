@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace craft\mcp\capabilities;
 
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\Queue;
 use craft\mcp\attributes\RequiresPermission;
@@ -19,6 +20,7 @@ use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements as ElementService;
 use craft\services\Users;
+use Illuminate\Support\Arr;
 use Mcp\Capability\Attribute\McpResource;
 use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
@@ -81,6 +83,7 @@ readonly class Elements
         private SchemaValidator $schemaValidator,
         private ChangeWarnings $warnings,
         private Users $users,
+        private ElementSerializer $elementSerializer,
     ) {
     }
 
@@ -120,6 +123,16 @@ readonly class Elements
         $adapter = $this->adapter($type);
         $this->assertValid($criteria, $adapter->schema()['criteria'], 'criteria', $type);
         $fields = ElementSerializer::fieldsArgument($context, $fields);
+
+        // List an owner's nested entries in their field order, as the control panel shows them. Entry queries join the
+        // owners table only when they're filtered by a nonempty owner.
+        if (
+            !isset($criteria['orderBy']) &&
+            $adapter::elementType() === Entry::class &&
+            array_filter(Arr::only($criteria, ['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner']))
+        ) {
+            $criteria['orderBy'] = 'elements_owners.sortOrder, elements.id';
+        }
 
         $query = $adapter->listQuery($actor);
         $page = $this->elementQueryCriteria->page($query, $criteria);
@@ -243,14 +256,14 @@ readonly class Elements
         }
 
         if ($asUnpublishedDraft) {
-            return $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes);
+            return $this->withNestedSummaries($adapter, $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes), $fields);
         }
 
         if ($draftName !== null || $draftNotes !== null) {
             throw new ToolCallException('draftName and draftNotes require asUnpublishedDraft.');
         }
 
-        return $adapter->create($attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->create($attributes, $fields, $actor), $fields);
     }
 
     /**
@@ -282,7 +295,7 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
-        return $adapter->update($element, $attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
     /**
@@ -502,6 +515,42 @@ readonly class Elements
         }
 
         return $adapter->schema();
+    }
+
+    /**
+     * Adds summaries of the nested elements in the fields that were saved to a save result, so clients get the IDs of
+     * new nested elements, and of the copies a draft makes of the ones it changes, without reading the element again.
+     *
+     * @param  array<string, mixed>  $result
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withNestedSummaries(ElementAdapter $adapter, array $result, array $fields): array
+    {
+        $id = $result['element']['id'] ?? null;
+
+        if ($fields === [] || !is_int($id)) {
+            return $result;
+        }
+
+        $element = $adapter->find($id, null, $result['element']['siteId'] ?? null);
+
+        if (!$element) {
+            return $result;
+        }
+
+        $handles = array_map('strval', array_keys($fields));
+
+        try {
+            $serialized = $this->elementSerializer->serialize($element, data: [], nestedPaths: $handles);
+        } catch (ToolCallException) {
+            // Too many nested elements to summarize; the changes are saved, and clients can query them with pagination.
+            return $result;
+        }
+
+        $result['element'] += Arr::only($serialized, $handles);
+
+        return $result;
     }
 
     private function adapter(string $type): ElementAdapter

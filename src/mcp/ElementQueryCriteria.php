@@ -7,6 +7,9 @@ namespace craft\mcp;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
+use craft\helpers\Component as ComponentHelper;
+use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use Mcp\Exception\ToolCallException;
 
 /**
@@ -160,8 +163,26 @@ class ElementQueryCriteria
      */
     public function apply(ElementQueryInterface $query, array $criteria): array
     {
+        $orderBy = $criteria['orderBy'] ?? null;
+        $with = $criteria['with'] ?? null;
+
+        // Drop query builder properties such as `select` and `where`, and `on X`/`as X` keys
+        $criteria = ComponentHelper::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
         $criteria['limit'] = $this->limit($criteria['limit'] ?? self::DefaultLimit);
         $criteria['offset'] = $this->offset($criteria['offset'] ?? 0);
+
+        if ($orderBy !== null) {
+            if (!Db::isSafeOrderBy($orderBy)) {
+                throw new ToolCallException('Element query criteria.orderBy must be a comma-separated list of column names, each optionally followed by asc or desc.');
+            }
+
+            $criteria['orderBy'] = $orderBy;
+        }
+
+        // Eager-loading handles can't contain SQL, but nested criteria could
+        if (is_array($with) && array_is_list($with) && array_filter($with, 'is_string') === $with) {
+            $criteria['with'] = $with;
+        }
 
         Craft::configure($query, $criteria);
 

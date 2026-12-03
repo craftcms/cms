@@ -565,6 +565,19 @@ class ElementIndexesController extends BaseElementsController
             throw new BadRequestHttpException('No element data provided.');
         }
 
+        // Elements are identified by their data keys, so their IDs can't be posted too
+        foreach ($data as $elementData) {
+            if (
+                is_array($elementData) && (
+                    array_key_exists('id', $elementData) ||
+                    array_key_exists('uid', $elementData) ||
+                    array_key_exists('canonicalId', $elementData)
+                )
+            ) {
+                throw new BadRequestHttpException('Changing an element’s ID is not allowed.');
+            }
+        }
+
         $elementsService = Craft::$app->getElements();
         $user = static::currentUser();
 
