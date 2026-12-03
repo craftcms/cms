@@ -11,6 +11,7 @@ use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Date;
@@ -23,7 +24,7 @@ use RuntimeException;
 class DependencyCollector implements CacheCollectorInterface
 {
     /**
-     * @var array<int, array{tags: array<string, bool>, expiryTimestamp: int|null, collectsStatusChanges: bool}>
+     * @var array<int, array{tags: array<string, bool>, elementIds: array<int, bool>, expiryTimestamp: int|null, collectsStatusChanges: bool}>
      */
     private array $buffers = [];
 
@@ -31,6 +32,14 @@ class DependencyCollector implements CacheCollectorInterface
      * @var array<string, bool>|null
      */
     private ?array $tags = null;
+
+    /**
+     * The elements this collection has collected, so Twig's repeated attribute reads skip them. Tags can't tell:
+     * ID queries and `CacheInfo::addTags()` can add an element's tag before the element itself is collected.
+     *
+     * @var array<int, bool>
+     */
+    private array $elementIds = [];
 
     private ?int $expiryTimestamp = null;
 
@@ -46,12 +55,14 @@ class DependencyCollector implements CacheCollectorInterface
         if ($this->isCollecting()) {
             $this->buffers[] = [
                 'tags' => $this->tags,
+                'elementIds' => $this->elementIds,
                 'expiryTimestamp' => $this->expiryTimestamp,
                 'collectsStatusChanges' => $this->collectsStatusChanges,
             ];
         }
 
         $this->tags = [];
+        $this->elementIds = [];
         $this->expiryTimestamp = null;
         $this->collectsStatusChanges = true;
     }
@@ -99,7 +110,9 @@ class DependencyCollector implements CacheCollectorInterface
         }
 
         foreach ($tags as $tag) {
-            $this->tags[$tag] = true;
+            if ($tag !== '') {
+                $this->tags[$tag] = true;
+            }
         }
     }
 
@@ -210,10 +223,48 @@ class DependencyCollector implements CacheCollectorInterface
         }
     }
 
+    /**
+     * Returns the tags collected so far by the current collection and the collections it's nested in.
+     *
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function collectedTags(): array
+    {
+        $tags = $this->tags ?? [];
+
+        foreach ($this->buffers as $buffer) {
+            $tags += $buffer['tags'];
+        }
+
+        return self::tagList($tags);
+    }
+
+    /**
+     * Returns the earliest expiry date collected so far by the current collection and the collections it's nested in.
+     *
+     * @internal
+     */
+    public function collectedExpiryDate(): ?DateTimeImmutable
+    {
+        $timestamps = array_filter([
+            $this->expiryTimestamp,
+            ...array_column($this->buffers, 'expiryTimestamp'),
+        ], is_int(...));
+
+        return $timestamps === [] ? null : new DateTimeImmutable('@'.min($timestamps));
+    }
+
     public function collectElement(ElementInterface $element): void
     {
-        if (! $this->isCollecting()) {
+        // Twig collects an element on every attribute read, so skip elements this collection already has.
+        if (! $this->isCollecting() || ($element->id !== null && isset($this->elementIds[$element->id]))) {
             return;
+        }
+
+        if ($element->id !== null) {
+            $this->elementIds[$element->id] = true;
         }
 
         $class = $element::class;
@@ -246,12 +297,13 @@ class DependencyCollector implements CacheCollectorInterface
             throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
         }
 
-        $tags = array_keys($this->tags);
+        $tags = self::tagList($this->tags);
         $expiryTimestamp = $this->expiryTimestamp;
 
         if (! empty($this->buffers)) {
             $parent = array_pop($this->buffers);
             $this->tags = $parent['tags'];
+            $this->elementIds = $parent['elementIds'];
             $this->expiryTimestamp = $parent['expiryTimestamp'];
             $this->collectsStatusChanges = $parent['collectsStatusChanges'];
             $this->collectTags($tags);
@@ -261,6 +313,7 @@ class DependencyCollector implements CacheCollectorInterface
             }
         } else {
             $this->tags = null;
+            $this->elementIds = [];
             $this->expiryTimestamp = null;
             $this->collectsStatusChanges = true;
         }
@@ -270,6 +323,17 @@ class DependencyCollector implements CacheCollectorInterface
         }
 
         return [new TagDependency($tags), $expiryTimestamp];
+    }
+
+    /**
+     * The tags in a set keyed by tag. Numeric tags become integer keys, so they're turned back into strings.
+     *
+     * @param  array<array-key, bool>  $tags
+     * @return list<string>
+     */
+    private static function tagList(array $tags): array
+    {
+        return array_map(strval(...), array_keys($tags));
     }
 
     /**

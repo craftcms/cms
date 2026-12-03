@@ -7,12 +7,10 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\PreviewRequestPreparer;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * @since 6.0.0
@@ -51,6 +49,8 @@ readonly class HandleTokenRequest
         }
 
         Context::addHidden(self::TOKEN_KEY, $token);
+        // So RestrictCacheControl keeps caches from serving the response to requests for the same URL without the token,
+        // such as when the token came in a header.
         Context::addHidden(self::HAD_TOKEN_KEY, true);
 
         // The preview params stay: they're how the rest of the request knows
@@ -74,16 +74,8 @@ readonly class HandleTokenRequest
         }
 
         app()->instance('request', $newRequest);
-        $response = $next($newRequest);
 
-        // Without these, a cache could serve a token's response to requests for the same URL without the token,
-        // such as when the token came in a header. SetHeaders can't set them, as token routes can be outside the
-        // `craft` group.
-        if ($response instanceof Response) {
-            ResponseHeaders::setNoCacheHeaders($response);
-        }
-
-        return $response;
+        return $next($newRequest);
     }
 
     private function isPreviewRoute(string $route): bool
