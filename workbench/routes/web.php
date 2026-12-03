@@ -6,11 +6,13 @@ use Illuminate\Support\Facades\Route;
 use Workbench\App\Http\Controllers\ChipsController;
 use Workbench\App\Http\Controllers\ErrorPagesController;
 use Workbench\App\Http\Controllers\HeadingsController;
+use Workbench\App\Http\Controllers\IconAuditController;
 use Workbench\App\Http\Controllers\LayoutSlotsDemoController;
 use Workbench\App\Http\Controllers\PortedPagesController;
 use Workbench\App\Http\Controllers\SpecialPagesController;
 use Workbench\App\Http\Controllers\TabSpacingController;
 use Workbench\App\Http\Controllers\UiKitchenSinkController;
+use Workbench\App\IconAudit\Concepts;
 
 use function CraftCms\Cms\cp_url;
 
@@ -49,6 +51,14 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
             ->name('workbench.ported-pages');
         Route::post('workbench/ported-pages/updater-step/{step}', [PortedPagesController::class, 'updaterStep'])
             ->whereNumber('step');
+        Route::get('workbench/icon-audit', fn () => redirect(cp_url('workbench/icon-audit/'.array_key_first(Concepts::all()))));
+        Route::get('workbench/icon-audit/{concept}', IconAuditController::class)
+            ->whereIn('concept', array_keys(Concepts::all()))
+            ->name('workbench.icon-audit');
+        Route::get('workbench/icon-audit/shot/{concept}/{shot}', [IconAuditController::class, 'shot'])
+            ->where('shot', '[a-z0-9-]+');
+        Route::get('workbench/icon-audit/flash/{type}', [IconAuditController::class, 'flash'])
+            ->whereIn('type', ['success', 'error', 'notice']);
         Route::get('workbench/headings', HeadingsController::class)
             ->name('workbench.headings');
         Route::get('workbench/tab-spacing', [TabSpacingController::class, 'index'])
