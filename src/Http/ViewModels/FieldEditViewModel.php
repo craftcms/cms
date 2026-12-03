@@ -79,6 +79,8 @@ class FieldEditViewModel extends ViewModel
             UiField::make(t('Default Tip'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Default Warning'), MarkdownControl::make('warning')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Use this field’s values as search keywords'), Lightswitch::make('searchable')),
+            UiField::make(t('Scrub this field’s values'), Lightswitch::make('scrub'))
+                ->instructions(t('Remove this field’s values when `craft:db:scrub` runs. Turn this on for fields that hold personal or confidential data.')),
         ];
         $typeField = UiField::make(t('Field Type'), Combobox::make('type')
             ->options($this->fieldTypeOptions())
@@ -144,6 +146,7 @@ class FieldEditViewModel extends ViewModel
                 'tip' => $this->field->tip ?? '',
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
+                'scrub' => $this->field->scrub,
                 'translationMethod' => $translationMethod,
                 'translationKeyFormat' => $this->field->translationKeyFormat ?? '',
             ],

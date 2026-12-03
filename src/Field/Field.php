@@ -115,6 +115,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /** @var bool Whether the field's values should be registered as search keywords on the elements. */
     public bool $searchable = false;
 
+    /** @var bool Whether `craft:db:scrub` should remove the field’s values. */
+    public bool $scrub = false;
+
     /**
      * @var string|null The `aria-describedby` attribute value that should be set on the focusable input(s).
      *
