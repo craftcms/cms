@@ -11,6 +11,7 @@
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 - Fixed a bug where `<craft-button>` could shrink past its label in flex layouts. ([#21311](https://github.com/craftcms/cms/pull/21311))
 - Fixed a bug where users’ Permissions screens only listed permissions that both the current user and the edited user had. ([#21330](https://github.com/craftcms/cms/pull/21330))
+- Fixed a bug where user groups and workflows couldn’t be deleted from their edit pages. ([#21332](https://github.com/craftcms/cms/pull/21332))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
