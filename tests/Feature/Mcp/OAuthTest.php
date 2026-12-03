@@ -483,7 +483,7 @@ it('requires write access for upload sessions', function (array $scopes, int $st
 
     Passport::actingAs($user, $scopes, 'craft-mcp');
 
-    $this->getJson($upload['urls']['status'])->assertStatus($status);
+    $this->getJson(route('craft.mcp.uploads.status', ['upload' => $upload['id']]))->assertStatus($status);
 })->with([
     'read' => [['mcp:read'], 403],
     'write' => [['mcp:write'], 200],

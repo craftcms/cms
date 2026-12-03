@@ -80,9 +80,9 @@ export const COVER_LIGHT_THEME_MIN_LUMINANCE = 0.25;
 /**
  * Picks white or black ink for some rows of the image: black when even their
  * darkest region's P10 is at least {@link COVER_LIGHT_THEME_MIN_LUMINANCE},
- * and white otherwise.
+ * and white otherwise. `null` when no region is opaque.
  */
-function theme(rows: Luminance): CoverTheme | null {
+export function luminanceTheme(rows: Luminance): CoverTheme | null {
   const ranges = rows
     .flat()
     .filter((range): range is readonly [number, number] => range !== null);
@@ -108,8 +108,8 @@ export function coverAppearance(
   hasText: boolean
 ): CoverAppearance {
   const rows = Array.isArray(luminance) ? luminance : [];
-  const top = (rows.length && theme(rows.slice(0, 1))) || 'dark';
-  const bottom = (rows.length && theme(rows.slice(-1))) || 'dark';
+  const top = (rows.length && luminanceTheme(rows.slice(0, 1))) || 'dark';
+  const bottom = (rows.length && luminanceTheme(rows.slice(-1))) || 'dark';
 
   return {
     header: hasText
