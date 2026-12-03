@@ -129,6 +129,8 @@
     "vitest": "4.1.10"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^1.8.1",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "^1.1.0",
     "@chromatic-com/storybook": "^5.6.0",
     "@formatjs/intl-durationformat": "^0.10.8",
     "@github/combobox-nav": "^3.0.2",

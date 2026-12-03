@@ -72,7 +72,7 @@ class DragAndDropController
                     'Lists' => [
                         ...$this->elementSelects($entryIds),
                         $this->example('Sortable checkboxes', 'A sortable Choice control, as source table column settings use.',
-                            'ReorderableController (Lit)', true,
+                            'pragmatic-drag-and-drop (Lit ReorderableController, host-registered)', true,
                             payload: $this->control('sortable-checkboxes', 'Columns', Choice::make('choice')
                                 ->sortable()
                                 ->options(array_map(fn (string $label): array => ['label' => $label, 'value' => Str::slug($label)], array_values(self::TableRows)))
