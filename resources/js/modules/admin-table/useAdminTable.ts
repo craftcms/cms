@@ -259,11 +259,7 @@ export function useAdminTable<TData extends Record<string, any>>(
   }
 
   const orderingDisabled = computed(
-    () =>
-      !!search.value ||
-      !!status.value ||
-      sorting.value.length > 0 ||
-      reordering.value
+    () => !!search.value || !!status.value || sorting.value.length > 0
   );
   const filteredRows = computed(() => {
     const query = search.value.trim().toLowerCase();
@@ -490,7 +486,7 @@ export function useAdminTable<TData extends Record<string, any>>(
     finishIndex: number,
     perform: (move: AdminTableReorder<TData>) => Promise<void>
   ): Promise<void> {
-    if (orderingDisabled.value || loading.value) return;
+    if (orderingDisabled.value || reordering.value || loading.value) return;
     const target = paginated.value ? pageRows : rows;
     const previous = target.value;
     const reordered = [...previous];
@@ -526,6 +522,7 @@ export function useAdminTable<TData extends Record<string, any>>(
     pagination,
     paginated,
     orderingDisabled,
+    reordering,
     viewColumnOptions,
     viewTableColumns,
     viewSortOptions,

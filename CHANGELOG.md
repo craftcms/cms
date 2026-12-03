@@ -17,6 +17,7 @@
 - Improved the responsiveness of large control panel pages, which no longer restyle every element whenever content is added or a class or inline style changes. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21150](https://github.com/craftcms/cms/issues/21150), [#21125](https://github.com/craftcms/cms/pull/21125))
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
 - Drag-and-drop lists in the control panel now show the item being dragged, and where it will land, the same way.
+- Reorder buttons now have a “Move” option, for moving an item to any position with the arrow keys.
 - Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - AI chats can now be resized, and minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))

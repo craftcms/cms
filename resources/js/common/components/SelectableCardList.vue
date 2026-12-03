@@ -52,6 +52,8 @@
       ) => Record<string, unknown> | undefined;
       /** The select checkbox's accessible label, resolved per item. */
       selectLabel?: (id: Id, index: number) => string | undefined;
+      /** The item's name, for keyboard move announcements. */
+      itemLabel?: (id: Id) => string | undefined;
     }>(),
     {
       selectable: false,
@@ -66,6 +68,7 @@
       itemAttrs: undefined,
       cardAttrs: undefined,
       selectLabel: undefined,
+      itemLabel: undefined,
     }
   );
 
@@ -184,6 +187,7 @@
     :class="listClass"
     :items="ids"
     :item-key="(id) => id"
+    :item-label="itemLabel"
     :orientation="singleColumn ? 'vertical' : 'grid'"
     indicator="shadow"
     :enabled="sortable && !interactionsDisabled"

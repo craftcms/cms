@@ -423,6 +423,7 @@
         list-class="grid"
         :item-attrs="blockAttrs"
         :card-attrs="blockCardAttrs"
+        :item-label="(uid) => entryType(uid)?.label ?? uid"
         @reorder="move"
         @header-mousedown="preventTitlebarSelection"
         @header-dblclick="toggleFromTitlebar"

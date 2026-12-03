@@ -165,9 +165,10 @@
   const showEmptyState = computed(
     () => !!managed && !hasRows.value && !loading.value && !slots['empty-row']
   );
+  // Loading and saving only disable the reorder buttons (see
+  // `interactions-disabled`), so the focused one survives a save.
   const reorderable = computed(
-    () =>
-      props.reorderable && !managed?.orderingDisabled.value && !loading.value
+    () => props.reorderable && !managed?.orderingDisabled.value
   );
   const from = computed(() => props.from ?? managed?.from.value);
   const to = computed(() => props.to ?? managed?.to.value);
@@ -356,7 +357,9 @@
         :empty-row="!showEmptyState"
         :selection="selection"
         :get-row-label="getRowLabel"
-        :interactions-disabled="interactionsDisabled || loading"
+        :interactions-disabled="
+          interactionsDisabled || loading || !!managed?.reordering.value
+        "
         @reorder="onReorder"
       >
         <template #empty-row v-if="$slots['empty-row'] || managed">

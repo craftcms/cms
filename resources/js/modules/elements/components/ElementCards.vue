@@ -266,6 +266,7 @@
       :item-attrs="itemAttrs"
       :card-attrs="cardAttrs"
       :select-label="cardSelectLabel"
+      :item-label="(id) => data.find((candidate) => candidate.id === id)?.label"
       :aria-busy="loading ? 'true' : undefined"
       @reorder="(from, to) => emit('reorder', from, to)"
       @item-click="onCardClick"

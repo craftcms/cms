@@ -1,0 +1,107 @@
+import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
+import {userEvent} from 'vite-plus/test/browser';
+import './reorder-button.js';
+import type CraftReorderButton from './reorder-button.js';
+import {ReorderSession} from '../../utilities/reorder-session.js';
+
+let button: CraftReorderButton;
+let previews: Array<number | null>;
+let commits: number[];
+let messages: string[];
+let ended: number;
+
+beforeEach(async () => {
+  document.body.innerHTML = '<craft-reorder-button></craft-reorder-button>';
+  button = document.querySelector('craft-reorder-button')!;
+  await button.updateComplete;
+  previews = [];
+  commits = [];
+  messages = [];
+  ended = 0;
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+function start(from: number, count: number, span = 1): ReorderSession {
+  button.shadowRoot!.querySelector<HTMLElement>('craft-button')!.focus();
+  const session = new ReorderSession({
+    button,
+    from,
+    count,
+    span,
+    label: 'Bravo',
+    onPreview: (gap) => previews.push(gap),
+    onCommit: (gap) => commits.push(gap),
+    onEnd: () => ended++,
+    announce: (message) => messages.push(message),
+  });
+  session.start();
+
+  return session;
+}
+
+it('steps over the item’s own gaps and drops it with Enter', async () => {
+  start(1, 4);
+
+  await userEvent.keyboard('{ArrowDown}');
+  // Gap 2 would leave the item where it is, so the first step goes to 3.
+  expect(previews.at(-1)).toBe(3);
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  expect(previews.at(-1)).toBe(4);
+  await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+  // Back past its own slot to the gap before the first item.
+  expect(previews.slice(-3)).toEqual([3, null, 0]);
+  await userEvent.keyboard('{Enter}');
+
+  expect(commits).toEqual([0]);
+  expect(messages.at(-1)).toBe('Moved Bravo to position 1');
+  expect(button.moving).toBe(false);
+  expect(ended).toBe(1);
+});
+
+it('counts positions by the places the item can be, with Home and End', async () => {
+  start(0, 5, 2);
+
+  await userEvent.keyboard('{End}');
+  expect(previews.at(-1)).toBe(5);
+  expect(messages.at(-1)).toBe('Position 4 of 4');
+  await userEvent.keyboard('{Home}');
+  expect(previews.at(-1)).toBe(null);
+  expect(messages.at(-1)).toBe('Position 1 of 4');
+});
+
+it('puts the item back on Escape, and opens no menu', async () => {
+  start(1, 3);
+
+  await userEvent.keyboard('{ArrowDown}{Escape}');
+
+  expect(commits).toEqual([]);
+  expect(previews.at(-1)).toBe(null);
+  expect(messages.at(-1)).toBe('Canceled moving Bravo');
+  expect(button.moving).toBe(false);
+});
+
+it('puts the item back when focus leaves the button', async () => {
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  start(1, 3);
+
+  await userEvent.keyboard('{ArrowDown}');
+  outside.focus();
+
+  expect(commits).toEqual([]);
+  expect(ended).toBe(1);
+});
+
+it('swallows the release of a key pressed before it started', async () => {
+  start(1, 3);
+
+  // The Enter that chose Move from the menu is released after the session
+  // starts; it mustn't drop the item where it is.
+  button.dispatchEvent(new KeyboardEvent('keyup', {key: 'Enter'}));
+
+  expect(ended).toBe(0);
+  expect(button.moving).toBe(true);
+});

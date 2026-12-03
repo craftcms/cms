@@ -73,6 +73,7 @@
         class="grid gap-sm"
         :items="widgets"
         :item-key="(widget) => widget.id"
+        :item-label="widgetName"
         :item-class="
           () =>
             'widget-manager__item flex flex-wrap items-center gap-sm px-sm py-md rounded bg-(--c-color-fill-quiet)'

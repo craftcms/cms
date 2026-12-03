@@ -22,6 +22,7 @@
     type UseDragAndDropOptions,
   } from '@/common/composables/useDragAndDrop';
   import type {ReorderPosition} from '@craftcms/ui';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 
   type Key = string | number;
 
@@ -50,6 +51,8 @@
        * and the items under it. Defaults to 1.
        */
       span?: (index: number) => number;
+      /** The item's name, for keyboard move announcements. */
+      itemLabel?: (item: T) => string | undefined;
       /** See `useDragAndDrop()`. */
       type?: string;
       /**
@@ -67,6 +70,7 @@
       itemClass: undefined,
       itemAttrs: undefined,
       span: undefined,
+      itemLabel: undefined,
       type: undefined,
       dropInto: undefined,
     }
@@ -105,6 +109,8 @@
     getDraggingIndex,
     getDropIndex,
     getDropIntoId,
+    startKeyboardMove,
+    isKeyboardMove,
   } = useDragAndDrop({
     getItemIds: () => keys.value,
     // Where a single item would land, as the gap a whole span drops into.
@@ -185,7 +191,9 @@
     const unmoved =
       index === null || (index >= from && index <= from + spanOf(from));
 
-    if (props.indicator === 'shadow') {
+    // A keyboard move leaves the item in its slot, so the shadow only shows
+    // once it's going somewhere new.
+    if (props.indicator === 'shadow' && !isKeyboardMove()) {
       // Until it's over somewhere new, the shadow holds the item's own slot.
       return unmoved ? from : index;
     }
@@ -264,6 +272,49 @@
     return from !== -1 && index >= from && index < from + spanOf(from);
   }
 
+  /**
+   * Taken out of the list while it's dragged in shadow mode. A keyboard move
+   * keeps it in place, faded, since hiding it would take focus from its
+   * reorder button.
+   */
+  function isLifted(index: number): boolean {
+    return (
+      isDragging(index) && props.indicator === 'shadow' && !isKeyboardMove()
+    );
+  }
+
+  /** Registers the handle, and offers Move on the reorder button it holds. */
+  function registerHandle(
+    el: Element | ComponentPublicInstance | null,
+    key: Key
+  ): void {
+    setHandleRef(el, key);
+
+    const element = el instanceof Element ? el : (el?.$el as Element | null);
+    const button =
+      element?.localName === 'craft-reorder-button'
+        ? element
+        : element?.querySelector('craft-reorder-button');
+
+    if (button) {
+      (button as CraftReorderButton).moveMode = true;
+    }
+  }
+
+  function onMoveStart(event: Event, item: T, index: number): void {
+    const button = event.target as CraftReorderButton;
+    const element = event.currentTarget as HTMLElement;
+
+    startKeyboardMove({
+      index,
+      button,
+      span: spanOf(index),
+      label:
+        props.itemLabel?.(item) ?? element.innerText.split('\n')[0]!.trim(),
+      onCommit: (gap) => moveTo(index, gap),
+    });
+  }
+
   defineExpose({getDragState});
 </script>
 
@@ -289,13 +340,13 @@
             setItemRef(el, itemKey(item))
         "
         v-bind="itemAttrs?.(item, index)"
+        @craft-reorder-start="(event: Event) => onMoveStart(event, item, index)"
         :class="[
           'cp-drag-list__item',
           itemClass?.(item, index),
           {
-            'cp-drag-source': isDragging(index) && indicator === 'line',
-            'cp-drag-list__item--lifted':
-              isDragging(index) && indicator === 'shadow',
+            'cp-drag-source': isDragging(index) && !isLifted(index),
+            'cp-drag-list__item--lifted': isLifted(index),
             'cp-drop-target': getDropIntoId() === itemKey(item),
           },
         ]"
@@ -306,7 +357,7 @@
           :index="index"
           :set-handle-ref="
             (el: Element | ComponentPublicInstance | null) =>
-              setHandleRef(el, itemKey(item))
+              registerHandle(el, itemKey(item))
           "
           :dragging="isDragging(index)"
           :position="getPosition(index)"

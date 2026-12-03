@@ -121,6 +121,46 @@ it('keeps focus on the invoker after a move is chosen with Enter', async () => {
   expect(button.shadowRoot!.activeElement).toBe(invokerOf(button));
 });
 
+it('offers Move in move mode, and starts a move from the focused invoker', async () => {
+  const button = await renderButton(
+    '<craft-reorder-button position="middle" move-mode></craft-reorder-button>'
+  );
+  const started = vi.fn();
+  document.body.addEventListener('craft-reorder-start', started);
+
+  await openMenu(button);
+  button
+    .shadowRoot!.querySelector<HTMLElement>('[data-action="move"]')!
+    .focus();
+  await userEvent.keyboard('{Enter}');
+
+  expect(started).toHaveBeenCalledOnce();
+  expect(started.mock.calls[0]![0]).toMatchObject({
+    bubbles: true,
+    composed: true,
+  });
+  expect(menuOf(button).open).toBe(false);
+  expect(button.shadowRoot!.activeElement).toBe(invokerOf(button));
+  document.body.removeEventListener('craft-reorder-start', started);
+});
+
+it('disables Move for an only child, and leaves it out without move mode', async () => {
+  const button = await renderButton(
+    '<craft-reorder-button position="only" move-mode></craft-reorder-button>'
+  );
+  const move = () =>
+    button.shadowRoot!.querySelector<HTMLElement & {disabled: boolean}>(
+      '[data-action="move"]'
+    );
+
+  expect(move()?.disabled).toBe(true);
+
+  button.moveMode = false;
+  await button.updateComplete;
+
+  expect(move()).toBeNull();
+});
+
 it('keeps its menu’s events inside the button, and reports the move', async () => {
   const button = await renderButton(
     '<craft-reorder-button position="middle"></craft-reorder-button>'

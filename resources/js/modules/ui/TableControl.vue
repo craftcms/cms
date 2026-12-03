@@ -17,6 +17,7 @@
   import TableCell from './table/TableCell.vue';
   import {rowFields} from './table/rowUis';
   import {firstFocusableWithin, isInteractiveClick} from '@/common/utils/dom';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
   import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useAutopopulation} from './table/useAutopopulation';
@@ -110,7 +111,14 @@
       !props.control.props.staticRows &&
       props.control.props.allowReorder
   );
-  const {setItemRef, setHandleRef, getDragState, getDropEdge} = useDragAndDrop({
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropEdge,
+    startKeyboardMove,
+    isKeyboardMove,
+  } = useDragAndDrop({
     getItemIds: () => rows.value.map((row) => row.id),
     onReorder: moveRow,
     enabled: () => Boolean(canReorder.value),
@@ -282,7 +290,13 @@
     const [row] = rows.value.splice(index, 1);
     rows.value.splice(next, 0, row!);
     commit('discrete');
-    status.value = t('Row moved to position {position}.', {position: next + 1});
+
+    // A keyboard move announces the drop itself.
+    if (!isKeyboardMove()) {
+      status.value = t('Row moved to position {position}.', {
+        position: next + 1,
+      });
+    }
     return true;
   }
 
@@ -693,7 +707,16 @@
                       setHandleRef(element as HTMLElement | null, row.id)
                   "
                   .disabled="!canReorder"
+                  .moveMode="true"
                   @craft-reorder="reorder(index, $event)"
+                  @craft-reorder-start="
+                    (event: Event) =>
+                      startKeyboardMove({
+                        index,
+                        button: event.target as CraftReorderButton,
+                        label: name || t('Row {index}', {index: index + 1}),
+                      })
+                  "
                 />
                 <craft-button
                   v-if="editable && control.props.allowDelete"

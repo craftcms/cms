@@ -22,6 +22,7 @@
     watch,
   } from 'vue';
   import type {TableRowSelection} from '@/common/composables/useTableRowSelection';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
   import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import {
     TableAppearance,
@@ -190,7 +191,13 @@
   const rootRef = useTemplateRef<HTMLElement>('root-ref');
   const loadingRef = useTemplateRef<CraftSpinner>('loading-ref');
 
-  const {setItemRef, setHandleRef, getDragState, getDropEdge} = useDragAndDrop({
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropEdge,
+    startKeyboardMove,
+  } = useDragAndDrop({
     getItemIds: () => reorderableRows().map((row) => row.id),
     // Indexes among the reorderable rows, which `reorder` counts among all.
     onReorder: (startIndex, finishIndex) => {
@@ -629,6 +636,15 @@
                 <div v-if="isRowReorderable(row)">
                   <craft-reorder-button
                     .disabled="interactionsDisabled"
+                    .moveMode="true"
+                    @craft-reorder-start="
+                      (e: Event) =>
+                        startKeyboardMove({
+                          index: reorderableRows().indexOf(row),
+                          button: e.target as CraftReorderButton,
+                          label: rowLabel(row),
+                        })
+                    "
                     @craft-reorder="
                       (e: CustomEvent<{direction: 'up' | 'down'}>) =>
                         emit(

@@ -23,6 +23,14 @@ It is the accessible counterpart to a drag handle. Dragging is a pointer gesture
 
 <Canvas of={ReorderButtonStories.Disabled} sourceState="shown" />
 
+## Keyboard move
+
+Set `move-mode` (`moveMode`) to add a "Move" item to the top of the menu. Choosing it emits `craft-reorder-start`, and the list starts a `ReorderSession` from `@craftcms/ui/utilities/reorder-session` with the button. While the session runs, the arrow keys pick a new place, Enter drops the item there and Escape cancels. The button shows as pressed (`moving`) until it ends.
+
+The session doesn't move anything itself. It calls `onPreview` with the gap the item would land in, so the list can draw its drop indicator the way it does for a drag, and `onCommit` once the person drops it. Pass `announce` a function that writes to a live region.
+
+`DragList` and `useDragAndDrop()`'s `startKeyboardMove()` do all of this for Vue lists.
+
 ## Accessibility
 
 This component exists for accessibility, so the thing to get right is the announcement.

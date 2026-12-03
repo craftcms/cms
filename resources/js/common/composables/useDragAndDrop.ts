@@ -8,6 +8,9 @@ import {
   watch,
 } from 'vue';
 import type {ReorderPosition} from '@craftcms/ui';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
+import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
+import {announce} from '@/common/announcer';
 import {
   draggable,
   dropTargetForElements,
@@ -123,6 +126,32 @@ export interface UseDragAndDropReturn {
   getPosition: (index: number) => ReorderPosition;
   /** In a tree, where the dragged item would go relative to the item `id`. */
   getInstruction: (id: string | number) => Instruction | null;
+  /**
+   * Moves the item at `index` from the keyboard, from its reorder button's
+   * Move action (`craft-reorder-start`). While it runs, the list reports the
+   * item as dragging and the chosen gap as its drop index, as for a pointer
+   * drag.
+   */
+  startKeyboardMove: (options: KeyboardMoveOptions) => void;
+  /**
+   * Whether the item being dragged is moving from the keyboard, including
+   * while `onReorder` runs for its drop.
+   */
+  isKeyboardMove: () => boolean;
+}
+
+export interface KeyboardMoveOptions {
+  index: number;
+  button: CraftReorderButton;
+  /** The item's name, for announcements. */
+  label: string;
+  /** How many items move together. Defaults to 1. */
+  span?: number;
+  /**
+   * Moves the item into `gap`. Defaults to the list's `onReorder`, for an item
+   * that moves alone.
+   */
+  onCommit?: (gap: number) => void;
 }
 
 const idleDragState: DragState = {type: 'idle'};
@@ -687,14 +716,81 @@ export function useDragAndDrop(
     monitorCleanup?.();
   });
 
+  const keyboardIndex = ref<number | null>(null);
+  const keyboardGap = ref<number | null>(null);
+  let session: ReorderSession | null = null;
+  let committingKeyboardMove = false;
+
+  function startKeyboardMove(move: KeyboardMoveOptions): void {
+    session?.cancel();
+
+    const {index, button, label, span = 1} = move;
+    keyboardIndex.value = index;
+    session = new ReorderSession({
+      button,
+      from: index,
+      count: options.getItemIds().length,
+      span,
+      label,
+      announce: (message) => announce(message),
+      onPreview: (gap) => {
+        keyboardGap.value = gap;
+      },
+      onCommit: (gap) => {
+        committingKeyboardMove = true;
+
+        try {
+          if (move.onCommit) {
+            move.onCommit(gap);
+          } else {
+            options.onReorder?.(index, gap > index ? gap - 1 : gap);
+          }
+        } finally {
+          committingKeyboardMove = false;
+        }
+      },
+      onEnd: () => {
+        keyboardIndex.value = null;
+        keyboardGap.value = null;
+        session = null;
+      },
+    });
+    session.start();
+  }
+
+  onUnmounted(() => session?.cancel());
+
   function getDraggingIndex(): number {
+    if (keyboardIndex.value !== null) {
+      return keyboardIndex.value;
+    }
+
     return options
       .getItemIds()
       .findIndex((id) => engine.getDragState(id).type !== 'idle');
   }
 
+  function getDropIndex(): number | null {
+    return keyboardIndex.value !== null
+      ? keyboardGap.value
+      : engine.getDropIndex();
+  }
+
+  function getDragState(id: string | number): DragState {
+    const index = keyboardIndex.value;
+
+    if (index !== null && String(options.getItemIds()[index]) === String(id)) {
+      const rect =
+        itemEls.get(String(id))?.getBoundingClientRect() ?? new DOMRect();
+
+      return {type: 'is-dragging', rect};
+    }
+
+    return engine.getDragState(id);
+  }
+
   function getDropEdge(id: string | number): 'top' | 'bottom' | null {
-    const gap = engine.getDropIndex();
+    const gap = getDropIndex();
     const from = getDraggingIndex();
 
     if (gap === null || gap === from || gap === from + 1) {
@@ -732,12 +828,15 @@ export function useDragAndDrop(
   return {
     setItemRef: (el, id) => setRef(itemEls, el, id),
     setHandleRef: (el, id) => setRef(handleEls, el, id),
-    getDragState: engine.getDragState,
+    getDragState,
     getDraggingIndex,
-    getDropIndex: engine.getDropIndex,
+    getDropIndex,
     getDropIntoId: engine.getDropIntoId,
     getDropEdge,
     getPosition,
     getInstruction: engine.getInstruction,
+    startKeyboardMove,
+    isKeyboardMove: () =>
+      keyboardIndex.value !== null || committingKeyboardMove,
   };
 }

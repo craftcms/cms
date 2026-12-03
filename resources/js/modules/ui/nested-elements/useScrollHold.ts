@@ -253,6 +253,12 @@ export function useScrollHold(
       return false;
     }
 
+    // A web component, such as a reorder button, can only take focus once it
+    // has rendered.
+    if ('updateComplete' in target) {
+      await target.updateComplete;
+    }
+
     target.focus({preventScroll: true});
 
     if (document.activeElement !== target) {
