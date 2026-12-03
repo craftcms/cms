@@ -69,30 +69,33 @@ class EntryQueryTest extends TestCase
     /**
      * @dataProvider statusMatchesGetStatusDataProvider
      */
-    public function testStatusMatchesGetStatus(?string $postDate): void
+    public function testStatusMatchesGetStatus(?string $postDate, ?string $expiryDate, string $expected): void
     {
         $id = Entry::find()->title('Theories of life')->one()->id;
         $now = DateTimeImmutable::createFromMutable(DateTimeHelper::now());
 
         Db::update(Table::ENTRIES, [
             'postDate' => $postDate ? Db::prepareDateForDb($now->modify($postDate)) : null,
-            'expiryDate' => Db::prepareDateForDb($now->modify('-1 day')),
+            'expiryDate' => $expiryDate ? Db::prepareDateForDb($now->modify($expiryDate)) : null,
         ], ['id' => $id]);
 
-        $statuses = array_values(array_filter(
-            [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED],
-            fn(string $status) => Entry::find()->id($id)->status($status)->exists(),
-        ));
+        self::assertSame($expected, Entry::find()->id($id)->status(null)->one()->getStatus());
 
-        self::assertSame(Entry::STATUS_PENDING, Entry::find()->id($id)->status(null)->one()->getStatus());
-        self::assertSame([Entry::STATUS_PENDING], $statuses);
+        foreach ([Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED] as $status) {
+            $matches = $status === $expected;
+            self::assertSame($matches, Entry::find()->id($id)->status($status)->exists(), "status('$status')");
+            self::assertSame(!$matches, Entry::find()->id($id)->status(['not', $status])->exists(), "status(['not', '$status'])");
+        }
     }
 
     public static function statusMatchesGetStatusDataProvider(): array
     {
         return [
-            'future post date' => ['+1 day'],
-            'no post date' => [null],
+            'future post date, past expiry date' => ['+1 day', '-1 day', Entry::STATUS_PENDING],
+            'no post date, past expiry date' => [null, '-1 day', Entry::STATUS_PENDING],
+            'no post date, no expiry date' => [null, null, Entry::STATUS_PENDING],
+            'past post date, no expiry date' => ['-2 days', null, Entry::STATUS_LIVE],
+            'past post date, past expiry date' => ['-2 days', '-1 day', Entry::STATUS_EXPIRED],
         ];
     }
 }

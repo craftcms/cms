@@ -1008,6 +1008,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     'elements.enabled' => true,
                     'elements_sites.enabled' => true,
                 ],
+                // Checking for nulls keeps negated status params from excluding entries with no dates
+                ['not', ['entries.postDate' => null]],
                 ['<=', 'entries.postDate', $currentTimeDb],
                 [
                     'or',
@@ -1033,6 +1035,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     'elements.enabled' => true,
                     'elements_sites.enabled' => true,
                 ],
+                ['not', ['entries.postDate' => null]],
+                ['not', ['entries.expiryDate' => null]],
                 ['<=', 'entries.postDate', $currentTimeDb],
                 ['<=', 'entries.expiryDate', $currentTimeDb],
             ],
