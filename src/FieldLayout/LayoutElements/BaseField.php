@@ -358,7 +358,7 @@ abstract class BaseField extends FieldLayoutElement
         if (isset($this->warning)) {
             $indicators[] = [
                 'label' => t('This field has a warning'),
-                'icon' => 'alert',
+                'icon' => 'circle-exclamation',
                 'iconColor' => 'amber',
             ];
         }

@@ -759,7 +759,6 @@
         <craft-callout
           v-if="payload.workflow.convertedToDraft && !workflowReviewLocked"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -848,7 +847,6 @@
         <craft-callout
           v-if="activity.isStale.value"
           variant="warning"
-          icon="triangle-exclamation"
           appearance="fill"
           rounded="none"
         >
@@ -921,7 +919,6 @@
         <craft-callout
           v-if="payload.mergeNotice"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >

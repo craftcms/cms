@@ -203,7 +203,7 @@
   <!-- Error State -->
   <craft-empty
     v-if="isError"
-    icon="alert-circle"
+    icon="triangle-exclamation"
     :label="t('Unable to fetch updates at this time.')"
   ></craft-empty>
 
