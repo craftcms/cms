@@ -1001,48 +1001,61 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $now->setTime((int)$now->format('H'), (int)$now->format('i'), 59);
         $currentTimeDb = Db::prepareDateForDb($now);
 
-        // Keep these date conditions in sync with Entry::_status() and UpdateStatusesController::actionIndex().
+        $dateCondition = static::dateStatusCondition($status, $currentTimeDb);
+
+        if ($dateCondition === null) {
+            return parent::statusCondition($status);
+        }
+
+        return [
+            'and',
+            [
+                'elements.enabled' => true,
+                'elements_sites.enabled' => true,
+            ],
+            $dateCondition,
+        ];
+    }
+
+    /**
+     * Returns the date condition for an entry status, without the enabled checks.
+     *
+     * Keep in sync with [[Entry::_status()]].
+     *
+     * @param string $status `live`, `pending`, or `expired`
+     * @param string $now The current time, prepared for the database
+     * @return array|null The condition, or `null` if the status isn’t date-based
+     * @since 5.12.6
+     * @internal
+     */
+    public static function dateStatusCondition(string $status, string $now): ?array
+    {
         // Comparisons with null dates are unknown in SQL, and so is NOT (unknown), so the live and expired
         // conditions check for null dates explicitly. Otherwise negated status params would exclude those entries.
         return match ($status) {
             Entry::STATUS_LIVE => [
                 'and',
-                [
-                    'elements.enabled' => true,
-                    'elements_sites.enabled' => true,
-                ],
                 ['not', ['entries.postDate' => null]],
-                ['<=', 'entries.postDate', $currentTimeDb],
+                ['<=', 'entries.postDate', $now],
                 [
                     'or',
                     ['entries.expiryDate' => null],
-                    ['>', 'entries.expiryDate', $currentTimeDb],
+                    ['>', 'entries.expiryDate', $now],
                 ],
             ],
             Entry::STATUS_PENDING => [
-                'and',
-                [
-                    'elements.enabled' => true,
-                    'elements_sites.enabled' => true,
-                ],
-                [
-                    'or',
-                    ['entries.postDate' => null],
-                    ['>', 'entries.postDate', $currentTimeDb],
-                ],
+                'or',
+                ['entries.postDate' => null],
+                ['>', 'entries.postDate', $now],
             ],
             Entry::STATUS_EXPIRED => [
                 'and',
-                [
-                    'elements.enabled' => true,
-                    'elements_sites.enabled' => true,
-                ],
                 ['not', ['entries.postDate' => null]],
                 ['not', ['entries.expiryDate' => null]],
-                ['<=', 'entries.postDate', $currentTimeDb],
-                ['<=', 'entries.expiryDate', $currentTimeDb],
+                ['<=', 'entries.postDate', $now],
+                ['<=', 'entries.expiryDate', $now],
             ],
-            default => parent::statusCondition($status),
+            default => null,
         };
     }
 

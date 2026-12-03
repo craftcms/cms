@@ -9,6 +9,7 @@ namespace craft\console\controllers;
 
 use Craft;
 use craft\console\Controller;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\events\MultiElementActionEvent;
 use craft\helpers\Console;
@@ -40,30 +41,8 @@ class UpdateStatusesController extends Controller
         $now = Db::prepareDateForDb(DateTimeHelper::now());
         $elementsService = Craft::$app->getElements();
 
-        // Keep these date conditions in sync with Entry::_status() and EntryQuery::statusCondition()
-        $conditions = [
-            Entry::STATUS_LIVE => [
-                'and',
-                ['<=', 'entries.postDate', $now],
-                [
-                    'or',
-                    ['entries.expiryDate' => null],
-                    ['>', 'entries.expiryDate', $now],
-                ],
-            ],
-            Entry::STATUS_PENDING => [
-                'or',
-                ['entries.postDate' => null],
-                ['>', 'entries.postDate', $now],
-            ],
-            Entry::STATUS_EXPIRED => [
-                'and',
-                ['<=', 'entries.postDate', $now],
-                ['<=', 'entries.expiryDate', $now],
-            ],
-        ];
-
-        foreach ($conditions as $status => $condition) {
+        foreach ([Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED] as $status) {
+            $condition = EntryQuery::dateStatusCondition($status, $now);
             $query = Entry::find()
                 ->site('*')
                 ->unique()
