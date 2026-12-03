@@ -105,11 +105,7 @@
 
 {# Keep stored permissions that aren't registered right now, such as a disabled plugin's #}
 {% if subject.id ?? false %}
-    {% set permissionsService = craft.app.userPermissions %}
-    {% set storedPermissions = subject is instance of('craft\\elements\\User')
-        ? permissionsService.getPermissionsByUserId(subject.id)
-        : permissionsService.getPermissionsByGroupId(subject.id) %}
-    {% for permission in storedPermissions|filter(p => not permissionsService.validatePermission(p)) %}
+    {% for permission in craft.app.userPermissions.getStoredUnregisteredPermissions(subject) %}
         {{ hiddenInput('permissions[]', permission) }}
     {% endfor %}
 {% endif %}
