@@ -534,11 +534,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),

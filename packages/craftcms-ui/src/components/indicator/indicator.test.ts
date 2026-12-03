@@ -42,6 +42,16 @@ describe('craft-indicator', () => {
     );
   });
 
+  /** A status takes the colors craft-status draws it in. */
+  it('resolves a status to its status tokens', async () => {
+    const element = await createIndicator({fill: 'disabled'});
+    const style = dot(element).getAttribute('style');
+
+    expect(style).toContain('var(--c-status-disabled-fill)');
+    expect(style).toContain('var(--c-status-disabled-border)');
+    expect(dot(element).classList.contains('indicator--status')).toBe(true);
+  });
+
   /** Anything else is passed through as a CSS color. */
   it('passes an arbitrary color straight through', async () => {
     const element = await createIndicator({fill: '#2c61de'});

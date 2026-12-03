@@ -20,11 +20,23 @@ describe('statusIndicatorHtml', function () {
             'label' => 'Enabled',
         ]);
 
-        expect($html)->toContain('fill="teal"')
+        expect($html)->toContain('fill="enabled"')
             ->and($html)->toContain('label="Status: Enabled"')
             ->and($html)->toContain('shape="circle"')
             ->and($html)->not->toContain('appearance=');
     });
+
+    it('fills each state with its status colors', function (string $status, string $fill) {
+        expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
+    })->with([
+        ['live', 'live'],
+        ['active', 'enabled'],
+        ['pending', 'pending'],
+        ['suspended', 'expired'],
+        ['disabled', 'disabled'],
+        ['inactive', 'disabled'],
+        ['warning', 'amber'],
+    ]);
 
     it('passes an appearance through to the indicator', function () {
         $html = app(StatusHtml::class)->statusIndicatorHtml('enabled', appearance: 'solid');

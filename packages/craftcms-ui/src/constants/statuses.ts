@@ -60,6 +60,52 @@ export function statusColor(status: string | null | undefined): ColorValue {
 }
 
 /**
+ * The states with their own status colors (the `--c-status-*` tokens), which
+ * `craft-status` and `craft-indicator`'s `fill` both take.
+ */
+export const StatusFill = {
+  Live: 'live',
+  Enabled: 'enabled',
+  Pending: 'pending',
+  Expired: 'expired',
+  Disabled: 'disabled',
+} as const;
+
+export const statusFills = Object.values(StatusFill);
+
+export type StatusFillValue = (typeof StatusFill)[keyof typeof StatusFill];
+
+/**
+ * Maps a status name to the status colors its dot takes, or `null` for a
+ * status without them, which falls back to `statusColor()`.
+ *
+ * Mirrors `\CraftCms\Cms\Cp\Html\StatusHtml::statusFill()`.
+ */
+export function statusFill(
+  status: string | null | undefined
+): StatusFillValue | null {
+  switch (status) {
+    case 'live':
+      return StatusFill.Live;
+    case 'on':
+    case 'active':
+    case 'enabled':
+      return StatusFill.Enabled;
+    case 'pending':
+      return StatusFill.Pending;
+    case 'off':
+    case 'suspended':
+    case 'expired':
+      return StatusFill.Expired;
+    case 'disabled':
+    case 'inactive':
+      return StatusFill.Disabled;
+    default:
+      return null;
+  }
+}
+
+/**
  * A status dot's shape, which it takes on when the user's "Use shapes to
  * represent statuses" preference is on.
  */

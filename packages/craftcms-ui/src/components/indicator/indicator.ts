@@ -4,7 +4,7 @@ import {classMap} from 'lit/directives/class-map.js';
 import variantsStyles from '@src/styles/variants.styles';
 import {Color} from '@src/constants/colors';
 import {Appearance} from '@src/constants/appearances';
-import type {StatusShape} from '@src/constants/statuses';
+import {statusFills, type StatusShape} from '@src/constants/statuses';
 import {defaultMarkColor, markColor} from '@src/utilities/mark-color';
 
 /**
@@ -16,7 +16,7 @@ import {defaultMarkColor, markColor} from '@src/utilities/mark-color';
  *
  * @cssproperty --c-indicator-ring - Ring color of a `solid` dot, for a surface
  *   the fill alone doesn't stand out on. Defaults to `transparent`, so no
- *   ring shows. A highlighted `craft-option` sets it to its text color, and a white `fill` or `outline-fill` chip resets it.
+ *   ring shows, or to the status's border for a status `fill`. A highlighted `craft-option` sets it to its text color, and a white `fill` or `outline-fill` chip resets it.
  *
  * @since 1.0
  */
@@ -66,6 +66,15 @@ export default class CraftIndicator extends LitElement {
         border-color: var(--c-indicator-ring, transparent);
       }
 
+      /* A status fill draws its border like craft-status does, including the
+         ring a selected card's header sets through --c-status-ring. */
+      .indicator--solid.indicator--status {
+        border-color: var(
+          --c-indicator-ring,
+          var(--c-status-ring, var(--_status-border))
+        );
+      }
+
       .indicator--outline {
         background: transparent;
         border-color: var(--_fill);
@@ -95,10 +104,11 @@ export default class CraftIndicator extends LitElement {
   size: 'md' | 'lg' = 'md';
 
   /**
-   * The dot's color. A status variant (`success`, `warning`, `danger`,
-   * `info`) or a palette swatch resolves to the matching `--c-color-*` token;
-   * any other value — a hex code, `rgb()`, a custom property — is used
-   * verbatim.
+   * The dot's color. A status (`live`, `enabled`, `pending`, `expired`,
+   * `disabled`) resolves to its `--c-status-*` colors, as `craft-status` draws
+   * it; a variant (`success`, `warning`, `danger`, `info`) or a palette swatch
+   * resolves to the matching `--c-color-*` token; any other value — a hex
+   * code, `rgb()`, a custom property — is used verbatim.
    *
    * @phpType {Color|string}
    */
@@ -145,7 +155,15 @@ export default class CraftIndicator extends LitElement {
       : Appearance.Solid;
   }
 
+  private get isStatus(): boolean {
+    return (statusFills as string[]).includes(this.fill);
+  }
+
   protected getFill() {
+    if (this.isStatus) {
+      return `var(--c-status-${this.fill}-fill)`;
+    }
+
     return markColor(this.fill);
   }
 
@@ -164,13 +182,16 @@ export default class CraftIndicator extends LitElement {
     // Without a label the indicator is purely decorative, so omit the image role
     // and name rather than exposing an unnamed `role="img"`.
     return html`<span
-      style="--fill: ${this.getFill()}; --size: ${this.getSize()}"
+      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this.isStatus
+        ? `; --_status-border: var(--c-status-${this.fill}-border)`
+        : ''}"
       aria-label="${this.label ?? nothing}"
       role="${this.label ? 'img' : nothing}"
       class="${classMap({
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
         [`indicator--${this.shape}`]: true,
+        'indicator--status': this.isStatus,
         'indicator--white': this.fill === Color.White,
         'indicator--black': this.fill === Color.Black,
       })}"

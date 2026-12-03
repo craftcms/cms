@@ -22,6 +22,7 @@
 - Fixed a bug where user groups and workflows couldn’t be deleted from their edit pages. ([#21332](https://github.com/craftcms/cms/pull/21332))
 - Fixed an error that occurred when saving a user group with an invalid ID. ([#21331](https://github.com/craftcms/cms/pull/21331))
 - Fixed a bug where saving an element that requires workflow approval from a slideout without closing it created a new draft each time. ([#21334](https://github.com/craftcms/cms/pull/21334))
+- Fixed a bug where element status indicators didn’t use the brighter status colors, and disabled elements’ indicators had no border. ([#21324](https://github.com/craftcms/cms/issues/21324))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

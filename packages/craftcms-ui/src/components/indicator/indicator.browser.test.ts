@@ -10,7 +10,9 @@ import {contrast, loadTokens} from '../../../test/contrast';
 import {renderedShape} from '../../../test/shape';
 import {colors} from '@src/constants/colors';
 import {variants} from '@src/constants/variants';
+import {statusFills} from '@src/constants/statuses';
 import './indicator.js';
+import '../status/status.js';
 import type CraftIndicator from './indicator.js';
 
 const themes = ['light', 'dark'];
@@ -104,6 +106,28 @@ describe.each(themes)('in the %s theme', (theme) => {
       ).toBeGreaterThanOrEqual(3);
     }
   );
+});
+
+describe.each(themes)('a status fill in the %s theme', (theme) => {
+  it.each(statusFills)('paints %s as craft-status does', async (status) => {
+    const {dot} = await render(
+      theme,
+      '--c-surface-default',
+      `fill="${status}"`
+    );
+    const craftStatus = document.createElement('craft-status');
+    craftStatus.status = status;
+    document.querySelector('[data-theme]')!.append(craftStatus);
+    await craftStatus.updateComplete;
+
+    const expected = getComputedStyle(
+      craftStatus.shadowRoot!.querySelector('.status')!
+    );
+    const actual = getComputedStyle(dot);
+
+    expect(actual.backgroundColor).toBe(expected.backgroundColor);
+    expect(actual.borderTopColor).toBe(expected.borderTopColor);
+  });
 });
 
 it('draws a white dot solid, like a gray one, in the dark theme', async () => {

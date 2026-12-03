@@ -39,7 +39,7 @@ readonly class StatusHtml
             ]);
         }
 
-        $color = Arr::get($attributes, 'color') ?? Color::tryFromStatus($status) ?? Color::Gray;
+        $color = Arr::get($attributes, 'color') ?? $this->statusFill($status) ?? Color::tryFromStatus($status) ?? Color::Gray;
         $attributes = [];
 
         if ($color instanceof Color) {
@@ -52,6 +52,26 @@ readonly class StatusHtml
         $attributes['shape'] = $this->statusShape($status);
 
         return Html::tag('craft-indicator', '', $attributes);
+    }
+
+    /**
+     * Returns the `craft-indicator` fill that draws a status in its own status colors, or `null`
+     * for a status without them.
+     *
+     * Mirrors `statusFill()` in `@craftcms/ui`.
+     *
+     * @return 'live'|'enabled'|'pending'|'expired'|'disabled'|null
+     */
+    public function statusFill(string $status): ?string
+    {
+        return match ($status) {
+            'live' => 'live',
+            'on', 'active', 'enabled' => 'enabled',
+            'pending' => 'pending',
+            'off', 'suspended', 'expired' => 'expired',
+            'disabled', 'inactive' => 'disabled',
+            default => null,
+        };
     }
 
     /**

@@ -1,6 +1,12 @@
 <script setup lang="ts">
   import {computed} from 'vue';
-  import {capitalize, colors, statusColor, statusShape} from '@craftcms/ui';
+  import {
+    capitalize,
+    colors,
+    statusColor,
+    statusFill,
+    statusShape,
+  } from '@craftcms/ui';
 
   type Color = string | {value: string};
 
@@ -50,7 +56,7 @@
   });
 
   /**
-   * `craft-indicator` colors itself from `fill` alone: a status variant or
+   * `craft-indicator` colors itself from `fill` alone: a status, a variant or
    * palette color name, or any CSS value. Empty string === all, which gets the
    * gradient. Nothing is bound for a value it can't color, or the indicator's
    * own fill would be overridden with nothing.
@@ -66,8 +72,10 @@
       };
     }
 
-    if (variant.value === 'empty') {
-      return {appearance: 'outline'};
+    const status = statusFill(props.value.toString());
+
+    if (status) {
+      return {fill: status};
     }
 
     if (variant.value !== 'custom') {
