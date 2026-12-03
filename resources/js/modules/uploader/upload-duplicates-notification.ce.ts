@@ -1,6 +1,6 @@
 import {t} from '@craftcms/ui';
 import {html, LitElement, nothing, type PropertyValues} from 'lit';
-import {customElement, property} from 'lit/decorators.js';
+import {customElement, property, state} from 'lit/decorators.js';
 import {fadeOverflow} from '@/modules/messages/copied-notification';
 
 export type UploadDuplicate = NonNullable<
@@ -11,9 +11,10 @@ export type UploadDuplicate = NonNullable<
 export type UploadLuminance = CraftCms.Cms.Asset.Data.UploadResult['luminance'];
 
 /**
- * The images an upload looks like a copy of, as small rounded chips side by
- * side, as "copied" cards show copied elements. Past about three rows they
- * fade out, and the chips out of sight can't be reached.
+ * The images an upload looks like a copy of, as a list of small rounded chips
+ * side by side, as "copied" cards show copied elements. Past about three rows
+ * they fade out, and the chips out of sight can't be reached, so a line after
+ * the list says how many more there are.
  *
  * @fires craft-upload-navigate - Open a duplicate's edit page in the current page, with its URL as the detail. Cancel
  * the event to handle it; otherwise the link is followed. Not fired for links that open in a new window.
@@ -68,6 +69,10 @@ export class UploadDuplicatesNotificationElement extends LitElement {
   private chips: HTMLElement[] = [];
   private stopFading?: () => void;
 
+  /** How many chips are cut off by the fade. */
+  @state()
+  private hiddenCount = 0;
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('duplicates') || changed.has('newWindow')) {
       this.chips = this.duplicates.flatMap((duplicate) => {
@@ -103,7 +108,11 @@ export class UploadDuplicatesNotificationElement extends LitElement {
     }
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues<this>): void {
+    // Watching again for each new count would loop: the count is set by the watcher
+    if (!changed.has('duplicates') && !changed.has('newWindow')) {
+      return;
+    }
     this.stopFading?.();
     const container = this.querySelector<HTMLElement>(
       '.copied-notification-value'
@@ -115,15 +124,19 @@ export class UploadDuplicatesNotificationElement extends LitElement {
       return;
     }
 
-    // Chips cut off by the box's bottom edge fade out of sight, so out of reach too. Compare shows them all.
+    // Chips cut off by the box's bottom edge fade out of sight, so out of reach too
     this.stopFading = fadeOverflow(container, row, () => {
       const bottom = container.getBoundingClientRect().bottom;
       const range = document.createRange();
+      let hidden = 0;
       for (const chip of this.chips) {
         // The chip's host has no box of its own.
         range.selectNodeContents(chip);
-        chip.inert = range.getBoundingClientRect().bottom > bottom + 1;
+        const item = chip.parentElement ?? chip;
+        item.inert = range.getBoundingClientRect().bottom > bottom + 1;
+        hidden += item.inert ? 1 : 0;
       }
+      this.hiddenCount = hidden;
     });
   }
 
@@ -140,13 +153,18 @@ export class UploadDuplicatesNotificationElement extends LitElement {
 
     return html`
       <div class="copied-notification-value upload-duplicates-chips">
-        <div
+        <ul
           class="copied-chips"
           @click=${(event: MouseEvent) => this.navigate(event)}
         >
-          ${this.chips}
-        </div>
+          ${this.chips.map((chip) => html`<li>${chip}</li>`)}
+        </ul>
       </div>
+      ${this.hiddenCount
+        ? html`<p class="upload-duplicates-more">
+            ${t('and {count} more', {count: this.hiddenCount})}
+          </p>`
+        : nothing}
     `;
   }
 }

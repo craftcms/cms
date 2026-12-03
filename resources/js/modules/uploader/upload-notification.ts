@@ -149,52 +149,14 @@ export function uploadDuplicatesMessage(
       });
 }
 
-/**
- * A held upload's message and choices, for a transfer notification's details.
- * With `onCompare`, for an upload that looks like a copy of other images, the
- * choices are just keeping it and comparing: discarding and replacing are
- * left to the comparison, where the images can be seen.
- */
+/** A filename conflict's message and choices, for a transfer notification's details. */
 export function createUploadConflictDetails(
   message: string,
-  onChoice: (choice: ConflictResolution) => void,
-  {
-    duplicates,
-    navigate,
-    onCompare,
-  }: {
-    /** Images the upload looks like a copy of, listed under the message. */
-    duplicates?: UploadDuplicate[];
-    navigate?: (url: string) => void;
-    /** Opens a comparison of the upload with `duplicates`, from a Compare button among the choices. */
-    onCompare?: () => void;
-  } = {}
+  onChoice: (choice: ConflictResolution) => void
 ): HTMLElement {
   const details = document.createElement('div');
   details.className = 'flex flex-col items-start gap-2';
   render(html`<span class="wrap-anywhere">${message}</span>`, details);
-  if (duplicates?.length) {
-    details.append(createDuplicateList(duplicates, navigate));
-  }
-  if (onCompare) {
-    const choices = document.createElement('div');
-    choices.className = 'flex flex-wrap gap-2';
-    render(
-      html`<craft-button @click=${() => onChoice('keepBoth')}
-          >${t('Keep it')}</craft-button
-        ><craft-button @click=${onCompare}
-          ><craft-icon
-            slot="prefix"
-            name="code-compare"
-            class="text-(--c-field-modified-indicator)"
-          ></craft-icon
-          >${t('Compare')}</craft-button
-        >`,
-      choices
-    );
-    details.append(choices);
-    return details;
-  }
   const choices = new AssetConflictResolutionElement();
   choices.className = 'flex flex-wrap gap-2';
   choices.discards = true;

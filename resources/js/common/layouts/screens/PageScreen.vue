@@ -30,6 +30,7 @@
   import {useDetailsOverlay} from '@/common/composables/useDetailsOverlay';
   import CalloutReadOnly from '@/common/components/CalloutReadOnly.vue';
   import CpAlerts from '@/common/components/CpAlerts.vue';
+  import HeldUploadsBanner from '@/modules/uploader/HeldUploadsBanner.vue';
   import CpSidebar from '@/common/components/CpSidebar.vue';
   import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
   import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
@@ -479,6 +480,8 @@
                                 </template>
                               </ContentToolbar>
                             </slot>
+
+                            <HeldUploadsBanner />
 
                             <slot name="content-header">
                               <ContentHeader

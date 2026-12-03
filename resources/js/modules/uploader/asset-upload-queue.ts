@@ -9,10 +9,10 @@ import type {ConflictResolution} from '@/modules/assets/assetMover';
 import {
   type AssetUploadDestination,
   createUploadConflictDetails,
-  uploadDuplicatesMessage,
   createUploadCompleteNotification,
 } from './upload-notification';
 import {openUploadDuplicatesModal} from './open-upload-duplicates-modal';
+import {holdUpload, releaseUpload} from './held-uploads';
 import {QueueService} from '@/modules/queue/queue';
 import {showError} from '@/modules/messages/messages';
 
@@ -34,6 +34,8 @@ interface AssetUploadContext {
    * another file's, or it looks like a copy of other images.
    */
   held?: 'conflict' | 'duplicates';
+  /** Its ID in the page's list of held uploads, while it looks like a copy. */
+  heldId?: number;
 }
 
 type QueuedAssetUpload = UploadJob<UploadResult, AssetUploadContext>;
@@ -47,6 +49,7 @@ export class AssetUploadQueue extends UploadQueue<
   private completedBatches = new Set<UploadBatch>();
   private changes = new Map<number, number>();
   private nextRevision = 0;
+  private nextHeldId = 0;
   private stopNavigation?: () => void;
 
   enqueue(
@@ -153,21 +156,20 @@ export class AssetUploadQueue extends UploadQueue<
       );
       return;
     }
-    const duplicates = job.result!.duplicates!;
-    job.notification.showDetails(
-      createUploadConflictDetails(
-        error ??
-          uploadDuplicatesMessage(job.upload.file.name, duplicates.length),
-        onChoice,
-        {
-          duplicates,
-          navigate: (url) => router.visit(url),
-          onCompare: () => {
-            void this.compare(job);
-          },
-        }
-      )
-    );
+    // Its choice is listed at the top of the page instead, so people can keep
+    // working and decide when they're ready
+    job.notification.close();
+    job.context.heldId ??= ++this.nextHeldId;
+    holdUpload({
+      id: job.context.heldId,
+      filename: job.upload.file.name,
+      duplicates: job.result!.duplicates!,
+      error,
+      keep: () => onChoice('keepBoth'),
+      compare: () => {
+        void this.compare(job);
+      },
+    });
   }
 
   /** Compares a held upload with the images it looks like a copy of, and resolves it with the choice made there. */
@@ -263,8 +265,15 @@ export class AssetUploadQueue extends UploadQueue<
     await super.cancel(job);
   }
 
-  private uploaded(job: QueuedAssetUpload): void {
+  protected override complete(job: QueuedAssetUpload): void {
+    if (job.context.heldId !== undefined) {
+      releaseUpload(job.context.heldId);
+    }
     super.complete(job);
+  }
+
+  private uploaded(job: QueuedAssetUpload): void {
+    this.complete(job);
     const {batch, destination} = job.context;
     batch.completed++;
     if (!batch.notification) {
