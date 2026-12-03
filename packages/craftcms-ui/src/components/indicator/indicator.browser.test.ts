@@ -111,12 +111,11 @@ describe.each(themes)('in the %s theme', (theme) => {
 });
 
 describe.each(themes)('a status fill in the %s theme', (theme) => {
-  it.each(statusFills)('paints %s as craft-status does', async (status) => {
-    const {dot} = await render(
-      theme,
-      '--c-surface-default',
-      `fill="${status}"`
-    );
+  it.each([
+    ...statusFills.map((status) => [status, status] as const),
+    ['success', 'enabled'] as const,
+  ])('paints %s as craft-status paints %s', async (fill, status) => {
+    const {dot} = await render(theme, '--c-surface-default', `fill="${fill}"`);
     const craftStatus = document.createElement('craft-status');
     craftStatus.status = status;
     document.querySelector('[data-theme]')!.append(craftStatus);

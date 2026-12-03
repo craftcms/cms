@@ -4,7 +4,12 @@ import {classMap} from 'lit/directives/class-map.js';
 import variantsStyles from '@src/styles/variants.styles';
 import {Color} from '@src/constants/colors';
 import {Appearance} from '@src/constants/appearances';
-import {statusFills, type StatusShape} from '@src/constants/statuses';
+import {
+  StatusFill,
+  statusFills,
+  type StatusShape,
+} from '@src/constants/statuses';
+import {Variant} from '@src/constants/variants';
 import {defaultMarkColor, markColor} from '@src/utilities/mark-color';
 
 /**
@@ -119,8 +124,8 @@ export default class CraftIndicator extends LitElement {
   /**
    * The dot's color. A status (`live`, `enabled`, `pending`, `expired`,
    * `disabled`) resolves to its `--c-status-*` colors, as `craft-status` draws
-   * it; a variant (`success`, `warning`, `danger`, `info`) or a palette swatch
-   * resolves to the matching `--c-color-*` token; any other value — a hex
+   * it, and so does `success`, as `enabled`; a variant (`warning`, `danger`,
+   * `info`) or a palette swatch resolves to the matching `--c-color-*` token; any other value — a hex
    * code, `rgb()`, a custom property — is used verbatim.
    *
    * @phpType {Color|string}
@@ -168,13 +173,19 @@ export default class CraftIndicator extends LitElement {
       : Appearance.Solid;
   }
 
-  private get isStatus(): boolean {
-    return (statusFills as string[]).includes(this.fill);
+  /** The status whose colors the dot takes, if any. */
+  private get status(): string | null {
+    // A success dot marks something on, so it matches an enabled one.
+    if (this.fill === Variant.Success) {
+      return StatusFill.Enabled;
+    }
+
+    return (statusFills as string[]).includes(this.fill) ? this.fill : null;
   }
 
   protected getFill() {
-    if (this.isStatus) {
-      return `var(--c-status-${this.fill}-fill)`;
+    if (this.status) {
+      return `var(--c-status-${this.status}-fill)`;
     }
 
     return markColor(this.fill);
@@ -195,8 +206,8 @@ export default class CraftIndicator extends LitElement {
     // Without a label the indicator is purely decorative, so omit the image role
     // and name rather than exposing an unnamed `role="img"`.
     return html`<span
-      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this.isStatus
-        ? `; --_status-border: var(--c-status-${this.fill}-border)`
+      style="--fill: ${this.getFill()}; --size: ${this.getSize()}${this.status
+        ? `; --_status-border: var(--c-status-${this.status}-border)`
         : ''}"
       aria-label="${this.label ?? nothing}"
       role="${this.label ? 'img' : nothing}"
@@ -204,7 +215,7 @@ export default class CraftIndicator extends LitElement {
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
         [`indicator--${this.shape}`]: true,
-        'indicator--status': this.isStatus,
+        'indicator--status': this.status !== null,
         'indicator--white': this.fill === Color.White,
         'indicator--black': this.fill === Color.Black,
       })}"

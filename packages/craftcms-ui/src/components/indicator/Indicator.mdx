@@ -27,7 +27,8 @@ driven by attributes.
 border, exactly as `<craft-status>` does, including the ring a selected card's
 header gives it. Use `statusFill()` to get the fill for an element's status: it
 maps `on` and `active` to `enabled`, `off` and `suspended` to `expired`, and
-`inactive` to `disabled`, and returns `null` for any other status.
+`inactive` to `disabled`, and returns `null` for any other status. A
+`success` dot marks something on, so it takes the `enabled` colors too.
 
 <Canvas of={IndicatorStories.Statuses} />
 
