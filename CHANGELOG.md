@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once.
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
 
 ## 5.12.5 - 2026-12-01
