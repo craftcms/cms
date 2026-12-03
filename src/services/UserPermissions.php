@@ -441,13 +441,6 @@ class UserPermissions extends Component
             'accessSiteWhenSystemIsOff' => [
                 'label' => Craft::t('app', 'Access the site when the system is off'),
             ],
-            'accessMcp' => [
-                'label' => Craft::t('app', 'Access the authenticated MCP server'),
-            ],
-            'accessGraphql' => [
-                'label' => Craft::t('app', 'Access the authenticated GraphQL API'),
-                'info' => Craft::t('app', 'Lets users query the GraphQL API with access tokens tied to their account. GraphQL tokens aren’t affected.'),
-            ],
         ];
 
         $cpPermissions = [
@@ -480,6 +473,16 @@ class UserPermissions extends Component
                 ];
                 break;
         }
+
+        $generalPermissions += [
+            'accessMcp' => [
+                'label' => Craft::t('app', 'Access the authenticated MCP server'),
+            ],
+            'accessGraphql' => [
+                'label' => Craft::t('app', 'Access the authenticated GraphQL API'),
+                'info' => Craft::t('app', 'Lets users query the GraphQL API with access tokens tied to their account. GraphQL tokens aren’t affected.'),
+            ],
+        ];
 
         $permissions[] = [
             'heading' => Craft::t('app', 'General'),
