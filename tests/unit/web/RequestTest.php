@@ -407,6 +407,27 @@ class RequestTest extends TestCase
         self::assertFalse($this->getInaccessibleProperty($this->request, '_isActionRequest'));
     }
 
+    public function testHasValidSiteToken(): void
+    {
+        $security = Craft::$app->getSecurity();
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $duration = Craft::$app->getConfig()->getGeneral()->defaultTokenDuration;
+
+        $tokens = [
+            [true, $security->hashData("$siteId:" . time())],
+            [true, $security->hashData("$siteId:" . (time() - $duration + 60))],
+            [false, $security->hashData("$siteId:" . (time() - $duration - 60))],
+            // Site tokens created before they had timestamps
+            [false, $security->hashData((string)$siteId)],
+            [false, "$siteId:" . time()],
+        ];
+
+        foreach ($tokens as [$expected, $token]) {
+            $this->request->getHeaders()->set('X-Craft-Site-Token', $token);
+            self::assertSame($expected, $this->request->hasValidSiteToken(), $token);
+        }
+    }
+
     public function testGetPreviewParam(): void
     {
         self::assertNull($this->request->getPreviewParam());

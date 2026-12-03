@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site tokens now expire after the `defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
 - Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions. Existing user groups get both. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
 - Saving user and user group permissions in the control panel no longer drops stored permissions that aren’t currently registered, such as a disabled plugin’s. ([#21344](https://github.com/craftcms/cms/pull/21344))
 - Added the `serverInstructions` MCP config setting. ([#21175](https://github.com/craftcms/cms/discussions/21175), [#21270](https://github.com/craftcms/cms/pull/21270))
