@@ -14,7 +14,7 @@ export default css`
 
   .label {
     margin-block-end: var(--c-spacing-sm);
-    font-weight: bold;
+    font-weight: var(--font-weight-semibold, 600);
   }
 
   .group {

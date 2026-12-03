@@ -9,8 +9,8 @@
   provide('showHeadingLabels', showLabels);
 
   const scale = [
-    {level: 1, token: '--c-text-xl', use: 'Page titles'},
-    {level: 2, token: '--c-text-lg', use: 'Sections within a page'},
+    {level: 1, token: '--c-text-2xl', use: 'Page titles'},
+    {level: 2, token: '--c-text-xl', use: 'Sections within a page'},
     {
       level: 3,
       token: '--c-text-md',

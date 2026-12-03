@@ -69,8 +69,8 @@ toggles its `display` inline.
 
 .modal > .header h1 {
   margin: 0;
-  font-size: var(--c-text-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--c-text-xl);
+  font-weight: var(--font-weight-medium);
 }
 
 .modal > .body {

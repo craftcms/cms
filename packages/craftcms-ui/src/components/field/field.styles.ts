@@ -73,7 +73,10 @@ export default css`
     gap: var(--_heading-gap);
     align-items: center;
     font-size: var(--c-field-label-font-size, inherit);
-    font-weight: var(--c-field-label-font-weight, bold);
+    font-weight: var(
+      --c-field-label-font-weight,
+      var(--font-weight-semibold, 600)
+    );
     color: var(--c-field-label-color, inherit);
   }
 
