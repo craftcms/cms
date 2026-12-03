@@ -28,14 +28,15 @@ Ask whether the person can carry on. If something failed or is blocking them, us
 
 ## Actions
 
-| Icon                                                       | Name           | Means                                    | Use for                                                                                                                      |
-| ---------------------------------------------------------- | -------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| <craft-icon name="trash"></craft-icon>                     | `trash`        | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs    |
-| <craft-icon name="xmark-large"></craft-icon><sup>\*</sup>  | `xmark-large`  | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing |
-| <craft-icon name="clipboard"></craft-icon>                 | `clipboard`    | Copies text to the clipboard             | Copy buttons and links, Copy ID, Copy URL, Copy handle: anything the person pastes outside Craft                             |
-| <craft-icon name="custom-icons/clone-dashed"></craft-icon> | `clone-dashed` | Copies content to paste in Craft         | Copy an entry, a field value or all nested entries, ready for Paste                                                          |
-| <craft-icon name="duplicate"></craft-icon>                 | `duplicate`    | Pastes copied content                    | Paste a field value or nested entry                                                                                          |
-| <craft-icon name="clone"></craft-icon>                     | `clone`        | Duplicates in place                      | Duplicate an element or nested entry                                                                                         |
+| Icon                                                        | Name                         | Means                                    | Use for                                                                                                                      |
+| ----------------------------------------------------------- | ---------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <craft-icon name="trash"></craft-icon>                      | `trash`                      | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs    |
+| <craft-icon name="xmark-large"></craft-icon><sup>\*</sup>   | `xmark-large`                | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing |
+| <craft-icon name="clipboard"></craft-icon>                  | `clipboard`                  | Copies text to the clipboard             | Copy buttons and links, Copy ID, Copy URL, Copy handle: anything the person pastes outside Craft                             |
+| <craft-icon name="custom-icons/clone-dashed"></craft-icon>  | `clone-dashed`               | Copies content to paste in Craft         | Copy an entry, a field value or all nested entries, ready for Paste                                                          |
+| <craft-icon name="duplicate"></craft-icon>                  | `duplicate`                  | Pastes copied content                    | Paste a field value or nested entry                                                                                          |
+| <craft-icon name="clone"></craft-icon>                      | `clone`                      | Duplicates in place                      | Duplicate an element or nested entry                                                                                         |
+| <craft-icon name="arrow-up-right-from-square"></craft-icon> | `arrow-up-right-from-square` | Opens in a new tab                       | View or Open in a new tab, links off-site, and the cue after a link's text that opens a new window                           |
 
 <sup>*</sup> `xmark-large` is a Font Awesome Pro icon, so it only renders in the
 control panel, not here.
@@ -49,6 +50,10 @@ Chips are the exception: their remove button uses the smaller `xmark`, since `xm
 ### Which copy?
 
 Ask where the copy is going. Text the person will paste somewhere else, such as an ID, a URL or a token, uses `clipboard`. Content they'll paste back into Craft, such as an entry or a field value, uses `clone-dashed`, and pasting it uses `duplicate`.
+
+### Opens in a new tab?
+
+If a link or action opens a new tab or window, use `arrow-up-right-from-square`, whether it's an icon button, a menu item or a small cue after the link's text. Don't use `share`: it reads as sending something to someone.
 
 ## Callouts
 
