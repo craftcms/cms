@@ -10,7 +10,9 @@ use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use ReflectionClassConstant;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Workbench\App\IconAudit\Concepts;
 
 use function Orchestra\Testbench\package_path;
@@ -31,10 +33,15 @@ class IconAuditController
         $groups = array_map(fn (array $group) => [
             ...$group,
             'expectIcon' => $this->drawable($group['expect']),
-            'rows' => array_map(function (array $row) {
+            'rows' => array_map(function (array $row) use ($concept) {
                 $row = $this->flagUnprefixed([...$row, ...$this->locate($row), ...$this->inherited($row)]);
+                $shot = Str::slug($row['label']);
 
-                return [...$row, 'drawIcon' => $row['resolved'] ? $this->drawable($row['resolved']) : null];
+                return [
+                    ...$row,
+                    'drawIcon' => $row['resolved'] ? $this->drawable($row['resolved']) : null,
+                    'shot' => is_file($this->shotPath($concept, $shot)) ? Url::cpUrl("workbench/icon-audit/shot/{$concept}/{$shot}") : null,
+                ];
             }, $group['rows']),
         ], $data['groups']);
 
@@ -54,6 +61,20 @@ class IconAuditController
                 'demos' => $data['demos'],
                 'groups' => $groups,
             ]);
+    }
+
+    public function shot(string $concept, string $shot): BinaryFileResponse
+    {
+        $path = $this->shotPath($concept, $shot);
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path);
+    }
+
+    /** Screenshots are named for their row's label. */
+    private function shotPath(string $concept, string $shot): string
+    {
+        return package_path("workbench/resources/icon-shots/{$concept}/{$shot}.png");
     }
 
     public function flash(string $type): RedirectResponse

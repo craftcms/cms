@@ -55,6 +55,8 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
         Route::get('workbench/icon-audit/{concept}', IconAuditController::class)
             ->whereIn('concept', array_keys(Concepts::all()))
             ->name('workbench.icon-audit');
+        Route::get('workbench/icon-audit/shot/{concept}/{shot}', [IconAuditController::class, 'shot'])
+            ->where('shot', '[a-z0-9-]+');
         Route::get('workbench/icon-audit/flash/{type}', [IconAuditController::class, 'flash'])
             ->whereIn('type', ['success', 'error', 'notice']);
         Route::get('workbench/headings', HeadingsController::class)

@@ -15,6 +15,7 @@
     via?: string;
     problem?: string;
     drawIcon: string | null;
+    shot: string | null;
   }
 
   interface Group {
@@ -157,6 +158,7 @@
               <tr>
                 <th scope="col">Icon</th>
                 <th scope="col">Where</th>
+                <th scope="col">Screenshot</th>
                 <th scope="col">Source</th>
                 <th scope="col"><span class="sr-only">Open</span></th>
               </tr>
@@ -199,6 +201,15 @@
                   </div>
                 </td>
                 <td>
+                  <a v-if="row.shot" :href="row.shot" target="_blank">
+                    <img
+                      :src="row.shot"
+                      :alt="`${row.label} screenshot`"
+                      class="icon-audit__shot"
+                    />
+                  </a>
+                </td>
+                <td>
                   <code class="text-xs break-all"
                     >{{ row.file }}{{ row.line ? `:${row.line}` : '' }}</code
                   >
@@ -218,6 +229,13 @@
 </template>
 
 <style scoped>
+  .icon-audit__shot {
+    display: block;
+    max-width: 16rem;
+    height: auto;
+    border-radius: var(--c-radius-sm, 4px);
+  }
+
   .icon-audit__mismatch td {
     background-color: var(--c-color-warning-fill-quiet);
   }
