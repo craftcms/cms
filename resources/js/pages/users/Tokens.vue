@@ -245,7 +245,7 @@
                 onClick: () => openTokenModal(row.original),
               },
               {
-                icon: 'xmark',
+                icon: 'trash',
                 label: t('Revoke'),
                 variant: 'danger',
                 onClick: () => revoke(row.original),

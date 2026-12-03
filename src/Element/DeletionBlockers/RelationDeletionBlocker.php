@@ -135,7 +135,7 @@ JS, [
                 ]),
             ],
             [
-                'icon' => 'xmark-large',
+                'icon' => 'trash',
                 'label' => t('Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),

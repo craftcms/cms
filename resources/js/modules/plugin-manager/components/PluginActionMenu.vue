@@ -64,7 +64,7 @@
       });
 
       items.push({
-        icon: 'minus',
+        icon: 'trash',
         label: t('Remove'),
         variant: 'danger',
         disabled: !general.value.allowUpdates,
@@ -91,7 +91,7 @@
         });
 
         items.push({
-          icon: 'xmark-large',
+          icon: 'trash',
           label: t('Uninstall'),
           variant: 'danger',
           action: {

@@ -418,7 +418,7 @@ JS, [
 
             $items[] = [
                 'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => $type])),
-                'icon' => 'remove',
+                'icon' => 'trash',
                 'destructive' => true,
                 'behavior' => [
                     'type' => 'submit',
@@ -459,7 +459,7 @@ JS, [
             if ($canDeleteForSite) {
                 $items[] = [
                     'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => t('draft')])),
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'destructive' => true,
                     'behavior' => [
                         'type' => 'submit',
@@ -620,7 +620,7 @@ JS, [
         if ($isCurrent) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                     ])),
@@ -660,7 +660,7 @@ JS, [
         } elseif ($isDraft && $canDeleteDraft) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => t('draft'),
                     ])),
