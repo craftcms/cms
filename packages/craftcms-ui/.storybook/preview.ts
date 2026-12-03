@@ -120,7 +120,6 @@ const preview: Preview = {
           ['Choice Controls', 'Select Controls', 'Text Controls'],
           'JavaScript API',
           ['Factory', 'Utilities', 'Services', 'Reactive Controllers'],
-          'Guidelines',
           'Tokens',
         ],
       },
