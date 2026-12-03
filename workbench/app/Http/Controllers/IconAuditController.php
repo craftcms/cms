@@ -87,11 +87,20 @@ class IconAuditController
             return ['icon' => null, 'resolved' => null, 'line' => null];
         }
 
+        if (isset($row['offset'])) {
+            $i = $anchor + $row['offset'];
+            $icon = $this->iconsOn($lines[$i] ?? '')[0] ?? null;
+
+            return ['icon' => $icon, 'resolved' => $icon ? $this->resolve($icon) : null, 'line' => $i + 1];
+        }
+
         $step = ($row['before'] ?? false) ? -1 : 1;
 
         for ($i = $anchor, $n = 0; $n <= 14 && isset($lines[$i]); $i += $step, $n++) {
-            // Away from the anchor line, only consider lines that set an icon.
-            if ($n > 0 && ! preg_match('/icon|name|return/i', $lines[$i])) {
+            // Only consider lines that set an icon, unless the row says the anchor line names it.
+            $onAnchor = $n === 0 && ($row['onAnchor'] ?? false);
+
+            if (! $onAnchor && ! preg_match('/icon|name|return/i', $lines[$i])) {
                 continue;
             }
 
@@ -121,7 +130,7 @@ class IconAuditController
         static $legacy;
         $legacy ??= new ReflectionClassConstant(Icons::class, 'LEGACY_ICON_MAP')->getValue();
 
-        return $legacy[$name] ?? $name;
+        return $legacy[$name] ?? (str_starts_with($name, 'custom-icons/') ? substr($name, 13) : $name);
     }
 
     private function exists(string $name): bool
