@@ -1,0 +1,40 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+import '../../components/icon/icon.js';
+
+<Meta title="Guidelines/Icon Usage" />
+
+# Icon Usage
+
+One meaning, one icon. When people see the same icon in two places, they read it as the same thing. When they see two different icons, they look for a difference. Pick the icon from what it tells people, not from what looks best in that spot.
+
+## Status
+
+| Icon                                                  | Name                   | Means                        | Use for                                                                                                                  |
+| ----------------------------------------------------- | ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| <craft-icon name="circle-check"></craft-icon>         | `circle-check`         | Something worked             | Success messages and callouts, finished tasks, approvals, "up to date", checks that passed                               |
+| <craft-icon name="check"></craft-icon>                | `check`                | Selected, on or current      | Selected options and checked menu items, the current site or revision, booleans that are on, things installed or active  |
+| <craft-icon name="triangle-exclamation"></craft-icon> | `triangle-exclamation` | Error, or something blocking | Error messages and callouts, failed checks, tabs and fields with errors, anything that stops the person from carrying on |
+| <craft-icon name="circle-exclamation"></craft-icon>   | `circle-exclamation`   | Warning                      | Things worth knowing that don't stop the person: warnings, stale data, checks that passed with a warning                 |
+
+### Success or selected?
+
+Ask whether the person just did something that worked. If they did, use `circle-check`. If the icon describes a state the thing is in, such as selected, enabled or current, use `check`.
+
+The one exception is copy confirmations: `<craft-copy-button>` and `<craft-link>` show `check` after a copy, because the circled check is too small to read at their size.
+
+### Error or warning?
+
+Ask whether the person can carry on. If something failed or is blocking them, use `triangle-exclamation`. If they can carry on but should know something, use `circle-exclamation`.
+
+## Callouts
+
+Don't pass an `icon` to a callout just to show its variant's meaning. The variant already supplies one, so leave it out:
+
+| Variant   | Default icon                                                                 |
+| --------- | ---------------------------------------------------------------------------- |
+| `success` | <craft-icon name="circle-check"></craft-icon> `circle-check`                 |
+| `danger`  | <craft-icon name="triangle-exclamation"></craft-icon> `triangle-exclamation` |
+| `warning` | <craft-icon name="circle-exclamation"></craft-icon> `circle-exclamation`     |
+| `info`    | <craft-icon name="lightbulb"></craft-icon> `lightbulb`                       |
+
+Set `icon` only when it says something more specific than the variant, such as a lock on a warning about a locked release.
