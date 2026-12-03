@@ -28,16 +28,27 @@ Ask whether the person can carry on. If something failed or is blocking them, us
 
 ## Actions
 
-| Icon                                         | Name          | Means                                    | Use for                                                                                                                      |
-| -------------------------------------------- | ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| <craft-icon name="trash"></craft-icon>       | `trash`       | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs    |
-| <craft-icon name="xmark-large"></craft-icon> | `xmark-large` | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing |
+| Icon                                                       | Name           | Means                                    | Use for                                                                                                                      |
+| ---------------------------------------------------------- | -------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <craft-icon name="trash"></craft-icon>                     | `trash`        | Deletes something saved                  | Deleting elements, sites, admin table items, comments and tokens; removing auth methods and plugins; releasing queue jobs    |
+| <craft-icon name="xmark-large"></craft-icon><sup>\*</sup>  | `xmark-large`  | Takes an item out of what you're editing | Removing a chip, table row, condition rule, layout element or workflow stage; clearing an input; ignoring something; closing |
+| <craft-icon name="clipboard"></craft-icon>                 | `clipboard`    | Copies text to the clipboard             | Copy buttons and links, Copy ID, Copy URL, Copy handle: anything the person pastes outside Craft                             |
+| <craft-icon name="custom-icons/clone-dashed"></craft-icon> | `clone-dashed` | Copies content to paste in Craft         | Copy an entry, a field value or all nested entries, ready for Paste                                                          |
+| <craft-icon name="duplicate"></craft-icon>                 | `duplicate`    | Pastes copied content                    | Paste a field value or nested entry                                                                                          |
+| <craft-icon name="clone"></craft-icon>                     | `clone`        | Duplicates in place                      | Duplicate an element or nested entry                                                                                         |
+
+<sup>*</sup> `xmark-large` is a Font Awesome Pro icon, so it only renders in the
+control panel, not here.
 
 ### Delete or remove?
 
 Ask whether the action destroys something that's saved on its own. If it does, use `trash`, even when the label says "Remove", "Revoke" or "Release". If it only takes an item out of the value being edited, which the person can still discard by not saving, use `xmark-large`.
 
 Chips are the exception: their remove button uses the smaller `xmark`, since `xmark-large` is too big at chip size.
+
+### Which copy?
+
+Ask where the copy is going. Text the person will paste somewhere else, such as an ID, a URL or a token, uses `clipboard`. Content they'll paste back into Craft, such as an entry or a field value, uses `clone-dashed`, and pasting it uses `duplicate`.
 
 ## Callouts
 

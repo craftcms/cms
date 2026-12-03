@@ -32,8 +32,24 @@ setCustomElementsManifest(manifest);
 const FONT_AWESOME_CDN_URL =
   'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.0.0/svgs';
 
+// The control panel's custom icons are in the repo, so stories can show them too.
+const CUSTOM_ICONS_DIR = '../../../cms-assets/resources/icons/custom-icons';
+const CUSTOM_ICONS = import.meta.glob<string>(
+  '../../../cms-assets/resources/icons/custom-icons/*.svg',
+  {query: '?url', import: 'default', eager: true}
+);
+
 setIconResolver(
   createUrlIconResolver((name, family, variant) => {
+    const custom =
+      CUSTOM_ICONS[
+        `${CUSTOM_ICONS_DIR}/${name.replace(/^custom-icons\//, '')}.svg`
+      ];
+
+    if (custom) {
+      return custom;
+    }
+
     if (family === 'custom-icons' || variant === 'custom-icons') {
       return null;
     }
