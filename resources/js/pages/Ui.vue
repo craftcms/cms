@@ -28,6 +28,7 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
+  import {useIsSlideout} from '@/common/composables/screen';
 
   const props = withDefaults(
     defineProps<{
@@ -228,11 +229,16 @@
         .length > 1
   );
 
+  // A slideout leaves out the page's own Save menu items, so there the
+  // layout's "Save and continue editing" stands in for the page's.
+  const isSlideout = useIsSlideout();
+
   useAppLayout(() => ({
     form: props.submit ? inertiaForm : null,
     defaultFormActions: props.formActionsInSidebar
       ? []
-      : submissionActions.value.some(
+      : !isSlideout &&
+          submissionActions.value.some(
             (action) =>
               !action.hidden &&
               ((action.shortcut && !action.shift) ||
