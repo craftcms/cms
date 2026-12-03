@@ -1965,6 +1965,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
+     * Keep in sync with [[EntryQuery::dateStatusCondition()]].
+     *
      * @return self::STATUS_LIVE|self::STATUS_PENDING|self::STATUS_EXPIRED
      */
     private function _status(): string
