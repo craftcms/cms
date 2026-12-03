@@ -90,6 +90,17 @@ Use `pencil` for editing and renaming, not `pen` or `pen-to-square`. `pen-to-squ
 
 If a link or action opens a new tab or window, use `arrow-up-right-from-square`, whether it's an icon button, a menu item or a small cue after the link's text. Don't use `share`: it reads as sending something to someone.
 
+The Link column on element indexes is the exception: its links keep the globe, so they match the column's header.
+
+### Sites and Webpages
+
+| Icon                                         | Name    | Means              | Use for                                                                                           |
+| -------------------------------------------- | ------- | ------------------ | ------------------------------------------------------------------------------------------------- |
+| <craft-icon name="earth-americas"></craft-icon> | `world` | A site or webpage  | Site switchers and menus, Settings → Sites, a site's front end, the Link column on element indexes |
+| <craft-icon name="globe"></craft-icon>          | `globe` | Global sets        | Globals                                                                                           |
+
+`world` shows the globe for the system's time zone, so people see their own part of the world. Don't name a continent, such as `earth-americas`. In PHP, `Icons::earth()` returns the same globe.
+
 ### AI
 
 | Icon                                                   | Name       | Means     | Use for                                                                     |
