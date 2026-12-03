@@ -1,3 +1,4 @@
+import {colors, type ColorValue} from './colors';
 import {Variant, type VariantValue} from './variants';
 
 /**
@@ -68,6 +69,37 @@ export function statusFill(
     default:
       return null;
   }
+}
+
+const statusColors: Record<string, ColorValue> = {
+  on: 'teal',
+  live: 'teal',
+  active: 'teal',
+  enabled: 'teal',
+  turquoise: 'teal',
+  off: 'red',
+  suspended: 'red',
+  expired: 'red',
+  warning: 'amber',
+  pending: 'sky',
+  grey: 'gray',
+};
+
+/**
+ * Maps a status name to a palette color, or gray.
+ *
+ * @deprecated Use `statusFill()`, whose status colors `craft-indicator` and
+ *   `craft-badge` take as their `fill`.
+ */
+export function statusColor(status: string | null | undefined): ColorValue {
+  if (!status) {
+    return 'gray';
+  }
+
+  return (
+    statusColors[status] ??
+    ((colors as string[]).includes(status) ? (status as ColorValue) : 'gray')
+  );
 }
 
 /**

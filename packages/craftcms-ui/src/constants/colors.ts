@@ -10,6 +10,34 @@ type NamedColors = {
   readonly [K in PaletteColor as Capitalize<K>]: K;
 } & {
   readonly [K in keyof typeof semanticColors as Capitalize<K>]: (typeof semanticColors)[K];
+} & StatusColors;
+
+/** Status names mapped to palette colors. Status dots take `statusFill()` instead. */
+type StatusColors = {
+  /** @deprecated Use `statusFill('pending')`. */
+  readonly Pending: 'sky';
+  /** @deprecated Use `statusFill('off')`. */
+  readonly Off: 'red';
+  /** @deprecated Use `statusFill('suspended')`. */
+  readonly Suspended: 'red';
+  /** @deprecated Use `statusFill('expired')`. */
+  readonly Expired: 'red';
+  /** @deprecated Use `statusFill('disabled')`. */
+  readonly Disabled: 'gray';
+  /** @deprecated Use `statusFill('inactive')`. */
+  readonly Inactive: 'gray';
+  /** @deprecated Use `statusFill('on')`. */
+  readonly On: 'teal';
+};
+
+const statusColors: StatusColors = {
+  Pending: 'sky',
+  Off: 'red',
+  Suspended: 'red',
+  Expired: 'red',
+  Disabled: 'gray',
+  Inactive: 'gray',
+  On: 'teal',
 };
 
 const capitalize = (value: string): string =>
@@ -25,6 +53,7 @@ export const Color = {
       color,
     ])
   ),
+  ...statusColors,
 } as NamedColors;
 
 /** All valid color values (the palette). */

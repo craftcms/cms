@@ -39,6 +39,15 @@ describe('statusIndicatorHtml', function () {
         ['amber', 'amber'],
     ]);
 
+    it('fills any other state with the color it names, or gray', function (string $status, string $fill) {
+        expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
+    })->with([
+        ['turquoise', 'teal'],
+        ['grey', 'gray'],
+        ['red', 'red'],
+        ['unknown', 'gray'],
+    ]);
+
     it('passes an appearance through to the indicator', function () {
         $html = app(StatusHtml::class)->statusIndicatorHtml('enabled', appearance: 'solid');
 

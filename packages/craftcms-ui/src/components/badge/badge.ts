@@ -11,6 +11,7 @@ import {
 import '../indicator/indicator.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {Size, type SizeValue} from '@src/constants/size';
+import type {Variant} from '@src/constants/variants';
 
 /**
  * @summary A colored status pill: a `<craft-indicator>` dot (by default)
@@ -42,7 +43,10 @@ export default class CraftBadge extends LitElement {
    * The badge color — a color value from `Color` (e.g. `red`, `emerald`), or a
    * status from `statusFill()`.
    */
-  @property({reflect: true}) fill: ColorValue | StatusFillValue = Color.Gray;
+  @property({reflect: true}) fill:
+    | ColorValue
+    | StatusFillValue
+    | typeof Variant.Warning = Color.Gray;
 
   /**
    * The shape of the default indicator when the user's "Use shapes to

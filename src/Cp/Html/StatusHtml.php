@@ -81,7 +81,11 @@ readonly class StatusHtml
      */
     public function indicatorFill(string $status): string
     {
-        return $this->statusFill($status) ?? (Color::tryFromStatus($status) ?? Color::Gray)->value;
+        return $this->statusFill($status) ?? match ($status) {
+            'turquoise' => Color::Teal->value,
+            'grey' => Color::Gray->value,
+            default => (Color::tryFrom($status) ?? Color::Gray)->value,
+        };
     }
 
     /**
