@@ -7,12 +7,14 @@ import {
   it,
 } from 'vite-plus/test';
 import {contrast, loadTokens} from '../../../test/contrast';
-import {renderedShape} from '../../../test/shape';
+import {outlineContrast, renderedShape} from '../../../test/shape';
 import {colors} from '@src/constants/colors';
+import {neutralColors, paletteColors} from '@src/constants/colors.data';
 import {variants} from '@src/constants/variants';
 import {statusFills} from '@src/constants/statuses';
 import './indicator.js';
 import '../status/status.js';
+import '../card/card.js';
 import type CraftIndicator from './indicator.js';
 
 const themes = ['light', 'dark'];
@@ -127,6 +129,63 @@ describe.each(themes)('a status fill in the %s theme', (theme) => {
 
     expect(actual.backgroundColor).toBe(expected.backgroundColor);
     expect(actual.borderTopColor).toBe(expected.borderTopColor);
+  });
+});
+
+/**
+ * With the use-shapes preference on, the triangle's clip cuts its box border
+ * off both sloped sides, so the ring a selected card's header sets has to
+ * reach every edge some other way.
+ */
+describe.each(themes)('a pending triangle in the %s theme', (theme) => {
+  afterEach(() => {
+    document.body.classList.remove('use-shapes');
+  });
+
+  it('is outlined at 3:1 along every edge in a selected card header', async () => {
+    document.body.classList.add('use-shapes');
+    const cardColors = [
+      null,
+      ...paletteColors.filter(
+        (color) => !(neutralColors as readonly string[]).includes(color)
+      ),
+    ];
+    document.body.innerHTML = `<div data-theme="${theme}">${cardColors
+      .map(
+        (color) =>
+          `<craft-card active ${color ? `data-color="${color}"` : ''} data-case="${color ?? 'uncolored'}"><span slot="label">Block</span><span slot="actions"><span style="display: inline-flex; zoom: 4"><craft-indicator fill="pending" shape="triangle" style="font-size: 25px"></craft-indicator></span></span></craft-card>`
+      )
+      .join('')}</div>`;
+    const elements = [
+      ...document.querySelectorAll('craft-card, craft-indicator'),
+    ] as (Element & {updateComplete: Promise<unknown>})[];
+    await Promise.all(elements.map((element) => element.updateComplete));
+
+    const failures: string[] = [];
+
+    for (const card of document.querySelectorAll<HTMLElement>('craft-card')) {
+      const indicator = card.querySelector<CraftIndicator>('craft-indicator')!;
+      const wrapper = indicator.parentElement!;
+      wrapper.scrollIntoView({block: 'center'});
+      expect(
+        renderedShape(
+          indicator.shadowRoot!.querySelector<HTMLElement>('.indicator')!
+        ),
+        card.dataset.case
+      ).toBe('triangle');
+
+      for (const [edge, ratio] of Object.entries(
+        await outlineContrast(wrapper)
+      )) {
+        if (ratio < 3) {
+          failures.push(
+            `${card.dataset.case} ${edge} edge: ${ratio.toFixed(2)}`
+          );
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
   });
 });
 

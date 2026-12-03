@@ -69,10 +69,23 @@ export default class CraftIndicator extends LitElement {
       /* A status fill draws its border like craft-status does, including the
          ring a selected card's header sets through --c-status-ring. */
       .indicator--solid.indicator--status {
-        border-color: var(
+        --_status-ring: var(
           --c-indicator-ring,
           var(--c-status-ring, var(--_status-border))
         );
+        position: relative;
+        border-color: var(--_status-ring);
+      }
+
+      /* The triangle's clip cuts the border off its sloped sides, so a layer
+         above it paints the ring as a band along all three edges. The band
+         only exists with the use-shapes preference on. */
+      .indicator--solid.indicator--status.indicator--triangle::before {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        background-color: var(--_status-ring);
+        clip-path: var(--c-status-triangle-ring-clip, inset(50%));
       }
 
       .indicator--outline {
