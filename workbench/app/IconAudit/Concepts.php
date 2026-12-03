@@ -294,6 +294,53 @@ final class Concepts
                     ],
                 ],
             ],
+            'new-tab' => [
+                'title' => 'Open in a New Tab',
+                'summary' => 'The arrow out of a square marks anything that opens in a new tab or window, whether it\'s a whole action or a cue beside a link. The external alias resolves to the same icon.',
+                'demos' => ['copy-link'],
+                'groups' => [
+                    [
+                        'heading' => 'Opens in a new tab',
+                        'expect' => 'arrow-up-right-from-square',
+                        'rows' => [
+                            ['label' => 'View in a new tab', 'context' => 'Element action menu. Was share', 'file' => 'src/Element/Concerns/HasControlPanelUI.php', 'anchor' => "t('View in a new tab')", 'before' => true, 'href' => 'entries'],
+                            ['label' => 'View in a new tab (chip/card)', 'context' => 'Element chip and card menus. Was share', 'file' => 'src/Element/Concerns/HasControlPanelUI.php', 'anchor' => "t('View in a new tab')", 'occurrence' => 2],
+                            ['label' => 'View related element', 'context' => 'Relation field chip menu. Was share', 'file' => 'resources/js/modules/ui/element-select/chipMenu.ts', 'anchor' => "label: t('View in a new tab')", 'before' => true],
+                            ['label' => 'View link', 'context' => 'Link field chip menu. Was share', 'file' => 'resources/js/modules/link-field/link-input.ts', 'anchor' => "label: t('View in a new tab')", 'before' => true],
+                            ['label' => 'Buy now', 'context' => 'About Craft, during a trial. Was circle-right', 'file' => 'resources/js/common/components/AboutCraft.vue', 'anchor' => 'class="about-craft-row__link about-craft__buy"', 'before' => true],
+                            ['label' => 'View', 'context' => 'Element editor header', 'file' => 'resources/js/modules/elements/components/ElementViewButtons.vue', 'anchor' => 'icon="arrow-up-right-from-square"', 'onAnchor' => true, 'href' => 'entries'],
+                            ['label' => 'New element (external)', 'context' => 'Element index, when creating happens elsewhere', 'file' => 'resources/js/pages/elements/Index.vue', 'anchor' => ':href="newElementHref"'],
+                            ['label' => 'Open in a new tab', 'context' => 'Slideout header', 'file' => 'resources/js/common/layouts/screens/SlideoutScreen.vue', 'anchor' => 'class="slideout-screen__edit-link"'],
+                            ['label' => 'Open in a new tab (legacy)', 'context' => 'Legacy slideout header', 'file' => 'resources/js/modules/slideout/cp-screen-slideout.ts', 'anchor' => 'html: \'<craft-icon name="external"', 'onAnchor' => true],
+                            ['label' => 'Open in a new tab', 'context' => 'Live Preview toolbar', 'file' => 'resources/js/modules/elements/live-preview/PreviewLayout.vue', 'anchor' => 'name="arrow-up-right-from-square"', 'onAnchor' => true, 'href' => 'entries'],
+                            ['label' => 'Open in a new tab (disabled)', 'context' => 'Live Preview toolbar, before the preview loads', 'file' => 'resources/js/modules/elements/live-preview/PreviewLayout.vue', 'anchor' => 'name="arrow-up-right-from-square"', 'occurrence' => 2, 'onAnchor' => true],
+                            ['label' => 'Edit (standalone preview)', 'context' => 'Standalone Live Preview', 'file' => 'resources/js/modules/elements/live-preview/LivePreview.vue', 'anchor' => 'v-if="standalone?.editUrl"'],
+                            ['label' => 'Open nested entry', 'context' => 'Matrix block menu', 'file' => 'src/Field/Matrix.php', 'anchor' => "t('Open in a new tab')", 'before' => true],
+                            ['label' => 'Open nested entry (legacy)', 'context' => 'Legacy Matrix block menu', 'file' => 'yii2-adapter/resources/templates/_components/fieldtypes/Matrix/block.twig', 'anchor' => "icon: 'external'", 'onAnchor' => true],
+                            ['label' => 'Open nested card', 'context' => 'Nested element cards, while previewing', 'file' => 'resources/js/modules/ui/nested-elements/NestedElementCardActions.vue', 'anchor' => 'icon="external"', 'onAnchor' => true],
+                            ['label' => 'Open in a new tab', 'context' => '<craft-link> details', 'file' => 'packages/craftcms-ui/src/components/link/link.ts', 'anchor' => 'name="arrow-up-right-from-square"', 'onAnchor' => true, 'demo' => 'copy-link'],
+                            ['label' => 'Cross-site validation link', 'context' => 'Validation error for another site', 'file' => 'src/Element/Operations/ElementWrites.php', 'anchor' => "'class' => 'cross-site-validate'"],
+                            ['label' => 'Duplicate file link', 'context' => 'Upload duplicates notification', 'file' => 'resources/js/modules/uploader/upload-duplicates-notification.ce.ts', 'anchor' => "icon.setAttribute('name'", 'onAnchor' => true],
+                        ],
+                    ],
+                    [
+                        'heading' => 'Cue beside a link',
+                        'expect' => 'arrow-up-right-from-square',
+                        'note' => 'A small icon after a link\'s text, with “Opens in a new window” for screen readers.',
+                        'rows' => [
+                            ['label' => 'Nav item', 'context' => '<craft-nav-item> that opens in a new tab', 'file' => 'packages/craftcms-ui/src/components/nav-item/nav-item.ts', 'anchor' => 'class="external-icon"'],
+                            ['label' => 'externalLink macro', 'context' => '_includes/links.twig', 'file' => 'resources/templates/_includes/links.twig', 'anchor' => '{% macro externalLinkIcon() %}'],
+                            ['label' => 'Location link', 'context' => 'Asset GPS metadata', 'file' => 'src/Asset/Elements/Asset.php', 'anchor' => "Icons::svg('external')", 'onAnchor' => true, 'href' => 'assets'],
+                            ['label' => 'Write a review', 'context' => 'Plugin Store reviews', 'file' => 'resources/js/modules/plugin-store/components/PluginReviews.vue', 'anchor' => 'icon="arrow-up-right-from-square"', 'onAnchor' => true, 'href' => 'plugin-store'],
+                            ['label' => 'All reviews', 'context' => 'Plugin Store reviews', 'file' => 'resources/js/modules/plugin-store/components/PluginReviews.vue', 'anchor' => 'icon="arrow-up-right-from-square"', 'occurrence' => 2, 'onAnchor' => true, 'href' => 'plugin-store'],
+                            ['label' => 'Developer website', 'context' => 'Plugin Store developer page', 'file' => 'resources/js/pages/plugin-store/Developer.vue', 'anchor' => '<craft-icon name="arrow-up-right-from-square">', 'onAnchor' => true],
+                            ['label' => 'Developer link', 'context' => 'Plugin Store developer page', 'file' => 'resources/js/pages/plugin-store/Developer.vue', 'anchor' => '<craft-icon name="arrow-up-right-from-square">', 'occurrence' => 2, 'onAnchor' => true],
+                            ['label' => 'Support links', 'context' => 'Craft Support widget', 'file' => 'resources/js/modules/dashboard/craft-support/Index.vue', 'anchor' => 'class="support-link__external"', 'before' => true, 'href' => 'dashboard'],
+                            ['label' => 'Loose Ends docs', 'context' => 'Utilities → Yii2 Loose Ends', 'file' => 'yii2-adapter/resources/templates/_components/utilities/LooseEnds.twig', 'anchor' => '<craft-icon name="external"', 'onAnchor' => true],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 }

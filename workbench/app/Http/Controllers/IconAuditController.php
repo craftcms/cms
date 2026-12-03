@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\Flash;
+use CraftCms\Cms\Support\Url;
 use Illuminate\Http\RedirectResponse;
 use ReflectionClassConstant;
 use Workbench\App\IconAudit\Concepts;
@@ -38,7 +39,8 @@ class IconAuditController
             ->subnav(collect(Concepts::all())
                 ->map(fn (array $c, string $slug) => new NavItem()
                     ->label($c['title'])
-                    ->href("workbench/icon-audit/{$slug}"))
+                    ->href(Url::cpUrl("workbench/icon-audit/{$slug}"))
+                    ->selected($slug === $concept))
                 ->values()
                 ->all())
             ->inertiaPage('workbench/IconAudit', [
