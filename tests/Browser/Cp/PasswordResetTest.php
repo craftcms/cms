@@ -18,7 +18,7 @@ it('resets a forgotten password', function () {
     assertNoAccessibilityIssues($page)
         ->type('role=textbox[name="Username or Email"]', 'forgetful')
         ->click('role=button[name="Reset password"]')
-        ->assertSee('Check your email for instructions to reset your password.');
+        ->assertSee('Check your email for a code, and enter it here.');
 
     $link = null;
     Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link) {
@@ -40,4 +40,33 @@ it('resets a forgotten password', function () {
         ->type('role=textbox[name="Password"]', 'a-fresh-start-2026')
         ->click('role=button[name="Sign in"]')
         ->assertPathEndsWith('/dashboard');
+});
+
+it('resets a forgotten password with the emailed code, without leaving the login page', function () {
+    Notification::fake();
+    $user = User::factory()->withPermissions(['accessCp'])->create(['username' => 'forgetful', 'email' => 'forgetful@example.com']);
+
+    $page = visitCp('login')
+        ->click('role=button[name="Forgot password?"]')
+        ->type('role=textbox[name="Username or Email"]', 'forgetful')
+        ->click('role=button[name="Reset password"]')
+        ->assertVisible('role=textbox[name="Verification code"]');
+
+    $code = null;
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$code) {
+        $code = $notification->toMail($user)->variables['code'];
+
+        return true;
+    });
+
+    assertNoAccessibilityIssues($page)
+        ->type('role=textbox[name="Verification code"]', $code)
+        ->type('role=textbox[name="Choose a new password"]', 'a-fresh-start-2026')
+        ->click('role=button[name="Set Password"]')
+        ->assertSee('Password updated. Sign in with your new password.')
+        ->type('role=textbox[name="Password"]', 'a-fresh-start-2026')
+        ->click('role=button[name="Sign in"]')
+        ->assertPathEndsWith('/dashboard');
+
+    expect(Hash::check('a-fresh-start-2026', $user->fresh()->password))->toBeTrue();
 });
