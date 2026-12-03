@@ -11,7 +11,7 @@
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
-- Fixed a bug where hosted MCP clients couldn’t complete uploads from the `assets_upload_prepare` MCP tool. ([#21333](https://github.com/craftcms/cms/issues/21333))
+- Fixed a bug where hosted MCP clients couldn’t complete uploads from the `assets_upload_prepare` MCP tool. ([#21333](https://github.com/craftcms/cms/issues/21333), [#21336](https://github.com/craftcms/cms/pull/21336))
 - Fixed a bug where `<craft-button>` could shrink past its label in flex layouts. ([#21311](https://github.com/craftcms/cms/pull/21311))
 - Fixed a bug where users’ Permissions screens only listed permissions that both the current user and the edited user had. ([#21330](https://github.com/craftcms/cms/pull/21330))
 - Fixed a bug where user groups and workflows couldn’t be deleted from their edit pages. ([#21332](https://github.com/craftcms/cms/pull/21332))
