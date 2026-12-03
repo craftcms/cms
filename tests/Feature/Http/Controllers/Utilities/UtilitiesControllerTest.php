@@ -91,7 +91,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
             ->etc()
         );
 
-    get('/admin/utilities/deprecation-errors')
+    get('/admin/utilities/queue-manager')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui', null)
             ->etc()

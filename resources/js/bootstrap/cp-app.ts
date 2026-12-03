@@ -26,10 +26,6 @@ const pageComponents = {
     () =>
       import('@/modules/utilities/components/queue-manager/QueueManagerToolbar.vue')
   ),
-  DeprecationErrors: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/deprecation-errors/DeprecationErrors.vue')
-  ),
   DeprecationErrorsToolbar: defineAsyncComponent(
     () =>
       import('@/modules/utilities/components/deprecation-errors/DeprecationErrorsToolbar.vue')

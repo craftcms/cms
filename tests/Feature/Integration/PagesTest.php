@@ -129,9 +129,7 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/deprecation-errors',
         'title' => 'Deprecation Warnings',
-        'extraContent' => [
-            ['rendered' => '<DeprecationErrors'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/find-replace',
