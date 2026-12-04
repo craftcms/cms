@@ -28,7 +28,7 @@
   const severityColors: Record<Severity, string> = {
     critical: 'red',
     high: 'orange',
-    medium: 'amber',
+    medium: 'yellow',
     low: 'gray',
   };
 
@@ -227,7 +227,14 @@
     vertical-align: middle;
   }
 
-  :is(craft-button, .security-advisories__tag)[data-color='orange'] {
+  /*
+   * The 600 shades read as orange and yellow rather than brown, and still
+   * meet 4.5:1 on neutral and red-tinted rows in both themes.
+   */
+  :is(craft-button, .security-advisories__tag):is(
+    [data-color='orange'],
+    [data-color='yellow']
+  ) {
     --c-color-on-quiet: var(--c-color-border-normal);
     --c-color-border-loud: var(--c-color-border-normal);
   }
