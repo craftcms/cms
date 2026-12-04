@@ -94,10 +94,12 @@ export interface ElementIndexView {
   structure?: {
     readonly reorderable: boolean;
     canMoveRow(this: void, id: string | number, move: StructureMove): boolean;
+    /** `announced`: a keyboard move has announced the drop already. */
     moveRow(
       this: void,
       id: string | number,
-      move: StructureMove
+      move: StructureMove,
+      announced?: boolean
     ): Promise<void>;
   };
   rowReorder?: {

@@ -145,7 +145,7 @@
     () => props.readOnly ?? page.props.readOnly ?? false
   );
   const emit = defineEmits<{
-    reorder: [startIndex: number, finishIndex: number];
+    reorder: [startIndex: number, finishIndex: number, announced: boolean];
     'action-performed': [];
     'load-error': [error: unknown];
     'action-error': [error: unknown];
@@ -204,13 +204,13 @@
     managed?.removeRows(ids);
   }
 
-  function onReorder(start: number, end: number): void {
+  function onReorder(start: number, end: number, announced: boolean): void {
     if (managed && props.reorderRows) {
       void managed
-        .reorder(start, end, props.reorderRows)
+        .reorder(start, end, props.reorderRows, announced)
         .catch((error) => emit('action-error', error));
     } else {
-      emit('reorder', start, end);
+      emit('reorder', start, end, announced);
     }
   }
 

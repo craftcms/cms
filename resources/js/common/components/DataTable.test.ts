@@ -230,7 +230,7 @@ it('reports a drop among rows after one that can’t be reordered by their index
 
   reorderableRows!.onReorder!(0, 1);
 
-  expect(onReorder).toHaveBeenCalledWith(1, 2);
+  expect(onReorder).toHaveBeenCalledWith(1, 2, false);
 });
 
 /** Sets a checkbox the way a user would, ending with its `change`. */

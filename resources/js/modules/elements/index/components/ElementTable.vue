@@ -91,7 +91,11 @@
 
   const emit = defineEmits<{
     toggleStructure: [id: string | number];
-    moveStructureRow: [id: string | number, move: StructureMove];
+    moveStructureRow: [
+      id: string | number,
+      move: StructureMove,
+      announced?: boolean,
+    ];
     moveStructureRowTo: [id: string | number, value: string];
     reorder: [startIndex: number, finishIndex: number];
   }>();
@@ -121,7 +125,8 @@
       props.reorderable &&
       props.structure &&
       !props.interactionsDisabled,
-    onMove: (id, move) => emit('moveStructureRow', id, move),
+    onMove: (id, move, announced) =>
+      emit('moveStructureRow', id, move, announced),
     blockedDrops: (sourceId, targetId) => {
       const blocked = (
         Object.entries(structureDropMoves) as Array<

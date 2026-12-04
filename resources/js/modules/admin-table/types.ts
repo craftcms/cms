@@ -27,6 +27,8 @@ export interface AdminTableReorder<TData> {
   page: number;
   pageSize: number;
   paginated: boolean;
+  /** Whether a keyboard move has already announced the drop. */
+  announced: boolean;
 }
 
 export interface AdminTableDataOptions<TData extends Record<string, any>> {

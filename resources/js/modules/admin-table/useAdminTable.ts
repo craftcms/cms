@@ -484,7 +484,8 @@ export function useAdminTable<TData extends Record<string, any>>(
   async function reorder(
     startIndex: number,
     finishIndex: number,
-    perform: (move: AdminTableReorder<TData>) => Promise<void>
+    perform: (move: AdminTableReorder<TData>) => Promise<void>,
+    announced = false
   ): Promise<void> {
     if (orderingDisabled.value || reordering.value || loading.value) return;
     const target = paginated.value ? pageRows : rows;
@@ -504,6 +505,7 @@ export function useAdminTable<TData extends Record<string, any>>(
         page: paginationState.value.pageIndex + 1,
         pageSize: pageSize.value,
         paginated: paginated.value,
+        announced,
       });
       if (paginated.value) await refresh();
     } catch (error) {

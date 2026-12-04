@@ -264,8 +264,12 @@
       : t('Selection cleared');
   });
 
-  function moveRow(id: string | number, move: StructureMove): void {
-    void structure?.moveRow(id, move);
+  function moveRow(
+    id: string | number,
+    move: StructureMove,
+    announced?: boolean
+  ): void {
+    void structure?.moveRow(id, move, announced);
   }
 
   async function startInlineEditing(): Promise<void> {

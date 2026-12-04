@@ -105,7 +105,11 @@
   );
 
   const emit = defineEmits<{
-    reorder: [startIndex: number, finishIndex: number];
+    /**
+     * `announced` is true when a keyboard move has already announced the
+     * drop, so the listener needn't announce the save as well.
+     */
+    reorder: [startIndex: number, finishIndex: number, announced: boolean];
     rowClick: [row: Row<CraftTableFeatures, TData>, event: MouseEvent];
     rowKeydown: [
       row: Row<CraftTableFeatures, TData>,
@@ -197,12 +201,18 @@
     getDragState,
     getDropEdge,
     startKeyboardMove,
+    isKeyboardMove,
   } = useDragAndDrop({
     getItemIds: () => reorderableRows().map((row) => row.id),
     // Indexes among the reorderable rows, which `reorder` counts among all.
     onReorder: (startIndex, finishIndex) => {
       const indexes = reorderableRows().map((row) => row.index);
-      emit('reorder', indexes[startIndex]!, indexes[finishIndex]!);
+      emit(
+        'reorder',
+        indexes[startIndex]!,
+        indexes[finishIndex]!,
+        isKeyboardMove()
+      );
     },
     enabled: () =>
       !readOnly.value && props.reorderable && !props.interactionsDisabled,
@@ -652,7 +662,8 @@
                           row.index,
                           e.detail.direction === 'up'
                             ? row.index - 1
-                            : row.index + 1
+                            : row.index + 1,
+                          false
                         )
                     "
                     :position="getRowPosition(row.index)"

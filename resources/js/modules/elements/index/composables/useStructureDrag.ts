@@ -18,7 +18,12 @@ export interface UseStructureDragOptions {
   /** The rendered rows, in tree order. */
   getRows: () => ReadonlyArray<StructureRow>;
   enabled: () => boolean;
-  onMove: (sourceId: string | number, move: StructureMove) => void;
+  /** `announced` is true when a keyboard move has announced the drop. */
+  onMove: (
+    sourceId: string | number,
+    move: StructureMove,
+    announced: boolean
+  ) => void;
   /** Drop types to refuse for a source over a target (e.g. past `maxLevels`). */
   blockedDrops?: (
     sourceId: string | number,
@@ -97,7 +102,7 @@ export function useStructureDrag(options: UseStructureDragOptions) {
         const move = toMove(instruction, String(targetId));
 
         if (move) {
-          options.onMove(String(sourceId), move);
+          options.onMove(String(sourceId), move, drag.isKeyboardMove());
         }
       },
     },
