@@ -103,6 +103,8 @@ class RouteServiceProvider extends ServiceProvider
         $kernel = $this->app->get(HttpKernel::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartSessionWithoutPersistence::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartLazySession::class);
+        // Before `StartSession`, so a site that isn't installed redirects to the installer without reading the session.
+        $kernel->addToMiddlewarePriorityBefore(StartSession::class, EnsureInstalled::class);
         $kernel->addToMiddlewarePriorityBefore(StartSession::class, EnsureSessionsTable::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, UseCraftAuthGuard::class);
         // Before `auth`, so guests are sent to the requested site's login URL.
@@ -229,7 +231,6 @@ class RouteServiceProvider extends ServiceProvider
         collect([
             PreventStaleDatabaseReads::class,
             ForgetTriggerParameters::class,
-            EnsureSessionsTable::class,
             EnsureInstalled::class,
             AddLogContext::class,
             ResolveSite::class,

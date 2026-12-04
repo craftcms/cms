@@ -111,14 +111,28 @@ it('only saves posted db settings once Craft is installed with them', function (
     }
 });
 
-it('creates the sessions table for the database session driver', function () {
+it('creates the sessions table for the database session driver on installer requests only', function () {
     config()->set('session.driver', 'database');
     app(SessionManager::class)->forgetDrivers();
     Schema::drop('sessions');
 
-    get(cp_url('login'))->assertRedirect(action([InstallController::class, 'index']));
+    try {
+        get(cp_url('login'))->assertRedirect(action([InstallController::class, 'index']));
 
-    expect(Schema::hasTable('sessions'))->toBeTrue();
+        expect(Schema::hasTable('sessions'))->toBeFalse();
+
+        config()->set('app.debug', false);
+        get(action([InstallController::class, 'index']))->assertServiceUnavailable();
+
+        expect(Schema::hasTable('sessions'))->toBeFalse();
+
+        config()->set('app.debug', true);
+        get(action([InstallController::class, 'index']))->assertOk();
+
+        expect(Schema::hasTable('sessions'))->toBeTrue();
+    } finally {
+        app(LaravelMigrations::class)->ensureSessionsTable();
+    }
 });
 
 it('shows the install page', function () {

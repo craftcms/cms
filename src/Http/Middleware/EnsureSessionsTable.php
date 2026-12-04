@@ -10,8 +10,9 @@ use CraftCms\Cms\Database\LaravelMigrations;
 use Illuminate\Http\Request;
 
 /**
- * Creates the `sessions` table before the session starts on a site that isn’t installed yet,
- * so the web installer works with the `database` session driver.
+ * Creates the `sessions` table for the web installer, before the session starts, so the
+ * installer works with the `database` session driver. `Install` creates the rest of
+ * Laravel's tables.
  *
  * @since 6.0.0
  */
