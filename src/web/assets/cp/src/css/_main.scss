@@ -8121,6 +8121,9 @@ $min2ColWidth: 400px;
     display: inline-block;
     text-transform: uppercase;
     text-box: trim-both cap alphabetic;
+
+    // The cap height isn't a whole pixel at this size, so nudge it up to center
+    translate: 0 -0.04em;
   }
 
   // Advisory badges open a disclosure menu
@@ -8147,7 +8150,8 @@ $min2ColWidth: 400px;
   }
 
   &--high {
-    color: var(--orange-700);
+    // Craft 6’s orange-600, which reads as orange and passes AA on release rows
+    color: #b6441d;
   }
 
   &--medium {
@@ -8203,8 +8207,14 @@ $min2ColWidth: 400px;
         .release-badge {
           min-height: 16px;
           margin-inline-end: 6px;
-          font-size: calc(12rem / 16);
+
+          // A whole-pixel cap height (8px), so the label centers with 3px above and below
+          font-size: calc(11rem / 16);
           vertical-align: baseline;
+
+          .release-badge-label {
+            translate: none;
+          }
         }
       }
 

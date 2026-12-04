@@ -314,6 +314,12 @@ import './updates.scss';
       init: function (update, releaseInfo) {
         this.update = update;
         this.releaseInfo = releaseInfo;
+        // A release that patches a critical advisory is critical, too
+        this.critical =
+          !!releaseInfo.critical ||
+          (releaseInfo.securityAdvisories || []).some(
+            (advisory) => advisory.severity === 'critical'
+          );
         this.notesId = 'notes-' + Math.floor(Math.random() * 1000000);
         this.triggerId = `${this.notesId}-trigger`;
 
@@ -331,7 +337,7 @@ import './updates.scss';
           this.update.$releaseContainer
         );
 
-        if (this.releaseInfo.critical) {
+        if (this.critical) {
           this.$container.addClass('release--critical');
         }
       },
@@ -393,7 +399,7 @@ import './updates.scss';
           );
 
         // Auto-expand if this is a critical release, or there are any tips/warnings in the release notes
-        if (this.releaseInfo.critical || $notes.find('blockquote').length) {
+        if (this.critical || $notes.find('blockquote').length) {
           if (!this.$accordionTrigger) return;
 
           this.$accordionTrigger
