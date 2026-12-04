@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}”이(가) 승인됨',
     'About Craft CMS' => 'Craft CMS 정보',
     'Up to date' => '최신 상태',
+    'Type {trigger} to insert a token.' => '토큰을 삽입하려면 {trigger}를 입력하십시오.',
+    'Route the request to' => '요청을 라우팅할 대상',
+    'Controller action' => '컨트롤러 액션',
+    'Controllers' => '컨트롤러',
+    'Only tokens can be wrapped in braces.' => '토큰만 중괄호로 묶을 수 있습니다.',
+    'Invalid controller action.' => '잘못된 컨트롤러 액션입니다.',
+    'Controller action {action} doesn’t exist.' => '컨트롤러 액션 {action}이(가) 존재하지 않습니다.',
 ];

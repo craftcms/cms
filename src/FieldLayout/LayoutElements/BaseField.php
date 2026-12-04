@@ -358,7 +358,7 @@ abstract class BaseField extends FieldLayoutElement
         if (isset($this->warning)) {
             $indicators[] = [
                 'label' => t('This field has a warning'),
-                'icon' => 'alert',
+                'icon' => 'circle-exclamation',
                 'iconColor' => 'amber',
             ];
         }
@@ -1182,7 +1182,7 @@ abstract class BaseField extends FieldLayoutElement
     {
         $config += [
             'id' => sprintf('action-copy-handle-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => t('Copy attribute name'),
             'promptLabel' => t('Attribute Name'),
             'attribute' => $this->attribute(),

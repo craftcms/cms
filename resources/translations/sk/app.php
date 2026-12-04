@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '„{{entry}}“ je schválené',
     'About Craft CMS' => 'O Craft CMS',
     'Up to date' => 'Aktuálne',
+    'Type {trigger} to insert a token.' => 'Napíšte {trigger} na vloženie tokenu.',
+    'Route the request to' => 'Smerovať požiadavku na',
+    'Controller action' => 'Akcia kontroléra',
+    'Controllers' => 'Kontroléry',
+    'Only tokens can be wrapped in braces.' => 'Do zložených zátvoriek možno uzavrieť iba tokeny.',
+    'Invalid controller action.' => 'Neplatná akcia kontroléra.',
+    'Controller action {action} doesn’t exist.' => 'Akcia kontroléra {action} neexistuje.',
 ];

@@ -26,7 +26,7 @@ class ProjectConfigRoutes
     /** @var list<LaravelRoute> */
     private array $registered = [];
 
-    /** @var list<array{?string, string, LaravelRoute}> Each route’s site UID, template, and Laravel route, in sort order */
+    /** @var list<array{Route, LaravelRoute}> Each route and its Laravel route, in sort order */
     private array $siteRoutes = [];
 
     /** @var array<string, string> The compiled regular expressions of the registered routes’ URIs */
@@ -62,7 +62,7 @@ class ProjectConfigRoutes
                     ->middleware(['craft', 'craft.web'])
                     ->withLazySession();
 
-                return [$route->siteUid, $route->template, $registered[$uri]];
+                return [$route, $registered[$uri]];
             })
             ->all();
         $this->registered = array_values($registered);
@@ -70,9 +70,9 @@ class ProjectConfigRoutes
 
     /**
      * Returns the first route for a site that matches the request, in the routes’ sort order, as its Laravel route
-     * and template.
+     * and project config route.
      *
-     * @return array{LaravelRoute, string}|null
+     * @return array{LaravelRoute, Route}|null
      */
     public function match(Request $request, string $siteUid): ?array
     {
@@ -80,15 +80,15 @@ class ProjectConfigRoutes
         // once it tries to match it
         $path = rawurldecode(rtrim($request->getPathInfo(), '/') ?: '/');
 
-        foreach ($this->siteRoutes as [$routeSiteUid, $template, $route]) {
-            if (! empty($routeSiteUid) && $routeSiteUid !== $siteUid) {
+        foreach ($this->siteRoutes as [$configRoute, $route]) {
+            if (! empty($configRoute->siteUid) && $configRoute->siteUid !== $siteUid) {
                 continue;
             }
 
             $regex = $this->regexes[$route->uri()] ??= $route->toSymfonyRoute()->compile()->getRegex();
 
             if (preg_match($regex, $path) === 1) {
-                return [$route, $template];
+                return [$route, $configRoute];
             }
         }
 
@@ -132,6 +132,6 @@ class ProjectConfigRoutes
      */
     private function signature(Collection $routes): string
     {
-        return hash('xxh128', serialize($routes->map(fn (Route $route) => [$route->getUri(), $route->template, $route->siteUid])->all()));
+        return hash('xxh128', serialize($routes->map(fn (Route $route) => [$route->getUri(), $route->template, $route->route, $route->siteUid])->all()));
     }
 }

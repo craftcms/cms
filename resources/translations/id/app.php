@@ -3752,4 +3752,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” disetujui',
     'About Craft CMS' => 'Tentang Craft CMS',
     'Up to date' => 'Terbaru',
+    'Type {trigger} to insert a token.' => 'Ketik {trigger} untuk menyisipkan token.',
+    'Route the request to' => 'Arahkan permintaan ke',
+    'Controller action' => 'Aksi controller',
+    'Controllers' => 'Controller',
+    'Only tokens can be wrapped in braces.' => 'Hanya token yang boleh diapit kurung kurawal.',
+    'Invalid controller action.' => 'Aksi controller tidak valid.',
+    'Controller action {action} doesn’t exist.' => 'Aksi controller {action} tidak ada.',
 ];

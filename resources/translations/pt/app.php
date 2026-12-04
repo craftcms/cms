@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” foi aprovada',
     'About Craft CMS' => 'Acerca do Craft CMS',
     'Up to date' => 'Atualizado',
+    'Type {trigger} to insert a token.' => 'Escreva {trigger} para inserir um token.',
+    'Route the request to' => 'Encaminhar o pedido para',
+    'Controller action' => 'Ação do controlador',
+    'Controllers' => 'Controladores',
+    'Only tokens can be wrapped in braces.' => 'Apenas os tokens podem estar entre chavetas.',
+    'Invalid controller action.' => 'Ação do controlador inválida.',
+    'Controller action {action} doesn’t exist.' => 'A ação do controlador {action} não existe.',
 ];

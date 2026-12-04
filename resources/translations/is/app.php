@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '„{{entry}}“ er samþykkt',
     'About Craft CMS' => 'Um Craft CMS',
     'Up to date' => 'Uppfært',
+    'Type {trigger} to insert a token.' => 'Sláðu inn {trigger} til að setja inn tákn.',
+    'Route the request to' => 'Beina beiðninni til',
+    'Controller action' => 'Stýriaðgerð',
+    'Controllers' => 'Stýringar',
+    'Only tokens can be wrapped in braces.' => 'Aðeins tákn mega vera innan slaufusviga.',
+    'Invalid controller action.' => 'Ógild stýriaðgerð.',
+    'Controller action {action} doesn’t exist.' => 'Stýriaðgerðin {action} er ekki til.',
 ];

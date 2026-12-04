@@ -8,7 +8,7 @@ export default css`
   }
 
   ::slotted(label) {
-    font-weight: bold;
+    font-weight: 600;
   }
 
   ::slotted([slot='input']) {

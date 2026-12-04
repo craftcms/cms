@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '„{{entry}}” jóváhagyva',
     'About Craft CMS' => 'A Craft CMS névjegye',
     'Up to date' => 'Naprakész',
+    'Type {trigger} to insert a token.' => 'Írja be: {trigger} egy token beszúrásához.',
+    'Route the request to' => 'A kérés továbbítása ide',
+    'Controller action' => 'Vezérlőművelet',
+    'Controllers' => 'Vezérlők',
+    'Only tokens can be wrapped in braces.' => 'Csak tokenek tehetők kapcsos zárójelek közé.',
+    'Invalid controller action.' => 'Érvénytelen vezérlőművelet.',
+    'Controller action {action} doesn’t exist.' => 'Nem létezik ilyen vezérlőművelet: {action}.',
 ];

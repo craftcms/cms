@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}”已获批准',
     'About Craft CMS' => '关于 Craft CMS',
     'Up to date' => '已是最新',
+    'Type {trigger} to insert a token.' => '输入 {trigger} 以插入令牌。',
+    'Route the request to' => '将请求路由至',
+    'Controller action' => '控制器操作',
+    'Controllers' => '控制器',
+    'Only tokens can be wrapped in braces.' => '只有令牌可以用花括号括起来。',
+    'Invalid controller action.' => '无效的控制器操作。',
+    'Controller action {action} doesn’t exist.' => '控制器操作 {action} 不存在。',
 ];

@@ -3752,4 +3752,11 @@ return [
     '“{{entry}}” is approved' => '«{{entry}}» бекитилди',
     'About Craft CMS' => 'Craft CMS жөнүндө',
     'Up to date' => 'Жаңыртылган',
+    'Type {trigger} to insert a token.' => 'Токенди кыстаруу үчүн {trigger} териңиз.',
+    'Route the request to' => 'Сурамды төмөнкүгө багыттоо',
+    'Controller action' => 'Контроллер аракети',
+    'Controllers' => 'Контроллерлер',
+    'Only tokens can be wrapped in braces.' => 'Тармал кашааларга токендерди гана алууга болот.',
+    'Invalid controller action.' => 'Контроллер аракети жараксыз.',
+    'Controller action {action} doesn’t exist.' => '{action} контроллер аракети жок.',
 ];

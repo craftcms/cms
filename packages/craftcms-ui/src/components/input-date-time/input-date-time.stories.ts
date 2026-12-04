@@ -176,7 +176,7 @@ export const FullWidth: Story = {
     >
       <craft-button
         type="button"
-        icon="xmark-large"
+        icon="xmark"
         aria-label="Clear"
         variant="plain"
         size="small"

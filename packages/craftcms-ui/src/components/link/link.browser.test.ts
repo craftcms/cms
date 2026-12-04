@@ -213,7 +213,7 @@ it('shows and announces that copying failed', async () => {
   root.querySelector<HTMLElement>('.details__copy')!.click();
 
   const icon = root.querySelector('.details__copy craft-icon')!;
-  await vi.waitFor(() => expect(icon.getAttribute('name')).toBe('xmark-large'));
+  await vi.waitFor(() => expect(icon.getAttribute('name')).toBe('xmark'));
   expect(icon.getAttribute('label')).toBe('Copy failed');
   expect(root.querySelector('[role="status"]')!.textContent).toBe(
     'Copy failed'

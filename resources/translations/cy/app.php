@@ -3752,4 +3752,11 @@ return [
     '“{{entry}}” is approved' => 'Mae “{{entry}}” wedi’i gymeradwyo',
     'About Craft CMS' => 'Ynghylch Craft CMS',
     'Up to date' => 'Cyfredol',
+    'Type {trigger} to insert a token.' => 'Teipiwch {trigger} i fewnosod tocyn.',
+    'Route the request to' => 'Llwybro’r cais at',
+    'Controller action' => 'Gweithred rheolydd',
+    'Controllers' => 'Rheolyddion',
+    'Only tokens can be wrapped in braces.' => 'Dim ond tocynnau y gellir eu lapio mewn cromfachau cyrliog.',
+    'Invalid controller action.' => 'Gweithred rheolydd annilys.',
+    'Controller action {action} doesn’t exist.' => 'Nid yw’r weithred rheolydd {action} yn bodoli.',
 ];

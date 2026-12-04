@@ -3752,4 +3752,11 @@ return [
     '“{{entry}}” is approved' => 'Unos „{{entry}}“ je odobren',
     'About Craft CMS' => 'O Craft CMS-u',
     'Up to date' => 'Ažurno',
+    'Type {trigger} to insert a token.' => 'Upišite {trigger} za umetanje tokena.',
+    'Route the request to' => 'Usmjeri zahtjev na',
+    'Controller action' => 'Akcija kontrolera',
+    'Controllers' => 'Kontroleri',
+    'Only tokens can be wrapped in braces.' => 'Samo tokeni mogu biti u vitičastim zagradama.',
+    'Invalid controller action.' => 'Nevažeća akcija kontrolera.',
+    'Controller action {action} doesn’t exist.' => 'Akcija kontrolera {action} ne postoji.',
 ];

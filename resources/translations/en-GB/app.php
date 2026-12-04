@@ -3794,4 +3794,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” is approved',
     'About Craft CMS' => 'About Craft CMS',
     'Up to date' => 'Up to date',
+    'Type {trigger} to insert a token.' => 'Type {trigger} to insert a token.',
+    'Route the request to' => 'Route the request to',
+    'Controller action' => 'Controller action',
+    'Controllers' => 'Controllers',
+    'Only tokens can be wrapped in braces.' => 'Only tokens can be wrapped in braces.',
+    'Invalid controller action.' => 'Invalid controller action.',
+    'Controller action {action} doesn’t exist.' => 'Controller action {action} doesn’t exist.',
 ];

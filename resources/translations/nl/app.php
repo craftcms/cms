@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” is goedgekeurd',
     'About Craft CMS' => 'Over Craft CMS',
     'Up to date' => 'Up-to-date',
+    'Type {trigger} to insert a token.' => 'Typ {trigger} om een token in te voegen.',
+    'Route the request to' => 'Verzoek routeren naar',
+    'Controller action' => 'Controlleractie',
+    'Controllers' => 'Controllers',
+    'Only tokens can be wrapped in braces.' => 'Alleen tokens mogen tussen accolades staan.',
+    'Invalid controller action.' => 'Ongeldige controlleractie.',
+    'Controller action {action} doesn’t exist.' => 'Controlleractie {action} bestaat niet.',
 ];

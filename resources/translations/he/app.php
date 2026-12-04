@@ -3753,4 +3753,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” אושר',
     'About Craft CMS' => 'אודות Craft CMS',
     'Up to date' => 'מעודכן',
+    'Type {trigger} to insert a token.' => 'הקלד {trigger} כדי להוסיף אסימון.',
+    'Route the request to' => 'נתב את הבקשה אל',
+    'Controller action' => 'פעולת בקר',
+    'Controllers' => 'בקרים',
+    'Only tokens can be wrapped in braces.' => 'רק אסימונים יכולים להיות מוקפים בסוגריים מסולסלים.',
+    'Invalid controller action.' => 'פעולת בקר לא תקינה.',
+    'Controller action {action} doesn’t exist.' => 'פעולת הבקר {action} לא קיימת.',
 ];

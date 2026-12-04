@@ -167,6 +167,9 @@ export default class CraftCombobox extends FormAssociated(
   @property({type: Boolean, attribute: 'show-all-on-empty'})
   showAllOnEmpty = false;
 
+  /** Renders the textbox value in a monospace font. */
+  @property({reflect: true, type: Boolean}) monospace = false;
+
   /** Whether the form refuses to submit without a value. */
   @property({type: Boolean}) required = false;
 
@@ -1172,7 +1175,7 @@ export default class CraftCombobox extends FormAssociated(
                 @mousedown=${(e: Event) => e.preventDefault()}
                 @click=${this.#clear}
               >
-                <craft-icon name="xmark-large"></craft-icon>
+                <craft-icon name="xmark"></craft-icon>
               </craft-button>`
             : nothing}
           <craft-icon
