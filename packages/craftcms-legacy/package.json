@@ -18,19 +18,19 @@
   ],
   "devDependencies": {
     "@craftcms/webpack": "workspace:*",
-    "vite-plus": "catalog:",
-    "webpack": "catalog:",
-    "webpack-dev-server": "catalog:",
     "pkg-dir": "^5.0.0",
     "stylelint": "catalog:legacy",
     "stylelint-config-standard-scss": "catalog:legacy",
     "stylelint-use-logical-spec": "catalog:",
-    "tailwindcss": "catalog:legacy"
+    "tailwindcss": "catalog:legacy",
+    "vite-plus": "catalog:",
+    "webpack": "catalog:",
+    "webpack-dev-server": "catalog:"
   },
   "dependencies": {
     "@benmajor/jquery-touch-events": "^2.0.3",
-    "@craftcms/ui": "workspace:*",
     "@craftcms/sass": "workspace:*",
+    "@craftcms/ui": "workspace:*",
     "@craftcms/vue": "workspace:*",
     "@floating-ui/dom": "^1.8.0",
     "@selectize/selectize": "git+https://github.com/selectize/selectize.js.git#e6ca6d3ba8f902c38da157f2caf7962c38e82095",

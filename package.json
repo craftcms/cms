@@ -100,7 +100,7 @@
     "@tanstack/ai": "^1.8.0",
     "@tanstack/ai-vue": "^1.1.1",
     "@tanstack/highlight": "1.2.12",
-    "@tanstack/hotkeys": "0.33.1",
+    "@tanstack/hotkeys": "0.36.0",
     "@tanstack/markdown": "^1.2.1",
     "@tanstack/table-core": "^9.3.1",
     "@tanstack/vue-table": "^9.3.1",
