@@ -1,15 +1,30 @@
-import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, nextTick, type App} from 'vue';
 import {createCpComponentRegistry} from '@/bootstrap/components';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
 import {registerUiComponents} from './register';
 import type {UiNodePayload, UiValues} from './types';
 import UiRenderer from './UiRenderer.vue';
 
-const {visit} = vi.hoisted(() => ({visit: vi.fn()}));
+const {visit, request, showMessagesFromResponse} = vi.hoisted(() => ({
+  visit: vi.fn(),
+  request: vi.fn(),
+  showMessagesFromResponse: vi.fn(),
+}));
 
 vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
   router: {visit},
+}));
+
+vi.mock('@craftcms/ui/utilities/api/http', async () => ({
+  ...(await vi.importActual('@craftcms/ui/utilities/api/http')),
+  http: {request},
+}));
+
+vi.mock('@/modules/messages', async () => ({
+  ...(await vi.importActual('@/modules/messages')),
+  showMessagesFromResponse,
 }));
 
 let app: App | undefined;
@@ -19,6 +34,8 @@ afterEach(() => {
   app = undefined;
   document.body.innerHTML = '';
   visit.mockReset();
+  request.mockReset();
+  showMessagesFromResponse.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -64,7 +81,8 @@ const textField = (name: string): UiNodePayload => ({
 
 async function mount(
   nodes: UiNodePayload[],
-  values: UiValues = {}
+  values: UiValues = {},
+  slideout?: object
 ): Promise<HTMLElement> {
   vi.stubGlobal(
     'fetch',
@@ -85,6 +103,9 @@ async function mount(
         },
       }),
   });
+  if (slideout) {
+    app.provide(SlideoutControllerKey, slideout as any);
+  }
   const components = createCpComponentRegistry();
   registerUiComponents(components);
   components.install(app);
@@ -177,4 +198,75 @@ it('sends the values of the controls inside it, and shows its errors on them', a
   options.onStart();
   await nextTick();
   expect(container.textContent).not.toContain('Inside is invalid.');
+});
+
+describe('in a slideout', () => {
+  const slideout = () => ({
+    instance: {containerId: 'slideout-1'},
+    reload: vi.fn().mockResolvedValue(undefined),
+  });
+
+  it('sends its request directly, then reloads the slideout', async () => {
+    const panel = slideout();
+    request.mockResolvedValue({data: {message: 'Done.'}});
+    const container = await mount(
+      [form({params: {force: 1}}, [textField('inside'), button('go')])],
+      {inside: 'in'},
+      panel
+    );
+
+    buttonIn(container, 'go').click();
+    await vi.waitFor(() => expect(panel.reload).toHaveBeenCalled());
+
+    expect(visit).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledWith({
+      url: '/admin/rebuild',
+      method: 'post',
+      data: {inside: 'in', force: 1},
+      headers: {'X-Craft-Container-Id': 'slideout-1'},
+    });
+    expect(showMessagesFromResponse).toHaveBeenCalledWith({message: 'Done.'});
+    expect(panel.reload).toHaveBeenCalledWith({
+      href: undefined,
+      preserveState: true,
+    });
+  });
+
+  it('shows the errors it gets back on its controls', async () => {
+    const panel = slideout();
+    request.mockRejectedValue({
+      isHttpError: true,
+      response: {status: 400, data: {errors: {inside: ['Inside is invalid.']}}},
+    });
+    const container = await mount(
+      [form({}, [textField('inside'), button('go')])],
+      {},
+      panel
+    );
+
+    buttonIn(container, 'go').click();
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain('Inside is invalid.')
+    );
+    expect(panel.reload).not.toHaveBeenCalled();
+    expect(buttonIn(container, 'go').loading).toBe(false);
+  });
+
+  it('reloads the slideout at its action with its values when it gets', async () => {
+    const panel = slideout();
+    const container = await mount(
+      [form({method: 'get'}, [textField('inside'), button('go')])],
+      {inside: 'in'},
+      panel
+    );
+
+    buttonIn(container, 'go').click();
+    await vi.waitFor(() => expect(panel.reload).toHaveBeenCalled());
+
+    expect(request).not.toHaveBeenCalled();
+    expect(panel.reload).toHaveBeenCalledWith({
+      href: '/admin/rebuild?inside=in',
+      preserveState: true,
+    });
+  });
 });
