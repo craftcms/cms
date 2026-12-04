@@ -6,6 +6,7 @@ import {
   expect,
   it,
 } from 'vite-plus/test';
+import {cdp} from 'vite-plus/test/browser';
 import {contrast, loadTokens} from '../../../test/contrast';
 import {outlineContrast, renderedShape} from '../../../test/shape';
 import {colors} from '@src/constants/colors';
@@ -254,6 +255,31 @@ describe('shapes', () => {
     'draws a %s dot as a circle with the use-shapes preference off',
     async (shape) => {
       expect(renderedShape(await renderShape(shape))).toBe('circle');
+    }
+  );
+});
+
+describe('in forced colors mode', () => {
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {features: []});
+  });
+
+  it.each(['red', 'warning', 'enabled', '#ff0000'])(
+    'keeps a solid %s dot outlined along every edge',
+    async (fill) => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{name: 'forced-colors', value: 'active'}],
+      });
+      document.body.innerHTML = `<div style="display: inline-block; padding: 8px; line-height: 0"><craft-indicator fill="${fill}" style="font-size: 25px; zoom: 4"></craft-indicator></div>`;
+      const indicator =
+        document.querySelector<CraftIndicator>('craft-indicator')!;
+      await indicator.updateComplete;
+
+      const edges = await outlineContrast(indicator.parentElement!);
+
+      for (const [edge, ratio] of Object.entries(edges)) {
+        expect(ratio, `${edge} edge`).toBeGreaterThanOrEqual(3);
+      }
     }
   );
 });
