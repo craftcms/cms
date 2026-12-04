@@ -30,7 +30,7 @@ readonly class ContentIndexController
 
     public function __invoke(ElementIndexRequest $request, string $page, ?string $sectionHandle = null): Response|RedirectResponse
     {
-        $pageRedirect = $this->pageRedirect($page, $sectionHandle);
+        $pageRedirect = $this->pageRedirect($request, $page, $sectionHandle);
 
         if ($pageRedirect !== null) {
             return $pageRedirect;
@@ -57,8 +57,11 @@ readonly class ContentIndexController
      * page, when the URL names one, or else to the first page. Sources that
      * aren't arranged into named pages are all listed on `content/entries`.
      */
-    private function pageRedirect(string $page, ?string $sectionHandle): ?RedirectResponse
+    private function pageRedirect(ElementIndexRequest $request, string $page, ?string $sectionHandle): ?RedirectResponse
     {
+        $redirect = fn (string $uri): RedirectResponse => cp_redirect(
+            $request->query() === [] ? $uri : $uri.'?'.http_build_query($request->query()),
+        );
         $pages = ElementSources::getPages(Entry::class);
         $pageNameId = ElementSources::pageNameId($page);
 
@@ -70,14 +73,14 @@ readonly class ContentIndexController
             $sectionUri = Sections::getSectionByHandle($sectionHandle)?->getCpIndexUri();
 
             if ($sectionUri !== null && $sectionUri !== "content/$page/$sectionHandle") {
-                return cp_redirect($sectionUri);
+                return $redirect($sectionUri);
             }
         }
 
-        $firstPage = $pages->first();
+        $firstPage = $pages->first(fn (string $name): bool => $name !== '');
 
-        if ($firstPage || $pageNameId !== 'entries') {
-            return cp_redirect(sprintf('content/%s', $firstPage ? ElementSourcesService::pageSlug($firstPage) : 'entries'));
+        if ($firstPage !== null || $pageNameId !== 'entries') {
+            return $redirect(sprintf('content/%s', $firstPage !== null ? ElementSourcesService::pageSlug($firstPage) : 'entries'));
         }
 
         return null;

@@ -704,12 +704,13 @@ it('sends a page with no source the user can open to the first page', function (
     get("/{$this->cpTrigger}/content/$pageSlug")->assertOk();
 
     foreach ($missingSlugs as $missingSlug) {
-        get("/{$this->cpTrigger}/content/$missingSlug")->assertRedirect(cp_url("content/$pageSlug"));
-        get("/{$this->cpTrigger}/content/$missingSlug/{$section->handle}")->assertRedirect(cp_url("content/$pageSlug/{$section->handle}"));
+        get("/{$this->cpTrigger}/content/$missingSlug?search=foo")->assertRedirect(cp_url("content/$pageSlug").'?search=foo');
+        get("/{$this->cpTrigger}/content/$missingSlug/{$section->handle}?search=foo")->assertRedirect(cp_url("content/$pageSlug/{$section->handle}").'?search=foo');
     }
 })->with([
     'no pages' => [null, 'entries', ['nope']],
     'named page' => ['First', 'first', ['nope', 'entries', 'second']],
+    'numeric page' => ['2026', '2026', ['nope', 'entries', 'second']],
 ]);
 
 it('sends a page to the source it shows, whatever its name', function (string $name) {
