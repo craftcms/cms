@@ -289,7 +289,8 @@
   .security-advisories__severity {
     /* Inter's cap height is exactly 8px at 11px, so the label centers on whole pixels */
     font-size: calc(11rem / 16);
-    vertical-align: baseline;
+    /* Raise it so its 8px caps center on the summary's 10px caps */
+    vertical-align: 1px;
     margin-inline-end: var(--c-spacing-xs);
   }
 
