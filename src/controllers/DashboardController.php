@@ -299,6 +299,7 @@ class DashboardController extends Controller
      *
      * @return Response
      * @throws BadRequestHttpException
+     * @deprecated in 5.13.0. Support requests are sent from craftcms.com/contact now.
      */
     public function actionSendSupportRequest(): Response
     {

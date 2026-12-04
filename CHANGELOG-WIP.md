@@ -27,6 +27,8 @@
 - Filesystems can no longer be deleted from the control panel while a volume uses them. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Plugins can now show deletion blockers for any configuration deleted in the control panel. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Soft-deleting elements no longer asks for a second confirmation after the deletion blockers modal. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Craft Support widgets are now a list of links to the documentation, Knowledge Base, Craft Support, GitHub bug reports and feature requests, Discord, and Craft Partners. ([#21368](https://github.com/craftcms/cms/pull/21368))
+- Feed widgets, such as Craft News, now show each item’s summary and image. ([#21368](https://github.com/craftcms/cms/pull/21368))
 - The control panel is now available in Croatian, and its Indonesian, Kyrgyz, and Welsh translations are now complete. Previously, most of their strings were shown in English.
 - Fixed a bug where fields’ “Used by” lists didn’t have a consistent order. ([#21260](https://github.com/craftcms/cms/pull/21260))
 
@@ -107,6 +109,7 @@
 - Added `craft\services\Mcp::getConfigurationTypeRegistry()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
+- Deprecated `craft\models\CraftSupport`, `craft\web\assets\craftsupport\CraftSupportAsset`, and the `dashboard/send-support-request` action. ([#21368](https://github.com/craftcms/cms/pull/21368))
 - Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - `craft\services\Elements::EVENT_AFTER_BULK_OP` is now triggered when a batched element job is released or fails partway through. ([#21224](https://github.com/craftcms/cms/pull/21224))
 

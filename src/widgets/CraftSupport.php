@@ -10,7 +10,6 @@ namespace craft\widgets;
 use Craft;
 use craft\base\Widget;
 use craft\helpers\App;
-use craft\web\assets\craftsupport\CraftSupportAsset;
 
 /**
  * CraftSupport represents a Craft Support dashboard widget.
@@ -56,14 +55,6 @@ class CraftSupport extends Widget
     /**
      * @inheritdoc
      */
-    public function getTitle(): ?string
-    {
-        return null;
-    }
-
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         // Only admins get the Craft Support widget.
@@ -71,26 +62,34 @@ class CraftSupport extends Widget
             return null;
         }
 
-        $view = Craft::$app->getView();
-        $assetBundle = $view->registerAssetBundle(CraftSupportAsset::class);
+        $cmsMajorVersion = (int)Craft::$app->getVersion();
 
-        $cmsVersion = Craft::$app->getVersion();
-        $cmsMajorVersion = (int)$cmsVersion;
+        return Craft::$app->getView()->renderTemplate('_components/widgets/CraftSupport/body.twig', [
+            'links' => [
+                ['url' => sprintf('https://craftcms.com/docs/%s.x/', $cmsMajorVersion), 'label' => Craft::t('app', 'Documentation'), 'icon' => 'book'],
+                ['url' => 'https://craftcms.com/knowledge-base', 'label' => Craft::t('app', 'Knowledge Base'), 'icon' => 'lightbulb'],
+                ['url' => 'https://craftcms.com/contact', 'label' => Craft::t('app', 'Contact Craft Support'), 'icon' => 'headset'],
+                ['url' => $this->bugReportUrl($cmsMajorVersion), 'label' => Craft::t('app', 'Report a bug on GitHub'), 'icon' => 'bug'],
+                ['url' => 'https://github.com/craftcms/cms/discussions/new?category=ideas', 'label' => Craft::t('app', 'Request a feature on GitHub'), 'icon' => '@app/icons/brands/github.svg'],
+                ['url' => 'https://craftcms.com/discord', 'label' => Craft::t('app', 'Meet the Craft community'), 'icon' => '@app/icons/brands/discord.svg'],
+                ['url' => 'https://craftcms.com/partners', 'label' => Craft::t('app', 'Find an official Craft Partner'), 'icon' => 'handshake'],
+            ],
+        ]);
+    }
 
+    /**
+     * Returns the URL for a new GitHub issue from the bug report template, with this install’s environment filled in.
+     */
+    private function bugReportUrl(int $cmsMajorVersion): string
+    {
         $pluginVersions = [];
         foreach (Craft::$app->getPlugins()->getAllPlugins() as $plugin) {
             $pluginVersions[] = sprintf('- %s %s', $plugin->name, $plugin->getVersion());
         }
 
         $db = Craft::$app->getDb();
-        $dbDriver = $db->getDriverLabel();
-
         $imagesService = Craft::$app->getImages();
-        if ($imagesService->getIsGd()) {
-            $imageDriver = 'GD';
-        } else {
-            $imageDriver = 'Imagick';
-        }
+        $imageDriver = $imagesService->getIsGd() ? 'GD' : 'Imagick';
 
         $body = <<<EOD
 ### Description
@@ -110,35 +109,17 @@ class CraftSupport extends Widget
 
 EOD;
 
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
-new Craft.CraftSupportWidget($id, $settings);
-JS, [
-            $this->id,
-            [
-                'issueTitlePrefix' => sprintf("[%s.x]: ", $cmsMajorVersion),
-                'issueParams' => [
-                    'labels' => sprintf("bug,craft%s", $cmsMajorVersion),
-                    'template' => sprintf("BUG-REPORT-V%s.yml", $cmsMajorVersion),
-                    'body' => $body,
-                    'cmsVersion' => sprintf('%s (%s)', $cmsVersion, Craft::$app->edition->name),
-                    'phpVersion' => App::phpVersion(),
-                    'os' => sprintf('%s %s', PHP_OS, php_uname('r')),
-                    'db' => sprintf('%s %s', $dbDriver, App::normalizeVersion($db->getSchema()->getServerVersion())),
-                    'imageDriver' => sprintf('%s %s', $imageDriver, $imagesService->getVersion()),
-                    'plugins' => implode("\n", $pluginVersions),
-                ],
-            ],
-        ]);
-
-        $iconsDir = Craft::getAlias('@appicons');
-
-        // Only show the DB backup option if DB backups haven't been disabled
-        $showBackupOption = (Craft::$app->getConfig()->getGeneral()->backupCommand !== false);
-
-        return $view->renderTemplate('_components/widgets/CraftSupport/body.twig', [
-            'widget' => $this,
-            'showBackupOption' => $showBackupOption,
-            'bundleUrl' => $assetBundle->baseUrl,
-        ]);
+        return 'https://github.com/craftcms/cms/issues/new?' . http_build_query([
+            'template' => sprintf('BUG-REPORT-V%s.yml', $cmsMajorVersion),
+            'labels' => sprintf('bug,craft%s', $cmsMajorVersion),
+            'title' => sprintf('[%s.x]: ', $cmsMajorVersion),
+            'body' => $body,
+            'cmsVersion' => sprintf('%s (%s)', Craft::$app->getVersion(), Craft::$app->edition->name),
+            'phpVersion' => App::phpVersion(),
+            'os' => sprintf('%s %s', PHP_OS, php_uname('r')),
+            'db' => sprintf('%s %s', $db->getDriverLabel(), App::normalizeVersion($db->getSchema()->getServerVersion())),
+            'imageDriver' => sprintf('%s %s', $imageDriver, $imagesService->getVersion()),
+            'plugins' => implode("\n", $pluginVersions),
+        ], encoding_type: PHP_QUERY_RFC3986);
     }
 }
