@@ -80,7 +80,11 @@ export class SortableList {
     this.#monitorCleanup = monitorForElements({
       canMonitor: ({source}) => source.data.instance === this.#instance,
       onDragStart: ({source}) => this.#lift(source.data.item as HTMLElement),
+      // `onDrag` too, since crossing to the item's other edge doesn't change
+      // the drop target.
       onDropTargetChange: ({location}) =>
+        this.#placeShadow(this.#placementFor(location.current.dropTargets[0])),
+      onDrag: ({location}) =>
         this.#placeShadow(this.#placementFor(location.current.dropTargets[0])),
       onDrop: ({location}) => {
         // Read from where it was let go. A cancelled drag (Escape, say) ends
@@ -317,6 +321,13 @@ export class SortableList {
     }
 
     if (!this.#shadow) {
+      return;
+    }
+
+    const sibling = placement.before
+      ? placement.target.previousElementSibling
+      : placement.target.nextElementSibling;
+    if (sibling === this.#shadow) {
       return;
     }
 
