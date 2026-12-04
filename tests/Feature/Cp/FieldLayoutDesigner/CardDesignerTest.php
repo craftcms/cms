@@ -209,11 +209,20 @@ it('offers the entry type icon as a thumb source only for entry types', function
     'user fields' => [User::class, false],
 ]);
 
-it('keeps thumb alignment for covered cards while the entry type icon is a thumb source', function () {
-    $layout = new FieldLayout(['type' => Entry::class]);
-    $layout->thumbSources = [FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE];
+it('keeps thumb alignment for covered cards only while an icon is a thumb source', function (?string $fieldType, bool $entryTypeIcon, bool $shown) {
+    $layout = $fieldType
+        ? EntryModel::factory()->withField('thumb', $fieldType)->createElementWithFields()->element->getFieldLayout()
+        : new FieldLayout(['type' => Entry::class]);
+    $layout->thumbSources = array_filter([
+        $fieldType ? 'layoutElement:'.$layout->getCustomFieldElements()[0]->uid : null,
+        $entryTypeIcon ? FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE : null,
+    ]);
     $layout->setCardThumbStyle('cover');
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html($layout).'</div>');
 
-    expect(str_contains((string) $designer->filter('craft-field[data-attribute="thumb-alignment"]')->attr('class'), 'hidden'))->toBeFalse();
-});
+    expect(str_contains((string) $designer->filter('craft-field[data-attribute="thumb-alignment"]')->attr('class'), 'hidden'))->toBe(! $shown);
+})->with([
+    'entry type icon' => [null, true, true],
+    'Icon field' => [Icon::class, false, true],
+    'Assets field' => [Assets::class, false, false],
+]);

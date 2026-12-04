@@ -94,7 +94,7 @@ class CardDesigner
     }
 
     /**
-     * @return array{label:string,value:string}[]
+     * @return array{label:string,value:string,icon?:true}[]
      */
     public function thumbOptions(FieldLayout $fieldLayout): array
     {
@@ -285,7 +285,7 @@ class CardDesigner
         return $allOptions;
     }
 
-    /** @return array<string, array{label: string, value: string}> */
+    /** @return array<string, array{label: string, value: string, icon?: true}> */
     private function cardThumbOptionsInternal(
         FieldLayout $fieldLayout,
         string $keyPrefix,
@@ -312,9 +312,11 @@ class CardDesigner
             }
 
             if ($layoutElement instanceof BaseField && $layoutElement->thumbable()) {
-                $allOptions[$keyPrefix.$layoutElement->key()] = [
+                $allOptions[$keyPrefix.$layoutElement->key()] = array_filter([
                     'label' => sprintf('%s%s', $labelPrefix, $layoutElement->label()),
-                ];
+                    // Icon fields' thumbnails are icons, which never cover the card.
+                    'icon' => $layoutElement instanceof CustomField && $layoutElement->getField() instanceof IconField,
+                ]);
             }
         }
 
@@ -333,6 +335,8 @@ class CardDesigner
         ];
 
         $options = array_values($this->thumbOptions($fieldLayout));
+        $iconSources = array_column(array_filter($options, fn (array $option) => $option['icon'] ?? false), 'value');
+        $options = array_map(fn (array $option) => ['label' => $option['label'], 'value' => $option['value']], $options);
 
         // Entries can show their entry type’s icon. The card view designer only keeps the option while an icon is selected.
         $iconOption = $fieldLayout->type === Entry::class
@@ -346,11 +350,12 @@ class CardDesigner
         $showThumb = $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
         // Icon thumbnails never cover the card, so they keep their alignment.
         $cover = $fieldLayout->getCardThumbStyle() === 'cover'
-            && ! in_array(FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE, $fieldLayout->thumbSources, true);
+            && ! array_intersect([FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE, ...$iconSources], $fieldLayout->thumbSources);
 
         return view('c::forms.fld.thumb-management', [
             'options' => $options,
             'iconOption' => $iconOption,
+            'iconSources' => $iconSources,
             'thumbSources' => $fieldLayout->thumbSources,
             'thumbAlignment' => $fieldLayout->getCardThumbAlignment(),
             'thumbStyle' => $fieldLayout->getCardThumbStyle(),
