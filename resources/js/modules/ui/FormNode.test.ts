@@ -134,10 +134,19 @@ it('sends its request when a submit button in it is pressed', async () => {
     expect.objectContaining({
       method: 'post',
       data: {force: 1},
-      preserveState: 'errors',
     })
   );
   expect(buttonIn(container, 'go').getAttribute('type')).toBe('button');
+});
+
+it('stays mounted only when the response is for the same screen', async () => {
+  const container = await mount([form({}, [button('go')])]);
+
+  buttonIn(container, 'go').click();
+  const {preserveState} = visit.mock.calls[0]![1];
+
+  expect(preserveState({url: location.pathname})).toBe(true);
+  expect(preserveState({url: '/admin/elsewhere'})).toBe(false);
 });
 
 it('shows its submit buttons loading while the request runs', async () => {
@@ -194,6 +203,13 @@ it('sends the values of the controls inside it, and shows its errors on them', a
   options.onError({inside: 'Inside is invalid.'});
   await nextTick();
   expect(container.textContent).toContain('Inside is invalid.');
+  await vi.waitFor(() =>
+    expect(
+      container
+        .querySelector('[aria-invalid="true"]')
+        ?.contains(document.activeElement)
+    ).toBe(true)
+  );
 
   options.onStart();
   await nextTick();

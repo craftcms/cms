@@ -7,8 +7,9 @@
   import {mergeDataIntoQueryString} from '@inertiajs/core';
   import {router} from '@inertiajs/vue3';
   import {http, isHttpError} from '@craftcms/ui/utilities/api/http';
-  import {computed, provide, ref} from 'vue';
+  import {computed, nextTick, provide, ref, useTemplateRef} from 'vue';
   import {firstMessages} from '@/common/slideouts/errors';
+  import {firstFocusableWithin} from '@/common/utils/dom';
   import {useSlideout} from '@/common/slideouts/useSlideout';
   import {showError, showMessagesFromResponse} from '@/modules/messages';
   import {setValue, valueAt, visitControls} from './runtime';
@@ -42,6 +43,7 @@
   }>();
 
   const slideout = useSlideout();
+  const root = useTemplateRef<HTMLElement>('root');
   const processing = ref(false);
   const requestErrors = ref<UiPayload['errors']>([]);
   const shownErrors = computed(() => [...props.errors, ...requestErrors.value]);
@@ -57,11 +59,21 @@
     return data;
   }
 
-  function showRequestErrors(errors: Record<string, string>): void {
+  async function showRequestErrors(
+    errors: Record<string, string>
+  ): Promise<void> {
     requestErrors.value = Object.entries(errors).map(([key, message]) => ({
       path: key.split('.'),
       messages: [message],
     }));
+
+    await nextTick();
+    const invalid = root.value?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]'
+    );
+    if (invalid) {
+      firstFocusableWithin(invalid)?.focus();
+    }
   }
 
   /** Hands the slideout's screen its new props, or loads it afresh if that fails, to show why. */
@@ -106,7 +118,7 @@
       const body = error.response?.data;
 
       if (body?.errors) {
-        showRequestErrors(firstMessages(body.errors));
+        void showRequestErrors(firstMessages(body.errors));
       } else if (!showMessagesFromResponse(body)) {
         showError();
       }
@@ -134,13 +146,15 @@
       method,
       data: data as Record<string, never>,
       preserveScroll: true,
-      // A failed request leaves the screen as it was, to show its errors.
-      preserveState: 'errors',
+      // The screen stays mounted when the response is for it, failed or not, so
+      // the other forms on it keep their unsaved values.
+      preserveState: (page) =>
+        new URL(page.url, location.href).pathname === location.pathname,
       onStart: () => {
         processing.value = true;
         requestErrors.value = [];
       },
-      onError: showRequestErrors,
+      onError: (errors) => void showRequestErrors(errors),
       onFinish: () => {
         processing.value = false;
       },
@@ -151,15 +165,18 @@
 </script>
 
 <template>
-  <UiLayoutList
-    :layout="node.props.layout ?? {direction: 'vertical'}"
-    :data-ui-node="node.uid"
-    :nodes="node.children ?? []"
-    :values="values"
-    :errors="shownErrors"
-    :touched-paths="touchedPaths"
-    :scope="scope"
-    :refreshable="refreshable"
-    @change="emit('change', $event)"
-  />
+  <!-- Only gives the errors a scope to find their control in; it takes no part in layout. -->
+  <div ref="root" class="contents">
+    <UiLayoutList
+      :layout="node.props.layout ?? {direction: 'vertical'}"
+      :data-ui-node="node.uid"
+      :nodes="node.children ?? []"
+      :values="values"
+      :errors="shownErrors"
+      :touched-paths="touchedPaths"
+      :scope="scope"
+      :refreshable="refreshable"
+      @change="emit('change', $event)"
+    />
+  </div>
 </template>
