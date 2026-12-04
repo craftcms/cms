@@ -24,6 +24,25 @@
   background-color: var(--c-drop-target-fill);
 }
 
+/* Garnish keeps a dragged item in its list, hidden, so the space it leaves
+   shows where it would land. That space is drawn like the shadow above.
+   Important, so it beats the inline `visibility: hidden` and the item's own
+   look. */
+.cp-drag-slot {
+  visibility: visible !important;
+  border-color: transparent !important;
+  border-radius: var(--c-drop-shadow-radius);
+  outline: 1px dashed var(--c-drop-shadow-border-color) !important;
+  outline-offset: -1px;
+  background: var(--c-drop-shadow-fill) !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
+.cp-drag-slot * {
+  visibility: hidden !important;
+}
+
 /* Garnish appends its helper to `<body>`, so a list item's clone would
    otherwise get the default list marker. */
 .draghelper {

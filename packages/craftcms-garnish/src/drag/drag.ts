@@ -309,12 +309,12 @@ export class Drag<S extends DragSettings = DragSettings> extends BaseDrag<S> {
     if (this.settings!.removeDraggee) {
       this.$draggee.forEach((el) => this._hide(el));
     } else if (this.settings!.collapseDraggees) {
-      target.style.visibility = 'hidden';
+      this._hideInPlace(target);
       this.$draggee
         .filter((el) => el !== target)
         .forEach((el) => this._hide(el));
     } else if (this.settings!.hideDraggee) {
-      this.$draggee.forEach((el) => (el.style.visibility = 'hidden'));
+      this.$draggee.forEach((el) => this._hideInPlace(el));
     }
   }
 
@@ -338,7 +338,7 @@ export class Drag<S extends DragSettings = DragSettings> extends BaseDrag<S> {
     if (this.settings!.removeDraggee || this.settings!.collapseDraggees) {
       newDraggee.forEach((el) => this._hide(el));
     } else if (this.settings!.hideDraggee) {
-      newDraggee.forEach((el) => (el.style.visibility = 'hidden'));
+      newDraggee.forEach((el) => this._hideInPlace(el));
     }
   }
 
@@ -579,10 +579,21 @@ export class Drag<S extends DragSettings = DragSettings> extends BaseDrag<S> {
     this.$draggee.forEach((el) => {
       this._show(el);
       el.style.visibility = '';
+      el.classList.remove('cp-drag-slot');
     });
 
     this.onReturnHelpersToDraggees();
     this._returningHelpersToDraggees = false;
+  }
+
+  /**
+   * Hides a draggee while leaving its space, which is where it would land.
+   * `cp-drag-slot` lets the control panel draw that space like its other
+   * lists' drag shadow.
+   */
+  private _hideInPlace(el: HTMLElement): void {
+    el.style.visibility = 'hidden';
+    el.classList.add('cp-drag-slot');
   }
 
   /** jQuery `.hide()` — stash the current inline display, set `display:none`. */
