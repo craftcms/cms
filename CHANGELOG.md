@@ -7,6 +7,7 @@
 - Fixed a bug where routes’ action menus were empty in Settings → Routes when only one route existed. ([#21303](https://github.com/craftcms/cms/issues/21303), [#21339](https://github.com/craftcms/cms/pull/21339))
 - Fixed a bug where “Move down” options in Settings → Routes were missing their icons. ([#21339](https://github.com/craftcms/cms/pull/21339))
 - Fixed a bug where saving user or user group permissions in the control panel dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
+- Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
 
 ## 5.12.5 - 2026-12-01
 
