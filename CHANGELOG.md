@@ -43,6 +43,7 @@
 - Fixed a bug where element status indicators didn’t use the brighter status colors, and disabled elements’ indicators had no border. ([#21324](https://github.com/craftcms/cms/issues/21324), [#21340](https://github.com/craftcms/cms/pull/21340))
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
+- Fixed a bug where elements’ site settings stored their creation and update dates in the system time zone rather than UTC. ([#21369](https://github.com/craftcms/cms/pull/21369))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
