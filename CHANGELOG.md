@@ -126,7 +126,7 @@
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`.
 - Added `CraftCms\Cms\Utility\UtilityForm`.
 - `CraftCms\Cms\Utility\Utility::contentHtml()` is no longer abstract.
-- Added `CraftCms\Cms\Ui\Nodes\Button`, `Card`, `Form`, and `TextContent`.
+- Added `CraftCms\Cms\Ui\Nodes\Button`, `Card`, and `Form`.
 - Added `CraftCms\Cms\Ui\Nodes\Concerns\HasLayout`, used by `CraftCms\Cms\Ui\Nodes\Group`, `Card`, and `Form`.
 - Added `CraftCms\Cms\Ui\Enums\Alignment`, `Direction`, and `Spacing`.
 - Added `CraftCms\Cms\Ui\Contracts\FieldGridItem`.

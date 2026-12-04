@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Utility\Utilities;
 
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessages as SystemMessagesService;
 use CraftCms\Cms\Ui\Enums\Spacing;
@@ -13,7 +14,7 @@ use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Card;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
-use CraftCms\Cms\Ui\Nodes\TextContent;
+use CraftCms\Cms\Ui\Nodes\TemplateContent;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Override;
@@ -60,7 +61,9 @@ class SystemMessages extends Utility
             ->map(fn (SystemMessage $message) => Group::make("$message->key-section", [
                 Heading::make("$message->key-heading", $message->heading),
                 Card::make($message->key, [
-                    TextContent::make("$message->key-body", $message->body)->monospace(),
+                    TemplateContent::make("$message->key-body", Html::tag('pre', Html::encode($message->body), [
+                        'class' => 'whitespace-pre-wrap wrap-anywhere font-mono text-xs',
+                    ]))->trusted(),
                 ])
                     ->label($message->subject)
                     ->actions(Button::make("$message->key-edit", t('Edit “{name}”', ['name' => self::name($message)]))

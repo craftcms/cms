@@ -29,7 +29,6 @@ use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Nodes\TemplateContent;
-use CraftCms\Cms\Ui\Nodes\TextContent;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
@@ -68,6 +67,5 @@ class UiNodeTypes extends TypeRegistry
         Tab::class,
         Table::class,
         TemplateContent::class,
-        TextContent::class,
     ];
 }

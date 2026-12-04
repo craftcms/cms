@@ -30,7 +30,6 @@ import MarkdownContentNode from './MarkdownContentNode.vue';
 import MissingProvider from './MissingProvider.vue';
 import TabNode from './TabNode.vue';
 import TemplateContentNode from './TemplateContentNode.vue';
-import TextContentNode from './TextContentNode.vue';
 import CalloutNode from './CalloutNode.vue';
 import HeadingNode from './HeadingNode.vue';
 import HandleControl from './HandleControl.vue';
@@ -87,7 +86,6 @@ export function registerUiComponents(
   components.register('craft:tab', TabNode);
   components.register('craft:template-content', TemplateContentNode);
   components.register('craft:markdown-content', MarkdownContentNode);
-  components.register('craft:text-content', TextContentNode);
   components.register('craft:missing-node', MissingProvider);
   components.register('craft:missing-control', MissingProvider);
   components.register('craft:callout', CalloutNode);

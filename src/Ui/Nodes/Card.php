@@ -15,7 +15,7 @@ use CraftCms\Cms\Ui\UiPayload;
  * A `<craft-card>`, with a label and actions across its top and the rest of its children as its body,
  * which can be given a layout.
  *
- *     Card::make('activation', [TextContent::make('body', $body)])
+ *     Card::make('activation', [MarkdownContent::make('body', $body)->displayInPane(false)])
  *         ->label($subject)
  *         ->actions(Button::make('edit', t('Edit'))->icon('pencil')->url($url)->slideout());
  *

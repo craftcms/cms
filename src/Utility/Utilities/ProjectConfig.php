@@ -20,7 +20,6 @@ use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\TemplateContent;
-use CraftCms\Cms\Ui\Nodes\TextContent;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Override;
@@ -81,7 +80,7 @@ class ProjectConfig extends Utility
             ]),
             ...($projectConfig->readOnly ? [] : [
                 self::section('rebuild', t('Rebuild the Config'), [
-                    TextContent::make('rebuild-description', t('Rebuild the project config based on the data stored throughout the database.')),
+                    MarkdownContent::make('rebuild-description', t('Rebuild the project config based on the data stored throughout the database.'))->displayInPane(false),
                     self::buttons('rebuild-buttons', [
                         self::submitForm('rebuild-form', action([ProjectConfigController::class, 'rebuild']), t('Rebuild'), 'neutral'),
                     ]),
