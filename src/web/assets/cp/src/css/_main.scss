@@ -8145,17 +8145,18 @@ $min2ColWidth: 400px;
     }
   }
 
+  // --red-600 and --orange-600 fall short of 4.5:1 on release rows, so use -700
   &--critical {
-    color: var(--red-600);
+    color: var(--red-700);
   }
 
   &--high {
-    // Craft 6’s orange-600, which reads as orange and passes AA on release rows
-    color: #b6441d;
+    color: var(--orange-700);
   }
 
+  // --amber-700 is hard to tell apart from --orange-700
   &--medium {
-    color: var(--amber-700);
+    color: var(--yellow-700);
   }
 }
 
