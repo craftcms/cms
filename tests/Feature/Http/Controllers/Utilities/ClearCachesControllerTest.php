@@ -74,24 +74,22 @@ test('clears every cache when “All” is checked', function () {
 
     postJson(action([ClearCachesController::class, 'clearCaches']), [
         'caches' => ['*'],
-        'tags' => [],
     ])->assertOk();
 
     expect(Cache::has('first-cache'))->toBeFalse();
 });
 
-test('invalidates tags on their own, or all of them', function (array $tags) {
+test('invalidates the listed tags, or all of them', function (array $tags) {
     ClearCaches::addTag('first-tag', 'First tag');
     $gql = app(Gql::class);
     $gql->setCachedResult('tagged', ['value'], new TagDependency(['first-tag']), 60);
     expect($gql->getCachedResult('tagged'))->toBe(['value']);
 
-    postJson(action([ClearCachesController::class, 'clearCaches']), [
-        'caches' => [],
+    postJson(action([ClearCachesController::class, 'invalidateTags']), [
         'tags' => $tags,
     ])
         ->assertOk()
-        ->assertJsonPath('message', 'Caches cleared.');
+        ->assertJsonPath('message', 'Data caches invalidated.');
 
     expect($gql->getCachedResult('tagged'))->toBeNull();
 })->with([
@@ -99,11 +97,16 @@ test('invalidates tags on their own, or all of them', function (array $tags) {
     'all' => [['*']],
 ]);
 
-test('requires caches or tags', function () {
+test('requires caches to clear', function () {
     postJson(action([ClearCachesController::class, 'clearCaches']), [
         'caches' => [],
-        'tags' => [],
     ])->assertJsonValidationErrors(['caches' => 'Choose the caches to clear.']);
+});
+
+test('requires tags to invalidate', function () {
+    postJson(action([ClearCachesController::class, 'invalidateTags']), [
+        'tags' => [],
+    ])->assertJsonValidationErrors(['tags' => 'Choose the caches to invalidate.']);
 });
 
 test('requires caches parameter', function () {
@@ -111,8 +114,8 @@ test('requires caches parameter', function () {
         ->assertJsonValidationErrors(['caches']);
 });
 
-test('can invalidate cache tags', function () {
-    postJson(action([ClearCachesController::class, 'invalidateTags']), [
+test('sends the invalidation form back where it came from', function () {
+    post(action([ClearCachesController::class, 'invalidateTags']), [
         'tags' => ['test-tag-1', 'test-tag-2'],
     ])
         ->assertRedirectBack();

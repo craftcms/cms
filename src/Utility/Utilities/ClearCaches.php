@@ -11,11 +11,18 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Enums\Direction;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Form;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
-use CraftCms\Cms\Utility\UtilityForm;
 use CraftCms\Cms\View\CompiledViews;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -83,30 +90,41 @@ class ClearCaches extends Utility
     public static function ui(): Ui
     {
         return Ui::make([
-            Field::make(t('Caches'), Choice::make('caches')
-                ->multiple()
-                ->options(array_map(fn (array $option) => [
-                    'label' => $option['label'],
-                    'value' => $option['key'],
-                    ...(isset($option['info']) ? ['info' => Str::markdown($option['info'])] : []),
-                ], self::cacheOptions()))
-                ->allOption()
-                ->value([Choice::ALL_VALUE])),
-            Field::make(t('Data caches'), Choice::make('tags')
-                ->multiple()
-                ->options(array_map(fn (array $option) => [
-                    'label' => $option['label'],
-                    'value' => $option['tag'],
-                ], self::tagOptions()))
-                ->allOption()
-                ->value([Choice::ALL_VALUE])),
+            self::section('clear-caches', t('Clear Caches'), action([ClearCachesController::class, 'clearCaches']), [
+                Field::make(t('Caches'), Choice::make('caches')
+                    ->multiple()
+                    ->options(array_map(fn (array $option) => [
+                        'label' => $option['label'],
+                        'value' => $option['key'],
+                        ...(isset($option['info']) ? ['info' => Str::markdown($option['info'])] : []),
+                    ], self::cacheOptions()))
+                    ->allOption()
+                    ->value([Choice::ALL_VALUE])),
+            ], t('Clear caches')),
+            Separator::make('separator'),
+            self::section('invalidate-tags', t('Invalidate Data Caches'), action([ClearCachesController::class, 'invalidateTags']), [
+                Field::make(t('Data Caches'), Choice::make('tags')
+                    ->multiple()
+                    ->options(array_map(fn (array $option) => [
+                        'label' => $option['label'],
+                        'value' => $option['tag'],
+                    ], self::tagOptions()))
+                    ->allOption()
+                    ->value([Choice::ALL_VALUE])),
+            ], t('Invalidate caches')),
         ]);
     }
 
-    #[Override]
-    public static function form(): UtilityForm
+    /** @param list<Node> $nodes */
+    private static function section(string $uid, string $heading, string $action, array $nodes, string $submitLabel): Form
     {
-        return UtilityForm::make(action([ClearCachesController::class, 'clearCaches']), t('Submit'));
+        return Form::make($uid, [
+            Heading::make("$uid-heading", $heading),
+            ...$nodes,
+            Group::make("$uid-buttons", [
+                Button::make("$uid-submit", $submitLabel)->variant('accent')->submit(),
+            ])->direction(Direction::Horizontal),
+        ])->action($action)->gap(Spacing::Medium);
     }
 
     /**

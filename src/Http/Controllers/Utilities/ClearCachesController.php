@@ -30,27 +30,19 @@ readonly class ClearCachesController
     }
 
     /**
-     * Clears the given `caches` and invalidates the given `tags`. Each takes a
-     * list of keys, or `*` for all of them.
+     * Clears the given `caches`: a list of keys, or `*` for all of them.
      */
     public function clearCaches(Request $request): Response
     {
         $caches = self::selection($request->input('caches'));
-        $tags = self::selection($request->input('tags'));
 
-        if ($caches === [] && $tags === []) {
+        if ($caches === []) {
             throw ValidationException::withMessages([
                 'caches' => t('Choose the caches to clear.'),
             ]);
         }
 
-        if ($caches !== []) {
-            ClearCaches::clear($caches);
-        }
-
-        foreach ($tags === '*' ? array_column(ClearCaches::tagOptions(), 'tag') : $tags as $tag) {
-            TagDependency::invalidate($tag);
-        }
+        ClearCaches::clear($caches);
 
         if ($request->expectsJson()) {
             return $this->asJsonSuccess(t('Caches cleared.'));
@@ -61,16 +53,28 @@ readonly class ClearCachesController
         return back();
     }
 
+    /**
+     * Invalidates the given `tags`: a list of tags, or `*` for all of them.
+     */
     public function invalidateTags(Request $request): Response
     {
-        $tags = $request->validate([
-            'tags' => ['required', 'array'],
-            'tags.*' => ['string'],
-        ])['tags'];
+        $tags = self::selection($request->input('tags'));
 
-        foreach ($tags as $tag) {
+        if ($tags === []) {
+            throw ValidationException::withMessages([
+                'tags' => t('Choose the caches to invalidate.'),
+            ]);
+        }
+
+        foreach ($tags === '*' ? array_column(ClearCaches::tagOptions(), 'tag') : $tags as $tag) {
             TagDependency::invalidate($tag);
         }
+
+        if ($request->expectsJson()) {
+            return $this->asJsonSuccess(t('Data caches invalidated.'));
+        }
+
+        Flash::success(t('Data caches invalidated.'));
 
         return back();
     }

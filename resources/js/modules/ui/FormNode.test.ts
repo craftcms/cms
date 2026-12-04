@@ -47,7 +47,25 @@ const form = (
   children,
 });
 
-async function mount(nodes: UiNodePayload[]): Promise<HTMLElement> {
+const textField = (name: string): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+  component: 'craft:field',
+  props: {label: name},
+  gridItem: true,
+  control: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+    component: 'craft:text',
+    props: {},
+    path: [name],
+    deltaGroup: [name],
+    mode: 'editable',
+  },
+});
+
+async function mount(
+  nodes: UiNodePayload[],
+  values: Record<string, unknown> = {}
+): Promise<HTMLElement> {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue(new Response('<svg></svg>'))
@@ -61,7 +79,7 @@ async function mount(nodes: UiNodePayload[]): Promise<HTMLElement> {
           scope: [],
           refreshable: false,
           nodes,
-          values: {},
+          values,
           errors: [],
           globalErrors: [],
         },
@@ -92,7 +110,11 @@ it('sends its request when a submit button in it is pressed', async () => {
   buttonIn(container, 'go').click();
   expect(visit).toHaveBeenCalledWith(
     '/admin/rebuild',
-    expect.objectContaining({method: 'post', data: {force: 1}})
+    expect.objectContaining({
+      method: 'post',
+      data: {force: 1},
+      preserveState: 'errors',
+    })
   );
   expect(buttonIn(container, 'go').getAttribute('type')).toBe('button');
 });
@@ -133,4 +155,26 @@ it('leaves a submit button outside a form to submit the screen', async () => {
   const container = await mount([button('save')]);
 
   expect(buttonIn(container, 'save').getAttribute('type')).toBe('submit');
+});
+
+it('sends the values of the controls inside it, and shows its errors on them', async () => {
+  const container = await mount(
+    [
+      form({params: {force: 1}}, [textField('inside'), button('go')]),
+      textField('outside'),
+    ],
+    {inside: 'in', outside: 'out'}
+  );
+
+  buttonIn(container, 'go').click();
+  const [, options] = visit.mock.calls[0]!;
+  expect(options.data).toEqual({inside: 'in', force: 1});
+
+  options.onError({inside: 'Inside is invalid.'});
+  await nextTick();
+  expect(container.textContent).toContain('Inside is invalid.');
+
+  options.onStart();
+  await nextTick();
+  expect(container.textContent).not.toContain('Inside is invalid.');
 });
