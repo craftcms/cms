@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
+- Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
