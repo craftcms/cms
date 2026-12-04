@@ -283,6 +283,9 @@ catalogs:
     stylelint:
       specifier: ^18.1.0
       version: 18.1.0
+    stylelint-config-standard-scss:
+      specifier: ^18.0.0
+      version: 18.0.0
     stylelint-use-logical-spec:
       specifier: ^6.0.1
       version: 6.0.1
@@ -311,12 +314,6 @@ catalogs:
       specifier: ^6.1.0
       version: 6.1.0
   legacy:
-    stylelint:
-      specifier: ^18.1.0
-      version: 18.1.0
-    stylelint-config-standard-scss:
-      specifier: ^18.0.0
-      version: 18.0.0
     tailwindcss:
       specifier: ^3.4.19
       version: 3.4.19
@@ -699,10 +696,10 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0
       stylelint:
-        specifier: catalog:legacy
+        specifier: 'catalog:'
         version: 18.1.0
       stylelint-config-standard-scss:
-        specifier: catalog:legacy
+        specifier: 'catalog:'
         version: 18.0.0(postcss@8.5.34)(stylelint@18.1.0)
       stylelint-use-logical-spec:
         specifier: 'catalog:'

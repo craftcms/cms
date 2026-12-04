@@ -19,8 +19,8 @@
   "devDependencies": {
     "@craftcms/webpack": "workspace:*",
     "pkg-dir": "^5.0.0",
-    "stylelint": "catalog:legacy",
-    "stylelint-config-standard-scss": "catalog:legacy",
+    "stylelint": "catalog:",
+    "stylelint-config-standard-scss": "catalog:",
     "stylelint-use-logical-spec": "catalog:",
     "tailwindcss": "catalog:legacy",
     "vite-plus": "catalog:",
