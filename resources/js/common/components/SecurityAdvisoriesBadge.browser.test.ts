@@ -1,5 +1,4 @@
 import '../../../css/cp.css';
-import '@craftcms/ui/components/badge/badge';
 import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/icon/icon';
 import '@craftcms/ui/components/popover/popover';
@@ -45,7 +44,7 @@ async function mount(props: Record<string, unknown>) {
 }
 
 function expectShield(host: Element) {
-  const svg = host.querySelector('craft-icon[slot="prefix"] svg')!;
+  const svg = host.querySelector('craft-icon svg')!;
   const box = svg.getBoundingClientRect();
 
   expect(svg.querySelector('path')?.getAttribute('d')).toMatch(/^M20\.618 /);
@@ -80,7 +79,9 @@ it('names the worst severity and lists advisories most severe first', async () =
     expect.stringContaining('GHSA-low'),
   ]);
   expect(
-    rows.map((row) => row.querySelector('craft-badge')?.textContent?.trim())
+    rows.map((row) =>
+      row.querySelector('.security-advisories__severity')?.textContent?.trim()
+    )
   ).toEqual(['High', 'Moderate', 'Low']);
   expect(rows[0]!.querySelector('a')?.getAttribute('href')).toBe(
     'https://github.com/advisories/GHSA-high'
@@ -137,8 +138,8 @@ it('keeps a plain Critical badge for a critical release without advisories', asy
 
   expect(invoker).toBeNull();
   expect(container!.querySelector('craft-popover')).toBeNull();
-  const badge = container!.querySelector('craft-badge');
-  expect(badge?.getAttribute('fill')).toBe('red');
+  const badge = container!.querySelector('.security-advisories__critical');
+  expect(badge?.getAttribute('data-color')).toBe('red');
   expect(badge?.textContent?.trim()).toBe('Critical');
   expectShield(badge!);
 });

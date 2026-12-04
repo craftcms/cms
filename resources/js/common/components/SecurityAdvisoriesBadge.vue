@@ -149,14 +149,13 @@
           class="security-advisories__advisory"
         >
           <div class="security-advisories__summary">
-            <craft-badge
-              class="security-advisories__severity"
-              :fill="severityColors[advisory.severity]"
-              size="small"
-              no-prefix
+            <span
+              class="security-advisories__tag security-advisories__severity"
+              :data-color="severityColors[advisory.severity]"
+              ><span class="security-advisories__label">{{
+                severityLabel(advisory.severity)
+              }}</span></span
             >
-              {{ severityLabel(advisory.severity) }}
-            </craft-badge>
             {{ advisory.summary || advisory.ghsaId }}
           </div>
           <div class="security-advisories__meta">
@@ -182,13 +181,12 @@
       </ul>
     </div>
   </craft-popover>
-  <craft-badge
+  <span
     v-else-if="critical"
-    class="security-advisories__critical"
-    fill="red"
-    size="small"
+    class="security-advisories__tag security-advisories__critical"
+    data-color="red"
   >
-    <craft-icon slot="prefix" class="security-advisories__shield">
+    <craft-icon class="security-advisories__shield">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
@@ -204,19 +202,35 @@
         />
       </svg>
     </craft-icon>
-    {{ t('Critical') }}
-  </craft-badge>
+    <span class="security-advisories__label">{{ t('Critical') }}</span>
+  </span>
 </template>
 
 <style scoped>
-  .security-advisories__label,
-  .security-advisories__severity,
-  .security-advisories__critical {
+  .security-advisories__label {
+    display: inline-block;
     text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
   }
 
   .security-advisories__shield {
-    --c-icon-size: 1em;
+    --c-icon-size: 1.25em;
+    vertical-align: middle;
+  }
+
+  .security-advisories__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    box-sizing: border-box;
+    min-block-size: var(--c-size-control-xs);
+    padding-inline: var(--c-spacing-sm);
+    border: 1px solid var(--c-color-border-loud);
+    border-radius: var(--c-form-control-radius);
+    color: var(--c-color-on-quiet);
+    font-size: var(--c-text-sm);
+    line-height: 1;
+    white-space: nowrap;
   }
 
   craft-popover::part(popup) {
@@ -229,8 +243,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--c-spacing-sm);
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--c-spacing-md);
+    padding-block: var(--c-spacing-md);
+    padding-inline: var(--c-spacing-lg);
     border-block-end: 1px solid var(--c-color-neutral-border-quiet);
   }
 
@@ -242,9 +256,9 @@
 
   .security-advisories__advisory {
     display: grid;
-    gap: var(--c-spacing-xs);
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--c-spacing-md);
+    gap: var(--c-spacing-sm);
+    padding-block: var(--c-spacing-md);
+    padding-inline: var(--c-spacing-lg);
     overflow-wrap: anywhere;
   }
 
@@ -252,8 +266,13 @@
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
   }
 
+  .security-advisories__critical {
+    min-block-size: var(--c-size-control-sm);
+    font-size: 0.9em;
+  }
+
   .security-advisories__severity {
-    vertical-align: middle;
+    vertical-align: 0.1em;
     margin-inline-end: var(--c-spacing-xs);
   }
 
