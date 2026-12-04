@@ -3,9 +3,13 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\base\ElementInterface;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\mcp\ElementLifecycle;
 use craft\mcp\elements\adapters\EntryAdapter;
+use craft\mcp\elements\BaseElementAdapter;
+use craft\mcp\serializers\ElementSerializer;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use Mcp\Exception\ToolCallException;
@@ -47,6 +51,65 @@ class EntryAdapterTest extends TestCase
             'sectionId' => 1011,
             'postDate' => 'not-a-date',
         ], [], User::find()->admin()->one());
+    }
+
+    public function testAdaptersForTypesWithDraftsSaveDrafts(): void
+    {
+        $container = Craft::$app->get('mcp')->getCapabilityContainer();
+        // A plugin adapter that relies on BaseElementAdapter for drafts.
+        $adapter = new class($container->get(ElementSerializer::class), $container->get(ElementLifecycle::class)) extends BaseElementAdapter {
+            public static function handle(): string
+            {
+                return 'test-entries';
+            }
+
+            public static function elementType(): string
+            {
+                return Entry::class;
+            }
+
+            protected function createAttributesSchema(): array
+            {
+                return ['type' => 'object'];
+            }
+
+            protected function updateAttributesSchema(): array
+            {
+                return ['type' => 'object'];
+            }
+
+            // Adapters written before 5.13 copied these private helpers from EntryAdapter.
+            public function legacySave(ElementInterface $draft, User $actor): array
+            {
+                $this->saveDraft($draft, $actor);
+
+                return $this->draftResult($draft, '');
+            }
+
+            private function saveDraft(ElementInterface $draft, User $actor): void
+            {
+            }
+
+            private function draftResult(ElementInterface $draft, string $summary): array
+            {
+                return [];
+            }
+        };
+        $admin = User::find()->admin()->one();
+
+        $created = $adapter->createUnpublishedDraft(['sectionId' => 1011, 'typeId' => 1011, 'title' => 'MCP draft'], [], $admin, 'First draft');
+        self::assertTrue($created['savedAsDraft']);
+        self::assertStringStartsWith('The entry was saved as an unpublished draft', $created['instructions']);
+
+        $draft = $adapter->find($created['element']['id'], null, null);
+        self::assertNotNull($draft);
+        self::assertTrue($draft->getIsUnpublishedDraft());
+
+        $updated = $adapter->update($draft, ['title' => 'MCP draft 2'], [], $admin);
+        self::assertTrue($updated['savedAsDraft']);
+        self::assertSame($draft->id, $updated['element']['id']);
+        self::assertSame('MCP draft 2', Entry::find()->id($draft->id)->drafts()->status(null)->one()->title);
+        self::assertSame(1, (int)Entry::find()->draftOf(false)->title('MCP draft*')->status(null)->count());
     }
 
     private function adapter(): EntryAdapter

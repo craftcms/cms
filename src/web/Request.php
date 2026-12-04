@@ -608,6 +608,10 @@ class Request extends \yii\web\Request
      * Tokens must be sent either as a query string param named after the <config5:siteToken> config setting
      * (`siteToken` by default), or an `X-Craft-Site-Token` HTTP header on the request.
      *
+     * Valid tokens are hashed with [[\craft\services\Security::hashData()]], and contain a site ID and the
+     * Unix timestamp they were created at, separated by a colon (`<siteId>:<timestamp>`). They expire once
+     * the <config5:defaultTokenDuration> has passed.
+     *
      * @return string|null The token, or `null` if there isn’t one.
      * @since 3.6.0
      */
@@ -1448,6 +1452,51 @@ class Request extends \yii\web\Request
     }
 
     /**
+     * @inheritdoc
+     *
+     * Requests that come from the same origin are accepted without a CSRF token. When the
+     * <config5:csrfOriginOnly> config setting is enabled, CSRF tokens aren’t checked at all.
+     */
+    public function validateCsrfToken($clientSuppliedToken = null): bool
+    {
+        if (
+            !$this->enableCsrfValidation ||
+            in_array($this->getMethod(), $this->csrfTokenSafeMethods, true) ||
+            $this->_isSameOrigin()
+        ) {
+            return true;
+        }
+
+        if (Craft::$app->getConfig()->getGeneral()->csrfOriginOnly) {
+            return false;
+        }
+
+        return parent::validateCsrfToken($clientSuppliedToken);
+    }
+
+    /**
+     * Returns whether the browser says the request comes from the same origin.
+     *
+     * Browsers only send `Sec-Fetch-Site` to HTTPS and `localhost` origins, so `Origin` is checked
+     * for requests without it, such as from plain-HTTP local dev sites like `http://my-site.test`.
+     */
+    private function _isSameOrigin(): bool
+    {
+        $secFetchSite = $this->getHeaders()->get('Sec-Fetch-Site');
+        if ($secFetchSite !== null) {
+            return $secFetchSite === 'same-origin';
+        }
+
+        $origin = $this->getHeaders()->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            return false;
+        }
+
+        $hostInfo = $this->getHostInfo();
+        return $hostInfo !== null && strcasecmp(rtrim($origin, '/'), $hostInfo) === 0;
+    }
+
+    /**
      * Returns whether the request will accept a given content type.
      *
      * @param string $contentType The MIME type. Can include `*` as a wildcard character,
@@ -1747,9 +1796,13 @@ class Request extends \yii\web\Request
         if ($siteToken === null) {
             return null;
         }
-        $siteId = Craft::$app->getSecurity()->validateData($siteToken);
-        if (!is_numeric($siteId)) {
+        $data = Craft::$app->getSecurity()->validateData($siteToken);
+        [$siteId, $timestamp] = array_pad(explode(':', (string)$data, 2), 2, null);
+        if (!is_numeric($siteId) || !is_numeric($timestamp)) {
             throw new BadRequestHttpException('Invalid site token');
+        }
+        if (time() - (int)$timestamp > $this->generalConfig->defaultTokenDuration) {
+            throw new BadRequestHttpException('Expired site token');
         }
         $site = $this->sites->getSiteById((int)$siteId, true);
         if (!$site) {
