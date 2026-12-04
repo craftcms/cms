@@ -465,8 +465,8 @@ describe('selectizeHtml', function () {
             ],
         ]);
 
-        expect(html_entity_decode($html))->toContain('"indicator":{"fill":"teal"}')
-            ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"white"}');
+        expect(html_entity_decode($html))->toContain('"indicator":{"color":"teal"}')
+            ->and(html_entity_decode($html))->toContain('"indicator":{"color":"white"}');
     });
 
     it('renders a single select as a combobox', function () {
