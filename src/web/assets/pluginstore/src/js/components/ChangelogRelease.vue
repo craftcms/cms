@@ -56,7 +56,9 @@
         const $badge = $(this.$refs.badge).children();
         const disclosureMenu = $badge.data('disclosureMenu');
         if (disclosureMenu) {
-          // The menu was moved to <body>, so it has to be removed separately
+          // Hiding unregisters the menu’s UI layer, and the menu was moved
+          // to <body>, so it has to be removed separately
+          disclosureMenu.hide();
           disclosureMenu.$container.remove();
           disclosureMenu.destroy();
         }

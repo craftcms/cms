@@ -1782,8 +1782,32 @@ Craft.ui = {
       .attr('title', Craft.t('app', 'Close'))
       .appendTo($header);
 
-    // Only list the affected ranges for this release’s major version, unless none match
-    const major = release.version.split('.')[0];
+    // Only list the affected ranges that overlap this release’s major version, unless none do
+    const major = parseInt(release.version);
+    const affectsMajor = (range) =>
+      range.split(',').every((constraint) => {
+        const [, op, version] =
+          constraint.trim().match(/^([<>]?=?)\s*v?([\d.]+.*)$/) || [];
+        if (!version) {
+          return true;
+        }
+        const versionMajor = parseInt(version);
+        switch (op) {
+          case '>':
+          case '>=':
+            return versionMajor <= major;
+          case '<':
+            // `< X.0.0` (or any X.0.0 pre-release) excludes all of X.x
+            return (
+              versionMajor > major ||
+              (versionMajor === major && !/^\d+(\.0)*(-.*)?$/.test(version))
+            );
+          case '<=':
+            return versionMajor >= major;
+          default:
+            return versionMajor === major;
+        }
+      });
     const listFormat = new Intl.ListFormat(Craft.language, {
       type: 'disjunction',
     });
@@ -1806,9 +1830,7 @@ Craft.ui = {
       }).appendTo($meta);
       if (advisory.affectedVersions) {
         const ranges = advisory.affectedVersions.split(' || ');
-        const matching = ranges.filter((range) =>
-          [...range.matchAll(/(\d+)\.\d+/g)].some((m) => m[1] === major)
-        );
+        const matching = ranges.filter(affectsMajor);
         $('<span/>', {
           text: Craft.t('app', 'Affects {versions}', {
             versions: listFormat.format(matching.length ? matching : ranges),
