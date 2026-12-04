@@ -10,9 +10,10 @@ it('lists each requirement with a status icon', function () {
     $payload = app(UiResolver::class)->resolve(SystemReport::ui(), new UiContext)->jsonSerialize();
 
     expect(array_column($payload['nodes'], 'uid'))
-        ->toBe(['application-info', 'plugins', 'aliases', 'requirements']);
+        ->toBe(['application-info', 'scheduler', 'plugins', 'aliases', 'requirements']);
 
-    $requirements = collect($payload['nodes'][3]['children'])->firstWhere('uid', 'requirements-table');
+    $requirementsSection = collect($payload['nodes'])->firstWhere('uid', 'requirements');
+    $requirements = collect($requirementsSection['children'])->firstWhere('uid', 'requirements-table');
 
     expect($requirements['props']['rows'])->not->toBeEmpty()
         ->each(function ($row) {
