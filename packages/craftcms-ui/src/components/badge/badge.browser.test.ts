@@ -81,8 +81,14 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
       ).backgroundColor;
     const gray = await pill('gray');
 
-    for (const fill of statusFills) {
-      const variant = statusVariant(fill)!;
+    for (const [fill, variant] of [
+      ['live', Variant.Success],
+      ['enabled', Variant.Success],
+      ['pending', Variant.Info],
+      ['expired', Variant.Danger],
+      ['disabled', Variant.Neutral],
+    ] as const) {
+      expect(statusVariant(fill), fill).toBe(variant);
       const variantPill = await pill(variant);
 
       // A variant that resolved to nothing would fall back to the gray pill.
