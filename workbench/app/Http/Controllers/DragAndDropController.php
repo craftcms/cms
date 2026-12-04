@@ -140,7 +140,7 @@ class DragAndDropController
                     ],
                     'Moving between containers' => [
                         $this->example('Assets to folders', 'Dragging assets and folders into another folder in the asset index.',
-                            'Garnish DragDrop (useAssetMoveDrag)', false,
+                            'pragmatic-drag-and-drop (useAssetMoveDrag)', false,
                             url: cp_url('assets')),
                     ],
                 ],
