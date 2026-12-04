@@ -25,6 +25,14 @@ export interface ReorderSessionOptions {
      */
     at: (gap: number) => number[];
   };
+  /** Whether the item can land in `gap`. Gaps where it can't are skipped. */
+  canLand?: (gap: number) => boolean;
+  /**
+   * Where `gap` puts the item, for lists split into several named ones, such
+   * as groups. Announcements then name the list, and count positions within
+   * it. Not for trees.
+   */
+  positionAt?: (gap: number) => {position: number; count: number; list: string};
   /**
    * Shows where the item would land: a gap counted from 0 (before the first
    * item) to `count` (after the last), or null while it would stay put. In a
@@ -48,8 +56,10 @@ export interface ReorderSessionOptions {
  * only moves the item on commit.
  */
 export class ReorderSession {
-  readonly #options: Required<Omit<ReorderSessionOptions, 'onEnd' | 'levels'>> &
-    Pick<ReorderSessionOptions, 'onEnd' | 'levels'>;
+  readonly #options: Required<
+    Omit<ReorderSessionOptions, 'onEnd' | 'levels' | 'canLand' | 'positionAt'>
+  > &
+    Pick<ReorderSessionOptions, 'onEnd' | 'levels' | 'canLand' | 'positionAt'>;
   /** The chosen gap, or `from` while the item would stay put. */
   #gap: number;
   /** The chosen level, in a tree. */
@@ -73,25 +83,31 @@ export class ReorderSession {
     button.moving = true;
 
     this.#options.onPreview(null);
+    const place = this.#place();
     this.#options.announce(
-      this.#level === undefined
+      place
         ? t(
-            'Moving {name}, position {position} of {count}. Use the arrow keys to move it, Enter to drop it, or Escape to cancel.',
-            {
-              name: this.#options.label,
-              position: this.#position(),
-              count: this.#positions(),
-            }
+            'Moving {name}, position {position} of {count} in {list}. Use the arrow keys to move it, Enter to drop it, or Escape to cancel.',
+            {name: this.#options.label, ...place}
           )
-        : t(
-            'Moving {name}, position {position} of {count}, level {level}. Use the up and down arrow keys to move it, left and right to change its level, Enter to drop it, or Escape to cancel.',
-            {
-              name: this.#options.label,
-              position: this.#position(),
-              count: this.#positions(),
-              level: this.#level,
-            }
-          )
+        : this.#level === undefined
+          ? t(
+              'Moving {name}, position {position} of {count}. Use the arrow keys to move it, Enter to drop it, or Escape to cancel.',
+              {
+                name: this.#options.label,
+                position: this.#position(),
+                count: this.#positions(),
+              }
+            )
+          : t(
+              'Moving {name}, position {position} of {count}, level {level}. Use the up and down arrow keys to move it, left and right to change its level, Enter to drop it, or Escape to cancel.',
+              {
+                name: this.#options.label,
+                position: this.#position(),
+                count: this.#positions(),
+                level: this.#level,
+              }
+            )
     );
   }
 
@@ -116,17 +132,24 @@ export class ReorderSession {
       return;
     }
 
+    const place = this.#place();
     this.#options.announce(
-      this.#level === undefined
-        ? t('Moved {name} to position {position}', {
+      place
+        ? t('Moved {name} to position {position} in {list}', {
             name: label,
-            position: this.#position(),
+            position: place.position,
+            list: place.list,
           })
-        : t('Moved {name} to position {position}, level {level}', {
-            name: label,
-            position: this.#position(),
-            level: this.#level,
-          })
+        : this.#level === undefined
+          ? t('Moved {name} to position {position}', {
+              name: label,
+              position: this.#position(),
+            })
+          : t('Moved {name} to position {position}, level {level}', {
+              name: label,
+              position: this.#position(),
+              level: this.#level,
+            })
     );
     this.#options.onCommit(this.#gap, this.#level);
   }
@@ -142,6 +165,11 @@ export class ReorderSession {
   /** The levels the item can take in `gap`; any, outside a tree. */
   #levelsAt(gap: number): number[] | null {
     return this.#options.levels?.at(gap) ?? null;
+  }
+
+  /** The chosen place within one of several lists, if they're named. */
+  #place(): {position: number; count: number; list: string} | null {
+    return this.#options.positionAt?.(this.#gap) ?? null;
   }
 
   /** How many places the item can be in. */
@@ -178,7 +206,10 @@ export class ReorderSession {
   /** The first gap the item can land in, from `gap` toward `direction`. */
   #landable(gap: number, direction: -1 | 1): number | null {
     while (gap >= 0 && gap <= this.#options.count) {
-      if (this.#levelsAt(gap)?.length !== 0) {
+      if (
+        this.#levelsAt(gap)?.length !== 0 &&
+        (gap === this.#options.from || this.#options.canLand?.(gap) !== false)
+      ) {
         return gap;
       }
 
@@ -240,17 +271,20 @@ export class ReorderSession {
 
   #preview(): void {
     this.#options.onPreview(this.#isMoved() ? this.#gap : null, this.#level);
+    const place = this.#place();
     this.#options.announce(
-      this.#level === undefined
-        ? t('Position {position} of {count}', {
-            position: this.#position(),
-            count: this.#positions(),
-          })
-        : t('Position {position} of {count}, level {level}', {
-            position: this.#position(),
-            count: this.#positions(),
-            level: this.#level,
-          })
+      place
+        ? t('Position {position} of {count} in {list}', place)
+        : this.#level === undefined
+          ? t('Position {position} of {count}', {
+              position: this.#position(),
+              count: this.#positions(),
+            })
+          : t('Position {position} of {count}, level {level}', {
+              position: this.#position(),
+              count: this.#positions(),
+              level: this.#level,
+            })
     );
   }
 

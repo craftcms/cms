@@ -38,13 +38,14 @@ no-op via `this.instance?.method(...)` until `ControllerElement`'s retrying
 boot resolves the controller.
 
 `releaseSort()` is the seam the grouped entry type manager uses for cross-group
-chip drag: it destroys this select's own chip sorter (and blocks its
-recreation) so one manager-level sorter can span every group's list — a
+chip sorting. It destroys this select's own chip sorter and blocks its
+recreation, so one manager-level sorter can span every group's list. A
 per-select sorter can't drop into a sibling's list. The chips'
-`<craft-reorder-button>`s stay (they're the outer sorter's handles and still
-drive the move menu), but lose their keyboard Move item, which needs this
-select's sorter; the manager owns registering the chip `li`s with its sorter. Legacy `GroupedEntryTypeSelectInput.initComponentSort` no-op'd for
-the same reason.
+`<craft-reorder-button>`s stay as the outer sorter's handles. Their Move item's
+`craft-reorder-start` event bubbles up to the manager, which starts the
+keyboard move. The manager registers the chip `li`s with its sorter. The legacy
+`GroupedEntryTypeSelectInput.initComponentSort` was a no-op for the same
+reason.
 
 Why keep the element as the facade instead of exporting the controller as the
 API and having consumers reach through it? Two of the seams are

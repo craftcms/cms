@@ -32,6 +32,18 @@ export interface SortableListOptions {
   getDraggees?: (item: HTMLElement) => HTMLElement[];
   /** The item's name, for keyboard move announcements. */
   getLabel?: (item: HTMLElement) => string;
+  /**
+   * Splits the items into several lists, such as groups, that items can be
+   * dragged between. `getItems` returns them all in document order, with an
+   * end item last in each list: an empty item that can't be dragged, so items
+   * can still land at the end of a list, even an empty one. Items land before
+   * an end item, never after it.
+   */
+  lists?: {
+    isEnd: (item: HTMLElement) => boolean;
+    /** The name of the list an end item closes, for keyboard moves. */
+    getLabel: (end: HTMLElement) => string;
+  };
   /** Called once items have moved to a new place in the list. */
   onSort: () => void;
 }
@@ -117,11 +129,17 @@ export class SortableList {
     }
 
     item.classList.add('cp-drag-source');
+    const {lists} = this.#options;
     this.#session = new ReorderSession({
       button,
       from,
       count: items.length,
       label: this.#options.getLabel?.(item) ?? item.innerText.trim(),
+      // Past the last end item is outside every list.
+      canLand: lists ? (gap) => gap < items.length : undefined,
+      positionAt: lists
+        ? (gap) => this.#positionInList(items, item, gap)
+        : undefined,
       announce: (message) => announce(message),
       onPreview: (gap) =>
         this.#placeShadow(gap === null ? null : this.#gapPlacement(gap), item),
@@ -135,7 +153,45 @@ export class SortableList {
     this.#session.start();
   }
 
+  /**
+   * Where gap `gap` puts `item` when the items span several lists: its
+   * position within the list the gap is in, counting `item` there.
+   */
+  #positionInList(
+    items: HTMLElement[],
+    item: HTMLElement,
+    gap: number
+  ): {position: number; count: number; list: string} {
+    const isEnd = this.#options.lists!.isEnd;
+    let start = gap;
+    while (start > 0 && !isEnd(items[start - 1]!)) {
+      start--;
+    }
+    let end = gap;
+    while (!isEnd(items[end]!)) {
+      end++;
+    }
+
+    const others = (from: number, to: number) =>
+      items.slice(from, to).filter((other) => other !== item).length;
+
+    return {
+      position: others(start, gap) + 1,
+      count: others(start, end) + 1,
+      list: this.#options.lists!.getLabel(items[end]!),
+    };
+  }
+
   #register(item: HTMLElement): () => void {
+    if (this.#options.lists?.isEnd(item)) {
+      return dropTargetForElements({
+        element: item,
+        canDrop: ({source}) => source.data.instance === this.#instance,
+        getIsSticky: () => true,
+        getData: () => ({item, end: true}),
+      });
+    }
+
     const handle = item.querySelector<HTMLElement>(this.#options.handle);
 
     if (!handle) {
@@ -207,6 +263,11 @@ export class SortableList {
     target: {data: Data; element: Element} | undefined
   ): Placement | null {
     const item = target?.data.item;
+
+    if (target?.data.end && item instanceof HTMLElement) {
+      return {target: item, before: true};
+    }
+
     const edge = target ? extractClosestEdge(target.data) : null;
 
     if (!(item instanceof HTMLElement) || !edge) {

@@ -402,26 +402,19 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
 
   /**
    * Hand chip drag-sorting to an outer coordinator (the
-   * `<craft-entry-type-manager>` runs one `DragSort` across all groups so a
-   * chip can be dragged *between* them — one sorter can't drop into a sibling
-   * select's list). Destroys this select's own sorter and stops it from
-   * being recreated; the legacy `GroupedEntryTypeSelectInput.initComponentSort`
-   * no-op'd for the same reason. The chips' `<craft-reorder-button>`s stay —
-   * they are the outer sorter's drag handles and still drive the touch move
-   * menu — and the caller owns registering the chip `li`s with its sorter.
-   * Idempotent, so the manager can call it again after any re-boot.
+   * `<craft-entry-type-manager>` runs one `SortableList` across all groups so
+   * a chip can be dragged *between* them). Destroys this select's own sorter
+   * and stops it from being recreated; the legacy
+   * `GroupedEntryTypeSelectInput.initComponentSort` no-op'd for the same
+   * reason. The chips' `<craft-reorder-button>`s stay as the outer sorter's
+   * drag handles, and their `craft-reorder-start` events bubble up for it to
+   * start keyboard moves. The caller owns registering the chip `li`s with its
+   * sorter. Idempotent, so the manager can call it again after any re-boot.
    */
   releaseSort(): void {
     this.#sortManagedExternally = true;
     this.#sortable?.destroy();
     this.#sortable = null;
-
-    // Move needs this select's sorter.
-    for (const btn of this.#list?.querySelectorAll<CraftReorderButton>(
-      'craft-reorder-button'
-    ) ?? []) {
-      btn.moveMode = false;
-    }
   }
 
   /**
@@ -1008,11 +1001,10 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
     if (this.#list?.classList.contains('inline-chips')) {
       btn.setAttribute('orientation', 'horizontal');
     }
-    // Move needs this select's sorter; an outer one (see releaseSort) has
-    // its own way to move chips.
-    (btn as CraftReorderButton).moveMode = !this.#sortManagedExternally;
+    (btn as CraftReorderButton).moveMode = true;
     btn.addEventListener('craft-reorder-start', () => {
-      // The owning select at event time, as below.
+      // The owning select at event time, as below. Without a sorter of its
+      // own (see releaseSort), the outer one handles the event.
       const owner = closestRegistered(li, componentSelectData) ?? this;
       owner.#sortable?.startKeyboardMove(li, btn as CraftReorderButton);
     });

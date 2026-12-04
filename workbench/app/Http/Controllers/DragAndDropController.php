@@ -124,7 +124,7 @@ class DragAndDropController
                                 ->allowOverrides()
                                 ->value([2, 3, 4, 5]))),
                         $this->example('Grouped entry type manager', 'Entry type groups, and the chips within them.',
-                            'pragmatic-drag-and-drop (SortableList) for groups, Garnish DragSort for chips', true,
+                            'pragmatic-drag-and-drop (SortableList)', true,
                             payload: $this->control('grouped-entry-type-manager', 'Grouped entry types', GroupedEntryTypeManager::make('groupedEntryTypeManager')
                                 ->value([
                                     ['id' => 2, 'group' => 'Content'],
