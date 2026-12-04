@@ -15,7 +15,7 @@
 - Entries’ `getStatus()` and the `craft:update-statuses` command now consider “now” to be the end of the current minute, as entry queries do. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Added `CraftCms\Cms\Route\RouteDestination` and `CraftCms\Cms\Cp\SelectOptions::getControllerActionSuggestions()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added `CraftCms\Cms\Route\Data\Route::$route`. ([#21353](https://github.com/craftcms/cms/pull/21353))
-- Added the `monospace` attribute to `<craft-combobox>`. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Added the `monospace` attribute to `<craft-combobox>`, and `CraftCms\Cms\Cp\Components\Combobox::monospace()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
