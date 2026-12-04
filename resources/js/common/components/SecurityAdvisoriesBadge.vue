@@ -232,6 +232,12 @@
     --c-color-border-loud: var(--c-color-border-normal);
   }
 
+  /* The vivid expired-status red still meets 4.5:1 on red-tinted rows */
+  :is(craft-button, .security-advisories__tag)[data-color='red'] {
+    --c-color-on-quiet: var(--c-status-expired-text);
+    --c-color-border-loud: var(--c-status-expired-text);
+  }
+
   .security-advisories__tag {
     display: inline-flex;
     align-items: center;
