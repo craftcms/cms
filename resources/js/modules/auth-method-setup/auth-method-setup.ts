@@ -45,6 +45,9 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
 
   showingSlideout = false;
 
+  /** The listing refresh in progress, if any. */
+  #refreshing: Promise<void> | null = null;
+
   constructor(settings?: Partial<AuthMethodSetupSettings>) {
     super();
     if (new.target === AuthMethodSetup) {
@@ -66,7 +69,16 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           actionType?: string;
         }>;
         if (detail.state === 'success' && detail.actionType === 'http') {
-          this.refresh();
+          const method = (event.target as Element)
+            .closest('.auth-method')
+            ?.getAttribute('data-method');
+          void this.refresh().then(() => {
+            // The refresh replaced the menu's button, so after a removal
+            // focus goes to the method's "Set up" button instead of the page
+            if (method && document.activeElement === document.body) {
+              this.focusMethod(method);
+            }
+          });
         }
       }
     );
@@ -95,8 +107,34 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
     });
   }
 
+  /**
+   * Focuses the method's "Set up" button, or its Actions menu button once the
+   * method is active.
+   */
+  focusMethod(method: string): void {
+    this.methodListings?.[method]
+      ?.querySelector<HTMLElement>(
+        '.auth-method-setup-btn, craft-action-menu > [slot="invoker"]'
+      )
+      ?.focus();
+  }
+
+  /** @deprecated Use {@link focusMethod}. */
   focusMethodButton(method: string): void {
-    this.methodListings![method]!.querySelector('button')?.focus();
+    this.focusMethod(method);
+  }
+
+  /**
+   * After a completed setup, the refresh replaces the "Set up" button the
+   * slideout would return focus to, so focus moves to the method's Actions
+   * button instead of dropping to the page.
+   */
+  async #restoreFocus(method: string, setupBtn: Element): Promise<void> {
+    // A failed refresh leaves the listing, and the "Set up" button, as it was
+    await this.#refreshing?.catch(() => {});
+    if (!setupBtn.isConnected) {
+      this.focusMethod(method);
+    }
   }
 
   /**
@@ -140,6 +178,7 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
             const slideout = new AuthMethodSetupSlideout(data);
             slideout.on('close', () => {
               this.showingSlideout = false;
+              void this.#restoreFocus(method, button);
             });
             await appendHeadHtml(data.headHtml);
             await appendBodyHtml(data.bodyHtml);
@@ -148,7 +187,6 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
               'activate',
               () => {
                 slideout.close();
-                this.focusMethodButton(method);
               }
             );
 
@@ -169,8 +207,8 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
   }
 
   /** Re-fetch and re-render the method listing, then re-wire it. */
-  refresh(): void {
-    void actionClient
+  refresh(): Promise<void> {
+    const refreshing = actionClient
       .post('auth/method-listing-html')
       .then(async ({data}: any) => {
         // Release the outgoing listing's button listeners before replacing
@@ -197,7 +235,14 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
         this.initUi();
         this.settings!.onRefresh();
         this.trigger('refresh');
+      })
+      .finally(() => {
+        if (this.#refreshing === refreshing) {
+          this.#refreshing = null;
+        }
       });
+    this.#refreshing = refreshing;
+    return refreshing;
   }
 }
 
