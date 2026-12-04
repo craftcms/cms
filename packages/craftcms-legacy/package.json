@@ -18,7 +18,7 @@
   ],
   "devDependencies": {
     "@craftcms/webpack": "workspace:*",
-    "pkg-dir": "^5.0.0",
+    "package-directory": "^8.2.0",
     "stylelint": "catalog:",
     "stylelint-config-standard-scss": "catalog:",
     "stylelint-use-logical-spec": "catalog:",

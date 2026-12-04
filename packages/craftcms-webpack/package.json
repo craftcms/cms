@@ -42,7 +42,6 @@
     "glob": "^14.0.6",
     "json-minimizer-webpack-plugin": "^5.0.1",
     "mini-css-extract-plugin": "^2.10.2",
-    "pkg-dir": "^8.0.0",
     "postcss": "^8.5.34",
     "postcss-loader": "^8.2.2",
     "sass": "^1.108.2",
