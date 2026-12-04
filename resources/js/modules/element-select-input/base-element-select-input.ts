@@ -4,7 +4,6 @@ import {
   CustomSelect,
   DELETE_KEY,
   DOWN_KEY,
-  DragSort,
   firstFocusableElement,
   getPageOffset,
   hasAttr,
@@ -33,7 +32,8 @@ import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {appendBodyHtml, appendHeadHtml} from '@craftcms/ui/utilities/dom';
 import {addActionsToChip, type ChipAction} from '@/common/craft/chip-actions';
-import {hasMousePointerEvents} from '@/common/craft/pointer';
+import {SortableList} from '@/common/utils/sortable-list';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {showError} from '@/modules/messages/messages';
 import {jq} from '@/common/utils/jquery';
 import {onLongPress} from '@vueuse/core';
@@ -182,7 +182,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
   static defaults = DEFAULTS;
 
   elementSelect: Select | null = null;
-  elementSort: DragSort | null = null;
+  elementSort: SortableList | null = null;
   modal: any = null;
   elementEditor: any = null;
   modalFirstOpen = true;
@@ -410,65 +410,65 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
     });
   }
 
+  /**
+   * Drag sorting with pragmatic drag-and-drop and the shadow placeholder
+   * other lists use. Each chip's reorder button is its handle, and its Move
+   * item starts a keyboard move. Dragging a selected chip drags the whole
+   * selection.
+   */
   initElementSort(): void {
-    if (!this.settings.sortable || !hasMousePointerEvents()) {
+    if (!this.settings.sortable) {
       return;
     }
 
-    this.elementSort = new DragSort({
-      container: this.elementsContainer,
-      filter: this.settings.selectable
-        ? () => {
-            const target = this.elementSort?.$targetItem;
-            const element = target?.querySelector(':scope > .element');
-            if (element?.classList.contains('sel') && this.elementSelect) {
-              return this.elementSelect
-                .getSelectedItems()
-                .map((item) => item.parentElement!)
-                .filter((li) => li.tagName === 'LI');
-            }
-            return target ? [target] : [];
-          }
-        : null,
-      ignoreHandleSelector: '.delete',
-      handle: (() => {
-        switch (this.settings.viewMode) {
-          case 'list':
-          case 'list-inline':
-          case 'thumbs':
-          case 'large':
-            return '> .element > [slot="suffix"] > .move-btn, > .element > .chip-content > .chip-actions > .move-btn';
-          case 'cards':
-            return '> .element > .card-titlebar > .card-actions-container > .card-actions > .move-btn';
-          default:
-            return null;
-        }
-      })(),
-      axis: this.getElementSortAxis(),
-      collapseDraggees: true,
-      magnetStrength: 4,
-      helperLagBase: 1.5,
-      onBeforeDragStart: () => {
-        this.elementEditor?.pause();
-        // Keep the labels' overflow tooltips from popping up mid-drag
-        for (const truncate of this.elementsContainer.querySelectorAll(
-          'craft-truncate'
-        )) {
-          truncate.setAttribute('disabled', '');
-        }
+    this.elementSort = new SortableList({
+      list: this.elementsContainer,
+      // In DOM order, which `elements` only follows after `onSortChange()`.
+      getItems: () =>
+        Array.from(
+          this.elementsContainer.querySelectorAll<HTMLElement>(':scope > li')
+        ).filter((li) =>
+          this.elements.some((element) => element.parentElement === li)
+        ),
+      handle: ':scope > .element .move-btn',
+      orientation:
+        this.getElementSortAxis() === 'y' ? 'vertical' : 'horizontal',
+      getDraggees: this.settings.selectable
+        ? (li) => this.#draggees(li)
+        : undefined,
+      getLabel: (li) => {
+        const element = li.querySelector<HTMLElement>(':scope > .element');
+        return element?.dataset.label ?? li.innerText.trim();
       },
-      onDragStop: () => {
-        this.elementEditor?.resume();
-        for (const truncate of this.elementsContainer.querySelectorAll(
-          'craft-truncate'
-        )) {
-          truncate.removeAttribute('disabled');
-        }
-      },
-      onSortChange: () => {
-        this.onSortChange();
-      },
-    } as any);
+      onSort: () => this.onSortChange(),
+    });
+
+    this.addListener(this.elementsContainer, 'craft-reorder-start', (ev) => {
+      const button = ev.target;
+      const li =
+        button instanceof HTMLElement
+          ? button.closest<HTMLElement>('.element')?.parentElement
+          : null;
+      if (li) {
+        this.elementSort?.startKeyboardMove(li, button as CraftReorderButton);
+      }
+    });
+  }
+
+  /**
+   * The `li`s a drag of `li` carries: the whole selection, in list order,
+   * when its chip is selected, otherwise just `li`.
+   */
+  #draggees(li: HTMLElement): HTMLElement[] {
+    const element = li.querySelector(':scope > .element');
+    if (!element?.classList.contains('sel') || !this.elementSelect) {
+      return [li];
+    }
+
+    return this.elements
+      .filter((item) => this.elementSelect!.isSelected(item))
+      .map((item) => item.parentElement!)
+      .filter((item) => item.tagName === 'LI');
   }
 
   getElementSortAxis(): 'x' | 'y' | null {
@@ -599,6 +599,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
         // Its menu reorders without a mouse, so it's shown on touch devices too.
         const reorderButton = document.createElement('craft-reorder-button');
         reorderButton.classList.add('move-btn');
+        reorderButton.moveMode = true;
         if (this.getElementSortAxis() !== 'y') {
           reorderButton.setAttribute('orientation', 'horizontal');
         }
@@ -646,13 +647,8 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
       this.elementSelect?.addItems(elements);
     }
 
-    if (this.settings.sortable) {
-      this.elementSort?.addItems(
-        elements.map((element) => element.parentElement!)
-      );
-    }
-
     this.elements = [...this.elements, ...elements];
+    this.elementSort?.refresh();
     this.updateAddElementsBtn();
     this.onAddElements();
     this.onSortChange();
@@ -969,6 +965,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
     }
 
     this.elements = this.elements.filter((el) => !removing.includes(el));
+    this.elementSort?.refresh();
     this.#cleanUpChips(removing);
 
     // Removing a relation makes it selectable again

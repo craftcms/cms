@@ -194,6 +194,26 @@ it.each<ChipMarkup>(['legacy', 'craft-chip'])(
   }
 );
 
+it('moves a chip from the keyboard with its reorder button’s Move', () => {
+  const input = boot();
+  const button = input
+    .getElementById(1)!
+    .querySelector<HTMLElement>('craft-reorder-button')!;
+  const press = (key: string) => {
+    button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+    button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+  };
+
+  button.dispatchEvent(
+    new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
+  );
+  press('ArrowDown');
+  press('Enter');
+
+  expect(input.getSelectedElementIds()).toEqual([2, 1]);
+  expect(postedIds()).toEqual(['2', '1']);
+});
+
 it("opens its chips' Edit items with its own settings, ahead of the global listener", () => {
   const openSlideout = vi.fn();
   vi.stubGlobal('Craft', {...window.Craft, openSlideout});

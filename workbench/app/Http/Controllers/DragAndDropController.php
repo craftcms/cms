@@ -198,7 +198,7 @@ class DragAndDropController
         }
 
         $examples[] = $this->example('Relation field: server-rendered chips', 'The ElementSelect component, as templates and plugins render a relation field.',
-            'Garnish DragSort (BaseElementSelectInput)', true,
+            'pragmatic-drag-and-drop (SortableList)', true,
             html: ElementSelectComponent::make()
                 ->name('dragAndDrop[entriesHtml]')
                 ->elementType(Entry::class)
