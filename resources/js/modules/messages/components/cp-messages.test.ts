@@ -11,7 +11,7 @@ afterEach(() => {
   delete (window as {Craft?: unknown}).Craft;
 });
 
-it('builds the heading and both live regions when connected', () => {
+it('builds the heading, the stack and its live region when connected', () => {
   document.body.innerHTML = '<cp-messages></cp-messages>';
   const element = document.querySelector('cp-messages')!;
 
@@ -20,9 +20,18 @@ it('builds the heading and both live regions when connected', () => {
   expect(element.querySelector('h2')?.textContent).toBe('Messages');
   expect(
     [...element.querySelectorAll('.messages-stack > .message-region')].map(
-      (region) => region.getAttribute('role')
+      (region) => [
+        region.getAttribute('data-type'),
+        region.getAttribute('role'),
+      ]
     )
-  ).toEqual(['alert', 'status']);
+  ).toEqual([
+    ['error', null],
+    ['notice', null],
+  ]);
+  expect(
+    element.querySelector('[data-messages-announcements]')?.getAttribute('role')
+  ).toBe('status');
 });
 
 it('moves messages added before it was upgraded into their regions', () => {
@@ -35,10 +44,10 @@ it('moves messages added before it was upgraded into their regions', () => {
   document.body.append(element);
 
   expect(
-    element.querySelector('[role="alert"] > .notification')
+    element.querySelector('[data-type="error"] > .notification')
   ).not.toBeNull();
   expect(
-    element.querySelector('[role="status"] > .notification')
+    element.querySelector('[data-type="notice"] > .notification')
   ).not.toBeNull();
   expect(document.documentElement.hasAttribute('data-cp-messages')).toBe(true);
 });
