@@ -90,11 +90,10 @@ class ApiHelperTest extends TestCase
         self::assertSame(Craft::$app->getSystemUid(), $headers['X-Craft-System-Uid']);
         self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
         self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
-        self::assertMatchesRegularExpression(
-            '/^devMode:[01],allowAdminChanges:[01],securityKey:(ok|missing),pendingMigrations:\\d+,pendingProjectConfig:[01],failedJobs:\\d+$/',
+        self::assertSame(
+            sprintf('devMode:%d,allowAdminChanges:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges),
             $headers['X-Craft-Health'],
         );
-        self::assertStringStartsWith(sprintf('devMode:%d,', $generalConfig->devMode), $headers['X-Craft-Health']);
     }
 
     public function testConsoleHostFromBaseCpUrl(): void

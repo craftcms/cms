@@ -8,10 +8,8 @@
 namespace craft\helpers;
 
 use Craft;
-use craft\db\MigrationManager;
 use craft\enums\LicenseKeyStatus;
 use craft\errors\InvalidLicenseKeyException;
-use craft\queue\Queue;
 use ErrorException;
 use Imagick;
 use Throwable;
@@ -63,7 +61,8 @@ abstract class Api
                 if ($cpUrl = self::absoluteUrl(UrlHelper::removeParam(UrlHelper::cpUrl(), 'site'))) {
                     $headers['X-Craft-Cp-Url'] = $cpUrl;
                 }
-                $headers['X-Craft-Health'] = self::health();
+                $generalConfig = Craft::$app->getConfig()->getGeneral();
+                $headers['X-Craft-Health'] = sprintf('devMode:%d,allowAdminChanges:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges);
             } catch (Throwable $e) {
                 // These shouldn't keep the API request from going out
                 Craft::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", __METHOD__);
@@ -123,43 +122,6 @@ abstract class Api
         }
 
         return $headers;
-    }
-
-    /**
-     * Returns the `X-Craft-Health` header value.
-     *
-     * Values that can’t be determined are left out.
-     *
-     * @return string
-     */
-    private static function health(): string
-    {
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $health = [
-            'devMode' => (int)$generalConfig->devMode,
-            'allowAdminChanges' => (int)$generalConfig->allowAdminChanges,
-            'securityKey' => $generalConfig->securityKey === '' ? 'missing' : 'ok',
-        ];
-
-        // Count the unapplied migrations across the Craft, plugin, and content tracks
-        $migrators = [Craft::$app->getMigrator(), Craft::$app->getContentMigrator()];
-        foreach (Craft::$app->getPlugins()->getAllPlugins() as $plugin) {
-            $migrators[] = $plugin->getMigrator();
-        }
-        $health['pendingMigrations'] = array_sum(array_map(fn(MigrationManager $migrator) => count($migrator->getNewMigrations()), $migrators));
-
-        $health['pendingProjectConfig'] = (int)Craft::$app->getProjectConfig()->areChangesPending();
-
-        $queue = Craft::$app->getQueue();
-        if ($queue instanceof Queue) {
-            $health['failedJobs'] = $queue->getTotalFailed();
-        }
-
-        $pairs = [];
-        foreach ($health as $name => $value) {
-            $pairs[] = "$name:$value";
-        }
-        return implode(',', $pairs);
     }
 
     /**
