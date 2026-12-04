@@ -268,6 +268,7 @@
 
   .security-advisories__critical {
     min-block-size: var(--c-size-control-sm);
+    padding-inline-end: calc(var(--c-spacing-sm) * 1.5);
     font-size: 0.9em;
   }
 
