@@ -19,8 +19,18 @@ export function askTabName(name = ''): Promise<string | null> {
 
     const input = document.createElement('craft-input') as CraftInput;
     input.label = t('Name');
-    input.value = name;
     input.required = true;
+    // A tab's name isn't a login field, so password managers stay out of it.
+    const native = document.createElement('input');
+    native.slot = 'input';
+    native.type = 'text';
+    native.autocomplete = 'off';
+    native.setAttribute('data-1p-ignore', '');
+    native.setAttribute('data-lpignore', 'true');
+    native.setAttribute('data-bwignore', '');
+    native.setAttribute('data-form-type', 'other');
+    input.append(native);
+    input.value = name;
     form.append(input);
 
     const save = document.createElement('craft-button');
