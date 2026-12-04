@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'В фигурные скобки можно заключать только токены.',
     'Invalid controller action.' => 'Недопустимое действие контроллера.',
     'Controller action {action} doesn’t exist.' => 'Действие контроллера {action} не существует.',
+    'Updating license info…' => 'Обновление информации о лицензии…',
 ];

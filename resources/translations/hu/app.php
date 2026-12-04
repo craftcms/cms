@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Csak tokenek tehetők kapcsos zárójelek közé.',
     'Invalid controller action.' => 'Érvénytelen vezérlőművelet.',
     'Controller action {action} doesn’t exist.' => 'Nem létezik ilyen vezérlőművelet: {action}.',
+    'Updating license info…' => 'Licencadatok frissítése…',
 ];

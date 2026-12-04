@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Yalnızca belirteçler süslü parantez içine alınabilir.',
     'Invalid controller action.' => 'Geçersiz denetleyici eylemi.',
     'Controller action {action} doesn’t exist.' => '{action} denetleyici eylemi mevcut değil.',
+    'Updating license info…' => 'Lisans bilgileri güncelleniyor…',
 ];

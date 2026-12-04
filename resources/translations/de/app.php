@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Nur Tokens dürfen in geschweifte Klammern gesetzt werden.',
     'Invalid controller action.' => 'Ungültige Controller-Aktion.',
     'Controller action {action} doesn’t exist.' => 'Die Controller-Aktion {action} existiert nicht.',
+    'Updating license info…' => 'Lizenzinformationen werden aktualisiert…',
 ];

@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Μόνο τα tokens μπορούν να περικλείονται σε άγκιστρα.',
     'Invalid controller action.' => 'Μη έγκυρη ενέργεια controller.',
     'Controller action {action} doesn’t exist.' => 'Η ενέργεια controller {action} δεν υπάρχει.',
+    'Updating license info…' => 'Ενημέρωση πληροφοριών άδειας…',
 ];

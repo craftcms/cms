@@ -11,6 +11,11 @@
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
+- Craft now updates its license info after running migrations, after plugins are installed, uninstalled, enabled, or disabled, and when it detects a new Craft or plugin version.
+- The updater and Plugin Store installer now show an “Updating license info…” step.
+- Craft API requests now include the system UID, the primary site URL, the control panel URL, and basic health info.
+- The `craft:plugin:uninstall`, `craft:plugin:enable`, and `craft:plugin:disable` commands now update the license info, and `craft:up` updates it again after running migrations or applying project config changes.
+- License info fetched from the console now detects domain mismatches when the `baseCpUrl` config setting is set.
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))

@@ -5,7 +5,10 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\Queue\Enums\JobStatus;
+use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -149,4 +152,59 @@ it('skips malformed license info entries', function () {
     expect(array_keys($licenseInfo))->toBe(['craft', 'plugin-foo-bar', 'plugin-trial', 'plugin-invalid'])
         ->and($licenseInfo['craft'])->toMatchArray(['id' => '1', 'edition' => 'pro', 'status' => 'mismatched'])
         ->and($licenseInfo['plugin-invalid'])->toMatchArray(['id' => null, 'status' => 'invalid']);
+});
+
+it('identifies the install and reports its health', function () {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+
+    $headers = $this->api->headers();
+
+    expect($headers['X-Craft-System-Uid'])->toBe(Cms::systemUid())
+        ->and($headers['X-Craft-Primary-Site-Url'])->toBe(Sites::getPrimarySite()->getBaseUrl())
+        ->and($headers['X-Craft-Cp-Url'])->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger)
+        ->and($headers['X-Craft-Health'])->toMatch('/^devMode:[01],allowAdminChanges:[01],securityKey:ok,pendingMigrations:\d+,pendingProjectConfig:[01],failedJobs:\d+$/');
+});
+
+it('reports failed jobs and a missing security key in the health header', function () {
+    config(['app.key' => '']);
+    Cms::config()->allowAdminChanges = false;
+    JobProgressModel::query()->insert(collect(range(1, 3))->map(fn (int $i) => [
+        'uid' => Str::uuid()->toString(),
+        'status' => $i === 3 ? JobStatus::Pending->value : JobStatus::Failed->value,
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+    ])->all());
+
+    expect($this->api->headers()['X-Craft-Health'])
+        ->toContain('allowAdminChanges:0,securityKey:missing,')
+        ->toEndWith(',failedJobs:2');
+});
+
+it('leaves off a primary site URL that can’t be resolved', function () {
+    $site = Sites::getPrimarySite();
+    $site->setBaseUrl('$MISSING_SITE_URL');
+
+    expect($this->api->headers())->not->toHaveKey('X-Craft-Primary-Site-Url');
+});
+
+it('sends the control panel host on console requests when baseCpUrl is set', function () {
+    $property = new ReflectionProperty(app(), 'isRunningInConsole');
+    $runningInConsole = $property->getValue(app());
+    $property->setValue(app(), true);
+
+    try {
+        expect($this->api->headers())->not->toHaveKey('X-Craft-Host');
+
+        $this->api->processResponseHeaders(['X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::has(License::CACHE_KEY_LICENSE_INFO_HOST))->toBeFalse();
+
+        Cms::config()->routing->baseCpUrl = 'https://CMS.example.com:8443/';
+
+        expect($this->api->headers()['X-Craft-Host'])->toBe('cms.example.com');
+
+        $this->api->processResponseHeaders(['X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::get(License::CACHE_KEY_LICENSE_INFO_HOST))->toBe('cms.example.com');
+    } finally {
+        $property->setValue(app(), $runningInConsole);
+    }
 });

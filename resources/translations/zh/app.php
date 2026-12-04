@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => '只有令牌可以用花括号括起来。',
     'Invalid controller action.' => '无效的控制器操作。',
     'Controller action {action} doesn’t exist.' => '控制器操作 {action} 不存在。',
+    'Updating license info…' => '正在更新许可证信息…',
 ];

@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Only tokens can be wrapped in braces.',
     'Invalid controller action.' => 'Invalid controller action.',
     'Controller action {action} doesn’t exist.' => 'Controller action {action} doesn’t exist.',
+    'Updating license info…' => 'Updating licence info…',
 ];

@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'ใส่ได้เฉพาะโทเคนในวงเล็บปีกกา',
     'Invalid controller action.' => 'แอ็กชันของคอนโทรลเลอร์ไม่ถูกต้อง',
     'Controller action {action} doesn’t exist.' => 'ไม่มีแอ็กชันของคอนโทรลเลอร์ {action}',
+    'Updating license info…' => 'กำลังอัปเดตข้อมูลใบอนุญาต…',
 ];

@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Solo los tokens pueden ir entre llaves.',
     'Invalid controller action.' => 'Acción de controlador no válida.',
     'Controller action {action} doesn’t exist.' => 'La acción de controlador {action} no existe.',
+    'Updating license info…' => 'Actualizando la información de la licencia…',
 ];

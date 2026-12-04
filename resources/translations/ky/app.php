@@ -3760,4 +3760,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Тармал кашааларга токендерди гана алууга болот.',
     'Invalid controller action.' => 'Контроллер аракети жараксыз.',
     'Controller action {action} doesn’t exist.' => '{action} контроллер аракети жок.',
+    'Updating license info…' => 'Лицензия маалыматы жаңыртылууда…',
 ];

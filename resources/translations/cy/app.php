@@ -3760,4 +3760,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Dim ond tocynnau y gellir eu lapio mewn cromfachau cyrliog.',
     'Invalid controller action.' => 'Gweithred rheolydd annilys.',
     'Controller action {action} doesn’t exist.' => 'Nid yw’r weithred rheolydd {action} yn bodoli.',
+    'Updating license info…' => 'Wrthi’n diweddaru gwybodaeth y drwydded…',
 ];

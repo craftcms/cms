@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'רק אסימונים יכולים להיות מוקפים בסוגריים מסולסלים.',
     'Invalid controller action.' => 'פעולת בקר לא תקינה.',
     'Controller action {action} doesn’t exist.' => 'פעולת הבקר {action} לא קיימת.',
+    'Updating license info…' => 'מעדכן את פרטי הרישיון…',
 ];

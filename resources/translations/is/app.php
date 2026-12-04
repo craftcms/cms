@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Aðeins tákn mega vera innan slaufusviga.',
     'Invalid controller action.' => 'Ógild stýriaðgerð.',
     'Controller action {action} doesn’t exist.' => 'Stýriaðgerðin {action} er ekki til.',
+    'Updating license info…' => 'Uppfæri leyfisupplýsingar…',
 ];

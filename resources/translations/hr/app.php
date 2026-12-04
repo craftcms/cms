@@ -3760,4 +3760,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Samo tokeni mogu biti u vitičastim zagradama.',
     'Invalid controller action.' => 'Nevažeća akcija kontrolera.',
     'Controller action {action} doesn’t exist.' => 'Akcija kontrolera {action} ne postoji.',
+    'Updating license info…' => 'Ažuriranje podataka o licenci…',
 ];

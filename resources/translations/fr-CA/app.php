@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Seuls les jetons peuvent être placés entre accolades.',
     'Invalid controller action.' => 'Action de contrôleur non valide.',
     'Controller action {action} doesn’t exist.' => 'L’action de contrôleur {action} n’existe pas.',
+    'Updating license info…' => 'Mise à jour des informations de licence…',
 ];

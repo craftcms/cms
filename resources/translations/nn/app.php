@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Berre token kan omsluttast av krøllparentesar.',
     'Invalid controller action.' => 'Ugyldig kontrollarhandling.',
     'Controller action {action} doesn’t exist.' => 'Kontrollarhandlinga {action} finst ikkje.',
+    'Updating license info…' => 'Oppdaterer lisensinformasjon…',
 ];

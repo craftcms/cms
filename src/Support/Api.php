@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Queue\Enums\JobStatus;
+use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Models\User;
 use GuzzleHttp\RequestOptions;
 use Illuminate\Cache\Repository;
@@ -157,6 +162,13 @@ class Api
             if ($ip = request()->ip()) {
                 $headers['X-Craft-User-Ip'] = $ip;
             }
+        } elseif ($cpHost = $this->consoleCpHost()) {
+            // Lets the API check the license’s domain on console requests too
+            $headers['X-Craft-Host'] = $cpHost;
+        }
+
+        if (Cms::isInstalled()) {
+            $headers += $this->installHeaders();
         }
 
         if ($user = craftAuth()->getUser()) {
@@ -202,6 +214,99 @@ class Api
         }
 
         return $headers;
+    }
+
+    /**
+     * Returns the headers that identify the install and report its health.
+     *
+     * @return array<string, string>
+     */
+    private function installHeaders(): array
+    {
+        $headers = [];
+
+        if ($systemUid = Cms::systemUid()) {
+            $headers['X-Craft-System-Uid'] = $systemUid;
+        }
+
+        try {
+            $siteUrl = Sites::getPrimarySite()->getBaseUrl();
+        } catch (Throwable) {
+            $siteUrl = null;
+        }
+
+        // Leave it off if it’s an alias or environment variable that couldn’t be resolved
+        if ($siteUrl !== null && Url::isAbsoluteUrl($siteUrl)) {
+            $headers['X-Craft-Primary-Site-Url'] = $siteUrl;
+        }
+
+        // The control panel URL contains the cpTrigger, so only send it over HTTPS
+        if (str_starts_with(self::craftApiEndpoint(), 'https://')) {
+            try {
+                $headers['X-Craft-Cp-Url'] = Url::cpUrl();
+            } catch (Throwable) {
+            }
+        }
+
+        $headers['X-Craft-Health'] = $this->healthValues()
+            ->map(fn ($value, $name) => "$name:$value")
+            ->join(',');
+
+        return $headers;
+    }
+
+    /**
+     * Returns the install’s health values. A value that can’t be determined is left out.
+     *
+     * @return Collection<string, int|string>
+     */
+    private function healthValues(): Collection
+    {
+        $values = Collection::make([
+            'devMode' => (int) $this->app->hasDebugModeEnabled(),
+            'allowAdminChanges' => (int) Cms::config()->allowAdminChanges,
+            'securityKey' => config('app.key') ? 'ok' : 'missing',
+        ]);
+
+        try {
+            $migrators = [
+                app(Migrator::class)->track('craft'),
+                app(Migrator::class)->track('content'),
+                ...array_map(fn ($plugin) => $plugin->getMigrator(), $this->plugins->getAllPlugins()),
+            ];
+
+            $values['pendingMigrations'] = array_sum(array_map(
+                fn (Migrator $migrator) => count($migrator->getPendingMigrations()),
+                $migrators,
+            ));
+        } catch (Throwable) {
+        }
+
+        try {
+            $values['pendingProjectConfig'] = (int) app(ProjectConfig::class)->areChangesPending();
+        } catch (Throwable) {
+        }
+
+        try {
+            $values['failedJobs'] = JobProgressModel::query()->where('status', JobStatus::Failed->value)->count();
+        } catch (Throwable) {
+        }
+
+        return $values;
+    }
+
+    /**
+     * Returns the control panel’s host on console requests, if the `baseCpUrl` config setting is set.
+     */
+    private function consoleCpHost(): ?string
+    {
+        if (! $this->app->runningInConsole() || ! Cms::config()->routing->baseCpUrl) {
+            return null;
+        }
+
+        $host = parse_url(Url::baseCpUrl(), PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? strtolower($host) : null;
     }
 
     /**
@@ -362,10 +467,12 @@ class Api
             }
 
             $this->cache->put(License::CACHE_KEY_LICENSE_INFO, $licenseInfo, $duration);
-            if ($this->app->runningInConsole()) {
+            $licenseInfoHost = $this->app->runningInConsole() ? $this->consoleCpHost() : request()->host();
+
+            if ($licenseInfoHost === null) {
                 $this->cache->forget(License::CACHE_KEY_LICENSE_INFO_HOST);
             } else {
-                $this->cache->put(License::CACHE_KEY_LICENSE_INFO_HOST, request()->host(), $duration);
+                $this->cache->put(License::CACHE_KEY_LICENSE_INFO_HOST, $licenseInfoHost, $duration);
             }
         }
     }

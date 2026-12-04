@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'يمكن وضع الرموز المميزة فقط بين أقواس معقوفة.',
     'Invalid controller action.' => 'إجراء وحدة تحكم غير صالح.',
     'Controller action {action} doesn’t exist.' => 'إجراء وحدة التحكم {action} غير موجود.',
+    'Updating license info…' => 'جارٍ تحديث معلومات الترخيص…',
 ];

@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => '토큰만 중괄호로 묶을 수 있습니다.',
     'Invalid controller action.' => '잘못된 컨트롤러 액션입니다.',
     'Controller action {action} doesn’t exist.' => '컨트롤러 액션 {action}이(가) 존재하지 않습니다.',
+    'Updating license info…' => '라이선스 정보 업데이트 중…',
 ];

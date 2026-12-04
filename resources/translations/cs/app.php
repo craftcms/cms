@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'Do složených závorek lze uzavřít pouze tokeny.',
     'Invalid controller action.' => 'Neplatná akce kontroleru.',
     'Controller action {action} doesn’t exist.' => 'Akce kontroleru {action} neexistuje.',
+    'Updating license info…' => 'Aktualizace informací o licenci…',
 ];

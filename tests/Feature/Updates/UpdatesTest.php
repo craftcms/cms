@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\AboutCraft;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 
 beforeEach(function () {
     $this->updates = app(Updates::class);
@@ -134,6 +136,18 @@ it('can return if a craft update is pending', function () {
 
     expect($this->updates->isCraftUpdatePending())->toBe(true);
     expect($this->updates->isUpdatePending())->toBe(true);
+});
+
+it('reports a new Craft version to the Craft API once, after the response', function () {
+    Info::fetch()->update(['version' => '5.0.0']);
+
+    get('/');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->url() === Api::craftApiEndpoint().'/updates');
+    expect(Info::fetch()->version)->toBe(Cms::VERSION);
+
+    get('/');
+    Http::assertSentCount(1);
 });
 
 it('can return if migrations are pending', function () {

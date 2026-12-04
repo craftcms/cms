@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => 'فقط توکن‌ها را می‌توان داخل آکولاد قرار داد.',
     'Invalid controller action.' => 'اکشن کنترلر نامعتبر است.',
     'Controller action {action} doesn’t exist.' => 'اکشن کنترلر {action} وجود ندارد.',
+    'Updating license info…' => 'در حال به‌روزرسانی اطلاعات مجوز…',
 ];

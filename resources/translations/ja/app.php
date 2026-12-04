@@ -3761,4 +3761,5 @@ return [
     'Only tokens can be wrapped in braces.' => '波括弧で囲めるのはトークンのみです。',
     'Invalid controller action.' => '無効なコントローラーアクションです。',
     'Controller action {action} doesn’t exist.' => 'コントローラーアクション {action} は存在しません。',
+    'Updating license info…' => 'ライセンス情報を更新中…',
 ];

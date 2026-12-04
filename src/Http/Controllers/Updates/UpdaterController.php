@@ -186,7 +186,14 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        if ($response = $this->runMigrations($handles)) {
+            return $response;
+        }
+
+        // The update is done, so the site doesn't need to wait for the license info
+        app(Maintenance::class)->finishUpdate();
+
+        return $this->sendUpdateLicenseInfo();
     }
 
     #[Override]
