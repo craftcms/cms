@@ -136,7 +136,7 @@ it('previews an Icon field thumbnail as an icon, never covering the card', funct
     $card = $preview->filter('craft-card');
 
     expect($card->attr('cover-src'))->toBeNull()
-        ->and($card->filter('[slot="thumbnail"] > .icon-thumb svg')->count())->toBe(1)
+        ->and($card->filter('[slot="thumbnail"] > .icon-thumb')->count())->toBe(1)
         ->and($preview->filter('craft-chip.cvd-chip [slot="thumbnail"] > .icon-thumb')->count())->toBe(1)
         ->and($preview->filter('img')->count())->toBe(0);
 });

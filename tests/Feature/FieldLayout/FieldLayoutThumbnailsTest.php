@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Data\IconData;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -156,8 +157,9 @@ it('shows the entry type icon faintly in the entry type’s color, and falls thr
 ]);
 
 it('shows an Icon field’s value as an icon thumbnail, as the entry type icon is shown', function () {
-    $entry = Entry::factory()->withField('icon', Icon::class, value: 'feather')
+    $entry = Entry::factory()->withField('icon', Icon::class)
         ->createElementWithFields(save: false)->element;
+    $entry->setFieldValue('icon', new IconData('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>', []));
     $layout = $entry->getFieldLayout();
     $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
 
