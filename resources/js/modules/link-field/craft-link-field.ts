@@ -1182,7 +1182,7 @@ class CraftLinkField extends LitElement {
                     label=${`${t('Status:')} ${status.label}`}
                   ></craft-icon>`
                 : html`<craft-indicator
-                    fill=${status.fill}
+                    color=${status.fill}
                     shape=${status.shape ?? nothing}
                     label=${`${t('Status:')} ${status.label}`}
                   ></craft-indicator>`}

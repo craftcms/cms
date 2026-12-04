@@ -377,7 +377,7 @@ class Checkbox extends ViewComponent
                 'class' => 'cp-icon puny',
                 'style' => $this->color !== null ? "color: {$this->color};" : null,
             ])
-            : Html::tag('craft-indicator', '', ['fill' => $this->color]);
+            : Html::tag('craft-indicator', '', ['color' => $this->color]);
 
         return Html::tag('div', $chip.Html::tag('span', $labelHtml), [
             'class' => 'flex flex-nowrap items-center gap-xs',

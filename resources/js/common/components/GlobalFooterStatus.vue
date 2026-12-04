@@ -79,7 +79,7 @@
           class="global-footer-status__badge"
           :class="{'global-footer-status__badge--filled': badge.filled}"
           :data-status="badge.id"
-          :fill="badge.fill"
+          :color="badge.fill"
           size="small"
         >
           <craft-icon :name="badge.icon" slot="prefix"></craft-icon>

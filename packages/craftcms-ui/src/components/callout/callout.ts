@@ -36,7 +36,7 @@ import {
  *
  * @attr size - `small` steps the box down to `--c-text-sm`, which its default
  *   padding scales with, and tightens the gap between the icon and the text. Defaults to
- *   `auto`, which leaves the callout at the surrounding text size.
+ *   `medium`, which leaves the callout at the surrounding text size.
  *
  * @attr {'sm'|'md'|'lg'|'xl'|'none'|'0'} padding - Spacing applied to the callout box. Accepts `sm`, `md`,
  *   `lg`, and `xl` (mapped to `--c-spacing-*`), or `0`/`none`. Values off that
@@ -130,7 +130,7 @@ export default class CraftCallout extends Paddable(LitElement, {
 
   /** See the `size` attribute above. */
   @property()
-  size: 'small' | 'auto' = 'auto';
+  size: 'small' | 'medium' = 'medium';
 
   /**
    * The icon actually rendered: the one that was set, or the variant's

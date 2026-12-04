@@ -22,7 +22,7 @@ export interface BulkActionItem {
   bulk?: boolean;
   /** Limits the action to real elements or synthetic asset-folder rows. Meaningless outside an element index. */
   appliesTo?: 'elements' | 'folders';
-  /** A colored status dot before the label — `craft-indicator`'s own `fill` values. Only meaningful in a `statuses` list. */
+  /** A colored status dot before the label — `craft-indicator`'s own `color` values. Only meaningful in a `statuses` list. */
   fill?: string;
   /**
    * An imperative alternative to `action`, for a caller that needs to do more

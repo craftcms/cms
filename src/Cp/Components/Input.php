@@ -7,7 +7,9 @@ namespace CraftCms\Cms\Cp\Components;
 use CraftCms\Cms\Cp\Concerns\HasDisabled;
 use CraftCms\Cms\Cp\Concerns\HasId;
 use CraftCms\Cms\Cp\Concerns\HasSize;
+use CraftCms\Cms\Cp\Enums\Size;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
@@ -54,8 +56,6 @@ class Input extends ViewComponent
     protected ?int $inputSize = null;
 
     protected ?string $width = null;
-
-    protected bool $small = false;
 
     protected bool $center = false;
 
@@ -168,12 +168,18 @@ class Input extends ViewComponent
         return $this;
     }
 
-    /** Renders the input at a smaller size. */
+    /**
+     * @deprecated in 6.0.0. `size('small')` should be used instead.
+     */
     public function small(bool $small = true): static
     {
-        $this->small = $small;
+        Deprecator::log('Input::small()', '`CraftCms\Cms\Cp\Components\Input::small()` has been deprecated. `size(\'small\')` should be used instead.');
 
-        return $this;
+        if ($small) {
+            return $this->size(Size::Small);
+        }
+
+        return $this->getSize() === Size::Small->value ? $this->size(null) : $this;
     }
 
     /** Center-aligns the input text. */
@@ -420,7 +426,6 @@ class Input extends ViewComponent
         return [
             'maxlength' => $this->maxlength,
             'size' => $this->getSize(),
-            'small' => $this->small,
             'width' => $this->width,
             'center' => $this->center,
             'monospace' => $this->monospace,

@@ -105,7 +105,7 @@
             h(
               'craft-badge',
               {
-                fill: row.original.connected ? 'success' : 'gray',
+                color: row.original.connected ? 'success' : 'gray',
               },
               row.original.connected ? t('Connected') : t('Not connected')
             ),

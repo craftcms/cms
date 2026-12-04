@@ -6,7 +6,10 @@ namespace CraftCms\Cms\Cp\Components;
 
 use CraftCms\Cms\Cp\Concerns\HasDisabled;
 use CraftCms\Cms\Cp\Concerns\HasId;
+use CraftCms\Cms\Cp\Concerns\HasSize;
+use CraftCms\Cms\Cp\Enums\Size;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 
 /**
@@ -18,6 +21,7 @@ class Select extends ViewComponent
 {
     use HasDisabled;
     use HasId;
+    use HasSize;
 
     protected ?string $name = null;
 
@@ -34,8 +38,6 @@ class Select extends ViewComponent
     protected bool $labelSrOnly = false;
 
     protected bool $required = false;
-
-    protected bool $small = false;
 
     protected ?string $labelledBy = null;
 
@@ -105,11 +107,18 @@ class Select extends ViewComponent
         return $this;
     }
 
+    /**
+     * @deprecated in 6.0.0. `size('small')` should be used instead.
+     */
     public function small(bool $small = true): static
     {
-        $this->small = $small;
+        Deprecator::log('Select::small()', '`CraftCms\Cms\Cp\Components\Select::small()` has been deprecated. `size(\'small\')` should be used instead.');
 
-        return $this;
+        if ($small) {
+            return $this->size(Size::Small);
+        }
+
+        return $this->getSize() === Size::Small->value ? $this->size(null) : $this;
     }
 
     public function labelledBy(?string $labelledBy): static
@@ -141,7 +150,7 @@ class Select extends ViewComponent
     protected function hostAttributes(): array
     {
         return [
-            'small' => $this->small,
+            'size' => $this->getSize(),
             'label' => $this->label,
             'label-sr-only' => $this->labelSrOnly,
             'name' => $this->name,

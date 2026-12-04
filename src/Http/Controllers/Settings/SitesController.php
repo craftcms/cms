@@ -92,7 +92,7 @@ readonly class SitesController
                 ],
                 'handle' => ['html' => Html::tag('code', Html::encode($site->handle))],
                 'status' => ['html' => Html::tag('craft-badge', Html::encode($site->getEnabled() ? t('Enabled') : t('Disabled')), [
-                    'fill' => $site->getEnabled() ? 'success' : Color::Gray->value,
+                    'color' => $site->getEnabled() ? 'success' : Color::Gray->value,
                 ])],
                 'language' => ['html' => Html::tag('code', Html::encode($site->getLanguage()))],
                 'primary' => $site->primary ? ['icon' => 'check', 'label' => t('Yes')] : null,

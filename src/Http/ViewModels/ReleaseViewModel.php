@@ -304,7 +304,7 @@ class ReleaseViewModel extends ViewModel
                 'title' => $item->chipHtml !== null
                     ? ['html' => $item->chipHtml]
                     : ['label' => $item->title],
-                'status' => ['html' => Html::tag('craft-badge', Html::encode($label), ['fill' => $color->value])],
+                'status' => ['html' => Html::tag('craft-badge', Html::encode($label), ['color' => $color->value])],
                 'issues' => ['html' => $issues === [] ? '' : (string) Html::ul($issues, ['class' => 'grid gap-1'], encode: true)],
                 'publishedAt' => $item->publishedAt === null ? '' : $this->formatDate($item->publishedAt),
                 '_deletable' => $item->canDetach,

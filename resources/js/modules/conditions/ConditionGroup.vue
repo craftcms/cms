@@ -65,7 +65,7 @@
         class="condition-group__operator flex items-center gap-md font-normal"
       >
         <span>{{ t('Where') }}</span>
-        <craft-select :label="t('Group Operator')" label-sr-only small>
+        <craft-select :label="t('Group Operator')" label-sr-only size="small">
           <select
             slot="input"
             :disabled="!editor.editable()"

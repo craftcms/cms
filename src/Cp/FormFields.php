@@ -1502,7 +1502,7 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
             'disabled' => (bool) ($option['disabled'] ?? false),
             'data' => array_filter([
                 ...$data,
-                'indicator' => $status !== null ? ['fill' => Color::tryFromStatus((string) $status)->value ?? $status] : null,
+                'indicator' => $status !== null ? ['color' => Color::tryFromStatus((string) $status)->value ?? $status] : null,
                 'icon' => $icon,
                 'color' => $color,
                 'hint' => $hint,

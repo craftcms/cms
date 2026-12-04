@@ -20,7 +20,7 @@ describe('statusIndicatorHtml', function () {
             'label' => 'Enabled',
         ]);
 
-        expect($html)->toContain('fill="teal"')
+        expect($html)->toContain('color="teal"')
             ->and($html)->toContain('label="Status: Enabled"')
             ->and($html)->toContain('shape="circle"')
             ->and($html)->not->toContain('appearance=');
@@ -50,7 +50,7 @@ describe('component status helpers', function () {
 
         $html = app(StatusHtml::class)->componentStatusIndicatorHtml($component);
 
-        expect($html)->toContain('fill="yellow"')
+        expect($html)->toContain('color="yellow"')
             ->and($html)->toContain('label="Status: Pending"')
             ->and($html)->toContain('shape="triangle"');
     });
@@ -74,7 +74,7 @@ describe('component status helpers', function () {
         $editedHtml = $statusHtml->editedStatusLabelHtml();
 
         expect($labelHtml)->toContain('<craft-badge')
-            ->and($labelHtml)->toContain('fill="yellow"')
+            ->and($labelHtml)->toContain('color="yellow"')
             ->and($labelHtml)->toContain('shape="triangle"')
             ->and($labelHtml)->toContain('Pending')
             ->and($editedHtml)->toContain('<craft-badge')

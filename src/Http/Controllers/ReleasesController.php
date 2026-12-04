@@ -92,10 +92,10 @@ class ReleasesController
                 'name' => ['label' => $release->name, 'url' => route('craft.cp.releases.show', $release)],
                 'status' => ['html' => Html::tag('div', implode('', array_filter([
                     Html::tag('craft-badge', Html::encode($release->status->label()), [
-                        'fill' => $release->status->color()->value,
+                        'color' => $release->status->color()->value,
                     ]),
                     $blocked ? Html::tag('craft-badge', Html::encode(t('Blocked')), [
-                        'fill' => Color::Red->value,
+                        'color' => Color::Red->value,
                     ]) : null,
                 ])), ['class' => 'flex flex-wrap gap-xs'])],
                 'date' => $date === null ? t('Not set') : ['html' => Html::tag('time',

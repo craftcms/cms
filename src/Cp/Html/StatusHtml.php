@@ -47,7 +47,7 @@ readonly class StatusHtml
         }
 
         $attributes['label'] = $label ? sprintf('%s %s', t('Status:'), $label) : null;
-        $attributes['fill'] = $color;
+        $attributes['color'] = $color;
         $attributes['appearance'] = $appearance;
         $attributes['shape'] = $this->statusShape($status);
 
@@ -123,7 +123,7 @@ readonly class StatusHtml
         }
 
         return Html::tag('craft-badge', $contents, [
-            'fill' => $config['color'],
+            'color' => $config['color'],
             'shape' => $config['shape'],
         ]);
     }

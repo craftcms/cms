@@ -345,7 +345,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             return '';
         }
 
-        $html = Html::tag('craft-indicator', '', ['fill' => $value->getHex()]);
+        $html = Html::tag('craft-indicator', '', ['color' => $value->getHex()]);
 
         if (isset($value->label)) {
             $html .= Html::tag('span', Html::encode($value->label), ['class' => 'colorhex']);

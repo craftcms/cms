@@ -137,7 +137,7 @@
               class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
               .colors="colors"
               swatch-only
-              small
+              size="small"
               allow-transparent
               :blank-label="t('No color')"
               .value="widget.color ?? NO_COLOR"

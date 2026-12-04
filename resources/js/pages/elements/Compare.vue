@@ -1071,7 +1071,7 @@
               class="compare__tab-changed"
             >
               <craft-indicator
-                fill="var(--c-field-modified-indicator)"
+                color="var(--c-field-modified-indicator)"
                 :label="changedBadge"
               ></craft-indicator>
             </span>

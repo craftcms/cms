@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\Concerns\HasDisabled;
 use CraftCms\Cms\Cp\Concerns\HasId;
 use CraftCms\Cms\Cp\Concerns\HasSize;
 use CraftCms\Cms\Cp\Enums\ButtonVariant;
+use CraftCms\Cms\Cp\Enums\Size;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Support\Htmlable;
@@ -300,6 +301,9 @@ class Button extends ViewComponent
                 : $resolvedIcon['name'];
         }
 
+        // A deprecated `zero` size lines the button up with the text beside it, as `flush` does.
+        $zeroSize = ($this->size instanceof Size ? $this->size : Size::tryFrom((string) $this->size)) === Size::Zero;
+
         return [
             'id' => $this->getId(),
             'type' => $this->href === null ? $this->type : null,
@@ -317,7 +321,7 @@ class Button extends ViewComponent
             'disabled' => $this->isDisabled(),
             'aria-label' => $this->accessibleName,
             'align' => $this->align,
-            'flush' => $this->flush,
+            'flush' => $this->flush ?? ($zeroSize ?: null),
             'href' => $this->href,
             'target' => $this->target,
             'command' => $this->command,

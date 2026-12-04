@@ -92,7 +92,7 @@ export default class CraftIndicator extends LitElement {
    * font size — set `font-size` on the host to fine-tune.
    */
   @property()
-  size: 'md' | 'lg' = 'md';
+  size: 'medium' | 'large' = 'medium';
 
   /**
    * The dot's color. A status variant (`success`, `warning`, `danger`,
@@ -103,7 +103,7 @@ export default class CraftIndicator extends LitElement {
    * @phpType {Color|string}
    */
   @property({reflect: true})
-  fill: string = defaultMarkColor;
+  color: string = defaultMarkColor;
 
   /**
    * Accessible name, exposed as `aria-label`. Set it whenever the dot is not
@@ -140,20 +140,20 @@ export default class CraftIndicator extends LitElement {
       return this.appearance;
     }
 
-    return this.fill === Color.White || this.fill === Color.Black
+    return this.color === Color.White || this.color === Color.Black
       ? Appearance.OutlineFill
       : Appearance.Solid;
   }
 
   protected getFill() {
-    return markColor(this.fill);
+    return markColor(this.color);
   }
 
   protected getSize() {
     switch (this.size) {
-      case 'md':
+      case 'medium':
         return '0.6em';
-      case 'lg':
+      case 'large':
         return '1em';
       default:
         return this.size;
@@ -171,8 +171,8 @@ export default class CraftIndicator extends LitElement {
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
         [`indicator--${this.shape}`]: true,
-        'indicator--white': this.fill === Color.White,
-        'indicator--black': this.fill === Color.Black,
+        'indicator--white': this.color === Color.White,
+        'indicator--black': this.color === Color.Black,
       })}"
     ></span>`;
   }

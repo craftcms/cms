@@ -58,7 +58,7 @@ describe.each(themes)('in the %s theme', (theme) => {
         const {dot, background} = await render(
           theme,
           surface,
-          `fill="${fill}"`
+          `color="${fill}"`
         );
 
         expect(
@@ -76,7 +76,7 @@ describe.each(themes)('in the %s theme', (theme) => {
         const {dot, background} = await render(
           theme,
           surface,
-          `fill="${fill}" appearance="outline"`
+          `color="${fill}" appearance="outline"`
         );
         const style = getComputedStyle(dot);
 
@@ -95,7 +95,7 @@ describe.each(themes)('in the %s theme', (theme) => {
       const {dot} = await render(
         theme,
         '--c-surface-default',
-        `fill="${fill}"`
+        `color="${fill}"`
       );
       const style = getComputedStyle(dot);
 
@@ -110,7 +110,7 @@ it('draws a white dot solid, like a gray one, in the dark theme', async () => {
   const {dot, background} = await render(
     'dark',
     '--c-surface-default',
-    'fill="white"'
+    'color="white"'
   );
   const style = getComputedStyle(dot);
 
@@ -122,7 +122,7 @@ describe('shapes', () => {
   async function renderShape(shape: string): Promise<HTMLElement> {
     document.body.insertAdjacentHTML(
       'beforeend',
-      `<craft-indicator shape="${shape}" fill="sky" style="font-size: 100px"></craft-indicator>`
+      `<craft-indicator shape="${shape}" color="sky" style="font-size: 100px"></craft-indicator>`
     );
     const indicator = document.body.lastElementChild as CraftIndicator;
     await indicator.updateComplete;

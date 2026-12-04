@@ -126,7 +126,7 @@
                       <h3 class="min-w-0 [overflow-wrap:anywhere]">{{ _self.text(item.title) }}</h3>
                     </div>
                     {% set badge = item.status ?? item.severity %}
-                    <craft-badge class="shrink-0" fill="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
+                    <craft-badge class="shrink-0" color="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
                   </div>
 
                   {% if item.detail %}

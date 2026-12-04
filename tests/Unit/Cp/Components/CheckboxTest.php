@@ -111,7 +111,7 @@ describe('label', function () {
     it('renders a color swatch without an icon', function () {
         $html = Checkbox::make()->id('cb')->label('Red')->color('red')->toHtml();
 
-        expect($html)->toContainTag('craft-indicator', ['fill' => 'red']);
+        expect($html)->toContainTag('craft-indicator', ['color' => 'red']);
     });
 
     it('renders markdown info beside the label', function () {

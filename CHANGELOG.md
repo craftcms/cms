@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `@craftcms/ui` web components now share one prop vocabulary: `size` takes `xsmall`, `small`, `medium`, or `large`, booleans are named `show-*` or `hide-*`, and colors are set with `color`.
+- Renamed `<craft-badge>`’s and `<craft-indicator>`’s `fill` attributes to `color`, and the `fill` key of `indicator` option data to `color`.
+- Renamed `<craft-dialog>`’s `no-close` and `no-header` attributes to `hide-close` and `hide-header`, and `<craft-badge>`’s `no-prefix` attribute to `hide-prefix`.
+- Renamed `<craft-progress-bar>`’s `pending` attribute to `indeterminate`, `<craft-progress>`’s `bg-color` attribute to `track-color`, and `<craft-element-selector-modal>`’s `busy` attribute to `submitting`.
+- `<craft-indicator>`’s `size` attribute now takes `medium` or `large`, rather than `md` or `lg`, and `<craft-callout>`’s defaults to `medium`, rather than `auto`.
+- Removed `<craft-input>`’s, `<craft-select>`’s, and `<craft-select-rich>`’s `small` attribute. `size="small"` should be used instead.
+- Deprecated `CraftCms\Cms\Cp\Components\Input::small()`, `Select::small()`, and `SelectRich::small()`. `size('small')` should be used instead.
+- Removed the `zero` size from `<craft-button>`, and the `auto` size from `<craft-chip>`. A `plain` button with `flush` set should be used instead of a `zero` one.
+- Deprecated `CraftCms\Cms\Cp\Enums\Size::Zero`. A `plain` button with `flush()` set should be used instead. Buttons with the `zero` size are now flush.
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
