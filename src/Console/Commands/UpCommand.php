@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Console\Commands;
 
 use Closure;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
@@ -91,6 +92,12 @@ class UpCommand extends Command implements Isolatable
 
     public function handle(Updates $updates, License $license, ProjectConfig $projectConfig): int
     {
+        if (! Cms::isInstalled()) {
+            $this->components->error('Craft isn’t installed yet. Run `'.app(TerminalCommands::class)->craft('install').'` first.');
+
+            return self::FAILURE;
+        }
+
         $this->showLicensingIssues($updates, $license);
 
         try {

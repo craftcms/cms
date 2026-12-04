@@ -8,6 +8,7 @@ use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Http\Controllers\InstallController;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -16,6 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
@@ -107,6 +109,16 @@ it('only saves posted db settings once Craft is installed with them', function (
         app()->loadEnvironmentFrom($envFile);
         File::deleteDirectory($dir);
     }
+});
+
+it('creates the sessions table for the database session driver', function () {
+    config()->set('session.driver', 'database');
+    app(SessionManager::class)->forgetDrivers();
+    Schema::drop('sessions');
+
+    get(cp_url('login'))->assertRedirect(action([InstallController::class, 'index']));
+
+    expect(Schema::hasTable('sessions'))->toBeTrue();
 });
 
 it('shows the install page', function () {

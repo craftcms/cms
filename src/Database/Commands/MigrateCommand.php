@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Database\Commands;
 
 use Closure;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Console\PromptTask;
+use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Database\Commands\Concerns\BackupTrait;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migrator;
@@ -96,6 +98,12 @@ class MigrateCommand extends Command implements Isolatable
         Plugins $plugins,
         ProjectConfig $projectConfig,
     ): int {
+        if (! Cms::isInstalled()) {
+            $this->components->error('Craft isn’t installed yet. Run `'.app(TerminalCommands::class)->craft('install').'` first.');
+
+            return self::FAILURE;
+        }
+
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
         }

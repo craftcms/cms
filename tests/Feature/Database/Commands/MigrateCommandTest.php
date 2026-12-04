@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
@@ -39,6 +40,22 @@ it('runs migrations', function () {
         ->run();
 
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
+});
+
+it('fails without running migrations when Craft isn’t installed', function () {
+    Cms::setIsInstalled(false);
+    DB::table(Table::MIGRATIONS)->delete();
+
+    try {
+        artisan('craft:migrate:all', ['--no-backup' => true])
+            ->expectsOutputToContain('Craft isn’t installed yet.')
+            ->assertFailed();
+    } finally {
+        Cms::setIsInstalled();
+    }
+
+    expect(DB::table(Table::MIGRATIONS)->count())->toBe(0)
+        ->and(app()->isDownForMaintenance())->toBeFalse();
 });
 
 it('fails without running migrations when production confirmation is declined', function () {

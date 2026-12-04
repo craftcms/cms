@@ -16,6 +16,7 @@ use CraftCms\Cms\Http\Middleware\CheckRequirements;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnforceLicenses;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
+use CraftCms\Cms\Http\Middleware\EnsureSessionsTable;
 use CraftCms\Cms\Http\Middleware\ExtractNamespace;
 use CraftCms\Cms\Http\Middleware\ForgetTriggerParameters;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
@@ -102,6 +103,7 @@ class RouteServiceProvider extends ServiceProvider
         $kernel = $this->app->get(HttpKernel::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartSessionWithoutPersistence::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartLazySession::class);
+        $kernel->addToMiddlewarePriorityBefore(StartSession::class, EnsureSessionsTable::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, UseCraftAuthGuard::class);
         // Before `auth`, so guests are sent to the requested site's login URL.
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, ResolveSite::class);
@@ -227,6 +229,7 @@ class RouteServiceProvider extends ServiceProvider
         collect([
             PreventStaleDatabaseReads::class,
             ForgetTriggerParameters::class,
+            EnsureSessionsTable::class,
             EnsureInstalled::class,
             AddLogContext::class,
             ResolveSite::class,
