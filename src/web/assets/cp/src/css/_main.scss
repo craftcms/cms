@@ -8109,9 +8109,10 @@ $min2ColWidth: 400px;
   text-transform: uppercase;
   white-space: nowrap;
 
-  .cp-icon {
-    --icon-size: calc(14rem / 16);
-    --icon-color: currentcolor;
+  .release-badge-icon {
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
   }
 
   // Advisory badges open a disclosure menu
