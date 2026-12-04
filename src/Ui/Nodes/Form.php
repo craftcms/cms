@@ -14,7 +14,7 @@ use InvalidArgumentException;
 
 /**
  * Sends a request when a {@see Button::submit()} button inside it is pressed,
- * apart from the screen’s own form.
+ * apart from the screen’s own form, with the values of the controls inside it.
  *
  *     Form::make('rebuild', [
  *         Button::make('rebuild-submit', t('Rebuild'))->submit(),
