@@ -8,8 +8,8 @@
 namespace crafttests\unit\helpers;
 
 use Craft;
-use craft\helpers\Api;
 use craft\console\Request as ConsoleRequest;
+use craft\helpers\Api;
 use craft\helpers\App;
 use craft\test\TestCase;
 
