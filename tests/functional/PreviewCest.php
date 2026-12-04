@@ -19,11 +19,13 @@ use FunctionalTester;
  */
 class PreviewCest
 {
+    private User $user;
     private string $token;
 
     public function _before(FunctionalTester $I): void
     {
-        $I->amLoggedInAs(User::find()->admin()->one());
+        $this->user = User::find()->admin()->one();
+        $I->amLoggedInAs($this->user);
         Craft::$app->getSession()->authorize('previewElement:1');
         $this->token = Craft::$app->getSecurity()->generateRandomString();
         $I->stopFollowingRedirects();
@@ -32,7 +34,7 @@ class PreviewCest
     public function testRedirectToPreviewUrl(FunctionalTester $I): void
     {
         $redirect = "https://headless.test/preview?uri=foo&token=$this->token";
-        $this->createToken($I, $this->hashToken(), $redirect);
+        $this->createToken($I, $this->sign("preview:$this->token:{$this->user->id}"), $redirect);
         $I->seeResponseCodeIs(302);
         $I->assertSame($redirect, Craft::$app->getResponse()->getHeaders()->get('location'));
     }
@@ -41,13 +43,28 @@ class PreviewCest
     {
         $this->createToken($I, null, 'https://example.test/away');
         $I->seeResponseCodeIs(400);
-        $this->createToken($I, $this->hashToken(), 'https://example.test/away');
+        $this->createToken($I, $this->sign("preview:$this->token:{$this->user->id}"), 'https://example.test/away');
         $I->seeResponseCodeIs(400);
     }
 
-    private function hashToken(): string
+    public function testOtherUsersTokenIsRejected(FunctionalTester $I): void
     {
-        return Craft::$app->getSecurity()->hashData($this->token);
+        $otherUserId = $this->user->id + 1;
+        $this->createToken($I, $this->sign("preview:$this->token:$otherUserId"), null);
+        $I->seeResponseCodeIs(400);
+    }
+
+    public function testOtherSignedValuesAreRejected(FunctionalTester $I): void
+    {
+        // A 32-character URL signed by `Html::redirectInput()` on a front-end form
+        $url = 'https://example.test/thanks-done';
+        $this->createToken($I, $this->sign($url), 'https://example.test/away?token=' . urlencode($url));
+        $I->seeResponseCodeIs(400);
+    }
+
+    private function sign(string $data): string
+    {
+        return Craft::$app->getSecurity()->hashData($data);
     }
 
     private function createToken(FunctionalTester $I, ?string $previewToken, ?string $redirect): void
