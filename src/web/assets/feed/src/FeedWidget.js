@@ -9,8 +9,10 @@
      * @param {number} widgetId
      * @param {string} [url] The feed's URL, when it needs to be fetched.
      * @param {number} [limit]
+     * @param {boolean} [stale] Whether the widget shows a cached feed that
+     *   predates summaries and images, which stays if fetching it fails.
      */
-    init: function (widgetId, url, limit) {
+    init: function (widgetId, url, limit, stale) {
       this.$widget = $('#widget' + widgetId);
 
       // Each item's title and summary share four lines: titles take up to
@@ -22,8 +24,11 @@
         }
       });
 
-      if (!url) {
+      if (!url || stale) {
         this.initItems();
+      }
+
+      if (!url) {
         return;
       }
 
@@ -60,7 +65,9 @@
         })
         .catch(() => {
           this.$widget.removeClass('loading');
-          Craft.cp.displayError(Craft.t('app', 'Could not load the feed'));
+          if (!stale) {
+            Craft.cp.displayError(Craft.t('app', 'Could not load the feed'));
+          }
         });
     },
 

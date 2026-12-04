@@ -111,17 +111,19 @@ class Feed extends Widget
             $data = null;
         }
 
-        // Feeds cached before the proxy sent summaries and images are fetched again
-        if ($data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn($item) => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)))) {
-            $data = null;
-        }
+        // Feeds cached before the proxy sent summaries and images are shown, then fetched again
+        $stale = $data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn($item) => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)));
 
         $view = Craft::$app->getView();
         $view->registerAssetBundle(FeedAsset::class);
 
         if ($data) {
             $data['items'] = array_slice($data['items'] ?? [], 0, $this->limit);
-            $view->registerJs("new Craft.FeedWidget($this->id);");
+            $view->registerJs(
+                $stale
+                    ? "new Craft.FeedWidget($this->id, " . Json::encode($this->url) . ', ' . Json::encode($this->limit) . ', true);'
+                    : "new Craft.FeedWidget($this->id);"
+            );
         } else {
             // Fake it for now and fetch it later
             $data = [
