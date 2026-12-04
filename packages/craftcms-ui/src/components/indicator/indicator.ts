@@ -228,6 +228,11 @@ export default class CraftIndicator extends LitElement {
     return {fill: markColor(this.fill), border: null};
   }
 
+  /** The dot's fill color. Subclasses can override it to draw another fill. */
+  protected getFill(): string {
+    return this.getColors().fill;
+  }
+
   /** The dot's accessible name, if it has one. */
   protected getLabel(): string | null {
     return this.label;
@@ -245,7 +250,8 @@ export default class CraftIndicator extends LitElement {
   }
 
   protected override render(): unknown {
-    const {fill, border} = this.getColors();
+    const {border} = this.getColors();
+    const fill = this.getFill();
     const label = this.getLabel();
     const style = [`--fill: ${fill}`, `--size: ${this.getSize()}`];
     if (border) {

@@ -24,6 +24,29 @@ beforeEach(() => {
 });
 
 describe('craft-indicator', () => {
+  /** `getFill()` shipped as a protected hook that subclasses override. */
+  it('draws the fill an overriding getFill() returns', async () => {
+    const Base = customElements.get('craft-indicator') as unknown as {
+      new (): CraftIndicator;
+    };
+    class CustomIndicator extends Base {
+      protected override getFill(): string {
+        return 'rgb(1, 2, 3)';
+      }
+    }
+    customElements.define('custom-indicator', CustomIndicator);
+    const element = document.createElement(
+      'custom-indicator'
+    ) as CraftIndicator;
+    element.fill = 'red';
+    document.body.append(element);
+    await element.updateComplete;
+
+    expect(dot(element).getAttribute('style')).toContain(
+      '--fill: rgb(1, 2, 3)'
+    );
+  });
+
   /** A recognized variant resolves to that variant's mark color. */
   it('resolves a variant to its token', async () => {
     const element = await createIndicator({fill: 'neutral'});
