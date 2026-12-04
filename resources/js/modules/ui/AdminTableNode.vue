@@ -30,6 +30,7 @@
     BulkActionItem,
   } from '@/modules/elements/types/actions';
   import {AdminTableCreateSlideout} from '@/modules/admin-table/create-slideout';
+  import {useSlideout} from '@/common/slideouts';
   import {useElementQuickEdit} from '@/modules/elements/composables/useElementQuickEdit';
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
   import UiModal from './UiModal.vue';
@@ -69,6 +70,7 @@
   }>();
   const pageTableFlush = inject(UiTableFlush, ref(false));
   const onRefresh = props.onRefresh ?? inject(UiTableRefresh, undefined);
+  const slideout = useSlideout();
   provide(UiTableFlush, ref(false));
   const quickEdit = useElementQuickEdit({refreshResults: refreshTable});
   provide(
@@ -241,6 +243,7 @@
               'data-cp-url': url,
               'data-editable': '',
               'data-slideout-width': link.slideoutWidth ?? undefined,
+              'data-refresh-on-close': link.refreshOnClose ? '' : undefined,
               onClick: (event: MouseEvent) =>
                 onLinkClick({...link, url}, event),
             }
@@ -281,6 +284,7 @@
   ): void {
     quickEdit.openEditor(link.url, opener, {
       width: link.slideoutWidth ?? undefined,
+      refreshOnClose: link.refreshOnClose,
     });
   }
 
@@ -636,6 +640,13 @@
   function refreshUi(): void {
     if (onRefresh) {
       onRefresh();
+
+      return;
+    }
+
+    // A table in a slideout belongs to the slideout's screen, not the page behind it.
+    if (slideout) {
+      void slideout.reload();
 
       return;
     }
