@@ -479,7 +479,7 @@ class ElementsController extends Controller
                         'isUnpublishedDraft' => $isUnpublishedDraft,
                         'previewTargets' => $previewTargets,
                         'previewToken' => $previewToken,
-                        'hashedPreviewToken' => $previewToken ? $security->hashData($previewToken) : null,
+                        'hashedPreviewToken' => $previewToken ? $security->hashData("preview:$previewToken:$user->id") : null,
                         'previewParamValue' => $previewTargets ? $security->hashData(StringHelper::randomString(10)) : null,
                         'revisionId' => $element->revisionId,
                         'fieldId' => $element instanceof NestedElementInterface ? $element->getField()?->id : null,
