@@ -18,11 +18,6 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    options: {
-      storySort: {
-        method: 'alphabetical',
-      },
-    },
     a11y: {
       // 'todo' surfaces a11y violations in the UI without failing the build —
       // these are imperative widget demos, not production-accessible markup.

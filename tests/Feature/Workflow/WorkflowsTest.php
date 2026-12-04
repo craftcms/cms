@@ -405,7 +405,8 @@ it('fails on a change request and restores the current stage when review is requ
         'stage' => $stage->uid,
     ]), elementIdentity($this->entry, $this->draft))
         ->assertUnprocessable()
-        ->assertJsonPath('message', 'This stage cannot be requested again.');
+        ->assertJsonPath('message', 'This stage cannot be requested again.')
+        ->assertJsonPath('errors.workflow.0', 'This stage cannot be requested again.');
 
     $this->flushSession();
     actingAs($this->author);

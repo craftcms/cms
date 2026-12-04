@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './indicator.js';
 import type CraftIndicator from './indicator.js';
@@ -9,14 +8,11 @@ import {Variant} from '@src/constants/variants';
 import {colors} from '@src/constants/colors';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `indicator.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `indicator.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftIndicator>('craft-indicator');
-
-type IndicatorArgs = CraftIndicator & typeof args;
+type IndicatorArgs = Partial<CraftIndicator>;
 
 const APPEARANCES = ['solid', 'outline-fill', 'outline'] as const;
 
@@ -61,12 +57,10 @@ const matrix = (rows: unknown) => html`
 const meta = {
   title: 'Components/Indicator',
   component: 'craft-indicator',
-  args: {...args, label: 'Live'},
-  argTypes,
-  // Render from args alone so every control drives the story. The grid stories
-  // below vary the markup instead, and disable the controls that no longer
-  // reach them.
-  render: (args) => template(args),
+  // The default render binds every arg, so every control drives the story. The
+  // grid stories below vary the markup instead, and disable the controls that
+  // no longer reach them.
+  args: {label: 'Live'},
 } satisfies Meta<IndicatorArgs>;
 
 export default meta;
