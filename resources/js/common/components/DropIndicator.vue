@@ -13,6 +13,11 @@
      * row from the one cell it's drawn in.
      */
     contained?: boolean;
+    /**
+     * How far the line starts from the item's start edge, such as the level
+     * a dragged tree item would land at.
+     */
+    inset?: string;
   }>();
 </script>
 
@@ -24,6 +29,7 @@
       `drop-indicator--${edge}`,
       {'drop-indicator--contained': contained},
     ]"
+    :style="inset ? {'--_inset': inset} : undefined"
   />
 </template>
 
@@ -38,7 +44,7 @@
 
   .drop-indicator--top,
   .drop-indicator--bottom {
-    inset-inline-start: 0;
+    inset-inline-start: var(--_inset, 0);
     width: 2000px;
     border-block-start-width: var(--c-drop-line-size);
   }

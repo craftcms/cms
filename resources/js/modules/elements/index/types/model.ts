@@ -107,7 +107,8 @@ export interface ElementIndexView {
 }
 
 export interface ElementIndexOperations {
-  refresh(this: void): Promise<void>;
+  /** `silent` reloads without the loading state, keeping the rows on screen. */
+  refresh(this: void, options?: {silent?: boolean}): Promise<void>;
   clearSelection(this: void): void;
   findRow(this: void, id: string | number): ElementIndexRow | undefined;
   captureSelection(this: void): () => void;

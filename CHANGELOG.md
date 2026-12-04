@@ -17,7 +17,7 @@
 - Improved the responsiveness of large control panel pages, which no longer restyle every element whenever content is added or a class or inline style changes. ([#21039](https://github.com/craftcms/cms/issues/21039), [#21150](https://github.com/craftcms/cms/issues/21150), [#21125](https://github.com/craftcms/cms/pull/21125))
 - Improved the performance of autosaving and saving entries on MySQL. ([#21180](https://github.com/craftcms/cms/issues/21180), [#21187](https://github.com/craftcms/cms/pull/21187))
 - Drag-and-drop lists in the control panel now show the item being dragged, and where it will land, the same way.
-- Reorder buttons now have a “Move” option, for moving an item to any position with the arrow keys.
+- Reorder buttons now have a “Move” option, for moving an item to any position with the arrow keys, and to another level in structures.
 - Added a global footer to the control panel, with the global navigation’s Collapse/Expand button, Craft’s version and edition, Dev Mode and Maintenance Mode badges, and Ask AI. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Ask AI now opens in a popover from the global footer, and is a details panel only in element editor slideouts and Live Preview. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - AI chats can now be resized, and minimized to the global footer, which also has a chat history menu. ([#21226](https://github.com/craftcms/cms/pull/21226))
@@ -122,6 +122,7 @@
 - Control panel alerts can now have `title`, `actions`, and `refreshable` keys, which are shown in the alert’s heading and buttons. Plugins can pass them from `CpAlertsResolving` to show their links as buttons. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - `CraftCms\Cms\License\License::issues()` can now return a fourth item per issue, with link buttons for its alert. ([#21108](https://github.com/craftcms/cms/pull/21108))
 - Element details panels registered with `Cp.$elementDetailsPanels` can now have a `scrollsItself` key, for components that scroll their own content. ([#21248](https://github.com/craftcms/cms/pull/21248))
+- Fixed a bug where structure element indexes flashed placeholder rows and lost focus after a row was moved.
 - Fixed a bug where new entries showed an “Entry created.” message before they were saved. ([#21253](https://github.com/craftcms/cms/pull/21253))
 - Fixed a bug where deleting items from control panel tables didn’t show a success message. ([#21272](https://github.com/craftcms/cms/pull/21272))
 - Fixed a bug where badges in the Yii2 Loose Ends utility wrapped below long titles. ([#21241](https://github.com/craftcms/cms/pull/21241))

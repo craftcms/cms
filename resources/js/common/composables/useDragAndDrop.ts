@@ -145,11 +145,14 @@ export interface KeyboardMoveOptions {
   button: CraftReorderButton;
   /** The item's name, for announcements. */
   label: string;
-  /** How many items move together. Defaults to 1. */
+  /**
+   * How many items move together. Defaults to 1, or in a tree, to the item
+   * and its descendants.
+   */
   span?: number;
   /**
    * Moves the item into `gap`. Defaults to the list's `onReorder`, for an item
-   * that moves alone.
+   * that moves alone, or in a tree, to its `onDrop`.
    */
   onCommit?: (gap: number) => void;
 }
@@ -718,13 +721,133 @@ export function useDragAndDrop(
 
   const keyboardIndex = ref<number | null>(null);
   const keyboardGap = ref<number | null>(null);
+  /** In a tree, the row the keyboard target is drawn on, and how. */
+  const keyboardInstruction = ref<{
+    id: string;
+    instruction: Instruction;
+  } | null>(null);
   let session: ReorderSession | null = null;
   let committingKeyboardMove = false;
+
+  /** How many rows a tree item carries: itself and its descendants. */
+  function treeSpan(tree: DragTreeOptions, index: number): number {
+    const ids = options.getItemIds();
+    const level = tree.getLevel(ids[index]!);
+    let end = index + 1;
+
+    while (end < ids.length && tree.getLevel(ids[end]!) > level) {
+      end++;
+    }
+
+    return end - index;
+  }
+
+  /**
+   * In a tree, the drop that puts the item at `from` into `gap` at `level`,
+   * as the row it's drawn on and the hitbox instruction a pointer drop there
+   * would give. Null if the tree refuses it.
+   */
+  function treeDrop(
+    tree: DragTreeOptions,
+    from: number,
+    span: number,
+    gap: number,
+    level: number
+  ): {id: string; instruction: Instruction} | null {
+    const ids = options.getItemIds();
+    const source = ids[from]!;
+    // The item's own gap sits between the rows around its branch.
+    const above = ids[gap === from ? from - 1 : gap - 1];
+    const below = ids[gap === from ? from + span : gap];
+    const {indentPerLevel} = tree;
+    let drop: {id: string | number; instruction: Instruction} | null = null;
+
+    if (below !== undefined && tree.getLevel(below) === level) {
+      drop = {
+        id: below,
+        instruction: {
+          type: 'reorder-above',
+          currentLevel: level - 1,
+          indentPerLevel,
+        },
+      };
+    } else if (above !== undefined) {
+      const aboveLevel = tree.getLevel(above);
+      const currentLevel = aboveLevel - 1;
+      drop = {
+        id: above,
+        instruction:
+          level === aboveLevel + 1
+            ? {type: 'make-child', currentLevel, indentPerLevel}
+            : level === aboveLevel
+              ? {type: 'reorder-below', currentLevel, indentPerLevel}
+              : {
+                  type: 'reparent',
+                  currentLevel,
+                  indentPerLevel,
+                  desiredLevel: level - 1,
+                },
+      };
+    }
+
+    if (
+      !drop ||
+      tree.canDrop?.(source, drop.id) === false ||
+      tree
+        .blocked?.(source, drop.id)
+        .includes(
+          drop.instruction.type as Exclude<
+            Instruction['type'],
+            'instruction-blocked'
+          >
+        )
+    ) {
+      return null;
+    }
+
+    return {id: String(drop.id), instruction: drop.instruction};
+  }
+
+  /**
+   * The levels the item at `from` can take in `gap`: from the level of the
+   * row below it (so that row keeps its parent) to one below the row above.
+   */
+  function treeLevels(
+    tree: DragTreeOptions,
+    from: number,
+    span: number,
+    gap: number
+  ): number[] {
+    const ids = options.getItemIds();
+    const above = ids[gap === from ? from - 1 : gap - 1];
+    const below = ids[gap === from ? from + span : gap];
+    const own = tree.getLevel(ids[from]!);
+    const levels: number[] = [];
+
+    for (
+      let level = below === undefined ? 1 : tree.getLevel(below);
+      level <= (above === undefined ? 1 : tree.getLevel(above) + 1);
+      level++
+    ) {
+      // Staying put is always allowed.
+      if (
+        (gap === from && level === own) ||
+        treeDrop(tree, from, span, gap, level)
+      ) {
+        levels.push(level);
+      }
+    }
+
+    return levels;
+  }
 
   function startKeyboardMove(move: KeyboardMoveOptions): void {
     session?.cancel();
 
-    const {index, button, label, span = 1} = move;
+    const {index, button, label} = move;
+    const {tree} = options;
+    const span = move.span ?? (tree ? treeSpan(tree, index) : 1);
+    const source = options.getItemIds()[index]!;
     keyboardIndex.value = index;
     session = new ReorderSession({
       button,
@@ -732,16 +855,33 @@ export function useDragAndDrop(
       count: options.getItemIds().length,
       span,
       label,
-      announce: (message) => announce(message),
-      onPreview: (gap) => {
-        keyboardGap.value = gap;
+      levels: tree && {
+        from: tree.getLevel(source),
+        at: (gap) => treeLevels(tree, index, span, gap),
       },
-      onCommit: (gap) => {
+      announce: (message) => announce(message),
+      onPreview: (gap, level) => {
+        keyboardGap.value = gap;
+        keyboardInstruction.value =
+          tree && gap !== null && level !== undefined
+            ? treeDrop(tree, index, span, gap, level)
+            : null;
+      },
+      onCommit: (gap, level) => {
         committingKeyboardMove = true;
 
         try {
           if (move.onCommit) {
             move.onCommit(gap);
+          } else if (tree) {
+            const drop =
+              level === undefined
+                ? null
+                : treeDrop(tree, index, span, gap, level);
+
+            if (drop) {
+              tree.onDrop(source, drop.id, drop.instruction);
+            }
           } else {
             options.onReorder?.(index, gap > index ? gap - 1 : gap);
           }
@@ -752,6 +892,7 @@ export function useDragAndDrop(
       onEnd: () => {
         keyboardIndex.value = null;
         keyboardGap.value = null;
+        keyboardInstruction.value = null;
         session = null;
       },
     });
@@ -834,7 +975,12 @@ export function useDragAndDrop(
     getDropIntoId: engine.getDropIntoId,
     getDropEdge,
     getPosition,
-    getInstruction: engine.getInstruction,
+    getInstruction: (id) =>
+      keyboardIndex.value === null
+        ? engine.getInstruction(id)
+        : keyboardInstruction.value?.id === String(id)
+          ? keyboardInstruction.value.instruction
+          : null,
     startKeyboardMove,
     isKeyboardMove: () =>
       keyboardIndex.value !== null || committingKeyboardMove,

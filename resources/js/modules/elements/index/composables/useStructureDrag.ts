@@ -119,5 +119,6 @@ export function useStructureDrag(options: UseStructureDragOptions) {
     setHandleRef: drag.setHandleRef,
     instructionFor,
     isDragging,
+    startKeyboardMove: drag.startKeyboardMove,
   };
 }

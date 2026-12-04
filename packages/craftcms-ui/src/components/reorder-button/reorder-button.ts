@@ -189,6 +189,14 @@ export default class CraftReorderButton extends LitElement {
     this.shadowRoot?.querySelector<HTMLElement>('craft-button')?.focus(options);
   }
 
+  /**
+   * Whether Move has anywhere to take the item. In a tree, an only child can
+   * still change level or leave its parent.
+   */
+  private _canStartMove(): boolean {
+    return this.position !== 'only' || this.nested;
+  }
+
   private _canMove(direction: NestedReorderDirection): boolean {
     switch (direction) {
       case 'up':
@@ -223,7 +231,7 @@ export default class CraftReorderButton extends LitElement {
   }
 
   private _startMove() {
-    if (this.disabled || this.position === 'only') {
+    if (this.disabled || !this._canStartMove()) {
       return;
     }
 
@@ -322,7 +330,7 @@ export default class CraftReorderButton extends LitElement {
           ${this.moveMode
             ? html`<craft-action-item
                 icon="up-down-left-right"
-                ?disabled="${this.position === 'only'}"
+                ?disabled="${!this._canStartMove()}"
                 @click="${() => this._startMove()}"
                 data-action="move"
                 >${t('Move')}</craft-action-item

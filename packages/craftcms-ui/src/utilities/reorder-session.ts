@@ -13,12 +13,26 @@ export interface ReorderSessionOptions {
   /** The item's name, for announcements. */
   label: string;
   /**
-   * Shows where the item would land: a gap counted from 0 (before the first
-   * item) to `count` (after the last), or null while it would stay put.
+   * Makes the list a tree, such as a structure's rows. The left and right
+   * arrow keys then change the item's level, rather than its place.
    */
-  onPreview: (gap: number | null) => void;
-  /** Moves the item into `gap`. */
-  onCommit: (gap: number) => void;
+  levels?: {
+    /** The item's own level. */
+    from: number;
+    /**
+     * The levels the item can take in `gap`, lowest first. Gaps with none are
+     * skipped.
+     */
+    at: (gap: number) => number[];
+  };
+  /**
+   * Shows where the item would land: a gap counted from 0 (before the first
+   * item) to `count` (after the last), or null while it would stay put. In a
+   * tree, `level` is the level it would take there.
+   */
+  onPreview: (gap: number | null, level?: number) => void;
+  /** Moves the item into `gap`, at `level` in a tree. */
+  onCommit: (gap: number, level?: number) => void;
   /** Called once the session ends, however it ends. */
   onEnd?: () => void;
   announce: (message: string) => void;
@@ -34,10 +48,12 @@ export interface ReorderSessionOptions {
  * only moves the item on commit.
  */
 export class ReorderSession {
-  readonly #options: Required<Omit<ReorderSessionOptions, 'onEnd'>> &
-    Pick<ReorderSessionOptions, 'onEnd'>;
+  readonly #options: Required<Omit<ReorderSessionOptions, 'onEnd' | 'levels'>> &
+    Pick<ReorderSessionOptions, 'onEnd' | 'levels'>;
   /** The chosen gap, or `from` while the item would stay put. */
   #gap: number;
+  /** The chosen level, in a tree. */
+  #level: number | undefined;
   /** Activation keys pressed during the session, so stray keyups are ignored. */
   readonly #pressed = new Set<string>();
   #ended = false;
@@ -45,6 +61,7 @@ export class ReorderSession {
   constructor(options: ReorderSessionOptions) {
     this.#options = {span: 1, ...options};
     this.#gap = options.from;
+    this.#level = options.levels?.from;
   }
 
   start(): void {
@@ -57,14 +74,24 @@ export class ReorderSession {
 
     this.#options.onPreview(null);
     this.#options.announce(
-      t(
-        'Moving {name}, position {position} of {count}. Use the arrow keys to move it, Enter to drop it, or Escape to cancel.',
-        {
-          name: this.#options.label,
-          position: this.#position(),
-          count: this.#positions(),
-        }
-      )
+      this.#level === undefined
+        ? t(
+            'Moving {name}, position {position} of {count}. Use the arrow keys to move it, Enter to drop it, or Escape to cancel.',
+            {
+              name: this.#options.label,
+              position: this.#position(),
+              count: this.#positions(),
+            }
+          )
+        : t(
+            'Moving {name}, position {position} of {count}, level {level}. Use the up and down arrow keys to move it, left and right to change its level, Enter to drop it, or Escape to cancel.',
+            {
+              name: this.#options.label,
+              position: this.#position(),
+              count: this.#positions(),
+              level: this.#level,
+            }
+          )
     );
   }
 
@@ -83,19 +110,38 @@ export class ReorderSession {
       return;
     }
 
-    const {from, label} = this.#options;
-    if (this.#gap === from) {
+    const {label} = this.#options;
+    if (!this.#isMoved()) {
       this.#options.announce(t('Canceled moving {name}', {name: label}));
       return;
     }
 
     this.#options.announce(
-      t('Moved {name} to position {position}', {
-        name: label,
-        position: this.#position(),
-      })
+      this.#level === undefined
+        ? t('Moved {name} to position {position}', {
+            name: label,
+            position: this.#position(),
+          })
+        : t('Moved {name} to position {position}, level {level}', {
+            name: label,
+            position: this.#position(),
+            level: this.#level,
+          })
     );
-    this.#options.onCommit(this.#gap);
+    this.#options.onCommit(this.#gap, this.#level);
+  }
+
+  /** Whether the chosen gap and level differ from where the item is. */
+  #isMoved(): boolean {
+    return (
+      this.#gap !== this.#options.from ||
+      this.#level !== this.#options.levels?.from
+    );
+  }
+
+  /** The levels the item can take in `gap`; any, outside a tree. */
+  #levelsAt(gap: number): number[] | null {
+    return this.#options.levels?.at(gap) ?? null;
   }
 
   /** How many places the item can be in. */
@@ -111,39 +157,100 @@ export class ReorderSession {
 
   /** Steps to the next gap the item could land in, in either direction. */
   #step(direction: -1 | 1): void {
-    const {from, span, count} = this.#options;
-    let gap = this.#gap;
+    const gap = this.#landable(this.#next(this.#gap, direction), direction);
+    if (gap !== null) {
+      this.#goTo(gap);
+    }
+  }
 
-    if (gap === from) {
-      gap = direction === 1 ? from + span + 1 : from - 1;
-    } else {
-      gap += direction;
-      // Back into the item's own gaps, which all leave it where it is.
-      if (gap >= from && gap <= from + span) {
-        gap = from;
+  /** Jumps to the first gap the item can land in, from `gap` on. */
+  #jump(gap: number, direction: -1 | 1): void {
+    const {from, span} = this.#options;
+    const landable = this.#landable(
+      gap >= from && gap <= from + span ? from : gap,
+      direction
+    );
+    if (landable !== null) {
+      this.#goTo(landable);
+    }
+  }
+
+  /** The first gap the item can land in, from `gap` toward `direction`. */
+  #landable(gap: number, direction: -1 | 1): number | null {
+    while (gap >= 0 && gap <= this.#options.count) {
+      if (this.#levelsAt(gap)?.length !== 0) {
+        return gap;
       }
+
+      gap = this.#next(gap, direction);
     }
 
-    this.#goTo(Math.max(0, Math.min(count, gap)));
+    return null;
+  }
+
+  /** The gap after `gap` in `direction`, counting the item's own as one. */
+  #next(gap: number, direction: -1 | 1): number {
+    const {from, span} = this.#options;
+
+    if (gap === from) {
+      return direction === 1 ? from + span + 1 : from - 1;
+    }
+
+    gap += direction;
+    // Back into the item's own gaps, which all leave it where it is.
+    return gap >= from && gap <= from + span ? from : gap;
   }
 
   #goTo(gap: number): void {
-    const {from, span} = this.#options;
-    if (gap >= from && gap <= from + span) {
-      gap = from;
-    }
+    const levels = this.#levelsAt(gap);
+    const level =
+      levels && this.#level !== undefined
+        ? closest(
+            levels,
+            gap === this.#options.from
+              ? this.#options.levels!.from
+              : this.#level
+          )
+        : undefined;
 
-    if (gap === this.#gap) {
+    if (gap === this.#gap && level === this.#level) {
       return;
     }
 
     this.#gap = gap;
-    this.#options.onPreview(gap === from ? null : gap);
+    this.#level = level;
+    this.#preview();
+  }
+
+  /** Moves the item a level in, toward its parent's children, or out. */
+  #changeLevel(direction: -1 | 1): void {
+    const levels = this.#levelsAt(this.#gap);
+    if (!levels || this.#level === undefined) {
+      return;
+    }
+
+    const level = levels[levels.indexOf(this.#level) + direction];
+    if (level === undefined) {
+      return;
+    }
+
+    this.#level = level;
+    this.#preview();
+  }
+
+  #preview(): void {
+    this.#options.onPreview(this.#isMoved() ? this.#gap : null, this.#level);
     this.#options.announce(
-      t('Position {position} of {count}', {
-        position: this.#position(),
-        count: this.#positions(),
-      })
+      this.#level === undefined
+        ? t('Position {position} of {count}', {
+            position: this.#position(),
+            count: this.#positions(),
+          })
+        : t('Position {position} of {count}, level {level}', {
+            position: this.#position(),
+            count: this.#positions(),
+            level: this.#level,
+          })
     );
   }
 
@@ -163,16 +270,20 @@ export class ReorderSession {
         this.#step(1);
         break;
       case 'ArrowLeft':
-        this.#step(rtl ? 1 : -1);
+      case 'ArrowRight': {
+        const forward = (event.key === 'ArrowRight') !== rtl;
+        if (this.#options.levels) {
+          this.#changeLevel(forward ? 1 : -1);
+        } else {
+          this.#step(forward ? 1 : -1);
+        }
         break;
-      case 'ArrowRight':
-        this.#step(rtl ? -1 : 1);
-        break;
+      }
       case 'Home':
-        this.#goTo(0);
+        this.#jump(0, 1);
         break;
       case 'End':
-        this.#goTo(this.#options.count);
+        this.#jump(this.#options.count, -1);
         break;
       case 'Enter':
       case ' ':
@@ -245,4 +356,15 @@ export class ReorderSession {
 
     return true;
   }
+}
+
+/** The value in `values` nearest `target`, the lower one on a tie. */
+function closest(values: number[], target: number): number | undefined {
+  return values.reduce<number | undefined>(
+    (best, value) =>
+      best === undefined || Math.abs(value - target) < Math.abs(best - target)
+        ? value
+        : best,
+    undefined
+  );
 }

@@ -147,4 +147,66 @@ describe('useDragAndDrop', () => {
 
     expect(reorder.getPosition(0)).toBe('only');
   });
+
+  it('moves a tree item from the keyboard, through the drops a pointer would make', async () => {
+    const levels: Record<string, number> = {x: 1, a: 1, b: 2};
+    const onDrop = vi.fn();
+    let reorder!: Reorder;
+
+    container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({
+      setup() {
+        reorder = useDragAndDrop({
+          getItemIds: () => ['x', 'a', 'b'],
+          tree: {getLevel: (id) => levels[id]!, indentPerLevel: 10, onDrop},
+        });
+
+        return () => h('ul');
+      },
+    });
+    app.mount(container);
+
+    const button = document.createElement('button');
+    container.append(button);
+    const press = (key: string) => {
+      button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+      button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+    };
+    reorder.startKeyboardMove({
+      index: 0,
+      button: button as never,
+      label: 'X',
+    });
+
+    // After the last row, b, at x's own level: out past b's parent.
+    press('End');
+    expect(reorder.getInstruction('b')).toEqual({
+      type: 'reparent',
+      currentLevel: 1,
+      indentPerLevel: 10,
+      desiredLevel: 0,
+    });
+    press('ArrowRight');
+    expect(reorder.getInstruction('b')).toMatchObject({type: 'reorder-below'});
+    press('ArrowRight');
+    expect(reorder.getInstruction('b')).toMatchObject({type: 'make-child'});
+    press('ArrowRight');
+    expect(reorder.getInstruction('b')).toMatchObject({type: 'make-child'});
+    // Between a and its child b, x can only be a's first child.
+    press('ArrowUp');
+    expect(reorder.getInstruction('a')).toBeNull();
+    expect(reorder.getInstruction('b')).toMatchObject({
+      type: 'reorder-above',
+      currentLevel: 1,
+    });
+    press('Enter');
+
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith('x', 'b', {
+      type: 'reorder-above',
+      currentLevel: 1,
+      indentPerLevel: 10,
+    });
+    expect(reorder.getInstruction('b')).toBeNull();
+  });
 });

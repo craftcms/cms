@@ -14,6 +14,7 @@
   import type {StructureMove} from '@/modules/elements/index/composables/useElementIndexStructure';
   import {
     type StructureDropType,
+    STRUCTURE_INDENT,
     useStructureDrag,
   } from '@/modules/elements/index/composables/useStructureDrag';
   import {
@@ -23,6 +24,7 @@
     type TableSpacingValue,
   } from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
   import type {ElementIndexItemBehavior} from '@/modules/elements/types/item-behavior';
 
   const props = withDefaults(
@@ -158,6 +160,20 @@
     }
   }
 
+  /** Indents a structure row's drop line to the level the row would take. */
+  function structureDropInset(rowId: string | number): string | undefined {
+    const instruction = structureDrag.instructionFor(rowId);
+    const level =
+      instruction?.type === 'reparent'
+        ? instruction.desiredLevel
+        : instruction?.type === 'reorder-above' ||
+            instruction?.type === 'reorder-below'
+          ? instruction.currentLevel
+          : 0;
+
+    return level ? `${level * STRUCTURE_INDENT}px` : undefined;
+  }
+
   function structurePosition(id: string | number) {
     const up = props.canMoveRow(id, {type: 'up'});
     const down = props.canMoveRow(id, {type: 'down'});
@@ -273,6 +289,7 @@
         <DropIndicator
           v-if="reorderable && !readOnly"
           :edge="structureDropEdge(row.id)"
+          :inset="structureDropInset(row.id)"
         />
       </td>
       <td
@@ -288,6 +305,15 @@
             .canIndent="canMoveRow(row.original.id, {type: 'indent'})"
             .canOutdent="canMoveRow(row.original.id, {type: 'outdent'})"
             .moves="structureMoves(row.original.id)"
+            move-mode
+            @craft-reorder-start="
+              (event: Event) =>
+                structureDrag.startKeyboardMove({
+                  index: table.getRowModel().rows.indexOf(row),
+                  button: event.target as CraftReorderButton,
+                  label: rowLabel(row),
+                })
+            "
             :ref="(el: any) => structureDrag.setHandleRef(el, row.id)"
             @craft-reorder="onStructureReorder(row.original.id, $event)"
             @craft-move="

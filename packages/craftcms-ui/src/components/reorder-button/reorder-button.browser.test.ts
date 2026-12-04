@@ -144,7 +144,7 @@ it('offers Move in move mode, and starts a move from the focused invoker', async
   document.body.removeEventListener('craft-reorder-start', started);
 });
 
-it('disables Move for an only child, and leaves it out without move mode', async () => {
+it('disables Move for an only child outside a tree, and leaves it out without move mode', async () => {
   const button = await renderButton(
     '<craft-reorder-button position="only" move-mode></craft-reorder-button>'
   );
@@ -154,6 +154,11 @@ it('disables Move for an only child, and leaves it out without move mode', async
     );
 
   expect(move()?.disabled).toBe(true);
+
+  // In a tree, an only child can still change level or leave its parent.
+  button.nested = true;
+  await button.updateComplete;
+  expect(move()?.disabled).toBe(false);
 
   button.moveMode = false;
   await button.updateComplete;

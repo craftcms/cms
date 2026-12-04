@@ -29,7 +29,9 @@ Set `move-mode` (`moveMode`) to add a "Move" item to the top of the menu. Choosi
 
 The session doesn't move anything itself. It calls `onPreview` with the gap the item would land in, so the list can draw its drop indicator the way it does for a drag, and `onCommit` once the person drops it. Pass `announce` a function that writes to a live region.
 
-`DragList` and `useDragAndDrop()`'s `startKeyboardMove()` do all of this for Vue lists.
+For a tree, such as a `nested` button's structure, pass `levels`: the item's own level, and the levels it can take at each gap. The left and right arrow keys then change its level, and `onPreview` and `onCommit` get the level too.
+
+`DragList` and `useDragAndDrop()`'s `startKeyboardMove()` do all of this for Vue lists, including trees through its `tree` option.
 
 ## Accessibility
 

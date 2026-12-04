@@ -142,7 +142,8 @@ export function useElementStructureMoves(index: ElementIndexModel) {
     ) {
       toggleStructure(placement.newParentId);
     } else {
-      void index.refresh();
+      // Silent, so the rows, and the focused reorder button, stay put.
+      void index.refresh({silent: true});
     }
   }
 
