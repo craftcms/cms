@@ -27,9 +27,10 @@ use InvalidArgumentException;
  *
  * Two appearances:
  *
- * - **Section** (default) — a `<fieldset>` with the label as its `<legend>`, or
- *   a `<craft-disclosure>` when {@see self::collapsible()}. For a run of
- *   settings under a heading (“Advanced”, “Field Limit”).
+ * - **Section** (default) — a `<div>`, under its label as a heading, or a
+ *   `<craft-disclosure>` when {@see self::collapsible()}. For a run of
+ *   settings under a heading (“Advanced”). A {@see self::fieldset()} makes it
+ *   a `<fieldset>` with the label as its `<legend>`.
  * - **Field** ({@see self::asField()}) — a `<craft-field>` in fieldset mode,
  *   for several inputs that make up *one* logical field (“Asset Location” over
  *   a source select and a subpath input). Presentation settings from
@@ -57,6 +58,11 @@ class Group extends Container implements FieldGridItem
 
     private bool $asField = false;
 
+    private bool $fieldset = false;
+
+    /** How many labelled sections the one being rendered is inside. */
+    private static int $sectionDepth = 0;
+
     private ?int $width = null;
 
     /** @var list<string>|null */
@@ -72,9 +78,25 @@ class Group extends Container implements FieldGridItem
             return self::fieldHtml($node, $payload, $renderer);
         }
 
-        $children = self::childrenHtml($node, $payload, $renderer, [
-            'slot' => ($node->props['collapsible'] ?? false) ? 'content' : null,
-        ]);
+        $collapsible = $node->props['collapsible'] ?? false;
+        $section = $label && ! $collapsible;
+        // Nested sections take the next heading level down.
+        $level = min(2 + self::$sectionDepth, 6);
+
+        if ($section) {
+            self::$sectionDepth++;
+        }
+
+        try {
+            $children = self::childrenHtml($node, $payload, $renderer, [
+                'slot' => $collapsible ? 'content' : null,
+            ]);
+        } finally {
+            if ($section) {
+                self::$sectionDepth--;
+            }
+        }
+
         $attributes = [
             'data-ui-node' => $node->uid,
             ...self::visibilityAttributes($node->props),
@@ -84,7 +106,7 @@ class Group extends Container implements FieldGridItem
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
-        if ($node->props['collapsible'] ?? false) {
+        if ($collapsible) {
             return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
                 'open' => $node->props['expanded'] ?? false,
@@ -96,7 +118,11 @@ class Group extends Container implements FieldGridItem
             return Html::tag('div', $children, $attributes);
         }
 
-        return Html::tag('fieldset', Html::tag('legend', Html::encode($label)).$children, $attributes);
+        if ($node->props['fieldset'] ?? false) {
+            return Html::tag('fieldset', Html::tag('legend', Html::encode($label)).$children, $attributes);
+        }
+
+        return Html::tag('div', Html::tag("h$level", Html::encode($label), ['class' => 'group-label']).$children, $attributes);
     }
 
     /**
@@ -137,6 +163,17 @@ class Group extends Container implements FieldGridItem
     public function expanded(bool $expanded = true): static
     {
         $this->expanded = $expanded;
+
+        return $this;
+    }
+
+    /**
+     * Makes a labelled section a `<fieldset>`, with its label as the `<legend>`,
+     * for related inputs that answer one question. Otherwise the label is a heading.
+     */
+    public function fieldset(bool $fieldset = true): static
+    {
+        $this->fieldset = $fieldset;
 
         return $this;
     }
@@ -205,6 +242,7 @@ class Group extends Container implements FieldGridItem
             ...($this->collapsible && ! $this->asField ? ['collapsible' => true] : []),
             ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
             ...($this->asField ? ['asField' => true] : []),
+            ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
             ...Arr::whereNotNull([
                 'instructions' => $this->instructions,

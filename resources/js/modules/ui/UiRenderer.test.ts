@@ -52,6 +52,7 @@ import type {
   UiChange,
   UiControlPayload,
   UiControlOverrideProps,
+  UiNodePayload,
   UiPayload,
   UiProperties,
   UiValue,
@@ -2238,6 +2239,56 @@ describe('UiRenderer', () => {
         )
       ).not.toBeNull();
     }
+  });
+
+  it('renders a labelled group under a heading, or as a fieldset when asked', async () => {
+    app.unmount();
+    const group = (
+      uid: string,
+      props: Record<string, unknown>,
+      children: UiNodePayload[] = []
+    ): UiNodePayload => ({
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+      component: 'craft:group',
+      props: {label: uid, ...props},
+      uid,
+      children,
+    });
+    app = createApp({
+      render: () =>
+        h(UiRenderer, {
+          payload: {
+            scope: [],
+            refreshable: false,
+            nodes: [
+              group('section', {}, [group('nested', {})]),
+              group('inputs', {fieldset: true}),
+            ],
+            values: {},
+            errors: [],
+            globalErrors: [],
+          },
+        }),
+    });
+    const components = createCpComponentRegistry();
+    registerUiComponents(components);
+    components.install(app);
+    app.mount(container);
+    await nextTick();
+
+    const heading = (uid: string, tag: string) =>
+      container
+        .querySelector(`[data-ui-node="${uid}"] > ${tag}`)
+        ?.textContent?.trim();
+    expect(container.querySelector('[data-ui-node="section"]')!.tagName).toBe(
+      'DIV'
+    );
+    expect(heading('section', 'h2')).toBe('section');
+    expect(heading('nested', 'h3')).toBe('nested');
+    expect(container.querySelector('[data-ui-node="inputs"]')!.tagName).toBe(
+      'FIELDSET'
+    );
+    expect(heading('inputs', 'legend')).toBe('inputs');
   });
 
   const resolvedCardError = {

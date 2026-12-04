@@ -849,6 +849,13 @@ craft-card:has(> [data-cover]):has(
   }
 }
 
+/* A UI Group's label, over its section. */
+.group-label {
+  margin-block-end: var(--c-spacing-md);
+  font-size: var(--c-text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
 /* A UI node's layout (see `Nodes\Concerns\HasLayout`): a column or a row,
    spaced by the node. Unset, the gap matches the one between fields. Every
    layout sets its own, so a nested one never takes its parent's. */

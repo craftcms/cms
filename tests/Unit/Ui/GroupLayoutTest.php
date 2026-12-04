@@ -67,3 +67,22 @@ it('renders a card’s layout in HTML', function () {
 
     expect($html)->toContain('<div class="ui-layout" style="--ui-layout-gap: var(--c-spacing-sm);">');
 });
+
+it('renders a labelled group under a heading, or as a fieldset when asked', function () {
+    $ui = Ui::make([
+        Group::make('section', [
+            Heading::make('a', 'A'),
+            Group::make('nested', [Heading::make('b', 'B')])->label('Nested'),
+        ])->label('Section'),
+        Group::make('inputs', [Heading::make('c', 'C')])->label('Inputs')->fieldset(),
+    ]);
+    $payload = resolveUi($ui);
+    $html = app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext));
+
+    expect($payload['nodes'][0]['props'])->not->toHaveKey('fieldset')
+        ->and($payload['nodes'][1]['props']['fieldset'])->toBeTrue()
+        ->and($html)->toContain('<h2 class="group-label">Section</h2>')
+        ->toContain('<h3 class="group-label">Nested</h3>')
+        ->toContain('<legend>Inputs</legend>')
+        ->and(substr_count($html, '<fieldset'))->toBe(1);
+});

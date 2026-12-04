@@ -5,7 +5,7 @@
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed} from 'vue';
+  import {computed, inject, provide, type InjectionKey} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
   import type {UiLayout} from './layout';
@@ -30,6 +30,8 @@
     expanded?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
+    /** Renders a labelled section as a `fieldset` rather than under a heading. */
+    fieldset?: boolean;
     required?: boolean;
     instructions?: string | null;
     instructionsHtml?: string;
@@ -60,6 +62,19 @@
   const emit = defineEmits<{
     (event: 'change', change: UiChange): void;
   }>();
+  /** Nested sections take the next heading level down. */
+  const headingLevelKey: InjectionKey<number> = Symbol.for(
+    'craft.ui.groupHeadingLevel'
+  );
+  const headingLevel = inject(headingLevelKey, 2);
+  const isSection = Boolean(
+    props.node.props.label &&
+    !props.node.props.asField &&
+    !props.node.props.collapsible
+  );
+  if (isSection) {
+    provide(headingLevelKey, Math.min(headingLevel + 1, 6));
+  }
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -179,7 +194,7 @@
       :is="
         node.props.collapsible
           ? 'craft-disclosure'
-          : node.props.label
+          : node.props.label && node.props.fieldset
             ? 'fieldset'
             : 'div'
       "
@@ -196,9 +211,16 @@
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
     >
-      <legend v-if="!node.props.collapsible && node.props.label">
-        {{ node.props.label }}
-      </legend>
+      <template v-if="!node.props.collapsible && node.props.label">
+        <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>
+        <component
+          :is="`h${headingLevel}`"
+          v-else
+          :class="{'group-label': true, [`cp-h${headingLevel}`]: true}"
+        >
+          {{ node.props.label }}
+        </component>
+      </template>
       <UiLayoutList
         :slot="node.props.collapsible ? 'content' : undefined"
         :layout="node.props.layout ?? {direction: 'vertical'}"
