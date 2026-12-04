@@ -1421,9 +1421,11 @@ JS, [
                 ->ignorePlaceholders()
                 ->all();
 
-            // Get all the derivative owner’s nested elements, so we can compare
+            // Get all the derivative owner’s nested elements in the same site, so we can compare
+            // (the query factory may scope the query to the owner’s site, so use the owner from that site)
+            $localizedOwner = $localizedOwners[$canonicalOwner->siteId];
             /** @var NestedElementInterface[] $derivativeElements */
-            $derivativeElements = $this->nestedElementQuery($owner)
+            $derivativeElements = $this->nestedElementQuery($localizedOwner)
                 ->siteId($canonicalOwner->siteId)
                 ->status(null)
                 ->trashed(null)
@@ -1431,9 +1433,27 @@ JS, [
                 ->indexBy('canonicalId')
                 ->all();
 
+            // Keep the derivative’s own sort order if it was modified for this site
+            $mergeSortOrder = !$this->isModified($localizedOwner);
+
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
                     $derivativeElement = $derivativeElements[$canonicalElement->id];
+
+                    if (
+                        $mergeSortOrder &&
+                        !$canonicalElement->trashed &&
+                        $derivativeElement->getSortOrder() !== $canonicalElement->getSortOrder()
+                    ) {
+                        Db::update(Table::ELEMENTS_OWNERS, [
+                            'sortOrder' => $canonicalElement->getSortOrder(),
+                        ], [
+                            'elementId' => $derivativeElement->id,
+                            'ownerId' => $owner->id,
+                        ], updateTimestamp: false);
+                        // in case it gets saved below
+                        $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
+                    }
 
                     // Has it been soft-deleted?
                     if ($canonicalElement->trashed) {
