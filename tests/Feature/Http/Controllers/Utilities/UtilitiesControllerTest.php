@@ -91,7 +91,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
             ->etc()
         );
 
-    get('/admin/utilities/queue-manager')
+    get('/admin/utilities/updates')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui', null)
             ->etc()

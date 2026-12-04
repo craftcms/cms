@@ -33,6 +33,7 @@
   import {useElementQuickEdit} from '@/modules/elements/composables/useElementQuickEdit';
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
   import UiModal from './UiModal.vue';
+  import TableActionButton from './table/TableActionButton.vue';
   import {useInertiaTable} from './useInertiaTable';
   import {UiTableFlush, UiTableRefresh} from './runtime';
   import type {UiValues} from './types';
@@ -41,6 +42,7 @@
     BulkActionDescriptor,
     BulkActionMenu,
     BulkActionSingle,
+    TableActions,
     TableCellValue,
     TableDate,
     TableHtml,
@@ -145,6 +147,7 @@
     if (typeof value !== 'object') return String(value);
     if (Array.isArray(value)) return value.map((link) => link.label).join(' ');
     if ('date' in value) return value.date;
+    if ('actions' in value) return '';
     // `html` cells could hold anything (a working custom element, not just markup) — there's no
     // safe, generic way to reduce that to plain text, so a row relying on one for its primary
     // content needs its own explicit `_search` to stay searchable.
@@ -280,6 +283,16 @@
     });
   }
 
+  function renderActions(cell: TableActions) {
+    return h(
+      'div',
+      {class: 'flex flex-nowrap justify-end gap-sm'},
+      cell.actions.map((action) =>
+        h(TableActionButton, {action, onDone: refreshTable})
+      )
+    );
+  }
+
   function renderIcon(icon: TableIcon) {
     return h('craft-icon', {
       name: icon.icon,
@@ -389,7 +402,8 @@
                 renderLink(link),
               ]);
             } else if (value !== null && typeof value === 'object') {
-              if (isMenu(value)) rendered = renderMenu(value);
+              if ('actions' in value) rendered = renderActions(value);
+              else if (isMenu(value)) rendered = renderMenu(value);
               else if (isIcon(value)) rendered = renderIcon(value);
               else if (isHtml(value)) rendered = renderHtmlCell(value);
               else if ('date' in value) rendered = h(Date, {value: value.date});

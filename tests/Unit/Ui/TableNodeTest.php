@@ -27,6 +27,29 @@ it('renders dated cells as readable times and missing dates as empty cells witho
         ->and($cells->eq(1)->text())->toBe('');
 });
 
+it('renders action cells as forms that post without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('jobs')
+            ->columns([['key' => 'actions', 'label' => 'Actions']])
+            ->rows([[
+                'actions' => ['actions' => [[
+                    'label' => 'Release',
+                    'url' => 'https://example.com/release',
+                    'confirm' => 'Release it?',
+                    'params' => ['force' => true],
+                ]]],
+            ]]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $form = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('tbody td form');
+
+    expect($form->attr('method'))->toBe('post')
+        ->and($form->attr('action'))->toBe('https://example.com/release')
+        ->and($form->attr('data-confirm'))->toBe('Release it?')
+        ->and($form->filter('input[name="force"]')->attr('value'))->toBe('1')
+        ->and($form->filter('button')->text())->toBe('Release');
+});
+
 it('serializes keyed rows as a JSON list in their supplied order', function (bool $asCollection) {
     $rows = [
         'review' => ['id' => 20, 'name' => 'Editorial review'],

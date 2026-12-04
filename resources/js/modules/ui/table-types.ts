@@ -54,6 +54,22 @@ export interface TableDate {
   date: string;
 }
 
+/** A button that posts to a URL, then reloads the table. */
+export interface TableAction {
+  label: string;
+  url: string;
+  icon?: string;
+  /** A `craft-button` variant, such as `danger-plain`. */
+  variant?: string;
+  /** Asked before posting. */
+  confirm?: string;
+  params?: Record<string, unknown>;
+}
+
+export interface TableActions {
+  actions: TableAction[];
+}
+
 export interface BulkActionSingle {
   label: string;
   url: string;
@@ -80,7 +96,8 @@ export type TableCellValue =
   | TableMenu
   | TableIcon
   | TableHtml
-  | TableDate;
+  | TableDate
+  | TableActions;
 
 export interface TableStatus {
   value?: string;

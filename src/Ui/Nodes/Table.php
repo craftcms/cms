@@ -137,6 +137,10 @@ class Table implements Node
      * without sanitization in both renderers. Encode untrusted content with
      * {@see Html::encode()} before passing it.
      *
+     * `['actions' => list<array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array}>]`
+     * cells are buttons that post `params` to `url`, after confirming `confirm` if set, show the
+     * response's message, and reload the table.
+     *
      * A link with `'slideout' => true` opens its URL's screen in a slideout, and reloads the
      * table once that screen is saved. `'slideoutWidth'` sets that slideout's width as a CSS
      * length (e.g. `'85vw'`).
@@ -505,6 +509,23 @@ class Table implements Node
         return $this;
     }
 
+    /** @param array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array<string, mixed>} $action */
+    private static function actionHtml(array $action): string
+    {
+        $inputs = Html::csrfInput();
+
+        foreach ($action['params'] ?? [] as $name => $value) {
+            $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : json_encode($value));
+        }
+
+        return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), ['type' => 'submit', 'class' => 'btn small']), array_filter([
+            'method' => 'post',
+            'action' => $action['url'],
+            'class' => 'inline',
+            'data-confirm' => $action['confirm'] ?? null,
+        ]));
+    }
+
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $columns = $node->props['columns'];
@@ -543,6 +564,7 @@ class Table implements Node
                 $value = $row[$column['key']] ?? '';
 
                 $rendered = match (true) {
+                    is_array($value) && array_key_exists('actions', $value) => implode(' ', array_map(self::actionHtml(...), $value['actions'])),
                     is_array($value) && array_key_exists('items', $value) => implode(', ', array_map($renderLink, $value['items'])),
                     is_array($value) && array_key_exists('icon', $value) => Html::encode($value['label'] ?? ''),
                     is_array($value) && array_key_exists('html', $value) => $value['html'],

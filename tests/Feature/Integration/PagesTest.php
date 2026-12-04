@@ -120,9 +120,7 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/queue-manager',
         'title' => 'Queue Manager',
-        'extraContent' => [
-            ['rendered' => '<QueueManager'],
-        ],
+        'ui' => true,
     ],
     [
         'url' => '/utilities/deprecation-errors',

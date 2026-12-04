@@ -2,7 +2,7 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, nextTick, type App} from 'vue';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import {registerUiComponents} from './register';
-import type {UiNodePayload} from './types';
+import type {UiNodePayload, UiValues} from './types';
 import UiRenderer from './UiRenderer.vue';
 
 const {visit} = vi.hoisted(() => ({visit: vi.fn()}));
@@ -64,7 +64,7 @@ const textField = (name: string): UiNodePayload => ({
 
 async function mount(
   nodes: UiNodePayload[],
-  values: Record<string, unknown> = {}
+  values: UiValues = {}
 ): Promise<HTMLElement> {
   vi.stubGlobal(
     'fetch',

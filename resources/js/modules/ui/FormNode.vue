@@ -10,13 +10,19 @@
   import UiLayoutList from './UiLayoutList.vue';
   import {UiFormKey} from './form';
   import type {UiLayout} from './layout';
-  import type {UiChange, UiNodePayload, UiPayload, UiValues} from './types';
+  import type {
+    UiChange,
+    UiNodePayload,
+    UiPayload,
+    UiProperties,
+    UiValues,
+  } from './types';
 
   const props = defineProps<{
     node: UiNodePayload<{
       action: string;
       method: 'get' | 'post' | 'put' | 'patch' | 'delete';
-      params?: Record<string, unknown>;
+      params?: UiProperties;
       confirm?: string;
       layout?: UiLayout;
     }>;

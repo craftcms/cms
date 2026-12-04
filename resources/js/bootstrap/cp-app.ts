@@ -18,9 +18,9 @@ import {useTheme} from '@/common/composables/useTheme';
  * render, so they load when one of those pages first does.
  */
 const pageComponents = {
-  QueueManager: defineAsyncComponent(
+  QueueJobToolbar: defineAsyncComponent(
     () =>
-      import('@/modules/utilities/components/queue-manager/QueueManager.vue')
+      import('@/modules/utilities/components/queue-manager/QueueJobToolbar.vue')
   ),
   QueueManagerToolbar: defineAsyncComponent(
     () =>
