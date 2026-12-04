@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers;
 
 use CraftCms\Cms\Cp\SiteSwitcher;
+use CraftCms\Cms\Element\ElementSources as ElementSourcesService;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Controllers\Concerns\AppliesStoredViewState;
 use CraftCms\Cms\Http\Controllers\Concerns\RedirectsToShownSource;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\ViewModels\EntryIndexViewModel;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+
+use function CraftCms\Cms\cp_redirect;
 
 /**
  * @since 6.0.0
@@ -26,6 +30,12 @@ readonly class ContentIndexController
 
     public function __invoke(ElementIndexRequest $request, string $page, ?string $sectionHandle = null): Response|RedirectResponse
     {
+        $pageRedirect = $this->pageRedirect($page, $sectionHandle);
+
+        if ($pageRedirect !== null) {
+            return $pageRedirect;
+        }
+
         $makeViewModel = fn (): EntryIndexViewModel => new EntryIndexViewModel(
             request: $request,
             page: $page,
@@ -40,6 +50,37 @@ readonly class ContentIndexController
         return $this->singleRedirect($request, $viewModel)
             ?? $this->shownSourceRedirect($request, $viewModel, $sectionHandle !== null && $sectionHandle !== '')
             ?? Inertia::render('content/Index', [$this->withStoredViewState($request, $viewModel, $makeViewModel)]);
+    }
+
+    /**
+     * Sends a page that has no source the user can open to the section's own
+     * page, when the URL names one, or else to the first page. Sources that
+     * aren't arranged into named pages are all listed on `content/entries`.
+     */
+    private function pageRedirect(string $page, ?string $sectionHandle): ?RedirectResponse
+    {
+        $pages = ElementSources::getPages(Entry::class);
+        $pageNameId = ElementSources::pageNameId($page);
+
+        if ($pages->contains(fn (string $name): bool => ElementSources::pageNameId($name) === $pageNameId)) {
+            return null;
+        }
+
+        if ($sectionHandle !== null && $sectionHandle !== '') {
+            $sectionUri = Sections::getSectionByHandle($sectionHandle)?->getCpIndexUri();
+
+            if ($sectionUri !== null && $sectionUri !== "content/$page/$sectionHandle") {
+                return cp_redirect($sectionUri);
+            }
+        }
+
+        $firstPage = $pages->first();
+
+        if ($firstPage || $pageNameId !== 'entries') {
+            return cp_redirect(sprintf('content/%s', $firstPage ? ElementSourcesService::pageSlug($firstPage) : 'entries'));
+        }
+
+        return null;
     }
 
     /**

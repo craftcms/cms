@@ -52,6 +52,7 @@ use Inertia\Testing\AssertableInertia;
 use Mockery\MockInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
@@ -688,6 +689,28 @@ it('sends a page that names no source to the source it shows', function () {
     // “All entries” shares the page's own URL, so there's nowhere to go.
     get("/{$this->cpTrigger}/content/first")->assertOk();
 });
+
+it('sends a page with no source the user can open to the first page', function (?string $pageName, string $pageSlug, array $missingSlugs) {
+    $section = Section::factory()->create(['type' => SectionType::Channel]);
+
+    if ($pageName !== null) {
+        app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.EntryElement::class, [
+            ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => $pageName],
+            ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:$section->uid", 'page' => $pageName],
+            ['type' => ElementSources::TYPE_HEADING, 'key' => 'heading:1', 'heading' => 'Channels', 'page' => 'Second'],
+        ]);
+    }
+
+    get("/{$this->cpTrigger}/content/$pageSlug")->assertOk();
+
+    foreach ($missingSlugs as $missingSlug) {
+        get("/{$this->cpTrigger}/content/$missingSlug")->assertRedirect(cp_url("content/$pageSlug"));
+        get("/{$this->cpTrigger}/content/$missingSlug/{$section->handle}")->assertRedirect(cp_url("content/$pageSlug/{$section->handle}"));
+    }
+})->with([
+    'no pages' => [null, 'entries', ['nope']],
+    'named page' => ['First', 'first', ['nope', 'entries', 'second']],
+]);
 
 it('sends a page to the source it shows, whatever its name', function (string $name) {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
