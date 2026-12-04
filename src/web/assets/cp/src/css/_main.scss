@@ -8146,7 +8146,8 @@ $min2ColWidth: 400px;
   }
 
   &--critical {
-    color: var(--red-600);
+    // Craft 6’s vivid red, which passes AA on release rows (--red-600 doesn’t)
+    color: #d50026;
   }
 
   &--high {
