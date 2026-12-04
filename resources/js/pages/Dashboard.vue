@@ -571,7 +571,15 @@
         <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
         <div
           id="dashboard-grid"
-          :ref="(el) => (container = (el as HTMLElement) ?? undefined)"
+          :ref="
+            (el) => {
+              // Switching back to an earlier tab mounts its panel before the
+              // later one unmounts, so only the shown tab's panel unsets it.
+              if (el || tab.key === selectedTab) {
+                container = (el as HTMLElement) ?? undefined;
+              }
+            }
+          "
           class="dashboard-grid"
         >
           <Widget
@@ -594,6 +602,12 @@
 <style scoped>
   .dashboard-tabs {
     margin-block-end: var(--c-spacing-lg);
+  }
+
+  /* The first tab's label and selected indicator start where the rail does,
+     its hover fill hanging past it. */
+  .dashboard-tabs > craft-tab:first-of-type {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
   }
 
   /* Its height comes from the widgets placed in it, so it ends at the last

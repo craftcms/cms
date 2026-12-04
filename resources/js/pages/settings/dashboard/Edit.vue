@@ -714,7 +714,13 @@
                   <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
                   <div
                     :ref="
-                      (el) => (container = (el as HTMLElement) ?? undefined)
+                      (el) => {
+                        // As on the dashboard, only the shown tab's panel
+                        // unsets it.
+                        if (el || tab.key === selectedTab) {
+                          container = (el as HTMLElement) ?? undefined;
+                        }
+                      }
                     "
                     class="dashboard-grid"
                   >
@@ -929,6 +935,12 @@
 
   .dashboard-tabs {
     margin-block-end: var(--c-spacing-lg);
+  }
+
+  /* The first tab's label and selected indicator start where the rail does,
+     its hover fill hanging past it. */
+  .dashboard-tabs > craft-tab:first-of-type {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
   }
   .dashboard-grid {
     position: relative;

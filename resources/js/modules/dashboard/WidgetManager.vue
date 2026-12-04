@@ -257,6 +257,12 @@
 </template>
 
 <style scoped>
+  /* Only the handle drags, unlike the field layout designer elements these
+     are styled after. */
+  .widget-manager__item.fld-element {
+    cursor: auto;
+  }
+
   .widget-manager__name {
     flex: 1;
     min-inline-size: 0;
