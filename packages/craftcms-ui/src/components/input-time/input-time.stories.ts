@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
+import {expect} from 'storybook/test';
 import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-time.js';
@@ -38,6 +39,11 @@ export const Default: Story = {};
  */
 export const MinuteIncrement: Story = {
   args: {'minute-increment': 15, 'help-text-slot': 'Quarter-hour steps.'},
+  play: async ({canvasElement}) => {
+    const input =
+      canvasElement.querySelector<CraftInputTime>('craft-input-time')!;
+    await expect(input.minuteIncrement).toBe(15);
+  },
 };
 
 /**

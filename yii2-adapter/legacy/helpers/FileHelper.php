@@ -28,6 +28,8 @@ use yii\base\ErrorException;
 use yii\base\Exception;
 use ZipArchive;
 
+use function Illuminate\Support\defer;
+
 /**
  * Class FileHelper
  *

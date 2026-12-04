@@ -125,7 +125,12 @@ export class Notification {
     if (svg) {
       icon.append(svg);
     }
-    body.append(icon);
+    // the icon sets its own font size, so a box in the message's font centers
+    // it on the message's first line
+    const iconLine = document.createElement('span');
+    iconLine.className = 'notification-icon-line';
+    iconLine.append(icon);
+    body.append(iconLine);
 
     const main = document.createElement('div');
     main.className = 'notification-main';

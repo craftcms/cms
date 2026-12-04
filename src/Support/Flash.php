@@ -202,7 +202,7 @@ class Flash
     private static function defaultSettings(string $type): array
     {
         return match ($type) {
-            'success' => ['icon' => 'check', 'iconLabel' => t('Success')],
+            'success' => ['icon' => 'circle-check', 'iconLabel' => t('Success')],
             'error' => ['icon' => 'alert', 'iconLabel' => t('Error')],
             default => ['icon' => 'info', 'iconLabel' => t('Notice')],
         };

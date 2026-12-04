@@ -236,6 +236,20 @@ readonly class Icons
         return $cache[$cacheKey] = $svg;
     }
 
+    /**
+     * Returns the HTML for a thumbnail that shows an icon, such as an entry type’s icon or an Icon field’s value,
+     * small within a box that fills the thumbnail’s space.
+     *
+     * @param  string|null  $color  The color to give the thumbnail, such as an entry type’s.
+     */
+    public static function thumbHtml(string $icon, ?string $color = null): string
+    {
+        return Html::tag('div', self::svg($icon), [
+            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
+            'data-color' => $color,
+        ]);
+    }
+
     public static function fallbackSvg(string $label): string
     {
         static $cache = [];

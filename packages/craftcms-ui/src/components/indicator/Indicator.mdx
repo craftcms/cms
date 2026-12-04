@@ -26,8 +26,9 @@ driven by attributes.
 `success`, `warning`, `danger`, `info`) or **palette swatch** (`red`, `orange`,
 `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`,
 `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `gray`, `white`,
-`black`) resolves to the matching `--c-color-<name>-fill-loud` design token. Any
-other value — a hex code, `rgb()`, a gradient, or a custom property — is used
+`black`) resolves to the matching `--c-color-<name>-border-normal` design token,
+which keeps 3:1 against the page in every color (`white` and `black` keep their
+`fill-loud`). Any other value — a hex code, `rgb()`, a gradient, or a custom property — is used
 verbatim.
 
 Prefer the variant and swatch names so indicators stay consistent with the rest

@@ -1,7 +1,7 @@
 # Asset Transformers
 
-A **transformer** turns an Asset and a transform definition into an `AssetTransformResult` with a URL and MIME type.
-Transformers are set with the `assets` setting in `config/craft/general.php`. Each transformer has a name, a
+A _transformer_ turns an Asset and a transform definition into an `AssetTransformResult` with a URL and MIME type.
+Transformers are defined with the `assets` setting in `config/craft/general.php`. Each transformer has a name, a
 `driver` such as `craft` or `imgix`, and that driver's settings. Craft defines the `craft` transformer. Plugins register
 other drivers.
 
@@ -54,11 +54,11 @@ setting empty:
 )
 ```
 
-An unset variable leaves it `null`, so that environment uses `craft`. Set the volume setting when one volume needs a different transformer than the rest, such as a Cloud
-volume next to an S3 volume.
+An unset variable leaves it `null`, so that environment uses `craft`. Set the volume setting when one volume needs a
+different transformer than the rest, such as a Cloud volume next to an S3 volume.
 
-A hosting package can set its own default, as Craft Cloud's does, by setting it only when it's `null`. That way it
-doesn't override a project that chose one.
+A hosting package can set its own default (as Craft Cloud's does) by setting it only when it's `null`, so it doesn't
+override a project that chose one.
 
 ### Multiple transformers of the same type
 
@@ -74,14 +74,15 @@ choose it in the volumes that need it:
 
 Craft builds one driver instance per transformer.
 
-6.0.0-beta.1 and beta.2 set transformers with an `asset_transformer` key on disks in `config/filesystems.php`. Craft still reads
-it, after a volume's Asset Transformer setting and before the `defaultTransformer`, and logs a deprecation warning. Its `has_urls`
-setting still applies, and still defaults to `false` when `output_disk` names a disk other than the volume's. Move the value to the volume's setting or to the `assets` setting, then remove the key.
+6.0.0-beta.1 and beta.2 set transformers with an `asset_transformer` key on disks in `config/filesystems.php`. Craft
+still reads it, after a volume's Asset Transformer setting and before the `defaultTransformer`, and logs a deprecation
+warning. Its `has_urls` setting still applies, and still defaults to `false` when `output_disk` names a disk other than
+the volume's. Move the value to the volume's setting or to the `assets` setting, then remove the key.
 
 ### Invalid configuration
 
-Craft checks a transformer when it's first used, not at boot. If a volume or the `defaultTransformer` names a transformer that
-isn't defined, whose driver isn't registered, or whose driver rejects its settings:
+Craft checks a transformer when it's first used, not at boot. If a volume or the `defaultTransformer` names a
+transformer that isn't defined, whose driver isn't registered, or whose driver rejects its settings:
 
 - With debug mode on, Craft throws the exception, such as an `AssetTransformDriverNotFoundException`.
 - Otherwise, Craft logs a warning once per process, and the volume uses the `craft` transformer.
@@ -123,7 +124,7 @@ transformer shares them. Two transformers with the same driver keep separate val
 ## The `craft` driver
 
 The `craft` driver generates transforms with Craft's own image processing. Transformers that use it, including the
-`craft` transformer, take these keys, with `generateTransformsBeforePageLoad` as a boolean. They ignore other keys.
+`craft` transformer, take these keys and ignore any others. `generateTransformsBeforePageLoad` must be a boolean.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -136,14 +137,14 @@ disk is publicly readable, point it at a private disk, or give private volumes a
 output disk, as in [Different output disks per volume](#different-output-disks-per-volume). Temporary uploads always
 keep their transforms on the temporary upload disk.
 
-Transforms have URLs when the volume does, built by the disk they're stored on, the same way the volume's own files
-get theirs. The output disk must serve its files at those URLs, such as with a `url` in its config in
-`config/filesystems.php`. A local disk without a `url` builds `/storage/...` URLs, which only work after
+Transforms have URLs when the volume does. The disk they're stored on builds their URLs, the same way the volume's
+disk builds URLs for its own files. The output disk must serve its files at those URLs, such as with a `url` in its
+config in `config/filesystems.php`. A local disk without a `url` builds `/storage/...` URLs, which only work after
 `php artisan storage:link`. Transforms of volumes without public URLs are served through an action URL.
 
-A Craft 5 volume's Transform Filesystem and Transform Subpath become `outputDisk`, pointing at a `scoped` disk when
-there was a subpath. Craft doesn't carry them over. The Yii2 Loose Ends utility lists volumes that had a
-separate transform filesystem.
+The Craft 6 equivalent of a Craft 5 volume's Transform Filesystem and Transform Subpath settings is `outputDisk`,
+pointing at a `scoped` disk when there was a subpath. Craft doesn't carry them over, so set `outputDisk` yourself. The
+Yii2 Loose Ends utility lists volumes that had a separate transform filesystem.
 
 ### Different output disks per volume
 
@@ -158,9 +159,9 @@ volumes' Asset Transformer setting:
 
 Craft doesn't record where each transform is stored. After pointing `outputDisk` at a different disk, or changing
 where a disk stores files, such as a `scoped` disk's `prefix` or a bucket, clear the asset transform index with
-`php artisan craft:clear-caches transform-indexes` or Utilities → Caches, so transforms are generated again in the new
-location. Craft doesn't delete the old files, so clear them yourself. Changing
-`generateTransformsBeforePageLoad` keeps existing transforms.
+`php artisan craft:clear-caches transform-indexes` or **Utilities → Caches**, so transforms are generated again in the
+new location. Craft doesn't delete the old files, so remove them manually. Changing `generateTransformsBeforePageLoad`
+keeps existing transforms.
 
 Changing a volume's Asset Transformer setting clears that volume's transform index for you. Changing which transformer
 an environment variable or the `defaultTransformer` names doesn't, so clear the index after those changes too.
@@ -234,9 +235,9 @@ class RemoteImageDriver implements AssetTransformDriver
 
 This example needs a public source URL. For private Assets, upload the source or sign the request.
 
-The `defaultTransformer` applies to volumes without public URLs too, including the temporary uploads volume. If your driver can't serve them, check
-`$request->asset->getVolume()->sourceHasUrls()` and hand the request to the `craft` transformer with
-`app(AssetTransformers::class)->transformer('craft')->transform($request)`.
+The `defaultTransformer` applies to volumes without public URLs too, including the temporary uploads volume. If your
+driver can't serve them, check `$request->asset->getVolume()->sourceHasUrls()` and hand the request to the `craft`
+transformer with `app(AssetTransformers::class)->transformer('craft')->transform($request)`.
 
 ### Definition
 
@@ -252,10 +253,10 @@ only include core parameters. Validate any undeclared parameters your driver use
 
 ### Immediate generation
 
-`$request->immediately` is `true` when the caller wants the transform generated before its URL is returned, such as
-within `AssetTransformers::withImmediateTransforms()` or for a GraphQL `immediately: true` argument, `false`
-when it explicitly doesn't, and `null` when it has no preference. Drivers that generate transforms when their URL is
-first requested can honor it; others can ignore it.
+`$request->immediately` is `true` when the caller wants the transform generated before its URL is returned (such as
+within `AssetTransformers::withImmediateTransforms()` or for a GraphQL `immediately: true` argument), `false` when it
+explicitly doesn't, and `null` when it has no preference. Drivers that generate transforms when their URL is first
+requested can honor it, and others can ignore it.
 
 ### Settings
 
@@ -328,7 +329,8 @@ class RemoteImageDriver implements AssetTransformDriver, PreloadsAssetTransforms
 }
 ```
 
-Asset queries using `withTransforms()` call it once per transformer. A batch can include assets from several volumes. Preloading is a hint; the driver doesn't have to generate anything.
+Asset queries using `withTransforms()` call it once per transformer. A batch can include assets from several volumes.
+Preloading is only a hint, and the driver doesn't have to generate anything.
 
 ### Cache invalidation
 
@@ -336,11 +338,12 @@ Craft fires `AssetTransformsInvalidating` when an Asset's transforms are out of 
 Drivers with their own index or cache should listen for it.
 
 Craft doesn't fire an event when settings change, since they're in a config file. If results depend on settings,
-include them in your cache keys. The `craft` driver doesn't, so clear its index after changing where it stores transforms.
+include them in your cache keys. The `craft` driver doesn't, so clear its index after changing where it stores
+transforms.
 
 ### Failures
 
-- Throw `NotSupportedException` if the driver can't handle the source Asset's file type. The Control Panel shows a file
+- Throw `NotSupportedException` if the driver can't handle the source Asset's file type. The control panel shows a file
   icon instead.
 - Throw `AssetTransformFailedException` if a supported transform fails.
 - Let unexpected exceptions propagate.

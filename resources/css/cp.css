@@ -25,6 +25,7 @@ CP Styles
 @import './range.css' layer(cp);
 @import './content-block.css';
 @import './messages.css';
+@import './compare.css';
 @import './slideout.css';
 @import './modal.css' layer(cp);
 @import './menu.css' layer(cp);
@@ -255,15 +256,18 @@ Temporary holding for cp-pane styles until craft-pane is a thing
 @layer components {
   :is(.cp-h1, .cp-h2, .cp-h3, .cp-h4, .cp-h5, .cp-h6) {
     margin: 0;
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .cp-h1 {
     font-size: var(--c-text-xl);
+    font-weight: normal;
+    line-height: 1.2;
   }
 
   .cp-h2 {
     font-size: var(--c-text-lg);
+    font-weight: 500;
     line-height: 1.25;
   }
 
@@ -344,7 +348,7 @@ Sidebar metadata
 }
 
 .cp-metadata-list dt {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-metadata-list__item {

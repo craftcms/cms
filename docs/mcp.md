@@ -18,9 +18,9 @@ When an endpoint is under the control panel, such as `/admin/mcp`, Craft treats 
 
 ## How a request is handled
 
-Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. `DELETE` with those headers tears down the session. Modern clients send protocol metadata on each request without a session.
+Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. A `DELETE` request with those headers ends the session. Clients using the stateless protocol send protocol metadata with each request instead of opening a session.
 
-Handshake sessions use Laravel's default cache store, with a one-hour sliding expiration. Configure a persistent store such as Redis or the database, not `array` or `null`. Multi-instance deployments must share that store, or use session affinity with persistent local storage. Public sessions are separate from authenticated sessions, which are bound to the user's ID and granted MCP scopes. Sessions never replace authentication or preserve capability approvals: permissions, scopes, and public approvals are checked on every request.
+Handshake sessions use Laravel's default cache store, with a one-hour sliding expiration. Configure a persistent store such as Redis or the database, not `array` or `null`. Deployments with more than one instance must share that store, or use session affinity with persistent local storage. Public sessions are separate from authenticated sessions, which are bound to the user's ID and granted MCP scopes. Sessions never replace authentication or preserve capability approvals: permissions, scopes, and public approvals are checked on every request.
 
 ```mermaid
 sequenceDiagram
@@ -83,7 +83,7 @@ One set of tools works with every element type. Each takes a `type`, such as `en
 | `elements_validate`     | Validates an element, optionally with proposed changes, without saving it   |
 | `elements_duplicate`    | Duplicates an element, for types that support it                            |
 
-The tools' own input schemas are kept small, because clients load every tool definition into the agent's context. Each type's full schemas live in its description instead, which `elements_schema` returns. The same description is available as the `craft://element-types/{type}` resource, and `craft://element-types` lists the supported types. A description includes:
+Craft keeps the tools' own input schemas small, because clients load every tool definition into the agent's context. Each type's full schemas live in its description instead, which `elements_schema` returns. The same description is available as the `craft://element-types/{type}` resource, and `craft://element-types` lists the supported types. A description includes:
 
 - `criteria`, the element query criteria `elements_list` accepts;
 - `createAttributes` and `updateAttributes`, the built-in attributes `elements_create`, `elements_update`, and `elements_validate` accept;
@@ -94,7 +94,7 @@ Craft validates `criteria`, `attributes`, and `context` against these schemas an
 
 Operations that only make sense for one type keep their own tools, such as `assets_create`, which takes the file to upload, and `users_field_layout_update`.
 
-When the control panel would show deletion blockers before deleting an element, such as entries that relate to it or that a user authors, `elements_delete` deletes nothing. It returns `{deleted: false, blockers, acknowledgement}` instead. Calling it again with that `acknowledgement` deletes the element. The acknowledgement is a hash of the blockers, so it stops matching when what the delete affects changes, and the current blockers come back. `transferContentTo` moves a user's entries to another user, and `replaceRelationsWith` queues the control panel's “Replace relations” job for another element the user can edit; each takes care of its blocker. `replaceRelationsWith` can't be combined with `hardDelete`.
+When the control panel would show deletion blockers before deleting an element, such as entries that relate to it or that a user authors, `elements_delete` deletes nothing. It returns `{deleted: false, blockers, acknowledgement}` instead. Calling it again with that `acknowledgement` deletes the element. The acknowledgement is a hash of the blockers, so it stops matching when what the delete affects changes, and the current blockers come back. `transferContentTo` moves a user's entries to another user, and `replaceRelationsWith` queues the control panel's “Replace relations” job for another element the user can edit. Each option resolves its own blocker. `replaceRelationsWith` can't be combined with `hardDelete`.
 
 #### Nested entries
 
@@ -123,7 +123,7 @@ Put exactly one supported lookup key in `identifier`. Keep replacement values in
 
 `revision` is an opaque hash of the record's complete project config, including nested settings and field layouts. Pass the revision a change is based on as `expectedRevision` to `configuration_update` or `configuration_delete`. Craft compares it with the current config while holding the project config lock, and refuses the call without changing anything if the record has changed since. `expectedRevision` is optional for compatibility, but without it an update based on an old read can overwrite newer changes, such as replacing a field layout that another client has since changed. A user group's revision includes its permissions, and a user group CP navigation's revision includes the default navigation it builds on.
 
-All configuration tools require administrator access. Writes also require `allowAdminChanges`. Read the selected delete schema's effects before deleting: behavior depends on the type and can affect related content. For sites, `options.transferContentTo` selects the destination site ID. When the control panel would show deletion blockers, such as entries moved to the trash or relation fields that use the source, `configuration_delete` deletes nothing and returns `{type, deleted: false, blockers, acknowledgement}`. Pass the `acknowledgement` to delete, as with `elements_delete`. Existing `craft://` resources remain available. Permission assignment and project-config operations keep their dedicated tools.
+All configuration tools require administrator access. Writes also require `allowAdminChanges`. Read the effects in the selected delete schema before deleting, because what a delete does depends on the type and can affect related content. For sites, `options.transferContentTo` selects the destination site ID. When the control panel would show deletion blockers, such as entries moved to the trash or relation fields that use the source, `configuration_delete` deletes nothing and returns `{type, deleted: false, blockers, acknowledgement}`. Pass the `acknowledgement` to delete, as with `elements_delete`. Existing `craft://` resources remain available. Permission assignment and project-config operations keep their dedicated tools.
 
 ### Element source and condition tools
 
@@ -170,6 +170,8 @@ Each token carries one of three access levels. A broader scope includes the narr
 
 The user chooses the access level on the consent screen. It defaults to read only, and administrators are the only users offered full access. When a client authorizes again while the user still has an active token for it, Craft skips the consent screen and keeps the level the user chose before. Clients can send `prompt=consent` to show the screen anyway. Scopes only narrow access: the user's Craft permissions still apply. Upload sessions require `mcp:write`. The stdio server is not scoped.
 
+Each upload session from `assets_upload_prepare` comes with its own token in `upload.authorization.token`, so a client can transfer the file without the MCP access token. Hosted connectors need this, because the host keeps the access token and the agent transfers the file from its own shell. The token only lets its holder transfer the file for that session, check its status, and cancel it, as the user who prepared it, and only while that user is active. Transfers also recheck that the user can still upload to the destination. Creating or replacing the asset still needs the access token. The token is an HMAC of the session ID under the application key, so it works for as long as the session does: until it's used, canceled, or left inactive for `uploadSessionDuration`, or the application key changes. Revoking the access token doesn't end it. The upload URLs are on the host of the MCP request, so a site behind a reverse proxy must trust the proxy's forwarded headers to return public URLs.
+
 Craft adds its scopes and guard alongside the host application's Passport configuration. It does not replace existing scopes, the default scope, or the authorization guard.
 
 After authentication, the user needs no particular permission, unless the endpoint is under the control panel. Individual capabilities can require more. Capabilities that expose control panel details, such as `info_get`, `elements_schema`, and `preferences_*`, require `accessCp`.
@@ -201,13 +203,13 @@ The public server is configured in the control panel. Its settings are stored in
 
 ### Server instructions
 
-The admin server is the authenticated HTTP or stdio server acting as a Craft user, including editors. Its available capabilities depend on that user's permissions and `allowAdminChanges`. HTTP clients receive brief startup instructions through `server/discover`; stdio clients receive them during `initialize`. For users with control panel access, these direct clients to call `info_get` before using other Craft capabilities. For other users, who can't call `info_get`, they direct clients to read `guidance_get` and any matching skill before writing or editing content.
+The admin server is the authenticated HTTP or stdio server acting as a Craft user, who may be an editor rather than an administrator. Its available capabilities depend on that user's permissions and `allowAdminChanges`. HTTP clients receive brief startup instructions through `server/discover`; stdio clients receive them during `initialize`. For users with control panel access, these direct clients to call `info_get` before using other Craft capabilities. For other users, who can't call `info_get`, they direct clients to read `guidance_get` and any matching skill before writing or editing content.
 
 The `instructions` field in the `info_get` result contains the full guidance for discovery, identifiers, reading and editing content, pagination, and destructive operations, followed by site and plugin additions. Startup instructions stay below Claude Code's default 2,048-character limit. Task-specific guidance remains in element schemas and tool descriptions.
 
 The `mcp.instructions` general config setting appends site guidance to the core instructions. It accepts a string through the array or JSON configuration above, or through `McpConfig::create()->instructions('…')`.
 
-The `mcp.serverInstructions` general config setting adds short site-specific guidance, such as the content language or that new entries should be saved as drafts, to the startup instructions. It comes after Craft's own startup text and before text added through `CollectingServerInstructions`, and also accepts `McpConfig::create()->serverInstructions('…')`. The public server doesn't send it. Every user who can connect receives it, including users without control panel access, so it mustn't contain anything internal; put longer or internal guidance in `mcp.instructions`. Keep it short, since it's sent with every session. Some clients truncate startup instructions: Claude Code reads only the first 2,048 characters, including Craft's own.
+The `mcp.serverInstructions` general config setting adds short site-specific guidance, such as the content language or that new entries should be saved as drafts, to the startup instructions. It comes after Craft's own startup text and before text added through `CollectingServerInstructions`, and also accepts `McpConfig::create()->serverInstructions('…')`. The public server doesn't send it. Every user who can connect receives it, including users without control panel access, so it mustn't contain anything internal. Put longer or internal guidance in `mcp.instructions`. Keep it short, since it's sent with every session. Some clients truncate startup instructions: Claude Code reads only the first 2,048 characters, including Craft's own.
 
 Plugins can append instructions with a Laravel event listener registered in their service provider:
 
@@ -223,7 +225,7 @@ public function boot(): void
 }
 ```
 
-Craft combines core instructions, site instructions, and plugin contributions in that order, separated by blank lines. Empty contributions are omitted. The event exposes only plugin contributions, so listeners cannot remove core or site instructions. Instructions guide clients; the server still enforces permissions independently. Avoid secrets in instructions because every user who can connect to the admin server receives them.
+Craft combines core instructions, site instructions, and plugin contributions in that order, separated by blank lines. Empty contributions are omitted. The event exposes only plugin contributions, so listeners cannot remove core or site instructions. Instructions only guide clients. The server still enforces permissions on its own. Avoid secrets in instructions because every user who can connect to the admin server receives them.
 
 The `mcp.instructions` setting is for developers. The site’s team writes guidance for content in the control panel’s **AI Guidance & Skills** utility, and each user can add their own. Clients get it with the `guidance_get` tool, and the site’s skills with `skills_list` and `skills_get`. Users who can use the utility can save guidance with `guidance_update` and manage skills with `skills_create`, `skills_update`, and `skills_delete`, and any user can save their own guidance with `guidance_update_personal`. The core instructions tell clients to read guidance before writing content. See [Ask AI](ask-ai.md#guidance-and-skills).
 
@@ -274,7 +276,7 @@ Stdio activity events are labeled with the `MCP` origin, as HTTP ones are.
 - Capabilities are discovered once, when the session starts. Restart the client's server after changing the user's permissions or admin status.
 - Each message is handled in a fresh request scope, as each job in a queue worker is. Singleton services, such as those for fields, entry types, volumes, and project config, keep what they loaded for the life of the process. Restart the client's server after changing the content model elsewhere, such as in the control panel.
 - Capabilities marked with `#[RequiresHttp]` are not offered.
-- `assets_upload_prepare` returns upload URLs under the action trigger on `APP_URL`, which must be the site's absolute URL, so clients can upload files the server can't read, such as files on the host of a container it runs in. Each upload comes with its own token, in `upload.authorization.token`, which clients send as a bearer token and which only authorizes that upload.
+- `assets_upload_prepare` returns upload URLs under the action trigger on `APP_URL`, which must be the site's absolute URL. Over HTTP, they use the MCP server's own URL. Clients can then upload files the server can't read, such as files on the host of a container it runs in. Each upload comes with its own token in `upload.authorization.token`. Clients send it as a bearer token, and it only authorizes that upload.
 - `assets_download_url` returns download URLs under the action trigger on `APP_URL`, which must be the site's absolute URL. Over HTTP, they use the MCP server's own URL. Each URL carries a single-use token that expires after 10 minutes, and only works while the user who requested it can still view the asset.
 - The server writes only protocol messages to stdout. PHP errors go to stderr. Keep log channels that write to stdout disabled when running it.
 
@@ -381,7 +383,7 @@ Throw `Mcp\Exception\ToolCallException` for errors the client should see. The me
 
 Follow core's conventions where they apply:
 
-- Name tools `{plugin-or-resource}.{action}`, and choose names that will not collide with core.
+- Name tools in snake_case, prefixed with the plugin handle, such as `reviews_list` (see [Capabilities](#capabilities)), and choose names that will not collide with core.
 - Accept exactly one of `id`, `uid`, or `handle` when looking up a record, and reject ambiguous input.
 - Return list results as `['count' => ..., '{items}' => [...]]`.
 - Set `readOnlyHint` on reads and `destructiveHint` on deletes and replacements. Tools without `readOnlyHint: true` require the `mcp:write` scope.
@@ -735,4 +737,4 @@ it('lists reviews for an entry', function (): void {
 
 Laravel caches a route's controller instance. When a test sends several MCP requests whose available capabilities differ, call `Route::getRoutes()->getByName('craft.mcp.server')->flushController()` between them.
 
-Cover the authorization boundary as well as the happy path: a user without the required permission should get error `-32602`, and a user who cannot view a record should get the same error message as for a missing record.
+Test the authorization boundary as well as successful calls: a user without the required permission should get error `-32602`, and a user who cannot view a record should get the same error message as for a missing record.

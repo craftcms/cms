@@ -8,6 +8,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Tests\TestClasses\Route\ProjectConfigRouteController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Testing\AssertableInertia;
@@ -128,7 +129,7 @@ it('can show the edit route screen', function () {
 it('can create a route', function (array $uriParts, ?array $expectedUriParts) {
     $response = post(action([RoutesController::class, 'store']), [
         'uriParts' => $uriParts,
-        'template' => '_route',
+        'destination' => '_route',
         'siteUid' => null,
     ])->assertSessionHasNoErrors();
 
@@ -159,7 +160,7 @@ it('can create a site-specific route', function () {
 
     post(action([RoutesController::class, 'store']), [
         'uriParts' => ['news'],
-        'template' => '_route',
+        'destination' => '_route',
         'siteUid' => $siteUid,
     ])->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -177,13 +178,45 @@ it('can update a route', function () {
 
     patch(action([RoutesController::class, 'update'], ['uid' => $uid]), [
         'uriParts' => ['new/', ['year', '\d{4}']],
-        'template' => 'new',
+        'destination' => 'new',
         'siteUid' => null,
     ])->assertRedirect()
         ->assertSessionHasNoErrors();
 
     expect($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid.'.uriParts'))->toBe(['new/', ['year', '\d{4}']])
         ->and($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid.'.template'))->toBe('new');
+});
+
+it('saves a controller action destination as the route’s route', function () {
+    $uid = $this->routes->saveRoute(new Route(
+        uriParts: ['old'],
+        template: 'old',
+    ));
+
+    patch(action([RoutesController::class, 'update'], ['uid' => $uid]), [
+        'uriParts' => ['archive/', ['year', '\d{4}']],
+        'destination' => '\\'.ProjectConfigRouteController::class.'::class@archive',
+        'siteUid' => null,
+    ])->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $config = $this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid);
+
+    expect($config['route'] ?? null)->toBe(ProjectConfigRouteController::class.'@archive')
+        ->and($config)->not->toHaveKey('template');
+
+    get(action([RoutesController::class, 'edit'], ['uid' => $uid]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('route.route', ProjectConfigRouteController::class.'@archive'));
+});
+
+it('returns destination errors for a missing controller action', function () {
+    post(action([RoutesController::class, 'store']), [
+        'uriParts' => ['news'],
+        'destination' => ProjectConfigRouteController::class.'@missing',
+    ])->assertSessionHasErrors('destination');
+
+    expect($this->routes->getProjectConfigRoutes())->toBeEmpty();
 });
 
 it('can delete a route', function () {
@@ -221,14 +254,14 @@ it('can reorder routes', function () {
 it('validates route uri parts', function () {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => [['slug']],
-        'template' => '_route',
+        'destination' => '_route',
     ])->assertSessionHasErrors('uriParts');
 });
 
 it('returns domain validation errors for an unknown site', function () {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => ['news'],
-        'template' => '_route',
+        'destination' => '_route',
         'siteUid' => '11111111-1111-4111-8111-111111111111',
     ])->assertSessionHasErrors('siteUid');
 
@@ -238,7 +271,7 @@ it('returns domain validation errors for an unknown site', function () {
 it('validates route uris do not start with reserved triggers', function (array $uriParts) {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => $uriParts,
-        'template' => '_route',
+        'destination' => '_route',
     ])->assertSessionHasErrors('uriParts');
 })->with([
     'action trigger' => [['actions/foo']],
