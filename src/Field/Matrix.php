@@ -46,6 +46,7 @@ use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use CraftCms\Cms\Gql\Types\Generators\EntryType as EntryTypeGenerator;
 use CraftCms\Cms\Gql\Types\Input\Matrix as MatrixInputType;
 use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -324,7 +325,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                         ];
                     }
                     if (! empty($siteSettings['route'])) {
-                        $siteSettings['route'] = ElementRoute::normalize($siteSettings['route']);
+                        $siteSettings['route'] = RouteDestination::normalize($siteSettings['route']);
                         $siteSettings['template'] = null;
                     }
                 }

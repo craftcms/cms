@@ -216,6 +216,8 @@
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
+- Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))

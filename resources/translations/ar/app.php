@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => 'تمت الموافقة على “{{entry}}”',
     'About Craft CMS' => 'حول Craft CMS',
     'Up to date' => 'محدّث',
+    'Type {trigger} to insert a token.' => 'اكتب {trigger} لإدراج رمز مميز.',
+    'Route the request to' => 'توجيه الطلب إلى',
+    'Controller action' => 'إجراء وحدة التحكم',
+    'Controllers' => 'وحدات التحكم',
+    'Only tokens can be wrapped in braces.' => 'يمكن وضع الرموز المميزة فقط بين أقواس معقوفة.',
+    'Invalid controller action.' => 'إجراء وحدة تحكم غير صالح.',
+    'Controller action {action} doesn’t exist.' => 'إجراء وحدة التحكم {action} غير موجود.',
 ];
