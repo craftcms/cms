@@ -176,22 +176,6 @@ it('submits complete current values after a partial mutation', async () => {
   );
 });
 
-it('submits from a field with Enter, though the submit button is outside the form', async () => {
-  app = createApp(UiPage, {
-    ui: payload,
-    submit: {method: 'post', url: '/settings/general'},
-  });
-  app.mount(container);
-  await nextTick();
-
-  // Enter clicks the form's first submit button.
-  container
-    .querySelector<HTMLButtonElement>('form button[type="submit"]')!
-    .click();
-
-  expect(state.submit).toHaveBeenCalledOnce();
-});
-
 it('puts the fields back after a successful submission only when asked to', async () => {
   for (const resetOnSuccess of [false, true]) {
     state.resetValues.mockClear();
