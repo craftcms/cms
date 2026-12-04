@@ -167,6 +167,12 @@ class Entries extends Component
     private ?MemoizableArray $_entryTypes = null;
 
     /**
+     * @var array<int,array<int,array<string,mixed>>>|null Each section’s entry type assignments, in order, by section ID
+     * @see getEntryTypesBySectionId()
+     */
+    private ?array $_sectionEntryTypes = null;
+
+    /**
      * @var array<int,array<string,Entry|false>>
      */
     private array $_singleEntries = [];
@@ -233,6 +239,7 @@ class Entries extends Component
     {
         $this->_sections = null;
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
     }
 
     /**
@@ -865,8 +872,9 @@ class Entries extends Component
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the section’s entry type assignments
         $this->_sections = null;
+        $this->_sectionEntryTypes = null;
 
         if ($wasTrashed) {
             /** @var Entry[] $entries */
@@ -1221,8 +1229,9 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the section’s entry type assignments
         $this->_sections = null;
+        $this->_sectionEntryTypes = null;
 
         // Fire an 'afterDeleteSection' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_SECTION)) {
@@ -1404,21 +1413,27 @@ SQL)->execute();
             return array_map(fn(array $result) => new EntryType($result), $results);
         }
 
-        $query = (new Query())
-            ->select(['id' => 'typeId', 'name', 'handle'])
-            ->from(Table::SECTIONS_ENTRYTYPES)
-            ->where(['sectionId' => $sectionId])
-            ->orderBy(['sortOrder' => SORT_ASC]);
+        // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
+        if (!isset($this->_sectionEntryTypes)) {
+            $query = (new Query())
+                ->select(['sectionId', 'id' => 'typeId', 'name', 'handle'])
+                ->from(Table::SECTIONS_ENTRYTYPES)
+                ->orderBy(['sortOrder' => SORT_ASC]);
 
-        // todo: remove after the next breakpoint
-        if ($db->columnExists(Table::ENTRYTYPES, 'description')) {
-            $query->addSelect('description');
+            // todo: remove after the next breakpoint
+            if ($db->columnExists(Table::ENTRYTYPES, 'description')) {
+                $query->addSelect('description');
+            }
+
+            $this->_sectionEntryTypes = [];
+            foreach ($query->all() as $assignment) {
+                $assignmentSectionId = ArrayHelper::remove($assignment, 'sectionId');
+                $this->_sectionEntryTypes[$assignmentSectionId][] = $assignment;
+            }
         }
 
-        $entryTypes = $query->all();
-
         return array_values(array_filter(
-            array_map(fn($entryType) => $this->getEntryType($entryType), $entryTypes),
+            array_map(fn($entryType) => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -1754,8 +1769,9 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the sections’ entry type assignments
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
 
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
@@ -1948,8 +1964,9 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the sections’ entry type assignments
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
 
         // Fire an 'afterDeleteEntryType' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_ENTRY_TYPE)) {
@@ -1970,6 +1987,7 @@ SQL)->execute();
     public function refreshEntryTypes(): void
     {
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
     }
 
     /**
