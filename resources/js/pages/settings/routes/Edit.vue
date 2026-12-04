@@ -83,9 +83,10 @@
 
     for (const segment of uri.replace(/^\/+/, '').split(/(\{[^{}]+\})/)) {
       const name = segment.slice(1, -1);
-      const pattern = segment.startsWith('{')
-        ? tokenPatterns.get(name)
-        : undefined;
+      const pattern =
+        segment.startsWith('{') && segment.endsWith('}')
+          ? tokenPatterns.get(name)
+          : undefined;
       const last = parts.at(-1);
 
       if (pattern !== undefined) {

@@ -122,6 +122,10 @@ it('rejects invalid routes without changing project config', function (Route $ro
         new Route(uriParts: ['actions/news'], template: '_test'),
         'uriParts',
     ],
+    'text cannot contain braces' => [
+        new Route(uriParts: ['news/{foo}'], template: '_test'),
+        'uriParts',
+    ],
     'route must be a controller action' => [
         new Route(uriParts: ['news'], template: '', route: 'news.index'),
         'route',

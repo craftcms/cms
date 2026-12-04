@@ -199,6 +199,13 @@ class Routes
 
         $this->validateAndNormalize($route);
 
+        // Laravel reads braces in a route URI as parameters, so they can’t match literally
+        if (array_any($route->uriParts, fn (string|array $part) => is_string($part) && strpbrk($part, '{}') !== false)) {
+            throw new InvalidRouteException($route, [
+                'uriParts' => [t('Only tokens can be wrapped in braces.')],
+            ]);
+        }
+
         if ($route->uid !== null) {
             $sortOrder = $this->projectConfig->get(
                 ProjectConfig::PATH_ROUTES.'.'.$route->uid.'.sortOrder',
