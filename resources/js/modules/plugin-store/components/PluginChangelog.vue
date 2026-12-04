@@ -44,7 +44,10 @@
         <div class="changelog__date">
           {{ formatDate(apiDate(release.date)) }}
         </div>
-        <div v-if="release.critical || release.securityAdvisories?.length">
+        <div
+          v-if="release.critical || release.securityAdvisories?.length"
+          class="changelog__security"
+        >
           <SecurityAdvisoriesBadge
             :version="release.version"
             :critical="release.critical"
@@ -84,5 +87,9 @@
 
   .changelog__date {
     color: var(--c-text-quiet);
+  }
+
+  .changelog__security {
+    margin-block-start: var(--c-spacing-sm);
   }
 </style>

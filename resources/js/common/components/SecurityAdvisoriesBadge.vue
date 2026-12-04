@@ -139,7 +139,7 @@
           flush="inline-end"
           @click="popover?.hide()"
         >
-          <craft-icon name="xmark" :label="t('Close')"></craft-icon>
+          <craft-icon name="xmark-large" :label="t('Close')"></craft-icon>
         </craft-button>
       </div>
       <ul class="security-advisories__list">
@@ -272,14 +272,14 @@
   }
 
   .security-advisories__severity {
-    vertical-align: 0.1em;
+    vertical-align: baseline;
     margin-inline-end: var(--c-spacing-xs);
   }
 
   .security-advisories__meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     column-gap: var(--c-spacing-md);
     color: var(--c-text-quiet);
     font-size: var(--c-text-sm);
