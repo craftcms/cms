@@ -124,9 +124,14 @@ class DragAndDropController
                                 ->allowOverrides()
                                 ->value([2, 3, 4, 5]))),
                         $this->example('Grouped entry type manager', 'Entry type groups, and the chips within them.',
-                            'Garnish DragSort', true,
+                            'pragmatic-drag-and-drop (SortableList) for groups, Garnish DragSort for chips', true,
                             payload: $this->control('grouped-entry-type-manager', 'Grouped entry types', GroupedEntryTypeManager::make('groupedEntryTypeManager')
-                                ->value([2, 3, 4, 5]))),
+                                ->value([
+                                    ['id' => 2, 'group' => 'Content'],
+                                    ['id' => 3, 'group' => 'Content'],
+                                    ['id' => 4, 'group' => 'Layout'],
+                                    ['id' => 5, 'group' => 'Media'],
+                                ]))),
                         $this->example('Field layout designer', 'Tabs, and the fields and UI elements within them, including from the library sidebar.',
                             'Garnish Drag (FLD drags.ts)', false,
                             payload: $this->control('field-layout-designer', 'Field layout', FieldLayoutDesigner::make('fieldLayoutDesigner')

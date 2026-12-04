@@ -21,6 +21,8 @@ import {namespaceId, namespaceInputName} from '@/common/craft/namespace';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {hasMousePointerEvents} from '@/common/craft/pointer';
+import {SortableList} from '@/common/utils/sortable-list';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 
 declare const Craft: any;
 /** `$defaultColumnsContainer` is accepted as a jQuery alias. */
@@ -159,7 +161,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   override settings: GroupedEntryTypeManagerSettings = {};
   groupsList: HTMLUListElement | null = null;
   addGroupBtn: HTMLElement | null = null;
-  groupSort: any = null;
+  groupSort: SortableList | null = null;
   chipSort: any = null;
 
   constructor(container?: any, settings?: any) {
@@ -202,8 +204,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     for (const el of this.groupEls()) {
       this.initGroup(el);
-      this.groupSort?.addItems(el);
     }
+    // After the groups have their reorder buttons, which are the handles.
+    this.groupSort?.refresh();
 
     // Selected ids aren't complete until every select has booted. Booting
     // isn't an edit, so it mustn't mark the settings form as changed.
@@ -215,7 +218,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     this.container?.removeEventListener('change', this.handleChange);
     this.addGroupBtn?.removeEventListener('click', this.handleAddGroupClick);
 
-    this.groupSort?.destroy?.();
+    this.groupSort?.destroy();
     this.groupSort = null;
 
     this.chipSort?.destroy?.();
@@ -290,22 +293,25 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     this.addGroup();
   };
 
-  /** On touch there's no sorter; the reorder button's menu handles moves. */
+  /**
+   * Group sorting, with the same shadow placeholder as other lists. Groups
+   * flow in a wrapping row.
+   */
   initGroupSort(): void {
-    if (this.groupSort || !hasMousePointerEvents()) {
+    if (this.groupSort || !this.groupsList) {
       return;
     }
 
-    this.groupSort = new DragSort({
-      container: this.groupsList,
+    this.groupSort = new SortableList({
+      list: this.groupsList,
+      getItems: () => this.groupEls(),
       // Scoped so the chips' reorder buttons can't grab a whole group.
       handle:
         ':scope > .entry-type-group--titlebar > .entry-type-group--actions > craft-reorder-button',
-      ignoreHandleSelector: null,
-      magnetStrength: 4,
-      helperLagBase: 1.5,
+      orientation: 'horizontal',
+      getLabel: (el) => el.dataset.name ?? el.innerText.trim(),
+      onSort: () => this.refresh(),
     });
-    this.groupSort.on('sortChange', () => this.refresh());
   }
 
   /** No axis lock: groups flow horizontally while chips stack vertically. */
@@ -355,7 +361,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     this.groupsList.append(el);
     this.initGroup(el);
-    this.groupSort?.addItems(el);
+    this.groupSort?.refresh();
 
     // The new select can only sync once it has booted.
     this.whenSelectsReady(() => this.refresh());
@@ -662,6 +668,14 @@ export class Group extends Base {
     return html`
       <craft-reorder-button
         orientation="horizontal"
+        move-mode
+        @craft-reorder-start=${(event: Event) =>
+          groupData
+            .get(container)
+            ?.manager.groupSort?.startKeyboardMove(
+              container,
+              event.target as CraftReorderButton
+            )}
         @craft-reorder=${(event: CustomEvent<{direction: ReorderDirection}>) =>
           groupData.get(container)?.move(event.detail.direction)}
       ></craft-reorder-button>
@@ -692,8 +706,8 @@ export class Group extends Base {
 
   /** The select tears itself down on disconnect. */
   remove(): void {
-    this.manager.groupSort?.removeItems(this.container);
     this.container.remove();
+    this.manager.groupSort?.refresh();
     this.manager.refresh();
     void this.manager.updateDefaultColumns();
     this.destroy();

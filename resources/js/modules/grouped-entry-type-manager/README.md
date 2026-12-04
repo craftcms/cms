@@ -37,8 +37,11 @@ that replaced the legacy `Craft.ComponentSelectInput` chain.
   chip label + override indicators.
 - **Titlebar controls.** The legacy jQuery menubtn + `.move` handle →
   a data-driven `craft-action-menu` (Rename / Remove) plus a horizontal
-  `<craft-reorder-button>` that is both the group's `DragSort` handle and its
+  `<craft-reorder-button>` that is both the group's drag handle and its
   Move forward/backward menu (replacing the legacy menu's move items).
+- **Group sort.** `SortableList` (`initGroupSort`), pragmatic drag-and-drop with
+  the shadow placeholder other lists use, over the groups as a wrapping row.
+  The titlebar reorder button's Move item starts a keyboard move through it.
 - **Cross-group chip drag.** One manager-level `DragSort` (`initChipSort` /
   `syncChipSort`) spans every group's `ul.components` so a chip can be *dragged*
   between groups — a per-select sorter can't drop into a sibling's list. Each
@@ -49,7 +52,8 @@ that replaced the legacy `Craft.ComponentSelectInput` chain.
   target, gated out of `canInsertAfter`). On drop, `refresh()` rewrites the
   moved chip's `{group}` JSON (`Group.refresh`) and re-syncs. On touch there's
   no `DragSort` at all — the reorder menu's "Move to previous/next group" items
-  handle it.
+  handle it. Chips don't offer keyboard Move yet: it needs the chip sort on
+  pragmatic, which can drop into another group's list.
 - **`.data()` → WeakMap.** `$container.data('entryTypeManager')` /
   `.data('entryTypeGroup')` → module-level WeakMaps
   (`support.ts`'s `groupedEntryTypeManagerData`, and an internal `groupData`).
