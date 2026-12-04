@@ -8210,7 +8210,9 @@ $min2ColWidth: 400px;
 
           // A whole-pixel cap height (8px), so the label centers with 3px above and below
           font-size: calc(11rem / 16);
-          vertical-align: baseline;
+
+          // Raise it by half the difference between the summary’s and badge’s cap heights
+          vertical-align: 1px;
 
           .release-badge-label {
             translate: none;
