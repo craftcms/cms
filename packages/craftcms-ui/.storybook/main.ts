@@ -15,6 +15,12 @@ function getAbsolutePath(value: string): string {
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // `craft-icon` fetches `/vendor/craft/icons/<family>/<name>.svg` by default,
+  // as in the CP. Serving Craft's own set covers the light and custom icons
+  // that Font Awesome Free doesn't have.
+  staticDirs: [
+    {from: '../../../cms-assets/resources/icons', to: '/vendor/craft/icons'},
+  ],
   addons: [
     getAbsolutePath('@chromatic-com/storybook'),
     getAbsolutePath('@storybook/addon-themes'),

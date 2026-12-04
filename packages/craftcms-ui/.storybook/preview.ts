@@ -7,24 +7,6 @@ import './preview.css';
 import {withThemeByDataAttribute} from '@storybook/addon-themes';
 import {ThemedDocsContainer} from './themed-docs-container';
 import './syntax-highlighting';
-import {
-  createUrlIconResolver,
-  getIconUrl,
-  setIconResolver,
-} from '../src/utilities/icons.js';
-
-const FONT_AWESOME_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.0.0/svgs';
-
-setIconResolver(
-  createUrlIconResolver((name, family, variant) => {
-    if (family === 'custom-icons' || variant === 'custom-icons') {
-      return null;
-    }
-
-    return getIconUrl(name, family, variant, FONT_AWESOME_CDN_URL);
-  })
-);
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and
