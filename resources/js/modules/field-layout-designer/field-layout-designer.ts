@@ -10,8 +10,8 @@ import {Listbox} from '@/modules/listbox/listbox';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';
-import {TabDrag} from './drags';
 import {ElementSort} from './element-sort';
+import {TabSort} from './tab-sort';
 import {
   cvdData,
   fldElementData,
@@ -71,7 +71,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   workspaceHeightObserver: ResizeObserver | null = null;
   sidebarTabHeightObserver: ResizeObserver | null = null;
   elementDrag: ElementSort | null = null;
-  tabDrag: TabDrag | null = null;
+  tabDrag: TabSort | null = null;
 
   cvd: CardViewDesigner | null = null;
   $cvd: any = null;
@@ -193,7 +193,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
 
     if (this.settings!.customizableTabs) {
-      this.tabDrag = new TabDrag(this);
+      this.tabDrag = new TabSort(this);
 
       this.addListener(this.$newTabBtn, 'activate', () => {
         this.addTab('content');

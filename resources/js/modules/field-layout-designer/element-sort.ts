@@ -167,9 +167,18 @@ export class ElementSort {
     return this.#draggable(element);
   }
 
+  /**
+   * The tab's content, rather than the whole tab, which `TabSort` registers.
+   * An element can only be one drop target.
+   */
   #registerTab(tab: HTMLElement): () => void {
+    const content = tab.querySelector<HTMLElement>(':scope > .fld-tabcontent');
+    if (!content) {
+      return () => {};
+    }
+
     return dropTargetForElements({
-      element: tab,
+      element: content,
       canDrop: this.#canDrop,
       getData: () => ({tab}),
     });

@@ -73,9 +73,14 @@ to the `@craftcms/garnish` package.
   drag-and-drop with the shared shadow placeholder. It's the designer's
   `elementDrag`, and keeps `addItems()`/`removeItems()` for code written
   against `ElementDrag`.
+- `tab-sort.ts` — `TabSort`, which drags tabs within and between the content
+  and sidebar columns on pragmatic drag-and-drop. A dragged tab's place is a
+  `fld-tab-slot`, spaced like a tab, holding the shared shadow. It's the
+  designer's `tabDrag`, and keeps `addItems()`/`removeItems()` for code
+  written against `TabDrag`.
 - `drags.ts` — the Garnish `BaseDrag` / `TabDrag` / `ElementDrag`. The
-  designer still uses `TabDrag`. `ElementDrag` is only kept for plugins, on
-  `Craft.FieldLayoutDesigner.ElementDrag`.
+  designer doesn't use them; they're kept for plugins, on
+  `Craft.FieldLayoutDesigner`.
 - `support.ts` — the `.data()`-replacement WeakMaps and the `htmlToElement` /
   `firstFocusableInSiblings` DOM helpers.
 - `index.ts` — wires the sub-classes onto the constructor, assigns
