@@ -106,7 +106,8 @@
       }
 
       .release-badge-container:not(:empty) {
-        @apply tw-mt-2;
+        display: flex;
+        margin-top: 6px;
       }
     }
 

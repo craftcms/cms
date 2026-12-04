@@ -8095,24 +8095,32 @@ $min2ColWidth: 400px;
 .release-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.3em;
+  box-sizing: border-box;
+  min-height: 24px;
   margin: 0;
   border: 1px solid currentcolor;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   padding-block: 0;
-  padding-inline: 4px;
+  padding-inline: 8px;
   background: transparent;
   color: var(--gray-500);
-  font-size: calc(14rem / 16);
+  font-size: calc(12.6rem / 16);
   font-weight: normal;
-  line-height: calc(20rem / 16);
-  text-transform: uppercase;
+  line-height: 1;
   white-space: nowrap;
 
   .release-badge-icon {
     flex-shrink: 0;
-    width: 1em;
-    height: 1em;
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  // Trim the label to its cap height so it centers with the shield
+  .release-badge-label {
+    display: inline-block;
+    text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
   }
 
   // Advisory badges open a disclosure menu
@@ -8121,12 +8129,11 @@ $min2ColWidth: 400px;
 
     &::after {
       @include mixins.angle;
-      margin-inline: 2px 1px;
+      margin-inline: 2px 0;
       inset-block-start: -2px;
     }
 
-    &:hover,
-    &[aria-expanded='true'] {
+    &:hover {
       background-color: var(--gray-050);
     }
 
@@ -8149,7 +8156,7 @@ $min2ColWidth: 400px;
 }
 
 .release-advisories {
-  width: calc(480rem / 16);
+  width: min(30rem, calc(100vw - 2rem));
   padding: 0;
 
   .release-advisories-header {
@@ -8157,12 +8164,21 @@ $min2ColWidth: 400px;
     align-items: center;
     justify-content: space-between;
     gap: var(--s);
-    padding-block: var(--xs);
-    padding-inline: var(--m) var(--xs);
-    border-block-end: 1px solid var(--border-hairline);
+    padding-block: 16px;
+    padding-inline: 24px;
+    border-block-end: 1px solid var(--hairline-color);
 
     h2 {
       margin: 0;
+    }
+
+    .close-btn {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      margin-block: -4px;
+      margin-inline-end: -4px;
+      border-radius: var(--radius-md);
     }
   }
 
@@ -8171,11 +8187,13 @@ $min2ColWidth: 400px;
     overflow-y: auto;
 
     li {
-      padding-block: var(--s);
-      padding-inline: var(--m);
+      display: grid;
+      gap: 8px;
+      padding-block: 16px;
+      padding-inline: 24px;
 
       & + li {
-        border-block-start: 1px solid var(--border-hairline);
+        border-block-start: 1px solid var(--hairline-color);
       }
 
       // Nested under `ul li` to override the menu’s link styles
@@ -8183,23 +8201,20 @@ $min2ColWidth: 400px;
         overflow-wrap: anywhere;
 
         .release-badge {
-          display: inline-block;
+          min-height: 16px;
           margin-inline-end: 6px;
           font-size: calc(12rem / 16);
-          line-height: calc(18rem / 16);
-          vertical-align: 1px;
+          vertical-align: baseline;
         }
       }
 
       .release-advisory-meta {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        gap: 2px 12px;
-        margin-block-start: 4px;
+        align-items: baseline;
+        column-gap: 16px;
         color: var(--light-text-color);
-        font-size: calc(13rem / 16);
-        line-height: calc(20rem / 16);
+        font-size: calc(12rem / 16);
 
         a {
           display: inline;
