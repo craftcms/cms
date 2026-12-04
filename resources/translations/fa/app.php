@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '«{{entry}}» تأیید شد',
     'About Craft CMS' => 'درباره Craft CMS',
     'Up to date' => 'به‌روز',
+    'Type {trigger} to insert a token.' => 'برای درج یک توکن، {trigger} را تایپ کنید.',
+    'Route the request to' => 'مسیریابی درخواست به',
+    'Controller action' => 'اکشن کنترلر',
+    'Controllers' => 'کنترلرها',
+    'Only tokens can be wrapped in braces.' => 'فقط توکن‌ها را می‌توان داخل آکولاد قرار داد.',
+    'Invalid controller action.' => 'اکشن کنترلر نامعتبر است.',
+    'Controller action {action} doesn’t exist.' => 'اکشن کنترلر {action} وجود ندارد.',
 ];

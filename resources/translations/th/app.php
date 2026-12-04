@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” ได้รับการอนุมัติแล้ว',
     'About Craft CMS' => 'เกี่ยวกับ Craft CMS',
     'Up to date' => 'เป็นเวอร์ชันล่าสุด',
+    'Type {trigger} to insert a token.' => 'พิมพ์ {trigger} เพื่อแทรกโทเคน',
+    'Route the request to' => 'ส่งคำขอไปยัง',
+    'Controller action' => 'แอ็กชันของคอนโทรลเลอร์',
+    'Controllers' => 'คอนโทรลเลอร์',
+    'Only tokens can be wrapped in braces.' => 'ใส่ได้เฉพาะโทเคนในวงเล็บปีกกา',
+    'Invalid controller action.' => 'แอ็กชันของคอนโทรลเลอร์ไม่ถูกต้อง',
+    'Controller action {action} doesn’t exist.' => 'ไม่มีแอ็กชันของคอนโทรลเลอร์ {action}',
 ];
