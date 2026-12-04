@@ -362,17 +362,17 @@ import './updates.scss';
         const accordionTitle = $('<span/>', {
           text: this.releaseInfo.version,
         }).appendTo($headingContents);
-        if (this.releaseInfo.critical) {
-          $('<strong/>', {
-            class: 'release-badge',
-            text: Craft.t('app', 'Critical'),
-          }).appendTo($headingContents);
-        }
         if (this.releaseInfo.date) {
           $('<span/>', {
             class: 'release-date',
             text: Craft.formatDate(this.releaseInfo.date),
           }).appendTo($headingContents);
+        }
+
+        // Keep the badge out of the accordion trigger, since it may be a button itself
+        const $badge = Craft.ui.createReleaseBadge(this.releaseInfo);
+        if ($badge) {
+          $badge.appendTo($headingContainer);
         }
       },
 

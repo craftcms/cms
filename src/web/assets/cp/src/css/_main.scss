@@ -8091,6 +8091,127 @@ $min2ColWidth: 400px;
   }
 }
 
+/* release badges */
+.release-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-sm);
+  padding-block: 0;
+  padding-inline: 4px;
+  background: transparent;
+  color: var(--gray-500);
+  font-size: calc(14rem / 16);
+  font-weight: normal;
+  line-height: calc(20rem / 16);
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .cp-icon {
+    --icon-size: calc(14rem / 16);
+    --icon-color: currentcolor;
+  }
+
+  // Advisory badges open a disclosure menu
+  &[aria-controls] {
+    cursor: pointer;
+
+    &::after {
+      @include mixins.angle;
+      margin-inline: 2px 1px;
+      inset-block-start: -2px;
+    }
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background-color: var(--gray-050);
+    }
+
+    &[aria-expanded='true']::after {
+      @include mixins.angle(up);
+    }
+  }
+
+  &--critical {
+    color: var(--red-600);
+  }
+
+  &--high {
+    color: var(--orange-700);
+  }
+
+  &--medium {
+    color: var(--amber-700);
+  }
+}
+
+.release-advisories {
+  width: calc(480rem / 16);
+  padding: 0;
+
+  .release-advisories-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s);
+    padding-block: var(--xs);
+    padding-inline: var(--m) var(--xs);
+    border-block-end: 1px solid var(--border-hairline);
+
+    h2 {
+      margin: 0;
+    }
+  }
+
+  ul {
+    max-height: calc(384rem / 16);
+    overflow-y: auto;
+
+    li {
+      padding-block: var(--s);
+      padding-inline: var(--m);
+
+      & + li {
+        border-block-start: 1px solid var(--border-hairline);
+      }
+
+      // Nested under `ul li` to override the menu’s link styles
+      .release-advisory-summary {
+        overflow-wrap: anywhere;
+
+        .release-badge {
+          display: inline-block;
+          margin-inline-end: 6px;
+          font-size: calc(12rem / 16);
+          line-height: calc(18rem / 16);
+          vertical-align: 1px;
+        }
+      }
+
+      .release-advisory-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 12px;
+        margin-block-start: 4px;
+        color: var(--light-text-color);
+        font-size: calc(13rem / 16);
+        line-height: calc(20rem / 16);
+
+        a {
+          display: inline;
+          width: auto;
+          margin: 0;
+          padding: 0;
+          font-size: inherit;
+        }
+      }
+    }
+  }
+}
+
 /* tag select fields */
 .tagselect {
   .elements {

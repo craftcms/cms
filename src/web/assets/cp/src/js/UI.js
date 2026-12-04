@@ -1703,4 +1703,134 @@ Craft.ui = {
 
     return $(Craft.icons[icon])[0];
   },
+
+  /**
+   * Creates a badge for an update release that names the most severe security advisory it patched.
+   *
+   * When the release has advisories, the badge is a disclosure button that lists them.
+   * When it has none but is critical, the badge just says “Critical”.
+   *
+   * @param {Object} release A release with `version`, `critical`, and `securityAdvisories` keys
+   * @returns {jQuery|null}
+   */
+  createReleaseBadge: function (release) {
+    const severityRanks = {critical: 4, high: 3, medium: 2, low: 1};
+    const advisories = [...(release.securityAdvisories || [])].sort(
+      (a, b) =>
+        (severityRanks[b.severity] || 0) - (severityRanks[a.severity] || 0)
+    );
+
+    if (!advisories.length && !release.critical) {
+      return null;
+    }
+
+    const severityLabels = {
+      critical: Craft.t('app', 'Critical'),
+      high: Craft.t('app', 'High'),
+      medium: Craft.t('app', 'Moderate'),
+      low: Craft.t('app', 'Low'),
+    };
+    const createBadge = (tag, severity, withIcon) => {
+      if (!severityRanks[severity]) {
+        severity = 'low';
+      }
+      const $badge = $(`<${tag}/>`, {
+        class: `release-badge release-badge--${severity}`,
+      });
+      if (withIcon) {
+        const $icon = $('<span class="cp-icon" aria-hidden="true"/>').appendTo(
+          $badge
+        );
+        this.icon('shield').then((svg) => $icon.append(svg));
+      }
+      return $badge.append($('<span/>', {text: severityLabels[severity]}));
+    };
+
+    if (!advisories.length) {
+      return createBadge('span', 'critical', true);
+    }
+
+    const title = Craft.t(
+      'app',
+      '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
+      {num: advisories.length, version: release.version}
+    );
+    const menuId = `release-advisories-${Math.floor(Math.random() * 1000000)}`;
+
+    const $btn = createBadge('button', advisories[0].severity, true).attr({
+      type: 'button',
+      'aria-controls': menuId,
+      'aria-label': `${severityLabels[advisories[0].severity] || severityLabels.low}: ${title}`,
+    });
+
+    const $menu = $('<div/>', {
+      id: menuId,
+      class: 'menu menu--disclosure release-advisories',
+      role: 'dialog',
+      'aria-label': title,
+    });
+
+    const $header = $('<div class="release-advisories-header"/>').appendTo(
+      $menu
+    );
+    $('<h2/>', {class: 'h4', text: title}).appendTo($header);
+    const $closeBtn = this.createButton({
+      class: 'chromeless small',
+      icon: 'xmark',
+      ariaLabel: Craft.t('app', 'Close'),
+    })
+      .attr('title', Craft.t('app', 'Close'))
+      .appendTo($header);
+
+    // Only list the affected ranges for this release’s major version, unless none match
+    const major = release.version.split('.')[0];
+    const listFormat = new Intl.ListFormat(Craft.language, {
+      type: 'disjunction',
+    });
+    const $list = $('<ul/>').appendTo($menu);
+
+    for (const advisory of advisories) {
+      const $item = $('<li/>').appendTo($list);
+      $('<div class="release-advisory-summary"/>')
+        .append(createBadge('span', advisory.severity, false))
+        .append(document.createTextNode(advisory.summary || advisory.ghsaId))
+        .appendTo($item);
+      const $meta = $('<div class="release-advisory-meta"/>').appendTo($item);
+      $('<a/>', {
+        href:
+          advisory.url || `https://github.com/advisories/${advisory.ghsaId}`,
+        class: 'code',
+        target: '_blank',
+        rel: 'noopener',
+        text: advisory.ghsaId,
+      }).appendTo($meta);
+      if (advisory.affectedVersions) {
+        const ranges = advisory.affectedVersions.split(' || ');
+        const matching = ranges.filter((range) =>
+          [...range.matchAll(/(\d+)\.\d+/g)].some((m) => m[1] === major)
+        );
+        $('<span/>', {
+          text: Craft.t('app', 'Affects {versions}', {
+            versions: listFormat.format(matching.length ? matching : ranges),
+          }),
+        }).appendTo($meta);
+      }
+    }
+
+    // The disclosure menu finds its container next to the trigger, then moves it to <body>
+    $('<div/>').append($btn, $menu);
+    const disclosureMenu = new Garnish.DisclosureMenu($btn);
+    $closeBtn.on('click', () => disclosureMenu.hide());
+
+    // Clicking outside the menu on something that can't take focus would leave focus on <body>
+    disclosureMenu.on('hide', () => {
+      setTimeout(() => {
+        if (document.activeElement === document.body) {
+          $btn.focus();
+        }
+      });
+    });
+
+    return $btn;
+  },
 };
