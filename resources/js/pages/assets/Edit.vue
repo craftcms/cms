@@ -184,6 +184,7 @@
     padding-block: var(--c-spacing-md);
     padding-inline: var(--cp-container-padding);
     display: flex;
+    flex-wrap: wrap;
     justify-content: end;
     gap: var(--c-spacing-sm);
   }
