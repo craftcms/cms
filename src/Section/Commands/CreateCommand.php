@@ -47,6 +47,7 @@ class CreateCommand extends Command
         {--entryTypes=* : Comma-separated list of entry type handles to assign to the section.}
         {--uriFormat= : The entry URI format to set for each site.}
         {--template= : The template to load when an entry’s URL is requested.}
+        {--route= : The named route or controller action to call when an entry’s URL is requested, instead of a template.}
         {--force : Force the operation to run when project config changes aren’t allowed.}
     ';
 
@@ -174,6 +175,7 @@ class CreateCommand extends Command
                 'hasUrls' => $this->option('uriFormat') !== null,
                 'uriFormat' => $this->option('uriFormat'),
                 'template' => $this->option('template'),
+                'route' => $this->option('route'),
             ])
         )->all());
 

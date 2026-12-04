@@ -10,11 +10,6 @@ import './syntax-highlighting';
 import {setCustomElementsManifest} from '@storybook/web-components';
 import manifest from '../dist/custom-elements.json' with {type: 'json'};
 import {setStorybookHelpersConfig} from '@wc-toolkit/storybook-helpers';
-import {
-  createUrlIconResolver,
-  getIconUrl,
-  setIconResolver,
-} from '../src/utilities/icons.js';
 
 setStorybookHelpersConfig({
   /** hides the `arg ref` label on each control */
@@ -28,39 +23,6 @@ setStorybookHelpersConfig({
 });
 
 setCustomElementsManifest(manifest);
-
-const FONT_AWESOME_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.0.0/svgs';
-
-// The control panel's custom icons are in the repo, so stories can show them too.
-const CUSTOM_ICONS_DIR = '../../../cms-assets/resources/icons/custom-icons';
-const CUSTOM_ICONS = import.meta.glob<string>(
-  '../../../cms-assets/resources/icons/custom-icons/*.svg',
-  {query: '?url', import: 'default', eager: true}
-);
-
-setIconResolver(
-  createUrlIconResolver((name, family, variant) => {
-    const custom =
-      name.startsWith('custom-icons/') ||
-      family === 'custom-icons' ||
-      variant === 'custom-icons'
-        ? CUSTOM_ICONS[
-            `${CUSTOM_ICONS_DIR}/${name.replace(/^custom-icons\//, '')}.svg`
-          ]
-        : undefined;
-
-    if (custom) {
-      return custom;
-    }
-
-    if (family === 'custom-icons' || variant === 'custom-icons') {
-      return null;
-    }
-
-    return getIconUrl(name, family, variant, FONT_AWESOME_CDN_URL);
-  })
-);
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and

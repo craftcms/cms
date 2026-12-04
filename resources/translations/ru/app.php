@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '«{{entry}}» одобрено',
     'About Craft CMS' => 'О Craft CMS',
     'Up to date' => 'Актуально',
+    'Type {trigger} to insert a token.' => 'Введите {trigger}, чтобы вставить токен.',
+    'Route the request to' => 'Направить запрос к',
+    'Controller action' => 'Действие контроллера',
+    'Controllers' => 'Контроллеры',
+    'Only tokens can be wrapped in braces.' => 'В фигурные скобки можно заключать только токены.',
+    'Invalid controller action.' => 'Недопустимое действие контроллера.',
+    'Controller action {action} doesn’t exist.' => 'Действие контроллера {action} не существует.',
 ];

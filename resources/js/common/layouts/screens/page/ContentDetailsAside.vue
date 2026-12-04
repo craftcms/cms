@@ -81,9 +81,10 @@
         var(--cp-details-end-gap, 0px)
     );
 
-    /* The panel's columns scroll on their own, so the pane just fills its own. */
+    /* The panel's columns scroll on their own, so the pane just fills its own.
+       Still positioned, so the edge shadow below stays on the pane. */
     @media (width >= var(--breakpoint-lg)) {
-      position: static;
+      position: relative;
       height: 100%;
     }
   }
