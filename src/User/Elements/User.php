@@ -1707,7 +1707,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clone-dashed',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
