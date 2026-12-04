@@ -44,6 +44,16 @@ async function mount(props: Record<string, unknown>) {
   return container.querySelector<HTMLElement>('[slot="invoker"]');
 }
 
+function expectShield(host: Element) {
+  const svg = host.querySelector('craft-icon[slot="prefix"] svg')!;
+  const box = svg.getBoundingClientRect();
+
+  expect(svg.querySelector('path')?.getAttribute('d')).toMatch(/^M20\.618 /);
+  expect(box.height).toBeGreaterThan(8);
+  expect(getComputedStyle(svg).stroke).toBe(getComputedStyle(svg).color);
+  expect(getComputedStyle(svg).fill).toBe('none');
+}
+
 const advisories = [
   advisory('low', 'GHSA-low', '>= 3.0.0, < 3.9.1'),
   advisory('high', 'GHSA-high', '>= 4.0.0, < 4.16.2 || >= 5.0.0, < 5.2.0'),
@@ -59,6 +69,7 @@ it('names the worst severity and lists advisories most severe first', async () =
 
   expect(invoker?.textContent).toContain('High');
   expect(invoker?.textContent).toContain('3 security fixes in 5.2.0');
+  expectShield(invoker!);
 
   const rows = [...container!.querySelectorAll('li')];
   expect(
@@ -129,7 +140,5 @@ it('keeps a plain Critical badge for a critical release without advisories', asy
   const badge = container!.querySelector('craft-badge');
   expect(badge?.getAttribute('fill')).toBe('red');
   expect(badge?.textContent?.trim()).toBe('Critical');
-  expect(
-    badge?.querySelector('craft-icon[slot="prefix"]')?.getAttribute('name')
-  ).toBe('shield');
+  expectShield(badge!);
 });
