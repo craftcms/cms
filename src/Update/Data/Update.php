@@ -76,7 +76,8 @@ readonly class Update implements Arrayable
                 'date' => $release->date,
                 'critical' => $release->isCritical($this),
                 'notes' => $release->notes,
-                'securityAdvisories' => $release->securityAdvisories,
+                // Releases cached before advisories existed don’t have them
+                'securityAdvisories' => $release->securityAdvisories ?? [],
             ], $this->releases),
             'phpConstraint' => $this->phpConstraint,
             'abandoned' => $this->abandoned,

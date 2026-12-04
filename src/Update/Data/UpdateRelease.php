@@ -24,10 +24,11 @@ readonly class UpdateRelease
         public ?string $notes = null,
         /**
          * The GitHub security advisories this release patches.
+         * Read it with `??`: releases cached before it existed don’t have it.
          *
-         * @var SecurityAdvisory[]
+         * @var SecurityAdvisory[]|null
          */
-        public array $securityAdvisories = [],
+        public ?array $securityAdvisories = null,
     ) {}
 
     public function isCritical(Update $update): bool
