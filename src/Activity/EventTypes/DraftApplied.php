@@ -13,5 +13,5 @@ class DraftApplied extends ActivityEventType
 {
     protected const string LABEL = 'Applied a draft';
 
-    protected const string ICON = 'check';
+    protected const string ICON = 'circle-check';
 }

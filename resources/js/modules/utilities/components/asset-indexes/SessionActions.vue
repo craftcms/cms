@@ -44,7 +44,7 @@
       .loading="isStopping"
       @click="handleStop(sessionId)"
     >
-      <craft-icon name="xmark-large" slot="prefix"></craft-icon>
+      <craft-icon name="xmark" slot="prefix"></craft-icon>
       {{ t('Discard') }}
     </craft-button>
   </div>

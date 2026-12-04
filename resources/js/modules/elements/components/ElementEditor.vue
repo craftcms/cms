@@ -515,7 +515,7 @@
             id: `editor-button-${index}`,
             label: button.label,
             description,
-            icon: 'pen-to-square',
+            icon: 'floppy-disk',
             run: button.onClick,
           }))
       );
@@ -562,7 +562,7 @@
         id: 'editor-copy-id',
         label: t('Copy ID'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: String(id)},
       });
 
@@ -571,7 +571,7 @@
           id: 'editor-copy-reference-tag',
           label: t('Copy reference tag'),
           description,
-          icon: 'clipboard',
+          icon: 'custom-icons/clone-dashed',
           action: {type: 'clipboard', value: `{${payload.refHandle}:${id}}`},
         });
       }
@@ -582,7 +582,7 @@
         id: 'editor-copy-url',
         label: t('Copy URL'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: payload.elementUrl},
       });
     }
@@ -761,7 +761,6 @@
         <craft-callout
           v-if="payload.workflow.convertedToDraft && !workflowReviewLocked"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -850,7 +849,6 @@
         <craft-callout
           v-if="activity.isStale.value"
           variant="warning"
-          icon="triangle-exclamation"
           appearance="fill"
           rounded="none"
         >
@@ -923,7 +921,6 @@
         <craft-callout
           v-if="payload.mergeNotice"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
