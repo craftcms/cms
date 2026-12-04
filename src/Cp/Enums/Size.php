@@ -11,6 +11,11 @@ namespace CraftCms\Cms\Cp\Enums;
  */
 enum Size: string
 {
+    /**
+     * @deprecated in 6.0.0. A `plain` button with `flush()` set should be used instead.
+     */
+    case Zero = 'zero';
+
     case XSmall = 'xsmall';
     case Small = 'small';
     case Medium = 'medium';

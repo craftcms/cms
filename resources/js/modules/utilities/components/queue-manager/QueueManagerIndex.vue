@@ -62,7 +62,7 @@
         h(
           'craft-badge',
           {
-            fill: jobStatusFill(info.getValue().value),
+            color: jobStatusFill(info.getValue().value),
           },
           info.getValue().label
         ),

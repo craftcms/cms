@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Cp\Concerns;
 
 use CraftCms\Cms\Cp\Enums\Size;
+use CraftCms\Cms\Support\Facades\Deprecator;
 
 /**
  * Fluent `size` support for components whose custom element accepts the
@@ -28,6 +29,14 @@ trait HasSize
             return null;
         }
 
-        return $this->size instanceof Size ? $this->size->value : Size::from($this->size)->value;
+        $size = $this->size instanceof Size ? $this->size : Size::from($this->size);
+
+        if ($size === Size::Zero) {
+            Deprecator::log('Size::Zero', 'The `zero` size has been deprecated. A `plain` button with `flush()` set should be used instead.');
+
+            return null;
+        }
+
+        return $size->value;
     }
 }

@@ -145,7 +145,7 @@
           cell: ({row}) =>
             h(
               'craft-badge',
-              {fill: row.original.isActive ? 'success' : 'gray'},
+              {color: row.original.isActive ? 'success' : 'gray'},
               row.original.isActive ? t('Active') : t('Not active')
             ),
         }),

@@ -7,7 +7,9 @@ namespace CraftCms\Cms\Cp\Components;
 use CraftCms\Cms\Cp\Concerns\HasDisabled;
 use CraftCms\Cms\Cp\Concerns\HasId;
 use CraftCms\Cms\Cp\Concerns\HasSize;
+use CraftCms\Cms\Cp\Enums\Size;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -79,6 +81,20 @@ class SelectRich extends ViewComponent
         $this->labelSrOnly = $labelSrOnly;
 
         return $this;
+    }
+
+    /**
+     * @deprecated in 6.0.0. `size('small')` should be used instead.
+     */
+    public function small(bool $small = true): static
+    {
+        Deprecator::log('SelectRich::small()', '`CraftCms\Cms\Cp\Components\SelectRich::small()` has been deprecated. `size(\'small\')` should be used instead.');
+
+        if ($small) {
+            return $this->size(Size::Small);
+        }
+
+        return $this->getSize() === Size::Small->value ? $this->size(null) : $this;
     }
 
     /**
