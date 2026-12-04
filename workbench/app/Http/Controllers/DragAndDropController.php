@@ -119,7 +119,7 @@ class DragAndDropController
                     ],
                     'Settings builders' => [
                         $this->example('Entry type select', 'Entry type chips, as a Matrix field’s settings render them.',
-                            'Garnish DragSort', true,
+                            'pragmatic-drag-and-drop (SortableList)', true,
                             payload: $this->control('entry-type-select', 'Entry types', EntryTypeSelect::make('entryTypes')
                                 ->allowOverrides()
                                 ->value([2, 3, 4, 5]))),

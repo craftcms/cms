@@ -2,6 +2,24 @@
   opacity: var(--c-drag-source-opacity);
 }
 
+/* Taken out of the list for a drag, so the shadow can take its slot. It's
+   still in the document, which the drag needs. Important, so it beats the
+   list's own (unlayered) `display` for its items. */
+.cp-drag-lifted {
+  display: none !important;
+}
+
+/* A placeholder the dragged item's size, in the slot it would land in. */
+.cp-drag-shadow {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  border: 1px dashed var(--c-drop-shadow-border-color);
+  border-radius: var(--c-drop-shadow-radius);
+  background-color: var(--c-drop-shadow-fill);
+  list-style: none;
+  pointer-events: none;
+}
+
 .cp-drop-target {
   background-color: var(--c-drop-target-fill);
 }

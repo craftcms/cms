@@ -329,7 +329,7 @@
       <component
         :is="itemTag"
         v-if="shadowIndex === index"
-        class="cp-drag-list__shadow"
+        class="cp-drag-shadow"
         :style="shadowStyle"
         aria-hidden="true"
       />
@@ -346,7 +346,7 @@
           itemClass?.(item, index),
           {
             'cp-drag-source': isDragging(index) && !isLifted(index),
-            'cp-drag-list__item--lifted': isLifted(index),
+            'cp-drag-lifted': isLifted(index),
             'cp-drop-target': getDropIntoId() === itemKey(item),
           },
         ]"
@@ -370,7 +370,7 @@
     <component
       :is="itemTag"
       v-if="shadowIndex !== null && shadowIndex === items.length"
-      class="cp-drag-list__shadow"
+      class="cp-drag-shadow"
       :style="shadowStyle"
       aria-hidden="true"
     />
@@ -387,21 +387,5 @@
 
   .cp-drag-list__item {
     position: relative;
-  }
-
-  /* Taken out of the list for the drag, so the shadow can take its place.
-     It's still in the document, which the drag needs. Specific enough to
-     beat a consumer's own `display` for its items. */
-  .cp-drag-list > .cp-drag-list__item--lifted {
-    display: none;
-  }
-
-  .cp-drag-list__shadow {
-    max-inline-size: 100%;
-    box-sizing: border-box;
-    border: 1px dashed var(--c-drop-shadow-border-color);
-    border-radius: var(--c-drop-shadow-radius);
-    background-color: var(--c-drop-shadow-fill);
-    pointer-events: none;
   }
 </style>
