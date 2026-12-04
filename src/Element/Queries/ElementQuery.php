@@ -26,7 +26,6 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Support\Utils;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
-use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use DateTimeInterface;
 use Exception;
 use Illuminate\Contracts\Database\Query\Expression;
@@ -90,7 +89,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     }
 
     use Concerns\CachesQueries;
-    use Concerns\CollectsCacheTags;
+    use Concerns\CollectsCacheInfo;
     use Concerns\FormatsResults;
 
     /** @use Concerns\HydratesElements<TElement> */
@@ -245,6 +244,12 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      * @see whereNestedElementQuery()
      */
     private bool $isNestedCondition = false;
+
+    /**
+     * Whether preparing the query skips its events and cache info collection, for a copy made only to look up when
+     * its statuses change.
+     */
+    private bool $preparesSilently = false;
 
     /**
      * @var bool Whether columns were added to the default select with addSelect() or its variants, so the
@@ -670,7 +675,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query) => $query->getModels($columns));
         }
 
-        if (! is_null($result = $this->getResultOverride())) {
+        if (! is_null($result = $this->resolveResultOverride())) {
             if ($this->with) {
                 Elements::eagerLoadElements($this->elementType, $result, $this->with);
             }
@@ -691,11 +696,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ((int) $this->queryCacheDuration >= 0) {
-            $result = DependencyCache::remember(
+            $result = $this->rememberQueryResult(
                 key: $this->queryCacheKey($this, 'all', $columns),
-                ttl: $this->queryCacheDuration,
                 callback: fn () => $this->query->get($columns)->all(),
-                dependency: $this->getCacheDependency(),
             );
         } else {
             $result = $this->query->get($columns)->all();
@@ -749,7 +752,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query) => $query->pluck($column, $key));
         }
 
-        if (! is_null($result = $this->getResultOverride())) {
+        if (! is_null($result = $this->resolveResultOverride())) {
             return collect($result)->pluck($this->attributeName($column), $key === null ? null : $this->attributeName($key));
         }
 
@@ -776,11 +779,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $pluck = fn () => $query->pluck($valueColumn, $keyColumn);
 
         if ((int) $this->queryCacheDuration >= 0) {
-            return DependencyCache::remember(
+            return $this->rememberQueryResult(
                 key: $this->queryCacheKey($this, 'pluck', [$column, $key]),
-                ttl: $this->queryCacheDuration,
                 callback: $pluck,
-                dependency: $this->getCacheDependency(),
             );
         }
 
@@ -1094,8 +1095,13 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query) => $query->count($columns));
         }
 
-        if (! $this->getOffset() && ! $this->getLimit() && ! is_null($result = $this->getResultOverride())) {
+        if (! $this->getOffset() && ! $this->getLimit() && ! is_null($result = $this->resolveResultOverride())) {
             return count($result);
+        }
+
+        // Use an eager-loaded count before preparing the query, as getModels() does, so it isn't prepared for nothing
+        if (($eagerLoadedCount = $this->eagerLoad(count: true, columns: $columns)) !== null) {
+            return $this->applyAfterQueryCallbacks($eagerLoadedCount);
         }
 
         try {
@@ -1104,20 +1110,13 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return 0;
         }
 
-        $eagerLoadedCount = $this->eagerLoad(count: true, columns: $columns);
         $cacheKeyColumns = $columns;
         $columns = is_array($columns) ? array_map($this->resolveColumn(...), $columns) : $this->resolveColumn($columns);
 
-        if ($eagerLoadedCount !== null) {
-            return $this->applyAfterQueryCallbacks($eagerLoadedCount);
-        }
-
         if ((int) $this->queryCacheDuration >= 0) {
-            $result = DependencyCache::remember(
+            $result = $this->rememberQueryResult(
                 key: $this->queryCacheKey($this, 'count', $cacheKeyColumns),
-                ttl: $this->queryCacheDuration,
                 callback: fn () => $this->query->count($columns),
-                dependency: $this->getCacheDependency(),
             );
         } else {
             $result = $this->query->count($columns);
@@ -1144,11 +1143,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ((int) $query->queryCacheDuration >= 0) {
-            return DependencyCache::remember(
+            return $query->rememberQueryResult(
                 key: $query->queryCacheKey($query, 'getcountforpagination', $columns),
-                ttl: $query->queryCacheDuration,
                 callback: fn () => $query->query->getCountForPagination($columns),
-                dependency: $query->getCacheDependency(),
             );
         }
 
@@ -1168,11 +1165,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ((int) $this->queryCacheDuration >= 0) {
-            return DependencyCache::remember(
+            return $this->rememberQueryResult(
                 key: $this->queryCacheKey($this, 'exists'),
-                ttl: $this->queryCacheDuration,
                 callback: fn () => $this->getQuery()->exists(),
-                dependency: $this->getCacheDependency(),
             );
         }
 
@@ -1185,7 +1180,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     public function nth(int $n, $columns = ['*']): ElementInterface|array|null
     {
-        if (! is_null($result = $this->getResultOverride())) {
+        if (! is_null($result = $this->resolveResultOverride())) {
             return $result[$n] ?? null;
         }
 
@@ -1210,7 +1205,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * Register a closure to be invoked with the result and executing query after execution.
      */
-    /** @return self<TElement> */
+    /** @phpstan-return static */
     public function afterQuery(Closure $callback): self
     {
         $this->afterQueryCallbacks[] = $callback;
@@ -1276,7 +1271,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         return $this->query;
     }
 
-    /** @return self<TElement> */
+    /** @phpstan-return static */
     #[ElementQueryParam(ElementQueryParamType::Int, 'Sets the limit for paginated results.')]
     public function limit(?int $value): self
     {
@@ -1293,7 +1288,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         return $this->getQuery()->getLimit();
     }
 
-    /** @return self<TElement> */
+    /** @phpstan-return static */
     #[ElementQueryParam(ElementQueryParamType::Int, 'Sets the offset for paginated results.')]
     public function offset(?int $value): self
     {
@@ -1305,7 +1300,8 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * @param  string|Expression|array<int|string, int|string|Expression>  $column
      * @param  int|string  $direction
-     * @return self<TElement>
+     *
+     * @phpstan-return static
      */
     #[ElementQueryParam(ElementQueryParamType::String, 'Sets the field the returned {elements} should be ordered by.')]
     public function orderBy($column, $direction = 'asc'): self
@@ -1346,7 +1342,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * Order the query by a date column, newest first, as Eloquent orders by the model’s creation date by default.
      *
-     * @return self<TElement>
+     * @phpstan-return static
      */
     public function latest(string|Expression|null $column = null): self
     {
@@ -1356,7 +1352,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * Order the query by a date column, oldest first, as Eloquent orders by the model’s creation date by default.
      *
-     * @return self<TElement>
+     * @phpstan-return static
      */
     public function oldest(string|Expression|null $column = null): self
     {
@@ -1635,11 +1631,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             $parameters = $this->resolveAggregateColumns(strtolower($method), $this->toBaseSubqueries($parameters));
 
             if ((int) $this->queryCacheDuration >= 0) {
-                return DependencyCache::remember(
+                return $this->rememberQueryResult(
                     key: $this->queryCacheKey($this, strtolower($method), $cacheKeyParameters),
-                    ttl: $this->queryCacheDuration,
                     callback: fn () => $this->getQuery()->{$method}(...$parameters),
-                    dependency: $this->getCacheDependency(),
                 );
             }
 
@@ -1712,6 +1706,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      * combined with AND, after the closure’s own conditions, even when an `orWhere()` follows them. To match
      * either of two sets of params, give each its own closure:
      * `->where(fn ($q) => $q->section('news'))->orWhere(fn ($q) => $q->featured(true))`.
+     *
+     * A status set only within a closure doesn’t make `{% cache %}` tags and cached GraphQL results refresh when
+     * entries go live or expire. Set the status on the outer query instead.
      *
      * @param  Closure|string|array<array-key, mixed>|Expression  $column
      */
@@ -1874,7 +1871,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * Register a closure to be invoked on a clone.
      */
-    /** @return self<TElement> */
+    /** @phpstan-return static */
     public function onClone(Closure $callback): self
     {
         $this->onCloneCallbacks[] = $callback;
@@ -1918,7 +1915,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /**
      * Register a closure to be invoked before the query is executed.
      */
-    /** @return self<TElement> */
+    /** @phpstan-return static */
     public function beforeQuery(Closure $callback): self
     {
         $this->beforeQueryCallbacks[] = $callback;
@@ -1935,29 +1932,42 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         // Nested conditions leave the events to the query they belong to
-        $dispatchesEvents = ! $this->elementQueryBeforeQueryCalled && ! $this->isNestedCondition;
+        $dispatchesEvents = ! $this->elementQueryBeforeQueryCalled && ! $this->isNestedCondition && ! $this->preparesSilently;
         $originalWhereCount = count($this->query->wheres);
 
-        if ($dispatchesEvents) {
-            event(new ElementQueryPreparing($this));
+        try {
+            if ($dispatchesEvents) {
+                event(new ElementQueryPreparing($this));
+            }
+
+            $preparingWhereCount = count($this->query->wheres);
+
+            foreach ($this->beforeQueryCallbacks as $i => $callback) {
+                $callback($this);
+
+                unset($this->beforeQueryCallbacks[$i]);
+            }
+
+            $this->beforeQueryCallbacks = [];
+
+            $this->elementQueryBeforeQuery();
+
+            $paramWhereCount = count($this->query->wheres);
+
+            if ($dispatchesEvents) {
+                event(new ElementQueryPrepared($this));
+            }
+        } catch (QueryAbortedException $e) {
+            // An empty result still changes when elements are saved
+            if ($dispatchesEvents) {
+                $this->collectCacheTags();
+            }
+
+            throw $e;
         }
 
-        $preparingWhereCount = count($this->query->wheres);
-
-        foreach ($this->beforeQueryCallbacks as $i => $callback) {
-            $callback($this);
-
-            unset($this->beforeQueryCallbacks[$i]);
-        }
-
-        $this->beforeQueryCallbacks = [];
-
-        $this->elementQueryBeforeQuery();
-
-        $paramWhereCount = count($this->query->wheres);
-
         if ($dispatchesEvents) {
-            event(new ElementQueryPrepared($this));
+            $this->collectCacheInfo();
         }
 
         $wheres = $this->query->wheres;
@@ -1972,6 +1982,74 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         $this->convertDateBindingsToUtc();
+        $this->straightJoinFromElementsForDraftAndRevisionLookups();
+    }
+
+    /**
+     * Reads `elements` before the element type’s table on MySQL when the query requires a canonical ID, draft ID or
+     * revision ID, such as a lookup of an entry’s drafts or revisions.
+     *
+     * The constructor straight-joins `elements` after the element type’s table, which keeps listings filtered on that
+     * table’s columns fast. With that order, a lookup by one of these columns reads every row of the element type’s
+     * table. Reading `elements` first lets MySQL use the index on that column instead.
+     *
+     * Element ID lookups don’t need this. MySQL copies the ID condition to the element type’s table through the join
+     * condition and reads that table by its primary key.
+     *
+     * Nested conditions keep the original order, because {@see whereNestedElementQuery()} throws when a nested
+     * condition’s joins differ from the outer query’s. So do queries whose source was replaced, such as with
+     * `fromSub()`, because the swap would drop that source, and queries with an index hint, which MySQL applies to
+     * the first table.
+     */
+    private function straightJoinFromElementsForDraftAndRevisionLookups(): void
+    {
+        if (
+            ! $this->hasElementSourceTable ||
+            $this->query->from !== $this->table ||
+            $this->query->indexHint !== null ||
+            $this->isNestedCondition ||
+            ! DB::isMysql() ||
+            ! self::requiresDraftOrRevisionIds($this->query->wheres)
+        ) {
+            return;
+        }
+
+        $elementsTable = Table::ELEMENTS.' as elements';
+
+        foreach ($this->query->joins as $i => $join) {
+            if ($join->type === 'straight_join' && $join->table === $elementsTable) {
+                // Clones of the query, such as the copy saved before preparing, share this join object, so change a copy
+                $join = clone $join;
+                $join->table = $this->table;
+                $this->query->joins[$i] = $join;
+                $this->query->from = $elementsTable;
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * Returns whether the where clauses require `elements.canonicalId`, `draftId` or `revisionId` to equal a value or
+     * be in a list of values.
+     *
+     * @param  array<int, array<string, mixed>>  $wheres
+     */
+    private static function requiresDraftOrRevisionIds(array $wheres): bool
+    {
+        // Laravel ignores the first clause’s boolean. An `or` on any later clause means no single clause has to match.
+        if (array_any(array_slice($wheres, 1), fn (array $where) => str_starts_with($where['boolean'], 'or'))) {
+            return false;
+        }
+
+        $columns = ['elements.canonicalId', 'elements.draftId', 'elements.revisionId'];
+
+        return array_any($wheres, fn (array $where) => ! str_ends_with($where['boolean'], 'not') && match ($where['type']) {
+            'Basic' => $where['operator'] === '=' && in_array($where['column'], $columns, true),
+            'In', 'InRaw' => in_array($where['column'], $columns, true),
+            'Nested' => self::requiresDraftOrRevisionIds($where['query']->wheres),
+            default => false,
+        });
     }
 
     /**

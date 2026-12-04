@@ -2,40 +2,39 @@
 
 Craft 6 includes a Laravel-centric OAuth login system built on [Laravel Socialite](https://github.com/laravel/socialite).
 
-OAuth providers are configured in `GeneralConfig`, use Craft web routes for redirects and callbacks, and integrate with Craft's existing login and access checks while bypassing the 2FA prompt.
+You configure OAuth providers in `GeneralConfig`. Redirects and callbacks go through Craft's web routes, and logins pass through Craft's existing login and access checks, but skip the 2FA prompt.
 
 ## Requirements
 
 - OAuth is available in Craft Pro and Enterprise.
 - Install `laravel/socialite` in your project before configuring OAuth providers.
 - Each provider must be configured in `config/craft/general.php` or equivalent config.
-- The provider `driver` must be either:
-  - a registered Socialite driver name, or
-  - a Socialite-compatible provider class name
+- The provider `driver` must be either a registered Socialite driver name or a Socialite-compatible provider class name.
 
-If `laravel/socialite` is not installed, Craft silently treats OAuth as unavailable: configured providers are ignored, login buttons are omitted, and OAuth routes are not registered.
+If `laravel/socialite` is not installed, Craft silently treats OAuth as unavailable. It ignores configured providers, omits login buttons, and doesn't register the OAuth routes.
 
 ## Basic Configuration
 
-Configure providers with `GeneralConfig::oauthProviders()`:
+Configure providers with the `oauthProviders` setting in the `users` config:
 
 ```php
 <?php
 
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Config\UsersConfig;
 
 return GeneralConfig::create()
-    ->oauthProviders([
+    ->users(UsersConfig::create()->oauthProviders([
         'github',
         'google' => [
             'driver' => 'google',
             'clientId' => env('GOOGLE_CLIENT_ID'),
             'clientSecret' => env('GOOGLE_CLIENT_SECRET'),
         ],
-    ]);
+    ]));
 ```
 
-Provider configs are keyed by handle. The handle is used in Craft's OAuth routes and in the identity link stored in `sso_identities`.
+Provider configs are keyed by handle. Craft uses the handle in its OAuth routes and in the identity link it stores in `sso_identities`.
 
 If a provider only needs a driver, you can use the shorthand string form:
 
@@ -49,24 +48,24 @@ When you use a named Socialite driver such as `github` or `google`, Craft merges
 
 Each provider supports the following keys:
 
-- `driver` required. A registered Socialite driver name, or a Socialite-compatible provider class name.
-- `clientId` optional for named drivers when already defined in Laravel's `services` config. Required for provider classes.
-- `clientSecret` optional for named drivers when already defined in Laravel's `services` config. Required for provider classes.
-- `name` optional. Human-friendly provider name.
-- `label` optional. Button label. Defaults to `Sign in with {name}`.
-- `icon` optional. Control panel brand icon name for the sign-in providers screen.
-- `scopes` optional. Array of scopes passed to Socialite.
-- `with` optional. Array of extra request parameters passed to the provider.
-- `stateless` optional. Set to `true` to bypass Socialite state validation.
-- `groups` optional. Array of user group IDs, UIDs, or handles to assign to newly-created users.
-- `createsUsers` optional. Defaults to `null`, which inherits Craft's public registration setting.
-- `activatesUsers` optional. Defaults to `false`.
-- `trustsEmail` optional. Defaults to `false`. Set to `true` only when the provider is trusted to verify ownership of the returned email address; this allows first-time matching to existing Craft users by email.
-- `identityResolver` optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthIdentity`.
-- `userResolver` optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUser`.
-- `userPopulator` optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\PopulatesOAuthUser`.
-- `groupResolver` optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUserGroups`.
-- `buttonRenderer` optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\RendersOAuthButton`.
+- `driver` — Required. A registered Socialite driver name, or a Socialite-compatible provider class name.
+- `clientId` — Optional for named drivers when it's already defined in Laravel's `services` config. Required for provider classes. Can be set to an environment variable reference, such as `'$GITHUB_CLIENT_ID'`.
+- `clientSecret` — Optional for named drivers when it's already defined in Laravel's `services` config. Required for provider classes. Can be set to an environment variable reference, such as `'$GITHUB_CLIENT_SECRET'`.
+- `name` — Optional. Human-friendly provider name.
+- `label` — Optional. Button label. Defaults to `Sign in with {name}`.
+- `icon` — Optional. Control panel brand icon name for the sign-in providers screen.
+- `scopes` — Optional. Array of scopes passed to Socialite.
+- `with` — Optional. Array of extra request parameters passed to the provider.
+- `stateless` — Optional. Set to `true` to skip Socialite's state validation.
+- `groups` — Optional. Array of user group IDs, UIDs, or handles to assign to newly-created users.
+- `createsUsers` — Optional. Defaults to `null`, which inherits Craft's public registration setting.
+- `controlsAccess` — Optional. Defaults to `false`. Set to `true` to make the provider the source of truth for whether users can access Craft. See [Access Control](#access-control). This setting used to be called `activatesUsers`. Craft still accepts the old name, but logs a deprecation warning.
+- `trustsEmail` — Optional. Defaults to `false`. Set to `true` only when the provider is trusted to verify ownership of the returned email address. This lets Craft match first-time logins to existing users by email.
+- `identityResolver` — Optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthIdentity`.
+- `userResolver` — Optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUser`.
+- `userPopulator` — Optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\PopulatesOAuthUser`.
+- `groupResolver` — Optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUserGroups`.
+- `buttonRenderer` — Optional. Class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\RendersOAuthButton`.
 
 Example with more options:
 
@@ -76,9 +75,10 @@ Example with more options:
 use App\Auth\OAuth\GitHubButtonRenderer;
 use App\Auth\OAuth\GitHubUserPopulator;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Config\UsersConfig;
 
 return GeneralConfig::create()
-    ->oauthProviders([
+    ->users(UsersConfig::create()->oauthProviders([
         'github' => [
             'driver' => 'github',
             'clientId' => env('GITHUB_CLIENT_ID'),
@@ -88,20 +88,20 @@ return GeneralConfig::create()
             'scopes' => ['read:user', 'user:email'],
             'groups' => ['members', 'editors'],
             'createsUsers' => true,
-            'activatesUsers' => true,
+            'controlsAccess' => true,
             'trustsEmail' => true,
             'userPopulator' => GitHubUserPopulator::class,
             'buttonRenderer' => GitHubButtonRenderer::class,
         ],
-    ]);
+    ]));
 ```
 
 ## Routes and Callback URLs
 
-Craft provides a stable callback endpoint and two redirect entrypoints:
+Craft provides one callback endpoint and two redirect entry points:
 
 - Site redirect: `oauth/{provider}/redirect`
-- CP redirect: `{cpTrigger}/oauth/{provider}/redirect`
+- Control panel redirect: `{cpTrigger}/oauth/{provider}/redirect`
 - Callback: `oauth/{provider}/callback`
 
 The callback URL is generated from the site's normal web URL:
@@ -110,11 +110,18 @@ The callback URL is generated from the site's normal web URL:
 siteUrl('oauth/google/callback')
 ```
 
-Register that callback URL with your OAuth provider.
+Logins can start from the site or the control panel, so Craft has a redirect route for each. Both send the provider back to the same callback route on the site's URL.
 
-The redirect endpoint can be entered from either the site or control panel. Craft uses separate redirect routes so the callback can stay stable while still preserving the correct CP vs site auth context.
+When the login starts from the control panel, Craft appends `?context=cp` to the callback URL so the callback applies control panel auth checks. The context travels in the URL rather than the session, so it reaches the callback even when the session doesn't, such as when the control panel uses a different domain than the site.
 
-When the login starts from the control panel, Craft appends `?context=cp` to the callback URL so the callback can apply CP auth checks without any session-based context tracking.
+Register both callback URLs with your OAuth provider if people sign in from the front end and the control panel:
+
+```
+https://example.com/oauth/google/callback
+https://example.com/oauth/google/callback?context=cp
+```
+
+Providers that match redirect URIs exactly, as [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700#section-2.1) requires, treat these as two different URLs. If only one is registered, logins from the other side fail at the provider with a redirect URI mismatch error.
 
 ## Default Behavior
 
@@ -129,14 +136,14 @@ The default identity resolver uses `SocialiteUser::getId()`. If the provider doe
 The default user resolver tries, in order:
 
 1. An existing link in `sso_identities`
-2. The `ResolvingOAuthUserLink` event
+2. The `OAuthUserLinkResolving` event
 3. An existing user with the provider email, only when `trustsEmail` is `true`
 
-If none of those produce a user, the resolver returns `null`. The controller will only create a new user record afterward if `createsUsers` allows it.
+If none of those produce a user, the resolver returns `null`. Craft then creates a new user only if `createsUsers` allows it.
 
-If `trustsEmail` is `false` or the provider does not return an email, there is no default email fallback match to an existing user. This prevents untrusted providers from linking to existing accounts by asserting someone else's email address.
+If `trustsEmail` is `false` or the provider does not return an email, the default resolver doesn't fall back to matching an existing user by email. This keeps an untrusted provider from linking someone to an existing account just by returning that account's email address.
 
-Only enable `trustsEmail` for additional providers when your provider configuration guarantees the returned email address belongs to the authenticated external user. Set it to `false` to opt out for a known provider.
+Only enable `trustsEmail` when your provider configuration guarantees the returned email address belongs to the authenticated external user.
 
 ### User Population
 
@@ -145,47 +152,49 @@ The default user populator:
 - sets `email` from the provider email when present
 - sets `fullName` from the provider name when present
 - sets `username` if it is blank:
-  - to the email if `useEmailAsUsername` is enabled
+  - to the email if `users.useEmailAsUsername` is enabled
   - otherwise to the provider nickname
   - otherwise to the provider email
   - otherwise to `{providerHandle}_{identity}`
 
-### Activation
+### Access Control
 
-If `activatesUsers` is `true`:
+If `controlsAccess` is `true`, the provider becomes the source of truth for whether users can access Craft:
 
 - newly-created users are saved active
-- matched inactive users are activated after save
+- matched users who aren't active are activated after save
 
-If `activatesUsers` is `false`, Craft leaves account state alone. If you need custom activation rules, set `activatesUsers` accordingly and handle the rest in a custom `userPopulator`.
+If the provider lets someone sign in, Craft activates their account even when it's pending, inactive, suspended, or locked, and logs them in. A suspension in Craft doesn't block a user who can still sign in at the provider, so revoke their access at the provider. Disabled and archived users still can't sign in.
+
+If `controlsAccess` is `false`, Craft leaves account state alone, and only users Craft considers active can sign in. If you need custom activation rules, set `controlsAccess` accordingly and handle the rest in a custom `userPopulator`.
 
 ### User Creation
 
-OAuth will create a new user according to `createsUsers`:
+The `createsUsers` setting decides whether OAuth logins can create new users:
 
 - `null` or omitted: inherit the public registration setting
 - `true`: always allow provider-driven user creation
 - `false`: never allow provider-driven user creation
 
-If no existing user can be matched and creation is not allowed by that policy, the OAuth login is rejected without creating an account.
+If Craft can't match an existing user and that policy doesn't allow creating one, it rejects the login without creating an account.
 
-If `trustsEmail` is `false` and the provider email already belongs to an existing Craft user, the OAuth login is rejected instead of linking the existing user or creating a duplicate account.
+If `trustsEmail` is `false` and the provider email already belongs to an existing Craft user, Craft rejects the login rather than linking that user or creating a duplicate account.
 
 ### Group Assignment
 
-Configured `groups` are normalized from IDs, UIDs, or handles to group IDs.
+Craft normalizes the configured `groups` from IDs, UIDs, or handles to group IDs.
 
-Static `groups` and the `groupResolver` only apply to newly-created users. Existing users' groups are not changed by default.
+Static `groups` and the `groupResolver` only apply to newly-created users. By default, Craft doesn't change the groups of existing users.
 
-If a configured group cannot be resolved, the provider is treated as invalid, its login button is omitted, and an error is logged.
+If a configured group cannot be resolved, Craft treats the provider as invalid, omits its login button, and logs an error.
 
 ### Login Completion
 
 After Craft resolves and saves the user, it:
 
 - links the identity in `sso_identities`
-- runs the normal auth/access checks for the current context
-- completes the login directly without entering the 2FA prompt
+- runs the normal authentication and access checks for the current context
+- completes the login without showing the 2FA prompt
 
 ## Customization Hooks
 
@@ -213,15 +222,15 @@ class CustomIdentityResolver implements ResolvesOAuthIdentity
 
 ### Custom User Resolver
 
-Use `userResolver` to take full control over how a Craft user is matched from OAuth data.
+Use `userResolver` to replace how Craft matches a user from OAuth data.
 
-If you only need to augment the default matching sequence, listen for `\CraftCms\Cms\Auth\OAuth\Events\OAuthUserLinkResolving` and set `$event->user`.
+If you only need to add to the default matching sequence, listen for `\CraftCms\Cms\Auth\OAuth\Events\OAuthUserLinkResolving` and set `$event->user`.
 
 ### Custom User Populator
 
-Use `userPopulator` to control how the `User` element is populated before it is saved.
+Use `userPopulator` to control how Craft populates the `User` element before saving it.
 
-The configured populator replaces the default one. If you want the default behavior plus extra changes, compose or call into your own equivalent logic explicitly.
+The configured populator replaces the default one. If you want the default behavior plus your own changes, your populator has to include that logic itself.
 
 ### Custom Group Resolver
 
@@ -277,7 +286,7 @@ You can also render them yourself in Twig:
 {% endfor %}
 ```
 
-`getLoginButtons()` returns `HtmlString` instances, so Twig will treat them as safe HTML.
+`getLoginButtons()` returns `HtmlString` instances, so Twig doesn't escape them.
 
 ## Using Custom Socialite Drivers
 
@@ -287,7 +296,7 @@ If you do not want to rely on a named driver, you can set `driver` to a Socialit
 
 ## Troubleshooting
 
-- If a provider button does not appear, check the logs first. Invalid provider config is logged and the provider is omitted.
-- Make sure the callback URL registered with the OAuth provider exactly matches Craft's callback URL.
-- If you expect an existing user match and one is not found, verify that the provider is returning an email or provide a custom `userResolver`.
+- If a provider button does not appear, check the logs first. Craft logs invalid provider configs and leaves those providers out.
+- Make sure the callback URLs registered with the OAuth provider exactly match Craft's callback URLs. If front-end logins work but control panel logins fail with a redirect URI error, register the `?context=cp` callback URL too.
+- If you expect a login to match an existing user and it doesn't, check that the provider returns an email and that `trustsEmail` is enabled, or provide a custom `userResolver`.
 - If your provider does not support state or your infrastructure breaks stateful callbacks, set `stateless` to `true`.

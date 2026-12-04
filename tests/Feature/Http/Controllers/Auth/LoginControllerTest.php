@@ -14,6 +14,7 @@ use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\SessionInfoController;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -29,6 +30,7 @@ use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -58,7 +60,7 @@ test('showLogin shows the CP login form for guests with site Inertia middleware'
 test('showLogin includes configured OAuth buttons', function () {
     Edition::set(Edition::Pro);
 
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -91,10 +93,15 @@ test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [
         'password' => 'secret',
     ])->assertJsonValidationErrors(['loginName']);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => ['admin'],
+        'password' => 'secret',
+    ])->assertJsonValidationErrors(['loginName']);
 });
 
 test('attemptLogin counts a wrong password once', function () {
-    Cms::config()->maxInvalidLogins = 10;
+    Cms::config()->security->maxInvalidLogins = 10;
 
     $user = User::findOne();
 
@@ -153,7 +160,7 @@ test('attemptLogin limits each IP address across accounts to the default rate li
 });
 
 test('attemptLogin only limits attempts per account when defaultRateLimit is disabled', function () {
-    Cms::config()->defaultRateLimit = false;
+    Cms::config()->security->defaultRateLimit = false;
 
     foreach (range(1, 11) as $attempt) {
         postJson(action([LoginController::class, 'attemptLogin']), [
@@ -198,11 +205,26 @@ test('attemptLogin succeeds with valid credentials', function () {
     expect(Auth::id())->toBe($user->id);
 });
 
+test('attemptLogin does not expose the password hash or remember token in its JSON response', function () {
+    $user = User::findOne();
+
+    $json = postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk()->json('user');
+
+    $secrets = ['password', 'newPassword', 'currentPassword', 'remember_token'];
+
+    expect($json)->toHaveKey('id', $user->id)->not->toHaveKeys($secrets)
+        // Twig’s `json_encode` filter encodes the user element directly
+        ->and(Json::decode(Json::encode(currentUserElement())))->toHaveKey('id', $user->id)->not->toHaveKeys($secrets);
+});
+
 test('control panel logins post to the control panel and redirect to the post-CP-login redirect', function () {
     // A front-end login path is another route to the same action, so URLs generated from the action could point there.
     Route::post('logmein', [LoginController::class, 'attemptLogin']);
     Route::getRoutes()->refreshActionLookups();
-    Cms::config()->postCpLoginRedirect = 'entries';
+    Cms::config()->routing->postCpLoginRedirect = 'entries';
 
     get(cp_url(CpAuthPath::Login->value))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('action', cp_url(CpAuthPath::Login->value)));
@@ -215,7 +237,7 @@ test('control panel logins post to the control panel and redirect to the post-CP
 
 test('front-end logins posted from a subpath site redirect within that site', function (string $url, array $params, string $redirect, string $expected) {
     // A configured post-login redirect must not override an explicitly posted redirect.
-    Cms::config()->postLoginRedirect = 'welcome';
+    Cms::config()->routing->postLoginRedirect = 'welcome';
     Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
 
@@ -296,24 +318,24 @@ test('logout logs the user out and redirects', function (string $method) {
 })->with(['get', 'post']);
 
 test('logout redirects to the post-logout redirect, not back to the previous page', function () {
-    Cms::config()->postLogoutRedirect = '';
+    Cms::config()->routing->postLogoutRedirect = '';
 
     actingAs(User::findOne());
 
     // Even when arriving from a page, logout must not fall through to back().
     $response = $this->from('https://localhost/members/dashboard')
-        ->post('/'.Cms::config()->getLogoutPath())
+        ->post('/'.Cms::config()->routing->getLogoutPath())
         ->assertRedirect();
 
     expect($response->headers->get('Location'))->toBe('https://localhost');
 });
 
 test('logout honors a configured post-logout redirect', function () {
-    Cms::config()->postLogoutRedirect = 'goodbye';
+    Cms::config()->routing->postLogoutRedirect = 'goodbye';
 
     actingAs(User::findOne());
 
-    $this->post('/'.Cms::config()->getLogoutPath())
+    $this->post('/'.Cms::config()->routing->getLogoutPath())
         ->assertRedirect('https://localhost/goodbye');
 });
 
@@ -326,7 +348,7 @@ test('logout clears itself as the post-login return URL', function (Closure $url
     expect(session('url.intended'))->toBeNull();
 })->with([
     'control panel' => fn (): string => cp_url(CpAuthPath::Logout->value),
-    'site' => fn (): string => '/'.Cms::config()->getLogoutPath(),
+    'site' => fn (): string => '/'.Cms::config()->routing->getLogoutPath(),
 ]);
 
 test('attemptLogin sets the remember cookie only when rememberMe is requested', function (bool $remember) {
@@ -372,7 +394,7 @@ test('attemptLogin dispatches Failed event on wrong credentials', function () {
 });
 
 test('attemptLogin validates loginName as email when useEmailAsUsername is true', function () {
-    Cms::config()->useEmailAsUsername = true;
+    Cms::config()->users->useEmailAsUsername = true;
 
     postJson(action([LoginController::class, 'attemptLogin']), [
         'loginName' => 'not-an-email',
@@ -381,7 +403,7 @@ test('attemptLogin validates loginName as email when useEmailAsUsername is true'
 });
 
 test('attemptLogin accepts username when useEmailAsUsername is false', function () {
-    Cms::config()->useEmailAsUsername = false;
+    Cms::config()->users->useEmailAsUsername = false;
 
     $user = User::findOne();
 
@@ -394,7 +416,7 @@ test('attemptLogin accepts username when useEmailAsUsername is false', function 
 });
 
 test('login routes are registered for localized loginPath values', function () {
-    Cms::config()->loginPath = ['siteWithCustomPath' => 'aanmelden'];
+    Cms::config()->routing->loginPath = ['siteWithCustomPath' => 'aanmelden'];
 
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
@@ -409,6 +431,38 @@ test('login routes are registered for localized loginPath values', function () {
     ])->assertOk();
 
     expect(Auth::check())->toBeTrue();
+});
+
+test('login and logout routes are registered under site base paths', function () {
+    Cms::config()->routing->loginPath = 'member/login';
+    Cms::config()->routing->logoutPath = 'member/logout';
+    Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
+    Sites::refreshSites();
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    get('https://localhost/fr/member/login')->assertOk();
+
+    postJson('https://localhost/fr/member/login', [
+        'loginName' => User::findOne()->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    expect(Auth::check())->toBeTrue();
+
+    get('https://localhost/fr/member/logout')->assertRedirect('https://localhost/fr');
+
+    expect(Auth::check())->toBeFalse();
+});
+
+test('auth middleware redirects guests to the current site’s login path', function () {
+    Cms::config()->routing->loginPath = ['defaultSite' => 'login', 'fr' => 'connexion'];
+    Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr']);
+    Sites::refreshSites();
+
+    Route::middleware(['web', 'craft', 'craft.web', 'auth'])->get('fr/account', fn () => 'ok');
+
+    get('https://localhost/fr/account')->assertRedirect('https://localhost/fr/connexion');
 });
 
 test('attemptLogin respects LoginUserRetrieving event', function () {

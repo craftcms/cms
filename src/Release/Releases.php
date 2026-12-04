@@ -37,6 +37,7 @@ use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -359,12 +360,18 @@ class Releases
         return $this->publishRelease($release, false, $actor);
     }
 
+    /**
+     * Returns whether any scheduled releases are due to be published.
+     */
+    public function hasDue(): bool
+    {
+        return $this->dueQuery()->exists();
+    }
+
     public function publishDue(): int
     {
         $published = 0;
-        $releaseIds = Release::query()
-            ->where('status', ReleaseStatus::Scheduled)
-            ->where('publishedAt', '<=', Query::prepareDateForDb(now()))
+        $releaseIds = $this->dueQuery()
             ->orderBy('publishedAt')
             ->pluck('id');
 
@@ -877,6 +884,14 @@ class Releases
         }
     }
 
+    /** @return EloquentBuilder<Release> */
+    private function dueQuery(): EloquentBuilder
+    {
+        return Release::query()
+            ->where('status', ReleaseStatus::Scheduled)
+            ->where('publishedAt', '<=', Query::prepareDateForDb(now()));
+    }
+
     private function lockRelease(int $releaseId): Release
     {
         return Release::query()->lockForUpdate()->find($releaseId)
@@ -894,21 +909,9 @@ class Releases
             ->first($this->workflows->requiresApproval(...));
         $draftToApply = $workflowDraft !== null ? clone $workflowDraft : $draft;
 
-        if ($draftToApply->enabled && $draftToApply->getEnabledForSite()) {
-            $draftToApply->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
-        }
+        $drafts = app(Drafts::class);
 
-        if ($draftToApply->getIsUnpublishedDraft()) {
-            $draftToApply->propagateRequired = true;
-        }
-
-        $draftToApply->applyingDraft = true;
-        $saved = app(Elements::class)->saveElement(
-            element: $draftToApply,
-            crossSiteValidate: Sites::isMultiSite(),
-        );
-
-        if (! $saved) {
+        if (! $drafts->saveDraftForApplying($draftToApply, Sites::isMultiSite())) {
             // Cross-site errors link to the invalid site for the element editor;
             // a release reports them as text in its error, notifications and MCP.
             $errors = array_map(
@@ -921,10 +924,7 @@ class Releases
             );
         }
 
-        $draftToApply->applyingDraft = false;
-        $draftToApply->propagateRequired = false;
-
-        return app(Drafts::class)->applyDraft($draftToApply);
+        return $drafts->applyDraft($draftToApply);
     }
 
     /** @return list<ElementInterface> */

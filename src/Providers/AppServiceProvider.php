@@ -14,6 +14,8 @@ use CraftCms\Cms\GarbageCollection\GarbageCollection;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Http\Mixins\RequestMixin;
 use CraftCms\Cms\Http\Mixins\SessionMixin;
+use CraftCms\Cms\Http\Mixins\TestResponseMixin;
+use CraftCms\Cms\Http\RequestBodyLogProcessor;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Updates;
@@ -29,15 +31,14 @@ use GuzzleHttp\Utils;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Log\ContextLogProcessor;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Session\Store as SessionStore;
 use Illuminate\Support\Carbon;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
@@ -78,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
         $this->registerSerializableClasses();
         $this->registerThrottleExceptionHandler();
 
+        // Every log channel runs this processor, so decorating it reaches all of them.
+        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor) => new RequestBodyLogProcessor($processor));
+
         // Inertia DevTools records every request in local environments unless told otherwise, which adds hundreds of
         // milliseconds to control panel requests, so it's opt-in. Set before providers boot, when DevTools checks it.
         $this->app->booting(function () {
@@ -93,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
         EncryptCookies::except([Theme::COOKIE, Theme::PREFERENCE_COOKIE]);
 
         AuthenticationException::redirectUsing(function () {
-            $loginPath = Cms::config()->getLoginPath();
+            $loginPath = Cms::config()->routing->getLoginPath();
 
             if (! request()->isCpRequest() && $loginPath !== false) {
                 return Url::siteUrl($loginPath);
@@ -159,8 +164,6 @@ class AppServiceProvider extends ServiceProvider
 
     private function registerMacros(): void
     {
-        Application::macro('isEphemeral', fn (): bool => Env::parseBoolean('$CRAFT_EPHEMERAL') === true);
-
         // Register Collection::one() as an alias of first()
         Collection::macro('one', fn () => $this->first(...func_get_args()));
 
@@ -187,21 +190,14 @@ class AppServiceProvider extends ServiceProvider
 
         Request::mixin(new RequestMixin);
         SessionStore::mixin(new SessionMixin);
-
-        Response::macro('setNoCacheHeaders', function (bool $replace = true) {
-            $this->header('Expires', '0', $replace);
-            $this->header('Pragma', 'no-cache', $replace);
-            $this->header('Cache-Control', 'no-cache, no-store, must-revalidate', $replace);
-
-            return $this;
-        });
+        TestResponse::mixin(new TestResponseMixin);
 
         UrlGenerator::macro('defaultReturnUrl', function (): string {
             if (request()->isCpRequest() && Gate::check('accessCp')) {
-                return Url::cpUrl(Cms::config()->getPostCpLoginRedirect());
+                return Url::cpUrl(Cms::config()->routing->getPostCpLoginRedirect());
             }
 
-            return Url::siteUrl(Cms::config()->getPostLoginRedirect());
+            return Url::siteUrl(Cms::config()->routing->getPostLoginRedirect());
         });
 
         UrlGenerator::macro('returnUrl', function (?string $defaultUrl = null): string {

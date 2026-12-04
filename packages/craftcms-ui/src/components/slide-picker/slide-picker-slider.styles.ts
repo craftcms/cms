@@ -1,4 +1,8 @@
-import {css} from 'lit';
+import {css, unsafeCSS} from 'lit';
+import {
+  segmentDividerStyles,
+  segmentTrackStyles,
+} from './segment-track.styles.js';
 
 export default css`
   :host {
@@ -11,96 +15,138 @@ export default css`
   }
 
   .slide-picker {
-    --_segment-height: 1rem;
-    --_segment-width: calc(8rem / 16);
-    --_segment-border: var(--c-color-neutral-border-quiet);
-    --_segment-active-border: var(--c-color-neutral-border-loud);
-    --_segment-fill: var(
-      --c-slide-picker-segment-fill,
-      var(--c-color-neutral-fill-quiet)
-    );
+    --_segment-height: var(--c-slide-picker-segment-height, 1rem);
+    --_segment-width: var(--c-slide-picker-segment-width, calc(8rem / 16));
+    --_segment-border: var(--c-color-neutral-border-normal);
+    --_segment-active-border: var(--c-color-accent-border-loud);
+    --_segment-divider: var(--c-color-accent-fill-quiet);
+    --_segment-preview-border: var(--c-color-accent-border-loud);
+    --_segment-fill: var(--c-slide-picker-segment-fill, transparent);
     --_segment-active-fill: var(
       --c-slide-picker-segment-active-fill,
-      color-mix(
-        in oklab,
-        var(--c-color-neutral-fill-loud),
-        var(--c-color-neutral-fill-normal) 70%
-      )
+      var(--c-color-accent-fill-loud)
     );
     --_segment-hover-fill: var(
       --c-slide-picker-segment-hover-fill,
-      var(--c-color-neutral-fill-normal)
+      var(--c-color-accent-fill-quiet)
     );
     display: inline-flex;
-    align-items: stretch;
+    align-items: center;
     min-height: max(var(--_segment-height), var(--touch-target-size));
     outline: none;
   }
 
-  .slide-picker__segment {
-    inline-size: var(--_segment-width);
-    block-size: var(--_segment-height);
+  ${segmentTrackStyles(unsafeCSS('.slide-picker__track'))}
 
-    border: 1px solid var(--_segment-border);
-    border-inline-start-width: 0;
+  .slide-picker__track {
+    --_split: calc(
+      min(var(--_filled), 1) * 1px + var(--_filled) *
+        (var(--_segment-width) + 1px)
+    );
+    display: inline-flex;
+  }
+
+  .slide-picker__track::before {
+    border-color: var(--_segment-active-border);
+    background-color: var(--_segment-active-fill);
+  }
+
+  .slide-picker__track::after {
+    border-color: var(--_segment-border);
     background-color: var(--_segment-fill);
+  }
+
+  .slide-picker__segment {
+    position: relative;
+    inline-size: calc(var(--_segment-width) + 1px);
+    block-size: calc(var(--_segment-height) + 2px);
     cursor: pointer;
-    margin-block: auto;
   }
 
   .slide-picker__segment:first-child {
-    border-inline-start-width: 1px;
-    border-start-start-radius: var(--c-radius-sm);
-    border-end-start-radius: var(--c-radius-sm);
+    inline-size: calc(var(--_segment-width) + 2px);
   }
 
-  .slide-picker__segment:last-child {
-    border-start-end-radius: var(--c-radius-sm);
-    border-end-end-radius: var(--c-radius-sm);
+  .slide-picker__segment:not(:last-child)::after {
+    --_divider: var(--_segment-border);
+    ${segmentDividerStyles}
   }
 
-  .slide-picker__segment.is-active {
-    background-color: var(--_segment-active-fill);
-    border-color: var(--_segment-active-border);
+  .slide-picker__segment.is-active:not(:last-child)::after {
+    --_divider: var(--_segment-divider);
   }
 
-  .slide-picker__segment.is-active:not(.is-last-active) {
-    border-inline-end-color: var(--_segment-border);
+  .slide-picker__segment.is-last-active:not(:last-child)::after {
+    --_divider: var(--_segment-active-border);
   }
 
-  :host(:not([readonly]):not([disabled]))
-    .slide-picker:has(.slide-picker__segment:hover)
-    .slide-picker__segment {
+  .slide-picker.is-previewing .slide-picker__track::before {
+    border-width: 2px;
+    border-color: var(--_segment-preview-border);
+    background-color: var(--_segment-hover-fill);
+  }
+
+  .slide-picker.is-previewing .slide-picker__track::after {
     background-color: transparent;
   }
 
-  :host(:not([readonly]):not([disabled]))
-    .slide-picker:has(.slide-picker__segment:hover)
-    .slide-picker__segment:is(:hover, :has(~ .slide-picker__segment:hover)) {
-    background-color: var(--_segment-hover-fill);
+  .slide-picker.is-previewing .slide-picker__segment:not(:last-child)::after {
+    --_divider: var(--_segment-border);
+  }
+
+  .slide-picker.is-previewing
+    .slide-picker__segment.is-previewed:not(:last-child)::after {
+    --_divider: var(--_segment-preview-border);
+    inline-size: 2px;
   }
 
   :host(:focus-visible) .slide-picker__segment.is-last-active {
     outline: var(--c-focus-outline-width) solid var(--c-color-focus-outline);
     outline-offset: var(--c-focus-outline-offset);
-    position: relative;
     z-index: 1;
   }
 
   :host([readonly]) .slide-picker__segment {
     cursor: default;
-    opacity: 0.7;
   }
 
   @media (forced-colors: active) {
-    .slide-picker__segment {
-      background: Canvas;
-      border-color: ButtonBorder;
+    .slide-picker__track::before {
+      border-color: Highlight;
+      background-color: Highlight;
     }
 
-    .slide-picker__segment.is-active {
-      background: Highlight;
+    .slide-picker__track::after {
+      border-color: ButtonBorder;
+      background-color: Canvas;
+    }
+
+    /* Forced colors would recolor the dividers to vanish on Highlight. */
+    .slide-picker__segment:not(:last-child)::after {
+      forced-color-adjust: none;
+      --_divider: ButtonBorder;
+    }
+
+    .slide-picker__segment.is-active:not(:last-child)::after {
+      --_divider: Canvas;
+    }
+
+    .slide-picker__segment.is-last-active:not(:last-child)::after {
+      --_divider: Highlight;
+    }
+
+    .slide-picker.is-previewing .slide-picker__track::before {
       border-color: Highlight;
+      background-color: Canvas;
+    }
+
+    .slide-picker.is-previewing .slide-picker__segment:not(:last-child)::after {
+      --_divider: ButtonBorder;
+    }
+
+    .slide-picker.is-previewing
+      .slide-picker__segment.is-previewed:not(:last-child)::after {
+      --_divider: Highlight;
     }
   }
 `;

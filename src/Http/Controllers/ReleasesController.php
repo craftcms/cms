@@ -74,8 +74,8 @@ class ReleasesController
             })
             ->orderByDesc('dateCreated')
             ->orderByDesc('id')
-            ->paginate($request->limit(), pageName: Cms::config()->getPageTriggerParam(), page: $request->page())
-            ->appends($request->except(Cms::config()->getPageTriggerParam()));
+            ->paginate($request->limit(), pageName: Cms::config()->routing->getPageTriggerParam(), page: $request->page())
+            ->appends($request->except(Cms::config()->routing->getPageTriggerParam()));
 
         $formatter = new IntlDateFormatter(I18N::getFormattingLocale()->id, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, Cms::timezone(), IntlDateFormatter::TRADITIONAL);
         $actor = $request->craftUser();
@@ -92,10 +92,10 @@ class ReleasesController
                 'name' => ['label' => $release->name, 'url' => route('craft.cp.releases.show', $release)],
                 'status' => ['html' => Html::tag('div', implode('', array_filter([
                     Html::tag('craft-badge', Html::encode($release->status->label()), [
-                        'fill' => $release->status->color()->value,
+                        'color' => $release->status->color()->value,
                     ]),
                     $blocked ? Html::tag('craft-badge', Html::encode(t('Blocked')), [
-                        'fill' => Color::Red->value,
+                        'color' => Color::Red->value,
                     ]) : null,
                 ])), ['class' => 'flex flex-wrap gap-xs'])],
                 'date' => $date === null ? t('Not set') : ['html' => Html::tag('time',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp\Capabilities;
 
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdmin;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdminChanges;
@@ -15,6 +16,7 @@ use CraftCms\Cms\Section\Sections as SectionService;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
+use CraftCms\Cms\Workflow\Models\Workflow;
 use Mcp\Capability\Attribute\McpResource;
 use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\Schema;
@@ -44,7 +46,8 @@ readonly class Sections
             'enabledByDefault' => ['type' => 'boolean', 'description' => 'Whether entries are enabled by default.'],
             'hasUrls' => ['type' => 'boolean', 'description' => 'Whether entries have URLs on this site.'],
             'uriFormat' => ['type' => ['string', 'null'], 'description' => 'URI format for entries on this site.'],
-            'template' => ['type' => ['string', 'null'], 'description' => 'Template path.'],
+            'template' => ['type' => ['string', 'null'], 'description' => 'Template path. Leave null when route is set.'],
+            'route' => ['type' => ['string', 'null'], 'description' => 'Named route or controller action to route entry URLs to instead of a template, such as App\\Http\\Controllers\\BlogController@show.'],
         ],
         'required' => ['siteId'],
         'additionalProperties' => false,
@@ -58,6 +61,15 @@ readonly class Sections
         ],
         'required' => ['label', 'urlFormat'],
         'additionalProperties' => false,
+    ];
+
+    private const array WorkflowSchema = [
+        'anyOf' => [
+            ['type' => 'integer'],
+            ['type' => 'string', 'format' => 'uuid'],
+            ['type' => 'null'],
+        ],
+        'description' => 'ID or UID of the workflow that reviews the section’s drafts, or null for none. Requires Craft Pro.',
     ];
 
     public function __construct(private SectionService $sections) {}
@@ -124,6 +136,8 @@ readonly class Sections
         DefaultPlacement $defaultPlacement = DefaultPlacement::End,
         #[Schema(items: self::PreviewTargetsSchema)]
         ?array $previewTargets = null,
+        #[Schema(definition: self::WorkflowSchema)]
+        int|string|null $workflow = null,
     ): array {
         $section = new Section([
             'name' => $name,
@@ -138,6 +152,7 @@ readonly class Sections
             'propagationMethod' => $propagationMethod,
             'defaultPlacement' => $defaultPlacement,
             'previewTargets' => $previewTargets,
+            'workflowId' => $this->workflowId($workflow),
         ]);
 
         if (! $this->sections->saveSection($section)) {
@@ -179,6 +194,8 @@ readonly class Sections
         DefaultPlacement $defaultPlacement = DefaultPlacement::End,
         #[Schema(items: self::PreviewTargetsSchema)]
         ?array $previewTargets = null,
+        #[Schema(definition: self::WorkflowSchema)]
+        int|string|null $workflow = null,
     ): array {
         $section = $this->find($id, $uid, $currentHandle);
 
@@ -203,6 +220,10 @@ readonly class Sections
             'defaultPlacement' => $defaultPlacement,
             'previewTargets' => $previewTargets,
         ], $request->arguments));
+
+        if (array_key_exists('workflow', $request->arguments)) {
+            $section->workflowId = $this->workflowId($workflow);
+        }
 
         if (! $this->sections->saveSection($section)) {
             throw new ToolCallException($this->validationErrors($section));
@@ -280,6 +301,20 @@ readonly class Sections
         };
     }
 
+    private function workflowId(int|string|null $workflow): ?int
+    {
+        if ($workflow === null) {
+            return null;
+        }
+
+        if (! Edition::isAtLeast(Edition::Pro)) {
+            throw new ToolCallException('Workflows require Craft Pro.');
+        }
+
+        return Workflow::query()->where(is_int($workflow) ? 'id' : 'uid', $workflow)->value('id')
+            ?? throw new ToolCallException('Workflow not found.');
+    }
+
     /**
      * @param  list<array<string, mixed>>  $settings
      * @return list<SectionSiteSettings>
@@ -312,6 +347,7 @@ readonly class Sections
                     'hasUrls' => $settings->hasUrls,
                     'uriFormat' => $settings->uriFormat,
                     'template' => $settings->template,
+                    'route' => $settings->route,
                 ],
                 $section->getSiteSettings(),
             )),

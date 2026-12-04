@@ -131,6 +131,14 @@ export default class CraftField extends FormControl(LitElement) {
     this.__onLightDomChanged()
   );
 
+  /**
+   * A Lit control reflects a `width` property set by a framework such as
+   * Vue after it's slotted, which the child list observer doesn't see.
+   */
+  private __controlWidthObserver = new MutationObserver(() =>
+    this.__syncControlWidth()
+  );
+
   /** The slotted control the field last wired up. */
   private __enhancedInput: HTMLElement | null = null;
 
@@ -138,6 +146,10 @@ export default class CraftField extends FormControl(LitElement) {
     super.connectedCallback();
     this.__enhancedInput = this._control ?? null;
     this.__lightDomObserver.observe(this, {childList: true});
+    this.__controlWidthObserver.observe(this, {
+      attributeFilter: ['width'],
+      subtree: true,
+    });
     this.__syncHasErrors();
     this.__syncHasMaxlength();
     this.__syncControlWidth();
@@ -190,10 +202,17 @@ export default class CraftField extends FormControl(LitElement) {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.__lightDomObserver.disconnect();
+    this.__controlWidthObserver.disconnect();
   }
 
   override updated(changedProperties: PropertyValues): void {
     super.updated(changedProperties);
+
+    // The light DOM observer catches help text nodes being added or swapped,
+    // but not the help text property gaining or losing content.
+    if (changedProperties.has('helpText')) {
+      this.__wireDescribedBy();
+    }
 
     if (changedProperties.has('fieldset')) {
       this.__syncFieldsetSemantics();
@@ -547,14 +566,30 @@ export default class CraftField extends FormControl(LitElement) {
 
     for (const slotName of ['help-text', 'feedback']) {
       const node = this.__lightChild(slotName);
-      if (node) {
-        // Already-registered nodes are ignored by addToAriaDescribedBy.
-        this.addToAriaDescribedBy(node, {idPrefix: slotName});
+      if (!node) {
+        continue;
+      }
+
+      // Empty help text describes nothing, and a control given an empty
+      // description reads to axe as having no visible label.
+      if (
+        slotName === 'help-text' &&
+        node.textContent!.trim() === '' &&
+        node.childElementCount === 0
+      ) {
+        this.removeFromAriaDescribedBy(node);
         for (const control of afterControls) {
-          control.addToAriaDescribedBy(node, {
-            idPrefix: `field-${slotName}`,
-          });
+          control.removeFromAriaDescribedBy(node);
         }
+        continue;
+      }
+
+      // Already-registered nodes are ignored by addToAriaDescribedBy.
+      this.addToAriaDescribedBy(node, {idPrefix: slotName});
+      for (const control of afterControls) {
+        control.addToAriaDescribedBy(node, {
+          idPrefix: `field-${slotName}`,
+        });
       }
     }
   }

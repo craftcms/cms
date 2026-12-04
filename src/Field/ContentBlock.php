@@ -90,7 +90,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|null', ContentBlockElement::class);
+        return sprintf('\\%s', ContentBlockElement::class);
     }
 
     #[Override]
@@ -410,7 +410,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             ->ui(app(FieldLayoutCompiler::class)->ui(
                 $context->value->getFieldLayout(),
                 $context->value,
-                new UiContext(preview: $context->ui->preview),
+                $context->ui->nested($context->resolvedPath()),
             ))
             ->value([]);
     }

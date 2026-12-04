@@ -122,7 +122,7 @@ it('compares a draft with the current entry from the Versions panel', function (
         ->assertValue('role=group[name=/compared with/i] >> role=textbox[name=/^Summary/]', 'Opens in March')
         ->assertValue('role=group[name=/showing/i] >> role=textbox[name=/^Summary/]', 'Opens in May');
 
-    assertNoJavaScriptErrors($page);
+    assertNoAccessibilityIssues(assertNoJavaScriptErrors($page));
 });
 
 it('copies a field’s value from the older version, and undoes it', function () {
@@ -280,7 +280,7 @@ it('marks a field a condition shows on the page changed when it differs from the
         ->assertPresent('main[id]')
         ->assertMissing('role=group[name=/compared with/i] >> role=textbox[name=/^Venue/]')
         ->append('role=group[name=/compared with/i] >> role=textbox[name=/^Title/] >> visible=true', ' Tour')
-        ->assertVisible('.compare__row--changed >> role=group[name=/compared with/i] >> role=textbox[name=/^Venue/]');
+        ->assertVisible('.cp-compare-changed >> role=group[name=/compared with/i] >> role=textbox[name=/^Venue/]');
 
     assertNoJavaScriptErrors($page);
 });

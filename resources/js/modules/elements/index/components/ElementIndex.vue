@@ -157,7 +157,7 @@
   const canEditInline = computed(
     () =>
       Boolean(inlineEditing) &&
-      mode.value === 'table' &&
+      (mode.value === 'table' || mode.value === 'structure') &&
       !selection.readOnly.value &&
       editableRows.value.length > 0
   );
@@ -709,8 +709,9 @@
     }
   }
 
+  // Unless the pane it's in scrolls sideways itself.
   .element-index__body {
-    overflow-x: auto;
+    overflow-x: var(--cp-table-overflow-x, auto);
   }
 
   .element-index__footer {

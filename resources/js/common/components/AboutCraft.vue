@@ -64,9 +64,7 @@
         <template #action>
           <!-- Leads off-site, so it opens in a new tab, and says so -->
           <craft-button
-            variant="plain"
-            inherit
-            flush="inline block"
+            variant="link"
             icon="circle-right"
             icon-position="suffix"
             :href="trial.cartUrl"
@@ -109,6 +107,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--c-spacing-xs) calc(var(--c-spacing-sm) + 2px);
+  }
+
+  .about-craft__edition {
+    color: var(--c-text-quiet);
   }
 
   .about-craft__version {
@@ -165,6 +167,7 @@
     }
 
     /* The section's fill stands in for the row's own. */
+    /* stylelint-disable-next-line craft/has-subject-only -- anchored on one section */
     & :deep(.about-craft-row) {
       background: none;
     }

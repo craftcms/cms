@@ -93,8 +93,8 @@ class UpdaterController extends BaseUpdaterController
             if (! empty($this->data['install'])) {
                 $firstAction = $this->actionOption(t('Revert the update'), self::ACTION_REVERT);
             } else {
-                $firstAction = $this->finishedState([
-                    'label' => t('Abort the update'),
+                // Go through the finish action so maintenance mode is turned off
+                $firstAction = $this->actionOption(t('Abort the update'), self::ACTION_FINISH, [
                     'status' => t('Update aborted.'),
                 ]);
             }
@@ -169,7 +169,7 @@ class UpdaterController extends BaseUpdaterController
         $pendingHandles = $this->updates->pendingMigrationHandles();
 
         if (! empty(array_intersect($pendingHandles, $installedHandles))) {
-            $backup = $this->generalConfig->getBackupOnUpdate();
+            $backup = $this->generalConfig->backups->shouldBackUpOnUpdate();
 
             return $this->sendNextAction($backup ? self::ACTION_BACKUP : self::ACTION_MIGRATE);
         }
@@ -192,7 +192,7 @@ class UpdaterController extends BaseUpdaterController
     #[Override]
     protected function pageTitle(): string
     {
-        return t('updater/Index');
+        return t('Updater');
     }
 
     #[Override]
@@ -284,7 +284,7 @@ class UpdaterController extends BaseUpdaterController
         if (! empty($this->data['install'])) {
             $nextAction = self::ACTION_COMPOSER_INSTALL;
         } else {
-            $backup = $this->generalConfig->getBackupOnUpdate();
+            $backup = $this->generalConfig->backups->shouldBackUpOnUpdate();
             $nextAction = $backup ? self::ACTION_BACKUP : self::ACTION_MIGRATE;
         }
 
@@ -310,7 +310,7 @@ class UpdaterController extends BaseUpdaterController
     #[Override]
     protected function returnUrl(): string
     {
-        return Url::cpUrl($this->data['returnUrl'] ?? $this->generalConfig->getPostCpLoginRedirect());
+        return Url::cpUrl($this->data['returnUrl'] ?? $this->generalConfig->routing->getPostCpLoginRedirect());
     }
 
     #[Override]

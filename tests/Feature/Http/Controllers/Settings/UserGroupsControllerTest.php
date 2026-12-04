@@ -125,7 +125,7 @@ test('index lists linked groups and copyable handles with actions allowed by adm
 
     if ($allowAdminChanges) {
         expect($row['_deleteUrl'])->toBe(action([UserGroupsController::class, 'destroy'], $group->id))
-            ->and($row['_deleteConfirmMessage'])->toBe('Are you sure you want to delete "Editors"?');
+            ->and($row['_deleteConfirmMessage'])->toBe('Are you sure you want to delete “Editors”?');
 
         return;
     }
@@ -194,6 +194,20 @@ test('store validates on unique handle and name', function () {
         ->assertJsonPath('group.name', 'Another group')
         ->assertJsonPath('group.handle', 'anotherGroup');
     expect(UserPermissions::getPermissionsByGroupId($newGroup->id)->all())->toEqualCanonicalizing(['viewUsers', 'editUsers', "assignUserGroup:$newGroup->uid"]);
+});
+
+test('store 404s when the group does not exist', function () {
+    Edition::set(Edition::Pro);
+
+    postJson(action([UserGroupsController::class, 'store']), [
+        'id' => 9999,
+        'name' => 'X',
+        'handle' => 'x',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'Invalid user group ID: 9999');
+
+    expect(UserGroup::count())->toBe(0);
 });
 
 it('lands on a new group when saved without a redirect', function () {

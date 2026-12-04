@@ -55,7 +55,7 @@ describe('photo selection', function () {
             'root' => storage_path('framework/testing/profile-photos'),
         ]);
         $this->disk = Storage::fake('profile-photos');
-        $this->volume = Volume::factory()->create(['fs' => 'profile-photos']);
+        $this->volume = Volume::factory()->create(['disk' => 'profile-photos']);
         ProjectConfig::set('users.photoVolumeUid', $this->volume->uid);
         ProjectConfig::set('users.photoSubpath', 'profiles/{id}');
         $this->folder = app(Users::class)->userPhotoFolder($this->user);
@@ -100,7 +100,7 @@ describe('photo selection', function () {
 
     it('rejects assets outside the configured photo folder', function (string $location) {
         $volume = $location === 'other volume'
-            ? Volume::factory()->create(['fs' => 'profile-photos'])
+            ? Volume::factory()->create(['disk' => 'profile-photos'])
             : $this->volume;
         Volumes::reset();
         $path = match ($location) {
@@ -406,9 +406,8 @@ it('shares the success flash with the profile screen after a CP save', function 
 
     get(cp_url('myaccount'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('users/Edit')
-            ->where('flash.success', t('{type} saved.', ['type' => User::displayName()])));
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('users/Edit'))
+        ->assertCpMessage('success', t('{type} saved.', ['type' => User::displayName()]));
 });
 
 it('shows validation errors on the profile screen after a failed CP save', function () {

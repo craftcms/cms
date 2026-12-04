@@ -7,10 +7,12 @@ namespace CraftCms\Cms\Cp\FieldLayoutDesigner;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\Html\StatusHtml;
+use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\Field\Icon as IconField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -92,7 +94,7 @@ class CardDesigner
     }
 
     /**
-     * @return array{label:string,value:string}[]
+     * @return array{label:string,value:string,icon?:true}[]
      */
     public function thumbOptions(FieldLayout $fieldLayout): array
     {
@@ -107,15 +109,20 @@ class CardDesigner
     {
         $showThumb ??= $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
         $thumbAlignment = $fieldLayout->getCardThumbAlignment();
-        $cover = $showThumb && $fieldLayout->getCardThumbStyle() !== 'normal';
+        $iconFieldThumb = $showThumb && $this->firstThumbSourceIsIconField($fieldLayout);
+        // Icon thumbnails never cover the card.
+        $cover = $showThumb && ! $iconFieldThumb && $fieldLayout->getCardThumbStyle() !== 'normal';
         $sampleElement = $this->sampleElement($fieldLayout);
         $sampleUser = $sampleElement instanceof User ? $sampleElement : null;
         $labelText = $sampleUser?->getName() ?? t('The Quick Brown Fox');
 
-        // A sample user shows their default avatar, unless a field supplies the thumbnail.
-        $avatarHtml = $showThumb && $sampleUser && ! $fieldLayout->hasThumbField()
-            ? $sampleUser->getThumbHtml(120)
-            : null;
+        // An Icon field’s thumbnail is an icon, so it shows the Icon field type’s own icon, as an element’s cards would
+        // show its value. A sample user shows their default avatar, unless a field supplies the thumbnail.
+        $sampleThumbHtml = match (true) {
+            $iconFieldThumb => Icons::thumbHtml(IconField::icon()),
+            $showThumb && $sampleUser && ! $fieldLayout->hasThumbField() => $sampleUser->getThumbHtml(120),
+            default => null,
+        };
 
         // get heading
         $headingHtml = Html::tag('craft-truncate',
@@ -131,7 +138,7 @@ class CardDesigner
 
         // User cards don't show a status badge elsewhere in the CP.
         $labels = [$sampleElement && ! $sampleUser ? app(StatusHtml::class)->componentStatusLabelHtml($sampleElement) : null];
-        $bodyHtml = Html::beginTag('div');
+        $bodyHtml = '';
 
         // get body elements (fields and attributes)
         $cardElements = $fieldLayout->getCardBodyElements();
@@ -146,10 +153,15 @@ class CardDesigner
             $bodyHtml .= Html::ul()
                 ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
                 ->class('flex', 'gap-xs')
+                // Hidden in the browser while the owner's Show the Status field setting is off.
+                ->attribute('data-cvd-status', true)
                 ->render();
         }
 
-        $bodyHtml .= Html::endTag('div');
+        // Only when it has something in it, as element cards leave it out (`ElementHtml::cardContentHtml()`).
+        if ($bodyHtml !== '') {
+            $bodyHtml = Html::tag('div', $bodyHtml, ['class' => 'card-body']);
+        }
 
         $theme = Theme::resolveFor(currentUserElement())->value;
         $previewSrc = Cp::publicAssetUrl("images/thumb-styles/bachelor-$theme.jpg");
@@ -164,7 +176,7 @@ class CardDesigner
             'coverSrc' => $cover ? $previewSrc : null,
             'coverLuminance' => self::PREVIEW_COVER_LUMINANCE[$theme],
             'thumbnailHtml' => $thumbnailHtml,
-            'avatarHtml' => $avatarHtml,
+            'sampleThumbHtml' => $sampleThumbHtml,
             'labelText' => $labelText,
             // Only entry cards have a label in their header (their entry type's), which the preview shows as it's set.
             'showHeader' => $fieldLayout->type === Entry::class,
@@ -172,6 +184,17 @@ class CardDesigner
             'statusIndicatorHtml' => $sampleElement ? app(StatusHtml::class)->componentStatusIndicatorHtml($sampleElement) : null,
         ])->render();
 
+    }
+
+    private function firstThumbSourceIsIconField(FieldLayout $fieldLayout): bool
+    {
+        $layoutElement = $fieldLayout->getElementByKey($fieldLayout->thumbSources[0] ?? '');
+
+        try {
+            return $layoutElement instanceof CustomField && $layoutElement->getField() instanceof IconField;
+        } catch (FieldNotFoundException) {
+            return false;
+        }
     }
 
     /**
@@ -262,7 +285,7 @@ class CardDesigner
         return $allOptions;
     }
 
-    /** @return array<string, array{label: string, value: string}> */
+    /** @return array<string, array{label: string, value: string, icon?: true}> */
     private function cardThumbOptionsInternal(
         FieldLayout $fieldLayout,
         string $keyPrefix,
@@ -289,9 +312,11 @@ class CardDesigner
             }
 
             if ($layoutElement instanceof BaseField && $layoutElement->thumbable()) {
-                $allOptions[$keyPrefix.$layoutElement->key()] = [
+                $allOptions[$keyPrefix.$layoutElement->key()] = array_filter([
                     'label' => sprintf('%s%s', $labelPrefix, $layoutElement->label()),
-                ];
+                    // Icon fields' thumbnails are icons, which never cover the card.
+                    'icon' => $layoutElement instanceof CustomField && $layoutElement->getField() instanceof IconField,
+                ]);
             }
         }
 
@@ -310,6 +335,8 @@ class CardDesigner
         ];
 
         $options = array_values($this->thumbOptions($fieldLayout));
+        $iconSources = array_column(array_filter($options, fn (array $option) => $option['icon'] ?? false), 'value');
+        $options = array_map(fn (array $option) => ['label' => $option['label'], 'value' => $option['value']], $options);
 
         // Entries can show their entry type’s icon. The card view designer only keeps the option while an icon is selected.
         $iconOption = $fieldLayout->type === Entry::class
@@ -323,11 +350,12 @@ class CardDesigner
         $showThumb = $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
         // Icon thumbnails never cover the card, so they keep their alignment.
         $cover = $fieldLayout->getCardThumbStyle() === 'cover'
-            && ! in_array(FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE, $fieldLayout->thumbSources, true);
+            && ! array_intersect([FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE, ...$iconSources], $fieldLayout->thumbSources);
 
         return view('c::forms.fld.thumb-management', [
             'options' => $options,
             'iconOption' => $iconOption,
+            'iconSources' => $iconSources,
             'thumbSources' => $fieldLayout->thumbSources,
             'thumbAlignment' => $fieldLayout->getCardThumbAlignment(),
             'thumbStyle' => $fieldLayout->getCardThumbStyle(),

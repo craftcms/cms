@@ -34,6 +34,7 @@ use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\Notifications\SendQueuedUserNotifications;
 use CraftCms\Cms\User\Policies\UserPolicy;
 use CraftCms\Cms\User\UserPermissions;
+use DateInterval;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -96,6 +97,10 @@ class AuthServiceProvider extends ServiceProvider
         $this->bootRedirects();
         $this->registerElementPolicies();
 
+        // Passport defaults to one-year access and refresh tokens. `??=` keeps lifetimes the app sets itself.
+        Passport::$tokensExpireIn ??= new DateInterval('PT1H');
+        Passport::$refreshTokensExpireIn ??= new DateInterval('P30D');
+
         $this->app->booted(fn () => $this->app->make(PersonalAccessTokens::class)->registerPassportScopes());
     }
 
@@ -103,10 +108,11 @@ class AuthServiceProvider extends ServiceProvider
     {
         Authenticate::redirectUsing(function (Request $request) {
             if ($request->isCpRequest()) {
-                return Cms::config()->cpTrigger.'/login';
+                return Cms::config()->routing->cpTrigger.'/login';
             }
 
-            return Cms::config()->getLoginPath();
+            // The `AuthenticationException` redirect callback resolves the current site's login URL
+            return null;
         });
 
         RedirectIfAuthenticated::redirectUsing(fn (Request $request) => URL::defaultReturnUrl());
@@ -163,7 +169,7 @@ class AuthServiceProvider extends ServiceProvider
             ->update(['updated_at' => Passport::client()->freshTimestampString()]));
 
         Event::listen(function (Authenticated $event) {
-            if ($event->guard !== Cms::config()->getAuthGuard()) {
+            if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
 
@@ -173,7 +179,7 @@ class AuthServiceProvider extends ServiceProvider
         });
 
         Event::listen(Login::class, function (Login $event) {
-            if ($event->guard !== Cms::config()->getAuthGuard()) {
+            if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
 
@@ -187,13 +193,13 @@ class AuthServiceProvider extends ServiceProvider
 
             app(AuthMethods::class)->setRememberedUsername($user);
 
-            Session::put(Cms::config()->getPasswordConfirmationKey(), now()->unix());
+            Session::put(Cms::config()->security->getPasswordConfirmationKey(), now()->unix());
 
             Theme::rememberPreference($user);
         });
 
         Event::listen(Failed::class, function (Failed $event) {
-            if ($event->guard !== Cms::config()->getAuthGuard()) {
+            if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
 
@@ -207,7 +213,7 @@ class AuthServiceProvider extends ServiceProvider
         });
 
         Event::listen(Logout::class, function (Logout $event) {
-            if ($event->guard !== Cms::config()->getAuthGuard()) {
+            if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
 

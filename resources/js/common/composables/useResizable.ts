@@ -8,41 +8,52 @@ import {
   watch,
 } from 'vue';
 import type {ComputedRef, MaybeRefOrGetter, Ref} from 'vue';
-import {useElementSize} from '@vueuse/core';
-import {BaseDrag, X_AXIS} from '@craftcms/garnish';
+import {useElementSize, useEventListener} from '@vueuse/core';
+import {BaseDrag, X_AXIS, Y_AXIS} from '@craftcms/garnish';
 import type {ResizeHandleControls} from '@/common/composables/resizeHandle';
 import {useLocalStorage} from '@/common/composables/useStorage';
 
 /**
- * Generic inline-axis resizing for a CP layout column — the details sidebar,
- * the secondary nav, or anything else that occupies a grid track.
+ * Resizing along one axis from a handle on one edge: a CP layout column, such
+ * as the details sidebar or a slideout, by its width, or a box such as a chat
+ * popover by its height.
  *
  * The drag itself is Garnish's `BaseDrag` (the same primitive `Modal` uses for
- * its resize handle), axis-locked to X and driven by a handle element the
- * consumer positions on one edge of the column. This composable owns the
- * arithmetic — measuring, clamping, direction, keyboard steps — and hands back
- * a width plus the bookkeeping needed to render an accessible handle.
+ * its resize handle), locked to the edge's axis and driven by a handle element
+ * the consumer positions on that edge. This composable owns the arithmetic —
+ * measuring, clamping, direction, keyboard steps — and hands back a size plus
+ * the bookkeeping needed to render an accessible handle.
  *
- * Width lives in one place: {@link UseResizableReturn.width}, in px, or `null`
- * meaning "no explicit width, let CSS decide". Pass `cssVariable` and bind
- * {@link UseResizableReturn.style} to whichever element owns the grid track;
- * `null` yields an empty style object, so the stylesheet's default survives.
+ * The size lives in one place: {@link UseResizableReturn.size}, in px, or
+ * `null` meaning "no explicit size, let CSS decide". Pass `cssVariable` and
+ * bind {@link UseResizableReturn.style} to whichever element owns it; `null`
+ * yields an empty style object, so the stylesheet's default survives.
  */
 
-/** Which edge of the resized element the handle sits on. */
-export type ResizeEdge = 'inline-start' | 'inline-end';
+/**
+ * Which edge of the resized element the handle sits on. An inline edge resizes
+ * its width, and a block edge its height.
+ */
+export type ResizeEdge =
+  | 'inline-start'
+  | 'inline-end'
+  | 'block-start'
+  | 'block-end';
 
-/** What drove a width change. */
+/** The axis an edge resizes along. */
+export type ResizeAxis = 'inline' | 'block';
+
+/** What drove a size change. */
 export type ResizeSource = 'pointer' | 'keyboard' | 'reset' | 'programmatic';
 
 /** Payload handed to every {@link UseResizableOptions} callback. */
 export interface ResizeDetail {
-  /** The clamped width now in effect, in px. */
-  width: number;
-  /** The width the interaction asked for, before clamping, in px. */
-  requestedWidth: number;
+  /** The clamped size now in effect, in px. */
+  size: number;
+  /** The size the interaction asked for, before clamping, in px. */
+  requestedSize: number;
   /**
-   * `requestedWidth - width` — how far past a bound the interaction pushed.
+   * `requestedSize - size` — how far past a bound the interaction pushed.
    * Negative past the min, positive past the max, `0` within range. Watch this
    * from `onResize` to implement "drag far enough past the min and collapse".
    */
@@ -56,71 +67,83 @@ export interface UseResizableOptions {
   /** The element being resized. Measured on drag start and for `aria-valuenow`. */
   target: MaybeRefOrGetter<HTMLElement | null | undefined>;
   /**
-   * Which edge the handle sits on, which is what decides the drag direction:
-   * with `inline-start` the column grows as the pointer moves toward the start
-   * of the line, with `inline-end` as it moves toward the end. Writing-mode
-   * aware — the physical direction flips under RTL. Default `inline-start`.
+   * Which edge the handle sits on, which decides both the axis and the drag
+   * direction: with `inline-start` the column grows as the pointer moves
+   * toward the start of the line, with `inline-end` as it moves toward the
+   * end. Inline edges are writing-mode aware — the physical direction flips
+   * under RTL. With `block-start` the box grows as the pointer moves up, and
+   * with `block-end` as it moves down. Default `inline-start`.
    */
   edge?: MaybeRefOrGetter<ResizeEdge>;
-  /** Smallest allowed width, in px. */
-  minWidth: MaybeRefOrGetter<number>;
-  /** Largest allowed width, in px. */
-  maxWidth: MaybeRefOrGetter<number>;
+  /** Smallest allowed size, in px. */
+  minSize: MaybeRefOrGetter<number>;
+  /** Largest allowed size, in px. */
+  maxSize: MaybeRefOrGetter<number>;
   /**
-   * Width that {@link UseResizableReturn.reset} returns to, in px. `null` (the
-   * default) clears the explicit width and hands the column back to CSS.
+   * Size that {@link UseResizableReturn.reset} returns to, in px. `null` (the
+   * default) clears the explicit size and hands it back to CSS.
    */
-  defaultWidth?: MaybeRefOrGetter<number | null>;
+  defaultSize?: MaybeRefOrGetter<number | null>;
   /** Arrow-key increment, in px. Default `16`. */
   step?: MaybeRefOrGetter<number>;
   /** Shift + arrow-key increment, in px. Default `64`. */
   largeStep?: MaybeRefOrGetter<number>;
-  /** Persist the width under this `useLocalStorage` key. Omit to keep it per-page. */
+  /** Persist the size under this `useLocalStorage` key. Omit to keep it per-page. */
   storageKey?: string;
-  /** Custom property {@link UseResizableReturn.style} writes the width into. */
+  /** Custom property {@link UseResizableReturn.style} writes the size into. */
   cssVariable?: string;
 
   onResizeStart?: (detail: ResizeDetail) => void;
-  /** Fires on every width change, including keyboard steps and resets. */
+  /** Fires on every size change, including keyboard steps and resets. */
   onResize?: (detail: ResizeDetail) => void;
   onResizeEnd?: (detail: ResizeDetail) => void;
-  /** Fires when the width first pins to the min — not repeatedly while it stays there. */
+  /** Fires when the size first pins to the min — not repeatedly while it stays there. */
   onMinReached?: (detail: ResizeDetail) => void;
-  /** Fires when the width first pins to the max. */
+  /** Fires when the size first pins to the max. */
   onMaxReached?: (detail: ResizeDetail) => void;
   onReset?: (detail: ResizeDetail) => void;
 }
 
 export interface UseResizableReturn extends ResizeHandleControls {
-  /** Explicit width in px, or `null` when CSS is in charge. */
-  width: Ref<number | null>;
-  /** The width to report to assistive tech: the explicit width, else the measured one. */
+  /** Explicit size in px, or `null` when CSS is in charge. */
+  size: Ref<number | null>;
+  /** The edge the handle sits on. */
+  edge: ComputedRef<ResizeEdge>;
+  /** The axis it resizes along. */
+  axis: ComputedRef<ResizeAxis>;
+  /** The size to report to assistive tech: the explicit size, else the measured one. */
   valueNow: ComputedRef<number>;
-  minWidth: ComputedRef<number>;
-  maxWidth: ComputedRef<number>;
+  minSize: ComputedRef<number>;
+  maxSize: ComputedRef<number>;
   /** Whether a pointer drag is in progress. */
   isResizing: Ref<boolean>;
   atMin: ComputedRef<boolean>;
   atMax: ComputedRef<boolean>;
-  /** `{[cssVariable]: '<width>px'}`, or `{}` when the width is CSS-driven. */
+  /** `{[cssVariable]: '<size>px'}`, or `{}` when the size is CSS-driven. */
   style: ComputedRef<Record<string, string>>;
-  /** Set the width directly. `null` hands the column back to CSS. */
-  setWidth: (
-    width: number | null,
+  /** Set the size directly. `null` hands it back to CSS. */
+  setSize: (
+    size: number | null,
     options?: {source?: ResizeSource; clamp?: boolean}
   ) => void;
-  /** Grow or shrink by `delta` px along the physical X axis (RTL-aware). */
-  nudge: (deltaX: number) => void;
+  /**
+   * Move the handle by `delta` px along the edge's physical axis: X for an
+   * inline edge (RTL-aware), Y for a block edge.
+   */
+  nudge: (delta: number) => void;
 }
 
-/** Class put on `<html>` for the duration of a drag; see `cp.css`. */
-const RESIZING_CLASS = 'is-resizing-inline';
+/** Classes put on `<html>` for the duration of a drag; see `cp.css`. */
+const RESIZING_CLASSES: Record<ResizeAxis, string> = {
+  inline: 'is-resizing-inline',
+  block: 'is-resizing-block',
+};
 
 export function useResizable(options: UseResizableOptions): UseResizableReturn {
-  // Persisted widths survive Inertia visits; unpersisted ones live and die with
+  // Persisted sizes survive Inertia visits; unpersisted ones live and die with
   // the layout. The cast reconciles `RemovableRef` with the plain `Ref` we hand
   // back — both accept `null`, and we never write `undefined`.
-  const width = (
+  const size = (
     options.storageKey
       ? useLocalStorage<number | null>(options.storageKey, null)
       : ref<number | null>(null)
@@ -129,28 +152,35 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
   const isResizing = ref(false);
   const handle = shallowRef<HTMLElement | null>(null);
 
-  const minWidth = computed(() => toValue(options.minWidth));
-  const maxWidth = computed(() => toValue(options.maxWidth));
+  const edge = computed(() => toValue(options.edge) ?? 'inline-start');
+  const axis = computed<ResizeAxis>(() =>
+    edge.value.startsWith('block') ? 'block' : 'inline'
+  );
+  const minSize = computed(() => toValue(options.minSize));
+  const maxSize = computed(() => toValue(options.maxSize));
 
-  // Keeps `aria-valuenow` honest while the width is CSS-driven, and after a
+  // Keeps `aria-valuenow` honest while the size is CSS-driven, and after a
   // viewport change moves a percentage-based default track.
-  const {width: measuredWidth} = useElementSize(() => toValue(options.target));
+  const measuredBox = useElementSize(() => toValue(options.target));
+  const measuredSize = computed(() =>
+    axis.value === 'block' ? measuredBox.height.value : measuredBox.width.value
+  );
 
   // What's on screen wins over what's stored. A stylesheet is free to cap the
-  // track below the requested width — a `min()` guarding against overflow, say
+  // track below the requested size — a `min()` guarding against overflow, say
   // — and reporting the request instead of the result would lie to assistive
   // tech and make the first arrow key jump.
   const valueNow = computed(() =>
-    Math.round(measuredWidth.value || (width.value ?? 0))
+    Math.round(measuredSize.value || (size.value ?? 0))
   );
-  const atMin = computed(() => valueNow.value <= minWidth.value);
-  const atMax = computed(() => valueNow.value >= maxWidth.value);
+  const atMin = computed(() => valueNow.value <= minSize.value);
+  const atMax = computed(() => valueNow.value >= maxSize.value);
 
   const style = computed<Record<string, string>>(() => {
-    if (!options.cssVariable || width.value === null) {
+    if (!options.cssVariable || size.value === null) {
       return {};
     }
-    return {[options.cssVariable]: `${width.value}px`};
+    return {[options.cssVariable]: `${size.value}px`};
   });
 
   // Edge-trigger state for onMinReached/onMaxReached, so a drag that sits
@@ -161,47 +191,54 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
 
   function measure(): number {
     const el = toValue(options.target);
-    return el ? Math.round(el.getBoundingClientRect().width) : 0;
+    if (!el) {
+      return 0;
+    }
+    const rect = el.getBoundingClientRect();
+    return Math.round(axis.value === 'block' ? rect.height : rect.width);
   }
 
-  /** The rendered width, falling back to the stored one when unmeasurable. */
-  function currentWidth(): number {
-    return measure() || (width.value ?? 0);
+  /** The rendered size, falling back to the stored one when unmeasurable. */
+  function currentSize(): number {
+    return measure() || (size.value ?? 0);
   }
 
   /**
-   * How a positive physical-X delta maps onto width. A handle on the column's
-   * inline-start edge grows it as the pointer moves left in LTR, and RTL
-   * mirrors the whole thing.
+   * How a positive physical delta (rightward or downward) maps onto size. A
+   * handle on the column's inline-start edge grows it as the pointer moves
+   * left in LTR, and RTL mirrors that. A handle on a box's block-start edge
+   * grows it as the pointer moves up.
    */
   function growSign(): number {
-    const edge = toValue(options.edge) ?? 'inline-start';
+    if (axis.value === 'block') {
+      return edge.value === 'block-end' ? 1 : -1;
+    }
     const el = toValue(options.target);
     const rtl = el ? getComputedStyle(el).direction === 'rtl' : false;
-    return (edge === 'inline-end' ? 1 : -1) * (rtl ? -1 : 1);
+    return (edge.value === 'inline-end' ? 1 : -1) * (rtl ? -1 : 1);
   }
 
   function buildDetail(
-    requestedWidth: number,
+    requestedSize: number,
     clamped: number,
     source: ResizeSource
   ): ResizeDetail {
     return {
-      width: clamped,
-      requestedWidth,
-      overshoot: requestedWidth - clamped,
-      atMin: clamped <= minWidth.value,
-      atMax: clamped >= maxWidth.value,
+      size: clamped,
+      requestedSize,
+      overshoot: requestedSize - clamped,
+      atMin: clamped <= minSize.value,
+      atMax: clamped >= maxSize.value,
       source,
     };
   }
 
-  function applyWidth(requested: number, source: ResizeSource): ResizeDetail {
+  function applySize(requested: number, source: ResizeSource): ResizeDetail {
     const clamped = Math.min(
-      Math.max(Math.round(requested), minWidth.value),
-      maxWidth.value
+      Math.max(Math.round(requested), minSize.value),
+      maxSize.value
     );
-    width.value = clamped;
+    size.value = clamped;
 
     const detail = buildDetail(Math.round(requested), clamped, source);
     lastDetail = detail;
@@ -220,7 +257,7 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
     return detail;
   }
 
-  function setWidth(
+  function setSize(
     next: number | null,
     {
       source = 'programmatic',
@@ -231,7 +268,7 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
     } = {}
   ): void {
     if (next === null) {
-      width.value = null;
+      size.value = null;
       wasAtMin = false;
       wasAtMax = false;
       return;
@@ -240,24 +277,24 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
     if (!clamp) {
       // Escape hatch for consumers driving their own state off the bound
       // callbacks — collapsing to 0, say, which the min would otherwise block.
-      width.value = Math.round(next);
+      size.value = Math.round(next);
       lastDetail = buildDetail(Math.round(next), Math.round(next), source);
       options.onResize?.(lastDetail);
       return;
     }
 
-    applyWidth(next, source);
+    applySize(next, source);
   }
 
-  function nudge(deltaX: number): void {
-    applyWidth(currentWidth() + growSign() * deltaX, 'keyboard');
+  function nudge(delta: number): void {
+    applySize(currentSize() + growSign() * delta, 'keyboard');
   }
 
   function reset(): void {
-    const defaultWidth = toValue(options.defaultWidth) ?? null;
+    const defaultSize = toValue(options.defaultSize) ?? null;
 
-    if (defaultWidth === null) {
-      width.value = null;
+    if (defaultSize === null) {
+      size.value = null;
       wasAtMin = false;
       wasAtMax = false;
       // The measurement is only meaningful once CSS has retaken the track.
@@ -269,7 +306,7 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
       return;
     }
 
-    const detail = applyWidth(defaultWidth, 'reset');
+    const detail = applySize(defaultSize, 'reset');
     options.onReset?.(detail);
   }
 
@@ -278,18 +315,23 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
       ? (toValue(options.largeStep) ?? 64)
       : (toValue(options.step) ?? 16);
 
+    const [back, forward] =
+      axis.value === 'block'
+        ? ['ArrowUp', 'ArrowDown']
+        : ['ArrowLeft', 'ArrowRight'];
+
     switch (ev.key) {
-      case 'ArrowLeft':
+      case back:
         nudge(-step);
         break;
-      case 'ArrowRight':
+      case forward:
         nudge(step);
         break;
       case 'Home':
-        applyWidth(minWidth.value, 'keyboard');
+        applySize(minSize.value, 'keyboard');
         break;
       case 'End':
-        applyWidth(maxWidth.value, 'keyboard');
+        applySize(maxSize.value, 'keyboard');
         break;
       case 'Enter':
         // The keyboard counterpart to double-clicking the handle.
@@ -305,7 +347,7 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
   // --- Pointer dragging -----------------------------------------------------
 
   let dragger: BaseDrag | null = null;
-  let startWidth = 0;
+  let startSize = 0;
   let startDist = 0;
   let sign = -1;
 
@@ -315,10 +357,19 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
 
   function endResize(): void {
     isResizing.value = false;
-    document.documentElement.classList.remove(RESIZING_CLASS);
+    document.documentElement.classList.remove(
+      ...Object.values(RESIZING_CLASSES)
+    );
   }
 
-  watch(handle, (el) => {
+  /** How far the pointer has traveled along the drag's axis, in px. */
+  function distance(): number {
+    return (
+      (axis.value === 'block' ? dragger?.mouseDistY : dragger?.mouseDistX) ?? 0
+    );
+  }
+
+  watch([handle, axis], ([el, currentAxis]) => {
     dragger?.destroy();
     dragger = null;
 
@@ -327,37 +378,75 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
     }
 
     dragger = new BaseDrag(el, {
-      axis: X_AXIS,
+      axis: currentAxis === 'block' ? Y_AXIS : X_AXIS,
       // The default selector list would swallow pointer-downs on the handle's
       // own children; the handle *is* the control here.
       ignoreHandleSelector: null,
       onBeforeDragStart: () => {
-        // Sync, unlike onDragStart, so the width we measure is the one that
+        // Sync, unlike onDragStart, so the size we measure is the one that
         // was on screen when the drag threshold was crossed. Remembering the
         // distance already traveled keeps the column from jumping by it.
-        startWidth = measure();
-        startDist = dragger?.mouseDistX ?? 0;
+        startSize = measure();
+        startDist = distance();
         sign = growSign();
         wasAtMin = false;
         wasAtMax = false;
 
         isResizing.value = true;
-        document.documentElement.classList.add(RESIZING_CLASS);
+        document.documentElement.classList.add(RESIZING_CLASSES[currentAxis]);
 
-        options.onResizeStart?.(buildDetail(startWidth, startWidth, 'pointer'));
+        options.onResizeStart?.(buildDetail(startSize, startSize, 'pointer'));
       },
       onDrag: () => {
-        const dist = (dragger?.mouseDistX ?? 0) - startDist;
-        applyWidth(startWidth + sign * dist, 'pointer');
+        applySize(startSize + sign * (distance() - startDist), 'pointer');
       },
       onDragStop: () => {
         endResize();
         options.onResizeEnd?.(
-          lastDetail ?? buildDetail(currentWidth(), currentWidth(), 'pointer')
+          lastDetail ?? buildDetail(currentSize(), currentSize(), 'pointer')
         );
       },
     });
   });
+
+  /**
+   * A press on the handle isn't a click on the page. Its `click` is held back
+   * from everything else, so something that closes on a click elsewhere, such
+   * as a details panel overlaying the content, stays open while it's resized.
+   * That includes the click a drag ends with, which the browser fires on
+   * whatever the handle and the release point have in common.
+   */
+  let pressedHandle = false;
+
+  useEventListener(handle, 'pointerdown', () => {
+    pressedHandle = true;
+  });
+
+  useEventListener(
+    window,
+    ['pointerup', 'pointercancel'],
+    () => {
+      if (pressedHandle) {
+        // The click follows the pointerup in the same task, when there is one.
+        setTimeout(() => {
+          pressedHandle = false;
+        });
+      }
+    },
+    {capture: true}
+  );
+
+  useEventListener(
+    window,
+    'click',
+    (event: MouseEvent) => {
+      if (pressedHandle) {
+        pressedHandle = false;
+        event.stopPropagation();
+      }
+    },
+    {capture: true}
+  );
 
   onScopeDispose(() => {
     dragger?.destroy();
@@ -366,16 +455,18 @@ export function useResizable(options: UseResizableOptions): UseResizableReturn {
   });
 
   return {
-    width,
+    size,
+    edge,
+    axis,
     valueNow,
-    minWidth,
-    maxWidth,
+    minSize,
+    maxSize,
     isResizing,
     atMin,
     atMax,
     style,
     setHandle,
-    setWidth,
+    setSize,
     nudge,
     reset,
     onKeydown,

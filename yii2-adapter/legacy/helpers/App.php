@@ -517,14 +517,17 @@ class App
     }
 
     /**
-     * Returns whether Craft is running on an environment with ephemeral storage.
+     * Returns whether the `CRAFT_EPHEMERAL` environment variable is enabled.
      *
      * @return bool
      * @since 3.4.0
+     * @deprecated 6.0.0 Craft no longer changes its behavior based on `CRAFT_EPHEMERAL`. Check whether the path you write to is writable instead.
      */
     public static function isEphemeral(): bool
     {
-        return app()->isEphemeral();
+        LegacyUsage::record(__METHOD__, '`craft\\helpers\\App::isEphemeral()` is deprecated. Craft no longer changes its behavior based on `CRAFT_EPHEMERAL`, so check whether the path you write to is writable instead.');
+
+        return Env::parseBoolean('$CRAFT_EPHEMERAL') === true;
     }
 
     /**
@@ -634,12 +637,12 @@ class App
      */
     public static function assetManagerConfig(): array
     {
-        $generalConfig = Cms::config();
+        $generalConfig = \craft\config\GeneralConfig::current();
 
         return [
             'class' => AssetManager::class,
-            'basePath' => $generalConfig->resourceBasePath ?? '@webroot/cpresources',
-            'baseUrl' => $generalConfig->resourceBaseUrl ?? '@web/cpresources',
+            'basePath' => $generalConfig->resourceBasePath,
+            'baseUrl' => $generalConfig->resourceBaseUrl,
             'fileMode' => $generalConfig->defaultFileMode,
             'dirMode' => $generalConfig->defaultDirMode,
             'appendTimestamp' => true,
@@ -684,7 +687,13 @@ class App
             $dbConfig = Craft::$app->getConfig()->getDb();
         }
 
-        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config('database.default');
+        $connection = config('database.default');
+        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config("database.connections.$connection.driver");
+
+        // Craft’s MySQL classes support MariaDB too
+        if ($driver === 'mariadb') {
+            $driver = Connection::DRIVER_MYSQL;
+        }
 
         if ($driver === Connection::DRIVER_MYSQL) {
             $schemaConfig = [
@@ -711,7 +720,7 @@ class App
             'username' => $dbConfig->user,
             'password' => $dbConfig->password,
             'charset' => $dbConfig->getCharset(),
-            'tablePrefix' => config("database.connections.$driver.prefix") ?: ($dbConfig->tablePrefix ?? ''),
+            'tablePrefix' => config("database.connections.$connection.prefix") ?: ($dbConfig->tablePrefix ?? ''),
             'enableLogging' => app()->hasDebugModeEnabled(),
             'enableProfiling' => app()->hasDebugModeEnabled(),
             'schemaMap' => [
@@ -830,7 +839,7 @@ class App
      */
     public static function mutexConfig(): array
     {
-        $generalConfig = Cms::config();
+        $generalConfig = \craft\config\GeneralConfig::current();
 
         return [
             'class' => FileMutex::class,
@@ -847,7 +856,6 @@ class App
         return [
             'class' => \craft\services\ProjectConfig::class,
             'readOnly' => Cms::isInstalled() && !Cms::config()->allowAdminChanges,
-            'writeYamlAutomatically' => !self::isEphemeral(),
         ];
     }
 
@@ -880,7 +888,7 @@ class App
         $generalConfig = Craft::$app->getConfig()->getConfigSettings(Config::CATEGORY_GENERAL);
 
         if (app()->runningInConsole() || request()->isSiteRequest()) {
-            $loginUrl = Url::siteUrl($generalConfig->getLoginPath());
+            $loginUrl = Url::siteUrl($generalConfig->routing->getLoginPath());
         } else {
             $loginUrl = Url::cpUrl(Request::CP_PATH_LOGIN);
         }
@@ -926,10 +934,12 @@ class App
      */
     public static function webRequestConfig(): array
     {
-        $generalConfig = Cms::config();
+        $generalConfig = \craft\config\GeneralConfig::current();
 
         $config = [
             'class' => WebRequest::class,
+            // Octane serves HTTP requests using the CLI SAPI.
+            'isConsoleRequest' => false,
             'enableCookieValidation' => true,
             'cookieValidationKey' => $generalConfig->securityKey,
             'enableCsrfValidation' => true,

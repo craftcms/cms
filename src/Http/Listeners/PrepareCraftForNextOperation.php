@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Listeners;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
@@ -38,9 +39,19 @@ use Laravel\Octane\Events\TickReceived;
  */
 class PrepareCraftForNextOperation
 {
+    /**
+     * PHP settings that `CraftCms\Cms\maxPowerCaptain()` raises, with the values they had before the first operation.
+     *
+     * @var array<string, string|false>|null
+     */
+    private static ?array $startingIniValues = null;
+
     public function handle(RequestReceived|TaskReceived|TickReceived $event): void
     {
         $this->prepare($event->sandbox);
+
+        // Set by Sites::setCurrentSite(), and $_SERVER outlives the request in the worker, unlike the scoped Sites service.
+        unset($_SERVER['CRAFT_SITE'], $_SERVER['CRAFT_SITE_UPPER']);
 
         if ($event instanceof RequestReceived) {
             // Resolved from the root app, so it keeps the booted view finder between requests.
@@ -54,6 +65,10 @@ class PrepareCraftForNextOperation
      */
     public function prepare(Application $app): void
     {
+        // Tasks, ticks, and requests to the stdio MCP server don't terminate the app, so cache tags they left pending
+        // would otherwise wait for the next flush.
+        $app->make(ElementCaches::class)->invalidatePendingTags();
+
         // Memoized for a request, and they depend on its user, site, or language, or on content that can change.
         Element::forgetSources();
         BaseElementLinkType::forgetFetchedElements();
@@ -70,5 +85,19 @@ class PrepareCraftForNextOperation
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
         $app->make(ProjectConfigRoutes::class)->refresh();
+
+        // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
+        // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.
+        self::$startingIniValues ??= [
+            'memory_limit' => ini_get('memory_limit'),
+            'max_execution_time' => ini_get('max_execution_time'),
+        ];
+
+        foreach (self::$startingIniValues as $name => $value) {
+            if (ini_get($name) !== $value) {
+                // Fails with a warning while the process uses more memory than its starting memory_limit
+                @ini_set($name, $value);
+            }
+        }
     }
 }

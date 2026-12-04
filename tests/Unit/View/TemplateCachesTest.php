@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -146,10 +149,10 @@ it('scopes non-global caches using the paginator current page resolver', functio
     expect(app(TemplateCaches::class)->getTemplateCache('resolved-page-cache', false))->toBe('cp-page-three');
 });
 
-it('does not read or write template caches when the original request had a token', function () {
+it('does not read or write template caches when the original request had a token', function (string $contextKey) {
     setTemplateCacheConsoleState(false);
     swapTemplateCacheRequest('/news');
-    Context::addHidden(HandleTokenRequest::HAD_TOKEN_KEY, true);
+    Context::addHidden($contextKey, true);
 
     $service = app(TemplateCaches::class);
 
@@ -157,7 +160,10 @@ it('does not read or write template caches when the original request had a token
     $service->endTemplateCache('preview-cache', false, null, null, 'preview body');
 
     expect($service->getTemplateCache('preview-cache', false))->toBeNull();
-});
+})->with([
+    'token' => HandleTokenRequest::HAD_TOKEN_KEY,
+    'site token' => ResolveSite::HAD_SITE_TOKEN_KEY,
+]);
 
 function swapTemplateCacheRequest(string $uri): void
 {
@@ -169,3 +175,26 @@ function setTemplateCacheConsoleState(bool $runningInConsole): void
 {
     new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), $runningInConsole);
 }
+
+it('does not read or write template caches with pending invalidations', function () {
+    $service = app(TemplateCaches::class);
+    $elementCaches = app(ElementCaches::class);
+    $cacheWithElementTag = function (string $key, string $body) use ($service, $elementCaches): void {
+        $service->startTemplateCache(global: true);
+        $elementCaches->collectCacheTags(['element::'.Entry::class]);
+        $service->endTemplateCache($key, true, null, null, $body);
+    };
+
+    $cacheWithElementTag('element-cache', 'cached body');
+    expect($service->getTemplateCache('element-cache', true))->toBe('cached body');
+
+    $elementCaches->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
+        $elementCaches->invalidateForElementType(Entry::class);
+
+        expect($service->getTemplateCache('element-cache', true))->toBeNull();
+
+        $cacheWithElementTag('new-element-cache', 'new body');
+
+        expect(Cache::get('template::new-element-cache::1'))->toBeNull();
+    });
+});

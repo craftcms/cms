@@ -92,7 +92,7 @@ readonly class SitesController
                 ],
                 'handle' => ['html' => Html::tag('code', Html::encode($site->handle))],
                 'status' => ['html' => Html::tag('craft-badge', Html::encode($site->getEnabled() ? t('Enabled') : t('Disabled')), [
-                    'fill' => $site->getEnabled() ? 'success' : Color::Gray->value,
+                    'color' => $site->getEnabled() ? 'success' : Color::Gray->value,
                 ])],
                 'language' => ['html' => Html::tag('code', Html::encode($site->getLanguage()))],
                 'primary' => $site->primary ? ['icon' => 'check', 'label' => t('Yes')] : null,
@@ -110,6 +110,7 @@ readonly class SitesController
                 ->createAction(t('New site'), route('craft.cp.settings.sites.create', isset($group) ? ['groupId' => $group->id] : []))
                 ->createActionInPageHeader()
                 ->deletable()
+                ->deletionBlockers('site')
                 ->when(isset($group), fn (Table $table) => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
 
         $crumbs = array_filter([

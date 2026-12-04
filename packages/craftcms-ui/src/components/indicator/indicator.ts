@@ -2,9 +2,10 @@ import {css, html, LitElement, nothing} from 'lit';
 import {property} from 'lit/decorators.js';
 import {classMap} from 'lit/directives/class-map.js';
 import variantsStyles from '@src/styles/variants.styles';
-import {Color, colors} from '@src/constants/colors';
-import {variants} from '@src/constants/variants';
+import {Color} from '@src/constants/colors';
 import {Appearance} from '@src/constants/appearances';
+import type {StatusShape} from '@src/constants/statuses';
+import {defaultMarkColor, markColor} from '@src/utilities/mark-color';
 
 /**
  * @summary A small dot representing the status of an object.
@@ -28,7 +29,7 @@ export default class CraftIndicator extends LitElement {
       }
 
       .indicator {
-        --_fill: var(--fill, var(--c-color-fill-loud));
+        --_fill: var(--fill, var(--c-color-border-normal));
         --_size: var(--size, 0.5em);
         display: inline-flex;
         aspect-ratio: 1;
@@ -69,6 +70,20 @@ export default class CraftIndicator extends LitElement {
         background: transparent;
         border-color: var(--_fill);
       }
+
+      .indicator--square,
+      .indicator--triangle,
+      .indicator--diamond {
+        border-radius: var(--c-status-shape-radius, var(--c-radius-full));
+      }
+
+      .indicator--triangle {
+        clip-path: var(--c-status-triangle-clip, none);
+      }
+
+      .indicator--diamond {
+        clip-path: var(--c-status-diamond-clip, none);
+      }
     `,
   ];
 
@@ -88,7 +103,7 @@ export default class CraftIndicator extends LitElement {
    * @phpType {Color|string}
    */
   @property({reflect: true})
-  color: string = 'var(--c-color-fill-loud)';
+  color: string = defaultMarkColor;
 
   /**
    * Accessible name, exposed as `aria-label`. Set it whenever the dot is not
@@ -110,6 +125,15 @@ export default class CraftIndicator extends LitElement {
   @property({reflect: true})
   appearance?: 'solid' | 'outline-fill' | 'outline';
 
+  /**
+   * The shape the dot takes when the user's "Use shapes to represent
+   * statuses" preference is on (the `use-shapes` class on `<body>`), so a
+   * status differs by more than color. It's a circle otherwise. `statusShape()`
+   * gives the shape for a status.
+   */
+  @property({reflect: true})
+  shape: StatusShape = 'circle';
+
   /** The appearance to draw: the one set, or the default for the fill. */
   private get effectiveAppearance(): 'solid' | 'outline-fill' | 'outline' {
     if (this.appearance) {
@@ -122,17 +146,7 @@ export default class CraftIndicator extends LitElement {
   }
 
   protected getFill() {
-    // If the fill is known swatch
-    if ((colors as string[]).includes(this.color)) {
-      return `var(--c-color-${this.color}-fill-loud)`;
-    }
-
-    // If it's a known variant
-    if ((variants as string[]).includes(this.color)) {
-      return `var(--c-color-${this.color}-fill-loud)`;
-    }
-
-    return this.color;
+    return markColor(this.color);
   }
 
   protected getSize() {
@@ -156,6 +170,7 @@ export default class CraftIndicator extends LitElement {
       class="${classMap({
         indicator: true,
         [`indicator--${this.effectiveAppearance}`]: true,
+        [`indicator--${this.shape}`]: true,
         'indicator--white': this.color === Color.White,
         'indicator--black': this.color === Color.Black,
       })}"

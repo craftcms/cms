@@ -300,6 +300,44 @@ it.each([
   }
 );
 
+it('runs element actions against the nested source and criteria it lists', async () => {
+  const container = await mountPage({}, undefined, 'table', {
+    source: {
+      type: 'native',
+      key: 'volume:abc',
+      keyPath: 'volume:abc/folder:def',
+      label: 'Pages',
+    },
+    queryCriteria: {includeSubfolders: true},
+    status: '',
+    actions: [
+      {
+        key: 'Delete',
+        label: 'Delete',
+        bulk: true,
+        action: {
+          type: 'http',
+          method: 'POST',
+          url: '/actions/element-indexes/perform-action',
+          body: {elementAction: 'Delete'},
+        },
+      },
+    ],
+  });
+
+  const item = Array.from(
+    container.querySelectorAll<HTMLElement & {action?: {body: unknown}}>(
+      'craft-action-item'
+    )
+  ).find((item) => item.textContent?.trim() === 'Delete');
+
+  expect(item?.action?.body).toMatchObject({
+    elementAction: 'Delete',
+    source: 'volume:abc/folder:def',
+    criteria: {includeSubfolders: true, status: null},
+  });
+});
+
 it('passes the Actions invoker to the bulk Edit slideout', async () => {
   const container = await mountPage();
 
@@ -333,6 +371,12 @@ it('offers inline editing and export on page tables', async () => {
 
   expect(container.textContent).toContain('Edit inline');
   expect(container.textContent).toContain('Export');
+});
+
+it('offers inline editing in structure view', async () => {
+  const container = await mountPage({}, undefined, 'structure');
+
+  expect(container.textContent).toContain('Edit inline');
 });
 
 it('puts the primary action last, with a menu beside it only for extra actions', async () => {
@@ -395,7 +439,7 @@ it('puts the primary action last, with a menu beside it only for extra actions',
   expect(uploadButton.parentElement?.lastElementChild).toBe(uploadButton);
 });
 
-it('hides inline editing outside table mode', async () => {
+it('hides inline editing in cards view', async () => {
   const container = await mountPage({}, undefined, 'cards');
 
   expect(container.textContent).not.toContain('Edit inline');

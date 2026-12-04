@@ -115,7 +115,7 @@ beforeEach(function () {
     Facade::clearResolvedInstance(SitesService::class);
     Sites::setCurrentSite($primarySite);
 
-    $this->elementCaches = Mockery::mock(ElementCaches::class);
+    $this->elementCaches = Mockery::mock(ElementCaches::class)->makePartial();
     $this->elements = Mockery::mock(Elements::class);
 
     $this->action = app(TestPropagateElementsWrites::class, [
@@ -202,13 +202,13 @@ it('propagates elements to supported target sites and dispatches lifecycle event
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(100, TestPropagateElementsActionElement::class, 2)
+        ->with(100, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturn($olderSiteElement);
 
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(100, TestPropagateElementsActionElement::class, 3)
+        ->with(100, TestPropagateElementsActionElement::class, 3, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->elementCaches
@@ -245,6 +245,27 @@ it('propagates elements to supported target sites and dispatches lifecycle event
     Event::assertDispatched(fn (ElementsPropagated $event): bool => $event->query === $query);
 });
 
+it('reports each element’s position in the propagation events', function () {
+    fakeBulkOps();
+    Event::fake([ElementPropagating::class, ElementPropagated::class]);
+
+    $first = createElement(100);
+    $second = createElement(101);
+
+    $this->elements->shouldReceive('getElementById')->andReturnNull();
+    $this->elementCaches->shouldReceive('invalidateForElement')->twice();
+
+    $this->action->propagateElements(createQueryMock([$first, $second]));
+
+    $positions = fn (string $class): array => Event::dispatched($class)
+        ->map(fn (array $args) => [$args[0]->element->id, $args[0]->position])
+        ->values()
+        ->all();
+
+    expect($positions(ElementPropagating::class))->toBe([[100, 1], [101, 2]])
+        ->and($positions(ElementPropagated::class))->toBe([[100, 1], [101, 2]]);
+});
+
 it('filters requested site ids and skips the source site and newer localized elements', function () {
     fakeBulkOps();
 
@@ -255,7 +276,7 @@ it('filters requested site ids and skips the source site and newer localized ele
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(200, TestPropagateElementsActionElement::class, 3)
+        ->with(200, TestPropagateElementsActionElement::class, 3, ['archived' => false, 'trashed' => null])
         ->andReturn($newerSiteElement);
 
     $this->elementCaches
@@ -279,7 +300,7 @@ it('rethrows propagation errors when continueOnError is false', function () {
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(300, TestPropagateElementsActionElement::class, 2)
+        ->with(300, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->writes->exceptionToThrow = $exception;
@@ -307,7 +328,7 @@ it('continues after propagation errors when continueOnError is true', function (
     $this->elements
         ->shouldReceive('getElementById')
         ->once()
-        ->with(400, TestPropagateElementsActionElement::class, 2)
+        ->with(400, TestPropagateElementsActionElement::class, 2, ['archived' => false, 'trashed' => null])
         ->andReturnNull();
 
     $this->writes->exceptionToThrow = $exception;

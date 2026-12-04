@@ -11,6 +11,7 @@ use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\AssetIngestStatus;
+use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformException;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Cms;
@@ -24,6 +25,10 @@ use CraftCms\Cms\Filesystem\Data\UploadSessionData;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidFsException;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
+use CraftCms\Cms\Http\Routing\ActionRoute;
+use CraftCms\Cms\Image\ImageHelper;
+use CraftCms\Cms\Image\Images;
+use CraftCms\Cms\Image\Raster;
 use CraftCms\Cms\Mcp\AssetUploads as McpAssetUploads;
 use CraftCms\Cms\Mcp\ElementResourceLinks;
 use CraftCms\Cms\Mcp\Elements\Adapters\AssetAdapter;
@@ -31,8 +36,12 @@ use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Serializers\ElementSerializer;
 use CraftCms\Cms\Mcp\StdioTransport;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,15 +52,20 @@ use Illuminate\Support\Facades\Gate;
 use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Capability\Formatter\ToolResultFormatter;
 use Mcp\Exception\ResourceReadException;
 use Mcp\Exception\ToolCallException;
+use Mcp\Schema\Content\ImageContent;
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 /**
- * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, and transform URLs. Assets
- * are listed and managed through the `elements_*` tools.
+ * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, downloads, viewing images,
+ * and transform URLs. Assets are listed and managed through the `elements_*` tools.
  *
  * @since 6.0.0
  */
@@ -101,6 +115,8 @@ readonly class Assets
         private Request $request,
         private CustomFieldSchema $customFieldSchema,
         private ImageAnalyzer $imageAnalyzer,
+        private Images $images,
+        private RouteTokens $tokens,
     ) {}
 
     /**
@@ -192,8 +208,160 @@ readonly class Assets
         ];
     }
 
+    /**
+     * @return array{url: string, filename: string, mimeType: string|null, size: int|null, expires_at: string}
+     */
+    #[McpTool(
+        name: 'assets_download_url',
+        description: 'Gets a single-use URL for downloading an asset’s original file, including from volumes without public URLs, for example with curl -o photo.jpg "<url>". The URL expires at expires_at, or once it’s used. To look at an image, use assets_view.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function downloadUrl(
+        ?int $id = null,
+        #[Schema(format: 'uuid')]
+        ?string $uid = null,
+    ): array {
+        $actor = $this->actor->user();
+        $asset = $this->viewableAsset($id, $uid, null);
+        $baseUrl = $this->tokenBaseUrl();
+        $expiresAt = now()->addMinutes(10);
+        $token = $this->tokens->createToken([
+            ActionRoute::uriForSegments(['assets', 'download-file'], false),
+            ['assetId' => $asset->id, 'userId' => $actor->getCraftUserId()],
+        ], 1, $expiresAt);
+
+        if ($token === false) {
+            throw new ToolCallException('Could not create a download URL.');
+        }
+
+        return [
+            'url' => Url::urlWithToken($baseUrl, $token),
+            'filename' => $asset->getFilename(),
+            'mimeType' => $asset->getMimeType(),
+            'size' => $asset->size,
+            'expires_at' => $expiresAt->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    #[McpTool(
+        name: 'assets_view',
+        description: 'Shows up to 4 image assets, scaled to fit within size pixels, so you can see what they depict: to choose images, write alt text, or place focal points. Returns each asset’s id, title, alt, filename, original width and height, and focal point, then a label and image for each asset in the same order. Works for volumes without public URLs. Other kinds of files return an error; use assets_download_url for them.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function view(
+        #[Schema(items: ['type' => 'integer', 'minimum' => 1], minItems: 1, maxItems: 4)]
+        array $ids,
+        #[Schema(minimum: 1)]
+        ?int $siteId = null,
+        #[Schema(description: 'Longest side of each image, in pixels. Images are never scaled up.', minimum: 64, maximum: 2048)]
+        int $size = 1024,
+    ): CallToolResult {
+        $assets = [];
+
+        foreach (array_unique($ids) as $id) {
+            $asset = $this->viewableAsset($id, null, $siteId);
+
+            if ($asset->kind !== FileKind::Image->value || ! ImageHelper::canManipulateAsImage($asset->getExtension())) {
+                throw new ToolCallException("Asset $id ({$asset->getFilename()}) isn’t an image that can be shown. Use assets_download_url to get the file.");
+            }
+
+            if (strtolower($asset->getExtension()) === 'svg' && ! $this->images->getCanRasterizeSvg()) {
+                throw new ToolCallException("Asset $id ({$asset->getFilename()}) is an SVG, which this server’s image driver can’t rasterize. Use assets_download_url to get the file.");
+            }
+
+            $assets[] = $asset;
+        }
+
+        $data = ['assets' => array_map(fn (Asset $asset): array => [
+            'id' => $asset->id,
+            'title' => $asset->title,
+            'alt' => $asset->alt,
+            'filename' => $asset->getFilename(),
+            'width' => $asset->getWidth(),
+            'height' => $asset->getHeight(),
+            'focalPoint' => $asset->getFocalPoint(),
+        ], $assets)];
+        $content = new ToolResultFormatter()->format($data);
+
+        foreach ($assets as $asset) {
+            $content[] = new TextContent("Asset $asset->id ({$asset->getFilename()}):");
+            $content[] = $this->scaledImage($asset, $size);
+        }
+
+        return new CallToolResult(content: $content, structuredContent: $data);
+    }
+
+    /**
+     * Returns an asset the user can view. Without a site ID, the asset can be in any site, preferring the current one,
+     * since assets in volumes with custom propagation may not be in the current site.
+     */
+    private function viewableAsset(?int $id, ?string $uid, ?int $siteId): Asset
+    {
+        if (($id === null) === ($uid === null)) {
+            throw new ToolCallException('Provide exactly one of: id, uid.');
+        }
+
+        $query = $siteId === null ? $this->assets->findAcrossSites() : Asset::find()->siteId($siteId);
+        $asset = $query->id($id)->uid($uid)->one();
+
+        if (! $asset instanceof Asset || ! $this->assetAdapter->canView($this->actor->user(), $asset)) {
+            throw new ToolCallException('Asset '.($id ?? $uid).' not found.');
+        }
+
+        return $asset;
+    }
+
+    /** Returns a copy of an image asset scaled to fit within a square, as PNG, or as JPEG for JPEGs. */
+    private function scaledImage(Asset $asset, int $size): ImageContent
+    {
+        $jpeg = in_array(strtolower($asset->getExtension()), ['jpg', 'jpeg'], true);
+        $source = null;
+        $target = Path::temp(Str::uuid()->toString().($jpeg ? '.jpg' : '.png'));
+
+        try {
+            $source = $asset->getCopyOfFile();
+            // Rasterizes SVGs at the requested size
+            $image = $this->images->loadImage($source, true, $size);
+
+            if ($image instanceof Raster) {
+                $image->disableAnimation();
+            }
+
+            $image->scaleToFit($size, $size, false);
+            $image->saveAs($target);
+
+            return new ImageContent(base64_encode(File::get($target)), $jpeg ? 'image/jpeg' : 'image/png');
+        } catch (Throwable $exception) {
+            throw new ToolCallException("Asset $asset->id ({$asset->getFilename()}) couldn’t be shown as an image.", previous: $exception);
+        } finally {
+            File::delete(array_filter([$source, $target]));
+        }
+    }
+
+    /**
+     * Returns a URL that reaches Craft, for a token to route to an action. Over HTTP, that’s the MCP server’s own URL,
+     * which the client can already reach. Over stdio, it’s the action’s URL on `app.url`.
+     */
+    private function tokenBaseUrl(): string
+    {
+        if (! $this->isStdio()) {
+            return $this->request->url();
+        }
+
+        $appUrl = parse_url((string) config('app.url')) ?: [];
+
+        if (! in_array(strtolower($appUrl['scheme'] ?? ''), ['http', 'https'], true) || ($appUrl['host'] ?? '') === '') {
+            throw new ToolCallException('Download URLs over stdio require an absolute HTTP or HTTPS site URL. Set the APP_URL environment variable, then restart the MCP server.');
+        }
+
+        return url(ActionRoute::uriForSegments(['assets', 'download-file'], false));
+    }
+
     /** @return array{upload: array<string, mixed>} */
-    #[McpTool(name: 'assets_upload_prepare', description: 'Starts a short-lived, resumable HTTP upload. Provide folderId, volumeId, or fieldId (with elementId and siteId for the element the Assets field belongs to) for assets_create, or assetId for assets_replace. Complete the binary transfer using upload.urls and upload.transport, sending the bearer token upload.authorization describes: the MCP access token over HTTP, or upload.authorization.token over stdio. Then pass upload.id as uploadId to create or replace. Clients unable to transfer binary data use the file input on create or replace instead.')]
+    #[McpTool(name: 'assets_upload_prepare', description: 'Starts a short-lived, resumable HTTP upload. Provide folderId, volumeId, or fieldId (with elementId and siteId for the element the Assets field belongs to) for assets_create, or assetId for assets_replace. Complete the binary transfer using upload.urls and upload.transport, sending upload.authorization.token as a bearer token. It only authorizes this upload. Then pass upload.id as uploadId to create or replace. Clients unable to transfer binary data use the file input on create or replace instead.')]
     public function prepareUpload(
         #[Schema(minLength: 1, maxLength: 255)]
         string $filename,
@@ -578,9 +746,9 @@ readonly class Assets
     /** @return array<string, mixed> */
     private function serializeUploadSession(UploadSessionData $session): array
     {
-        $stdio = $this->isStdio();
-        $routes = $stdio ? 'craft.mcp.stdio.uploads' : 'craft.mcp.uploads';
-        $transferUrl = route("$routes.transfer", ['upload' => $session->id]);
+        // Every client gets the session’s own credential, as the client making the transfer may not hold the MCP
+        // access token, such as when a hosted connector holds it and the agent transfers the file from its own shell
+        $transferUrl = route('craft.mcp.stdio.uploads.transfer', ['upload' => $session->id]);
         $transport = $session->transport;
 
         if ($transport['type'] === 'tus') {
@@ -591,16 +759,14 @@ readonly class Assets
             'id' => $session->id,
             'chunkSize' => $session->chunkSize,
             'partCount' => $session->partCount,
-            'expiresInSeconds' => Cms::config()->uploadSessionDuration,
+            'expiresInSeconds' => Cms::config()->assets->uploadSessionDuration,
             'transport' => $transport,
             'urls' => [
                 'transfer' => $transferUrl,
-                'status' => route("$routes.status", ['upload' => $session->id]),
-                'cancel' => route("$routes.destroy", ['upload' => $session->id]),
+                'status' => route('craft.mcp.stdio.uploads.status', ['upload' => $session->id]),
+                'cancel' => route('craft.mcp.stdio.uploads.destroy', ['upload' => $session->id]),
             ],
-            'authorization' => $stdio
-                ? ['type' => 'bearer', 'token' => $this->mcpAssetUploads->credential($session->id)]
-                : ['type' => 'bearer', 'source' => 'mcp'],
+            'authorization' => ['type' => 'bearer', 'token' => $this->mcpAssetUploads->credential($session->id)],
         ];
     }
 

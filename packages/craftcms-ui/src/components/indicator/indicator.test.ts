@@ -24,12 +24,12 @@ beforeEach(() => {
 });
 
 describe('craft-indicator', () => {
-  /** A recognized variant resolves to that variant's fill token. */
+  /** A recognized variant resolves to that variant's mark color. */
   it('resolves a status variant to its token', async () => {
     const element = await createIndicator({color: 'success'});
 
     expect(dot(element).getAttribute('style')).toContain(
-      'var(--c-color-success-fill-loud)'
+      'var(--c-color-success-border-normal)'
     );
   });
 
@@ -38,7 +38,7 @@ describe('craft-indicator', () => {
     const element = await createIndicator({color: 'red'});
 
     expect(dot(element).getAttribute('style')).toContain(
-      'var(--c-color-red-fill-loud)'
+      'var(--c-color-red-border-normal)'
     );
   });
 

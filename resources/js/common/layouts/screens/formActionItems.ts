@@ -9,8 +9,7 @@ export const DEFAULT_FORM_ACTIONS: Array<DefaultFormAction> = [
 
 /**
  * The items in the Save button's menu: the built-in actions first, then the
- * page's own. Both shells use this, so a page's save controls are the same on
- * a full page and in a slideout.
+ * page's own. Slideouts leave out the page's own.
  */
 export function formActionItems(
   defaults: Array<DefaultFormAction>,

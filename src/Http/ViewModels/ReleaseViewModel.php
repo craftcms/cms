@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -74,7 +75,9 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $this->release->publishedAt,
             lastError: $canPublish ? $this->release->lastError : null,
             canManage: $canManage,
-            canSchedule: $canPublish && $this->actor->can('schedule', $this->release),
+            canSchedule: $this->canPublish()
+                && $this->actor->can('schedule', $this->release)
+                && app(SchedulerHeartbeat::class)->isRunning(),
             canPublish: $canPublish,
             canUnschedule: $this->release->status->canTransitionTo(ReleaseStatus::Draft)
                 && $this->actor->can('publishReleases'),
@@ -177,6 +180,8 @@ class ReleaseViewModel extends ViewModel
     {
         $items = [];
         $readiness = $this->readiness();
+        // Lets each draft's preview load the release's other drafts along with it.
+        SessionAuth::authorize("previewRelease:{$this->release->id}");
 
         foreach ($this->itemModels() as $item) {
             if ($item->draftId === null) {
@@ -239,7 +244,7 @@ class ReleaseViewModel extends ViewModel
 
         return $this->itemPreviews[$item->id] = $element === null
             ? null
-            : ['element' => $element, 'preview' => new ElementPreview($element)];
+            : ['element' => $element, 'preview' => new ElementPreview($element, $this->release->id)];
     }
 
     public function readiness(): ?ReleaseReadiness
@@ -271,6 +276,14 @@ class ReleaseViewModel extends ViewModel
         ]);
     }
 
+    /** Warns those who can see why, while Laravel's scheduler isn't running, that a scheduled release won't publish. */
+    public function schedulerWarning(): ?string
+    {
+        return $this->canMonitorSchedule() && ! app(SchedulerHeartbeat::class)->isRunning()
+            ? t('Scheduled releases can’t be published in this environment.')
+            : null;
+    }
+
     public function ui(): UiPayload
     {
         $readiness = $this->readiness();
@@ -291,7 +304,7 @@ class ReleaseViewModel extends ViewModel
                 'title' => $item->chipHtml !== null
                     ? ['html' => $item->chipHtml]
                     : ['label' => $item->title],
-                'status' => ['html' => Html::tag('craft-badge', Html::encode($label), ['fill' => $color->value])],
+                'status' => ['html' => Html::tag('craft-badge', Html::encode($label), ['color' => $color->value])],
                 'issues' => ['html' => $issues === [] ? '' : (string) Html::ul($issues, ['class' => 'grid gap-1'], encode: true)],
                 'publishedAt' => $item->publishedAt === null ? '' : $this->formatDate($item->publishedAt),
                 '_deletable' => $item->canDetach,

@@ -34,6 +34,7 @@
     editUi: UiPayload | null;
     metadataHtml: string | null;
     publishDisabledReason: ReleaseViewModel['publishDisabledReason'];
+    schedulerWarning: ReleaseViewModel['schedulerWarning'];
     previewUrl: ReleaseViewModel['previewUrl'];
     /** Set when the release preview is open over the screen. */
     preview?: ReleasePreviewPayload | null;
@@ -96,7 +97,19 @@
     void openUiModal({
       modalUrl: scheduleModal.url({release: props.release.id}),
       actionUrl: schedule.url({release: props.release.id}),
-      onSubmitted: () => router.reload(),
+      // The server sends the release's state and controls with every
+      // response. These are the other props that scheduling changes.
+      onSubmitted: () =>
+        router.reload({
+          only: [
+            'ui',
+            'editUi',
+            'metadataHtml',
+            'publishDisabledReason',
+            'schedulerWarning',
+            'previewUrl',
+          ],
+        }),
     });
   }
 
@@ -233,6 +246,16 @@
       appearance="fill"
     >
       {{ blockingSummary }}
+    </craft-callout>
+
+    <craft-callout
+      v-if="schedulerWarning"
+      variant="warning"
+      icon="triangle-exclamation"
+      rounded="none"
+      appearance="fill"
+    >
+      {{ schedulerWarning }}
     </craft-callout>
 
     <craft-callout

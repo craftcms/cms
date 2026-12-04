@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -40,7 +39,6 @@ use function Laravel\Prompts\warning;
  */
 class InstallCommand extends Command
 {
-    use ConfirmableTrait;
     use CraftCommand;
     use SiteDefaults;
 
@@ -72,10 +70,6 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->confirmToProceed()) {
-            return 1;
-        }
-
         try {
             $connection = DB::connection();
 
@@ -94,7 +88,7 @@ class InstallCommand extends Command
         $defaultSiteLanguage = $this->defaultSiteLanguage();
 
         $responses = form()
-            ->addIf(! $generalConfig->useEmailAsUsername && ! $this->option('username'), fn ($form) => text(
+            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form) => text(
                 label: 'What is the username?',
                 required: true,
                 validate: ['alpha_dash']
@@ -163,7 +157,7 @@ class InstallCommand extends Command
                         ...$timezoneBaseOptions,
                         ...$timezoneEnvOptions,
                     ],
-                    default: now()->getTimezone()->getName(),
+                    default: $this->defaultTimezone() ?? now()->getTimezone()->getName(),
                     required: true,
                     validate: [new EnvValueRule([Rule::in($timezoneBaseOptions)])],
                     hint: 'Type $ for environment variables containing valid timezones.',
@@ -180,7 +174,7 @@ class InstallCommand extends Command
         $language = $this->option('language') ?? $responses['language'];
         $timezone = $this->option('timezone') ?? $responses['timezone'];
 
-        if ($generalConfig->useEmailAsUsername) {
+        if ($generalConfig->users->useEmailAsUsername) {
             $username = $email;
         }
 

@@ -44,7 +44,7 @@ export const Default: Story = {
     await expect(indicator.getAttribute('color')).toBe('gray');
     const dot = indicator.shadowRoot!.querySelector('.indicator')!;
     await expect(dot.getAttribute('style')).toContain(
-      'var(--c-color-gray-fill-loud)'
+      'var(--c-color-gray-border-normal)'
     );
     // … and the host reflects the resolved color for its own surface styling.
     await expect(host.dataset.color).toBe('gray');
@@ -130,4 +130,23 @@ export const CustomPrefix: Story = {
     // … and keeps its own accessible name, since it says more than the label.
     await expect(computeAccessibleName(prefix!)).toBe('Done');
   },
+};
+
+/**
+ * `shape` sets the default indicator's shape, which it takes on while the
+ * user's "Use shapes to represent statuses" preference is on (`use-shapes` on
+ * `<body>` or another ancestor).
+ */
+export const Shapes: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      class="use-shapes"
+      style="display: grid; gap: 0.5rem; justify-items: start"
+    >
+      <craft-badge color="teal" shape="circle">Live</craft-badge>
+      <craft-badge color="sky" shape="triangle">Pending</craft-badge>
+      <craft-badge color="red" shape="square">Expired</craft-badge>
+    </div>
+  `,
 };

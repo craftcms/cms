@@ -72,7 +72,7 @@ class CreateCommand extends Command
             return self::FAILURE;
         }
 
-        if ($generalConfig->useEmailAsUsername) {
+        if ($generalConfig->users->useEmailAsUsername) {
             $user->username = $this->option('email') ?? text(
                 label: 'Email:',
                 required: true,
@@ -115,6 +115,13 @@ class CreateCommand extends Command
             $user->active = $this->input->isInteractive()
                 ? confirm('Activate the account?', $defaultActivate)
                 : $defaultActivate;
+        }
+
+        if (! $user->validate(['email', 'username'])) {
+            $this->components->error('Failed to save the user.');
+            $this->components->error(implode(PHP_EOL, $user->errors()->all()));
+
+            return self::FAILURE;
         }
 
         $failed = false;

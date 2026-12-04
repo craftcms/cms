@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
 import {Size} from '@src/constants/size';
+import {expectReadableOnHover} from '../../../test/hover-contrast';
 
 const sizes = [Size.Small, Size.Medium, Size.Large];
 import './tabs.js';
@@ -329,6 +330,24 @@ describe.each(themes)('in the %s theme', (theme) => {
     expect(contrast(selected.borderTopColor, track)).toBeGreaterThanOrEqual(3);
     expect(getComputedStyle(tabs[1]!).borderTopColor).toBe('rgba(0, 0, 0, 0)');
   });
+
+  it.each<{appearance: string; attrs: Record<string, string>}>([
+    {appearance: 'default', attrs: {}},
+    {appearance: 'fill', attrs: {appearance: 'fill'}},
+  ])(
+    'keeps a hovered tab’s label at 4.5:1 on its fill ($appearance appearance)',
+    async ({attrs}) => {
+      await expectReadableOnHover(
+        async (parent) => {
+          const {tabs} = await strip({parent, attrs});
+          await expect.poll(() => tabs[0]!.hasAttribute('selected')).toBe(true);
+
+          return tabs[1]!;
+        },
+        {theme, surfaces: ['default', 'raised', 'sunken', 'overlay']}
+      );
+    }
+  );
 });
 
 /** Whether a 24px circle centered on `rect` stays clear of every other target. */
@@ -395,6 +414,25 @@ async function externalStrip(): Promise<{
 
   return {element, tabs, sections};
 }
+
+it('leaves no gap below the strip when its panels are elsewhere', async () => {
+  const {element} = await externalStrip();
+  const strip = element.shadowRoot!.querySelector('[part="strip"]')!;
+
+  expect(element.getBoundingClientRect().height).toBe(
+    strip.getBoundingClientRect().height
+  );
+});
+
+it('keeps the gap between the strip and panels it holds', async () => {
+  const tabs = await fixture('display: block;');
+  const strip = tabs.shadowRoot!.querySelector('[part="strip"]')!;
+
+  expect(
+    panels(tabs).getBoundingClientRect().top -
+      strip.getBoundingClientRect().bottom
+  ).toBeGreaterThan(0);
+});
 
 it('moves the selection to the first tab when the selected slotted tab is removed', async () => {
   const {element, tabs, slottedPanels} = await strip();

@@ -10,7 +10,6 @@ use CraftCms\Cms\Http\Middleware\PreventRequestForgery;
 use CraftCms\Cms\Image\SvgAllowedAttributes;
 use CraftCms\Cms\Support\Exceptions\InvalidHtmlTagException;
 use CraftCms\Cms\Support\Facades\HtmlStack;
-use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Security;
 use DOMElement;
 use enshrined\svgSanitize\Sanitizer;
@@ -163,7 +162,7 @@ class Html
      */
     public static function disableInputs(callable|string|null $html): ?string
     {
-        if (is_callable($html)) {
+        if (! is_string($html) && is_callable($html)) {
             // Call it to get the HTML, but disregard the JS
             HtmlStack::startJsBuffer();
             try {
@@ -215,8 +214,6 @@ class Html
         if (PreventRequestForgery::checksOriginOnly()) {
             return '';
         }
-
-        ResponseHeaders::noCache();
 
         return (string) csrf_field();
     }
@@ -863,7 +860,7 @@ class Html
         // convert any remaining consecutive non-alphanumeric characters to hyphens
         $id = trim((string) preg_replace('/[^A-Za-z0-9_.-]+/', '-', (string) $id), '-');
 
-        return $id ?: Str::random(10);
+        return $id ?: Str::random(10, extendedChars: false);
     }
 
     /**
@@ -1376,7 +1373,8 @@ class Html
 
                 return '';
             }
-            if (! is_file($svg) || ! File::isSvg($svg)) {
+            // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
+            if (str_contains($svg, '://') || ! is_file($svg) || ! File::isSvg($svg)) {
                 if ($throwException) {
                     throw new InvalidArgumentException("Invalid SVG path: $svg");
                 }
@@ -1405,7 +1403,7 @@ class Html
 
         // Namespace class names and IDs
         if ($namespace) {
-            $ns = Str::random(10);
+            $ns = Str::random(10, extendedChars: false);
             $svg = self::namespaceAttributes($svg, $ns, true);
         }
 

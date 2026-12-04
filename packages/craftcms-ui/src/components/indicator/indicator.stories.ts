@@ -28,7 +28,7 @@ const row = (label: string, attrs: {color?: string; size?: string}) => html`
       (appearance) => html`
         <td style="padding: 0.25rem 0.75rem">
           <craft-indicator
-            color="${attrs.color ?? 'var(--c-color-fill-loud)'}"
+            color="${attrs.color ?? 'var(--c-color-border-normal)'}"
             size="${attrs.size ?? 'medium'}"
             appearance="${appearance}"
             label="${label} ${appearance}"
@@ -117,4 +117,36 @@ export const ArbitrarySize: Story = {
         row(size === 'medium' ? 'medium (default)' : size, {size})
       )
     ),
+};
+
+/**
+ * `shape` draws the dot as a circle, square, triangle or diamond, but only
+ * while the user's "Use shapes to represent statuses" preference is on, which
+ * adds `use-shapes` to `<body>`. Any `use-shapes` ancestor works, as here.
+ * `statusShape()` gives the shape for a status.
+ */
+export const Shapes: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div class="use-shapes" style="display: flex; gap: 1.5rem">
+      ${(
+        [
+          ['teal', 'circle', 'Live'],
+          ['sky', 'triangle', 'Pending'],
+          ['red', 'square', 'Expired'],
+          ['violet', 'diamond', 'All'],
+        ] as const
+      ).map(
+        ([color, shape, label]) => html`
+          <span style="display: inline-flex; align-items: center; gap: 0.5rem">
+            <craft-indicator
+              color="${color}"
+              shape="${shape}"
+            ></craft-indicator>
+            ${label}
+          </span>
+        `
+      )}
+    </div>
+  `,
 };

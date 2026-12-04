@@ -32,7 +32,7 @@ use function CraftCms\Cms\t;
  * @internal
  *
  * @phpstan-type Resolution array{type: string, plugin?: string, licenseId: string|int|null, edition?: string}
- * @phpstan-type Issue array{string, string, Resolution|null}
+ * @phpstan-type Issue array{0: string, 1: string, 2: Resolution|null, 3?: list<array{label: string, url: string}>}
  * @phpstan-type LicenseInfo array{id: string|int|null, edition: string|null, status: string|LicenseKeyStatus, timestamp?: int|null}
  *
  * @since 6.0.0
@@ -51,9 +51,9 @@ readonly class License
 
     public function key(): ?string
     {
-        if (defined('CRAFT_LICENSE_KEY')) {
-            $licenseKey = CRAFT_LICENSE_KEY;
-        } else {
+        $licenseKey = $this->environmentKey();
+
+        if ($licenseKey === null) {
             $path = $this->keyPath();
 
             // Check to see if the key exists
@@ -71,6 +71,16 @@ readonly class License
         }
 
         return $licenseKey;
+    }
+
+    /**
+     * Returns the license key set by the `CRAFT_LICENSE_KEY` environment variable or PHP constant, if any.
+     */
+    public function environmentKey(): ?string
+    {
+        $licenseKey = defined('CRAFT_LICENSE_KEY') ? CRAFT_LICENSE_KEY : Env::get('CRAFT_LICENSE_KEY');
+
+        return is_string($licenseKey) && $licenseKey !== '' ? $licenseKey : null;
     }
 
     /**
@@ -377,7 +387,7 @@ readonly class License
             'target' => '_blank',
         ]);
 
-        if (defined('CRAFT_LICENSE_KEY')) {
+        if ($this->environmentKey() !== null) {
             $message = t('The Craft CMS license key in use belongs to {domain}', [
                 'domain' => $domainLink,
             ]);
@@ -396,18 +406,11 @@ readonly class License
             ]);
         }
 
-        $learnMoreLink = Html::a(
-            text: t('Learn more'),
-            url: 'https://craftcms.com/support/resolving-mismatched-licenses',
-            options: [
-                'class' => 'go',
-            ],
-        );
-
         return [
             $licenseData->name,
-            "$message $learnMoreLink",
+            $message,
             null,
+            [['label' => t('Learn more'), 'url' => 'https://craftcms.com/support/resolving-mismatched-licenses']],
         ];
     }
 

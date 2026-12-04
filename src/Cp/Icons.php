@@ -117,13 +117,21 @@ readonly class Icons
 
     public static function resolveIconFamily(string $icon): string
     {
+        // Every action menu item on every Matrix block resolves its icon's family, so cache it to check the files once
+        // per icon.
+        static $families = [];
+
+        if (isset($families[$icon])) {
+            return $families[$icon];
+        }
+
         foreach (['custom-icons', 'solid', 'brands', 'regular'] as $family) {
             if (is_file(CmsAssets::resourcesPath("icons/$family/$icon.svg"))) {
-                return $family;
+                return $families[$icon] = $family;
             }
         }
 
-        return 'solid';
+        return $families[$icon] = 'solid';
     }
 
     /** @return array{name: string, family: string} */
@@ -226,6 +234,20 @@ readonly class Icons
         }
 
         return $cache[$cacheKey] = $svg;
+    }
+
+    /**
+     * Returns the HTML for a thumbnail that shows an icon, such as an entry type’s icon or an Icon field’s value,
+     * small within a box that fills the thumbnail’s space.
+     *
+     * @param  string|null  $color  The color to give the thumbnail, such as an entry type’s.
+     */
+    public static function thumbHtml(string $icon, ?string $color = null): string
+    {
+        return Html::tag('div', self::svg($icon), [
+            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
+            'data-color' => $color,
+        ]);
     }
 
     public static function fallbackSvg(string $label): string
