@@ -21,6 +21,7 @@ use CraftCms\Cms\Validation\Rules\UriFormatRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
+use ReflectionMethod;
 
 use function CraftCms\Cms\t;
 
@@ -168,10 +169,11 @@ class Routes
         foreach ($routes as $uid => $route) {
             $route = new Route(
                 uriParts: $route['uriParts'] ?? [],
-                template: $route['template'],
+                template: $route['template'] ?? '',
                 siteUid: $route['siteUid'] ?? null,
                 uid: $uid,
                 sortOrder: isset($route['sortOrder']) ? (int) $route['sortOrder'] : null,
+                route: $route['route'] ?? null,
             );
 
             try {
@@ -229,9 +231,10 @@ class Routes
 
         event(new RouteDeleting(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfig->remove(
@@ -241,9 +244,10 @@ class Routes
 
         event(new RouteDeleted(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfigRoutes = null;
@@ -309,10 +313,24 @@ class Routes
 
         $validator = Validator::make([
             'template' => $route->template,
+            'route' => $route->route,
             'siteUid' => $route->siteUid,
             'uriParts' => $route->getUri(),
         ], [
-            'template' => ['required', 'string'],
+            'template' => ['required_without:route', 'string'],
+            'route' => ['nullable', 'string', function (string $attribute, string $value, callable $fail): void {
+                if (! RouteDestination::isValid($value) || ! RouteDestination::isController($value)) {
+                    $fail(t('Invalid controller action.'));
+
+                    return;
+                }
+
+                [$class, $method] = RouteDestination::controllerAction($value);
+
+                if (! class_exists($class) || ! method_exists($class, $method) || ! new ReflectionMethod($class, $method)->isPublic()) {
+                    $fail(t('Controller action {action} doesn’t exist.', ['action' => $value]));
+                }
+            }],
             'siteUid' => ['nullable', function (string $attribute, mixed $value, callable $fail): void {
                 try {
                     $this->sites->getSiteByUid((string) $value, true);

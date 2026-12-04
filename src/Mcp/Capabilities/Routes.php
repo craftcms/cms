@@ -75,19 +75,21 @@ readonly class Routes
 
     /**
      * @param  list<string|array{0: string, 1: string}>  $uriParts  Literal strings and [name, regex] parameter tuples.
-     * @param  string  $template  Template path this route should render.
+     * @param  string  $template  Template path this route should render. Required unless `route` is given.
      * @param  string|null  $siteUid  Optional site UID this route is limited to.
+     * @param  string|null  $route  Controller action this route should call instead of rendering a template, such as App\Http\Controllers\BlogController@archive.
      * @return array{route: array<string, mixed>}
      */
     #[RequiresAdminChanges]
     public function create(
         #[Schema(items: self::UriPartSchema)]
         array $uriParts,
-        string $template,
+        string $template = '',
         #[Schema(format: 'uuid')]
         ?string $siteUid = null,
+        ?string $route = null,
     ): array {
-        $route = new Route($uriParts, $template, $siteUid);
+        $route = new Route($uriParts, $template, $siteUid, route: $route);
 
         try {
             $route->uid = $this->routes->saveRoute($route);
@@ -102,8 +104,9 @@ readonly class Routes
      * @param  string|null  $uid  Route UID.
      * @param  string|null  $uri  Computed route URI, such as blog/{slug}.
      * @param  list<string|array{0: string, 1: string}>  $uriParts  Literal strings and [name, regex] parameter tuples.
-     * @param  string  $template  Template path this route should render.
+     * @param  string  $template  Template path this route should render. Clears `route`.
      * @param  string|null  $siteUid  Optional site UID this route is limited to.
+     * @param  string|null  $route  Controller action this route should call instead of rendering a template, such as App\Http\Controllers\BlogController@archive.
      * @return array{route: array<string, mixed>}
      */
     #[RequiresAdminChanges]
@@ -117,22 +120,25 @@ readonly class Routes
         string $template = '',
         #[Schema(format: 'uuid')]
         ?string $siteUid = null,
+        ?string $route = null,
     ): array {
-        $route = $this->find($uid, $uri);
+        $existing = $this->find($uid, $uri);
 
-        if (! $route) {
+        if (! $existing) {
             throw new ToolCallException('Route not found.');
         }
 
         $request = $context->getRequest();
         assert($request instanceof CallToolRequest);
+        $setsTemplate = Arr::has($request->arguments, 'template');
 
         $route = new Route(
-            uriParts: Arr::get($request->arguments, 'uriParts', $route->uriParts),
-            template: Arr::get($request->arguments, 'template', $route->template),
-            siteUid: Arr::get($request->arguments, 'siteUid', $route->siteUid),
-            uid: $route->uid,
-            sortOrder: $route->sortOrder,
+            uriParts: Arr::get($request->arguments, 'uriParts', $existing->uriParts),
+            template: Arr::get($request->arguments, 'template', $existing->template),
+            siteUid: Arr::get($request->arguments, 'siteUid', $existing->siteUid),
+            uid: $existing->uid,
+            sortOrder: $existing->sortOrder,
+            route: Arr::get($request->arguments, 'route', $setsTemplate ? null : $existing->route),
         );
 
         try {

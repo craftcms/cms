@@ -26,6 +26,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields as FieldsService;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\Tests\TestClasses\Route\ProjectConfigRouteController;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
@@ -376,6 +377,20 @@ it('accepts route URI lookups and preserves omitted route attributes while clear
         'template' => 'news/_entry',
         'siteUid' => null,
     ])->and($fetched)->toBe($updated);
+
+    $controller = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['route' => ProjectConfigRouteController::class.'@archive'],
+    ])['item'];
+    $template = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['template' => 'news/_entry'],
+    ])['item'];
+
+    expect($controller)->toMatchArray(['route' => ProjectConfigRouteController::class.'@archive', 'uriParts' => ['blog/', ['slug', '[^/]+']]])
+        ->and($controller)->not->toHaveKey('template')
+        ->and($template)->toMatchArray(['template' => 'news/_entry'])
+        ->and($template)->not->toHaveKey('route');
 
     ($this->operate)('delete', 'routes', ['identifier' => ['uri' => 'blog/{slug}']]);
     expect(($this->operate)('list', 'routes')['count'])->toBe(0);
