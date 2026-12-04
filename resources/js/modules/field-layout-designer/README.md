@@ -68,7 +68,14 @@ to the `@craftcms/garnish` package.
 - `card-view-designer.ts` — the card view designer.
 - `field-layout-designer.ce.ts` — `<craft-field-layout-designer>`, the
   self-booting custom element wrapping `.layoutdesigner`.
-- `drags.ts` — `BaseDrag` / `TabDrag` / `ElementDrag`.
+- `element-sort.ts` — `ElementSort`, which drags layout elements within and
+  between tabs, in from the library, and out of the layout, on pragmatic
+  drag-and-drop with the shared shadow placeholder. It's the designer's
+  `elementDrag`, and keeps `addItems()`/`removeItems()` for code written
+  against `ElementDrag`.
+- `drags.ts` — the Garnish `BaseDrag` / `TabDrag` / `ElementDrag`. The
+  designer still uses `TabDrag`. `ElementDrag` is only kept for plugins, on
+  `Craft.FieldLayoutDesigner.ElementDrag`.
 - `support.ts` — the `.data()`-replacement WeakMaps and the `htmlToElement` /
   `firstFocusableInSiblings` DOM helpers.
 - `index.ts` — wires the sub-classes onto the constructor, assigns

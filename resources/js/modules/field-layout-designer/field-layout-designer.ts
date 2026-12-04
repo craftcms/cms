@@ -10,7 +10,8 @@ import {Listbox} from '@/modules/listbox/listbox';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';
-import {ElementDrag, TabDrag} from './drags';
+import {TabDrag} from './drags';
+import {ElementSort} from './element-sort';
 import {
   cvdData,
   fldElementData,
@@ -69,7 +70,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   /** Keeps the workspace a whole number of grid cells tall. */
   workspaceHeightObserver: ResizeObserver | null = null;
   sidebarTabHeightObserver: ResizeObserver | null = null;
-  elementDrag: ElementDrag | null = null;
+  elementDrag: ElementSort | null = null;
   tabDrag: TabDrag | null = null;
 
   cvd: CardViewDesigner | null = null;
@@ -184,7 +185,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       this.initTab(tab);
     }
 
-    this.elementDrag = new ElementDrag(this);
+    this.elementDrag = new ElementSort(this);
     if (!this.settings!.readOnly) {
       this.initLibraryElements(
         this.$libraryContainer.querySelectorAll('.fld-element')

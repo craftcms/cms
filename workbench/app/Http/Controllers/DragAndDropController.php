@@ -6,6 +6,10 @@ namespace Workbench\App\Http\Controllers;
 
 use CraftCms\Cms\Cp\Components\ElementSelect as ElementSelectComponent;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
+use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
+use CraftCms\Cms\FieldLayout\LayoutElements\TitleField;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -133,10 +137,27 @@ class DragAndDropController
                                     ['id' => 5, 'group' => 'Media'],
                                 ]))),
                         $this->example('Field layout designer', 'Tabs, and the fields and UI elements within them, including from the library sidebar.',
-                            'Garnish Drag (FLD drags.ts)', false,
+                            'pragmatic-drag-and-drop (ElementSort) for elements, Garnish Drag (TabDrag) for tabs', false,
                             payload: $this->control('field-layout-designer', 'Field layout', FieldLayoutDesigner::make('fieldLayoutDesigner')
                                 ->elementType(Entry::class)
-                                ->value(['uid' => '8c3d870b-fb40-4d02-b813-fb99ae33b6bf', 'type' => Entry::class]))),
+                                ->value([
+                                    'uid' => '8c3d870b-fb40-4d02-b813-fb99ae33b6bf',
+                                    'type' => Entry::class,
+                                    'tabs' => [
+                                        ['name' => 'Content', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e01', 'elements' => [
+                                            ['type' => TitleField::class, 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e11'],
+                                            ['type' => Heading::class, 'heading' => 'Intro', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e12'],
+                                            ['type' => Tip::class, 'tip' => 'Keep it short.', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e13'],
+                                        ]],
+                                        ['name' => 'Details', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e02', 'elements' => [
+                                            ['type' => Heading::class, 'heading' => 'Specs', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e21'],
+                                            ['type' => HorizontalRule::class, 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e22'],
+                                        ]],
+                                        ['name' => 'Meta', 'type' => 'sidebar', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e03', 'elements' => [
+                                            ['type' => Heading::class, 'heading' => 'Publishing', 'uid' => '0f7b7a52-3c35-4a5d-9a3b-0a4f0b1d7e31'],
+                                        ]],
+                                    ],
+                                ]))),
                     ],
                     'Moving between containers' => [
                         $this->example('Assets to folders', 'Dragging assets and folders into another folder in the asset index.',
