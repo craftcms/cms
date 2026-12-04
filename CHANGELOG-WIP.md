@@ -120,6 +120,7 @@
 ### System
 
 - Site tokens now expire after the `defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
+- The `preview/create-token` action now only redirects to URLs that include the preview token. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
 - Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Fixed a bug where eager-loading maps that covered more than one element type, or were returned as a list of maps, only loaded the elements from one of them.
 

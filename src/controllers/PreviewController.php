@@ -71,6 +71,15 @@ class PreviewController extends Controller
             }
         }
 
+        // Only redirect to URLs that include the pre-generated token
+        if ($redirect) {
+            parse_str((string)parse_url($redirect, PHP_URL_QUERY), $redirectParams);
+            $tokenParam = Craft::$app->getConfig()->getGeneral()->tokenParam;
+            if (!$token || ($redirectParams[$tokenParam] ?? null) !== $token) {
+                throw new BadRequestHttpException('Invalid redirect URL');
+            }
+        }
+
         if ($draftId) {
             $this->requireAuthorization('previewDraft:' . $draftId);
         } elseif ($revisionId) {
