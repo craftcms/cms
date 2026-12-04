@@ -120,8 +120,8 @@ class AppHelperTest extends TestCase
         self::assertSame('footesting1bar', App::parseEnv('$TEST_2'));
         self::assertSame('footesting1bar', App::parseEnv('${TEST_2}'));
         self::assertSame('foo/footesting1bar/bar', App::parseEnv('foo/$TEST_2/bar'));
-        self::assertSame(true, App::parseEnv('$TEST_3'));
-        self::assertSame(false, App::parseEnv('$TEST_4'));
+        self::assertTrue(App::parseEnv('$TEST_3'));
+        self::assertFalse(App::parseEnv('$TEST_4'));
         self::assertSame(Craft::getAlias('@vendor/foo/bar'), App::parseEnv('$TEST_ALIAS'));
         self::assertSame('defaultSite', App::parseEnv('$CRAFT_SITE'));
         self::assertSame('DEFAULT_SITE', App::parseEnv('$CRAFT_SITE_UPPER'));
@@ -131,7 +131,7 @@ class AppHelperTest extends TestCase
         self::assertSame('CRAFT_TESTS_PATH', App::parseEnv('CRAFT_TESTS_PATH'));
         self::assertSame(Craft::getAlias('@vendor/foo/bar'), App::parseEnv('@vendor/foo/bar'));
         // todo: this should be assertNull() in v6
-        self::assertSame(null, App::parseEnv('$TEST_EMPTY'));
+        self::assertNull(App::parseEnv('$TEST_EMPTY'));
         self::assertNull(App::parseEnv('$TEST_MISSING'));
         self::assertNull(App::parseEnv(null));
 
@@ -192,13 +192,13 @@ class AppHelperTest extends TestCase
 
         self::assertSame('foo.sql', App::cliOption('--file-path'));
         self::assertSame('bar.sql', App::cliOption('-f', true));
-        self::assertSame(true, App::cliOption('--zip'));
-        self::assertSame(false, App::cliOption('--falsy'));
+        self::assertTrue(App::cliOption('--zip'));
+        self::assertFalse(App::cliOption('--falsy'));
         self::assertSame('', App::cliOption('--empty'));
-        self::assertSame(null, App::cliOption('--nully'));
+        self::assertNull(App::cliOption('--nully'));
 
         // `-f` and `bar.sql` should have been removed
-        self::assertSame($length - 2, count($_SERVER['argv']));
+        self::assertCount($length - 2, $_SERVER['argv']);
 
         if ($argv !== null) {
             $_SERVER['argv'] = $argv;

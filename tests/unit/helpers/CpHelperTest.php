@@ -67,8 +67,8 @@ class CpHelperTest extends TestCase
 
         // label
         $labelPattern = '/<craft-element-label id="[^"]+" class="label">/';
-        self::assertEquals(1, preg_match($labelPattern, $indexHtml));
-        self::assertEquals(0, preg_match($labelPattern, Cp::elementChipHtml($user, ['showLabel' => false])));
+        self::assertMatchesRegularExpression($labelPattern, $indexHtml);
+        self::assertDoesNotMatchRegularExpression($labelPattern, Cp::elementChipHtml($user, ['showLabel' => false]));
 
         // errors
         self::assertStringNotContainsString('error', $indexHtml);
@@ -111,8 +111,8 @@ class CpHelperTest extends TestCase
 
         // label
         $labelPattern = '/<craft-element-label id="[^"]+" class="label">/';
-        self::assertEquals(1, preg_match($labelPattern, $indexHtml));
-        self::assertEquals(0, preg_match($labelPattern, Cp::elementHtml($user, showLabel: false)));
+        self::assertMatchesRegularExpression($labelPattern, $indexHtml);
+        self::assertDoesNotMatchRegularExpression($labelPattern, Cp::elementHtml($user, showLabel: false));
 
         // errors
         self::assertStringNotContainsString('error', $indexHtml);
