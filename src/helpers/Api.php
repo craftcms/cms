@@ -8,10 +8,13 @@
 namespace craft\helpers;
 
 use Craft;
+use craft\db\MigrationManager;
 use craft\enums\LicenseKeyStatus;
 use craft\errors\InvalidLicenseKeyException;
+use craft\queue\Queue;
 use ErrorException;
 use Imagick;
+use Throwable;
 
 /**
  * Craftnet API helper.
@@ -47,6 +50,26 @@ abstract class Api
         }
         $headers['X-Craft-Platform'] = implode(',', $platform);
 
+        // install info
+        if (Craft::$app->getIsInstalled()) {
+            try {
+                if ($systemUid = Craft::$app->getSystemUid()) {
+                    $headers['X-Craft-System-Uid'] = $systemUid;
+                }
+                if ($primarySiteUrl = self::absoluteUrl(Craft::$app->getSites()->getPrimarySite()->getBaseUrl())) {
+                    $headers['X-Craft-Primary-Site-Url'] = $primarySiteUrl;
+                }
+                // Leave out the site param that cpUrl() adds for the current control panel site
+                if ($cpUrl = self::absoluteUrl(UrlHelper::removeParam(UrlHelper::cpUrl(), 'site'))) {
+                    $headers['X-Craft-Cp-Url'] = $cpUrl;
+                }
+                $headers['X-Craft-Health'] = self::health();
+            } catch (Throwable $e) {
+                // These shouldn't keep the API request from going out
+                Craft::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", __METHOD__);
+            }
+        }
+
         // request info
         if (!$request->getIsConsoleRequest()) {
             if (($host = $request->getHostInfo()) !== null) {
@@ -55,6 +78,9 @@ abstract class Api
             if (($ip = $request->getUserIP(FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) !== null) {
                 $headers['X-Craft-User-Ip'] = $ip;
             }
+        } elseif ($baseCpUrl = self::absoluteUrl(Craft::$app->getConfig()->getGeneral()->baseCpUrl)) {
+            // baseCpUrl is the only reliable control panel host for console requests
+            $headers['X-Craft-Host'] = UrlHelper::hostInfo($baseCpUrl);
         }
 
         // email
@@ -97,6 +123,57 @@ abstract class Api
         }
 
         return $headers;
+    }
+
+    /**
+     * Returns the `X-Craft-Health` header value.
+     *
+     * Values that can’t be determined are left out.
+     *
+     * @return string
+     */
+    private static function health(): string
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $health = [
+            'devMode' => (int)$generalConfig->devMode,
+            'allowAdminChanges' => (int)$generalConfig->allowAdminChanges,
+            'securityKey' => $generalConfig->securityKey === '' ? 'missing' : 'ok',
+        ];
+
+        // Count the unapplied migrations across the Craft, plugin, and content tracks
+        $migrators = [Craft::$app->getMigrator(), Craft::$app->getContentMigrator()];
+        foreach (Craft::$app->getPlugins()->getAllPlugins() as $plugin) {
+            $migrators[] = $plugin->getMigrator();
+        }
+        $health['pendingMigrations'] = array_sum(array_map(fn(MigrationManager $migrator) => count($migrator->getNewMigrations()), $migrators));
+
+        $health['pendingProjectConfig'] = (int)Craft::$app->getProjectConfig()->areChangesPending();
+
+        $queue = Craft::$app->getQueue();
+        if ($queue instanceof Queue) {
+            $health['failedJobs'] = $queue->getTotalFailed();
+        }
+
+        $pairs = [];
+        foreach ($health as $name => $value) {
+            $pairs[] = "$name:$value";
+        }
+        return implode(',', $pairs);
+    }
+
+    /**
+     * Returns the given URL if it’s absolute and safe to send in a header.
+     *
+     * @param string|null $url
+     * @return string|null
+     */
+    private static function absoluteUrl(?string $url): ?string
+    {
+        if ($url === null || !preg_match('/^https?:\/\/[\x21-\x7E]+$/i', $url)) {
+            return null;
+        }
+        return $url;
     }
 
     /**
@@ -266,6 +343,12 @@ abstract class Api
             $request = Craft::$app->getRequest();
             if ($request->getIsWebRequest()) {
                 $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, $request->getHostName(), $duration);
+            } elseif (
+                ($baseCpUrl = self::absoluteUrl(Craft::$app->getConfig()->getGeneral()->baseCpUrl)) &&
+                ($host = parse_url($baseCpUrl, PHP_URL_HOST))
+            ) {
+                // Console requests sent X-Craft-Host from baseCpUrl, so the license info applies to its host
+                $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, $host, $duration);
             } else {
                 $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
             }

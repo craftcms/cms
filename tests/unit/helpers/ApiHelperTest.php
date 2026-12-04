@@ -9,6 +9,7 @@ namespace crafttests\unit\helpers;
 
 use Craft;
 use craft\helpers\Api;
+use craft\console\Request as ConsoleRequest;
 use craft\helpers\App;
 use craft\test\TestCase;
 
@@ -77,6 +78,62 @@ class ApiHelperTest extends TestCase
         self::assertSame('mismatched', $licenseInfo['craft']['status']);
         self::assertSame('invalid', $licenseInfo['plugin-invalid']['status']);
         self::assertNull($licenseInfo['plugin-invalid']['id']);
+    }
+
+    public function testInstallHeaders(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->devMode = !$generalConfig->devMode;
+
+        $headers = Api::headers();
+
+        self::assertSame(Craft::$app->getSystemUid(), $headers['X-Craft-System-Uid']);
+        self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
+        self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
+        self::assertMatchesRegularExpression(
+            '/^devMode:[01],allowAdminChanges:[01],securityKey:(ok|missing),pendingMigrations:\\d+,pendingProjectConfig:[01],failedJobs:\\d+$/',
+            $headers['X-Craft-Health'],
+        );
+        self::assertStringStartsWith(sprintf('devMode:%d,', $generalConfig->devMode), $headers['X-Craft-Health']);
+    }
+
+    public function testConsoleHostFromBaseCpUrl(): void
+    {
+        $this->asConsoleRequest('https://cp.example.com/admin/', function() {
+            self::assertSame('https://cp.example.com', Api::headers()['X-Craft-Host']);
+
+            Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
+            Api::processResponseHeaders(['x-craft-license-info' => 'craft:1;pro;mismatched']);
+            self::assertSame('cp.example.com', Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+        });
+    }
+
+    public function testConsoleWithoutBaseCpUrl(): void
+    {
+        $this->asConsoleRequest(null, function() {
+            self::assertArrayNotHasKey('X-Craft-Host', Api::headers());
+
+            Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
+            Api::processResponseHeaders(['x-craft-license-info' => 'craft:1;pro;mismatched']);
+            self::assertFalse(Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+        });
+    }
+
+    private function asConsoleRequest(?string $baseCpUrl, callable $callback): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldBaseCpUrl = $generalConfig->baseCpUrl;
+        $oldRequest = Craft::$app->getRequest();
+        $generalConfig->baseCpUrl = $baseCpUrl;
+        Craft::$app->set('request', new ConsoleRequest());
+
+        try {
+            self::assertTrue(Craft::$app->getRequest()->getIsConsoleRequest());
+            $callback();
+        } finally {
+            Craft::$app->set('request', $oldRequest);
+            $generalConfig->baseCpUrl = $oldBaseCpUrl;
+        }
     }
 
     protected function _before(): void
