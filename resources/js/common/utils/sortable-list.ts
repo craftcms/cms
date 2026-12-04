@@ -12,6 +12,7 @@ import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
 import {announce} from '@/common/announcer';
+import {setDragPreview} from '@/common/utils/drag-preview';
 
 export interface SortableListOptions {
   /** The element that holds the items. */
@@ -206,21 +207,8 @@ export class SortableList {
       draggable({
         element: handle,
         getInitialData: () => ({instance: this.#instance, item}),
-        onGenerateDragPreview: ({nativeSetDragImage, location}) => {
-          // The item as it's drawn, held where it was picked up. Its own
-          // compositing layer keeps Chrome from taking in what's around it.
-          const rect = item.getBoundingClientRect();
-          const willChange = item.style.willChange;
-          item.style.willChange = 'transform';
-          nativeSetDragImage?.(
-            item,
-            location.current.input.clientX - rect.left,
-            location.current.input.clientY - rect.top
-          );
-          requestAnimationFrame(() => {
-            item.style.willChange = willChange;
-          });
-        },
+        onGenerateDragPreview: ({nativeSetDragImage, location}) =>
+          setDragPreview(item, nativeSetDragImage, location.current.input),
         onDrop: () => {
           // A drag swallows the handle's `pointerup`, which can leave it
           // stuck in `:hover` until pointer events are briefly turned off.
