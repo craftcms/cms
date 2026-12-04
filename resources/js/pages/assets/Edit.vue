@@ -118,7 +118,10 @@
           type="button"
           icon="pencil"
           size="small"
-          @click="imageEditorKey++; imageEditorOpen = true"
+          @click="
+            imageEditorKey++;
+            imageEditorOpen = true;
+          "
           >{{ t('Edit Image') }}</craft-button
         >
         <craft-button
