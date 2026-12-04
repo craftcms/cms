@@ -40,6 +40,7 @@
 - Fixed a bug where element index sources saved without any table columns were blank. ([#21321](https://github.com/craftcms/cms/issues/21321), [#21335](https://github.com/craftcms/cms/pull/21335))
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
+- Fixed a security vulnerability.
 
 ## 6.0.0-beta.3 - 2026-12-01
 

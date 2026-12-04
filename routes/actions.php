@@ -211,8 +211,6 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
     /**
      * Actions not needing auth
      */
-    Route::any('app/api-headers', [ApiController::class, 'headers']);
-    Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
     Route::any('app/get-utilities-badge-count', [UtilitiesController::class, 'badgeCount']);
     Route::any('app/icon-svg', [IconController::class, 'svg']);
     Route::any('app/icon-picker-options', [IconController::class, 'pickerOptions']);
@@ -226,6 +224,8 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
 
         // App
         Route::get('app/about', AboutCraftController::class);
+        Route::any('app/api-headers', [ApiController::class, 'headers']);
+        Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
         Route::post('app/get-cp-alerts', [CpAlertsController::class, 'index']);
         Route::post('app/shun-cp-alert', [CpAlertsController::class, 'destroy']);
         Route::post('app/set-license-shun-cookie', [LicensesController::class, 'setShunCookie']);
