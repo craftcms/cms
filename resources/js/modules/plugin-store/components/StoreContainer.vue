@@ -15,7 +15,7 @@
   <LayoutSlot name="page-header">
     <!-- A region, as the page header sits outside the main landmark. -->
     <section class="store-header" :aria-label="t('Plugin Store')">
-      <CpLink :href="index()" class="store-header__title text-xl font-bold">
+      <CpLink :href="index()" class="store-header__title cp-h2">
         {{ t('Plugin Store') }}
       </CpLink>
       <div class="flex items-center gap-sm">
