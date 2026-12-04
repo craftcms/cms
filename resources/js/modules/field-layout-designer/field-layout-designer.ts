@@ -63,6 +63,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   $fieldGroups: HTMLElement[] = [];
   $fields: any = null;
   $createFieldBtn: any = null;
+  $libraryFooter: HTMLElement | null = null;
 
   libraryPicker: Listbox | null = null;
   tabGrid: Grid | null = null;
@@ -217,12 +218,12 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
               case 'field':
                 this.$fieldLibrary.classList.remove('hidden');
                 this.$uiLibrary.classList.add('hidden');
-                this.$createFieldBtn.classList.remove('hidden');
+                this.$libraryFooter?.classList.remove('hidden');
                 break;
               case 'ui':
                 this.$fieldLibrary.classList.add('hidden');
                 this.$uiLibrary.classList.remove('hidden');
-                this.$createFieldBtn.classList.add('hidden');
+                this.$libraryFooter?.classList.add('hidden');
                 break;
             }
           },
@@ -253,8 +254,10 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     this.refreshSelectedFields();
 
-    const libraryFooter = document.createElement('div');
-    libraryFooter.classList.add('pt-4');
+    // Stays in view at the bottom of the library while the fields scroll
+    // under it (see fld.css).
+    const libraryFooter = (this.$libraryFooter = document.createElement('div'));
+    libraryFooter.classList.add('fld-library-footer');
 
     // Add the “New Field” button — Craft.ui returns jQuery; unwrap to native.
     const createFieldBtn = document.createElement('craft-button');

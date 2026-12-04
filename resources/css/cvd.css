@@ -69,31 +69,31 @@
   isolation: isolate;
 }
 
-/* Like the field layout designer's panes: no surface or border of its own,
-   just a hairline dividing it from the settings beside (or above) it. (The
-   container draws the one along the bottom.) The grid is drawn by the
-   preview, below, so it can line up with it. */
+/* Like the field layout designer's panes: a sunken surface with no border of
+   its own, just a hairline dividing it from the settings beside (or above) it.
+   (The container draws the one along the bottom.) The grid is drawn by the
+   preview, below, so it can line up with it. A cell of padding on each side
+   keeps the chip and card off the edges of the surface. */
 .cvd-preview-container.cp-workspace {
   border: 0;
   border-block-start: 1px solid var(--fld-hairline);
   border-radius: 0;
   box-shadow: none;
-  background-color: transparent;
+  background-color: var(--c-surface-sunken);
   background-image: none;
-  /* Stacked under the settings, no inline padding, like the field layout
-     designer's stacked panes: it reaches a pixel past the inline-start edge,
-     and the preview pads back in (below), so the chip and card line up with
-     the settings and the first column of dots with their outer rings. */
+  /* Stacked under the settings, like the field layout designer's stacked
+     panes: it reaches a pixel past the inline-start edge, and the preview pads
+     back in (below), so the first column of dots lines up with the chip's and
+     card's outer rings. */
   margin-inline-start: -1px;
   padding-block: var(--c-spacing-lg) var(--fld-pane-padding-block);
-  padding-inline: 0;
+  padding-inline: var(--c-spacing-lg);
 }
 
 @container cvd (width > 37.5rem) {
   .cvd-preview-container.cp-workspace {
     margin-inline-start: 0;
     padding-block: var(--fld-pane-padding-block);
-    padding-inline-start: var(--c-spacing-lg);
     border-block-start: 0;
     border-inline-start: 1px solid var(--fld-hairline);
   }
@@ -102,7 +102,7 @@
 /* Bands of the tabs' ring color inside the top and bottom edges, keeping the
    grid's dots clear of them, as in the field layout designer's panes (only
    under the designer's own tabs, except the one under the hairline dividing it
-   from the settings stacked above it). Drawn
+   from the settings stacked above it), and the fade towards every edge. Drawn
    over the grid (which the container's own shadow would sit under), but under
    the chip and card. */
 .cvd-preview-container::after {
@@ -113,7 +113,8 @@
   box-shadow:
     var(--fld-pane-bottom-hairline),
     var(--fld-pane-bottom-band),
-    inset 0 2px 0 var(--fld-halo);
+    inset 0 2px 0 var(--fld-halo),
+    var(--fld-pane-dot-fade);
   pointer-events: none;
 }
 
@@ -124,7 +125,8 @@
       var(--fld-pane-bottom-hairline),
       var(--fld-pane-bottom-band),
       var(--fld-pane-top-band),
-      inset 2px 0 0 var(--fld-halo);
+      inset 2px 0 0 var(--fld-halo),
+      var(--fld-pane-dot-fade);
   }
 
   .cvd-preview-container:dir(rtl)::after {
@@ -132,7 +134,8 @@
       var(--fld-pane-bottom-hairline),
       var(--fld-pane-bottom-band),
       var(--fld-pane-top-band),
-      inset -2px 0 0 var(--fld-halo);
+      inset -2px 0 0 var(--fld-halo),
+      var(--fld-pane-dot-fade);
   }
 }
 

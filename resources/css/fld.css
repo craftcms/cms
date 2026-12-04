@@ -41,11 +41,12 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-/* The panes sit right on the page, without a surface or border of their own,
-   over a grid of pixel dots where a workspace's grid lines would cross (so
-   tabs still land on the grid). The first row of dots falls just under the
-   Content/Appearance tabs' bottom border. They don't clip, so the outer rings of
-   tabs along their edges show. */
+/* The panes are a sunken surface, without a border of their own, with a grid
+   of pixel dots where a workspace's grid lines would cross (so tabs still land
+   on the grid). The surface sets the workspace apart from the page, and the
+   tabs and fields on it apart from the workspace. The first row of dots falls
+   just under the Content/Appearance tabs' bottom border. They don't clip, so
+   the outer rings of tabs along their edges show. */
 /* A hairline along their bottom edge (which is snapped to the grid) covers
    the last row of dots, as the Content/Appearance tabs' border does the first.
    Bands of the tabs' ring color run inside the top and bottom edges, keeping
@@ -54,6 +55,9 @@
    tabs. The card view designer (see cvd.css) shares these edges, but only
    draws its bottom ones under those tabs too: where the form gives it a tab of
    its own, nothing follows it to divide it from. */
+/* The dots fade out towards every edge, so none sits right against the edge
+   of the surface, whatever size the pane is: a blurred inset shadow of the
+   surface color, drawn over the dots but under the tabs and the hairlines. */
 /* Their block padding matches the space between a form's own tabs and its
    first field (see UiNodeList.vue), and their grids are offset by any
    difference from a grid cell, keeping the tabs, chips and cards on them.
@@ -67,6 +71,8 @@
   --fld-pane-top-band: 0 0 transparent;
   --fld-pane-bottom-hairline: inset 0 -1px 0 var(--fld-hairline);
   --fld-pane-bottom-band: inset 0 -3px 0 var(--fld-halo);
+  --fld-pane-dot-fade: inset 0 0 calc(var(--c-spacing-lg) * 2)
+    calc(var(--c-spacing-lg) * 1.5) var(--fld-halo);
 }
 
 .card-view-designer {
@@ -87,8 +93,8 @@
   border-radius: 0;
   box-shadow:
     var(--fld-pane-bottom-hairline), var(--fld-pane-bottom-band),
-    var(--fld-pane-top-band);
-  background-color: transparent;
+    var(--fld-pane-top-band), var(--fld-pane-dot-fade);
+  background-color: var(--c-surface-sunken);
   background-image: var(--fld-dots);
   background-position: 0 var(--fld-pane-grid-offset);
 }
@@ -125,13 +131,13 @@
 }
 
 /* No inline-end padding: the gap each tab brings after itself is the space
-   before the hairline between the panes. Tabs sit right at the pane's
-   inline-start edge, so their outer rings fall a pixel outside it; the pane
-   reaches a pixel further (padded back in), so the first column of dots is
-   drawn too, in line with those rings. */
+   before the hairline between the panes. Tabs sit a grid cell in from the
+   pane's inline-start edge, so they don't touch the edge of its surface. The
+   pane reaches a pixel further (padded back in), keeping the tabs' outer rings
+   on a column of dots. */
 .fld-pane--content.cp-workspace {
   margin-inline-start: -1px;
-  padding-inline: 1px 0;
+  padding-inline: calc(var(--c-spacing-lg) + 1px) 0;
   background-position: 0 calc(var(--fld-pane-grid-offset) - 1px);
 }
 
@@ -153,9 +159,9 @@
 /* Divided from the content pane by a hairline, which lands on the grid.
    Sidebar tabs are 15 grid cells less a pixel, so both of their outer rings
    land on grid lines like content tabs' do. The column holds its width even
-   when empty. */
+   when empty, and keeps a grid cell clear before the edge of its surface. */
 .fld-pane--sidebar.cp-workspace {
-  padding-inline: var(--c-spacing-lg) 1px;
+  padding-inline: var(--c-spacing-lg) calc(var(--c-spacing-lg) + 1px);
   border-inline-start: 1px solid var(--fld-hairline);
   /* A pixel up, like the content pane's, so the tabs' outer rings land on
      the same grid lines beside them. */
@@ -169,7 +175,8 @@
     var(--fld-pane-bottom-band),
     var(--fld-pane-top-band),
     inset 2px 0 0 var(--fld-halo),
-    -3px 0 0 -1px var(--fld-halo);
+    -3px 0 0 -1px var(--fld-halo),
+    var(--fld-pane-dot-fade);
 }
 
 .fld-pane--sidebar.cp-workspace:dir(rtl) {
@@ -179,7 +186,8 @@
     var(--fld-pane-bottom-band),
     var(--fld-pane-top-band),
     inset -2px 0 0 var(--fld-halo),
-    3px 0 0 -1px var(--fld-halo);
+    3px 0 0 -1px var(--fld-halo),
+    var(--fld-pane-dot-fade);
 }
 
 .fld-tabs__sidebar {
@@ -207,15 +215,15 @@
   .fld-pane--content.cp-workspace {
     padding-inline-end: 0;
     padding-block-end: var(--c-spacing-lg);
-    box-shadow: var(--fld-pane-top-band);
+    box-shadow: var(--fld-pane-top-band), var(--fld-pane-dot-fade);
   }
 
-  /* Reaching a pixel past the inline-start edge, like the content pane. Its
-     top padding is a grid cell, under the dividing hairline, so its grid isn't
-     offset. */
+  /* Reaching a pixel past the inline-start edge, and a grid cell in from both
+     edges, like the content pane. Its top padding is a grid cell, under the
+     dividing hairline, so its grid isn't offset. */
   .fld-pane--sidebar.cp-workspace {
     margin-inline-start: -1px;
-    padding-inline: 1px 0;
+    padding-inline: calc(var(--c-spacing-lg) + 1px);
     background-position: 0 -1px;
     padding-block-start: var(--c-spacing-lg);
     border-inline-start: 0;
@@ -224,7 +232,8 @@
       var(--fld-pane-bottom-hairline),
       var(--fld-pane-bottom-band),
       inset 0 2px 0 var(--fld-halo),
-      0 -3px 0 -1px var(--fld-halo);
+      0 -3px 0 -1px var(--fld-halo),
+      var(--fld-pane-dot-fade);
   }
 
   .fld-pane--sidebar.cp-workspace:dir(rtl) {
@@ -233,7 +242,8 @@
       var(--fld-pane-bottom-hairline),
       var(--fld-pane-bottom-band),
       inset 0 2px 0 var(--fld-halo),
-      0 -3px 0 -1px var(--fld-halo);
+      0 -3px 0 -1px var(--fld-halo),
+      var(--fld-pane-dot-fade);
   }
 }
 
@@ -332,9 +342,8 @@ body:not(.dragging) .fld-tab .tab.draggable {
     var(--color-white) 4%
   );
   /* Rings tabs and previews, just outside their outlines, to keep the grid's
-     dots clear of them: white in light mode, and a shade darker than the page
-     in dark mode. */
-  --fld-halo: var(--color-white);
+     dots clear of them: the workspace's own surface color. */
+  --fld-halo: var(--c-surface-sunken);
   /* A quiet border color, as it'd appear on the page, so the hairlines
      dividing (and edging) the workspace's panes hide the dots under them. */
   --fld-hairline: color-mix(
@@ -363,11 +372,7 @@ body:not(.dragging) .fld-tab .tab.draggable {
 }
 
 [data-theme='dark'] {
-  --fld-halo: color-mix(
-    in oklab,
-    var(--c-surface-default),
-    var(--color-black) 8%
-  );
+  --fld-halo: var(--c-surface-sunken);
   --fld-surface-ring: color-mix(
     in srgb,
     var(--color-slate-400),
@@ -779,6 +784,37 @@ body:not(.dragging) .fld-element {
 
 .fld-library-hud .main {
   padding: 14px;
+}
+
+/* The New field button stays in view at the bottom of the library, on the
+   HUD's color with a hairline above it, while the fields scroll under it. It
+   reaches across the HUD's padding (see `.hud .main`), whose `overflow` is
+   `clip` rather than `hidden`, since a `hidden` box would become the button's
+   scroll container and it would never stick. The HUD scrolls a focused field
+   clear of it. */
+.hud.fld-library-hud .main {
+  overflow: clip;
+}
+
+.fld-library-hud .main-container {
+  scroll-padding-block-end: calc(var(--c-spacing-lg) * 4);
+}
+
+.fld-library-footer {
+  --fld-library-padding: var(--modal-padding, var(--c-spacing-lg));
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-inline: calc(var(--fld-library-padding) * -1);
+  margin-block-end: calc(var(--fld-library-padding) * -1);
+  padding-block: var(--c-spacing-md) var(--fld-library-padding);
+  padding-inline: var(--fld-library-padding);
+  border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+  background-color: var(--modal-bg, var(--c-surface-overlay));
+}
+
+.fld-field-library {
+  margin-block-end: var(--c-spacing-md);
 }
 
 /* Element settings (slideout) */
