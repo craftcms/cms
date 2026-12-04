@@ -652,7 +652,11 @@
 <template>
   <div>
     <LayoutSlot v-if="groupsTableNode" name="content-tabs">
-      <craft-tabs :label="t('Dashboard')" @craft-tab-show="onTabShow">
+      <craft-tabs
+        class="dashboard-page-tabs"
+        :label="t('Dashboard')"
+        @craft-tab-show="onTabShow"
+      >
         <craft-tab slot="tab" controls="dashboard-default">{{
           t('Default')
         }}</craft-tab>
@@ -939,6 +943,7 @@
 
   /* The first tab's label and selected indicator start where the rail does,
      its hover fill hanging past it. */
+  .dashboard-page-tabs > craft-tab:first-of-type,
   .dashboard-tabs > craft-tab:first-of-type {
     margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
   }
