@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
+- Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
@@ -19,6 +20,9 @@
 - Added `CraftCms\Cms\Route\RouteDestination` and `CraftCms\Cms\Cp\SelectOptions::getControllerActionSuggestions()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added `CraftCms\Cms\Route\Data\Route::$route`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added the `monospace` attribute to `<craft-combobox>`, and `CraftCms\Cms\Cp\Components\Combobox::monospace()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
+- Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
+- Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
@@ -35,6 +39,7 @@
 - Fixed an error that occurred when saving a user group with an invalid ID. ([#21331](https://github.com/craftcms/cms/pull/21331))
 - Fixed a bug where saving an element that requires workflow approval from a slideout without closing it created a new draft each time. ([#21334](https://github.com/craftcms/cms/pull/21334))
 - Fixed a bug where element index sources saved without any table columns were blank. ([#21321](https://github.com/craftcms/cms/issues/21321), [#21335](https://github.com/craftcms/cms/pull/21335))
+- Fixed a bug where element status indicators didn’t use the brighter status colors, and disabled elements’ indicators had no border. ([#21324](https://github.com/craftcms/cms/issues/21324), [#21340](https://github.com/craftcms/cms/pull/21340))
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 

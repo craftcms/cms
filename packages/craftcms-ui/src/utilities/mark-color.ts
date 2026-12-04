@@ -6,9 +6,9 @@ export const defaultMarkColor = 'var(--c-color-border-normal)';
 
 /**
  * The color for a small mark, such as a status dot or an icon, named by a
- * palette or variant name. Marks take the normal border stop, which keeps 3:1
- * against the page in every color, where a pale solid wouldn't. White and
- * black keep their fill. Any other value is used as given.
+ * palette or variant name, or `accent`. Marks take the normal border stop,
+ * which keeps 3:1 against the page in every color, where a pale solid
+ * wouldn't. White and black keep their fill. Any other value is used as given.
  */
 export function markColor(color: string): string {
   if (color === Color.White || color === Color.Black) {
@@ -16,6 +16,7 @@ export function markColor(color: string): string {
   }
 
   if (
+    color === 'accent' ||
     (colors as string[]).includes(color) ||
     (variants as string[]).includes(color)
   ) {
