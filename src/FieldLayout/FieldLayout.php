@@ -1226,10 +1226,7 @@ class FieldLayout extends Component
             return null;
         }
 
-        return new Thumb(fn (): string => Html::tag('div', Icons::svg($entryType->icon), [
-            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
-            'data-color' => $entryType->color?->value,
-        ]));
+        return new Thumb(fn (): string => Icons::thumbHtml($entryType->icon, $entryType->color?->value));
     }
 
     /**
