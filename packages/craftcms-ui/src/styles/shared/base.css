@@ -265,26 +265,33 @@ craft-chip > [slot='thumbnail'] > .thumb:not(.icon-thumb) svg {
 }
 
 /*
-  An entry type's icon standing in for an entry's thumbnail fills the
-  thumbnail's box with a light fill, and is drawn small and faintly within
-  it, in the entry type's color if it has one, so it reads as decoration
-  rather than content.
+  An icon standing in for an element's thumbnail (its entry type's icon, or
+  an Icon field's value) fills the thumbnail's box with a quiet fill, and is
+  drawn small within it. A colored one takes its color's quiet fill and the
+  text color that goes with it, so it keeps its contrast in every color,
+  white and black included.
 */
 .icon-thumb {
   display: grid;
   place-items: center;
   border-radius: var(--c-radius-sm);
   background-color: var(--c-color-neutral-fill-quiet);
+  box-shadow: inset 0 0 0 1px var(--c-color-neutral-border-quiet);
+  color: var(--c-color-neutral-on-quiet);
 }
 
 .icon-thumb[data-color] {
-  color: var(--c-color-fill-loud);
+  background-color: var(--c-color-fill-quiet);
+  box-shadow: inset 0 0 0 1px var(--c-color-border-quiet);
+  color: var(--c-color-on-quiet);
 }
 
+/* The box's sizes are even, so an even icon size leaves whole pixels around
+   it. Fractional ones would get the icon snapped off center. */
 .icon-thumb > :is(svg, craft-icon) {
-  width: 55%;
-  height: 55%;
-  opacity: 0.3;
+  width: round(55%, 2px);
+  height: round(55%, 2px);
+  opacity: 0.6;
 }
 
 .icon-thumb svg {
@@ -456,7 +463,7 @@ Previously `.readable`
 
 .cp-group-heading {
   font-size: var(--c-text-sm);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-prose {
@@ -694,11 +701,12 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
   thead th {
     height: calc(var(--c-size-header) + 1px);
     padding-block: var(--c-spacing-sm);
+    font-weight: 600;
   }
 
   tbody th {
     text-align: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
   }
 
   /* Add a rule to the first cells, unless the header row's border already does */

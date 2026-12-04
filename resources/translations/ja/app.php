@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '「{{entry}}」が承認されました',
     'About Craft CMS' => 'Craft CMS について',
     'Up to date' => '最新',
+    'Type {trigger} to insert a token.' => '{trigger}を入力してトークンを挿入します。',
+    'Route the request to' => 'リクエストのルート先',
+    'Controller action' => 'コントローラーアクション',
+    'Controllers' => 'コントローラー',
+    'Only tokens can be wrapped in braces.' => '波括弧で囲めるのはトークンのみです。',
+    'Invalid controller action.' => '無効なコントローラーアクションです。',
+    'Controller action {action} doesn’t exist.' => 'コントローラーアクション {action} は存在しません。',
 ];

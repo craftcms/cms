@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => 'Το «{{entry}}» εγκρίθηκε',
     'About Craft CMS' => 'Σχετικά με το Craft CMS',
     'Up to date' => 'Ενημερωμένο',
+    'Type {trigger} to insert a token.' => 'Πληκτρολογήστε {trigger} για να εισαγάγετε ένα token.',
+    'Route the request to' => 'Δρομολόγηση του αιτήματος προς',
+    'Controller action' => 'Ενέργεια controller',
+    'Controllers' => 'Controllers',
+    'Only tokens can be wrapped in braces.' => 'Μόνο τα tokens μπορούν να περικλείονται σε άγκιστρα.',
+    'Invalid controller action.' => 'Μη έγκυρη ενέργεια controller.',
+    'Controller action {action} doesn’t exist.' => 'Η ενέργεια controller {action} δεν υπάρχει.',
 ];

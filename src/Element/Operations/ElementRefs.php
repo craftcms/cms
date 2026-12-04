@@ -283,7 +283,12 @@ readonly class ElementRefs
             ? substr($attribute, 10)
             : null;
 
-        if (empty($attribute) || ($transform === null && ! isset($element->$attribute))) {
+        // Default to the URL if no attribute was given, or the element doesn't have it.
+        // (Attributes that exist but are null resolve to an empty string.)
+        if (
+            empty($attribute) ||
+            ($transform === null && ! isset($element->$attribute) && ! $element->canGetProperty($attribute))
+        ) {
             return (string) $element->getUrl();
         }
 

@@ -9,6 +9,7 @@ use CraftCms\Cms\Cp\FieldLayoutDesigner\CardDesigner;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\User\Elements\User;
 use Symfony\Component\DomCrawler\Crawler;
@@ -127,6 +128,19 @@ it('previews cards in the thumb style, once it applies', function (?string $styl
     'entry type set to auto' => ['auto', true, true],
 ]);
 
+it('previews an Icon field thumbnail as an icon, never covering the card', function () {
+    $layout = EntryModel::factory()->withField('icon', Icon::class)->createElementWithFields()->element->getFieldLayout();
+    $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
+    $layout->setCardThumbStyle('cover');
+    $preview = new Crawler('<div>'.app(CardDesigner::class)->previewHtml($layout).'</div>');
+    $card = $preview->filter('craft-card');
+
+    expect($card->attr('cover-src'))->toBeNull()
+        ->and($card->filter('[slot="thumbnail"] > .icon-thumb')->count())->toBe(1)
+        ->and($preview->filter('craft-chip.cvd-chip [slot="thumbnail"] > .icon-thumb')->count())->toBe(1)
+        ->and($preview->filter('img')->count())->toBe(0);
+});
+
 it('previews cards with the sample image for the theme being shown', function (?string $cookie, string $theme, string $luminance) {
     if ($cookie !== null) {
         request()->cookies->set(Theme::COOKIE, $cookie);
@@ -195,11 +209,20 @@ it('offers the entry type icon as a thumb source only for entry types', function
     'user fields' => [User::class, false],
 ]);
 
-it('keeps thumb alignment for covered cards while the entry type icon is a thumb source', function () {
-    $layout = new FieldLayout(['type' => Entry::class]);
-    $layout->thumbSources = [FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE];
+it('keeps thumb alignment for covered cards only while an icon is a thumb source', function (?string $fieldType, bool $entryTypeIcon, bool $shown) {
+    $layout = $fieldType
+        ? EntryModel::factory()->withField('thumb', $fieldType)->createElementWithFields()->element->getFieldLayout()
+        : new FieldLayout(['type' => Entry::class]);
+    $layout->thumbSources = array_filter([
+        $fieldType ? 'layoutElement:'.$layout->getCustomFieldElements()[0]->uid : null,
+        $entryTypeIcon ? FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE : null,
+    ]);
     $layout->setCardThumbStyle('cover');
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html($layout).'</div>');
 
-    expect(str_contains((string) $designer->filter('craft-field[data-attribute="thumb-alignment"]')->attr('class'), 'hidden'))->toBeFalse();
-});
+    expect(str_contains((string) $designer->filter('craft-field[data-attribute="thumb-alignment"]')->attr('class'), 'hidden'))->toBe(! $shown);
+})->with([
+    'entry type icon' => [null, true, true],
+    'Icon field' => [Icon::class, false, true],
+    'Assets field' => [Assets::class, false, false],
+]);

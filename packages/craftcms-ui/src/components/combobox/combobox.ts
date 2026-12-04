@@ -167,6 +167,9 @@ export default class CraftCombobox extends FormAssociated(
   @property({type: Boolean, attribute: 'show-all-on-empty'})
   showAllOnEmpty = false;
 
+  /** Renders the textbox value in a monospace font. */
+  @property({reflect: true, type: Boolean}) monospace = false;
+
   /** Whether the form refuses to submit without a value. */
   @property({type: Boolean}) required = false;
 

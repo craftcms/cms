@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” onaylandı',
     'About Craft CMS' => 'Craft CMS hakkında',
     'Up to date' => 'Güncel',
+    'Type {trigger} to insert a token.' => 'Bir belirteç eklemek için {trigger} yazın.',
+    'Route the request to' => 'İsteği şuraya yönlendir',
+    'Controller action' => 'Denetleyici eylemi',
+    'Controllers' => 'Denetleyiciler',
+    'Only tokens can be wrapped in braces.' => 'Yalnızca belirteçler süslü parantez içine alınabilir.',
+    'Invalid controller action.' => 'Geçersiz denetleyici eylemi.',
+    'Controller action {action} doesn’t exist.' => '{action} denetleyici eylemi mevcut değil.',
 ];

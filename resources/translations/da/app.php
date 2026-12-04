@@ -3754,4 +3754,11 @@ return [
     '“{{entry}}” is approved' => '“{{entry}}” er godkendt',
     'About Craft CMS' => 'Om Craft CMS',
     'Up to date' => 'Opdateret',
+    'Type {trigger} to insert a token.' => 'Skriv {trigger} for at indsætte en token.',
+    'Route the request to' => 'Send anmodningen til',
+    'Controller action' => 'Controller-handling',
+    'Controllers' => 'Controllere',
+    'Only tokens can be wrapped in braces.' => 'Kun tokens kan omsluttes af krøllede parenteser.',
+    'Invalid controller action.' => 'Ugyldig controller-handling.',
+    'Controller action {action} doesn’t exist.' => 'Controller-handlingen {action} findes ikke.',
 ];

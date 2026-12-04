@@ -6,6 +6,7 @@ use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 it('uses supplied entry types without creation prompts', function (array $handles, array $expected) {
@@ -37,6 +38,26 @@ it('uses supplied entry types without creation prompts', function (array $handle
     'repeated options' => [['page', 'article'], ['page', 'article']],
     'comma separated' => [['page,article'], ['page', 'article']],
 ]);
+
+it('routes entry URLs to a controller action', function () {
+    EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
+
+    $this->artisan('craft:sections:create', [
+        '--entryTypes' => ['article'],
+        '--uriFormat' => 'news/{slug}',
+        '--route' => ConfiguredEntryController::class.'::show',
+    ])
+        ->expectsQuestion('Section name', 'News')
+        ->expectsQuestion('Section handle', 'news')
+        ->expectsQuestion('Section type', 'channel')
+        ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
+        ->assertSuccessful();
+
+    foreach (Sections::getSectionByHandle('news')->getSiteSettings() as $settings) {
+        expect($settings->route)->toBe(ConfiguredEntryController::class.'@show')
+            ->and($settings->template)->toBeNull();
+    }
+});
 
 it('resolves an interactive entry type before saving the section', function (bool $existing, bool $save) {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
