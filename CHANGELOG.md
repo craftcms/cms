@@ -4,6 +4,7 @@
 
 - The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
+- Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
@@ -23,6 +24,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Fixed a bug where the Updates utility didn’t mark critical releases. ([#21361](https://github.com/craftcms/cms/pull/21361))
+- Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
@@ -36,6 +38,7 @@
 - Fixed a bug where saving an element that requires workflow approval from a slideout without closing it created a new draft each time. ([#21334](https://github.com/craftcms/cms/pull/21334))
 - Fixed a bug where element index sources saved without any table columns were blank. ([#21321](https://github.com/craftcms/cms/issues/21321), [#21335](https://github.com/craftcms/cms/pull/21335))
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
+- Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

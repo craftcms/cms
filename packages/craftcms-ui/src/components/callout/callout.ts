@@ -213,7 +213,7 @@ export default class CraftCallout extends Paddable(LitElement, {
   protected getDefaultIcon() {
     switch (this.variant) {
       case Variant.Info:
-        return 'lightbulb';
+        return 'circle-info';
       case Variant.Success:
         return 'circle-check';
       case Variant.Warning:

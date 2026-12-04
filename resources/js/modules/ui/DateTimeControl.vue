@@ -109,7 +109,7 @@
       v-if="editable"
       :class="{invisible: !hasValue}"
       type="button"
-      icon="xmark-large"
+      icon="xmark"
       :aria-label="t('Clear')"
       variant="plain"
       size="small"

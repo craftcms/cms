@@ -46,16 +46,12 @@
 
 <template>
   <div class="grid gap-xl">
-    <craft-callout
-      v-if="plugin.abandoned"
-      variant="danger"
-      icon="triangle-exclamation"
-    >
+    <craft-callout v-if="plugin.abandoned" variant="danger">
       <strong>{{ t('This plugin is no longer maintained.') }}</strong>
       <span v-if="replacementHtml" v-html="replacementHtml"></span>
     </craft-callout>
 
-    <craft-callout v-if="licenseMismatched" variant="info" icon="lightbulb">
+    <craft-callout v-if="licenseMismatched" variant="info">
       <span v-html="mismatchedHtml"></span>
     </craft-callout>
 

@@ -65,7 +65,7 @@
           <!-- Leads off-site, so it opens in a new tab, and says so -->
           <craft-button
             variant="link"
-            icon="circle-right"
+            icon="arrow-up-right-from-square"
             icon-position="suffix"
             :href="trial.cartUrl"
             class="about-craft-row__link about-craft__buy"
