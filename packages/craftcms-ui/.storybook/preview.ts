@@ -42,9 +42,13 @@ const CUSTOM_ICONS = import.meta.glob<string>(
 setIconResolver(
   createUrlIconResolver((name, family, variant) => {
     const custom =
-      CUSTOM_ICONS[
-        `${CUSTOM_ICONS_DIR}/${name.replace(/^custom-icons\//, '')}.svg`
-      ];
+      name.startsWith('custom-icons/') ||
+      family === 'custom-icons' ||
+      variant === 'custom-icons'
+        ? CUSTOM_ICONS[
+            `${CUSTOM_ICONS_DIR}/${name.replace(/^custom-icons\//, '')}.svg`
+          ]
+        : undefined;
 
     if (custom) {
       return custom;
