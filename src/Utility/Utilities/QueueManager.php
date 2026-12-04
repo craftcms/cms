@@ -66,8 +66,13 @@ class QueueManager extends Utility
         $progressService = app(JobProgress::class);
 
         if ($job = self::getActiveJob($progressService)) {
+            // Only what the buttons read, so the toolbar's HTML changes only with the job's status.
             return Html::tag('QueueJobToolbar', attributes: [
-                ':job' => $job,
+                ':job' => [
+                    'uid' => $job->uid,
+                    'description' => t($job->description),
+                    'status' => $job->status,
+                ],
             ]);
         }
 

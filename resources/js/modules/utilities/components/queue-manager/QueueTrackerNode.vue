@@ -12,9 +12,9 @@
 
   const queue = inject(Queue);
 
-  /** Brings the screen's job list up to date. */
+  /** Brings the screen up to date, including the job page's title and toolbar. */
   function reload(): void {
-    router.reload({only: ['ui']});
+    router.reload({only: ['ui', 'title', 'crumbs', 'toolbarHtml']});
   }
 
   onMounted(async () => {

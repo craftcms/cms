@@ -51,3 +51,16 @@ it('shows a job’s attributes and data, with its own toolbar', function () {
             ->where('ui.nodes.2.children.0.props.html', fn (string $html): bool => str_contains($html, 'language-json') && str_contains($html, 'job-1'))
             ->etc());
 });
+
+it('changes the job toolbar with the job’s status, not its progress', function () {
+    $progress = app(JobProgress::class);
+    $progress->setProgress('job-1', 'Running Job', 10);
+    $toolbar = fn (): string => get('/admin/utilities/queue-manager/job-1')->viewData('page')['props']['toolbarHtml'];
+
+    $running = $toolbar();
+    $progress->setProgress('job-1', 'Running Job', 50);
+    expect($toolbar())->toBe($running);
+
+    $progress->failed('job-1', 'Running Job', 'Out of memory');
+    expect($toolbar())->not->toBe($running);
+});
