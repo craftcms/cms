@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Plugins;
-use CraftCms\Cms\ProjectConfig\ProjectConfig;
-use CraftCms\Cms\Queue\Enums\JobStatus;
-use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Models\User;
@@ -248,51 +244,13 @@ class Api
             }
         }
 
-        $headers['X-Craft-Health'] = $this->healthValues()
-            ->map(fn ($value, $name) => "$name:$value")
-            ->join(',');
+        $headers['X-Craft-Health'] = sprintf(
+            'devMode:%d,allowAdminChanges:%d',
+            $this->app->hasDebugModeEnabled(),
+            Cms::config()->allowAdminChanges,
+        );
 
         return $headers;
-    }
-
-    /**
-     * Returns the install’s health values. A value that can’t be determined is left out.
-     *
-     * @return Collection<string, int|string>
-     */
-    private function healthValues(): Collection
-    {
-        $values = Collection::make([
-            'devMode' => (int) $this->app->hasDebugModeEnabled(),
-            'allowAdminChanges' => (int) Cms::config()->allowAdminChanges,
-            'securityKey' => config('app.key') ? 'ok' : 'missing',
-        ]);
-
-        try {
-            $migrators = [
-                app(Migrator::class)->track('craft'),
-                app(Migrator::class)->track('content'),
-                ...array_map(fn ($plugin) => $plugin->getMigrator(), $this->plugins->getAllPlugins()),
-            ];
-
-            $values['pendingMigrations'] = array_sum(array_map(
-                fn (Migrator $migrator) => count($migrator->getPendingMigrations()),
-                $migrators,
-            ));
-        } catch (Throwable) {
-        }
-
-        try {
-            $values['pendingProjectConfig'] = (int) app(ProjectConfig::class)->areChangesPending();
-        } catch (Throwable) {
-        }
-
-        try {
-            $values['failedJobs'] = JobProgressModel::query()->where('status', JobStatus::Failed->value)->count();
-        } catch (Throwable) {
-        }
-
-        return $values;
     }
 
     /**

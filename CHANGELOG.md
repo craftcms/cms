@@ -13,7 +13,7 @@
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Craft now updates its license info after running migrations, after plugins are installed, uninstalled, enabled, or disabled, and when it detects a new Craft or plugin version.
 - The updater and Plugin Store installer now show an “Updating license info…” step.
-- Craft API requests now include the system UID, the primary site URL, the control panel URL, and basic health info.
+- Craft API requests now include the system UID, the primary site URL, the control panel URL, and whether Dev Mode and admin changes are enabled.
 - The `craft:plugin:uninstall`, `craft:plugin:enable`, and `craft:plugin:disable` commands now update the license info, and `craft:up` updates it again after running migrations or applying project config changes.
 - License info fetched from the console now detects domain mismatches when the `baseCpUrl` config setting is set.
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))

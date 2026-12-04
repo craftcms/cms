@@ -5,8 +5,6 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
-use CraftCms\Cms\Queue\Enums\JobStatus;
-use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
@@ -162,22 +160,19 @@ it('identifies the install and reports its health', function () {
     expect($headers['X-Craft-System-Uid'])->toBe(Cms::systemUid())
         ->and($headers['X-Craft-Primary-Site-Url'])->toBe(Sites::getPrimarySite()->getBaseUrl())
         ->and($headers['X-Craft-Cp-Url'])->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger)
-        ->and($headers['X-Craft-Health'])->toMatch('/^devMode:[01],allowAdminChanges:[01],securityKey:ok,pendingMigrations:\d+,pendingProjectConfig:[01],failedJobs:\d+$/');
+        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1');
 });
 
-it('reports failed jobs and a missing security key in the health header', function () {
-    config(['app.key' => '']);
+it('reports devMode and allowAdminChanges in the health header', function () {
+    config(['app.debug' => true]);
     Cms::config()->allowAdminChanges = false;
-    JobProgressModel::query()->insert(collect(range(1, 3))->map(fn (int $i) => [
-        'uid' => Str::uuid()->toString(),
-        'status' => $i === 3 ? JobStatus::Pending->value : JobStatus::Failed->value,
-        'dateCreated' => now(),
-        'dateUpdated' => now(),
-    ])->all());
 
-    expect($this->api->headers()['X-Craft-Health'])
-        ->toContain('allowAdminChanges:0,securityKey:missing,')
-        ->toEndWith(',failedJobs:2');
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0');
+
+    config(['app.debug' => false]);
+    Cms::config()->allowAdminChanges = true;
+
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1');
 });
 
 it('leaves off a primary site URL that can’t be resolved', function () {
