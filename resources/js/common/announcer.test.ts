@@ -116,6 +116,22 @@ describe('announce() in a dialog', () => {
   });
 });
 
+it('leaves lines announced one by one when another message is announced', () => {
+  const slideout = modalLayer('<span role="status"></span>');
+  openLegacyLayer(slideout);
+  const region = slideout.querySelector('[role="status"]')!;
+  const page = modalLayer('<div role="status"></div>').firstElementChild!;
+
+  announceEach('Upload complete.', {fallback: page});
+  announce('3 results');
+
+  expect(region.textContent).toContain('Upload complete.');
+  expect(region.textContent).toContain('3 results');
+  expect(page.textContent).toBe('');
+  vi.advanceTimersByTime(5000);
+  expect(region.textContent).toBe('');
+});
+
 describe('announceEach()', () => {
   function fallback(): HTMLElement {
     const region = document.createElement('div');

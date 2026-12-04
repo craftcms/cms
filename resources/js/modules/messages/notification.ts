@@ -3,6 +3,7 @@ import {iconSvg} from '@/common/craft/icon-svg';
 import {initLegacyUi} from '@/common/craft/legacy-ui';
 import {loadElementThumbs} from '@/modules/element-thumb-loader/globals';
 import type {CpMessages} from './components/cp-messages';
+import {MESSAGE_ICONS, type MessageType} from './message-types';
 
 export interface NotificationSettings {
   icon?: string;
@@ -57,6 +58,7 @@ export class Notification {
   closeButton: HTMLElement | null = null;
 
   #messageElement: HTMLElement | null = null;
+  #iconElement: HTMLElement | null = null;
   #details: HTMLElement | null = null;
   #originalActiveElement: Element | null = null;
   #listeners = new Map<string, Set<Listener>>();
@@ -123,6 +125,7 @@ export class Notification {
     // `<craft-icon>` sizes the SVG and makes it an image or decorative,
     // depending on whether it has a label
     const icon = document.createElement('craft-icon');
+    this.#iconElement = icon;
     icon.className = 'notification-icon';
     if (this.settings.iconLabel) {
       icon.setAttribute('label', this.settings.iconLabel);
@@ -194,7 +197,6 @@ export class Notification {
           this.message,
           typeof details === 'string' ? this.#details?.textContent : '',
         ]
-          .map((text) => text?.replace(/\s+/g, ' ').trim())
           .filter(Boolean)
           .join(' ')
       );
@@ -235,6 +237,33 @@ export class Notification {
 
   createCloseButton(): HTMLElement {
     return Notification.createIconButton(t('Close'));
+  }
+
+  /** Stops counting it as waiting for a choice, once the choice is made. */
+  doneWaiting(): void {
+    messagesElement()?.doneWaiting(this.element);
+  }
+
+  /**
+   * Makes it another type, such as an upload that failed becoming an error:
+   * its icon, the icon's label, and the type read before what it announces.
+   */
+  async setType(type: MessageType): Promise<void> {
+    const [icon, label] = MESSAGE_ICONS[type];
+    this.type = type;
+    this.settings.icon = icon;
+    this.settings.iconLabel = t(label);
+    if (this.element) {
+      this.element.dataset.type = type;
+    }
+    const element = this.#iconElement;
+    if (element) {
+      element.setAttribute('label', this.settings.iconLabel);
+      const svg = await iconSvg(icon).catch(() => null);
+      if (svg) {
+        element.replaceChildren(svg);
+      }
+    }
   }
 
   /** Replaces its message, announcing the new one unless told not to. */
@@ -422,14 +451,7 @@ export class Notification {
     const messages = messagesElement();
 
     if (this.element.contains(document.activeElement)) {
-      if (
-        this.#originalActiveElement instanceof HTMLElement &&
-        this.#originalActiveElement.isConnected
-      ) {
-        this.#originalActiveElement.focus();
-      } else {
-        messages?.returnFocus(this.element);
-      }
+      messages?.returnFocus(this.element, this.#originalActiveElement);
     }
 
     this.element.classList.add('notification--leaving');

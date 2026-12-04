@@ -11,7 +11,7 @@ import {
   type UploadDuplicate,
   UploadDuplicatesNotificationElement,
 } from './upload-duplicates-notification.ce';
-import {showNotice} from '@/modules/messages/messages';
+import {showNotice, type MessageType} from '@/modules/messages/messages';
 
 /** Uses the existing CP notification for per-file upload controls. */
 export function createFileUploadNotification(
@@ -63,10 +63,9 @@ export function createFileUploadNotification(
 
   // Not announced as it appears, nor as its progress changes: only failures,
   // and what its uploader says matters, such as an upload being held
-  const {close, retitle, announce} = createUploadNotice(
+  const {close, retitle, announce, retype, doneWaiting} = createUploadNotice(
     file.name,
     container,
-    undefined,
     {announce: false}
   );
 
@@ -88,13 +87,17 @@ export function createFileUploadNotification(
     updateState(state: UploadState, message = '', canPause = false) {
       swap(details);
       retitle(file.name);
+      // Any choice it was waiting for has been made
+      doneWaiting();
       if (state !== details.state) {
         sample = undefined;
         details.speed = 0;
-        if (state === 'failed' && message) {
-          // Retry and Cancel are in the notification
-          announce(`${file.name}. ${message}`, {action: true});
-        }
+        void retype(state === 'failed' ? 'error' : 'notice').then(() => {
+          if (state === 'failed' && message) {
+            // Retry and Cancel are in the notification
+            announce(`${file.name}. ${message}`, {action: true});
+          }
+        });
       }
       details.state = state;
       details.canPause = canPause;
@@ -134,7 +137,9 @@ export function createUploadCompleteNotification(
     router.visit(destination.url)
   );
 
-  const {close} = createUploadNotice(t('Upload complete.'), details, onClose);
+  const {close} = createUploadNotice(t('Upload complete.'), details, {
+    onClose,
+  });
 
   return {
     update(count: number) {
@@ -158,7 +163,7 @@ export function showUploadDuplicates(
   return createUploadNotice(
     uploadDuplicatesMessage(filename, duplicates.length),
     createDuplicateList(duplicates, navigate),
-    () => {}
+    {onClose: () => {}}
   ).close;
 }
 
@@ -211,19 +216,19 @@ export function createUploadConflictDetails(
   if (onCompare) {
     const choices = document.createElement('div');
     choices.className = 'flex flex-wrap gap-2';
-    const context = filename
+    const hiddenFilename = filename
       ? html`<span class="sr-only"> ${filename}</span>`
       : nothing;
     render(
       html`<craft-button @click=${() => onChoice('keepBoth')}
-          >${t('Keep it')}${context}</craft-button
+          >${t('Keep it')}${hiddenFilename}</craft-button
         ><craft-button @click=${onCompare}
           ><craft-icon
             slot="prefix"
             name="code-compare"
             class="text-(--c-field-modified-indicator)"
           ></craft-icon
-          >${t('Compare')}${context}</craft-button
+          >${t('Compare')}${hiddenFilename}</craft-button
         >`,
       choices
     );
@@ -265,12 +270,13 @@ function createDuplicateList(
 function createUploadNotice(
   message: string,
   details: HTMLElement,
-  onClose?: () => void,
-  {announce = true}: {announce?: boolean} = {}
+  {onClose, announce = true}: {onClose?: () => void; announce?: boolean} = {}
 ): {
   close: () => void;
   retitle: (title: string) => void;
   announce: (text: string, options?: {action?: boolean}) => void;
+  retype: (type: MessageType) => Promise<void>;
+  doneWaiting: () => void;
 } {
   let shown = false;
   let finished = false;
@@ -280,7 +286,13 @@ function createUploadNotice(
     announce,
   });
   if (!notification) {
-    return {close: () => onClose?.(), retitle: () => {}, announce: () => {}};
+    return {
+      close: () => onClose?.(),
+      retitle: () => {},
+      announce: () => {},
+      retype: async () => {},
+      doneWaiting: () => {},
+    };
   }
   notification.on('show', () => {
     shown = true;
@@ -308,5 +320,11 @@ function createUploadNotice(
       }
     },
     announce: (text, options) => notification.announce?.(text, options),
+    retype: async (type) => {
+      if (notification.type !== type) {
+        await notification.setType?.(type);
+      }
+    },
+    doneWaiting: () => notification.doneWaiting?.(),
   };
 }

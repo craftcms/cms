@@ -30,6 +30,8 @@ const notices: HTMLElement[] = [];
 /** What the notices announced, and whether each was announced on appearing. */
 const announced: string[] = [];
 const announcedOnShow: boolean[] = [];
+/** Type changes and finished choices, in order. */
+const events: string[] = [];
 function displayNotice(
   message: string,
   {details, announce}: {details: HTMLElement; announce?: boolean}
@@ -46,6 +48,8 @@ function displayNotice(
       title.textContent = text;
       if (announce) announced.push(text);
     },
+    setType: async (type: string) => void events.push(`type: ${type}`),
+    doneWaiting: () => void events.push('done waiting'),
     announce: (text: string, {action = false} = {}) =>
       announced.push(action ? `${text} [needs a choice]` : text),
     close: () => notice.remove(),
@@ -171,6 +175,7 @@ beforeEach(() => {
   notices.length = 0;
   announced.length = 0;
   announcedOnShow.length = 0;
+  events.length = 0;
   ui.post.mockReset().mockResolvedValue({data: {}});
   vi.stubGlobal('Craft', {
     csrfTokenValue: 'token',
@@ -467,6 +472,7 @@ it('titles a held copy’s notification for why it’s waiting, and the file aga
   await clickNotice(0, 'Compare');
 
   await vi.waitFor(() => expect(title()).toBe('photo.png'));
+  expect(events).toContain('done waiting');
   saving.resolve({data: {}});
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
 });
@@ -497,6 +503,7 @@ it('announces an upload that fails, by name', async () => {
       'photo.png. This file extension is not allowed. [needs a choice]',
     ])
   );
+  expect(events).toContain('type: error');
 });
 
 it('shows why a choice failed for an upload that looks like a copy', async () => {

@@ -165,15 +165,57 @@ describe('Notification', () => {
     ]);
   });
 
-  it('announces notifications that legacy code adds itself', async () => {
+  it('counts only choices still waiting in the reminder', async () => {
+    const settings = {iconLabel: 'Notice', announce: false, persist: true};
+    const first = await shown('notice', 'a.png', settings);
+    const second = await shown('notice', 'b.png', settings);
+    const dialog = document.createElement('craft-dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    first.announce('Possible duplicate upload.', {action: true});
+    second.announce('Possible duplicate upload.', {action: true});
+
+    first.doneWaiting();
+    const page = document.createElement('button');
+    document.body.prepend(page);
+    dialog.remove();
+    page.focus();
+
+    expect(announced()).toEqual([
+      expect.stringMatching(/^1 message needs your choice\./),
+    ]);
+  });
+
+  it('announces notifications that legacy code adds itself, with their type', async () => {
     const legacy = document.createElement('div');
     legacy.className = 'notification';
-    legacy.textContent = 'Plugin settings saved.';
+    legacy.dataset.type = 'error';
+    legacy.textContent = 'Plugin settings couldn’t be saved.';
     document.querySelector('cp-messages .message-region')!.append(legacy);
 
     await vi.waitFor(() =>
-      expect(announced()).toEqual(['Plugin settings saved.'])
+      expect(announced()).toEqual(['Error: Plugin settings couldn’t be saved.'])
     );
+  });
+
+  it('can become another type, changing its icon, its label and what’s read', async () => {
+    const notification = await shown('notice', 'photo.png', {
+      icon: 'info',
+      iconLabel: 'Notice',
+      announce: false,
+      persist: true,
+    });
+
+    await notification.setType('error');
+    notification.announce('This file extension is not allowed.');
+
+    expect(notification.element!.dataset.type).toBe('error');
+    expect(
+      notification
+        .element!.querySelector('.notification-icon')!
+        .getAttribute('label')
+    ).toBe('Error');
+    expect(announced()).toEqual(['Error: This file extension is not allowed.']);
   });
 
   it('closes itself after the notification duration, but not errors', async () => {
@@ -291,7 +333,6 @@ describe('focus when a notification closes with focus inside it', () => {
     const notification = await withLink('Held');
     const opener = document.querySelector('main button') as HTMLElement;
     focusLink(notification, opener);
-    // Compare opens a dialog, which hands focus back when it closes
     const dialog = document.createElement('craft-dialog');
     dialog.innerHTML = '<button>Discard upload</button>';
     document.body.append(dialog);
@@ -312,6 +353,34 @@ describe('focus when a notification closes with focus inside it', () => {
     await newer.close();
 
     expect(document.activeElement).toBe(older.element);
+  });
+
+  it('moves on to the next notification even when it took focus as it appeared', async () => {
+    const older = await withLink('Older');
+    const opener = document.querySelector('main button') as HTMLElement;
+    opener.focus();
+    const details = document.createElement('div');
+    details.innerHTML = '<button>Keep both</button>';
+    const newer = await shown('notice', 'Newer', {persist: true, details});
+    expect(newer.element!.contains(document.activeElement)).toBe(true);
+
+    await newer.close();
+
+    expect(document.activeElement).toBe(older.element);
+  });
+
+  it('returns focus to a popover it came from, which isn’t a modal dialog', async () => {
+    const notification = await withLink('Saved');
+    const popover = document.createElement('div');
+    popover.setAttribute('role', 'dialog');
+    popover.innerHTML = '<button>Filters</button>';
+    document.querySelector('main')!.append(popover);
+    const button = popover.querySelector('button')!;
+    focusLink(notification, button);
+
+    await notification.close();
+
+    expect(document.activeElement).toBe(button);
   });
 
   it('moves focus to the next notification when where it came from has gone', async () => {

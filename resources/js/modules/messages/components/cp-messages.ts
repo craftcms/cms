@@ -1,8 +1,9 @@
 import {t} from '@craftcms/ui/utilities/translate';
 import {announceEach, isModalLayerOpen} from '@/common/announcer';
 import {registerShortcut, type ShortcutRegistration} from '@/common/shortcuts';
-import {hotkeyKeys} from '@/modules/command-palette/keys';
+import {detectPlatform} from '@tanstack/hotkeys';
 import type {Notification} from '../notification';
+import {messageTypeLabel} from '../message-types';
 
 const POSITIONS = ['start-start', 'start-end', 'end-start', 'end-end'];
 
@@ -15,9 +16,20 @@ const VISIBLE_COUNT = 5;
  */
 export const GO_TO_MESSAGES = 'Alt+Shift+[KeyM]';
 
-/** Dialogs, which hand focus back to a notification that opened them. */
-const DIALOGS =
-  'dialog, craft-dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+/** {@link GO_TO_MESSAGES}'s keys, as `aria-keyshortcuts` names them. */
+const GO_TO_MESSAGES_KEYS = ['Alt', 'Shift', 'M'];
+
+/**
+ * Modal dialogs, which hand focus back to a notification that opened them,
+ * such as an upload's Compare. Not popovers and other non-modal dialogs,
+ * which are places people come from.
+ */
+function inModalDialog(element: Element | null): boolean {
+  return Boolean(
+    element?.closest('craft-dialog:not([non-modal]), [aria-modal="true"]') ||
+    element?.closest('dialog')?.matches(':modal')
+  );
+}
 
 interface Timed {
   pauseTimer(): void;
@@ -56,7 +68,7 @@ export class CpMessages extends HTMLElement {
   /** Notifications announced as needing a choice. */
   #awaiting = new WeakSet<Element>();
   /** Whether to remind of waiting choices once the open dialog closes. */
-  #remind = false;
+  #remindAfterDialog = false;
 
   get position(): string {
     const position = this.getAttribute('position') ?? '';
@@ -82,7 +94,7 @@ export class CpMessages extends HTMLElement {
     this.#listen();
     this.#connectLegacyNotifier();
 
-    this.setAttribute('aria-keyshortcuts', 'Alt+Shift+M');
+    this.setAttribute('aria-keyshortcuts', GO_TO_MESSAGES_KEYS.join('+'));
     this.#shortcut ??= registerShortcut(GO_TO_MESSAGES, () => this.focus(), {
       description: () => t('Go to messages'),
       // Not while a modal hides the page, this element included
@@ -230,19 +242,23 @@ export class CpMessages extends HTMLElement {
       action = false,
       notification,
     }: {
-      /** What kind of notification it is, as its icon is labelled: "Notice", "Error". */
+      /** What kind of notification it is, as its icon is labeled: "Notice", "Error". */
       type?: string;
       /** Whether it needs a choice, which is made in the notification. */
       action?: boolean;
       notification?: Element | null;
     } = {}
   ): void {
-    const region = this.querySelector(':scope > [data-messages-announcements]');
-    if (!text || !region) {
+    const region = this.#announcements();
+    // Plain text, as screen readers would read the notification's markup
+    const plain = text?.replace(/\s+/g, ' ').trim();
+    if (!plain || !region) {
       return;
     }
 
-    const parts = [type ? t('{type}: {message}', {type, message: text}) : text];
+    const parts = [
+      type ? t('{type}: {message}', {type, message: plain}) : plain,
+    ];
 
     if (action) {
       if (notification) {
@@ -251,7 +267,7 @@ export class CpMessages extends HTMLElement {
       // A modal hides the messages until it closes, and the shortcut with them
       if (isModalLayerOpen()) {
         parts.push(t('Choose what to do in messages once this dialog closes.'));
-        this.#remind = true;
+        this.#remindAfterDialog = true;
       } else {
         parts.push(
           t('Choose what to do in messages ({shortcut}).', {
@@ -264,17 +280,29 @@ export class CpMessages extends HTMLElement {
     announceEach(parts.join(' '), {fallback: region});
   }
 
+  /** The live region notifications announce to when no modal layer is open. */
+  #announcements(): Element | null {
+    return this.querySelector(':scope > [data-messages-announcements]');
+  }
+
+  /** Stops counting a notification as waiting for a choice, once it's made. */
+  doneWaiting(notification: Element | null | undefined): void {
+    if (notification) {
+      this.#awaiting.delete(notification);
+    }
+  }
+
   /** Reminds of choices still waiting, once the dialog they arrived during has closed. */
   #remindOfChoices(): void {
-    if (!this.#remind || isModalLayerOpen()) {
+    if (!this.#remindAfterDialog || isModalLayerOpen()) {
       return;
     }
 
-    this.#remind = false;
+    this.#remindAfterDialog = false;
     const count = this.#stacked().filter((element) =>
       this.#awaiting.has(element)
     ).length;
-    const region = this.querySelector(':scope > [data-messages-announcements]');
+    const region = this.#announcements();
 
     if (count && region) {
       announceEach(
@@ -289,7 +317,7 @@ export class CpMessages extends HTMLElement {
 
   /** Dismisses every notification whose close button is showing. */
   clear(): void {
-    this.#restoreFocus();
+    this.returnFocus();
 
     for (const button of this.#closeButtons()) {
       button.click();
@@ -351,7 +379,7 @@ export class CpMessages extends HTMLElement {
       const from = event.relatedTarget as Element | null;
       // A dialog opened from a notification, such as an upload's Compare,
       // hands focus back when it closes: keep where focus was before that
-      if (!this.contains(from) && !from?.closest(DIALOGS)) {
+      if (!this.contains(from) && !inModalDialog(from)) {
         this.#focusBefore = from;
       }
       this.#updateExpanded();
@@ -363,7 +391,7 @@ export class CpMessages extends HTMLElement {
     });
     this.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        this.#restoreFocus();
+        this.returnFocus();
         this.#updateExpanded();
       }
     });
@@ -415,10 +443,11 @@ export class CpMessages extends HTMLElement {
   /**
    * Moves focus on when what has it is going. While other notifications
    * remain after `leaving` closes, to the next one, so people can work through
-   * the stack. Otherwise back to where it was before it went into the stack,
+   * the stack. Otherwise to `opener`, what had focus when a notification took
+   * it as it appeared, or back to where it was before it went into the stack,
    * or, when that's gone, to the page's main heading. Never to `<body>`.
    */
-  returnFocus(leaving?: Element): void {
+  returnFocus(leaving?: Element, opener?: Element | null): void {
     if (!this.contains(document.activeElement)) {
       return;
     }
@@ -432,6 +461,7 @@ export class CpMessages extends HTMLElement {
     const main = document.querySelector<HTMLElement>('#content-main, main');
     const targets = [
       next,
+      opener?.isConnected ? opener : null,
       before instanceof HTMLElement &&
       before.isConnected &&
       !this.contains(before)
@@ -448,10 +478,6 @@ export class CpMessages extends HTMLElement {
     }
 
     (document.activeElement as HTMLElement | null)?.blur();
-  }
-
-  #restoreFocus(): void {
-    this.returnFocus();
   }
 
   #render(): void {
@@ -493,7 +519,9 @@ export class CpMessages extends HTMLElement {
             node.classList.contains('notification') &&
             !this.#instances.has(node)
           ) {
-            this.announce(node.textContent?.replace(/\s+/g, ' ').trim());
+            this.announce(node.textContent, {
+              type: messageTypeLabel(node.dataset.type),
+            });
           }
         }
       }
@@ -574,9 +602,16 @@ function focusTemporarily(element: HTMLElement): boolean {
   return focused;
 }
 
-/** The "go to messages" shortcut's keys, named as screen readers read them. */
+/**
+ * The "go to messages" shortcut's keys, named as screen readers read them:
+ * Alt is Option on Apple platforms.
+ */
 function shortcutWords(): string {
-  return hotkeyKeys(GO_TO_MESSAGES)
-    .map(({name}) => name)
-    .join(' ');
+  const [alt, shift, key] = GO_TO_MESSAGES_KEYS;
+
+  return [
+    detectPlatform() === 'mac' ? t('Option') : t(alt!),
+    t(shift!),
+    key,
+  ].join(' ');
 }

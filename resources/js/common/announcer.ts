@@ -39,17 +39,16 @@ export function announce(
   const region = layer?.region ?? document.getElementById('global-live-region');
 
   if (region) {
+    // A line of its own, which replaces only the previous one of these, not
+    // lines from `announceEach()` sharing the region
+    const line = document.createElement('span');
     const write = () => {
-      // Assigning `textContent` both clears any previous announcement and sets the new one
-      region.textContent = message;
+      line.textContent = message;
+      region.append(line);
     };
-    if (layer?.created) {
-      setTimeout(write, NEW_REGION_DELAY);
-    } else {
-      write();
-    }
+    whenHeard(layer, write);
     clear = () => {
-      region.textContent = '';
+      line.remove();
     };
   } else {
     announcement.value = message;
@@ -91,6 +90,11 @@ export function announceEach(
     setTimeout(() => line.remove(), timeout);
   };
 
+  whenHeard(layer, write);
+}
+
+/** Writes now, or once a region just added to a layer can be heard. */
+function whenHeard(layer: {created: boolean} | null, write: () => void): void {
   if (layer?.created) {
     setTimeout(write, NEW_REGION_DELAY);
   } else {
@@ -109,7 +113,7 @@ const NEW_REGION_DELAY = 150;
  * with no modal layer open.
  */
 function layerRegion(): {region: Element; created: boolean} | null {
-  const layer = topDialog() ?? topModalLayer();
+  const layer = topLayer();
 
   if (!layer) {
     return null;
@@ -138,7 +142,12 @@ function layerRegion(): {region: Element; created: boolean} | null {
  * legacy modal, which hide the page behind them from assistive technology.
  */
 export function isModalLayerOpen(): boolean {
-  return (topDialog() ?? topModalLayer()) !== null;
+  return topLayer() !== null;
+}
+
+/** The modal layer on top: a modal dialog, or else a Garnish layer. */
+function topLayer(): Element | null {
+  return topDialog() ?? topModalLayer();
 }
 
 /**

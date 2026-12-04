@@ -72,7 +72,6 @@
   );
 }
 
-/* Clear all, shown once the stack is open, such as from focus moving into it */
 .cp-messages > .messages-clear {
   margin-block-start: var(--c-spacing-sm);
 }
@@ -391,7 +390,6 @@
   padding: 0;
 }
 
-/* The count of the images cut off at the end of the box. */
 .cp-messages .upload-duplicates-more {
   margin: 0;
 }
