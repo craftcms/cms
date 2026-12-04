@@ -13,9 +13,18 @@
     securityAdvisories?: SecurityAdvisory[];
   }>();
 
+  // Releases that patch a critical advisory are treated as critical releases
+  const isCritical = computed(
+    () =>
+      props.critical ||
+      !!props.securityAdvisories?.some(
+        (advisory) => advisory.severity === 'critical'
+      )
+  );
+
   // Determine if release should auto-expand
   const shouldAutoExpand = computed(() => {
-    if (props.critical) {
+    if (isCritical.value) {
       return true;
     }
     if (props.notes && props.notes.includes('<blockquote')) {
@@ -41,7 +50,7 @@
 
 <template>
   <Disclosure :default-open="shouldAutoExpand" v-slot="{open}">
-    <div class="release" :class="{'release--critical': critical}">
+    <div class="release" :class="{'release--critical': isCritical}">
       <div class="release-header">
         <!-- Clickable header when notes exist -->
         <DisclosureButton v-if="hasNotes" class="release-trigger">
@@ -72,7 +81,7 @@
         >
           <SecurityAdvisoriesBadge
             :version="version"
-            :critical="critical"
+            :critical="isCritical"
             :advisories="securityAdvisories"
           />
         </div>

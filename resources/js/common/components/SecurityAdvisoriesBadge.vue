@@ -213,9 +213,23 @@
     text-box: trim-both cap alphabetic;
   }
 
+  /*
+   * At this size the trimmed cap box can't sit on whole pixels, and Inter's caps
+   * render about 0.04em low in it.
+   */
+  :is(craft-button, .security-advisories__critical)
+    .security-advisories__label {
+    translate: 0 -0.04em;
+  }
+
   .security-advisories__shield {
     --c-icon-size: 1.25em;
     vertical-align: middle;
+  }
+
+  :is(craft-button, .security-advisories__tag)[data-color='orange'] {
+    --c-color-on-quiet: var(--c-color-border-normal);
+    --c-color-border-loud: var(--c-color-border-normal);
   }
 
   .security-advisories__tag {
@@ -224,7 +238,7 @@
     gap: 0.3em;
     box-sizing: border-box;
     min-block-size: var(--c-size-control-xs);
-    padding-inline: var(--c-spacing-sm);
+    padding-inline: var(--c-spacing-md);
     border: 1px solid var(--c-color-border-loud);
     border-radius: var(--c-form-control-radius);
     color: var(--c-color-on-quiet);
@@ -268,11 +282,13 @@
 
   .security-advisories__critical {
     min-block-size: var(--c-size-control-sm);
-    padding-inline-end: calc(var(--c-spacing-sm) * 1.5);
+    padding-inline: var(--c-spacing-sm) calc(var(--c-spacing-sm) * 1.5);
     font-size: 0.9em;
   }
 
   .security-advisories__severity {
+    /* Inter's cap height is exactly 8px at 11px, so the label centers on whole pixels */
+    font-size: calc(11rem / 16);
     vertical-align: baseline;
     margin-inline-end: var(--c-spacing-xs);
   }
