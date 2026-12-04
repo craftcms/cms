@@ -77,6 +77,7 @@ use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
 use CraftCms\Cms\Http\Controllers\Utilities\UtilitiesController;
 use CraftCms\Cms\Http\Controllers\Workflows\UserReviewController;
 use CraftCms\Cms\Http\Controllers\Workflows\WorkflowTransitionsController;
+use CraftCms\Cms\Http\Middleware\EnsureSessionsTable;
 use CraftCms\Cms\Http\Middleware\EnsureTwoFactorChallengeIsRecent;
 use CraftCms\Cms\Http\Middleware\RequireAdmin;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
@@ -92,7 +93,7 @@ use function CraftCms\Cms\cp_url;
 /**
  * Admin requests that do not require a login
  */
-Route::allowDuringMaintenance()->prefix('install')->group(function () {
+Route::allowDuringMaintenance()->prefix('install')->middleware(EnsureSessionsTable::class)->group(function () {
     Route::get('/', [InstallController::class, 'index']);
     Route::post('/', [InstallController::class, 'install']);
     Route::post('validate-db', [InstallController::class, 'validateDb']);

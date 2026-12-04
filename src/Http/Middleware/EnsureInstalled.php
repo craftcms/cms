@@ -30,6 +30,8 @@ readonly class EnsureInstalled
         }
 
         if ($isInstallRequest) {
+            abort_unless(app()->hasDebugModeEnabled(), 503, 'Debug mode must be enabled to install Craft.');
+
             return $next($request);
         }
 

@@ -135,8 +135,11 @@ class DatabaseServiceProvider extends ServiceProvider
         $this->registerSchemaBuilderMacros();
     }
 
-    public function boot(Repository $config, Connection $db, \Illuminate\Cache\Repository $cache): void
+    public function boot(Repository $config, Connection $db): void
     {
+        $this->useArrayCacheUntilInstalled($config);
+        $cache = $this->app->make(\Illuminate\Cache\Repository::class);
+
         if ($this->app->runningInConsole()) {
             $db->useWriteConnectionWhenReading();
         }
@@ -159,6 +162,25 @@ class DatabaseServiceProvider extends ServiceProvider
         } else {
             $this->bootDefault($config, $db, $cache);
         }
+    }
+
+    /**
+     * Uses the `array` cache store instead of a `database` one while Craft isn’t installed,
+     * as the `cache` table doesn’t exist until `Install` creates it.
+     */
+    private function useArrayCacheUntilInstalled(Repository $config): void
+    {
+        $store = $config->get('cache.default');
+
+        if ($config->get("cache.stores.$store.driver") !== 'database' || Cms::isInstalled()) {
+            return;
+        }
+
+        if ($config->get('cache.stores.array') === null) {
+            $config->set('cache.stores.array', ['driver' => 'array', 'serialize' => false]);
+        }
+
+        $config->set('cache.default', 'array');
     }
 
     private function bootSqlite(Connection $db, \Illuminate\Cache\Repository $cache): void
