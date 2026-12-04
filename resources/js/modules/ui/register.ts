@@ -64,6 +64,8 @@ const lazyControls = {
   NestedElementBlocksControl: () =>
     import('./nested-elements/NestedElementBlocksControl.vue'),
   ElementIndexNode: () => import('./element-index/ElementIndexNode.vue'),
+  AssetIndexingSessionsNode: () =>
+    import('@/modules/utilities/components/asset-indexes/AssetIndexingSessionsNode.vue'),
   NestedElementsControl: () =>
     import('./nested-elements/NestedElementsControl.vue'),
 };
@@ -149,5 +151,9 @@ export function registerUiComponents(
     lazyControls.NestedElementsControl
   );
   components.register('craft:element-index', lazyControls.ElementIndexNode);
+  components.register(
+    'craft:asset-indexing-sessions',
+    lazyControls.AssetIndexingSessionsNode
+  );
   components.register('craft:content-block', ContentBlockControl);
 }

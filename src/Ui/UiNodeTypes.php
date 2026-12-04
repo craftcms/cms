@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
+use CraftCms\Cms\Ui\Nodes\AssetIndexingSessions;
 use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Callout;
 use CraftCms\Cms\Ui\Nodes\Card;
@@ -45,6 +46,7 @@ class UiNodeTypes extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         Action::class,
         ActionMenu::class,
+        AssetIndexingSessions::class,
         Button::class,
         Callout::class,
         Card::class,
