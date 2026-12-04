@@ -51,6 +51,7 @@ function createTabs(types: Array<'content' | 'sidebar'>): Tab[] {
     $contentTabContainer: $tabContainer.firstElementChild,
     $sidebarTabContainer: $tabContainer.lastElementChild,
     tabGrid: {refreshCols() {}, addItems() {}, removeItems() {}},
+    refreshReorderPositions() {},
     tabElements: () =>
       Array.from(
         $tabContainer.querySelectorAll(

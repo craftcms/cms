@@ -10,7 +10,7 @@ import {
   isSidebarTab,
 } from './support';
 import {isRtl} from '@/common/craft/direction';
-import {type ActionMenuItem} from '@craftcms/ui';
+import {type ActionMenuItem, type ReorderDirection} from '@craftcms/ui';
 import type {UiValues} from '@/modules/ui/types';
 import {createInitialIcon} from '@/common/utils/initialIcon';
 import {uuid} from '@/common/craft/strings';
@@ -197,6 +197,31 @@ export class Tab extends Base {
 
     $tab.appendChild(menu);
 
+    // A drag handle, and the keyboard's way to move the tab, within its
+    // column and into the other one (see `TabSort`).
+    if (
+      this.designer.settings!.customizableTabs &&
+      !this.designer.settings!.readOnly
+    ) {
+      const reorderButton = document.createElement('craft-reorder-button');
+      reorderButton.moveMode = true;
+      reorderButton.addEventListener('craft-reorder', (ev) => {
+        const {direction} = (ev as CustomEvent<{direction: ReorderDirection}>)
+          .detail;
+        this.designer.tabDrag?.moveBy(
+          this.$container,
+          direction === 'up' ? -1 : 1
+        );
+      });
+      reorderButton.addEventListener('craft-reorder-start', () => {
+        this.designer.tabDrag?.startKeyboardMove(
+          this.$container,
+          reorderButton
+        );
+      });
+      $tab.appendChild(reorderButton);
+    }
+
     // Line the generated invoker's icon up with the tab's inline-end padding.
     void menu.updateComplete.then(() => {
       menu
@@ -304,6 +329,7 @@ export class Tab extends Base {
     if ($prev) {
       $prev.before(this.$container);
       this.updatePositionInConfig();
+      this.designer.refreshReorderPositions();
     }
   }
 
@@ -312,6 +338,7 @@ export class Tab extends Base {
     if ($next) {
       $next.after(this.$container);
       this.updatePositionInConfig();
+      this.designer.refreshReorderPositions();
     }
   }
 
@@ -336,6 +363,7 @@ export class Tab extends Base {
     this.syncTypeWithColumn();
     this.updatePositionInConfig();
     this.designer.tabGrid?.refreshCols(true);
+    this.designer.refreshReorderPositions();
     this.$actionBtn?.querySelector(':scope > [slot="invoker"]')?.focus();
   }
 

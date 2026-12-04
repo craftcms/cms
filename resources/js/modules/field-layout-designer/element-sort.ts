@@ -9,13 +9,21 @@ import {
   extractClosestEdge,
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
+import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
+import {announce} from '@/common/announcer';
 import {setDragPreview} from '@/common/utils/drag-preview';
+import {listEnd, listPosition} from '@/common/utils/sortable-list';
 import {fldElementData, fldTabData} from './support';
 import type {FieldLayoutDesigner} from './field-layout-designer';
 
 /** Elements within a layout element that a drag can't start from. */
 const NOT_DRAGGABLE =
   'craft-action-menu, craft-slide-picker-button, craft-button, button, a[href], input';
+
+/** Ends each tab's elements in {@link ElementSort.#sequence}. */
+const isAddButton = (item: HTMLElement) =>
+  item.matches('[command="--add-field"]');
 
 /** Where the dragged element would go: next to `target`, before or after it. */
 interface Placement {
@@ -28,6 +36,10 @@ interface Placement {
  * and the shadow placeholder other lists use: a placed element leaves its
  * slot, and a placeholder its height (`cp-drag-shadow`) takes the slot it
  * would land in.
+ *
+ * Each placed element's reorder button moves it from the keyboard: Move up
+ * and Move down step into the neighboring tab past a tab's ends, and Move
+ * starts a {@link ReorderSession} across every tab.
  *
  * Library elements drag in as copies, and stay faded in the library while
  * they're dragged. Dropping a placed element anywhere in the designer outside
@@ -47,6 +59,7 @@ export class ElementSort {
   #pressed: Element | null = null;
   #shadow: HTMLElement | null = null;
   #source: HTMLElement | null = null;
+  #session: ReorderSession | null = null;
 
   constructor(designer: FieldLayoutDesigner) {
     this.#designer = designer;
@@ -89,6 +102,105 @@ export class ElementSort {
     }
 
     this.#cleanups.push(this.#registerRemoveArea(designer.$container));
+    this.updatePositions();
+  }
+
+  /**
+   * Sets each placed element's reorder button `position`, counted across
+   * every tab, since Move up and Move down cross into the next tab.
+   */
+  updatePositions(): void {
+    const elements = this.#sequence().filter((item) => !isAddButton(item));
+    elements.forEach((element, index) => {
+      element
+        .querySelector(':scope > craft-reorder-button')
+        ?.setAttribute(
+          'position',
+          elements.length === 1
+            ? 'only'
+            : index === 0
+              ? 'first'
+              : index === elements.length - 1
+                ? 'last'
+                : 'middle'
+        );
+    });
+  }
+
+  /** Moves a placed element up or down a place, into the next tab past an end. */
+  moveBy(element: HTMLElement, direction: -1 | 1): void {
+    const items = this.#sequence();
+    const from = items.indexOf(element);
+    const gap = direction === -1 ? from - 1 : from + 2;
+    if (from === -1 || gap < 0 || gap >= items.length) {
+      return;
+    }
+    this.#settle(element, (el) => items[gap]!.before(el));
+  }
+
+  /**
+   * Moves a placed element from the keyboard, from its reorder button's Move
+   * action. It stays in place, faded, so its button keeps focus, and the
+   * shadow shows where it would land.
+   */
+  startKeyboardMove(element: HTMLElement, button: CraftReorderButton): void {
+    this.#session?.cancel();
+
+    const items = this.#sequence();
+    const from = items.indexOf(element);
+    if (from === -1) {
+      return;
+    }
+
+    this.#source = element;
+    element.classList.add('cp-drag-source');
+    this.#session = new ReorderSession({
+      button,
+      from,
+      count: items.length,
+      label:
+        fldElementData.get(element)?.getLabel() ?? element.innerText.trim(),
+      // Past the last tab's Add button is outside every tab.
+      canLand: (gap) => gap < items.length,
+      positionAt: (gap) => ({
+        ...listPosition(items, element, gap, isAddButton),
+        list: this.#tabName(items[listEnd(items, gap, isAddButton)]!),
+      }),
+      announce: (message) => announce(message),
+      onPreview: (gap) => {
+        if (gap === null) {
+          this.#removeShadow();
+        } else {
+          this.#placeShadow({target: items[gap]!, before: true});
+        }
+      },
+      onCommit: (gap) => this.#settle(element, (el) => items[gap]!.before(el)),
+      onEnd: () => {
+        element.classList.remove('cp-drag-source');
+        this.#removeShadow();
+        this.#source = null;
+        this.#session = null;
+      },
+    });
+    this.#session.start();
+  }
+
+  /**
+   * Every tab's placed elements, each tab's followed by its Add button, which
+   * ends its list. Tabs without one, as in a read-only layout, are left out.
+   */
+  #sequence(): HTMLElement[] {
+    return this.#designer.tabElements().flatMap((tab) => {
+      const addBtn = tab.querySelector<HTMLElement>(
+        ':scope > .fld-tabcontent > [command="--add-field"]'
+      );
+      return addBtn ? [...this.#placedElements(tab), addBtn] : [];
+    });
+  }
+
+  #tabName(item: HTMLElement): string {
+    const tab = item.closest('.fld-tab');
+    return (tab ? fldTabData.get(tab)?.config.name : null) ?? '';
   }
 
   /** Kept for code written against `ElementDrag`. */
@@ -102,6 +214,7 @@ export class ElementSort {
   }
 
   destroy(): void {
+    this.#session?.cancel();
     document.removeEventListener('pointerdown', this.#onPointerDown, true);
     this.#cleanups.forEach((cleanup) => cleanup());
     this.#cleanups = [];
@@ -335,13 +448,19 @@ export class ElementSort {
       return;
     }
 
-    const tabEl = shadow!.closest('.fld-tab');
-    const tab = tabEl ? fldTabData.get(tabEl) : undefined;
+    this.#settle(source, (el) => shadow!.replaceWith(el));
+    this.#reset();
+  }
 
+  /**
+   * Puts `source` in the layout with `insert`, as a copy if it's a library
+   * element, and updates the config: its own tab's, and the one it left.
+   */
+  #settle(source: HTMLElement, insert: (element: HTMLElement) => void): void {
     if (this.#isLibraryElement(source)) {
       const element = this.#designer.cloneLibraryElementForSelection(source);
-      shadow!.replaceWith(element);
-      this.#reset();
+      insert(element);
+      const tab = this.#tabOf(element);
       if (tab) {
         const fldElement = tab.initElement(element);
         fldElement.onSelect();
@@ -352,8 +471,9 @@ export class ElementSort {
 
     const fldElement = fldElementData.get(source);
     const originalTab = fldElement?.tab;
-    shadow!.replaceWith(source);
-    this.#reset();
+    insert(source);
+    const tab = this.#tabOf(source);
+    this.updatePositions();
 
     if (!fldElement || !originalTab || !tab) {
       return;
@@ -374,6 +494,11 @@ export class ElementSort {
     }
 
     fldElement.updatePositionInConfig();
+  }
+
+  #tabOf(element: HTMLElement) {
+    const tabEl = element.closest('.fld-tab');
+    return tabEl ? fldTabData.get(tabEl) : undefined;
   }
 
   #reset(): void {

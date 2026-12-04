@@ -51,6 +51,41 @@ export interface SortableListOptions {
 
 type Data = Record<string | symbol, unknown>;
 
+/** The index of the end item that closes the list gap `gap` is in. */
+export function listEnd<T>(
+  items: T[],
+  gap: number,
+  isEnd: (item: T) => boolean
+): number {
+  let end = gap;
+  while (!isEnd(items[end]!)) {
+    end++;
+  }
+  return end;
+}
+
+/**
+ * Where gap `gap` puts `item` in items split into several lists, each closed
+ * by an end item: its position within the list the gap is in, and how many
+ * positions that list has, counting `item` there.
+ */
+export function listPosition<T>(
+  items: T[],
+  item: T,
+  gap: number,
+  isEnd: (item: T) => boolean
+): {position: number; count: number} {
+  let start = gap;
+  while (start > 0 && !isEnd(items[start - 1]!)) {
+    start--;
+  }
+  const end = listEnd(items, gap, isEnd);
+  const others = (from: number, to: number) =>
+    items.slice(from, to).filter((other) => other !== item).length;
+
+  return {position: others(start, gap) + 1, count: others(start, end) + 1};
+}
+
 /** Where the dragged items would go: next to `target`, before or after it. */
 interface Placement {
   target: HTMLElement;
@@ -143,7 +178,10 @@ export class SortableList {
       // Past the last end item is outside every list.
       canLand: lists ? (gap) => gap < items.length : undefined,
       positionAt: lists
-        ? (gap) => this.#positionInList(items, item, gap)
+        ? (gap) => ({
+            ...listPosition(items, item, gap, lists.isEnd),
+            list: lists.getLabel(items[listEnd(items, gap, lists.isEnd)]!),
+          })
         : undefined,
       announce: (message) => announce(message),
       onPreview: (gap) =>
@@ -156,35 +194,6 @@ export class SortableList {
       },
     });
     this.#session.start();
-  }
-
-  /**
-   * Where gap `gap` puts `item` when the items span several lists: its
-   * position within the list the gap is in, counting `item` there.
-   */
-  #positionInList(
-    items: HTMLElement[],
-    item: HTMLElement,
-    gap: number
-  ): {position: number; count: number; list: string} {
-    const isEnd = this.#options.lists!.isEnd;
-    let start = gap;
-    while (start > 0 && !isEnd(items[start - 1]!)) {
-      start--;
-    }
-    let end = gap;
-    while (!isEnd(items[end]!)) {
-      end++;
-    }
-
-    const others = (from: number, to: number) =>
-      items.slice(from, to).filter((other) => other !== item).length;
-
-    return {
-      position: others(start, gap) + 1,
-      count: others(start, end) + 1,
-      list: this.#options.lists!.getLabel(items[end]!),
-    };
   }
 
   #register(item: HTMLElement): () => void {

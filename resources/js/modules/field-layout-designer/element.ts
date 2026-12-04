@@ -6,7 +6,7 @@ import {
   htmlToElement,
 } from './support';
 import type {Tab} from './tab';
-import {type ActionMenuItem, t} from '@craftcms/ui';
+import {type ActionMenuItem, type ReorderDirection, t} from '@craftcms/ui';
 import type {UiValues} from '@/modules/ui/types';
 import {uuid} from '@/common/craft/strings';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
@@ -231,6 +231,29 @@ export class Element extends Base {
 
     this.$container.appendChild(menu);
 
+    // A drag handle, and the keyboard's way to move the element, within its
+    // tab and into others (see `ElementSort`).
+    if (!readOnly) {
+      const reorderButton = document.createElement('craft-reorder-button');
+      reorderButton.moveMode = true;
+      reorderButton.flush = 'inline-start';
+      reorderButton.addEventListener('craft-reorder', (ev) => {
+        const {direction} = (ev as CustomEvent<{direction: ReorderDirection}>)
+          .detail;
+        this.tab.designer.elementDrag?.moveBy(
+          this.$container,
+          direction === 'up' ? -1 : 1
+        );
+      });
+      reorderButton.addEventListener('craft-reorder-start', () => {
+        this.tab.designer.elementDrag?.startKeyboardMove(
+          this.$container,
+          reorderButton
+        );
+      });
+      this.$container.appendChild(reorderButton);
+    }
+
     // Pull the actions button's icon up against the width picker, which is
     // flush on that side too.
     if (this.hasCustomWidth) {
@@ -336,6 +359,7 @@ export class Element extends Base {
     if ($prev && $prev.matches('.fld-element')) {
       $prev.before(this.$container);
       this.updatePositionInConfig();
+      this.tab.designer.elementDrag?.updatePositions();
     }
   }
 
@@ -344,6 +368,7 @@ export class Element extends Base {
     if ($next && $next.matches('.fld-element')) {
       $next.after(this.$container);
       this.updatePositionInConfig();
+      this.tab.designer.elementDrag?.updatePositions();
     }
   }
 

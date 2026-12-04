@@ -37,7 +37,11 @@ function mount() {
 
   const tabs = new Map<string, any>();
   for (const tabEl of document.querySelectorAll<HTMLElement>('.fld-tab')) {
-    const tab = {name: tabEl.dataset.name, updateConfig: vi.fn()};
+    const tab = {
+      name: tabEl.dataset.name,
+      config: {name: tabEl.dataset.name},
+      updateConfig: vi.fn(),
+    };
     tabs.set(tab.name!, tab);
     fldTabData.set(tabEl, tab as any);
   }
@@ -48,6 +52,7 @@ function mount() {
       tab: tabs.get(el.closest<HTMLElement>('.fld-tab')!.dataset.name!),
       config: {uid: el.dataset.name},
       index: 0,
+      getLabel: () => el.dataset.name,
       updatePositionInConfig: vi.fn(),
       destroy: vi.fn(() => el.remove()),
     };
@@ -108,4 +113,35 @@ it('keeps a mandatory element in the layout when it’s dropped outside the tabs
 
   expect(elements.get('Bravo').destroy).not.toHaveBeenCalled();
   expect(names('One')).toEqual(['Alpha', 'Bravo']);
+});
+
+it('moves an element from the keyboard into the next tab, past its own tab’s end', async () => {
+  const {tabs, elements} = mount();
+  const button = document.createElement('craft-reorder-button');
+  el('Alpha').append(button);
+  const press = (key: string) => {
+    button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+    button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+  };
+
+  sort!.startKeyboardMove(el('Alpha'), button as any);
+  // Past Bravo, then past One's end, to the start of Two.
+  press('ArrowDown');
+  press('ArrowDown');
+  press('Enter');
+
+  expect(names('One')).toEqual(['Bravo']);
+  expect(names('Two')).toEqual(['Alpha', 'Charlie']);
+  expect(elements.get('Alpha').tab).toBe(tabs.get('Two'));
+  expect(tabs.get('One').updateConfig).toHaveBeenCalledOnce();
+});
+
+it('moves a tab’s last element down into the next tab', () => {
+  const {elements} = mount();
+
+  sort!.moveBy(el('Bravo'), 1);
+
+  expect(names('One')).toEqual(['Alpha']);
+  expect(names('Two')).toEqual(['Bravo', 'Charlie']);
+  expect(elements.get('Bravo').updatePositionInConfig).toHaveBeenCalledOnce();
 });

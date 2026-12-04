@@ -550,6 +550,15 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   }
 
   /** Every tab, in layout order: the content tabs, then the sidebar tabs. */
+  /**
+   * Updates the tabs' and elements' reorder buttons after tabs move. Elements
+   * are counted across tabs, in tab order.
+   */
+  refreshReorderPositions(): void {
+    this.tabDrag?.updatePositions();
+    this.elementDrag?.updatePositions();
+  }
+
   tabElements(): HTMLElement[] {
     return Array.from(
       this.$tabContainer.querySelectorAll(

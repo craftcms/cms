@@ -137,7 +137,7 @@ class DragAndDropController
                                     ['id' => 5, 'group' => 'Media'],
                                 ]))),
                         $this->example('Field layout designer', 'Tabs, and the fields and UI elements within them, including from the library sidebar.',
-                            'pragmatic-drag-and-drop (ElementSort, TabSort)', false,
+                            'pragmatic-drag-and-drop (ElementSort, TabSort)', true,
                             payload: $this->control('field-layout-designer', 'Field layout', FieldLayoutDesigner::make('fieldLayoutDesigner')
                                 ->elementType(Entry::class)
                                 ->value([

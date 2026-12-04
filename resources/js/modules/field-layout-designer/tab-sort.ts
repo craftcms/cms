@@ -10,7 +10,12 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
+import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
+import {t} from '@craftcms/ui/utilities/translate';
+import {announce} from '@/common/announcer';
 import {setDragPreview} from '@/common/utils/drag-preview';
+import {listEnd, listPosition} from '@/common/utils/sortable-list';
 import {fldTabData} from './support';
 import type {FieldLayoutDesigner} from './field-layout-designer';
 
@@ -32,6 +37,10 @@ interface Placement {
  * tabs by their top and bottom ones. A tab dropped into the other column
  * takes on its type.
  *
+ * Each tab's reorder button moves it from the keyboard: Move left and right
+ * (up and down in the sidebar) step into the other column past an end, and
+ * Move starts a {@link ReorderSession} across both columns.
+ *
  * Replaces `TabDrag` within the designer. `addItems()` and `removeItems()`
  * stay for code written against it; both re-read the tabs.
  */
@@ -45,6 +54,7 @@ export class TabSort {
   #pressed: Element | null = null;
   #slot: HTMLElement | null = null;
   #source: HTMLElement | null = null;
+  #session: ReorderSession | null = null;
 
   constructor(designer: FieldLayoutDesigner) {
     this.#designer = designer;
@@ -67,6 +77,120 @@ export class TabSort {
       this.#registerColumn(this.#designer.$sidebarTabContainer),
       ...this.#designer.tabElements().map((tab) => this.#registerTab(tab)),
     ];
+    this.updatePositions();
+  }
+
+  /**
+   * Sets each tab's reorder button `position`, counted across both columns,
+   * and its orientation, which follows its column.
+   */
+  updatePositions(): void {
+    const tabs = this.#designer.tabElements();
+    tabs.forEach((tab, index) => {
+      const button = tab.querySelector(
+        ':scope > .tabs > .tab > craft-reorder-button'
+      );
+      button?.setAttribute(
+        'position',
+        tabs.length === 1
+          ? 'only'
+          : index === 0
+            ? 'first'
+            : index === tabs.length - 1
+              ? 'last'
+              : 'middle'
+      );
+      button?.setAttribute(
+        'orientation',
+        this.#isSidebarColumn(tab.parentElement) ? 'vertical' : 'horizontal'
+      );
+    });
+  }
+
+  /** Moves a tab back or forward a place, into the other column past an end. */
+  moveBy(tab: HTMLElement, direction: -1 | 1): void {
+    const items = this.#sequence();
+    const from = items.indexOf(tab);
+    const gap = direction === -1 ? from - 1 : from + 2;
+    if (from === -1 || gap < 0 || gap >= items.length) {
+      return;
+    }
+    this.#settle(tab, (el) => this.#insertAt(items[gap]!, el));
+  }
+
+  /**
+   * Moves a tab from the keyboard, from its reorder button's Move action. It
+   * stays in place, faded, so its button keeps focus, and a slot shows where
+   * it would land.
+   */
+  startKeyboardMove(tab: HTMLElement, button: CraftReorderButton): void {
+    this.#session?.cancel();
+
+    const items = this.#sequence();
+    const from = items.indexOf(tab);
+    if (from === -1) {
+      return;
+    }
+
+    const isEnd = (item: HTMLElement) => this.#isColumn(item);
+    this.#source = tab;
+    tab.classList.add('cp-drag-source');
+    this.#session = new ReorderSession({
+      button,
+      from,
+      count: items.length,
+      label: fldTabData.get(tab)?.config.name ?? tab.innerText.trim(),
+      // Past the sidebar column's end is outside both columns.
+      canLand: (gap) => gap < items.length,
+      positionAt: (gap) => ({
+        ...listPosition(items, tab, gap, isEnd),
+        list: this.#isSidebarColumn(items[listEnd(items, gap, isEnd)]!)
+          ? t('Sidebar Tabs')
+          : t('Content Tabs'),
+      }),
+      announce: (message) => announce(message),
+      onPreview: (gap) => {
+        if (gap === null) {
+          this.#removeSlot();
+        } else {
+          this.#placeSlot({target: items[gap]!, before: true});
+        }
+      },
+      onCommit: (gap) =>
+        this.#settle(tab, (el) => this.#insertAt(items[gap]!, el)),
+      onEnd: () => {
+        tab.classList.remove('cp-drag-source');
+        this.#removeSlot();
+        this.#source = null;
+        this.#session = null;
+      },
+    });
+    this.#session.start();
+  }
+
+  /** The content tabs, then that column, then the sidebar tabs and column. */
+  #sequence(): HTMLElement[] {
+    const {$contentTabContainer: content, $sidebarTabContainer: sidebar} =
+      this.#designer;
+    const tabs = (column: HTMLElement) =>
+      Array.from(column.querySelectorAll<HTMLElement>(':scope > .fld-tab'));
+    return [...tabs(content), content, ...tabs(sidebar), sidebar];
+  }
+
+  #isColumn(el: Element): boolean {
+    return (
+      el === this.#designer.$contentTabContainer ||
+      el === this.#designer.$sidebarTabContainer
+    );
+  }
+
+  /** Puts `el` before `item`, or at the end of it if it's a column. */
+  #insertAt(item: HTMLElement, el: HTMLElement): void {
+    if (this.#isColumn(item)) {
+      item.append(el);
+    } else {
+      item.before(el);
+    }
   }
 
   /** Kept for code written against `TabDrag`. */
@@ -80,6 +204,7 @@ export class TabSort {
   }
 
   destroy(): void {
+    this.#session?.cancel();
     document.removeEventListener('pointerdown', this.#onPointerDown, true);
     this.#cleanups.forEach((cleanup) => cleanup());
     this.#cleanups = [];
@@ -226,10 +351,7 @@ export class TabSort {
     }
 
     const {target, before} = placement;
-    if (
-      target === this.#designer.$contentTabContainer ||
-      target === this.#designer.$sidebarTabContainer
-    ) {
+    if (this.#isColumn(target)) {
       if (target.lastElementChild !== this.#slot) {
         target.append(this.#slot);
       }
@@ -259,8 +381,16 @@ export class TabSort {
       return;
     }
 
-    slot.replaceWith(tab);
+    this.#settle(tab, (el) => slot.replaceWith(el));
     this.#reset();
+  }
+
+  /**
+   * Puts `tab` in place with `insert`, and updates the grid, the tab's type
+   * and the config.
+   */
+  #settle(tab: HTMLElement, insert: (el: HTMLElement) => void): void {
+    insert(tab);
 
     const grid = this.#designer.tabGrid;
     if (tab.parentElement === this.#designer.$contentTabContainer) {
@@ -272,13 +402,18 @@ export class TabSort {
     const fldTab = fldTabData.get(tab);
     fldTab?.syncTypeWithColumn();
     fldTab?.updatePositionInConfig();
+    this.#designer.refreshReorderPositions();
+  }
+
+  #removeSlot(): void {
+    this.#slot?.remove();
+    this.#slot = null;
   }
 
   #reset(): void {
     this.#source?.classList.remove('cp-drag-lifted');
     this.#source = null;
-    this.#slot?.remove();
-    this.#slot = null;
+    this.#removeSlot();
     document.body.classList.remove('dragging');
   }
 }

@@ -50,6 +50,22 @@ fix for re-binding after an Inertia DOM swap). The Card View Designer consumes t
 `<craft-listbox>` and `<craft-sortable-checkbox-select>` custom elements via their
 DOM events rather than instantiating those Craft classes.
 
+## Keyboard moves
+
+Each placed element and each tab (when tabs are customizable) has a
+`<craft-reorder-button>` beside its action menu. It's a drag handle, and its
+menu moves the item from the keyboard:
+
+- **Move up/down** (left/right for content tabs) step past the end of a tab or
+  column into the next one, so the buttons' `position` counts across the whole
+  layout. `ElementSort.moveBy()` and `TabSort.moveBy()` do the moving.
+- **Move** starts a `ReorderSession` across every tab, or both columns. Each
+  tab's Add button ends its elements, and each column ends its tabs, so a
+  session can drop an element at the end of a tab, or a tab into an empty
+  sidebar. Announcements name the tab or column.
+
+The action menus keep their own Move items, which stay within a tab or column.
+
 ## Porting note: the "fade in place" drag branch
 
 The legacy "fade the draggee in place" branch of `BaseDrag.onDragStop` relied on
