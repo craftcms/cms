@@ -28,6 +28,7 @@ const surfaces = [
 const fills = [
   ...colors.filter((color) => color !== 'white' && color !== 'black'),
   ...variants,
+  'accent',
 ];
 
 beforeAll(loadTokens);
