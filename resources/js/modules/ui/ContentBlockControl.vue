@@ -99,7 +99,7 @@
       <craft-button
         v-if="editable && control.props.clearLabel"
         type="button"
-        icon="trash"
+        icon="xmark"
         data-content-block-remove
       >
         {{ control.props.clearLabel }}

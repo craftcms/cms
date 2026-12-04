@@ -34,6 +34,7 @@
     editUi: UiPayload | null;
     metadataHtml: string | null;
     publishDisabledReason: ReleaseViewModel['publishDisabledReason'];
+    schedulerWarning: ReleaseViewModel['schedulerWarning'];
     previewUrl: ReleaseViewModel['previewUrl'];
     /** Set when the release preview is open over the screen. */
     preview?: ReleasePreviewPayload | null;
@@ -105,6 +106,7 @@
             'editUi',
             'metadataHtml',
             'publishDisabledReason',
+            'schedulerWarning',
             'previewUrl',
           ],
         }),
@@ -239,7 +241,6 @@
     <craft-callout
       v-if="blockingSummary"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >
@@ -247,9 +248,17 @@
     </craft-callout>
 
     <craft-callout
+      v-if="schedulerWarning"
+      variant="warning"
+      rounded="none"
+      appearance="fill"
+    >
+      {{ schedulerWarning }}
+    </craft-callout>
+
+    <craft-callout
       v-if="release.lastError"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >

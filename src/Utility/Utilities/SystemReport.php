@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Utility\Utilities;
 use Composer\InstalledVersions;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\TableAppearance;
 use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Database\ConnectionConfig;
@@ -15,10 +16,14 @@ use CraftCms\Cms\Image\Enums\ImageDriver;
 use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\PHP;
+use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Callout;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
@@ -70,6 +75,7 @@ class SystemReport extends Utility
             self::section('application-info', t('Application Info'), [
                 self::valueTable('application-info', self::rows(self::appInfo())),
             ]),
+            self::section('scheduler', t('Scheduler'), self::schedulerNodes()),
             self::section('plugins', t('Plugins'), [
                 $plugins === []
                     ? MarkdownContent::make('plugins-none', t('No plugins are enabled.'))->displayInPane(false)
@@ -95,6 +101,32 @@ class SystemReport extends Utility
         ]);
     }
 
+    /** @return list<Node> */
+    private static function schedulerNodes(): array
+    {
+        $scheduler = self::schedulerInfo();
+        $running = $scheduler['isRunning'];
+        $lastRan = Html::tag('craft-callout', Html::tag('craft-icon', '', [
+            'name' => $running ? 'circle-check' : 'circle-exclamation',
+            'slot' => 'icon',
+            'label' => $running ? t('Running') : t('Not running'),
+        ]).Html::encode($scheduler['lastRan'] ?? t('None recorded')), [
+            'class' => 'p-0',
+            'appearance' => 'plain',
+            'variant' => $running ? 'success' : 'warning',
+        ]);
+
+        $nodes = [self::valueTable('scheduler', [['name' => t('Last run'), 'value' => ['html' => $lastRan]]])];
+
+        if (! $running) {
+            $nodes[] = Callout::make('scheduler-warning', t('Craft hasn’t detected a <a href="{url}">scheduler</a> run in the last three minutes.', [
+                'url' => 'https://laravel.com/docs/13.x/scheduling#running-the-scheduler',
+            ]))->variant('warning')->allowHtml();
+        }
+
+        return $nodes;
+    }
+
     /** @param list<Node> $nodes */
     private static function section(string $uid, string $heading, array $nodes): Group
     {
@@ -114,7 +146,7 @@ class SystemReport extends Utility
         );
     }
 
-    /** @param list<array{name: ?string, value: string}> $rows */
+    /** @param list<array{name: ?string, value: string|array{html: string}}> $rows */
     private static function valueTable(string $uid, array $rows): Table
     {
         return Table::make("$uid-table")
@@ -176,6 +208,27 @@ class SystemReport extends Utility
         }
 
         return $info;
+    }
+
+    /**
+     * Returns whether Laravel’s scheduler is running, and when it last ran.
+     *
+     * @return array{isRunning: bool, lastRan: ?string}
+     */
+    private static function schedulerInfo(): array
+    {
+        $heartbeat = app(SchedulerHeartbeat::class);
+        $lastRanAt = $heartbeat->lastRanAt();
+        $formatter = I18N::getFormatter();
+
+        return [
+            'isRunning' => $heartbeat->isRunning(),
+            'lastRan' => $lastRanAt === null ? null : sprintf(
+                '%s (%s)',
+                $formatter->asDateTime($lastRanAt, Locale::LENGTH_SHORT, withTimeZone: true),
+                $formatter->asRelativeTime($lastRanAt),
+            ),
+        ];
     }
 
     /**

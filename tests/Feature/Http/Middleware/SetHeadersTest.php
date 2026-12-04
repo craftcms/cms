@@ -291,7 +291,8 @@ it('sets no-cache headers for site token requests', function () {
         Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
     ]))->assertOk();
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
 it('keeps headers queued before a redirect', function (string $source) {

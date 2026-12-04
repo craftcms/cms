@@ -183,7 +183,7 @@ Craft.ui = {
       type: 'button',
       id: buttonId,
       class: 'btn',
-      'data-icon': 'clipboard',
+      'data-icon': 'custom-icons/clone-dashed',
       title: Craft.t('app', 'Copy to clipboard'),
       'aria-label': Craft.t('app', 'Copy to clipboard'),
     }).appendTo($container);

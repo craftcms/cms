@@ -261,7 +261,7 @@
           <craft-button
             v-if="editable && site.removable"
             type="button"
-            icon="xmark-large"
+            icon="xmark"
             variant="plain"
             size="small"
             :flush="
@@ -315,7 +315,7 @@
         </span>
         <craft-button
           type="button"
-          icon="xmark-large"
+          icon="xmark"
           variant="plain"
           size="small"
           :flush="control.props.withStatuses ? undefined : 'inline-end'"

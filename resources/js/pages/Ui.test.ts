@@ -11,6 +11,7 @@ import {
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
 import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
+import {ScreenContextKey} from '@/common/composables/screen';
 import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
 import ErrorSummary from '@/common/form/ErrorSummary.vue';
 import UiPage from './Ui.vue';
@@ -60,6 +61,7 @@ type UiPageExposed = ComponentPublicInstance & {
 vi.mock('@craftcms/ui', async (importOriginal) => ({
   ...(await importOriginal()),
   actionClient: {post: state.post},
+  getActionUrl: (path: string) => `/actions/${path}`,
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -232,6 +234,60 @@ it('passes screen layout options through to the app layout', () => {
   expect(state.layout).toHaveBeenCalledWith(
     expect.objectContaining({defaultFormActions: []})
   );
+});
+
+it.each([
+  ['page', []],
+  ['slideout', undefined],
+] as const)(
+  'leaves the layout’s “Save and continue editing” out when the page supplies its own, except in a slideout (%s)',
+  (mode, defaultFormActions) => {
+    app = createApp(UiPage, {
+      ui: payload,
+      submit: {method: 'post', url: '/settings/assets/volumes'},
+      formActions: [{label: 'Save and continue editing', shortcut: true}],
+    });
+    app.provide(ScreenContextKey, {mode});
+    app.mount(container);
+
+    expect(state.layout).toHaveBeenCalledWith(
+      expect.objectContaining({defaultFormActions})
+    );
+  }
+);
+
+it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a slideout', async () => {
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal('confirm', confirm);
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/assets/volumes'},
+    formActions: [
+      {
+        label: 'Save and continue editing',
+        shortcut: true,
+        action: 'plugin/save-volume',
+        params: {extra: 'yes'},
+        confirm: 'Are you sure?',
+      },
+    ],
+  });
+  app.provide(ScreenContextKey, {mode: 'slideout'});
+  app.mount(container);
+  await nextTick();
+
+  const layoutCall = state.layout.mock.calls.at(-1);
+  if (!layoutCall) throw new Error('Expected the layout registration.');
+  layoutCall[0].onSave({redirect: false});
+
+  expect(confirm).toHaveBeenCalledWith('Are you sure?');
+  expect(state.submit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      url: '/actions/plugin/save-volume',
+    }),
+    expect.anything()
+  );
+  vi.unstubAllGlobals();
 });
 
 it.each([

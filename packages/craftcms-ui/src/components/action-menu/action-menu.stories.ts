@@ -57,7 +57,7 @@ const meta = {
           <craft-action-item variant="danger" icon="rotate">
             Replace
           </craft-action-item>
-          <craft-action-item variant="danger" icon="xmark-large">
+          <craft-action-item variant="danger" icon="xmark">
             Remove
           </craft-action-item>
         </div>

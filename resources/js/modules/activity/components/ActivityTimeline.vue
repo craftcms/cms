@@ -28,7 +28,12 @@
 
 <template>
   <div class="activity-timeline">
-    <div ref="timeline" class="activity-timeline__scroll" scroll-region>
+    <div
+      ref="timeline"
+      class="activity-timeline__scroll"
+      :class="{'cp-inner-scroller': inPanel}"
+      scroll-region
+    >
       <div
         v-if="!hasLoaded && status === 'loading'"
         class="activity-timeline__status"

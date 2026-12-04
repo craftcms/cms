@@ -114,7 +114,7 @@
     return [
       {
         label: t('Remove stage'),
-        icon: 'trash',
+        icon: 'xmark',
         variant: 'danger',
         disabled: props.modelValue.length === 1,
         onClick: () => removeStage(index),

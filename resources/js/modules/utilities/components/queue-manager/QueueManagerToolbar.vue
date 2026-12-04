@@ -47,7 +47,7 @@
       @click="retryAll"
       .loading="retryAllForm.processing"
     >
-      <craft-icon name="play" slot="prefix"></craft-icon>
+      <craft-icon name="arrows-rotate" slot="prefix"></craft-icon>
       {{ t('Retry all failed jobs') }}
     </craft-button>
     <craft-button
@@ -55,7 +55,7 @@
       @click="releaseAll"
       .loading="releaseAllForm.processing"
     >
-      <craft-icon name="remove" slot="prefix"></craft-icon>
+      <craft-icon name="xmark" slot="prefix"></craft-icon>
       {{ t('Release all jobs') }}
     </craft-button>
   </template>

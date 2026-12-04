@@ -73,7 +73,6 @@
           v-if="current && isError"
           variant="danger"
           appearance="plain"
-          icon="triangle-exclamation"
           inline
           class="p-0"
           >{{ current.message }}</craft-callout

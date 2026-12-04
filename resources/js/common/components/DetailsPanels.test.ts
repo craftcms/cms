@@ -282,7 +282,7 @@ describe('overlaying a page', () => {
     const handle = outsideIn(details);
     const scope = effectScope();
     scope
-      .run(() => useResizable({target: details, minWidth: 200, maxWidth: 600}))!
+      .run(() => useResizable({target: details, minSize: 200, maxSize: 600}))!
       .setHandle(handle);
     await settle();
 
@@ -300,7 +300,7 @@ describe('overlaying a page', () => {
     const handle = outsideIn(details);
     const scope = effectScope();
     scope
-      .run(() => useResizable({target: details, minWidth: 200, maxWidth: 600}))!
+      .run(() => useResizable({target: details, minSize: 200, maxSize: 600}))!
       .setHandle(handle);
     await settle();
 

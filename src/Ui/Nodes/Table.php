@@ -6,8 +6,8 @@ namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
 use CraftCms\Cms\Cp\Enums\TableSpacing;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
-use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -204,16 +204,11 @@ class Table implements Node
 
         $row['_status'] = [
             'value' => $status,
-            'fill' => self::statusFill($status),
+            'fill' => app(StatusHtml::class)->indicatorFill($status),
             'label' => ucfirst($status),
         ];
 
         return $row;
-    }
-
-    private static function statusFill(string $status): string
-    {
-        return (Color::tryFromStatus($status) ?? Color::Gray)->value;
     }
 
     /**
@@ -678,7 +673,7 @@ class Table implements Node
             ...array_map(fn (array $option) => [
                 'value' => $option['value'],
                 'label' => $option['label'],
-                'fill' => $option['fill'] ?? self::statusFill($option['value']),
+                'fill' => $option['fill'] ?? app(StatusHtml::class)->indicatorFill($option['value']),
             ], $this->statusFilterOptions),
         ];
     }

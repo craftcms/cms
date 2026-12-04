@@ -56,8 +56,8 @@ readonly class VerifyEmailController extends AuthenticationController
     public function store(Request $request, Users $users): Response|View|InertiaResponse
     {
         $request->validate([
-            'code' => ['required'],
-            'uid' => ['required'],
+            'code' => ['required', 'string'],
+            'uid' => ['required', 'string'],
         ]);
 
         $user = $users->getUserByUid($request->input('uid'));

@@ -462,11 +462,13 @@ describe('selectizeHtml', function () {
             'options' => [
                 ['value' => '1', 'label' => 'Yes', 'data' => ['status' => 'enabled']],
                 ['value' => '0', 'label' => 'No', 'data' => ['status' => 'white']],
+                ['value' => '2', 'label' => 'Maybe', 'data' => ['status' => 'success']],
             ],
         ]);
 
-        expect(html_entity_decode($html))->toContain('"indicator":{"fill":"teal"}')
-            ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"white"}');
+        expect(html_entity_decode($html))->toContain('"indicator":{"fill":"enabled"}')
+            ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"white"}')
+            ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"success"}');
     });
 
     it('renders a single select as a combobox', function () {

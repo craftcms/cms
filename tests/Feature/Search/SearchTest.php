@@ -271,6 +271,22 @@ describe('searchElements', function () {
         expect(entryQuery()->search('zzzznonexistent')->count())->toBe(0);
     });
 
+    test('ignores terms that are empty after normalization when subLeft is enabled', function (string $query, array $expected) {
+        $entries = [
+            'hello' => createIndexedEntry('Hello World'),
+            'other' => createIndexedEntry('Something Else'),
+        ];
+
+        $ids = entryQuery()->search(['query' => $query, 'subLeft' => true])->ids();
+
+        expect($ids)->toEqualCanonicalizing(array_map(fn (string $key) => $entries[$key]->id, $expected));
+    })->with([
+        'punctuation' => ['&', []],
+        'empty phrase' => ['""', []],
+        'punctuation in an OR group' => ['hello OR &', ['hello']],
+        'explicit attribute wildcard' => ['title:*', ['hello', 'other']],
+    ]);
+
     test('finds elements by slug', function () {
         $entry = createIndexedEntry('My Title', 'my-custom-slug');
 

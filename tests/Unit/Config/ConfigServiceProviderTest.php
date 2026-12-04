@@ -124,14 +124,14 @@ it('rejects malformed craft roots', function (mixed $root) {
         ->toThrow(InvalidArgumentException::class, 'Configuration [craft] must be an array; got '.get_debug_type($root).'.');
 })->with([null, false, 42, 'invalid']);
 
-it('loads environment variables when configuration is cached', function () {
+it('loads environment variables when configuration is cached, keeping the last value of a repeated key', function () {
     $filesystem = new Filesystem;
     $basePath = sys_get_temp_dir().'/craft-cached-env-test-'.bin2hex(random_bytes(8));
 
     try {
         $filesystem->ensureDirectoryExists("$basePath/bootstrap/cache");
         $filesystem->put("$basePath/bootstrap/cache/config.php", '<?php return [];');
-        $filesystem->put("$basePath/.env", 'CRAFT_CACHED_ENV_TEST=loaded-from-dotenv'.PHP_EOL);
+        $filesystem->put("$basePath/.env", 'CRAFT_CACHED_ENV_TEST=overridden'.PHP_EOL.'CRAFT_CACHED_ENV_TEST=loaded-from-dotenv'.PHP_EOL);
 
         $app = new Application($basePath);
         $app->useEnvironmentPath($basePath);
@@ -142,7 +142,8 @@ it('loads environment variables when configuration is cached', function () {
         new ConfigServiceProvider($app)->register();
 
         expect($app->configurationIsCached())->toBeTrue();
-        expect(Env::parse('$CRAFT_CACHED_ENV_TEST'))->toBe('loaded-from-dotenv');
+        expect(Env::parse('$CRAFT_CACHED_ENV_TEST'))->toBe('loaded-from-dotenv')
+            ->and(defined('CRAFT_CACHED_ENV_TEST'))->toBeFalse();
     } finally {
         $filesystem->deleteDirectory($basePath);
     }
@@ -395,6 +396,13 @@ it('forwards the renamed routing, security, user, and garbage collection setting
         ->and($config->security->maxInvalidLogins)->toBeFalse()
         ->and($config->storeUserIps)->toBeFalse()
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain('env:CRAFT_DISABLE_2FA', 'env:CRAFT_MAX_INVALID_LOGINS', GeneralConfig::class.'::storeUserIps');
+});
+
+it('forwards a renamed setting’s fluent method called in another case, as PHP allows', function () {
+    $config = app(GeneralConfig::class)->setPasswordpath('reset-password');
+
+    expect($config->routing->getSetPasswordPath())->toBe('reset-password')
+        ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain(GeneralConfig::class.'::setPasswordPath');
 });
 
 it('forwards the renamed control panel and user settings', function () {

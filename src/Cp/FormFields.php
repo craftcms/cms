@@ -36,6 +36,7 @@ use CraftCms\Cms\Cp\Components\SelectRich;
 use CraftCms\Cms\Cp\Components\Textarea;
 use CraftCms\Cms\Cp\Enums\CheckboxSelectPresentation;
 use CraftCms\Cms\Cp\Enums\Size;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -1502,7 +1503,11 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
             'disabled' => (bool) ($option['disabled'] ?? false),
             'data' => array_filter([
                 ...$data,
-                'indicator' => $status !== null ? ['fill' => Color::tryFromStatus((string) $status)->value ?? $status] : null,
+                'indicator' => $status !== null ? ['fill' => app(StatusHtml::class)->statusFill((string) $status) ?? match ((string) $status) {
+                    'turquoise' => Color::Teal->value,
+                    'grey' => Color::Gray->value,
+                    default => (string) $status,
+                }] : null,
                 'icon' => $icon,
                 'color' => $color,
                 'hint' => $hint,

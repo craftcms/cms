@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\CountryCodeField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\LabelField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Mcp\Capabilities\Addresses;
 use CraftCms\Cms\Mcp\Capabilities\Elements as ElementCapabilities;
 use CraftCms\Cms\Mcp\Capabilities\Users;
 use CraftCms\Cms\Mcp\Public\ElementQuery;
+use CraftCms\Cms\Mcp\Schema\FieldLayoutConfig;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\ProjectConfig\ProjectConfig as ProjectConfigPaths;
 use CraftCms\Cms\Support\Facades\Fields;
@@ -116,4 +121,13 @@ it('sets field layout tabs’ icons', function () {
         ->and($fetched['config']['tabs'][0]['icon'])->toBe('user')
         ->and($fetched['config']['tabs'][1]['icon'] ?? null)->toBeNull()
         ->and($stored['tabs'][0]['icon'])->toBe('user');
+});
+
+it('keeps mandatory native fields in field layout updates', function (): void {
+    $layout = app(FieldLayoutConfig::class)->make([
+        'tabs' => [['name' => 'Content', 'elements' => [['type' => CountryCodeField::class]]]],
+    ], Address::class);
+
+    expect(array_column($layout->getConfig()['tabs'][0]['elements'], 'type'))
+        ->toBe([LabelField::class, AddressField::class, CountryCodeField::class]);
 });

@@ -102,7 +102,7 @@
 <template>
   <div class="update">
     <div class="update-header">
-      <h2 class="text-xl font-semibold">{{ name }}</h2>
+      <h2 class="cp-h2">{{ name }}</h2>
 
       <div class="update-actions">
         <!-- Primary CTA -->
@@ -155,10 +155,16 @@
           </craft-button>
 
           <div slot="content">
-            <craft-action-item icon="clipboard" @click="copyHandle">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyHandle"
+            >
               {{ copyHandleLabel }}
             </craft-action-item>
-            <craft-action-item icon="clipboard" @click="copyPackage">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyPackage"
+            >
               {{ copyPackageLabel }}
             </craft-action-item>
           </div>

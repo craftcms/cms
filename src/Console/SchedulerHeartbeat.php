@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Console;
 
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Cache;
+use CraftCms\Cms\Shared\Models\Info;
 use Illuminate\Support\Facades\Date;
 
 /**
  * Tracks whether Laravel’s scheduler is running.
+ *
+ * The last run is stored in the `info` table, so every server that shares the database sees it.
  *
  * @internal
  *
@@ -17,8 +19,6 @@ use Illuminate\Support\Facades\Date;
  */
 class SchedulerHeartbeat
 {
-    private const string CACHE_KEY = 'craft:scheduler-heartbeat';
-
     /**
      * How long after its last run the scheduler is considered stopped, in seconds.
      */
@@ -31,26 +31,25 @@ class SchedulerHeartbeat
      */
     public function record(): void
     {
-        Cache::forever(self::CACHE_KEY, Date::now()->getTimestamp());
+        Info::withoutTimestamps(fn () => Info::fetch()->update(['schedulerLastRanAt' => Date::now()]));
     }
 
     /**
-     * Returns when something last ran `schedule:run`, or `null` if nothing has since the cache was last cleared.
+     * Returns when something last ran `schedule:run`, or `null` if nothing ever has.
      */
     public function lastRanAt(): ?CarbonInterface
     {
-        $timestamp = Cache::get(self::CACHE_KEY);
-
-        // Redis returns numbers as numeric strings
-        return is_numeric($timestamp) ? Date::createFromTimestamp((int) $timestamp, date_default_timezone_get()) : null;
+        return Info::fetch()->schedulerLastRanAt;
     }
 
     /**
      * Returns whether something has run `schedule:run` in the last three minutes.
      *
-     * It stays `true` while the scheduler is paused or the system is offline. It needs a cache store
-     * shared with the server that runs `schedule:run`, and returns `false` for up to a minute after
-     * the cache is cleared, so treat `false` as a reason to fall back, not as an error.
+     * It stays `true` while the scheduler is paused or the system is offline. The scheduler doesn’t
+     * record its runs while a Craft update is pending, so it returns `false` from three minutes into a
+     * pending update until the scheduler’s first run after it. On `false`, either do the work another
+     * way, as garbage collection does, or hide work that only the scheduler can finish, as release
+     * scheduling does.
      */
     public function isRunning(): bool
     {

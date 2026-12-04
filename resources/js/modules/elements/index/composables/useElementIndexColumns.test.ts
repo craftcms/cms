@@ -148,4 +148,64 @@ describe('useElementIndexColumns', () => {
     expect(restore()).toBeNull();
     expect(viewState.value.sources?.['*']?.visible).toEqual(['author']);
   });
+
+  function sourceColumns(source: {tableAttributes?: string | null}) {
+    return useElementIndexColumns(
+      {
+        tableColumns: [
+          {label: 'Title', value: 'title'},
+          {label: 'Post Date', value: 'postDate'},
+          {label: 'Author', value: 'author'},
+        ],
+        source: {key: 'custom:x', type: 'custom', label: 'Main', ...source},
+        defaultTableColumns: ['author'],
+      },
+      ref<ViewState>({showHeaderColumn: true, static: false}),
+      {key: 'title', label: 'Title'},
+      visitor
+    );
+  }
+
+  // Sources saved with every column unchecked store `'-'`.
+  it('shows only the pinned column for a source saved without columns', () => {
+    const {tableColumns, columnOrder, columnOptions, isDefault} = sourceColumns(
+      {tableAttributes: '-'}
+    );
+
+    expect(tableColumns.value).toEqual([]);
+    expect(columnOrder.value).toEqual(['title']);
+    expect(isDefault.value).toBe(true);
+    expect(columnOptions.value).toEqual([
+      {label: 'Title', value: 'title', disabled: true, checked: true},
+      {label: 'Author', value: 'author'},
+      {label: 'Post Date', value: 'postDate'},
+    ]);
+  });
+
+  it('adds and resets columns on a source saved without columns', () => {
+    const {tableColumns, isDefault, resetToDefault} = sourceColumns({
+      tableAttributes: '-',
+    });
+
+    tableColumns.value = ['postDate'];
+    expect(tableColumns.value).toEqual(['postDate']);
+    expect(visitor.merge).toHaveBeenLastCalledWith(
+      {columns: ['postDate']},
+      expect.anything()
+    );
+    expect(isDefault.value).toBe(false);
+
+    expect(resetToDefault()).toEqual({
+      params: {columns: null},
+      only: ['data', 'viewState'],
+    });
+    expect(tableColumns.value).toEqual([]);
+  });
+
+  it.each([{}, {tableAttributes: null}])(
+    'shows the default columns for a source with %o',
+    (source) => {
+      expect(sourceColumns(source).tableColumns.value).toEqual(['author']);
+    }
+  );
 });

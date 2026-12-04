@@ -110,7 +110,7 @@
       ></craft-icon>
       <craft-icon
         v-else-if="hasError"
-        name="alert-circle"
+        name="triangle-exclamation"
         class="icon-error"
       ></craft-icon>
     </div>

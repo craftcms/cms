@@ -7,6 +7,7 @@ namespace CraftCms\Yii2Adapter\LooseEnds;
 use Carbon\CarbonImmutable;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\TerminalCommands;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Facades\Cache;
@@ -51,7 +52,9 @@ class LooseEndsUtility extends Utility
     #[Override]
     public static function contentHtml(): string
     {
-        return template('yii2-adapter/_components/utilities/LooseEnds', self::report());
+        $source = request()->query('source');
+
+        return template('yii2-adapter/_components/utilities/LooseEnds', self::report(is_string($source) ? $source : ''));
     }
 
     #[Override]
@@ -63,14 +66,23 @@ class LooseEndsUtility extends Utility
     /**
      * Runs the checks, and returns the report.
      *
+     * @param string $source Which “Templates and Custom Code” items to show: `project` for the project’s own,
+     * `plugin:<handle>` for a plugin’s, or anything else for all of them. That’s the only section plugin usage is
+     * recorded in, so the other sections are always shown in full.
      * @return array{
-     *     sections: list<array{label: string, intro: string, items: list<array<string, mixed>>}>,
+     *     sections: list<array{
+     *         key: string,
+     *         label: string,
+     *         intro: string,
+     *         items: list<array<string, mixed>>,
+     *         filters: list<array{label: string, count: int, icon: string|null, iconSvg: string|null, url: string, current: bool}>,
+     *     }>,
      *     outstanding: int,
      *     environment: string,
      *     commands: array{cleanup: string, remove: string},
      * }
      */
-    public static function report(): array
+    public static function report(string $source = ''): array
     {
         // Saved before the checks run, so they report a failure to save it.
         app(LegacyUsage::class)->flush();
@@ -86,15 +98,41 @@ class LooseEndsUtility extends Utility
             ...array_map(fn(Finding $finding) => self::findingItem($finding), $findings),
             ...$usages->map(fn(stdClass $row) => self::usageItem($row))->all(),
         ];
-
         $sections = [];
 
         foreach (Section::cases() as $section) {
             $sectionItems = array_values(array_filter($items, fn(array $item) => $item['section'] === $section));
 
-            if ($sectionItems !== []) {
-                $sections[] = ['label' => $section->label(), 'intro' => $section->intro(), 'items' => $sectionItems];
+            if ($sectionItems === []) {
+                continue;
             }
+
+            $filters = [];
+
+            if ($section === Section::Code) {
+                $sourceFilters = self::sourceFilters($sectionItems);
+                $source = isset($sourceFilters[$source]) ? $source : '';
+
+                foreach ($sourceFilters as $value => $filter) {
+                    $filters[] = [
+                        ...$filter,
+                        'url' => route('craft.cp.utilities.show', ['id' => self::id(), ...($value !== '' ? ['source' => $value] : [])]) . '#loose-ends-' . $section->value,
+                        'current' => $value === $source,
+                    ];
+                }
+
+                if ($source !== '') {
+                    $sectionItems = array_values(array_filter($sectionItems, fn(array $item) => self::itemSource($item) === $source));
+                }
+            }
+
+            $sections[] = [
+                'key' => $section->value,
+                'label' => $section->label(),
+                'intro' => $section->intro(),
+                'items' => $sectionItems,
+                'filters' => $filters,
+            ];
         }
 
         return [
@@ -106,6 +144,60 @@ class LooseEndsUtility extends Utility
                 'remove' => app(TerminalCommands::class)->composer('remove craftcms/yii2-adapter'),
             ],
         ];
+    }
+
+    /**
+     * Returns the options for filtering a section’s items by where they come from, with how many items each one
+     * matches, or nothing when no plugin’s usage is listed. Options that match nothing are left out.
+     *
+     * @param list<array<string, mixed>> $items
+     * @return array<string, array{label: string, count: int, icon: string|null, iconSvg: string|null}> Keyed by the
+     * `source` value that selects them, which is empty for all items.
+     */
+    private static function sourceFilters(array $items): array
+    {
+        $plugins = [];
+
+        foreach ($items as $item) {
+            if (isset($item['plugin'])) {
+                $plugins['plugin:' . $item['plugin']['handle']] ??= [
+                    'label' => $item['plugin']['name'],
+                    'count' => 0,
+                    'icon' => null,
+                    'iconSvg' => $item['plugin']['iconSvg'],
+                ];
+                $plugins['plugin:' . $item['plugin']['handle']]['count']++;
+            }
+        }
+
+        if ($plugins === []) {
+            return [];
+        }
+
+        uasort($plugins, fn(array $a, array $b) => strnatcasecmp($a['label'], $b['label']));
+
+        $projectCount = count($items) - array_sum(array_column($plugins, 'count'));
+
+        return [
+            '' => ['label' => t('All issues', category: 'yii2-adapter'), 'count' => count($items), 'icon' => 'layer-group', 'iconSvg' => null],
+            ...($projectCount > 0 ? ['project' => [
+                'label' => t('Project only', category: 'yii2-adapter'),
+                'count' => $projectCount,
+                'icon' => 'folder',
+                'iconSvg' => null,
+            ]] : []),
+            ...$plugins,
+        ];
+    }
+
+    /**
+     * Returns the `source` value of the filter an item belongs to.
+     *
+     * @param array<string, mixed> $item
+     */
+    private static function itemSource(array $item): string
+    {
+        return isset($item['plugin']) ? 'plugin:' . $item['plugin']['handle'] : 'project';
     }
 
     /**
@@ -135,13 +227,17 @@ class LooseEndsUtility extends Utility
      */
     private static function usageItem(stdClass $row): array
     {
+        $location = self::location($row->file, $row->line !== null ? (int)$row->line : null);
+        $plugin = isset($row->plugin) ? self::plugin($row->plugin) : null;
+
         return [
             'section' => Section::tryFrom($row->section) ?? Section::Code,
             'severity' => Severity::tryFrom($row->severity) ?? Severity::Breaks,
             'title' => $row->message,
             'fix' => null,
             'detail' => null,
-            'location' => self::location($row->file, $row->line !== null ? (int)$row->line : null),
+            'location' => $location,
+            'plugin' => $plugin,
             'url' => null,
             'urlLabel' => null,
             'iconSvg' => null,
@@ -150,9 +246,27 @@ class LooseEndsUtility extends Utility
             'resolveUrl' => route('craft.cp.utilities.yii2-loose-ends.resolve', ['id' => $row->id]),
             'action' => self::promptAction([
                 "Issue: $row->message",
-                ...($row->file !== null ? ['Location: ' . self::location($row->file, $row->line !== null ? (int)$row->line : null) . ' (where it last ran)'] : []),
-            ], 'Fix the same pattern anywhere else in the project too.', markResolved: true),
+                ...($plugin !== null ? ["Plugin: {$plugin['name']} ($row->plugin), installed from a local path"] : []),
+                ...($location !== null ? ['Location: ' . $location . ($plugin !== null ? ', relative to the plugin’s folder' : '') . ' (where it last ran)'] : []),
+            ], $plugin !== null
+                ? 'The plugin is installed from a local path, so its files count as the project’s own here. Fix it in the plugin, and fix the same pattern anywhere else in the plugin too.'
+                : 'Fix the same pattern anywhere else in the project too.', markResolved: true),
         ];
+    }
+
+    /**
+     * Returns a plugin’s handle, name, and icon, or its handle as its name and no icon if it’s no longer installed.
+     *
+     * @return array{handle: string, name: string, iconSvg: string|null}
+     */
+    private static function plugin(string $handle): array
+    {
+        $plugins = app(Plugins::class);
+        $info = $plugins->getComposerPluginInfo($handle);
+
+        return $info !== null
+            ? ['handle' => $handle, 'name' => $info['name'] ?? $handle, 'iconSvg' => $plugins->getPluginIconSvg($handle)]
+            : ['handle' => $handle, 'name' => $handle, 'iconSvg' => null];
     }
 
     /**

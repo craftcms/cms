@@ -2,8 +2,7 @@
   import type {UrlMethodPair} from '@inertiajs/core';
   import {router} from '@inertiajs/vue3';
   import {computed} from 'vue';
-  import type {ActionItem} from '@/common/types';
-  import {useAppLayout} from '@/common/composables/useAppLayout';
+  import type {FormAction} from '@/common/types';
   import UiPage from '@/pages/Ui.vue';
   import type {UiPayload} from '@/modules/ui/types';
 
@@ -18,7 +17,7 @@
     };
   }>();
 
-  const actions = computed<ActionItem[]>(() => {
+  const formActions = computed<FormAction[]>(() => {
     const deleteAction = props.deleteAction;
 
     if (!deleteAction) {
@@ -37,10 +36,13 @@
       },
     ];
   });
-
-  useAppLayout(() => ({formActions: actions.value}));
 </script>
 
 <template>
-  <UiPage :ui="ui" :submit="submit" :elevated-fields="elevatedFields" />
+  <UiPage
+    :ui="ui"
+    :submit="submit"
+    :elevated-fields="elevatedFields"
+    :form-actions="formActions"
+  />
 </template>

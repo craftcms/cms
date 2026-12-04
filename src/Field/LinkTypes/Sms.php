@@ -34,8 +34,7 @@ class Sms extends BaseTextLinkType
     {
         preg_match('/^([^?&]*)(?:[?&]+(.*))?$/', $value, $matches);
         $root = $matches[1];
-        $qs = $matches[2] ?? null;
-        $qs = str_replace(' ', '%20', $qs);
+        $qs = str_replace(' ', '%20', $matches[2] ?? '');
         $value = sprintf('%s%s', $root, $qs ? "&$qs" : '');
 
         return parent::normalizeValue($value);

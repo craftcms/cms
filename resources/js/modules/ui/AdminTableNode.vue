@@ -53,7 +53,11 @@
     TableNodePayload,
     TableRow,
   } from './table-types';
-  import {showError, showNotice} from '@/modules/messages/messages';
+  import {
+    showError,
+    showMessagesFromResponse,
+    showNotice,
+  } from '@/modules/messages/messages';
 
   const props = defineProps<{
     node: TableNodePayload;
@@ -522,7 +526,8 @@
     deletePending.value = true;
 
     try {
-      await actionClient.delete(url, {data});
+      const response = await actionClient.delete(url, {data});
+      showMessagesFromResponse(response.data);
 
       return true;
     } catch (error: any) {
