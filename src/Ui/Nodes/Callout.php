@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Components\Callout as CalloutComponent;
+use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
@@ -33,6 +34,8 @@ class Callout implements FieldGridItem
     private bool $dismissible = false;
 
     private int $width = 100;
+
+    private bool $allowHtml = false;
 
     public function __construct(
         private readonly string $uid,
@@ -95,6 +98,16 @@ class Callout implements FieldGridItem
         return $this;
     }
 
+    /**
+     * Keeps HTML in the content, sanitized, rather than showing it as text.
+     */
+    public function allowHtml(bool $allowHtml = true): static
+    {
+        $this->allowHtml = $allowHtml;
+
+        return $this;
+    }
+
     public function width(int $width): static
     {
         $this->width = $width;
@@ -115,7 +128,9 @@ class Callout implements FieldGridItem
     public function props(): array
     {
         return [
-            'html' => Markdown::parse(Html::encode($this->content), 'pre-encoded'),
+            'html' => $this->allowHtml
+                ? HtmlSanitizers::sanitize(Markdown::parse($this->content))
+                : Markdown::parse(Html::encode($this->content), 'pre-encoded'),
             'variant' => $this->variant,
             ...array_filter([
                 'appearance' => $this->appearance,

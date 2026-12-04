@@ -114,9 +114,7 @@ it('renders utility pages', function (string $url, string $title, array $extraCo
     [
         'url' => '/utilities/project-config',
         'title' => 'Project Config',
-        'extraContent' => [
-            ['rendered' => '<ProjectConfig'],
-        ],
+        'ui' => true,
     ],
     ['url' => '/utilities/php-info', 'title' => 'PHP Info'],
     [

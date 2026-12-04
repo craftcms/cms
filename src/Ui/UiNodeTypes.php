@@ -14,6 +14,7 @@ use CraftCms\Cms\Ui\Nodes\Card;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\ElementIndex;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Form;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -47,6 +48,7 @@ class UiNodeTypes extends TypeRegistry
         Button::class,
         Callout::class,
         Card::class,
+        Form::class,
         CopyAttribute::class,
         ElementIndex::class,
         Field::class,

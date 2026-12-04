@@ -33,3 +33,15 @@ it('renders a card’s label and actions across its top, and the rest as its bod
         ->and($body->text(normalizeWhitespace: false))->toBe("Hello\n<there>")
         ->and(explode(' ', $body->attr('class')))->toContain('whitespace-pre-wrap', 'font-mono');
 });
+
+it('renders a labeled button with its variant, a prefix icon, and as a download', function () {
+    $payload = app(UiResolver::class)->resolve(Ui::make([
+        Button::make('download', 'Download')->icon('download')->url('/download')->variant('accent')->download(),
+    ]), new UiContext);
+    $button = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('craft-button');
+
+    expect($button->attr('variant'))->toBe('accent')
+        ->and($button->attr('download'))->not->toBeNull()
+        ->and($button->filter('craft-icon')->attr('slot'))->toBe('prefix')
+        ->and($button->text())->toBe('Download');
+});

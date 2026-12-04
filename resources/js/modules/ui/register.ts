@@ -11,6 +11,7 @@ import ComboboxControl from './ComboboxControl.vue';
 import UiRenderer from './UiRenderer.vue';
 import ButtonNode from './ButtonNode.vue';
 import CardNode from './CardNode.vue';
+import FormNode from './FormNode.vue';
 import GroupNode from './GroupNode.vue';
 import LightswitchControl from './LightswitchControl.vue';
 import MoneyControl from './MoneyControl.vue';
@@ -77,6 +78,7 @@ export function registerUiComponents(
   components.register('craft:copy-attribute', CopyAttributeNode);
   components.register('craft:button', ButtonNode);
   components.register('craft:card', CardNode);
+  components.register('craft:form', FormNode);
   components.register('craft:group', GroupNode);
   components.register('craft:tab', TabNode);
   components.register('craft:template-content', TemplateContentNode);

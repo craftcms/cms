@@ -29,6 +29,12 @@ class Button implements Node
 
     private bool $slideout = false;
 
+    private bool $submit = false;
+
+    private ?string $variant = null;
+
+    private bool $download = false;
+
     private function __construct(
         private readonly string $uid,
         private readonly string $label,
@@ -56,6 +62,16 @@ class Button implements Node
         return $this;
     }
 
+    /**
+     * The `craft-button` variant, such as `primary`, or a color like `accent`.
+     */
+    public function variant(?string $variant): static
+    {
+        $this->variant = $variant;
+
+        return $this;
+    }
+
     public function url(?string $url): static
     {
         $this->url = $url;
@@ -69,6 +85,26 @@ class Button implements Node
     public function slideout(bool $slideout = true): static
     {
         $this->slideout = $slideout;
+
+        return $this;
+    }
+
+    /**
+     * Downloads the URL’s file, rather than going to it.
+     */
+    public function download(bool $download = true): static
+    {
+        $this->download = $download;
+
+        return $this;
+    }
+
+    /**
+     * Submits the {@see Form} the button is in, or the screen’s own form outside one.
+     */
+    public function submit(bool $submit = true): static
+    {
+        $this->submit = $submit;
 
         return $this;
     }
@@ -91,6 +127,9 @@ class Button implements Node
             'iconOnly' => $this->iconOnly,
             'url' => $this->url,
             'slideout' => $this->slideout,
+            ...($this->submit ? ['submit' => true] : []),
+            ...($this->variant !== null ? ['variant' => $this->variant] : []),
+            ...($this->download ? ['download' => true] : []),
         ];
     }
 
@@ -111,12 +150,15 @@ class Button implements Node
             ? Html::tag('craft-icon', '', array_filter([
                 'name' => $props['icon'],
                 'label' => $props['iconOnly'] ? $props['label'] : null,
+                'slot' => $props['iconOnly'] ? null : 'prefix',
             ]))
             : '';
 
         return Html::tag('craft-button', $icon.($props['iconOnly'] ? '' : Html::encode($props['label'])), array_filter([
+            'type' => ($props['submit'] ?? false) ? 'submit' : null,
             'href' => $props['url'],
-            'variant' => $props['iconOnly'] ? 'plain' : null,
+            'variant' => $props['iconOnly'] ? 'plain' : ($props['variant'] ?? null),
+            'download' => $props['download'] ?? null,
             'size' => $props['iconOnly'] ? 'small' : null,
             'icon' => $props['iconOnly'] ?: null,
             'data-slideout' => $props['slideout'] ?: null,

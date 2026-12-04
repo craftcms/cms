@@ -33,10 +33,6 @@ const pageComponents = {
   Updates: defineAsyncComponent(
     () => import('@/modules/updater/components/Updates.vue')
   ),
-  ProjectConfig: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/project-config/ProjectConfig.vue')
-  ),
   AssetIndexes: defineAsyncComponent(
     () =>
       import('@/modules/utilities/components/asset-indexes/AssetIndexes.vue')
