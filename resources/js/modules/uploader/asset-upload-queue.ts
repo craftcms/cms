@@ -1,4 +1,4 @@
-import {actionClient} from '@craftcms/ui';
+import {actionClient, t} from '@craftcms/ui';
 import {router} from '@inertiajs/vue3';
 import {store} from '@/routes/craft/actions/craft/cp/uploads';
 import ResolveUploadConflictController from '@actions/Assets/ResolveUploadConflictController';
@@ -148,25 +148,28 @@ export class AssetUploadQueue extends UploadQueue<
       );
     };
     if (reason === 'conflict') {
+      const message = error ?? job.result!.conflict!;
       job.notification.showDetails(
-        createUploadConflictDetails(error ?? job.result!.conflict!, onChoice)
+        createUploadConflictDetails(message, onChoice),
+        {announcement: message}
       );
       return;
     }
     const duplicates = job.result!.duplicates!;
+    const message =
+      error ?? uploadDuplicatesMessage(job.upload.file.name, duplicates.length);
+    // Titled for why it's waiting; the message below names the file
+    const title = t('Possible duplicate upload');
     job.notification.showDetails(
-      createUploadConflictDetails(
-        error ??
-          uploadDuplicatesMessage(job.upload.file.name, duplicates.length),
-        onChoice,
-        {
-          duplicates,
-          navigate: (url) => router.visit(url),
-          onCompare: () => {
-            void this.compare(job);
-          },
-        }
-      )
+      createUploadConflictDetails(message, onChoice, {
+        duplicates,
+        filename: job.upload.file.name,
+        navigate: (url) => router.visit(url),
+        onCompare: () => {
+          void this.compare(job);
+        },
+      }),
+      {title, announcement: error ?? `${title}. ${message}`}
     );
   }
 

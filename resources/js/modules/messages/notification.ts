@@ -14,6 +14,12 @@ export interface NotificationSettings {
   details?: string | Node | ArrayLike<Node> | null;
   /** Stays until it's dismissed. */
   persist?: boolean;
+  /**
+   * Whether it's announced when it appears: its message, with its details when
+   * they're plain text. Defaults to `true`. Callers that announce at the
+   * moments that matter themselves, with `announce()`, set it to `false`.
+   */
+  announce?: boolean;
   class?: string | null;
   animate?: boolean;
   [key: string]: unknown;
@@ -182,6 +188,18 @@ export class Notification {
     element.classList.toggle('notification--entering', this.#animate());
     messages.addNotification(this);
 
+    if (this.settings.announce !== false) {
+      this.announce(
+        [
+          this.message,
+          typeof details === 'string' ? this.#details?.textContent : '',
+        ]
+          .map((text) => text?.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join(' ')
+      );
+    }
+
     if (this.#originalActiveElement) {
       element.focus();
     }
@@ -219,11 +237,28 @@ export class Notification {
     return Notification.createIconButton(t('Close'));
   }
 
-  updateMessage(message: string): void {
+  /** Replaces its message, announcing the new one unless told not to. */
+  updateMessage(message: string, {announce = true} = {}): void {
+    const changed = message !== this.message;
     this.message = message;
     if (this.#messageElement) {
       this.#messageElement.textContent = message;
     }
+    if (announce && changed) {
+      this.announce(message);
+    }
+  }
+
+  /**
+   * Announces `text` to screen readers, as a line of its own, after what kind of
+   * notification it is. With `action`, it says where the choice it needs is made.
+   */
+  announce(text: string, {action = false} = {}): void {
+    messagesElement()?.announce(text, {
+      type: this.settings.iconLabel ?? undefined,
+      action,
+      notification: this.element,
+    });
   }
 
   async getDetails(): Promise<
@@ -384,14 +419,19 @@ export class Notification {
       return;
     }
 
-    if (
-      this.#originalActiveElement instanceof HTMLElement &&
-      this.element.contains(document.activeElement)
-    ) {
-      this.#originalActiveElement.focus();
+    const messages = messagesElement();
+
+    if (this.element.contains(document.activeElement)) {
+      if (
+        this.#originalActiveElement instanceof HTMLElement &&
+        this.#originalActiveElement.isConnected
+      ) {
+        this.#originalActiveElement.focus();
+      } else {
+        messages?.returnFocus(this.element);
+      }
     }
 
-    const messages = messagesElement();
     this.element.classList.add('notification--leaving');
     messages?.updateStack();
     await this.#waitForTransition();

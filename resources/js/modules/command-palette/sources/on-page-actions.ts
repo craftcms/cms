@@ -7,6 +7,7 @@ import {listedShortcuts} from '@/common/shortcuts';
 import {menuShortcutHotkey} from '../keys';
 import {labelScore, normalize} from '../rank';
 import {getNotifications} from '../../notifications/store';
+import {GO_TO_MESSAGES} from '../../messages/components/cp-messages';
 import {fieldLabel, trail} from './on-this-page';
 import type {CommandPaletteItem, CommandPaletteProvider} from '../types';
 
@@ -63,6 +64,29 @@ function notificationsAction(): CommandPaletteItem {
     keywords: 'alerts inbox mentions reviews',
     view: {type: 'notifications'},
   };
+}
+
+/**
+ * Moves focus to the messages in the page's corner, such as upload progress,
+ * while there are any. Not the user's notifications above, which are a
+ * different thing.
+ */
+function messagesAction(): CommandPaletteItem[] {
+  if (!document.documentElement.hasAttribute('data-cp-messages')) {
+    return [];
+  }
+
+  return [
+    {
+      id: 'go-to-messages',
+      label: t('Go to messages'),
+      description: t('This page'),
+      icon: 'message',
+      keywords: 'toasts alerts uploads notices',
+      shortcut: workingShortcut(GO_TO_MESSAGES),
+      run: () => document.querySelector<HTMLElement>('cp-messages')?.focus(),
+    },
+  ];
 }
 
 function text(element: Element | null | undefined): string {
@@ -264,7 +288,8 @@ function pageMenuActions(): CommandPaletteItem[] {
 }
 
 /**
- * Actions for the page being viewed: the user's notifications, the chrome's
+ * Actions for the page being viewed: the user's notifications, the messages
+ * in the page's corner, the chrome's
  * own toggles, its Matrix fields' blocks, the element's other drafts and
  * revisions, the site switcher's sites, and the page's action menus.
  */
@@ -272,6 +297,7 @@ export function onPageActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
   return [
     ...pageMenuActions(),
     notificationsAction(),
+    ...messagesAction(),
     globalNavigationAction(),
     {
       id: 'keyboard-shortcuts',

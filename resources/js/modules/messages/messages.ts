@@ -22,6 +22,8 @@ export interface MessageSettings {
   iconLabel?: string;
   details?: string | HTMLElement;
   persist?: boolean;
+  /** Whether it's announced when it appears. Defaults to `true`. */
+  announce?: boolean;
   /** The server-assigned id. JSON responses pass it here so the legacy `displaySuccess(message, settings)` idiom dedupes too. */
   id?: string;
   [key: string]: unknown;
@@ -47,6 +49,10 @@ export interface CpNotification {
   closeButton: HTMLElement | null;
   close(): void;
   on(event: string, handler: () => void): void;
+  /** Replaces the message shown as its title, where it can, announcing it unless told not to. */
+  updateMessage?(message: string, options?: {announce?: boolean}): void;
+  /** Announces `text` to screen readers, where it can, saying where to act with `action`. */
+  announce?(text: string, options?: {action?: boolean}): void;
 }
 
 type DisplayNotification = (
