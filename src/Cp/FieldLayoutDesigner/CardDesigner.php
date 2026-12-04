@@ -7,10 +7,12 @@ namespace CraftCms\Cms\Cp\FieldLayoutDesigner;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\Html\StatusHtml;
+use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\Field\Icon as IconField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -107,15 +109,20 @@ class CardDesigner
     {
         $showThumb ??= $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
         $thumbAlignment = $fieldLayout->getCardThumbAlignment();
-        $cover = $showThumb && $fieldLayout->getCardThumbStyle() !== 'normal';
+        $iconFieldThumb = $showThumb && $this->firstThumbSourceIsIconField($fieldLayout);
+        // Icon thumbnails never cover the card.
+        $cover = $showThumb && ! $iconFieldThumb && $fieldLayout->getCardThumbStyle() !== 'normal';
         $sampleElement = $this->sampleElement($fieldLayout);
         $sampleUser = $sampleElement instanceof User ? $sampleElement : null;
         $labelText = $sampleUser?->getName() ?? t('The Quick Brown Fox');
 
-        // A sample user shows their default avatar, unless a field supplies the thumbnail.
-        $avatarHtml = $showThumb && $sampleUser && ! $fieldLayout->hasThumbField()
-            ? $sampleUser->getThumbHtml(120)
-            : null;
+        // An Icon field’s thumbnail is an icon, so it shows the Icon field type’s own icon, as an element’s cards would
+        // show its value. A sample user shows their default avatar, unless a field supplies the thumbnail.
+        $sampleThumbHtml = match (true) {
+            $iconFieldThumb => Icons::thumbHtml(IconField::icon()),
+            $showThumb && $sampleUser && ! $fieldLayout->hasThumbField() => $sampleUser->getThumbHtml(120),
+            default => null,
+        };
 
         // get heading
         $headingHtml = Html::tag('craft-truncate',
@@ -169,7 +176,7 @@ class CardDesigner
             'coverSrc' => $cover ? $previewSrc : null,
             'coverLuminance' => self::PREVIEW_COVER_LUMINANCE[$theme],
             'thumbnailHtml' => $thumbnailHtml,
-            'avatarHtml' => $avatarHtml,
+            'sampleThumbHtml' => $sampleThumbHtml,
             'labelText' => $labelText,
             // Only entry cards have a label in their header (their entry type's), which the preview shows as it's set.
             'showHeader' => $fieldLayout->type === Entry::class,
@@ -177,6 +184,17 @@ class CardDesigner
             'statusIndicatorHtml' => $sampleElement ? app(StatusHtml::class)->componentStatusIndicatorHtml($sampleElement) : null,
         ])->render();
 
+    }
+
+    private function firstThumbSourceIsIconField(FieldLayout $fieldLayout): bool
+    {
+        $layoutElement = $fieldLayout->getElementByKey($fieldLayout->thumbSources[0] ?? '');
+
+        try {
+            return $layoutElement instanceof CustomField && $layoutElement->getField() instanceof IconField;
+        } catch (FieldNotFoundException) {
+            return false;
+        }
     }
 
     /**
