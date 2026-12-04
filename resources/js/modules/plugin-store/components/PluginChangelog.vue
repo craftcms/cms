@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import {formatDate, t} from '@craftcms/ui';
   import {onScopeDispose, shallowRef} from 'vue';
+  import SecurityAdvisoriesBadge from '@/common/components/SecurityAdvisoriesBadge.vue';
   import {getPluginChangelog} from '../api';
   import {apiDate} from '../dates';
   import type {ChangelogRelease, Plugin} from '../types';
@@ -43,8 +44,12 @@
         <div class="changelog__date">
           {{ formatDate(apiDate(release.date)) }}
         </div>
-        <div v-if="release.critical">
-          <craft-badge fill="red" size="small">{{ t('Critical') }}</craft-badge>
+        <div v-if="release.critical || release.securityAdvisories?.length">
+          <SecurityAdvisoriesBadge
+            :version="release.version"
+            :critical="release.critical"
+            :advisories="release.securityAdvisories"
+          />
         </div>
       </div>
       <!-- Release notes are HTML the Plugin Store renders from the changelog's Markdown. -->

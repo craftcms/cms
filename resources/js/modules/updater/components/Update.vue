@@ -6,12 +6,14 @@
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
   import UpdaterController from '@actions/Updates/UpdaterController';
   import {Form} from '@inertiajs/vue3';
+  import type {SecurityAdvisory} from '@/common/types';
 
   interface ReleaseInfo {
     version: string;
     date: string | null;
     critical: boolean;
     notes: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }
 
   const props = withDefaults(
