@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
+use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
@@ -378,6 +380,30 @@ test('attemptLogin returns user model on success', function () {
         ->assertOk()
         ->assertJsonPath('modelName', 'user');
 });
+
+test('attemptLogin only rehashes passwords it verified', function (string $password, bool $rehashed) {
+    $user = User::findOne();
+    $outdatedHash = Hash::make('craftcms2018!!', ['rounds' => 5]);
+    UserModel::whereKey($user->id)->update(['password' => $outdatedHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => $password,
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash !== $outdatedHash)->toBe($rehashed)
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue()
+        ->and(Hash::check('wrongpassword', $storedHash))->toBeFalse();
+})->with([
+    'correct password' => ['craftcms2018!!', true],
+    'unchecked wrong password' => ['wrongpassword', false],
+]);
 
 test('attemptLogin dispatches Failed event on wrong credentials', function () {
     Event::fake([Failed::class]);

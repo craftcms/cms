@@ -119,8 +119,8 @@ test('authenticating event can block auth', function () {
 test('authenticating event can skip password check', function () {
     $user = UserModel::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
-        $event->performAuthentication = false;
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user) {
+        $event->performAuthentication = $event->user?->id !== $user->id;
     });
 
     $result = $this->auth->authenticate($user, ['password' => 'wrongpassword']);
