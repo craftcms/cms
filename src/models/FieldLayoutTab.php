@@ -216,7 +216,7 @@ class FieldLayoutTab extends FieldLayoutComponent
             if (!isset($layoutElement->uid)) {
                 $layoutElement->uid = StringHelper::UUID();
             }
-            $elementConfigs[] = ['type' => get_class($layoutElement)] + $layoutElement->toArray();
+            $elementConfigs[] = ['type' => $layoutElement::class] + $layoutElement->toArray();
         }
         return $elementConfigs;
     }
