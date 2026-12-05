@@ -188,7 +188,7 @@ class ProjectConfigTest extends TestCase
 
         // Expect the external storage to be unaware of anything
         self::assertSame('bax', $pc->get('common.box', true));
-        self::assertSame(null, $pc->get('common.fizz', true));
+        self::assertNull($pc->get('common.fizz', true));
     }
 
     public function testPreventChangesIfReadOnly(): void

@@ -42,7 +42,7 @@ class ArrayValidatorTest extends TestCase
      */
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertTrue(strlen($validator->$variableName) > 2);
+        self::assertGreaterThan(2, strlen($validator->$variableName));
 
         self::assertIsString($validator->$variableName);
     }

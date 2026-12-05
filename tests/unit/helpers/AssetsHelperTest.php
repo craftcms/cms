@@ -64,9 +64,9 @@ class AssetsHelperTest extends TestCase
     public function testTempFilePath(): void
     {
         $tempPath = Assets::tempFilePath();
-        self::assertNotFalse(strpos($tempPath, '' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp'));
+        self::assertStringContainsString('' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp', $tempPath);
         $tempPath = Assets::tempFilePath('test');
-        self::assertNotFalse(strpos($tempPath, '.test'));
+        self::assertStringContainsString('.test', $tempPath);
     }
 
     /**
