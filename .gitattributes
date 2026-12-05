@@ -27,6 +27,7 @@
 /README.md export-ignore
 /codeception.yml export-ignore
 /composer.lock export-ignore
+/docs/ export-ignore
 /ecs.php export-ignore
 /gulpfile.js export-ignore
 /lerna.json export-ignore
