@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vc65-5w85-qw47)
+- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`. (GHSA-vc65-5w85-qw47)
+
 ## 5.12.5 - 2026-12-01
 
 - Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))

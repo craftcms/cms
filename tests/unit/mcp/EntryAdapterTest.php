@@ -49,6 +49,56 @@ class EntryAdapterTest extends TestCase
         ], [], User::find()->admin()->one());
     }
 
+    public function testCreatingLiveEntriesRequiresSavePermission(): void
+    {
+        $adapter = $this->adapter();
+        $sectionUid = Craft::$app->getEntries()->getSectionById(1011)->uid;
+        $siteUid = Craft::$app->getSites()->getPrimarySite()->uid;
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $user = new User(['username' => 'mcp-drafter', 'email' => 'mcp-drafter@example.com', 'active' => true]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+        $permissions = Craft::$app->getUserPermissions();
+
+        try {
+            $permissions->saveUserPermissions($user->id, ["editSite:$siteUid", "viewEntries:$sectionUid", "createEntries:$sectionUid"]);
+            $user = User::find()->id($user->id)->status(null)->one();
+
+            try {
+                $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
+                self::fail('Users without saveEntries must not create live entries.');
+            } catch (ToolCallException $exception) {
+                self::assertStringContainsString('asUnpublishedDraft', $exception->getMessage());
+            }
+
+            self::assertNull(Entry::find()->sectionId(1011)->title('MCP live')->status(null)->one());
+
+            // Creating an unpublished draft still works with createEntries alone
+            $result = $adapter->createUnpublishedDraft(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP draft'], [], $user);
+            self::assertTrue($result['savedAsDraft']);
+            $draft = Entry::find()->id($result['element']['id'])->drafts()->status(null)->one();
+            self::assertNotNull($draft);
+            self::assertTrue($draft->getIsUnpublishedDraft());
+
+            // With saveEntries, the user can create live entries that they author
+            $permissions->saveUserPermissions($user->id, ["editSite:$siteUid", "viewEntries:$sectionUid", "createEntries:$sectionUid", "saveEntries:$sectionUid"]);
+            $user = User::find()->id($user->id)->status(null)->one();
+            $result = $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
+            $entry = Entry::find()->id($result['element']['id'])->status(null)->one();
+            self::assertNotNull($entry);
+            self::assertFalse($entry->getIsDraft());
+
+            // ...but not entries authored by someone else without savePeerEntries
+            $admin = User::find()->admin()->one();
+            $permissions->saveUserPermissions($user->id, ["editSite:$siteUid", "viewEntries:$sectionUid", "createEntries:$sectionUid", "saveEntries:$sectionUid", "viewPeerEntries:$sectionUid", "changeAuthorForPeerEntries:$sectionUid"]);
+            $user = User::find()->id($user->id)->status(null)->one();
+            $this->expectException(ToolCallException::class);
+            $this->expectExceptionMessage('not authorized to create live entries');
+            $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP peer', 'authorId' => $admin->id], [], $user);
+        } finally {
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
     private function adapter(): EntryAdapter
     {
         return Craft::$app->get('mcp')->getCapabilityContainer()->get(EntryAdapter::class);
