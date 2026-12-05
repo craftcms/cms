@@ -61,6 +61,7 @@
 - Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
 - Fixed a bug where users who were required to set up two-step verification couldn’t set up a method. ([#21393](https://github.com/craftcms/cms/pull/21393))
 - Fixed a bug where setting up an authenticator app never confirmed that it had been added. ([#21393](https://github.com/craftcms/cms/pull/21393))
+- Fixed a bug where `CraftCms\Cms\Image\Events\AssetTransformsInvalidating` listeners couldn’t cancel transform invalidation. ([#21402](https://github.com/craftcms/cms/pull/21402))
 - Fixed a bug where the `sentence()` collection macro added a comma to two-item lists. ([#21394](https://github.com/craftcms/cms/pull/21394))
 - Fixed a bug where saving a volume with an invalid title translation method silently reset it to the default. ([#21396](https://github.com/craftcms/cms/pull/21396))
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
