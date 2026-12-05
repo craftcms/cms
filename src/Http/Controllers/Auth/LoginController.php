@@ -106,10 +106,10 @@ readonly class LoginController extends AuthenticationController
                 return $this->handleLoginFailure($request, $this->auth->authError, $user);
             }
 
-            // Valid credentials
+            $passwordVerified = $this->auth->passwordVerified;
             $loginRateLimiter->clear($request);
 
-            if (config('hashing.rehash_on_login', true) && $user instanceof Model) {
+            if ($passwordVerified && config('hashing.rehash_on_login', true) && $user instanceof Model) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }
 
