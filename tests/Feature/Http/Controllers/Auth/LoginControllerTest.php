@@ -421,6 +421,23 @@ test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
         ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue();
 });
 
+test('attemptLogin keeps hashes from another algorithm when a listener skipped the password check', function () {
+    $user = User::findOne();
+    $argonHash = Hash::driver('argon2id')->make('craftcms2018!!');
+    UserModel::whereKey($user->id)->update(['password' => $argonHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    expect(UserModel::findOrFail($user->id)->password)->toBe($argonHash);
+});
+
 test('attemptLogin dispatches Failed event on wrong credentials', function () {
     Event::fake([Failed::class]);
 

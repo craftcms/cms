@@ -115,7 +115,8 @@ readonly class LoginController extends AuthenticationController
                 config('hashing.rehash_on_login', true) &&
                 $user instanceof Model &&
                 Hash::needsRehash($user->getAuthPassword()) &&
-                Hash::check($request->input('password'), $user->asElement()->getAuthPassword())
+                // Hashes from another algorithm can't be checked, and the hasher throws for them.
+                rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false)
             ) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }
