@@ -437,7 +437,7 @@ abstract class Controller extends \yii\web\Controller
 
         $data += [
             'modelName' => $modelName,
-            'modelClass' => get_class($model),
+            'modelClass' => $model::class,
             ($modelName ?? 'model') => $modelData,
         ];
 
