@@ -375,6 +375,23 @@ it('creates sqlite backups without data from ignored tables', function () {
     expect($sql)->not->toContain('INSERT INTO craft_cache');
 });
 
+it('includes data from every table in sqlite backups of databases with many tables', function () {
+    $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-many-tables.sqlite');
+    $tables = array_map(fn (int $i) => sprintf('craft_table%02d', $i), range(1, 60));
+
+    foreach ($tables as $table) {
+        $connection->statement("create table $table (id integer primary key)");
+        $connection->insert("insert into $table (id) values (1)");
+    }
+
+    $backupPath = $this->tempDir.'/sqlite-many-tables.sql';
+    app(Backups::class)->backupTo($backupPath, $connection);
+
+    preg_match_all('/^INSERT INTO "?(\w+)/m', file_get_contents($backupPath), $matches);
+
+    expect(array_values(array_unique($matches[1])))->toEqualCanonicalizing($tables);
+});
+
 it('restores sqlite backups into a file-backed database', function () {
     $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-source.sqlite');
     $source->statement('create table craft_cache (id integer primary key, value text)');

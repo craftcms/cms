@@ -33,9 +33,12 @@ class SqliteBackupCommand extends BackupCommand
         ];
 
         if (! empty($dataTables)) {
-            $parts[] = $this->resolveExecutable('sqlite3').' '.escapeshellarg((string) $config['database']).' '.escapeshellarg(
-                '.dump --data-only --nosys '.implode(' ', array_map($this->sqliteDotCommandArgument(...), $dataTables))
-            ).';';
+            // Run one `.dump` per table, because older sqlite3 shells (such as 3.40) silently drop
+            // dot-command arguments past the 51st.
+            $parts[] = $this->resolveExecutable('sqlite3').' '.escapeshellarg((string) $config['database']).' '.implode(' ', array_map(
+                fn (string $table): string => escapeshellarg('.dump --data-only --nosys '.$this->sqliteDotCommandArgument($table)),
+                $dataTables,
+            )).';';
         }
 
         $parts[] = 'printf %s\\\\n '.implode(' ', array_map(escapeshellarg(...), [
