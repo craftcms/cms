@@ -482,7 +482,6 @@ class AssetsController extends Controller
 
                 /** @var Asset|null $assetToReplace */
                 $assetToReplace = Asset::find()
-                    ->select(['elements.id'])
                     ->folderId($sourceAsset->folderId)
                     ->filename(Db::escapeParam($targetFilename))
                     ->site('*')

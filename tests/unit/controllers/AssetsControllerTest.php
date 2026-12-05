@@ -69,6 +69,35 @@ class AssetsControllerTest extends TestCase
         self::assertNull(Asset::find()->id($conflictingAsset->id)->one(), 'The conflicting asset was replaced.');
     }
 
+    public function testReplaceFileReplacesExistingAssetByFilename(): void
+    {
+        $assetsService = Craft::$app->getAssets();
+        $assetToReplace = Asset::find()->filename('shinybrad.png')->one();
+        $sourceAsset = Asset::find()->filename('shinybrad2.png')->one();
+
+        // Put the source asset in the same folder as the asset it will replace
+        self::assertTrue($assetsService->moveAsset($sourceAsset, $assetToReplace->getFolder(), 'upload.png'));
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'sourceAssetId' => $sourceAsset->id,
+            'targetFilename' => 'shinybrad.png',
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new AssetsController('assets', Craft::$app);
+        $response = $controller->actionReplaceFile();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('shinybrad.png', $response->data['filename']);
+
+        $replacedAsset = Asset::find()->id($assetToReplace->id)->one();
+        self::assertSame('shinybrad.png', $replacedAsset->getFilename());
+        self::assertSame($assetToReplace->folderId, $replacedAsset->folderId);
+        self::assertNull(Asset::find()->id($sourceAsset->id)->one(), 'The source asset was deleted.');
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/20601
      */
