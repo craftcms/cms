@@ -36,7 +36,7 @@
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
-- Fixed a bug where Imagick letterbox transforms could change a PNG’s bit depth or alter the requested fill color.
+- Fixed a bug where Imagick letterbox transforms could change a PNG’s bit depth or alter the requested fill color. ([#21397](https://github.com/craftcms/cms/pull/21397))
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
 - Fixed a bug where hosted MCP clients couldn’t complete uploads from the `assets_upload_prepare` MCP tool. ([#21333](https://github.com/craftcms/cms/issues/21333), [#21336](https://github.com/craftcms/cms/pull/21336))
 - Fixed styling bugs with icon thumbnails in element cards, chips, and card previews. ([#21306](https://github.com/craftcms/cms/issues/21306), [#21352](https://github.com/craftcms/cms/pull/21352))
