@@ -45,7 +45,7 @@
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 - Fixed a bug where elements’ site settings stored their creation and update dates in the system time zone rather than UTC. ([#21369](https://github.com/craftcms/cms/pull/21369))
-- Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text.
+- Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text. ([#21384](https://github.com/craftcms/cms/pull/21384))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
