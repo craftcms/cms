@@ -405,6 +405,22 @@ test('attemptLogin only rehashes passwords it verified', function (string $passw
     'unchecked wrong password' => ['wrongpassword', false],
 ]);
 
+test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
+    $user = User::findOne();
+    $legacyHash = '$2a$'.substr(Hash::make('craftcms2018!!'), 4);
+    UserModel::whereKey($user->id)->update(['password' => $legacyHash]);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash)->toStartWith('$2y$')
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue();
+});
+
 test('attemptLogin dispatches Failed event on wrong credentials', function () {
     Event::fake([Failed::class]);
 
