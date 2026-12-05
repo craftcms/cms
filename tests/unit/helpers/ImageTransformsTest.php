@@ -417,4 +417,57 @@ class ImageTransformsTest extends Unit
             FileHelper::unlink($cachePath);
         }
     }
+
+    /**
+     * Covers #21373: getLocalImageSource() deleted every in-progress temp download for the same file name,
+     * including other processes’ downloads, and wrote the cached source in place. It should only touch its own
+     * temp files and move the new cached copy into place in one step.
+     */
+    public function testGetLocalImageSourceLeavesOtherProcessesFilesAlone(): void
+    {
+        $remoteRoot = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'mock-non-local-fs-' . uniqid('', true);
+        FileHelper::createDirectory($remoteRoot);
+        $remoteFilename = 'test-image.jpg';
+        file_put_contents($remoteRoot . DIRECTORY_SEPARATOR . $remoteFilename, 'remote bytes');
+
+        $fs = new MockNonLocalFs([
+            'handle' => 'mockNonLocalFs',
+            'name' => 'Mock Non-Local Fs',
+            'path' => $remoteRoot,
+        ]);
+        $volume = new Volume();
+        $volume->setFs($fs);
+
+        $asset = new Asset();
+        $asset->id = PHP_INT_MAX - 2;
+        $asset->folderPath = '';
+        $asset->setFilename($remoteFilename);
+        (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
+
+        $sourcesPath = Craft::$app->getPath()->getAssetSourcesPath();
+        $cachePath = $sourcesPath . DIRECTORY_SEPARATOR . $asset->id . '.' . $asset->getExtension();
+        $tempPath = Craft::$app->getPath()->getTempPath();
+
+        // Another process is in the middle of downloading the same asset.
+        $otherDownload = $tempPath . DIRECTORY_SEPARATOR . uniqid('test-image.delimiter.', true) . '.jpg';
+        file_put_contents($otherDownload, 'partial bytes');
+
+        try {
+            $sourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertSame($cachePath, $sourcePath);
+            self::assertSame('remote bytes', file_get_contents($sourcePath));
+
+            self::assertFileExists($otherDownload);
+            self::assertSame([$otherDownload], FileHelper::findFiles($tempPath, [
+                'only' => ['test-image.delimiter.*.jpg'],
+            ]));
+            self::assertSame([], FileHelper::findFiles($sourcesPath, [
+                'only' => [$asset->id . '.staged.*'],
+            ]));
+        } finally {
+            FileHelper::removeDirectory($remoteRoot);
+            FileHelper::unlink($otherDownload);
+            FileHelper::unlink($cachePath);
+        }
+    }
 }
