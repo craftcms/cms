@@ -94,6 +94,33 @@ it('preserves PNG channel count', function () {
         ->toBe(ImageHelper::pngImageInfo($sourcePath)['channels']);
 });
 
+it('keeps the fill color and bit depth when letterboxing an indexed PNG with Imagick', function () {
+    if (! extension_loaded('imagick')) {
+        $this->markTestSkipped('Imagick is required to test its PNG output.');
+    }
+
+    $sourcePath = $this->sandboxPath.'/indexed.png';
+    $targetPath = $this->sandboxPath.'/letterbox.png';
+    $source = imagecreatetruecolor(800, 450);
+    imagefill($source, 0, 0, imagecolorallocate($source, 229, 66, 43));
+    imagefilledellipse($source, 400, 225, 300, 300, imagecolorallocate($source, 255, 255, 255));
+    imagetruecolortopalette($source, false, 256);
+    for ($x = 0; $x < 16; $x++) {
+        imagesetpixel($source, $x, 449, imagecolorallocate($source, 0, 0, $x * 16));
+    }
+    imagepng($source, $sourcePath);
+
+    Cms::config()->images->driver = ImageDriver::Imagick->value;
+    app()->forgetInstance(Images::class);
+
+    (new Raster)->loadImage($sourcePath)->scaleToFitAndFill(220, 220, '#ff0000')->saveAs($targetPath);
+
+    $target = new Imagick($targetPath);
+    expect(getimagesize($sourcePath)['bits'])->toBe(8)
+        ->and($target->getImagePixelColor(110, 0)->getColor())->toMatchArray(['r' => 255, 'g' => 0, 'b' => 0, 'a' => 1])
+        ->and(getimagesize($targetPath)['bits'])->toBe(8);
+});
+
 it('preserves animated GIF frames and timing', function () {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required to inspect animation metadata.');
