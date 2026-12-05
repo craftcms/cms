@@ -290,7 +290,7 @@ it('completes a pending automated stage and advances the workflow', function () 
         ->and($stageData->statusLabel)->toBe('Approved')
         ->and($stageData->events[0]->actor['label'])->toBe('Craft CMS')
         ->and($stageData->events[0]->decision)->toBe('approved')
-        ->and($stageData->events[0]->icon)->toBe('check')
+        ->and($stageData->events[0]->icon)->toBe('circle-check')
         ->and($stageData->events[0]->description)->toBe('approved')
         ->and($stageData->events[0]->noteHtml)->toContain('Automated check approved');
 });

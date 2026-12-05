@@ -25,7 +25,7 @@
     </section>
   </LayoutSlot>
   <CpContainer class="py-lg">
-    <craft-callout v-if="failed" variant="danger" icon="triangle-exclamation">
+    <craft-callout v-if="failed" variant="danger">
       {{ t('The Plugin Store is not available, please try again later.') }}
     </craft-callout>
     <slot v-else></slot>

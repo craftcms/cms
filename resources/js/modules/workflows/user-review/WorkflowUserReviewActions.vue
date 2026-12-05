@@ -261,12 +261,7 @@
       {{ disabledReason }}
     </craft-tooltip>
 
-    <craft-callout
-      v-if="error"
-      role="alert"
-      variant="danger"
-      icon="triangle-exclamation"
-    >
+    <craft-callout v-if="error" role="alert" variant="danger">
       {{ error }}
     </craft-callout>
   </section>

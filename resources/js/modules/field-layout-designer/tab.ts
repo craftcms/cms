@@ -186,7 +186,7 @@ export class Tab extends Base {
         {type: 'hr'},
         {
           label: t('Remove'),
-          icon: 'xmark-large',
+          icon: 'xmark',
           variant: 'danger',
           onClick: () => {
             this.destroy();
