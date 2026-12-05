@@ -172,7 +172,7 @@ class AppServiceProvider extends ServiceProvider
 
         Collection::macro(
             'sentence',
-            fn (?string $glue = null): string => $this->join($glue ?? ', ', sprintf(',%s', t(' and '))),
+            fn (?string $glue = null): string => $this->join($glue ?? ', ', ($this->count() > 2 ? ',' : '').t(' and ')),
         );
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
