@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\ValidatesNumberSettings;
 use CraftCms\Cms\Field\Conditions\MoneyFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -52,6 +53,8 @@ use function CraftCms\Cms\t;
  */
 class Money extends Field implements DefaultableFieldInterface, InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, SortableFieldInterface
 {
+    use ValidatesNumberSettings;
+
     #[Override]
     public static function displayName(): string
     {
@@ -129,6 +132,8 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     {
         $this->_isoCurrencies = new ISOCurrencies;
 
+        $this->extractInvalidNumberSettings($config, ['defaultValue', 'min', 'max']);
+
         // Config normalization
         foreach (['defaultValue', 'min', 'max'] as $name) {
             if (isset($config[$name])) {
@@ -160,9 +165,9 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 'nullable',
                 'numeric',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($this->min !== null && $value < $this->min) {
+                    if ($this->min !== null && ! array_key_exists('min', $this->invalidNumberSettings()) && $value < $this->min) {
                         $fail(t('{attribute} must be no less than {min}.', [
-                            'attribute' => $this->getAttributeLabel($attribute),
+                            'attribute' => t('Max Value'),
                             'min' => MoneyHelper::toString(new MoneyLibrary($this->min, new Currency($this->currency))),
                         ]));
                     }
@@ -174,22 +179,15 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     }
 
     #[Override]
-    public function attributeLabels(): array
-    {
-        return [
-            ...parent::attributeLabels(),
-            'defaultValue' => t('Default Value'),
-            'min' => t('Min Value'),
-            'max' => t('Max Value'),
-        ];
-    }
-
-    #[Override]
     public function afterValidate(?Validator $validator = null): void
     {
         foreach ($this->invalidAmounts as $name) {
             $validator?->errors()->add($name, t('{attribute} is invalid.', [
-                'attribute' => $this->getAttributeLabel($name),
+                'attribute' => match ($name) {
+                    'defaultValue' => t('Default Value'),
+                    'min' => t('Min Value'),
+                    'max' => t('Max Value'),
+                },
             ]));
         }
     }
