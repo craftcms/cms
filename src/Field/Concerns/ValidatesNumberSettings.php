@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field\Concerns;
 
+use CraftCms\Cms\Support\Facades\I18N;
 use Illuminate\Validation\ConditionalRules;
 use Illuminate\Validation\Rule;
 use Override;
@@ -26,7 +27,7 @@ trait ValidatesNumberSettings
      * Removes number settings that aren’t numbers from a config, so the settings keep their defaults
      * and validation reports the submitted values.
      *
-     * Values submitted with a locale ID are left for the field to normalize.
+     * Values submitted with a locale ID are checked once they’re normalized for that locale.
      *
      * @param  array<string, mixed>  $config
      * @param  list<string>  $names
@@ -35,8 +36,11 @@ trait ValidatesNumberSettings
     {
         foreach ($names as $name) {
             $value = $config[$name] ?? null;
+            $number = isset($value['locale'])
+                ? I18N::normalizeNumber($value['value'] ?? null, $value['locale'])
+                : $value;
 
-            if ($value === null || $value === '' || is_numeric($value) || isset($value['locale'])) {
+            if ($number === null || $number === '' || is_numeric($number)) {
                 continue;
             }
 
@@ -46,16 +50,33 @@ trait ValidatesNumberSettings
     }
 
     /**
+     * Returns the submitted number settings that aren’t numbers, leaving out settings that have been
+     * reassigned since, which are validated as they are now.
+     *
+     * @return array<string, mixed>
+     */
+    private function invalidNumberSettings(): array
+    {
+        $defaults = get_class_vars(static::class);
+
+        return array_filter(
+            $this->invalidNumberSettings,
+            fn (string $name) => $defaults[$name] === $this->$name,
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * Returns a `gte` rule against another number setting, which is skipped while that setting isn’t a number.
      */
     private function gteNumberSetting(string $name): ConditionalRules
     {
-        return Rule::when(! isset($this->invalidNumberSettings[$name]), "gte:$name");
+        return Rule::when(! array_key_exists($name, $this->invalidNumberSettings()), "gte:$name");
     }
 
     #[Override]
     public function validationData(): array
     {
-        return [...parent::validationData(), ...$this->invalidNumberSettings];
+        return [...parent::validationData(), ...$this->invalidNumberSettings()];
     }
 }

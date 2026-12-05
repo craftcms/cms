@@ -10,6 +10,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Events\FieldSaving;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\Money;
@@ -32,6 +33,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -735,7 +737,22 @@ it('rejects number settings that aren’t numbers', function (string $type, arra
     'Range step array' => [Range::class, ['step' => ['abc']], ['settings.step' => ['The step field must be a number.']]],
     'Number step' => [Number::class, ['step' => 'abc'], ['settings.step' => ['The step field must be a number.']]],
     'Money default value' => [Money::class, ['defaultValue' => 'abc'], ['settings.defaultValue' => ['The default value field must be a number.']]],
+    'Number localized step' => [Number::class, ['step' => ['locale' => 'en', 'value' => 'abc']], ['settings.step' => ['The step field must be a number.']]],
+    'Money localized min' => [Money::class, ['min' => ['locale' => 'en', 'value' => 'abc']], ['settings.min' => ['The min field must be a number.']]],
 ]);
+
+it('saves number settings that are corrected before validation', function () {
+    Event::listen(FieldSaving::class, fn (FieldSaving $event) => $event->field->step = 2);
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Range::class,
+        'name' => 'My range field',
+        'handle' => 'myRangeField',
+        'settings' => ['step' => 'abc'],
+    ])->assertOk();
+
+    expect(FieldModel::query()->where('handle', 'myRangeField')->firstOrFail()->settings['step'])->toBe(2);
+});
 
 it('keeps host and UI validation errors at their submitted paths', function () {
     $this->postJson(action([FieldsController::class, 'store']), [
