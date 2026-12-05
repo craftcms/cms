@@ -339,7 +339,8 @@ class ImageTransforms
             }
 
             if (
-                !empty($transform['format']) &&
+                isset($transform['format']) &&
+                $transform['format'] !== '' &&
                 (!is_string($transform['format']) || !in_array(strtolower($transform['format']), static::allowedFormats(), true))
             ) {
                 Craft::warning('Invalid transform format: ' . (is_string($transform['format']) ? $transform['format'] : gettype($transform['format'])), __METHOD__);

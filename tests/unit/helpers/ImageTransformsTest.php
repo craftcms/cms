@@ -214,6 +214,18 @@ class ImageTransformsTest extends Unit
                 ],
                 ArrayHelper::merge($this->fullTransform, ['format' => ['php']]),
             ],
+            'empty array format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => []]),
+            ],
+            'zero string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => '0']),
+            ],
             'invalid format on extended transform' => [
                 [
                     'format' => null,
@@ -309,6 +321,11 @@ class ImageTransformsTest extends Unit
         $transform = new ImageTransform(['format' => 'webp']);
         $transform->validate(['format']);
         self::assertFalse($transform->hasErrors('format'));
+
+        $transform = new ImageTransform(['format' => 'PNG']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+        self::assertSame('png', $transform->format);
 
         $transform = new ImageTransform(['format' => 'php']);
         $transform->validate(['format']);

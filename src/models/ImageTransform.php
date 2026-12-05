@@ -209,6 +209,12 @@ class ImageTransform extends Model
         ];
         $rules[] = [
             ['format'],
+            'filter',
+            'filter' => fn($value) => is_string($value) ? strtolower($value) : $value,
+            'skipOnEmpty' => true,
+        ];
+        $rules[] = [
+            ['format'],
             'in',
             'range' => ImageTransforms::allowedFormats(),
         ];
