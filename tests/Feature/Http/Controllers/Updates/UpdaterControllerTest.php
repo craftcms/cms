@@ -64,11 +64,16 @@ it('allows the index route without authentication', function () {
     post(action([UpdaterController::class, 'index']))->assertOk();
 });
 
-test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body) {
+test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body, bool $signedIn) {
     $composer = $this->partialMock(Composer::class);
     $composer->shouldReceive('getIsAvailable')->andReturnTrue();
     $composer->shouldNotReceive('install');
-    auth()->logout();
+
+    if ($signedIn) {
+        actingAs(User::factory()->withPermissions(['accessCp'])->create(['admin' => false]));
+    } else {
+        auth()->logout();
+    }
 
     post(action([UpdaterController::class, 'index']).$query, $body)
         ->assertForbidden();
@@ -78,6 +83,9 @@ test('starting an install requires the performUpdates permission, whatever the q
     'no query string' => ['', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
     'unrelated query param' => ['?x=1', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
     'install in the query string' => ['?install[craft]=100.0.0&packageNames[craft]=craftcms/cms', []],
+])->with([
+    'guest' => [false],
+    'control panel user without performUpdates' => [true],
 ]);
 
 test('users who can perform updates can start an install with a query string', function () {
