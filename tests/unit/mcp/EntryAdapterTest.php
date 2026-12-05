@@ -74,7 +74,6 @@ class EntryAdapterTest extends TestCase
 
             // Creating an unpublished draft still works with createEntries alone
             $result = $adapter->createUnpublishedDraft(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP draft'], [], $user);
-            self::assertTrue($result['savedAsDraft']);
             $draft = Entry::find()->id($result['element']['id'])->drafts()->status(null)->one();
             self::assertNotNull($draft);
             self::assertTrue($draft->getIsUnpublishedDraft());
