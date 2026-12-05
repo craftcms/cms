@@ -10,10 +10,14 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Events\FieldSaving;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\RadioButtons;
+use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\TableCells\TableCell;
 use CraftCms\Cms\Field\TableCellTypes;
@@ -29,6 +33,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -708,6 +713,45 @@ it('returns UI setting validation errors at their submitted paths', function () 
     ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('settings.initialRows');
+});
+
+it('rejects number settings that aren’t numbers', function (string $type, array $settings, array $errors) {
+    $currentCount = FieldModel::count();
+
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => $type,
+        'name' => 'My number field',
+        'handle' => 'myNumberField',
+        'settings' => $settings,
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe($errors)
+        ->and(FieldModel::count())->toBe($currentCount);
+})->with([
+    'Range step' => [Range::class, ['step' => 'abc'], ['settings.step' => ['The step field must be a number.']]],
+    'Range min and max' => [Range::class, ['min' => 'abc', 'max' => 'def'], [
+        'settings.min' => ['The min field must be a number.'],
+        'settings.max' => ['The max field must be a number.'],
+    ]],
+    'Range max below min' => [Range::class, ['min' => '10', 'max' => '5'], ['settings.max' => ['The max field must be greater than or equal to 10.']]],
+    'Range step array' => [Range::class, ['step' => ['abc']], ['settings.step' => ['The step field must be a number.']]],
+    'Number step' => [Number::class, ['step' => 'abc'], ['settings.step' => ['The step field must be a number.']]],
+    'Money default value' => [Money::class, ['defaultValue' => 'abc'], ['settings.defaultValue' => ['The default value field must be a number.']]],
+    'Number localized step' => [Number::class, ['step' => ['locale' => 'en', 'value' => 'abc']], ['settings.step' => ['The step field must be a number.']]],
+    'Money localized min' => [Money::class, ['min' => ['locale' => 'en', 'value' => 'abc']], ['settings.min' => ['The min field must be a number.']]],
+]);
+
+it('saves number settings that are corrected before validation', function () {
+    Event::listen(FieldSaving::class, fn (FieldSaving $event) => $event->field->step = 2);
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Range::class,
+        'name' => 'My range field',
+        'handle' => 'myRangeField',
+        'settings' => ['step' => 'abc'],
+    ])->assertOk();
+
+    expect(FieldModel::query()->where('handle', 'myRangeField')->firstOrFail()->settings['step'])->toBe(2);
 });
 
 it('keeps host and UI validation errors at their submitted paths', function () {
