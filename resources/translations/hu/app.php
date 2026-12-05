@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Amikor módosításokat kérnek:',
     'Where' => 'Ahol',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Generáljon-e a Craft nyilvános URL-eket a kötet médiafájljaihoz.',
-    'Widget Settings' => 'Minialkalmazás beállításai',
     'Width Unit' => 'Szélesség mértékegysége',
     'Workflow' => 'Munkafolyamat',
     'Workflow approval overridden.' => 'Munkafolyamat jóváhagyása felülbírálva.',

@@ -47,6 +47,8 @@ readonly class Table
 
     public const string RELEASE_ITEMS = 'releaseitems';
 
+    public const string DASHBOARD_TABS = 'dashboardtabs';
+
     public const string DEPRECATIONERRORS = 'deprecationerrors';
 
     public const string DRAFTS = 'drafts';

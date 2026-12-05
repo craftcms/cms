@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'เมื่อมีการขอให้แก้ไข:',
     'Where' => 'โดยที่',
     'Whether Craft should generate public URLs for assets in this volume.' => 'ว่า Craft ควรสร้าง URL สาธารณะสำหรับแอสเซทในไดรฟ์ข้อมูลนี้หรือไม่',
-    'Widget Settings' => 'การตั้งค่าวิดเจ็ต',
     'Width Unit' => 'หน่วยความกว้าง',
     'Workflow' => 'เวิร์กโฟลว์',
     'Workflow approval overridden.' => 'บังคับอนุมัติเวิร์กโฟลว์แล้ว',

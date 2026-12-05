@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => '変更が依頼されたとき：',
     'Where' => '条件',
     'Whether Craft should generate public URLs for assets in this volume.' => 'このボリュームのアセットに対してCraftがパブリックURLを生成するかどうか。',
-    'Widget Settings' => 'ウィジェット設定',
     'Width Unit' => '幅の単位',
     'Workflow' => 'ワークフロー',
     'Workflow approval overridden.' => 'ワークフローの承認をオーバーライドしました。',

@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Når nokon ber om endringar:',
     'Where' => 'Der',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Om Craft skal generere offentlege URL-ar for filer i dette volumet.',
-    'Widget Settings' => 'Modulinnstillingar',
     'Width Unit' => 'Breiddeeining',
     'Workflow' => 'Arbeidsflyt',
     'Workflow approval overridden.' => 'Godkjenninga i arbeidsflyten er overstyrt.',

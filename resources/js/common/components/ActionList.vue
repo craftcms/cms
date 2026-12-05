@@ -48,6 +48,7 @@
     href?: string;
     external?: boolean;
     label?: string;
+    iconSvg?: string;
     status?: string;
     badge?: ActionItemBadge;
     onClick?: (event: Event) => void;
@@ -198,6 +199,7 @@
           // take over this tab instead.
           external: link.external || Boolean(link.target),
           label: action.label,
+          iconSvg: isItem ? action.iconSvg : undefined,
           status: isItem ? action.status : undefined,
           badge: isItem ? action.badge : undefined,
           onClick: action.onClick,
@@ -210,6 +212,7 @@
       {
         kind: 'button',
         label: action.label,
+        iconSvg: isItem ? action.iconSvg : undefined,
         status: isItem ? action.status : undefined,
         badge: isItem ? action.badge : undefined,
         onClick: action.onClick,
@@ -590,8 +593,13 @@
         :href="action.href"
         @click="action.onClick"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>
@@ -618,8 +626,13 @@
         :href="action.href!"
         :inertia="!action.external"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>
@@ -646,8 +659,13 @@
         :is="as"
         @click="action.onClick"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>

@@ -17,7 +17,9 @@
     computed,
     defineAsyncComponent,
     onBeforeUnmount,
+    onMounted,
     provide,
+    ref,
     shallowRef,
     useTemplateRef,
     watch,
@@ -96,6 +98,8 @@
     formAdditionalButtons: () => [],
     contentMaxWidth: false,
     headerRule: false,
+    plainDetails: false,
+    fixedDetailsWidth: false,
     fillViewport: false,
   });
 
@@ -306,6 +310,18 @@
   // The details rail renders beside the panel.
   provide(ScreenDetailsRailKey, '#cp-details-rail');
 
+  // Details that open once the page is showing, such as the dashboard's widget
+  // settings, slide in; a page that loads with them doesn't.
+  const detailsEntering = ref(false);
+  let screenMounted = false;
+  onMounted(() => (screenMounted = true));
+  watch(
+    () => regions.hasDetails(),
+    (hasDetails) => {
+      detailsEntering.value = hasDetails && screenMounted;
+    }
+  );
+
   const detailsResizer = useDetailsResizer({
     column: () => detailsAside.value?.column(),
     layoutWidth: contentLayoutWidth,
@@ -393,11 +409,17 @@
                         :class="{
                           'cp-content--sidebar': hasSidebar(),
                           'cp-content--details': regions.hasDetails(),
+                          'cp-content--plain-details': plainDetails,
+                          'cp-content--fixed-details': fixedDetailsWidth,
                           'cp-content--details-folded':
                             screenPanels.panels.value.length > 0 &&
                             screenPanels.openPanelId.value === null,
                         }"
-                        :style="detailsResizer.style.value"
+                        :style="
+                          fixedDetailsWidth
+                            ? undefined
+                            : detailsResizer.style.value
+                        "
                       >
                         <!-- Spans the secondary nav and the content, above both. -->
                         <div
@@ -568,6 +590,10 @@
                           ref="detailsAside"
                           :style="detailsStyle"
                           v-show="regions.hasDetails()"
+                          :class="{
+                            'cp-content__details--entering': detailsEntering,
+                          }"
+                          @animationend.self="detailsEntering = false"
                           :panels="screenPanels"
                           :resizer="detailsResizer"
                           :details-content-is-panel="
@@ -1031,6 +1057,38 @@ Content: the secondary nav, content, and details panes
     /* No width of its own while it has a column: stretching to the track is what
        lets the track's range shrink it, and it survives the containment above. */
     justify-self: stretch;
+  }
+
+  .cp-content--fixed-details {
+    --resize-handle-display: none;
+  }
+
+  .cp-content--plain-details > .cp-content__details {
+    --cp-details-bg: var(--c-surface-default);
+    --cp-details-edge-shadow: none;
+    border-inline-start-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cp-content__details--entering {
+      animation: cp-details-slide-in 200ms ease-out;
+    }
+
+    .cp-content__details--entering:dir(rtl) {
+      animation-name: cp-details-slide-in-rtl;
+    }
+  }
+
+  @keyframes cp-details-slide-in {
+    from {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes cp-details-slide-in-rtl {
+    from {
+      translate: -100% 0;
+    }
   }
 
   .cp-content__footer {

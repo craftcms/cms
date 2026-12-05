@@ -81,9 +81,10 @@ const WidgetFrame = defineComponent({
 
 function mount(
   widgets: DashboardWidget[],
-  widgetTypes: Record<string, WidgetType> = {}
+  widgetTypes: Record<string, WidgetType> = {},
+  selectedTab = 'main'
 ) {
-  const props = reactive({widgets, widgetTypes});
+  const props = reactive({widgets, widgetTypes, selectedTab});
   host = document.createElement('div');
   document.body.append(host);
   app = createApp(
@@ -252,6 +253,25 @@ it('undo restores a deleted widget at the end', async () => {
   expect(dashboard.deleted.value).toBeUndefined();
 });
 
+it('undo reloads the dashboard when it brings back an inherited widget', async () => {
+  mount([widget(1), widget(2)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  await dashboard.remove(dashboard.widgets.value[0]!);
+
+  state.post.mockResolvedValueOnce({data: {info: widget(1), restored: true}});
+  await dashboard.undo();
+
+  expect(state.post).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({id: 1})
+  );
+  expect(state.reload).toHaveBeenCalledWith({
+    only: ['widgets', 'dashboardTabs'],
+  });
+  expect(dashboard.widgets.value.map((item) => item.id)).toEqual([2]);
+  expect(dashboard.deleted.value).toBeUndefined();
+});
+
 it('keeps a widget and its undo state unchanged when deletion fails', async () => {
   mount([widget(1)]);
   state.post.mockRejectedValue(new Error('cancelled'));
@@ -298,6 +318,17 @@ it('sets aside widgets reloaded while settings are open, and reloads them once t
   dashboard.settingsToggled(2, false);
 
   expect(state.reload).toHaveBeenCalledWith({only: ['widgets']});
+});
+
+it('shows another tab’s widgets while settings are open, keeping new widgets being filled in', async () => {
+  const props = mount([widget(1), widget(2), widget(-1)]);
+  dashboard.settingsToggled(2, true);
+
+  props.selectedTab = 'news';
+  props.widgets = [widget(5)];
+  await nextTick();
+
+  expect(dashboard.widgets.value.map(({id}) => id)).toEqual([5, -1]);
 });
 
 it('doesn’t reload a page it’s left with settings open after elements were saved', async () => {

@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Þegar beðið er um breytingar:',
     'Where' => 'Þar sem',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Hvort Craft eigi að búa til opinberar slóðir fyrir skrár í þessu safni.',
-    'Widget Settings' => 'Stillingar græju',
     'Width Unit' => 'Eining breiddar',
     'Workflow' => 'Verkflæði',
     'Workflow approval overridden.' => 'Hnekkt á samþykki verkflæðis.',

@@ -114,3 +114,28 @@ it('measures every item before sizing any when equalizing rows', () => {
   ]);
   expect(log.join(' ')).toMatch(/^(write )+(read )+(write ?)+$/);
 });
+
+it('plans the layout again once an item that had no height gets one', async () => {
+  document.body.innerHTML = `<div id="grid">${'<div class="item" data-colspan="1"></div>'.repeat(3)}</div>`;
+  const container = document.getElementById('grid')!;
+  Object.defineProperty(container, 'scrollHeight', {value: 100});
+  Object.defineProperty(container, 'clientWidth', {value: 990});
+
+  const heights = [0, 200, 200];
+  const items = Array.from(container.children) as HTMLElement[];
+  items.forEach((item, i) =>
+    Object.defineProperty(item, 'offsetHeight', {get: () => heights[i]})
+  );
+
+  const grid = new Grid(container, {minColWidth: 320});
+  const columnOf = (item: HTMLElement) =>
+    grid.layout!.positions[items.indexOf(item)];
+
+  expect(items.map(columnOf)).toEqual([0, 0, 1]);
+
+  heights[0] = 600;
+  grid.onItemResize({stopPropagation() {}, currentTarget: items[0]});
+  await Promise.resolve();
+
+  expect(items.map(columnOf)).toEqual([0, 1, 2]);
+});

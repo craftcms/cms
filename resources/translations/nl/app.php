@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Wanneer er wijzigingen worden aangevraagd:',
     'Where' => 'Waarbij',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Of Craft openbare URL’s moet genereren voor bestanden in dit volume.',
-    'Widget Settings' => 'Widgetinstellingen',
     'Width Unit' => 'Eenheid breedte',
     'Workflow' => 'Workflow',
     'Workflow approval overridden.' => 'Workflowgoedkeuring overschreven.',

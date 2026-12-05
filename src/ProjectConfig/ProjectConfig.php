@@ -99,6 +99,8 @@ class ProjectConfig
 
     public const string PATH_CP_NAV = 'cpNav';
 
+    public const string PATH_DASHBOARD = 'dashboard';
+
     public const string PATH_DATE_MODIFIED = 'dateModified';
 
     public const string PATH_ELEMENT_SOURCES = 'elementSources';

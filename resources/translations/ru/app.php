@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Когда запрошены изменения:',
     'Where' => 'Где',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Должен ли Craft генерировать публичные URL для ресурсов в этом томе.',
-    'Widget Settings' => 'Настройки виджета',
     'Width Unit' => 'Единица ширины',
     'Workflow' => 'Рабочий процесс',
     'Workflow approval overridden.' => 'Одобрение рабочего процесса переопределено.',
