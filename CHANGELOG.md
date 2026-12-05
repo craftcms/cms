@@ -52,6 +52,8 @@
 - Fixed an error that occurred when saving a Range, Number, or Money field with a non-numeric min, max, step, or default value. ([#21386](https://github.com/craftcms/cms/pull/21386))
 - Fixed a bug where the Project Config utility’s read-only error for discarding changes referred to rebuilding. ([#21390](https://github.com/craftcms/cms/pull/21390))
 - Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
+- Fixed a bug where users who were required to set up two-step verification couldn’t set up a method. ([#21393](https://github.com/craftcms/cms/pull/21393))
+- Fixed a bug where setting up an authenticator app never confirmed that it had been added. ([#21393](https://github.com/craftcms/cms/pull/21393))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
