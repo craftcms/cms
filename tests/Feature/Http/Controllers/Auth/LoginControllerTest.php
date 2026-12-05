@@ -21,6 +21,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -230,7 +231,7 @@ test('attemptLogin does not ask the password provider to rehash after delegated 
     config(['hashing.rehash_on_login' => true]);
     $user = UserModel::factory()->admin()->create();
 
-    $provider = Mockery::mock(EloquentUserProvider::class, [app('hash'), UserModel::class])->makePartial();
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
     $provider->shouldNotReceive('rehashPasswordIfRequired');
     craftAuth()->setProvider($provider);
 
