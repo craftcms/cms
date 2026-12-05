@@ -222,7 +222,7 @@ class FieldsController extends Controller
         }
 
         $response
-                ->prepareScreen(function() {
+                ->prepareScreen(function(): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
                     $view->registerJsWithVars(fn($typeId, $settingsId, $namespace) => <<<JS

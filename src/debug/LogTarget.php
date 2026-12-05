@@ -152,7 +152,7 @@ class LogTarget extends \yii\debug\LogTarget
                 return $basename === 'index.data' || array_key_exists($tag, $manifest);
             })
             ->map(fn(FsListing $listing) => $listing->getUri())
-            ->each(function(string $path) {
+            ->each(function(string $path): void {
                 $this->module->fs->deleteFile($path);
             });
     }

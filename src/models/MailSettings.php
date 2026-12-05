@@ -103,7 +103,7 @@ class MailSettings extends Model
         $rules[] = [['fromEmail', 'replyToEmail'], 'email'];
         $rules[] = [['template'], TemplateValidator::class];
 
-        $rules[] = [['siteOverrides'], function() {
+        $rules[] = [['siteOverrides'], function(): void {
             $sitesService = Craft::$app->getSites();
             foreach ($this->siteOverrides as $siteUid => $overrides) {
                 foreach (['fromEmail', 'replyToEmail'] as $key) {

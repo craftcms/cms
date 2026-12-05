@@ -464,7 +464,7 @@ class ArrayHelperTest extends TestCase
      * @param mixed $value
      * @param bool $strict
      */
-    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false)
+    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false): void
     {
         ArrayHelper::removeValue($array, $value, $strict);
         self::assertSame($expected, $array);

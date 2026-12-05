@@ -60,7 +60,7 @@ class ColorValidatorTest extends TestCase
      */
     public function testNormalizeColorException(): void
     {
-        $this->tester->expectThrowable(ErrorException::class, function() {
+        $this->tester->expectThrowable(ErrorException::class, function(): void {
             ColorValidator::normalizeColor('');
         });
     }

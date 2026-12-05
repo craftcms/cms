@@ -1500,8 +1500,8 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites) {
-            Craft::$app->getDb()->transaction(function() use ($element, $supportedSites) {
+        $this->ensureBulkOp(function() use ($element, $supportedSites): void {
+            Craft::$app->getDb()->transaction(function() use ($element, $supportedSites): void {
                 // Start with the other sites (if any), so we don't update dateLastMerged until the end
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
                 if (!empty($otherSiteIds)) {
@@ -1645,7 +1645,7 @@ class Elements extends Component
 
         $updatedCanonical = $this->duplicateElement($element, $newAttributes);
 
-        Craft::$app->onAfterRequest(function() use ($canonical, $updatedCanonical, $changedAttributes, $changedFields) {
+        Craft::$app->onAfterRequest(function() use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
             // Update change tracking for the canonical element
             $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
 
@@ -1703,7 +1703,7 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError) {
+        $this->ensureBulkOp(function() use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
             $position = 0;
 
             try {
@@ -1796,7 +1796,7 @@ class Elements extends Component
             $siteIds = array_map(fn($siteId) => (int)$siteId, (array)$siteIds);
         }
 
-        $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError) {
+        $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
             $position = 0;
 
             try {
@@ -2030,7 +2030,7 @@ class Elements extends Component
             $behaviors,
             $siteAttributes,
             $asUnpublishedDraft,
-        ) {
+        ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
             try {
                 // Start with $element’s site
@@ -2648,7 +2648,7 @@ class Elements extends Component
             return false;
         }
 
-        $this->ensureBulkOp(function() use ($element) {
+        $this->ensureBulkOp(function() use ($element): void {
             $db = Craft::$app->getDb();
             $transaction = $db->beginTransaction();
             try {
@@ -3919,7 +3919,7 @@ class Elements extends Component
     ): ElementInterface {
         $supportedSites = ArrayHelper::index(ElementHelper::supportedSitesForElement($element), 'siteId');
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites, $siteId, &$siteElement) {
+        $this->ensureBulkOp(function() use ($element, $supportedSites, $siteId, &$siteElement): void {
             $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
 
             // Track this element in bulk operations
@@ -4396,7 +4396,7 @@ class Elements extends Component
                     $siteElements[$element->siteId] = $element;
                     $siteSettingsRecords[$element->siteId] = $siteSettingsRecord;
 
-                    $element->on(Element::EVENT_AFTER_PROPAGATE, function() use ($generatedFields, $siteElements, $siteSettingsRecords) {
+                    $element->on(Element::EVENT_AFTER_PROPAGATE, function() use ($generatedFields, $siteElements, $siteSettingsRecords): void {
                         foreach ($siteElements as $siteId => $siteElement) {
                             $siteSettingsRecord = $siteSettingsRecords[$siteId];
                             $content = $siteSettingsRecord->content ?? [];

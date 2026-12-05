@@ -782,7 +782,7 @@ class ProjectConfig extends Component
         }
 
         $this->_waitingToUpdateParsedConfigTimes = true;
-        Craft::$app->onAfterRequest(function() {
+        Craft::$app->onAfterRequest(function(): void {
             $this->updateParsedConfigTimes();
         });
     }
@@ -826,7 +826,7 @@ class ProjectConfig extends Component
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
-            $db->transaction(function() use ($db, $changeSets, &$deltaChanges) {
+            $db->transaction(function() use ($db, $changeSets, &$deltaChanges): void {
                 foreach ($changeSets as $changeSet) {
                     // Allow modification of the array being looped over.
                     $currentSet = $changeSet;
@@ -1327,7 +1327,7 @@ class ProjectConfig extends Component
     {
         Craft::info('Looking for pending changes', __METHOD__);
 
-        $processChanges = function($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig) {
+        $processChanges = function($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
             $oldValue = $existingConfig->get($path);
             $newValue = $incomingConfig->get($path);
             $this->getCurrentWorkingConfig()->commitChanges($oldValue, $newValue, $path, $triggerUpdate, null, true);

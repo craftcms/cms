@@ -1634,7 +1634,7 @@ class ExtensionTest extends TestCase
                 fn(View $view) => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
-                function(View $view) use ($create) {
+                function(View $view) use ($create): void {
                     $generalConfig = Craft::$app->getConfig()->getGeneral();
                     $generalConfig->enableTwigSandbox = false;
                     try {

@@ -1226,7 +1226,7 @@ class FieldLayout extends Model
         );
 
         // ensure we have value set too (not just the label)
-        array_walk($attributes, function(&$attribute, $key) {
+        array_walk($attributes, function(&$attribute, $key): void {
             $attribute['value'] = $key;
         });
 

@@ -117,7 +117,7 @@ class UserSettingsController extends Controller
                 'group' => $group,
                 'readOnly' => $this->readOnly,
             ])
-            ->prepareScreen(function(Response $response, string $containerId) use ($group) {
+            ->prepareScreen(function(Response $response, string $containerId) use ($group): void {
                 if ($group->id) {
                     $this->view->registerJsWithVars(fn($containerId) => <<<JS
 new Craft.ElevatedSessionForm('#' + $containerId, [

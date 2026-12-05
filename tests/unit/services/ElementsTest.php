@@ -86,7 +86,7 @@ class ElementsTest extends TestCase
             ->filename('shinybrad.png')
             ->one();
 
-        $defineBehaviors = function(DefineBehaviorsEvent $event) {
+        $defineBehaviors = function(DefineBehaviorsEvent $event): void {
             $event->behaviors['nullAttribute'] = new class() extends Behavior {
                 public function getNullBehaviorAttribute(): null
                 {
@@ -656,7 +656,7 @@ class ElementsTest extends TestCase
         $user = new User();
         self::assertFalse($entry->canDeleteForSite($user));
 
-        $entry->on(Element::EVENT_AUTHORIZE_DELETE_FOR_SITE, function(AuthorizationCheckEvent $event) {
+        $entry->on(Element::EVENT_AUTHORIZE_DELETE_FOR_SITE, function(AuthorizationCheckEvent $event): void {
             $event->authorized = true;
         });
         self::assertTrue($entry->canDeleteForSite($user));
