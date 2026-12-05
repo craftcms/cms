@@ -198,6 +198,33 @@ it('runs configured restore command and dispatches restore events', function () 
     expect($afterEvent?->file)->toBe($sourcePath);
 });
 
+it('only substitutes a PostgreSQL schema in custom backup and restore commands', function (string $driver, array $config, string $expected) {
+    $connection = match ($driver) {
+        'mysql' => backupsTestMysqlConnection($config),
+        'sqlite' => backupsTestSqliteConnection($this->tempDir.'/source.sqlite', $config),
+        'pgsql' => backupsTestPgsqlConnection($config),
+    };
+
+    $command = backupsTestPhpCommand(
+        script: 'file_put_contents($argv[1], $argv[2]."\n", FILE_APPEND);',
+        args: ["'{file}'", "'{schema}'"],
+    );
+    Cms::config()->backups->command = $command;
+    Cms::config()->backups->restoreCommand = $command;
+
+    $file = $this->tempDir.'/schema-token.txt';
+    $backups = app(Backups::class);
+    $backups->backupTo($file, $connection);
+    $backups->restore($file, $connection);
+
+    expect(file($file, FILE_IGNORE_NEW_LINES))->toBe([$expected, $expected]);
+})->with([
+    'MySQL without a schema' => ['mysql', [], ''],
+    'SQLite with a schema setting' => ['sqlite', ['schema' => 'unused'], ''],
+    'PostgreSQL with the default schema' => ['pgsql', ['schema' => null], 'public'],
+    'PostgreSQL with a configured schema' => ['pgsql', ['schema' => 'site_content'], 'site_content'],
+]);
+
 it('throws when restore is disabled in config', function () {
     Cms::config()->backups->restoreCommand = false;
 
