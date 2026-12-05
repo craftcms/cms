@@ -64,6 +64,31 @@ it('allows the index route without authentication', function () {
     post(action([UpdaterController::class, 'index']))->assertOk();
 });
 
+test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body) {
+    $composer = $this->partialMock(Composer::class);
+    $composer->shouldReceive('getIsAvailable')->andReturnTrue();
+    $composer->shouldNotReceive('install');
+    auth()->logout();
+
+    post(action([UpdaterController::class, 'index']).$query, $body)
+        ->assertForbidden();
+
+    expect(app()->isDownForMaintenance())->toBeFalse();
+})->with([
+    'no query string' => ['', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
+    'unrelated query param' => ['?x=1', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
+    'install in the query string' => ['?install[craft]=100.0.0&packageNames[craft]=craftcms/cms', []],
+]);
+
+test('users who can perform updates can start an install with a query string', function () {
+    post(action([UpdaterController::class, 'index']).'?x=1', [
+        'install' => ['craft' => '100.0.0'],
+        'packageNames' => ['craft' => 'craftcms/cms'],
+    ])->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('initialState.nextUrl', action([UpdaterController::class, 'precheck'])));
+});
+
 test('all routes validate data', function (string $action) {
     if ($action === 'index') {
         postJson(action([UpdaterController::class, $action]), [

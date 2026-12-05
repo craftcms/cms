@@ -52,6 +52,7 @@
 - Fixed an error that occurred when saving a Range, Number, or Money field with a non-numeric min, max, step, or default value. ([#21386](https://github.com/craftcms/cms/pull/21386))
 - Fixed a bug where the Project Config utility’s read-only error for discarding changes referred to rebuilding. ([#21390](https://github.com/craftcms/cms/pull/21390))
 - Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
 
 ## 6.0.0-beta.3 - 2026-12-01
 
