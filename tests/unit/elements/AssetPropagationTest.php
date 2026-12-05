@@ -413,7 +413,7 @@ class AssetPropagationTest extends TestCase
 
     private function actionTypes(string $source): array
     {
-        return array_map(fn($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : get_class($action)), Asset::actions($source));
+        return array_map(fn($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : $action::class), Asset::actions($source));
     }
 
     private function propagateElementsJob(string $elementType, int $siteId): ?PropagateElements
