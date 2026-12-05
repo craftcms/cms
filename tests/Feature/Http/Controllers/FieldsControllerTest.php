@@ -12,6 +12,7 @@ use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\RadioButtons;
 use CraftCms\Cms\Field\Table;
@@ -28,6 +29,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -698,6 +700,51 @@ it('saves complete atomic UI groups', function () {
     expect($saved->charLimit)->toBeNull()
         ->and($saved->byteLimit)->toBe(25);
 });
+
+it('saves Money amount settings as the edit form shows them', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'currency' => 'USD',
+        'min' => '525',
+        'max' => '100000',
+    ]));
+
+    $settings = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
+        ->inertiaProps('ui.values.settings');
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'fieldId' => $field->id,
+        'type' => Money::class,
+        'name' => $field->name,
+        'handle' => $field->handle,
+        'settings' => Arr::only($settings, ['min', 'max']),
+    ])->assertOk();
+
+    $saved = Fields::getFieldById($field->id);
+
+    expect($saved->min)->toBe(525)
+        ->and($saved->max)->toBe(100000)
+        ->and($settings['min']['value'])->toBe('5.25');
+});
+
+it('rejects Money amount settings it can’t read with a validation error', function (array $settings, string $key, string $message) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'settings' => ['currency' => 'USD', ...$settings],
+    ])->assertUnprocessable()->assertJsonValidationErrors([$key => $message]);
+})->with([
+    'fractional minor units' => [['min' => '5.25'], 'settings.min', 'Min Value is invalid.'],
+    'unparseable amount' => [['min' => ['value' => 'abc', 'locale' => 'en-US']], 'settings.min', 'Min Value is invalid.'],
+    'max below min' => [
+        ['min' => ['value' => '5.25', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.max',
+        'Max Value must be no less than $5.25.',
+    ],
+]);
 
 it('returns UI setting validation errors at their submitted paths', function () {
     $this->postJson(action([FieldsController::class, 'store']), [

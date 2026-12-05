@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field;
 
+use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -28,6 +29,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Validation\Rules\MoneyRule;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Validation\Validator;
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Exception\ParserException;
@@ -115,6 +117,11 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     private readonly ISOCurrencies $_isoCurrencies;
 
     /**
+     * @var list<'defaultValue'|'min'|'max'> Amount settings whose config couldn’t be read as an amount
+     */
+    private array $invalidAmounts = [];
+
+    /**
      * Constructor
      */
     public function __construct($config = [])
@@ -127,6 +134,11 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 // at this point the currency property isn't set yet, so we need to explicitly pass it to the _normalizeNumber()
                 // see https://github.com/craftcms/cms/issues/15565 for more details
                 $config[$name] = $this->_normalizeNumber($config[$name], $config['currency'] ?? null);
+
+                if ($config[$name] === false) {
+                    $this->invalidAmounts[] = $name;
+                    $config[$name] = null;
+                }
             }
         }
 
@@ -143,10 +155,42 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         return array_merge(parent::getRules(), [
             'defaultValue' => ['nullable', 'numeric'],
             'min' => ['nullable', 'numeric'],
-            'max' => ['nullable', 'numeric', 'gte:min'],
+            'max' => [
+                'nullable',
+                'numeric',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($this->min !== null && $value < $this->min) {
+                        $fail(t('{attribute} must be no less than {min}.', [
+                            'attribute' => $this->getAttributeLabel($attribute),
+                            'min' => MoneyHelper::toString(new MoneyLibrary($this->min, new Currency($this->currency))),
+                        ]));
+                    }
+                },
+            ],
             'size' => ['nullable', 'integer'],
             'currency' => ['required', 'string', 'max:3'],
         ]);
+    }
+
+    #[Override]
+    public function attributeLabels(): array
+    {
+        return [
+            ...parent::attributeLabels(),
+            'defaultValue' => t('Default Value'),
+            'min' => t('Min Value'),
+            'max' => t('Max Value'),
+        ];
+    }
+
+    #[Override]
+    public function afterValidate(?Validator $validator = null): void
+    {
+        foreach ($this->invalidAmounts as $name) {
+            $validator?->errors()->add($name, t('{attribute} is invalid.', [
+                'attribute' => $this->getAttributeLabel($name),
+            ]));
+        }
     }
 
     #[Override]
@@ -162,16 +206,33 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 ->required()
                 ->control(Choice::make('currency')->options($currencyOptions)->value($this->currency)),
             UiField::make(t('Default Value'))
-                ->control(Number::make('defaultValue')->step('any')->value($this->decimalSetting($this->defaultValue))),
+                ->control($this->amountSettingControl('defaultValue')),
             UiField::make(t('Min Value'))
-                ->control(Number::make('min')->step('any')->value($this->decimalSetting($this->min))),
+                ->control($this->amountSettingControl('min')),
             UiField::make(t('Max Value'))
-                ->control(Number::make('max')->step('any')->value($this->decimalSetting($this->max))),
+                ->control($this->amountSettingControl('max')),
             UiField::make(t('Show Currency'))
                 ->control(Lightswitch::make('showCurrency')->value($this->showCurrency)),
             UiField::make(t('Size'))
                 ->control(Number::make('size')->min(1)->value($this->size)),
         ]);
+    }
+
+    /**
+     * Settings are stored in the currency’s minor units, such as cents, but edited in its major units. The control
+     * posts the amount with its locale, which tells the constructor to parse it as a decimal.
+     */
+    private function amountSettingControl(string $name): MoneyControl
+    {
+        $amount = $this->$name;
+
+        return MoneyControl::make($name)
+            ->currency($this->currency)
+            ->showCurrency(false)
+            ->value([
+                'value' => $amount === null ? null : MoneyHelper::toNumber(new MoneyLibrary($amount, new Currency($this->currency))),
+                'locale' => I18N::getFormattingLocale()->id,
+            ]);
     }
 
     private function decimalSetting(int|float|null $value): ?float
@@ -298,7 +359,10 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         return $value->getAmount();
     }
 
-    private function _normalizeNumber(mixed $value, ?string $currency = null): ?string
+    /**
+     * Returns an amount in the currency’s minor units, or `false` if it can’t be read as one.
+     */
+    private function _normalizeNumber(mixed $value, ?string $currency = null): string|false|null
     {
         if ($value === '') {
             return null;
@@ -306,21 +370,37 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
 
         $currency ??= $this->currency;
 
-        // Was this submitted with a locale ID? (This means the data is coming from the settings form)
-        if (isset($value['locale'], $value['value'])) {
-            if ($value['value'] === '') {
+        // Was this submitted with a locale ID? (This means the data is coming from the settings form, in major units)
+        if (is_array($value) && isset($value['locale'])) {
+            if (! isset($value['value']) || $value['value'] === '') {
                 return null;
             }
 
-            $value['currency'] = $currency;
-            $money = MoneyHelper::toMoney($value);
+            if (! is_string($value['value']) && ! is_int($value['value']) && ! is_float($value['value'])) {
+                return false;
+            }
 
-            return $money ? $money->getAmount() : null;
+            $value['currency'] = $currency;
+
+            try {
+                $money = MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                return false;
+            }
+
+            return $money ? $money->getAmount() : false;
         }
 
-        $money = new MoneyLibrary($value, new Currency($currency));
+        // Otherwise it's a whole number of minor units, as stored in the project config
+        if (is_float($value) && floor($value) === $value) {
+            $value = (int) $value;
+        }
 
-        return $money->getAmount();
+        if (! is_int($value) && (! is_string($value) || ! preg_match('/^-?\d+$/', $value))) {
+            return false;
+        }
+
+        return new MoneyLibrary($value, new Currency($currency))->getAmount();
     }
 
     public function currencyLabel(): string
