@@ -49,6 +49,16 @@ class UpdateRelease extends Model
     public ?string $notes = null;
 
     /**
+     * @var array[] Security advisories that were patched in this release
+     *
+     * Each advisory has `ghsaId`, `cveId`, `severity` (`critical`, `high`, `medium`, or `low`),
+     * `summary`, `url`, and `affectedVersions` keys.
+     *
+     * @since 5.12.6
+     */
+    public array $securityAdvisories = [];
+
+    /**
      * @inheritdoc
      */
     public function fields(): array
