@@ -163,7 +163,14 @@ class Typecast
             throw new RuntimeException('Only numeric values can be typecast to an integer or float.');
         }
 
-        return (float) (int) $value === (float) $value;
+        $float = (float) $value;
+
+        // Casting a float outside the integer range to an int loses the value.
+        if (! is_finite($float) || $float >= PHP_INT_MAX || $float < PHP_INT_MIN) {
+            return false;
+        }
+
+        return (float) (int) $value === $float;
     }
 
     public static function isIntOrFloat(mixed $value): bool
@@ -231,7 +238,8 @@ class Typecast
                     $value = match ($typeName) {
                         self::TYPE_FLOAT => (float) $value,
                         self::TYPE_INT => (int) $value,
-                        self::TYPE_INT_FLOAT => self::toIntOrFloat($value ?? 0),
+                        // Non-numeric values are left for the component to validate.
+                        self::TYPE_INT_FLOAT => is_numeric($value ?? 0) ? self::toIntOrFloat($value ?? 0) : $value,
                         self::TYPE_INT_STRING => is_int($value) || ($value === (string) (int) $value) ? (int) $value : $value,
                         self::TYPE_STRING => (string) $value,
                     };

@@ -729,6 +729,18 @@ it('saves Money amount settings as the edit form shows them', function () {
         ->and($settings['min']['value'])->toBe('5.25');
 });
 
+it('refreshes Money amount settings when the currency changes', function () {
+    $nodes = collect(flattenUiNodes($this->get(action([FieldsController::class, 'create'], ['type' => Money::class]))
+        ->inertiaProps('ui.nodes')));
+
+    $currency = $nodes->first(fn (array $node): bool => data_get($node, 'control.path') === ['settings', 'currency']);
+    $amounts = $nodes->first(fn (array $node): bool => data_get($node, 'props.dependsOn') === ['settings', 'currency']);
+    $amountPaths = collect(flattenUiNodes($amounts['children'] ?? []))->pluck('control.path')->filter()->values()->all();
+
+    expect(data_get($currency, 'control.reactive'))->toBeTrue()
+        ->and($amountPaths)->toBe([['settings', 'defaultValue'], ['settings', 'min'], ['settings', 'max']]);
+});
+
 it('rejects Money amount settings it can’t read with a validation error', function (array $settings, string $key, string $message) {
     $this->postJson(action([FieldsController::class, 'store']), [
         'type' => Money::class,
@@ -739,6 +751,8 @@ it('rejects Money amount settings it can’t read with a validation error', func
 })->with([
     'fractional minor units' => [['min' => '5.25'], 'settings.min', 'Min Value is invalid.'],
     'unparseable amount' => [['min' => ['value' => 'abc', 'locale' => 'en-US']], 'settings.min', 'Min Value is invalid.'],
+    'unparseable minor units' => [['min' => 'abc'], 'settings.min', 'Min Value is invalid.'],
+    'minor units beyond the integer range' => [['min' => 1e20], 'settings.min', 'Min Value is invalid.'],
     'max below min' => [
         ['min' => ['value' => '5.25', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
         'settings.max',

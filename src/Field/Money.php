@@ -24,6 +24,7 @@ use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Money as MoneyControl;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Validation\Rules\MoneyRule;
@@ -204,13 +205,16 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         return Ui::make([
             UiField::make(t('Currency'))
                 ->required()
-                ->control(Choice::make('currency')->options($currencyOptions)->value($this->currency)),
-            UiField::make(t('Default Value'))
-                ->control($this->amountSettingControl('defaultValue')),
-            UiField::make(t('Min Value'))
-                ->control($this->amountSettingControl('min')),
-            UiField::make(t('Max Value'))
-                ->control($this->amountSettingControl('max')),
+                ->control(Choice::make('currency')->options($currencyOptions)->value($this->currency)->reactive()),
+            // Refreshed when the currency changes, so the inputs use its precision.
+            Group::make('money-amount-settings', [
+                UiField::make(t('Default Value'))
+                    ->control($this->amountSettingControl('defaultValue')),
+                UiField::make(t('Min Value'))
+                    ->control($this->amountSettingControl('min')),
+                UiField::make(t('Max Value'))
+                    ->control($this->amountSettingControl('max')),
+            ])->dependsOn('settings.currency'),
             UiField::make(t('Show Currency'))
                 ->control(Lightswitch::make('showCurrency')->value($this->showCurrency)),
             UiField::make(t('Size'))
@@ -392,7 +396,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         }
 
         // Otherwise it's a whole number of minor units, as stored in the project config
-        if (is_float($value) && floor($value) === $value) {
+        if (is_float($value) && floor($value) === $value && $value < PHP_INT_MAX && $value >= PHP_INT_MIN) {
             $value = (int) $value;
         }
 
