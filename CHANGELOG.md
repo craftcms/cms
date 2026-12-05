@@ -27,7 +27,11 @@
 - Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
+- Fixed a bug where project config diffs could cut off or repeat context lines. ([#21389](https://github.com/craftcms/cms/pull/21389))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
+- Fixed a bug where Money fields’ Default Value, Min Value, and Max Value settings were saved in the currency’s minor units, and decimal values caused an error. ([#21387](https://github.com/craftcms/cms/pull/21387))
+- Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
@@ -45,6 +49,9 @@
 - Fixed a bug where the details pane’s edge shadow appeared on the content area’s left edge. ([#21343](https://github.com/craftcms/cms/issues/21343), [#21359](https://github.com/craftcms/cms/pull/21359))
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 - Fixed a bug where elements’ site settings stored their creation and update dates in the system time zone rather than UTC. ([#21369](https://github.com/craftcms/cms/pull/21369))
+- Fixed an error that occurred when saving a Range, Number, or Money field with a non-numeric min, max, step, or default value. ([#21386](https://github.com/craftcms/cms/pull/21386))
+- Fixed a bug where the Project Config utility’s read-only error for discarding changes referred to rebuilding. ([#21390](https://github.com/craftcms/cms/pull/21390))
+- Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
