@@ -33,7 +33,7 @@ test('show redirects for invalid code', function () {
     ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('show renders verify-email view for valid token', function () {
+test('show renders the control panel verification form with a control panel action for a valid token', function () {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -44,7 +44,8 @@ test('show renders verify-email view for valid token', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/VerifyEmail')
             ->where('uid', $user->uid)
-            ->where('code', $code));
+            ->where('code', $code)
+            ->where('action', cp_url(CpAuthPath::VerifyEmail->value)));
 });
 
 test('fallback template renders verify-email web component', function () {
