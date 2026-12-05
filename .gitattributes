@@ -1,7 +1,11 @@
 # Do not export those files in the Composer archive (lighter dependency)
+/.agents/ export-ignore
+/.amp/ export-ignore
 /.browserslistrc export-ignore
+/.claude/ export-ignore
 /.codecov.yml export-ignore
 /.ddev/ export-ignore
+/.dockerignore export-ignore
 /.env.example export-ignore
 /.git-blame-ignore-revs export-ignore
 /.gitattributes export-ignore
@@ -10,11 +14,16 @@
 /.husky/ export-ignore
 /.lando.yml export-ignore
 /.lintstagedrc.json export-ignore
+/.npmrc export-ignore
 /.nvmrc export-ignore
 /.prettierignore export-ignore
 /.prettierrc.json export-ignore
+/.stylelintignore export-ignore
+/.stylelintrc.json export-ignore
+/AGENTS.md export-ignore
 /CHANGELOG-WIP.md export-ignore
 /CHANGELOG.md export-ignore
+/CONTRIBUTING.md export-ignore
 /README.md export-ignore
 /codeception.yml export-ignore
 /composer.lock export-ignore
@@ -26,6 +35,8 @@
 /package.json export-ignore
 /packages/ export-ignore
 /phpstan.neon export-ignore
+/playwright.config.js export-ignore
+/rector.php export-ignore
 /scripts/ export-ignore
 /src/web/assets/**/src/ export-ignore
 /stubs/ export-ignore
