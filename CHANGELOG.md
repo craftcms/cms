@@ -28,6 +28,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
+- Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
