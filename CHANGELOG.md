@@ -55,6 +55,7 @@
 - Fixed a bug where users who were required to set up two-step verification couldn’t set up a method. ([#21393](https://github.com/craftcms/cms/pull/21393))
 - Fixed a bug where setting up an authenticator app never confirmed that it had been added. ([#21393](https://github.com/craftcms/cms/pull/21393))
 - Fixed a bug where the `sentence()` collection macro added a comma to two-item lists. ([#21394](https://github.com/craftcms/cms/pull/21394))
+- Fixed a bug where saving a volume with an invalid title translation method silently reset it to the default. ([#21396](https://github.com/craftcms/cms/pull/21396))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
