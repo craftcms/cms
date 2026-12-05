@@ -753,6 +753,11 @@ it('rejects Money amount settings it can’t read with a validation error', func
     'unparseable amount' => [['min' => ['value' => 'abc', 'locale' => 'en-US']], 'settings.min', 'Min Value is invalid.'],
     'unparseable minor units' => [['min' => 'abc'], 'settings.min', 'Min Value is invalid.'],
     'minor units beyond the integer range' => [['min' => 1e20], 'settings.min', 'Min Value is invalid.'],
+    'amount beyond the integer range' => [
+        ['min' => ['value' => '1000000000000000000', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.min',
+        'Min Value is invalid.',
+    ],
     'max below min' => [
         ['min' => ['value' => '5.25', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
         'settings.max',

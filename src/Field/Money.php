@@ -392,7 +392,8 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 return false;
             }
 
-            return $money ? $money->getAmount() : false;
+            // Amounts are stored as integers, so reject any outside the integer range.
+            return $money && filter_var($money->getAmount(), FILTER_VALIDATE_INT) !== false ? $money->getAmount() : false;
         }
 
         // Otherwise it's a whole number of minor units, as stored in the project config
