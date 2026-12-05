@@ -55,11 +55,11 @@ class UpdaterController extends BaseUpdaterController
     ) {
         parent::__construct($request, $generalConfig, $composer, $plugins, $updates);
 
-        if ($request->has('install') && $this->request->fullUrlIs(action([self::class, 'index']))) {
+        $action = $request->route()->getActionMethod();
+
+        if ($action === 'index' && $request->has('install')) {
             $this->requirePerformUpdates();
         }
-
-        $action = $request->route()->getActionMethod();
 
         if (
             in_array($action, ['composerInstall', 'composerRemove', 'revert'], true) &&
