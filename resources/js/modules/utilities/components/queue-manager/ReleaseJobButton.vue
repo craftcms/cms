@@ -29,12 +29,8 @@
     }
 
     form.submit(cancel({id: props.job.uid}), {
-      only: ['contentHtml'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('Job released.'));
-        emit('done');
-      },
+      onSuccess: () => emit('done'),
       onError: () => {
         messages.error(t('Failed to release job.'));
       },
@@ -46,6 +42,7 @@
   <craft-button
     type="button"
     @click="releaseJob"
+    variant="danger-plain"
     size="small"
     .loading="form.processing"
     v-bind="$attrs"

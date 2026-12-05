@@ -9,8 +9,10 @@ import ColorControl from './ColorControl.vue';
 import ColorSelectControl from './ColorSelectControl.vue';
 import ComboboxControl from './ComboboxControl.vue';
 import UiRenderer from './UiRenderer.vue';
+import ButtonNode from './ButtonNode.vue';
+import CardNode from './CardNode.vue';
+import FormNode from './FormNode.vue';
 import GroupNode from './GroupNode.vue';
-import ScopeNode from './ScopeNode.vue';
 import LightswitchControl from './LightswitchControl.vue';
 import MoneyControl from './MoneyControl.vue';
 import NumberControl from './NumberControl.vue';
@@ -61,6 +63,10 @@ const lazyControls = {
   NestedElementBlocksControl: () =>
     import('./nested-elements/NestedElementBlocksControl.vue'),
   ElementIndexNode: () => import('./element-index/ElementIndexNode.vue'),
+  QueueTrackerNode: () =>
+    import('@/modules/utilities/components/queue-manager/QueueTrackerNode.vue'),
+  AssetIndexingSessionsNode: () =>
+    import('@/modules/utilities/components/asset-indexes/AssetIndexingSessionsNode.vue'),
   NestedElementsControl: () =>
     import('./nested-elements/NestedElementsControl.vue'),
 };
@@ -73,8 +79,10 @@ export function registerUiComponents(
   components.register('craft:action', ActionNode);
   components.register('craft:action-menu', ActionMenuNode);
   components.register('craft:copy-attribute', CopyAttributeNode);
+  components.register('craft:button', ButtonNode);
+  components.register('craft:card', CardNode);
+  components.register('craft:form', FormNode);
   components.register('craft:group', GroupNode);
-  components.register('craft:scope', ScopeNode);
   components.register('craft:tab', TabNode);
   components.register('craft:template-content', TemplateContentNode);
   components.register('craft:markdown-content', MarkdownContentNode);
@@ -143,5 +151,10 @@ export function registerUiComponents(
     lazyControls.NestedElementsControl
   );
   components.register('craft:element-index', lazyControls.ElementIndexNode);
+  components.register('craft:queue-tracker', lazyControls.QueueTrackerNode);
+  components.register(
+    'craft:asset-indexing-sessions',
+    lazyControls.AssetIndexingSessionsNode
+  );
   components.register('craft:content-block', ContentBlockControl);
 }

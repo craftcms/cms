@@ -90,7 +90,7 @@
 
 <template>
   <form :id="formId" @submit.prevent="save">
-    <craft-field-group>
+    <div>
       <UiRenderer
         v-if="widget.settingsUi"
         ref="renderer"
@@ -98,7 +98,7 @@
         :refresh="refresh"
         :errors="uiErrors"
       />
-    </craft-field-group>
+    </div>
     <craft-callout
       v-if="Object.keys(errors).length"
       variant="danger"

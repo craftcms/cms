@@ -334,6 +334,7 @@
       path: control.value.path,
       scope: props.scope,
       refreshable: refreshable.value,
+      reloadsScreen: control.value.reloadsScreen,
       control: detail,
     });
   }
@@ -656,6 +657,7 @@
     >
     <div v-if="actions.length" slot="actions">
       <UiNodeList
+        layout="none"
         :nodes="actions"
         :values="values"
         :errors="errors"
