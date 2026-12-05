@@ -142,9 +142,10 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 // see https://github.com/craftcms/cms/issues/15565 for more details
                 $config[$name] = $this->_normalizeNumber($config[$name], $config['currency'] ?? null);
 
+                // Leave the setting at its default, so a later correction can be told apart
                 if ($config[$name] === false) {
                     $this->invalidAmounts[] = $name;
-                    $config[$name] = null;
+                    unset($config[$name]);
                 }
             }
         }
@@ -166,7 +167,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 'nullable',
                 'numeric',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($this->min !== null && ! array_key_exists('min', $this->invalidNumberSettings()) && $value < $this->min) {
+                    if ($this->min !== null && ! array_key_exists('min', $this->invalidNumberSettings()) && ! $this->isRejectedAmount('min') && $value < $this->min) {
                         $fail(t('{attribute} must be no less than {min}.', [
                             'attribute' => t('Max Value'),
                             'min' => MoneyHelper::toString(new MoneyLibrary($this->min, new Currency($this->currency))),
@@ -179,11 +180,25 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         ]);
     }
 
+    /**
+     * Returns whether an amount setting was rejected when the field was constructed and hasn’t been reassigned since.
+     */
+    private function isRejectedAmount(string $name): bool
+    {
+        return in_array($name, $this->invalidAmounts, true)
+            && get_class_vars(static::class)[$name] === $this->$name;
+    }
+
     #[Override]
     public function afterValidate(?Validator $validator = null): void
     {
         foreach ($this->invalidAmounts as $name) {
-            $validator?->errors()->add($name, t('{attribute} is invalid.', [
+            // Skip settings that aren’t being validated or have been corrected
+            if ($validator === null || ! array_key_exists($name, $validator->getRules()) || ! $this->isRejectedAmount($name)) {
+                continue;
+            }
+
+            $validator->errors()->add($name, t('{attribute} is invalid.', [
                 'attribute' => match ($name) {
                     'defaultValue' => t('Default Value'),
                     'min' => t('Min Value'),
