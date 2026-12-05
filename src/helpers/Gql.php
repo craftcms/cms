@@ -614,7 +614,7 @@ class Gql
         $schema = new GqlSchema(['name' => 'Full Schema', 'uid' => '*']);
 
         // Fetch all nested components
-        $traverser = function($group) use ($schema, &$traverser) {
+        $traverser = function($group) use ($schema, &$traverser): void {
             foreach ($group as $component => $config) {
                 $schema->scope[] = $component;
 

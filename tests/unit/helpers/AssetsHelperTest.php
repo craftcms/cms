@@ -148,13 +148,13 @@ class AssetsHelperTest extends TestCase
      */
     public function testParseFileLocationException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('!@#$%^&*()_');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('{folder:string}.');
         });
     }
@@ -204,7 +204,7 @@ class AssetsHelperTest extends TestCase
         if (is_array($expected)) {
             self::assertSame($expected, Assets::parseSrcsetSize($size));
         } else {
-            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size) {
+            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size): void {
                 Assets::parseSrcsetSize($size);
             });
         }

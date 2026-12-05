@@ -157,7 +157,7 @@ class ElementsController extends Controller
         foreach (Db::each($query) as $element) {
             $elementId = $element['id'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
-            $this->do($message, function() use ($elementId) {
+            $this->do($message, function() use ($elementId): void {
                 if (!$this->dryRun) {
                     Db::delete(Table::ELEMENTS, [
                         'id' => $elementId,

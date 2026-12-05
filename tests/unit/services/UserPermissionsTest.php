@@ -80,7 +80,7 @@ class UserPermissionsTest extends TestCase
     {
         $permissions = [];
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function() use (&$permissions) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function() use (&$permissions): void {
             $permissions = $this->userPermissions->getAllPermissions();
         }, RegisterUserPermissionsEvent::class);
 
@@ -150,7 +150,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'invalidPermission')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers']);
         }, UserPermissionsEvent::class);
 
@@ -161,7 +161,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers', 'editUsers']);
         }, UserPermissionsEvent::class);
 
@@ -222,7 +222,7 @@ class UserPermissionsTest extends TestCase
     public function testChangedGroupPermissions(): void
     {
         // Setup user and craft
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function() {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function(): void {
             $this->userPermissions->saveGroupPermissions(1000, ['accessCp']);
         }, UserGroupPermissionsEvent::class);
 

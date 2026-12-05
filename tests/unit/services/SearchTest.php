@@ -126,7 +126,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(3);
         $firedFor = [];
 
-        $handler = function(IndexKeywordsEvent $event) use (&$firedFor) {
+        $handler = function(IndexKeywordsEvent $event) use (&$firedFor): void {
             $firedFor[] = $event->attribute;
             if ($event->attribute === 'lastname') {
                 $event->isValid = false;

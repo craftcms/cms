@@ -775,7 +775,7 @@ class Matrix extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     EntryQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously

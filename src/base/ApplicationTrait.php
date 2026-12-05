@@ -535,7 +535,7 @@ trait ApplicationTrait
         if ($this->_isInitialized) {
             $callback();
         } else {
-            $this->on(WebApplication::EVENT_INIT, function() use ($callback) {
+            $this->on(WebApplication::EVENT_INIT, function() use ($callback): void {
                 $callback();
             });
         }
@@ -896,7 +896,7 @@ trait ApplicationTrait
         if (!$this->_waitingToSaveInfo) {
             $this->_waitingToSaveInfo = true;
 
-            $this->onAfterRequest(function() {
+            $this->onAfterRequest(function(): void {
                 $this->saveInfoAfterRequestHandler();
             });
         }
@@ -1658,7 +1658,7 @@ trait ApplicationTrait
         $this->updateTargetLanguage($isCpRequest);
 
         // Register the variable dumper
-        VarDumper::setHandler(function($var) {
+        VarDumper::setHandler(function($var): void {
             $cloner = new VarCloner();
             $cloner->addCasters(ReflectionCaster::UNSET_CLOSURE_FILE_INFO);
             $this->getDumper()->dump($cloner->cloneVar($var));
@@ -1794,7 +1794,7 @@ trait ApplicationTrait
      */
     private function _registerFieldLayoutListener(): void
     {
-        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function(DefineFieldLayoutFieldsEvent $event) {
+        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function(DefineFieldLayoutFieldsEvent $event): void {
             /** @var FieldLayout $fieldLayout */
             $fieldLayout = $event->sender;
 
@@ -1905,7 +1905,7 @@ trait ApplicationTrait
             ->onUpdate(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, $this->_proxy('gql', 'handleChangedPublicToken'));
 
         // Prune deleted sites from site settings
-        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function(DeleteSiteEvent $event) {
+        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function(DeleteSiteEvent $event): void {
             if (!Craft::$app->getProjectConfig()->getIsApplyingExternalChanges()) {
                 $this->getRoutes()->handleDeletedSite($event);
                 $this->getCategories()->pruneDeletedSite($event);

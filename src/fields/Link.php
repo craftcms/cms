@@ -857,7 +857,7 @@ JS;
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var LinkData $value */
                     $value = $element->getFieldValue($this->handle);
                     $linkTypes = $this->getLinkTypes();

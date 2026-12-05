@@ -135,7 +135,7 @@ class UpdaterController extends BaseUpdaterController
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }

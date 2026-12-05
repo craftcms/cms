@@ -109,7 +109,7 @@ class ElementCollectionTest extends TestCase
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        $collection->each(function(Entry $entry) {
+        $collection->each(function(Entry $entry): void {
             $entry->title .= 'edit';
         });
         self::assertFalse($collection->contains(fn(Entry $entry) => !str_ends_with($entry->title, 'edit')));

@@ -41,13 +41,13 @@ trait MutexTrait
         parent::init();
 
         $this->_db = Craft::$app->getDb();
-        $this->_db->on(Connection::EVENT_COMMIT_TRANSACTION, function() {
+        $this->_db->on(Connection::EVENT_COMMIT_TRANSACTION, function(): void {
             $this->releaseQueuedLocks();
         });
-        $this->_db->on(Connection::EVENT_ROLLBACK_TRANSACTION, function() {
+        $this->_db->on(Connection::EVENT_ROLLBACK_TRANSACTION, function(): void {
             $this->releaseQueuedLocks();
         });
-        Craft::$app->onAfterRequest(function() {
+        Craft::$app->onAfterRequest(function(): void {
             $this->releaseQueuedLocks();
         });
     }

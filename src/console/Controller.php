@@ -530,7 +530,7 @@ class Controller extends YiiController
         $path = FileHelper::relativePath($path);
         $this->do(
             sprintf('Creating %s', $this->ansiFormat("$path/", Console::FG_CYAN)),
-            function() use ($path) {
+            function() use ($path): void {
                 FileHelper::createDirectory($path);
             },
         );
@@ -548,7 +548,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $contents, $options) {
+        $this->do($description, function() use ($file, $contents, $options): void {
             FileHelper::writeToFile($file, $contents, $options);
         });
     }
@@ -564,7 +564,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $value) {
+        $this->do($description, function() use ($file, $value): void {
             Json::encodeToFile($file, $value);
         });
     }

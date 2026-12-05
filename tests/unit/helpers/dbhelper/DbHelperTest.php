@@ -223,7 +223,7 @@ class DbHelperTest extends TestCase
      */
     public function testDeleteIfExistsException(): void
     {
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             Db::deleteIfExists('iamnotatable12345678900987654321');
         });
     }
