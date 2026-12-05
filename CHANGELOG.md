@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
+
 ## 5.12.5 - 2026-12-01
 
 - Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
