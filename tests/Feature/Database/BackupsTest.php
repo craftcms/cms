@@ -349,8 +349,8 @@ it('uses sqlite default backup command generation for closure commands', functio
     expect($capturedDefaultCommand)->toContain('sqlite3');
     expect($capturedDefaultCommand)->toContain('.schema --nosys');
     expect($capturedDefaultCommand)->toContain('.dump --data-only --nosys');
-    expect($capturedDefaultCommand)->toContain('"craft_entries"');
-    expect($capturedDefaultCommand)->not->toContain('"craft_cache"');
+    expect($capturedDefaultCommand)->toContain('"craft\\\\_entries"');
+    expect($capturedDefaultCommand)->not->toContain('craft\\\\_cache');
 });
 
 it('creates sqlite backups without data from ignored tables', function () {
@@ -390,6 +390,23 @@ it('includes data from every table in sqlite backups of databases with many tabl
     preg_match_all('/^INSERT INTO "?(\w+)/m', file_get_contents($backupPath), $matches);
 
     expect(array_values(array_unique($matches[1])))->toEqualCanonicalizing($tables);
+});
+
+it('restores sqlite backups of tables whose names match each other as LIKE patterns', function () {
+    $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-source.sqlite');
+    $source->statement('create table craft_foo_bar (id integer primary key)');
+    $source->statement('create table craft_fooXbar (id integer primary key)');
+    $source->insert('insert into craft_foo_bar (id) values (1)');
+    $source->insert('insert into craft_fooXbar (id) values (2)');
+
+    $backupPath = $this->tempDir.'/sqlite-like.sql';
+    app(Backups::class)->backupTo($backupPath, $source);
+
+    $target = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-target.sqlite');
+    app(Backups::class)->restore($backupPath, $target);
+
+    expect(collect($target->select('select id from craft_foo_bar'))->pluck('id')->all())->toBe([1]);
+    expect(collect($target->select('select id from craft_fooXbar'))->pluck('id')->all())->toBe([2]);
 });
 
 it('restores sqlite backups into a file-backed database', function () {
