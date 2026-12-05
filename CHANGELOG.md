@@ -33,6 +33,7 @@
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
 - Fixed a bug where project config diffs could cut off or repeat context lines. ([#21389](https://github.com/craftcms/cms/pull/21389))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
+- Fixed a bug where the control panel’s Set Password and Verify Email forms submitted to the site instead of the control panel.
 - Fixed a bug where field layout conditions were missing rules for the layout’s element type and custom fields. ([#21398](https://github.com/craftcms/cms/pull/21398))
 - Fixed a bug where Money fields’ Default Value, Min Value, and Max Value settings were saved in the currency’s minor units, and decimal values caused an error. ([#21387](https://github.com/craftcms/cms/pull/21387))
 - Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
