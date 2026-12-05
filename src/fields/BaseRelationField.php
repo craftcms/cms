@@ -808,7 +808,7 @@ JS, [
                 ElementQuery::EVENT_AFTER_PREPARE => function(
                     CancelableEvent $event,
                     ElementQuery $query,
-                ) use ($element, $relationsAlias) {
+                ) use ($element, $relationsAlias): void {
                     // Make these changes directly on the prepared queries, so `sortOrder` doesn't ever make it into
                     // the criteria. Otherwise, if the query ends up A) getting executed normally, then B) getting
                     // eager-loaded with eagerly(), the `orderBy` value referencing the join table will get applied

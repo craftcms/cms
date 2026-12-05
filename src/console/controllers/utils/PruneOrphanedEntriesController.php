@@ -68,7 +68,7 @@ class PruneOrphanedEntriesController extends Controller
 
             // delete the ones we found
             foreach ($entries as $entry) {
-                $this->do(sprintf('Deleting entry %s in %s', $entry->id, $site->getName()), function() use ($entry, $elementsService) {
+                $this->do(sprintf('Deleting entry %s in %s', $entry->id, $site->getName()), function() use ($entry, $elementsService): void {
                     $elementsService->deleteElementForSite($entry);
                 });
             }

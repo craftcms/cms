@@ -127,7 +127,7 @@ MD) . "\n\n");
             &$handleMap,
             &$addFields,
             &$uidMap,
-        ) {
+        ): void {
             foreach ($outgoingEntryType->getFieldLayout()->getCustomFields() as $outgoingField) {
                 $hasContent = $outgoingField::dbType() !== null;
                 // See if the same field already exists with the same handle
@@ -185,7 +185,7 @@ MD));
                 &$handleMap,
                 &$addFields,
                 &$uidMap,
-            ) {
+            ): void {
                 $fieldLayout = $persistingEntryType->getFieldLayout();
                 /** @var array<string,true> $uidIdx */
                 $uidIdx = Collection::make($fieldLayout->getAllElements())
@@ -228,7 +228,7 @@ MD));
             $persistingEntryType,
             $outgoingEntryType,
             $outgoingUsages,
-        ) {
+        ): void {
             foreach ($outgoingUsages as $usage) {
                 if ($usage->canGetProperty('entryTypes') && $usage->canSetProperty('entryTypes')) {
                     $usage->entryTypes = $this->modifyEntryTypes($usage->entryTypes, $persistingEntryType, $outgoingEntryType);
@@ -241,7 +241,7 @@ MD));
             }
         });
 
-        $this->do("Removing $outgoingEntryType->name", function() use ($entriesService, $outgoingEntryType) {
+        $this->do("Removing $outgoingEntryType->name", function() use ($entriesService, $outgoingEntryType): void {
             $entriesService->deleteEntryType($outgoingEntryType);
         });
 
@@ -255,7 +255,7 @@ MD));
             &$uidMap,
             $migrationName,
             $migrationPath,
-        ) {
+        ): void {
             $content = $this->getView()->renderFile('@app/updates/entry-type-merge.php.template', [
                 'namespace' => Craft::$app->getContentMigrator()->migrationNamespace,
                 'className' => $migrationName,

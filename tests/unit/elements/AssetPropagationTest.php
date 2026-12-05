@@ -325,7 +325,7 @@ class AssetPropagationTest extends TestCase
             $newSiteIds[] = $this->createSite(count($newSiteIds) + 1)->id;
         }
 
-        $saveToAllSites = function() use (&$asset) {
+        $saveToAllSites = function() use (&$asset): void {
             $asset->setEnabledForSite(array_fill_keys(Craft::$app->getSites()->getAllSiteIds(), true));
             self::assertTrue(Craft::$app->getElements()->saveElement($asset), json_encode($asset->getErrors()));
             $asset = Craft::$app->getAssets()->getAssetById($asset->id, 1000);

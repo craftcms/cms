@@ -892,7 +892,7 @@ class Entries extends Component
             $entriesByType = ArrayHelper::index($entries, null, ['typeId']);
             foreach ($entriesByType as $typeEntries) {
                 try {
-                    array_walk($typeEntries, function(Entry $entry) {
+                    array_walk($typeEntries, function(Entry $entry): void {
                         $entry->deletedWithSection = false;
                     });
                     Craft::$app->getElements()->restoreElements($typeEntries);
@@ -1776,7 +1776,7 @@ SQL)->execute();
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
             // (see https://github.com/craftcms/cms/issues/15787)
-            Craft::$app->onAfterRequest(function() use ($entryTypeRecord) {
+            Craft::$app->onAfterRequest(function() use ($entryTypeRecord): void {
                 /** @var Entry[] $entries */
                 $entries = Entry::find()
                     ->typeId($entryTypeRecord->id)
@@ -2294,7 +2294,7 @@ SQL)->execute();
             $section,
             $oldSection,
             $elementsService,
-        ) {
+        ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
             try {
                 // Start with $entry’s site

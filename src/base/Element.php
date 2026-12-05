@@ -3047,7 +3047,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         ];
         $rules[] = [
             ['title'],
-            function() {
+            function(): void {
                 $this->title = StringHelper::convertLineBreaks($this->title);
             },
         ];
@@ -7036,7 +7036,7 @@ JS,
             return;
         }
 
-        $db->transaction(function() use ($updateCommands, $deleteIds, $relationData, $sourceSiteIds, $db) {
+        $db->transaction(function() use ($updateCommands, $deleteIds, $relationData, $sourceSiteIds, $db): void {
             foreach ($updateCommands as $command) {
                 $command->execute();
             }

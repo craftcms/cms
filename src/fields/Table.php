@@ -880,7 +880,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $column['heading'] = Craft::t('site', $column['heading']);
             }
             if (!empty($column['options'])) {
-                array_walk($column['options'], function(&$option) {
+                array_walk($column['options'], function(&$option): void {
                     $option['label'] = Craft::t('site', $option['label']);
                 });
             }

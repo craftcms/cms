@@ -1035,7 +1035,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $rules[] = [['typeId'], 'required'];
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 if (!$this->isEntryTypeAllowed()) {
                     if (isset($this->sectionId)) {
                         $this->addError($attribute, Craft::t('app', '{type} entries are no longer allowed in this section. Please choose a different entry type.', [
@@ -1052,7 +1052,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             'when' => fn() => $this->getIsCanonical(),
             'on' => self::SCENARIO_LIVE,
         ];
-        $rules[] = [['fieldId'], function(string $attribute) {
+        $rules[] = [['fieldId'], function(string $attribute): void {
             if (isset($this->sectionId)) {
                 $this->addError($attribute, Craft::t('app', '`sectionId` and `fieldId` cannot both be set on an entry.'));
             }
@@ -1078,7 +1078,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $typeId = $this->getTypeId();
                 foreach ($this->getAvailableEntryTypes() as $entryType) {
                     if ($entryType->id === $typeId) {
@@ -1093,7 +1093,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
         $rules[] = [
             ['authorIds'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $authors = $this->getAuthors();
                 $section = $this->getSection();
                 if (count($authors) > $section->maxAuthors) {

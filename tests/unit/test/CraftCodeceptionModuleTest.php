@@ -46,7 +46,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function() use ($component): void {
                 $component->triggerEvent();
             },
             Event::class,
@@ -72,7 +72,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function() use ($component): void {
                 $component->triggerEventWithStdClass();
             },
             Event::class,
@@ -129,7 +129,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $user = new User($configArray);
         $this->tester->saveElement($user);
 
-        $this->tester->assertTestFails(function() use ($configArray) {
+        $this->tester->assertTestFails(function() use ($configArray): void {
             $this->tester->assertElementsExist(User::class, ArrayHelper::without($configArray, 'active'), 2);
         });
 
@@ -181,7 +181,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $otherDateTime = new DateTime('now', new DateTimeZone('UTC'));
         $otherDateTime->add(new DateInterval('P1D'));
 
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime): void {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),
@@ -200,7 +200,7 @@ class CraftCodeceptionModuleTest extends TestCase
         );
 
         // No delta. No Bueno.
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime): void {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),

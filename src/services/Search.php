@@ -282,7 +282,7 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db) {
+        $db->transaction(function() use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,

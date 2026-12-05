@@ -25,4 +25,5 @@ return RectorConfig::configure()
             __DIR__ . '/src/base/ApplicationTrait.php',
         ],
     ])
-    ->withPhpSets(php74: true);
+    ->withPhpSets(php74: true)
+    ->withTypeCoverageLevel(5);

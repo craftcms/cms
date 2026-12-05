@@ -258,7 +258,7 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values) {
+            'setFieldValueFromRequest' => function($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);

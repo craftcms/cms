@@ -611,7 +611,7 @@ EOD;
 
         Craft::$app->getComposer()->install([
             'craftcms/cloud' => '^3',
-        ], function($type, $buffer) {
+        ], function($type, $buffer): void {
             if ($type === Process::ERR) {
                 $this->stderr($buffer);
             } else {

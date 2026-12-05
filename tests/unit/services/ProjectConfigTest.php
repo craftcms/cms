@@ -110,7 +110,7 @@ class ProjectConfigTest extends TestCase
         $readOnly = $projectConfig->readOnly;
         $projectConfig->readOnly = true;
 
-        $failToSet = function() use ($projectConfig) {
+        $failToSet = function() use ($projectConfig): void {
             $projectConfig->set('oops', true);
         };
 
@@ -226,7 +226,7 @@ class ProjectConfigTest extends TestCase
     {
         $persisted = [];
         $pc = $this->getProjectConfig(null, null, [
-            'persistInternalConfigValues' => function(array $values) use (&$persisted) {
+            'persistInternalConfigValues' => function(array $values) use (&$persisted): void {
                 $persisted[] = array_keys($values);
             },
             'storeYamlHistory' => null,
@@ -372,7 +372,7 @@ class ProjectConfigTest extends TestCase
         Craft::$app->set('projectConfig', $projectConfig);
         Craft::$app->set('elementSources', new \craft\services\ElementSources());
 
-        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled) {
+        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled): void {
             $handlerWasCalled = true;
             Craft::$app->getElementSources()->getSources(Category::class);
         });
@@ -394,7 +394,7 @@ class ProjectConfigTest extends TestCase
         $internalConfigProperty->setValue($projectConfig, new ReadOnlyProjectConfigData($this->internal, $projectConfig));
 
         $handled = [];
-        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled) {
+        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled): void {
             $handled[] = [$event->oldValue, $event->newValue];
         });
 

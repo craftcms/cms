@@ -886,7 +886,7 @@ class Gql extends Component
         $components = $this->getAllSchemaComponents();
         $scope = [];
 
-        $collect = function(array $group) use (&$collect, &$scope, $user) {
+        $collect = function(array $group) use (&$collect, &$scope, $user): void {
             foreach ($group as $component => $config) {
                 $authenticated = $config['authenticated'] ?? false;
                 if ($authenticated === true || (is_callable($authenticated) && $authenticated($user))) {

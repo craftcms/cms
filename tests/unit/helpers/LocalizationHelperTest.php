@@ -41,10 +41,10 @@ class LocalizationHelperTest extends TestCase
      */
     public function testLanguageNormalizationExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Localization::normalizeLanguage('dutch');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Localization::normalizeLanguage('notalang');
         });
     }

@@ -234,7 +234,7 @@ class ImageHelperTest extends TestCase
      */
     public function testNoResourceImageByStreamExceptions(): void
     {
-        $this->tester->expectThrowable(TypeError::class, function() {
+        $this->tester->expectThrowable(TypeError::class, function(): void {
             /** @phpstan-ignore-next-line */
             Image::imageSizeByStream(1);
         });
@@ -250,7 +250,7 @@ class ImageHelperTest extends TestCase
     {
         Craft::setLogger(
             Stub::make(Logger::class, [
-                'log' => function($message) use ($errorLogMessage) {
+                'log' => function($message) use ($errorLogMessage): void {
                     self::assertContains($message, [$errorLogMessage, 'Roll back transaction']);
                 },
             ])
