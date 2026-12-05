@@ -29,6 +29,7 @@
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
+- Fixed a bug where Money fields’ Default Value, Min Value, and Max Value settings were saved in the currency’s minor units, and decimal values caused an error. ([#21387](https://github.com/craftcms/cms/pull/21387))
 - Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))

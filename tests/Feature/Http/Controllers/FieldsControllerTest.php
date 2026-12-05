@@ -32,6 +32,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -703,6 +704,68 @@ it('saves complete atomic UI groups', function () {
     expect($saved->charLimit)->toBeNull()
         ->and($saved->byteLimit)->toBe(25);
 });
+
+it('saves Money amount settings as the edit form shows them', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'currency' => 'USD',
+        'min' => '525',
+        'max' => '100000',
+    ]));
+
+    $settings = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
+        ->inertiaProps('ui.values.settings');
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'fieldId' => $field->id,
+        'type' => Money::class,
+        'name' => $field->name,
+        'handle' => $field->handle,
+        'settings' => Arr::only($settings, ['min', 'max']),
+    ])->assertOk();
+
+    $saved = Fields::getFieldById($field->id);
+
+    expect($saved->min)->toBe(525)
+        ->and($saved->max)->toBe(100000)
+        ->and($settings['min']['value'])->toBe('5.25');
+});
+
+it('refreshes Money amount settings when the currency changes', function () {
+    $nodes = collect(flattenUiNodes($this->get(action([FieldsController::class, 'create'], ['type' => Money::class]))
+        ->inertiaProps('ui.nodes')));
+
+    $currency = $nodes->first(fn (array $node): bool => data_get($node, 'control.path') === ['settings', 'currency']);
+    $amounts = $nodes->first(fn (array $node): bool => data_get($node, 'props.dependsOn') === ['settings', 'currency']);
+    $amountPaths = collect(flattenUiNodes($amounts['children'] ?? []))->pluck('control.path')->filter()->values()->all();
+
+    expect(data_get($currency, 'control.reactive'))->toBeTrue()
+        ->and($amountPaths)->toBe([['settings', 'defaultValue'], ['settings', 'min'], ['settings', 'max']]);
+});
+
+it('rejects Money amount settings it can’t read with a validation error', function (array $settings, string $key, string $message) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'settings' => ['currency' => 'USD', ...$settings],
+    ])->assertUnprocessable()->assertJsonValidationErrors([$key => $message]);
+})->with([
+    'fractional minor units' => [['min' => '5.25'], 'settings.min', 'Min Value is invalid.'],
+    'minor units beyond the integer range' => [['min' => 1e20], 'settings.min', 'Min Value is invalid.'],
+    'amount beyond the integer range' => [
+        ['min' => ['value' => '1000000000000000000', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.min',
+        'Min Value is invalid.',
+    ],
+    'max below min' => [
+        ['min' => ['value' => '5.25', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.max',
+        'Max Value must be no less than $5.25.',
+    ],
+]);
 
 it('returns UI setting validation errors at their submitted paths', function () {
     $this->postJson(action([FieldsController::class, 'store']), [
