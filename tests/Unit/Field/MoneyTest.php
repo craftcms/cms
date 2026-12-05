@@ -50,6 +50,17 @@ test('construct', function (array $config, array $expected) {
     ],
 ]);
 
+test('construct rejects minor units it can’t store', function (string $min) {
+    $field = new Money(['min' => $min, 'max' => '1']);
+
+    expect($field->min)->toBeNull()
+        ->and($field->validate(['min', 'max']))->toBeFalse()
+        ->and($field->errors()->get('min'))->toBe(['Min Value is invalid.']);
+})->with([
+    'beyond the integer range' => ['100000000000000000000'],
+    'leading zeros' => ['007'],
+]);
+
 test('normalizeValue', function (mixed $money, string $value, ?string $defaultValue) {
     $this->field->defaultValue = $defaultValue !== null ? (float) $defaultValue : null;
     $normalized = $this->field->normalizeValue($money, null);

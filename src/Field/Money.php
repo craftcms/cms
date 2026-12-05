@@ -32,6 +32,7 @@ use CraftCms\Cms\Validation\Rules\MoneyRule;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Validator;
+use InvalidArgumentException;
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Exception\ParserException;
@@ -389,21 +390,25 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
             } catch (ParserException) {
                 return false;
             }
+        } else {
+            // Otherwise it's a whole number of minor units, as stored in the project config
+            if (is_float($value) && floor($value) === $value && $value < PHP_INT_MAX && $value >= PHP_INT_MIN) {
+                $value = (int) $value;
+            }
 
-            // Amounts are stored as integers, so reject any outside the integer range.
-            return $money && filter_var($money->getAmount(), FILTER_VALIDATE_INT) !== false ? $money->getAmount() : false;
+            if (! is_int($value) && (! is_string($value) || ! preg_match('/^-?\d+$/', $value))) {
+                return false;
+            }
+
+            try {
+                $money = new MoneyLibrary($value, new Currency($currency));
+            } catch (InvalidArgumentException) {
+                return false;
+            }
         }
 
-        // Otherwise it's a whole number of minor units, as stored in the project config
-        if (is_float($value) && floor($value) === $value && $value < PHP_INT_MAX && $value >= PHP_INT_MIN) {
-            $value = (int) $value;
-        }
-
-        if (! is_int($value) && (! is_string($value) || ! preg_match('/^-?\d+$/', $value))) {
-            return false;
-        }
-
-        return new MoneyLibrary($value, new Currency($currency))->getAmount();
+        // Amounts are stored as integers, so reject any outside the integer range.
+        return $money && filter_var($money->getAmount(), FILTER_VALIDATE_INT) !== false ? $money->getAmount() : false;
     }
 
     public function currencyLabel(): string
