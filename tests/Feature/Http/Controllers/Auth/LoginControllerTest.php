@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
+use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -18,18 +19,22 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -202,6 +207,43 @@ test('attemptLogin succeeds with valid credentials', function () {
     ])->assertOk();
 
     expect(Auth::check())->toBeTrue();
+    expect(Auth::id())->toBe($user->id);
+});
+
+test('attemptLogin rehashes a verified password when needed', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $hash = Hash::make('password', ['rounds' => 5]);
+    $user = UserModel::factory()->admin()->create(['password' => $hash]);
+
+    expect(Hash::needsRehash($user->getAuthPassword()))->toBeTrue();
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    $storedHash = $user->refresh()->getAuthPassword();
+    expect(Hash::needsRehash($storedHash))->toBeFalse()
+        ->and(Hash::check('password', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $user = UserModel::factory()->admin()->create();
+
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
+    $provider->shouldNotReceive('rehashPasswordIfRequired');
+    craftAuth()->setProvider($provider);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
     expect(Auth::id())->toBe($user->id);
 });
 
