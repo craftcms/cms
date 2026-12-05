@@ -786,6 +786,15 @@ body:not(.dragging) .fld-element {
   padding: 14px;
 }
 
+/* A hairline ring, as HUDs have in the dark theme, so the library stands out
+   where it overlays a light background. */
+.hud.fld-library-hud {
+  --hud-ring-color: var(--c-color-neutral-border-quiet);
+  box-shadow:
+    0 0 0 1px var(--hud-ring-color),
+    var(--modal-shadow, var(--c-shadow-overlay)) !important;
+}
+
 /* The New field button stays in view at the bottom of the library, on the
    HUD's color with a hairline above it, while the fields scroll under it. It
    reaches across the HUD's padding (see `.hud .main`), whose `overflow` is
@@ -810,6 +819,8 @@ body:not(.dragging) .fld-element {
   padding-block: var(--c-spacing-md) var(--fld-library-padding);
   padding-inline: var(--fld-library-padding);
   border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+  border-end-start-radius: var(--modal-border-radius, var(--c-radius-lg));
+  border-end-end-radius: var(--modal-border-radius, var(--c-radius-lg));
   background-color: var(--modal-bg, var(--c-surface-overlay));
 }
 
