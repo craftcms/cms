@@ -395,12 +395,9 @@ class ImageTransformsTest extends Unit
         $asset->setFilename($remoteFilename);
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
 
-        $cachePath = Craft::$app->getPath()->getAssetSourcesPath() . DIRECTORY_SEPARATOR . $asset->id . '.' . $asset->getExtension();
-
         try {
             // First read: nothing cached yet, so it should download the original bytes.
             $sourcePath = ImageTransforms::getLocalImageSource($asset);
-            self::assertSame($cachePath, $sourcePath);
             self::assertSame('original bytes', file_get_contents($sourcePath));
 
             // Change the remote file's content (and mtime) without going through Craft, simulating
@@ -414,14 +411,14 @@ class ImageTransformsTest extends Unit
             self::assertSame('updated bytes', file_get_contents($sourcePath));
         } finally {
             FileHelper::removeDirectory($remoteRoot);
-            FileHelper::unlink($cachePath);
+            FileHelper::deleteQueuedFiles();
         }
     }
 
     /**
      * Covers #21373: getLocalImageSource() deleted every in-progress temp download for the same file name,
-     * including other processes’ downloads, and wrote the cached source in place. It should only touch its own
-     * temp files and move the new cached copy into place in one step.
+     * including other processes’ downloads. And with `maxCachedCloudImageSize` set to `0`, every process
+     * shared one cached copy and deleted it after its request, even while other processes were using it.
      */
     public function testGetLocalImageSourceLeavesOtherProcessesFilesAlone(): void
     {
@@ -444,30 +441,61 @@ class ImageTransformsTest extends Unit
         $asset->setFilename($remoteFilename);
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
 
-        $sourcesPath = Craft::$app->getPath()->getAssetSourcesPath();
-        $cachePath = $sourcesPath . DIRECTORY_SEPARATOR . $asset->id . '.' . $asset->getExtension();
         $tempPath = Craft::$app->getPath()->getTempPath();
 
-        // Another process is in the middle of downloading the same asset.
+        // Another process is in the middle of downloading the same asset,
         $otherDownload = $tempPath . DIRECTORY_SEPARATOR . uniqid('test-image.delimiter.', true) . '.jpg';
         file_put_contents($otherDownload, 'partial bytes');
+        // and another one is using the shared cached copy.
+        $sharedPath = $asset->getImageTransformSourcePath();
+        file_put_contents($sharedPath, 'shared bytes');
 
         try {
             $sourcePath = ImageTransforms::getLocalImageSource($asset);
-            self::assertSame($cachePath, $sourcePath);
+            self::assertNotSame($sharedPath, $sourcePath);
             self::assertSame('remote bytes', file_get_contents($sourcePath));
 
-            self::assertFileExists($otherDownload);
-            self::assertSame([$otherDownload], FileHelper::findFiles($tempPath, [
-                'only' => ['test-image.delimiter.*.jpg'],
-            ]));
-            self::assertSame([], FileHelper::findFiles($sourcesPath, [
-                'only' => [$asset->id . '.staged.*'],
-            ]));
+            // Later calls in the same request reuse this process’s copy
+            self::assertSame($sourcePath, ImageTransforms::getLocalImageSource($asset));
+
+            FileHelper::deleteQueuedFiles();
+            self::assertFileDoesNotExist($sourcePath);
+            self::assertSame('partial bytes', file_get_contents($otherDownload));
+            self::assertSame('shared bytes', file_get_contents($sharedPath));
         } finally {
             FileHelper::removeDirectory($remoteRoot);
             FileHelper::unlink($otherDownload);
-            FileHelper::unlink($cachePath);
+            FileHelper::unlink($sharedPath);
+        }
+    }
+
+    /**
+     * Covers #21373: storeLocalSource() rewrote the destination in place, truncating it under other processes
+     * that had it open, which crashed ImageMagick with SIGBUS. It should replace the file in one step instead.
+     */
+    public function testStoreLocalSourceReplacesDestinationAtomically(): void
+    {
+        $dir = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'store-local-source-' . uniqid('', true);
+        FileHelper::createDirectory($dir);
+        $source = $dir . DIRECTORY_SEPARATOR . 'source.jpg';
+        $destination = $dir . DIRECTORY_SEPARATOR . 'destination.jpg';
+        file_put_contents($source, 'new bytes');
+        file_put_contents($destination, 'old bytes');
+
+        try {
+            // Another process has the current destination open
+            $handle = fopen($destination, 'rb');
+
+            ImageTransforms::storeLocalSource($source, $destination);
+
+            self::assertSame('old bytes', stream_get_contents($handle));
+            fclose($handle);
+            self::assertSame('new bytes', file_get_contents($destination));
+            $files = array_map('basename', FileHelper::findFiles($dir));
+            sort($files);
+            self::assertSame(['destination.jpg', 'source.jpg'], $files);
+        } finally {
+            FileHelper::removeDirectory($dir);
         }
     }
 }
