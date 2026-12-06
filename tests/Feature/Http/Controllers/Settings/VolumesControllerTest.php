@@ -15,6 +15,7 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
@@ -259,6 +260,20 @@ describe('store', function () {
         expect($volume->name)->toBe('New Volume')
             ->and($volume->hasUrls)->toBeTrue();
         $response->assertRedirect(Url::cpUrl("settings/assets/volumes/{$volume->id}"));
+    });
+
+    test('store returns the persisted field layout ID for a new volume', function () {
+        $response = postJson(action([VolumesController::class, 'store']), [
+            'name' => 'New Volume',
+            'handle' => 'newVolume',
+            'disk' => 'test-disk',
+            'fieldLayout' => ['tabs' => [['name' => 'Metadata']]],
+        ])->assertOk();
+
+        $fieldLayoutId = DB::table(Table::VOLUMES)->where('handle', 'newVolume')->value('fieldLayoutId');
+
+        expect($fieldLayoutId)->not->toBeNull();
+        $response->assertJsonPath('volume.fieldLayoutId', (int) $fieldLayoutId);
     });
 
     test('store updates existing volume', function () {
