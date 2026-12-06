@@ -277,12 +277,9 @@ class Range extends Field implements
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
-            if ($this->step === 0) {
-                // Zero is not really a valid HTML `step` attribute value, and we definitely can’t divide by it:
-                $value = mt_rand($this->min, $this->max);
-            } else {
-                $value = mt_rand($this->min / $this->step, $this->max / $this->step) * $this->step;
-            }
+            // Zero is not really a valid HTML `step` attribute value, and we definitely can’t divide by it:
+            $step = $this->step ?: 1;
+            $value = $this->min + mt_rand(0, (int)floor(($this->max - $this->min) / $step)) * $step;
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());

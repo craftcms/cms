@@ -1,0 +1,46 @@
+<?php
+/**
+ * @link https://craftcms.com/
+ * @copyright Copyright (c) Pixel & Tonic, Inc.
+ * @license https://craftcms.github.io/license/
+ */
+
+namespace crafttests\unit\fields;
+
+use craft\fields\Number;
+use craft\test\TestCase;
+
+/**
+ * Unit tests for the Number field.
+ *
+ * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
+ * @since 5.12.6
+ */
+class NumberTest extends TestCase
+{
+    /**
+     * @dataProvider previewPlaceholderHtmlDataProvider
+     */
+    public function testPreviewPlaceholderHtml(array $config): void
+    {
+        $field = new Number($config + ['previewFormat' => Number::FORMAT_NONE]);
+
+        for ($i = 0; $i < 20; $i++) {
+            $sample = $field->previewPlaceholderHtml(null, null);
+
+            self::assertIsNumeric($sample);
+            self::assertGreaterThanOrEqual($config['min'], (float)$sample);
+            self::assertLessThanOrEqual($config['max'], (float)$sample);
+            self::assertSame((float)$sample, round((float)$sample, $config['decimals']));
+        }
+    }
+
+    public static function previewPlaceholderHtmlDataProvider(): array
+    {
+        return [
+            'three decimals' => [['decimals' => 3, 'min' => 1, 'max' => 2]],
+            'fractional min and max' => [['decimals' => 2, 'min' => 0.5, 'max' => 0.75]],
+            'fractional step' => [['decimals' => 2, 'min' => 0, 'max' => 1, 'step' => 0.25]],
+        ];
+    }
+}
