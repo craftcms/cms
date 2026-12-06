@@ -74,18 +74,19 @@ class Api extends Component
      */
     public function getUpdates(array $maxVersions = []): array
     {
-        $options = [];
+        // Older Craft versions can't handle securityAdvisories, so the API only includes them on request
+        $query = ['includeSecurityAdvisories' => 1];
         if ($maxVersions) {
             $maxVersionsStr = [];
             foreach ($maxVersions as $name => $version) {
                 $maxVersionsStr[] = "$name:$version";
             }
-            $options[RequestOptions::QUERY] = [
-                'maxVersions' => implode(',', $maxVersionsStr),
-            ];
+            $query['maxVersions'] = implode(',', $maxVersionsStr);
         }
 
-        $response = $this->request('GET', 'updates', $options);
+        $response = $this->request('GET', 'updates', [
+            RequestOptions::QUERY => $query,
+        ]);
         return Json::decode((string)$response->getBody());
     }
 
