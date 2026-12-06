@@ -264,6 +264,8 @@ class Gc extends Component
                 ->column();
 
             foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                Db::delete(Table::ELEMENTS, ['canonicalId' => $idsChunk]);
                 Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
             }
 
