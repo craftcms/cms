@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Controls\Text;
@@ -19,7 +20,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class Feed extends Widget
+class Feed extends Widget implements ProjectConfigCompatible
 {
     public ?string $url = null;
 

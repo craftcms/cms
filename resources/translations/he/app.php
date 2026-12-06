@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'כאשר מתבקשים שינויים:',
     'Where' => 'כאשר',
     'Whether Craft should generate public URLs for assets in this volume.' => 'האם Craft ייצור כתובות URL ציבוריות לנכסים באמצעי אחסון זה.',
-    'Widget Settings' => 'הגדרות הווידג׳ט',
     'Width Unit' => 'יחידת רוחב',
     'Workflow' => 'תהליך עבודה',
     'Workflow approval overridden.' => 'אישור תהליך העבודה נעקף.',

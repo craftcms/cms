@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Όταν ζητούνται αλλαγές:',
     'Where' => 'Όπου',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Αν το Craft θα δημιουργεί δημόσια URL για τα αρχεία σε αυτόν τον τόμο.',
-    'Widget Settings' => 'Ρυθμίσεις widget',
     'Width Unit' => 'Μονάδα πλάτους',
     'Workflow' => 'Ροή εργασιών',
     'Workflow approval overridden.' => 'Η έγκριση της ροής εργασιών παρακάμφθηκε.',

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -26,7 +28,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class QuickPost extends Widget
+class QuickPost extends Widget implements ProjectConfigCompatible
 {
     #[Override]
     public static function displayName(): string
@@ -47,19 +49,55 @@ class QuickPost extends Widget
     }
 
     /**
-     * @var int|null The site ID that the widget should create entries for.
+     * @var string|null The UID of the site that the widget should create entries for.
      */
-    public ?int $siteId = null;
+    public ?string $siteUid = null;
 
     /**
-     * @var int The ID of the section that the widget should create entries for.
+     * @var string|null The UID of the section that the widget should create entries for.
      */
-    public int $section;
+    public ?string $sectionUid = null;
+
+    /**
+     * @var string|null The UID of the entry type that the widget should create entries with.
+     */
+    public ?string $entryTypeUid = null;
+
+    /**
+     * @var int|null The ID of the site that the widget should create entries for.
+     *
+     * @deprecated in 6.0.0. {@see $siteUid} should be used instead.
+     */
+    public ?int $siteId {
+        get => $this->siteUid !== null ? Sites::getAllSites(true)->firstWhere('uid', $this->siteUid)?->id : null;
+        set(?int $value) {
+            $this->siteUid = $value !== null ? Sites::getSiteById($value, true)?->uid : null;
+        }
+    }
+
+    /**
+     * @var int|null The ID of the section that the widget should create entries for.
+     *
+     * @deprecated in 6.0.0. {@see $sectionUid} should be used instead.
+     */
+    public ?int $section {
+        get => $this->sectionUid !== null ? Sections::getSectionByUid($this->sectionUid)?->id : null;
+        set(?int $value) {
+            $this->sectionUid = $value !== null ? Sections::getSectionById($value)?->uid : null;
+        }
+    }
 
     /**
      * @var int|null The ID of the entry type that the widget should create entries with.
+     *
+     * @deprecated in 6.0.0. {@see $entryTypeUid} should be used instead.
      */
-    public ?int $entryType = null;
+    public ?int $entryType {
+        get => $this->entryTypeUid !== null ? EntryTypes::getEntryTypeByUid($this->entryTypeUid)?->id : null;
+        set(?int $value) {
+            $this->entryTypeUid = $value !== null ? EntryTypes::getEntryTypeById($value)?->uid : null;
+        }
+    }
 
     /**
      * @var string|null The custom widget title.
@@ -91,8 +129,10 @@ class QuickPost extends Widget
             unset($config['sections']);
         }
 
-        if (isset($config['customTitle']) && $config['customTitle'] === '') {
-            unset($config['customTitle']);
+        foreach (['customTitle', 'siteUid', 'sectionUid', 'entryTypeUid'] as $name) {
+            if (isset($config[$name]) && $config[$name] === '') {
+                unset($config[$name]);
+            }
         }
 
         unset($config['fields']);
@@ -100,12 +140,19 @@ class QuickPost extends Widget
         parent::__construct($config);
     }
 
+    /** The deprecated ID properties are left out; their UID properties hold the same settings. */
+    #[Override]
+    public function settingsAttributes(): array
+    {
+        return array_values(array_diff(parent::settingsAttributes(), ['siteId', 'section', 'entryType']));
+    }
+
     #[Override]
     public function getRules(): array
     {
         return [
-            'section' => ['required', 'integer'],
-            'entryType' => ['nullable', 'integer'],
+            'sectionUid' => ['required', 'string'],
+            'entryTypeUid' => ['nullable', 'string'],
         ];
     }
 
@@ -123,10 +170,10 @@ class QuickPost extends Widget
 
         if (Sites::isMultiSite() && $editableSites->count() > 1) {
             $ui->add(Field::make(t('Site'))
-                ->control(Choice::make('siteId')->value($this->siteId)->options($editableSites
+                ->control(Choice::make('siteUid')->value($this->siteUid)->options($editableSites
                     ->map(fn ($site): array => [
                         'label' => t($site->getName(), category: 'site'),
-                        'value' => $site->id,
+                        'value' => $site->uid,
                     ])
                     ->values()
                     ->all())));
@@ -138,20 +185,20 @@ class QuickPost extends Widget
         return $ui->add(
             Field::make(t('Section'))
                 ->instructions(t('Which section do you want to save entries to?'))
-                ->control(Choice::make('section')->value($section->id)->options(array_map(
+                ->control(Choice::make('sectionUid')->value($section->uid)->options(array_map(
                     fn (Section $section): array => [
                         'label' => t($section->name, category: 'site'),
-                        'value' => $section->id,
+                        'value' => $section->uid,
                     ],
                     $sections,
                 ))->reactive()),
             Group::make('quick-post-section-settings', [
                 Field::make(t('Entry Type'))
                     ->instructions(count($entryTypes) > 1 ? t('Which type of entries do you want to create?') : null)
-                    ->control(Choice::make('entryType')->value($this->entryType()?->id)->options(array_map(
+                    ->control(Choice::make('entryTypeUid')->value($this->entryType()?->uid)->options(array_map(
                         fn (EntryType $entryType): array => [
                             'label' => t($entryType->name, category: 'site'),
-                            'value' => $entryType->id,
+                            'value' => $entryType->uid,
                         ],
                         $entryTypes,
                     ))),
@@ -159,7 +206,7 @@ class QuickPost extends Widget
                     ->control(Text::make('customTitle')
                         ->value($this->customTitle)
                         ->placeholder(t('New {section} Entry', ['section' => $section->getUiLabel()]))),
-            ])->dependsOn('section'),
+            ])->dependsOn('sectionUid'),
         );
     }
 
@@ -213,9 +260,10 @@ class QuickPost extends Widget
     private function siteId(): ?int
     {
         $editableSiteIds = Sites::getEditableSiteIds();
+        $siteId = $this->siteUid !== null ? Sites::getAllSites(true)->firstWhere('uid', $this->siteUid)?->id : null;
 
-        if ($this->siteId && $editableSiteIds->contains($this->siteId)) {
-            return $this->siteId;
+        if ($siteId && $editableSiteIds->contains($siteId)) {
+            return $siteId;
         }
 
         return $editableSiteIds->intersect($this->section()->getSiteIds())->first();
@@ -224,9 +272,9 @@ class QuickPost extends Widget
     private function section(): ?Section
     {
         if (! isset($this->_section)) {
-            if (isset($this->section)) {
+            if (isset($this->sectionUid)) {
                 $section = Sections::getEditableSections()->first(
-                    fn (Section $section) => $section->id === $this->section,
+                    fn (Section $section) => $section->uid === $this->sectionUid,
                 );
             } else {
                 $section = null;
@@ -241,10 +289,10 @@ class QuickPost extends Widget
     {
         if (! isset($this->_entryType)) {
             $section = $this->section();
-            if ($section && isset($this->entryType)) {
+            if ($section && isset($this->entryTypeUid)) {
                 $entryType = Arr::first(
                     $section->getEntryTypes(),
-                    fn (EntryType $entryType) => $entryType->id === $this->entryType,
+                    fn (EntryType $entryType) => $entryType->uid === $this->entryTypeUid,
                 );
             } else {
                 $entryType = null;

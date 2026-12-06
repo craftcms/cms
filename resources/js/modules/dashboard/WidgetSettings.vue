@@ -1,6 +1,14 @@
 <script setup lang="ts">
   import {useMessages} from '@/modules/messages/useMessages';
-  import {computed, ref, useId, watch} from 'vue';
+  import {
+    computed,
+    nextTick,
+    onMounted,
+    ref,
+    shallowRef,
+    useId,
+    watch,
+  } from 'vue';
   import {useHttp} from '@inertiajs/vue3';
   import '@craftcms/ui/components/field-group/field-group';
   import {actionClient, t} from '@craftcms/ui';
@@ -11,29 +19,115 @@
   } from '@actions/Dashboard/WidgetsController';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
   import type {UiPayload} from '@/modules/ui/types';
-  import type {DashboardWidget} from './types';
+  import type {DashboardWidget, WidgetPreview} from './types';
+  import {loadSettingsUi} from './settingsUi';
+  import {firstFocusableWithin} from '@/common/utils/dom';
 
   const messages = useMessages();
 
-  const props = defineProps<{widget: DashboardWidget}>();
+  const props = defineProps<{
+    /**
+     * The widget, with its settings UI, or without one (`undefined`) to load
+     * it, so it reflects the widget's saved settings.
+     */
+    widget: DashboardWidget;
+    /** Sends the settings here, unsaved, rather than saving them. */
+    preview?: WidgetPreview;
+    /** Whether to focus the first field once the settings show. */
+    autofocus?: boolean;
+    /** Shows the settings without letting them be changed or saved. */
+    readOnly?: boolean;
+  }>();
   const emit = defineEmits<{
     saved: [widget: DashboardWidget | false];
     cancel: [];
+    /** Whether the settings are being saved, during which they stay open. */
+    processing: [processing: boolean];
   }>();
 
   const formId = useId();
 
+  const root = ref<HTMLFormElement>();
   const renderer = ref<InstanceType<typeof UiRenderer>>();
   const form = useHttp<Record<string, never>, {info: DashboardWidget | false}>(
     {}
   ).withAllErrors();
-  const sending = defineModel<boolean>('sending', {default: false});
   watch(
     () => form.processing,
-    (processing) => {
-      sending.value = processing;
-    }
+    (processing) => emit('processing', processing)
   );
+
+  const loadedSettingsUi = shallowRef<UiPayload | null>();
+  const settingsUi = computed(() =>
+    props.widget.settingsUi === undefined
+      ? loadedSettingsUi.value
+      : props.widget.settingsUi
+  );
+
+  onMounted(async () => {
+    if (props.widget.settingsUi === undefined) {
+      try {
+        loadedSettingsUi.value = await loadSettingsUi(
+          props.preview
+            ? {
+                type: props.widget.type,
+                settings: props.widget.settings,
+                forProjectConfig: props.preview.forProjectConfig,
+              }
+            : {widgetId: props.widget.id},
+          `widget${props.widget.id}-settings`
+        );
+      } catch {
+        messages.error(t('Couldn’t load widget settings.'));
+        emit('cancel');
+        return;
+      }
+    }
+
+    if (props.autofocus) {
+      await nextTick();
+      focusFirstField();
+    }
+  });
+
+  /**
+   * Focuses the first field's control. Some controls, such as Recent
+   * Entries' condition builder, load after the form renders, so this waits
+   * for one to show up, unless focus has already gone into the form.
+   */
+  function focusFirstField() {
+    const field = root.value?.querySelector<HTMLElement>('craft-field');
+    const target = () =>
+      field
+        ? firstFocusableWithin(field)
+        : root.value && firstFocusableWithin(root.value);
+    const focus = (element: HTMLElement) => {
+      if (!root.value?.contains(document.activeElement)) element.focus();
+    };
+
+    const found = target();
+    if (found || !field) {
+      if (found) focus(found);
+      return;
+    }
+
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timeout);
+    };
+    // Checked a frame later too, as a custom element renders after it's added.
+    const check = () =>
+      requestAnimationFrame(() => {
+        const element = target();
+        if (element) {
+          stop();
+          focus(element);
+        }
+      });
+    const observer = new MutationObserver(check);
+    const timeout = setTimeout(stop, 2000);
+    observer.observe(field, {childList: true, subtree: true});
+  }
   const errors = computed(() =>
     Object.fromEntries(
       Object.entries(form.errors).map(([path, messages]) => [
@@ -44,7 +138,7 @@
   );
   const uiErrors = computed(() =>
     Object.entries(errors.value).map(([path, messages]) => ({
-      path: [...(props.widget.settingsUi?.scope ?? []), ...path.split('.')],
+      path: [...(settingsUi.value?.scope ?? []), ...path.split('.')],
       messages,
     }))
   );
@@ -57,6 +151,7 @@
       type: props.widget.type,
       settings: values,
       namespace: scope.join('.'),
+      forProjectConfig: props.preview?.forProjectConfig,
     });
     if (!data.ui) {
       throw new Error('The widget did not return a UI payload.');
@@ -66,22 +161,29 @@
   }
 
   async function save() {
-    if (form.processing) return;
+    if (form.processing || props.readOnly) return;
 
     const values = renderer.value?.currentValues() ?? {};
-    const namespace = props.widget.settingsUi?.scope[0];
+    const namespace = settingsUi.value?.scope[0];
 
     try {
+      const settings = namespace ? values[namespace] : props.widget.settings;
       const data = await form
-        .transform(() => ({
-          type: props.widget.type,
-          widgetId: props.widget.id,
-          settings: namespace ? values[namespace] : props.widget.settings,
-        }))
-        .submit(props.widget.id < 0 ? store() : update());
+        .transform(() =>
+          props.preview
+            ? {...props.preview.params, type: props.widget.type, settings}
+            : {type: props.widget.type, widgetId: props.widget.id, settings}
+        )
+        .submit(
+          props.preview
+            ? {url: props.preview.url, method: 'post'}
+            : props.widget.id < 0
+              ? store()
+              : update()
+        );
 
       emit('saved', data.info);
-      messages.success(t('Widget saved.'));
+      if (!props.preview) messages.success(t('Widget saved.'));
     } catch {
       if (!form.hasErrors) form.setError('widget', t('Couldn’t save widget.'));
     }
@@ -89,12 +191,17 @@
 </script>
 
 <template>
-  <form :id="formId" @submit.prevent="save">
+  <craft-spinner
+    v-if="settingsUi === undefined"
+    :label="t('Loading')"
+  ></craft-spinner>
+  <form v-else :id="formId" ref="root" @submit.prevent="save">
     <craft-field-group>
       <UiRenderer
-        v-if="widget.settingsUi"
+        v-if="settingsUi"
         ref="renderer"
-        :payload="widget.settingsUi"
+        :payload="settingsUi"
+        :read-only="readOnly"
         :refresh="refresh"
         :errors="uiErrors"
       />
@@ -112,7 +219,10 @@
       </ul></craft-callout
     >
   </form>
-  <div class="widget-settings-footer">
+  <div
+    v-if="settingsUi !== undefined && !readOnly"
+    class="widget-settings-footer"
+  >
     <craft-button
       type="submit"
       :form="formId"
@@ -131,27 +241,11 @@
 </template>
 
 <style scoped>
-  /* A footer band across the bottom of the card, with a hairline above,
-     like the header band at its top (see Widget.vue). It reaches past the
-     card body's padding (see card.styles.ts) to the card's edges, and is a
-     footer bar's height, 46px. */
   .widget-settings-footer {
-    --_card-padding: clamp(
-      var(--c-spacing-lg),
-      2cqi + var(--c-spacing-md),
-      calc(var(--c-spacing) * 6)
-    );
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--c-spacing-md);
-    box-sizing: border-box;
-    min-block-size: calc(46rem / 16 + 1px);
-    margin-block: var(--_card-padding) calc(var(--_card-padding) * -1);
-    margin-inline: calc(var(--_card-padding) * -1);
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--_card-padding);
-    border-block-start: 1px solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
+    gap: var(--c-spacing-sm);
+    margin-block-start: var(--c-spacing-lg);
   }
 </style>

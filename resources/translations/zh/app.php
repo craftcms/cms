@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => '当请求更改时：',
     'Where' => '条件',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Craft 是否应为此存储卷中的资源生成公开 URL。',
-    'Widget Settings' => '小部件设置',
     'Width Unit' => '宽度单位',
     'Workflow' => '工作流',
     'Workflow approval overridden.' => '工作流批准已被覆盖。',

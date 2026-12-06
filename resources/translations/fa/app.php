@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'وقتی تغییرات درخواست می‌شود:',
     'Where' => 'جایی که',
     'Whether Craft should generate public URLs for assets in this volume.' => 'اینکه آیا Craft باید برای فایل‌های پروژه در این مخزن URL عمومی تولید کند.',
-    'Widget Settings' => 'تنظیمات ابزارک',
     'Width Unit' => 'واحد عرض',
     'Workflow' => 'گردش کار',
     'Workflow approval overridden.' => 'تأیید گردش کار نادیده گرفته شد.',

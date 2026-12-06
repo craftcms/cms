@@ -23,6 +23,15 @@ it('renders HTML plugin widgets and their registered assets', function(string $t
         ->and($data->fragment->bodyHtml)->toContain('window.widgetLoaded = true;');
 })->with([DashboardBaseHtmlWidget::class, DashboardPluginFeed::class]);
 
+it('creates plugin widgets from configs that say whether they’re for project config', function() {
+    $widget = CraftCms\Cms\Dashboard\Widgets\Widget::fromConfig([
+        'type' => DashboardBaseHtmlWidget::class,
+        'forProjectConfig' => false,
+    ]);
+
+    expect($widget)->toBeInstanceOf(DashboardBaseHtmlWidget::class);
+});
+
 it('lets descendants opt back into a Vue component', function() {
     $widget = new DashboardVueWidget();
 

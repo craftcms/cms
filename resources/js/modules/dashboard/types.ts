@@ -14,6 +14,19 @@ export type DashboardWidget = Omit<
   settingsUi?: UiPayload | null;
 };
 
+/**
+ * Where a widget's settings are sent instead of being saved, such as the
+ * dashboard builder's, which renders the widget from them, unsaved. `params`
+ * are sent along with the widget's type and settings. `forProjectConfig` is
+ * set when the settings will be kept in project config, so the settings UI
+ * only offers what works there.
+ */
+export type WidgetPreview = {
+  url: string;
+  params: Record<string, unknown>;
+  forProjectConfig?: boolean;
+};
+
 /** An item in an `EntryList`. */
 export type EntryListItem = {
   id: number;

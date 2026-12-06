@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Added the Markdown dashboard widget, which administrators can add in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- New widget menus now show widgets’ icons. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
@@ -158,6 +163,15 @@
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
 - Added the `output` argument to the `@formatDateTime` GraphQL directive. It can be set to `date` or `time` to output only the date or time, using the locale’s date or time format for `short`, `medium`, `long`, and `full`. ([#21084](https://github.com/craftcms/cms/pull/21084))
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
+- Added `CraftCms\Cms\Component\Contracts\ProjectConfigCompatible`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\CustomDashboards`, `CraftCms\Cms\Dashboard\DashboardCustomizer`, and `CraftCms\Cms\Dashboard\DefaultWidgets`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Dashboard::addCustomWidget()` and `getAvailableCustomWidgets()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\Widget::$forProjectConfig`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\Widget::isProjectConfigOnly()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteUid`, `$sectionUid`, and `$entryTypeUid`. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Deprecated `CraftCms\Cms\Dashboard\Widgets\NewUsers::$userGroupId`. `$userGroupUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Deprecated `CraftCms\Cms\Dashboard\Widgets\QuickPost::$siteId`, `$section`, and `$entryType`. `$siteUid`, `$sectionUid`, and `$entryTypeUid` should be used instead. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - `Garnish.scrollContainer` (from `@craftcms/garnish`) and the Yii2 adapter’s `Garnish.$scrollContainer` are now the content pane, rather than the window, from the `lg` breakpoint up. ([#21226](https://github.com/craftcms/cms/pull/21226))
 - Added `CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters`. ([#21170](https://github.com/craftcms/cms/pull/21170))
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.

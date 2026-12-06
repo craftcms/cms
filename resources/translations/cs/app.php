@@ -847,7 +847,6 @@ return [
     'When changes are requested:' => 'Když někdo vyžádá změny:',
     'Where' => 'Kde',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Určuje, zda má Craft pro assety v tomto svazku generovat veřejné URL adresy.',
-    'Widget Settings' => 'Nastavení widgetu',
     'Width Unit' => 'Jednotka šířky',
     'Workflow' => 'Pracovní postup',
     'Workflow approval overridden.' => 'Schválení v pracovním postupu bylo přepsáno.',

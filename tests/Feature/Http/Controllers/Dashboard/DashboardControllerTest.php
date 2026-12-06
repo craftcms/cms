@@ -67,7 +67,7 @@ it('preserves an intentionally empty dashboard', function () {
     get(route('craft.cp.dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page->has('widgets', 0));
 
-    expect(Widget::query()->where('userId', $user->id)->count())->toBe(0);
+    expect(Widget::query()->where('userId', $user->id)->where('hidden', false)->count())->toBe(0);
 });
 
 it('omits hidden widgets from the dashboard', function () {
