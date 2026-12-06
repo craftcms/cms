@@ -3760,4 +3760,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'فقط توکن‌ها را می‌توان داخل آکولاد قرار داد.',
     'Invalid controller action.' => 'اکشن کنترلر نامعتبر است.',
     'Controller action {action} doesn’t exist.' => 'اکشن کنترلر {action} وجود ندارد.',
+    'Moderate' => 'متوسط',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{اصلاحیه امنیتی} other{اصلاحیه امنیتی}} در نسخه {version}',
+    'Affects {versions}' => 'نسخه‌های تحت تأثیر: {versions}',
 ];

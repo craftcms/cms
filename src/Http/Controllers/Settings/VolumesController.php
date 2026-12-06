@@ -142,6 +142,10 @@ class VolumesController extends BaseAssetSettingsController
 
         abort_if($volume === null, 400, "Invalid volume ID: {$volumeId}");
 
+        $request->validate([
+            'titleTranslationMethod' => ['nullable', Rule::enum(TranslationMethod::class)],
+        ]);
+
         $subpath = $request->input('subpath');
 
         if (! empty($subpath)) {

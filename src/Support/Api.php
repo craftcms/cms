@@ -93,17 +93,17 @@ class Api
      */
     public function getUpdates(array $maxVersions = []): array
     {
+        $query = ['includeSecurityAdvisories' => 1];
+
         if ($maxVersions) {
-            $maxVersionsStr = Collection::make($maxVersions)
+            $query['maxVersions'] = Collection::make($maxVersions)
                 ->map(fn ($version, $name) => "$name:$version")
                 ->join(',');
-
-            $options[RequestOptions::QUERY] = [
-                'maxVersions' => $maxVersionsStr,
-            ];
         }
 
-        return $this->request('GET', 'updates', $options ?? [])->json();
+        return $this->request('GET', 'updates', [
+            RequestOptions::QUERY => $query,
+        ])->json();
     }
 
     /**

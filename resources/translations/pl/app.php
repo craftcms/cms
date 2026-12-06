@@ -3760,4 +3760,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'W nawiasy klamrowe można ująć tylko tokeny.',
     'Invalid controller action.' => 'Nieprawidłowa akcja kontrolera.',
     'Controller action {action} doesn’t exist.' => 'Akcja kontrolera {action} nie istnieje.',
+    'Moderate' => 'Umiarkowana',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{poprawka zabezpieczeń} =2{poprawki zabezpieczeń} =3{poprawki zabezpieczeń} =4{poprawki zabezpieczeń} one{poprawka zabezpieczeń} few{poprawki zabezpieczeń} many{poprawek zabezpieczeń} other{poprawek zabezpieczeń}} w wersji {version}',
+    'Affects {versions}' => 'Dotyczy wersji {versions}',
 ];

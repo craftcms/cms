@@ -176,7 +176,7 @@ class GeneralConfig extends BaseConfig
      * - `onUpdate` – Whether to back up the database before applying a system update. (Default is `true`.)
      * - `command` – The shell command to run to back up the database, `null` to run `mysqldump`, `pg_dump`, or `sqlite3`, or `false` to disable backups. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{password}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `commandFormat` – The output format PostgreSQL backups should use: `'custom'`, `'directory'`, `'tar'`, or `'plain'`. (Default is `null`.)
-     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{path}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
+     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `max` – The number of backups to keep before deleting the oldest ones, or `false` to keep them all. (Default is `20`.)
      *
      * ```php

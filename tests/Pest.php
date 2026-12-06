@@ -39,16 +39,18 @@ uses(TestCase::class)->in('Feature');
 uses(UnitTestCase::class)->in('Unit');
 uses(BrowserTestCase::class)->in('Browser');
 
-// Collect cycles in bounded batches, rather than during each application boot.
-$testsSinceCollection = 0;
+// Collect cycles in bounded batches, rather than during each application boot. Pest calls a copy of each hook, and a
+// copied closure gets its own copy of a by-reference variable once this file's scope has ended, so the count lives on an
+// object. Pest also drops afterAll hooks registered here, so automatic collection stays off for the rest of the worker.
+$cycleCollection = new stdClass;
+$cycleCollection->testsSinceCollection = 0;
 pest()->beforeAll(fn () => gc_disable())
-    ->afterEach(function () use (&$testsSinceCollection) {
-        if (++$testsSinceCollection >= 50) {
+    ->afterEach(function () use ($cycleCollection) {
+        if (++$cycleCollection->testsSinceCollection >= 50) {
             gc_collect_cycles();
-            $testsSinceCollection = 0;
+            $cycleCollection->testsSinceCollection = 0;
         }
     })
-    ->afterAll(fn () => gc_enable())
     ->in('Feature', 'Unit');
 
 // pest-plugin-browser 5.2.0 and earlier start the Playwright server with `sh -c` and no `exec`, so stopping it at the
