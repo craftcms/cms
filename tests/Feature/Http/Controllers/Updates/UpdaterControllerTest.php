@@ -14,6 +14,7 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
@@ -70,7 +71,7 @@ test('starting an install requires the performUpdates permission, whatever the q
     $composer->shouldNotReceive('install');
 
     if ($signedIn) {
-        actingAs(User::factory()->withPermissions(['accessCp'])->create(['admin' => false]));
+        actingAs(UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]));
     } else {
         auth()->logout();
     }
