@@ -7,6 +7,9 @@ use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Cp\Html\FieldHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
+use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
+use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Color;
@@ -34,11 +37,13 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Volumes as VolumesFacade;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
@@ -282,6 +287,35 @@ it('keeps Table field settings in sync with project config when saved unchanged'
     expect($this->fields->saveField($field))->toBeTrue()
         ->and(ProjectConfig::get($path))->toBe($config)
         ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
+});
+
+it('resaves Matrix entries only when the propagation method or URI format changes', function () {
+    $field = $this->fields->createField([
+        'type' => Matrix::class,
+        'name' => 'Blocks',
+        'handle' => 'blocks',
+    ]);
+    $this->fields->saveField($field);
+
+    Queue::fake();
+
+    $this->fields->saveField($this->fields->getFieldById($field->id));
+
+    Queue::assertNothingPushed();
+
+    $field = $this->fields->getFieldById($field->id);
+    $field->propagationMethod = PropagationMethod::None;
+    $this->fields->saveField($field);
+
+    Queue::assertPushed(ApplyNewPropagationMethod::class);
+    Queue::assertNotPushed(ResaveElements::class);
+
+    $field = $this->fields->getFieldById($field->id);
+    $field->siteSettings[Sites::getPrimarySite()->uid]['uriFormat'] = 'blocks/{slug}';
+    $this->fields->saveField($field);
+
+    Queue::assertPushed(ApplyNewPropagationMethod::class, 1);
+    Queue::assertPushed(ResaveElements::class, 1);
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
