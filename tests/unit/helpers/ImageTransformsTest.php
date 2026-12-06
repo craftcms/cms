@@ -436,7 +436,7 @@ class ImageTransformsTest extends Unit
         $volume->setFs($fs);
 
         $asset = new Asset();
-        $asset->id = PHP_INT_MAX - 2;
+        $asset->id = 2147483000;
         $asset->folderPath = '';
         $asset->setFilename($remoteFilename);
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
@@ -457,11 +457,17 @@ class ImageTransformsTest extends Unit
 
             // Later calls in the same request reuse this process’s copy
             self::assertSame($sourcePath, ImageTransforms::getLocalImageSource($asset));
+            self::assertSame('partial bytes', file_get_contents($otherDownload));
+            self::assertSame('shared bytes', file_get_contents($sharedPath));
+
+            // until the asset’s transform data is deleted, such as when its file is replaced
+            Craft::$app->getImageTransforms()->deleteAllTransformData($asset);
+            $newSourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertNotSame($sourcePath, $newSourcePath);
 
             FileHelper::deleteQueuedFiles();
             self::assertFileDoesNotExist($sourcePath);
-            self::assertSame('partial bytes', file_get_contents($otherDownload));
-            self::assertSame('shared bytes', file_get_contents($sharedPath));
+            self::assertFileDoesNotExist($newSourcePath);
         } finally {
             FileHelper::removeDirectory($remoteRoot);
             FileHelper::unlink($otherDownload);

@@ -225,6 +225,18 @@ class ImageTransforms
     }
 
     /**
+     * Stops using the local copy of an asset’s image source that was downloaded earlier in the request, so the next
+     * call to [[getLocalImageSource()]] downloads it again. The copy is still deleted after the request.
+     *
+     * @param Asset $asset
+     * @internal
+     */
+    public static function forgetLocalImageSource(Asset $asset): void
+    {
+        unset(self::$_uncachedSources[$asset->id]);
+    }
+
+    /**
      * Get the transform string for a given asset image transform.
      *
      * @param ImageTransform $transform
@@ -395,8 +407,8 @@ class ImageTransforms
                 }
 
                 $image->scaleToFit($maxCachedImageSize, $maxCachedImageSize, false)->saveAs($stagedPath);
-            } else {
-                copy($source, $stagedPath);
+            } elseif (!copy($source, $stagedPath)) {
+                throw new FsException("Unable to copy \"$source\" to \"$stagedPath\".");
             }
 
             if (!@rename($stagedPath, $destination)) {
