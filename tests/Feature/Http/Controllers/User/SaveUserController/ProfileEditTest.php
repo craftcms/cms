@@ -101,14 +101,27 @@ describe('photo selection', function () {
         } else {
             $field = Fields::createField(['type' => AssetsField::class, 'name' => 'Images', 'handle' => 'images']);
             Fields::saveField($field);
-            DB::table(Table::RELATIONS)->insert([
-                'fieldId' => $field->id,
-                'sourceId' => UserFactory::new()->createElement()->id,
-                'targetId' => $this->photo->id,
-                'dateCreated' => now(),
-                'dateUpdated' => now(),
-                'uid' => fake()->uuid(),
-            ]);
+            $source = UserFactory::new()->createElement();
+
+            if ($use === 'relation') {
+                DB::table(Table::RELATIONS)->insert([
+                    'fieldId' => $field->id,
+                    'sourceId' => $source->id,
+                    'targetId' => $this->photo->id,
+                    'dateCreated' => now(),
+                    'dateUpdated' => now(),
+                    'uid' => fake()->uuid(),
+                ]);
+            } else {
+                DB::table(Table::FIELDREFERENCES)->insert([
+                    'fieldId' => $field->id,
+                    'fieldInstanceUid' => fake()->uuid(),
+                    'sourceId' => $source->id,
+                    'sourceSiteId' => $source->siteId,
+                    'targetId' => $this->photo->id,
+                ]);
+                Elements::deleteElement($source);
+            }
         }
 
         post(action(SaveUserController::class), [
@@ -137,7 +150,33 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull()
             ->and(Asset::findOne($this->photo->id))->not->toBeNull()
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
-    })->with(['photo', 'trashed user’s photo', 'relation']);
+    })->with(['photo', 'trashed user’s photo', 'relation', 'trashed element’s reference']);
+
+    it('keeps the previous photo when a selected asset is copied', function () {
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+        $previous = AssetFactory::new()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'previous.png',
+        ]);
+        $previousBytes = UploadedFile::fake()->image('previous.png', 30, 30)->getContent();
+        $this->disk->put($previous->getPath(), $previousBytes);
+        $this->user->setPhoto($previous);
+        Elements::saveElement($this->user, false);
+        $otherUser = UserFactory::new()->createElement();
+        $otherUser->setPhoto($this->photo);
+        Elements::saveElement($otherUser, false);
+
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $previous = Asset::findOne($previous->id);
+        expect(User::findOne($this->user->id)->photoId)->not->toBeIn([$previous->id, $this->photo->id])
+            ->and($previous->getFilename())->toBe('previous.png')
+            ->and($this->disk->get($previous->getPath()))->toBe($previousBytes);
+    });
 
     it('only uses a selected asset the user uploaded or can delete as their photo', function (bool $ownUpload) {
         Edition::set(Edition::Pro);

@@ -13,7 +13,6 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Validation\ElementRules;
-use CraftCms\Cms\Field\FieldReferences;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Image\ImageHelper;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -451,6 +450,8 @@ readonly class SaveUserController
                 return;
             }
 
+            // Save the copy as a new asset, rather than replacing the current photo’s file, which stays selectable
+            $user->setPhoto();
             $fileLocation = $selectedPhoto->getCopyOfFile();
             $filename = $selectedPhoto->getFilename();
             $mimeType = $selectedPhoto->getMimeType();
@@ -501,14 +502,14 @@ readonly class SaveUserController
     }
 
     /**
-     * Returns whether an asset is another user’s photo, including a trashed user’s, or is related to or referenced by
-     * another element.
+     * Returns whether an asset is another user’s photo, or is related to or referenced by another element, including
+     * trashed ones, which could be restored.
      */
     private function isAssetInUse(Asset $asset, User $user): bool
     {
         return DB::table(Table::USERS)->where('photoId', $asset->id)->whereNot('id', $user->id)->exists()
             || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
-            || app(FieldReferences::class)->referenceCountForTargets([$asset->id]) !== 0;
+            || DB::table(Table::FIELDREFERENCES)->where('targetId', $asset->id)->exists();
     }
 
     private function validateSelectedPhoto(int $photoId, User $user): ?Asset
