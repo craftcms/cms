@@ -387,7 +387,12 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * @deprecated in 5.3.0
      */
-    public bool $localizeRelations = false;
+    public bool $localizeRelations {
+        get => $this->_translationMethod !== TranslationMethod::None;
+        set {
+            $this->translationMethod = $value ? TranslationMethod::Site : TranslationMethod::None;
+        }
+    }
 
     /**
      * @var bool Whether to allow multiple source selection in the settings
@@ -501,10 +506,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         parent::__construct($config);
-
-        if (! isset($config['localizeRelations'])) {
-            $this->localizeRelations = $this->_translationMethod !== TranslationMethod::None;
-        }
     }
 
     #[Override]

@@ -319,7 +319,7 @@ it('resaves Matrix entries only when the propagation method or URI format change
     Queue::assertPushed(ResaveElements::class, 1);
 });
 
-it('keeps a saved relation field’s relations global when it’s saved unchanged', function () {
+it('localizes a saved relation field’s relations only when it becomes translatable', function () {
     $field = $this->fields->createField([
         'type' => Entries::class,
         'name' => 'Related',
@@ -335,6 +335,12 @@ it('keeps a saved relation field’s relations global when it’s saved unchange
 
     expect($field->localizeRelations())->toBeFalse();
     Queue::assertNotPushed(LocalizeRelations::class);
+
+    $field->translationMethod = TranslationMethod::Site->value;
+    $this->fields->saveField($field);
+
+    expect($field->localizeRelations())->toBeTrue();
+    Queue::assertPushed(LocalizeRelations::class, 1);
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
