@@ -39,9 +39,9 @@ class ImageTransformsTest extends Unit
         'upscale' => true,
     ];
 
-    public function testCreateTransformFromStringInvalid()
+    public function testCreateTransformFromStringInvalid(): void
     {
-        $this->tester->expectThrowable(ImageTransformException::class, function() {
+        $this->tester->expectThrowable(ImageTransformException::class, function(): void {
             ImageTransforms::createTransformFromString('some_invalid_string');
         });
     }
@@ -205,7 +205,7 @@ class ImageTransformsTest extends Unit
      */
     public function testNormalizeTransformInvalidClass(array $input): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($input) {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($input): void {
             ImageTransforms::normalizeTransform($input);
         });
     }

@@ -39,7 +39,7 @@ class AssetTransformUrlTest extends TestCase
     public function testReturnsAbsoluteUrlsForVolumesWithRootRelativeUrls(): void
     {
         // Such as a generated transform in a volume whose URL is `/transforms`
-        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, function(DefineAssetUrlEvent $event) {
+        Event::on(Asset::class, Asset::EVENT_DEFINE_URL, function(DefineAssetUrlEvent $event): void {
             $event->url = '/transforms/_100xAUTO/shinybrad.png';
         });
         $asset = Asset::find()->filename('shinybrad.png')->one();

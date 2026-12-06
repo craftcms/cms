@@ -194,7 +194,7 @@ class DbController extends Controller
         }
 
         foreach ($tableNames as $tableName) {
-            $this->do("Repairing `$tableName`", function() use ($db, $sql, $tableName) {
+            $this->do("Repairing `$tableName`", function() use ($db, $sql, $tableName): void {
                 $db->createCommand(sprintf($sql, $tableName))->execute();
             });
         }
@@ -519,7 +519,7 @@ MD);
 
             $this->do(
                 $this->markdownToAnsi("Renaming `$oldName` to `$newName`"),
-                function() use ($oldName, $newName, $db) {
+                function() use ($oldName, $newName, $db): void {
                     Db::renameTable($oldName, $newName, $db);
                 },
             );

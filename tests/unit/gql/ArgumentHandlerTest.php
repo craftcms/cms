@@ -47,7 +47,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -80,7 +80,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler) {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 

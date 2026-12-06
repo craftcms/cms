@@ -254,7 +254,7 @@ class CommandTest
      */
     protected function outputCommandHandler(): callable
     {
-        return function($out, $withScriptName = true) {
+        return function($out, $withScriptName = true): void {
             $nextItem = $this->runHandlerCheck($out, self::OUTPUT_COMMAND);
             $this->test::assertSame($nextItem->withScriptName, $withScriptName);
             if (is_string($nextItem->desiredOutput)) {
@@ -270,7 +270,7 @@ class CommandTest
      */
     protected function stdoutHandler(): callable
     {
-        return function($out) {
+        return function($out): void {
             if (!$this->ignoreStdout) {
                 $nextItem = $this->runHandlerCheck($out, self::STD_OUT);
                 if (is_string($nextItem->desiredOutput)) {
@@ -287,7 +287,7 @@ class CommandTest
      */
     protected function stderrHandler(): callable
     {
-        return function($out) {
+        return function($out): void {
             $nextItem = $this->runHandlerCheck($out, self::STD_ERR);
             if (is_string($nextItem->desiredOutput)) {
                 $this->test::assertSame($nextItem->desiredOutput, $out);

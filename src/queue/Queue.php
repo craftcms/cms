@@ -145,7 +145,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             $this->proxyQueue = Instance::ensure($this->proxyQueue, BaseQueue::class);
         }
 
-        $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e) {
+        $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e): void {
             $this->_executingJobId = $e->id;
 
             // Batched jobs should split based on the TTR the queue is actually enforcing,
@@ -156,7 +156,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             }
         });
 
-        $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e) {
+        $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e): void {
             $this->_executingJobId = null;
         });
     }
@@ -169,7 +169,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function run(bool $repeat = false, int $timeout = 0): ?int
     {
-        return $this->runWorker(function(callable $canContinue) use ($repeat, $timeout) {
+        return $this->runWorker(function(callable $canContinue) use ($repeat, $timeout): void {
             while ($canContinue()) {
                 if (!$this->executeJob()) {
                     if (!$repeat) {
@@ -313,7 +313,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     private function _retry(array $condition): void
     {
-        $this->_lock(function() use ($condition) {
+        $this->_lock(function() use ($condition): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 
@@ -360,7 +360,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function release(string $id): void
     {
-        $this->_lock(function() use ($id) {
+        $this->_lock(function() use ($id): void {
             Db::delete($this->tableName, [
                 'id' => $id,
             ], [], $this->db);
@@ -376,7 +376,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function releaseAll(): void
     {
-        $this->_lock(function() {
+        $this->_lock(function(): void {
             Db::delete($this->tableName, [
                 'channel' => $this->channel(),
             ], [], $this->db);
@@ -392,7 +392,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function setProgress(int $progress, ?string $label = null): void
     {
-        $this->_lock(function() use ($progress, $label) {
+        $this->_lock(function() use ($progress, $label): void {
             $data = [
                 'progress' => $progress,
                 'timeUpdated' => DateTimeHelper::currentTimeStamp(),
@@ -585,7 +585,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Have we given up?
         if (parent::handleError($event)) {
             // Mark the job as failed
-            $this->_lock(function() use ($event) {
+            $this->_lock(function() use ($event): void {
                 if ($event->error) {
                     Craft::$app->getErrorHandler()->logException($event->error);
                 }
@@ -723,7 +723,7 @@ EOD;
     {
         $payload = null;
 
-        $this->_lock(function() use (&$payload, $id) {
+        $this->_lock(function() use (&$payload, $id): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 

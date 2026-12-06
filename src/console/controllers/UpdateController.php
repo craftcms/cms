@@ -252,7 +252,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -482,7 +482,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            $composerService->install($requirements, function($type, $buffer) use (&$output) {
+            $composerService->install($requirements, function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }

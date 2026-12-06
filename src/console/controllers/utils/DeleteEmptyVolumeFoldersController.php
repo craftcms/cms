@@ -85,7 +85,7 @@ class DeleteEmptyVolumeFoldersController extends Controller
             count($emptyFolderIds) === 1 ? 'folder' : 'folders',
         );
 
-        $this->do($message, function() use ($emptyFolderIds) {
+        $this->do($message, function() use ($emptyFolderIds): void {
             Craft::$app->getAssets()->deleteFoldersByIds($emptyFolderIds);
         });
 
