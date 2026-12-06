@@ -56,37 +56,50 @@ class AssetIndexerTest extends TestCase
         }
     }
 
-    public function testMissingEntriesStayInsideTheScannedPath(): void
+    /**
+     * @dataProvider scannedPathProvider
+     */
+    public function testMissingEntriesStayInsideTheScannedPath(string $scanned, string $sibling): void
     {
         $volume = Craft::$app->getVolumes()->getVolumeById(1000);
         $fsPath = Craft::$app->getPath()->getTempPath() . '/asset-indexer-test-' . StringHelper::randomString(6);
         $volume->setFs(new Local(['handle' => 'assetIndexerTest', 'path' => $fsPath]));
 
         try {
-            $volume->write('photos-old/b.txt', 'b');
-            $volume->write('photos/c.txt', 'c');
+            $volume->write("$sibling/b.txt", 'b');
+            $volume->createDirectory("$sibling-empty");
+            $volume->write("$scanned/c.txt", 'c');
             $this->indexVolume();
-            $volume->deleteFile('photos/c.txt');
+            $volume->deleteFile("$scanned/c.txt");
             $past = Db::prepareDateForDb(new DateTime('-1 hour'));
             Db::update(Table::ASSETS, ['dateCreated' => $past], ['volumeId' => 1000]);
             Db::update(Table::VOLUMEFOLDERS, ['dateCreated' => $past], ['volumeId' => 1000]);
 
             $indexer = Craft::$app->getAssetIndexer();
             $session = $indexer->createIndexingSession([$volume], isCli: true);
-            foreach ($indexer->getIndexListOnVolume($volume, 'photos') as $listing) {
+            foreach ($indexer->getIndexListOnVolume($volume, $scanned) as $listing) {
                 $listing->getIsDir()
                     ? $indexer->indexFolderByListing($volume, $listing, $session->id)
                     : $indexer->indexFileByListing($volume, $listing, $session->id);
             }
             $session->actionRequired = true;
 
-            $missing = $indexer->getMissingEntriesForSession($session, 'photos');
+            $missing = $indexer->getMissingEntriesForSession($session, $scanned);
 
             self::assertSame([], $missing['folders']);
             self::assertSame([$this->assetId('c.txt')], array_keys($missing['files']));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
+    }
+
+    public static function scannedPathProvider(): array
+    {
+        return [
+            ['photos', 'photos-old'],
+            ['100%', '100-old'],
+            ['a_b', 'axb'],
+        ];
     }
 
     private function folderId(string $path): int

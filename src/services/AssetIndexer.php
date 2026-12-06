@@ -423,7 +423,7 @@ class AssetIndexer extends Component
         }
 
         $volumeList = array_keys($volumeList);
-        $pathPattern = Db::escapeForLike(rtrim($path, '/') . '/') . '%';
+        $pathPattern = strtr(rtrim($path, '/') . '/', ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
 
         $missingFoldersQuery = (new Query())
             ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'volumeId' => 'volumes.id', 'folderId' => 'folders.id'])

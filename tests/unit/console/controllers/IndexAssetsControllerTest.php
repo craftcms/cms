@@ -71,6 +71,7 @@ class IndexAssetsControllerTest extends TestCase
             while (!$session->actionRequired && !$session->forceStop) {
                 $session = $indexer->processIndexSession($session);
             }
+            self::assertNotNull(Asset::find()->volumeId(1000)->filename('gone.txt')->one());
             $volume->deleteFile('gone.txt');
             Db::update(Table::ASSETS, ['dateCreated' => Db::prepareDateForDb(new DateTime('-1 hour'))], ['volumeId' => 1000]);
 
