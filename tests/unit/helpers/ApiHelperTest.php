@@ -96,9 +96,26 @@ class ApiHelperTest extends TestCase
         );
     }
 
+    public function testCpUrlOnlySentOverHttps(): void
+    {
+        $oldBaseApiUrl = Craft::$app->baseApiUrl;
+
+        try {
+            Craft::$app->baseApiUrl = 'https://api.craftcms.com/v1/';
+            self::assertArrayHasKey('X-Craft-Cp-Url', Api::headers());
+
+            Craft::$app->baseApiUrl = 'http://api.craftcms.test/v1/';
+            $headers = Api::headers();
+            self::assertArrayNotHasKey('X-Craft-Cp-Url', $headers);
+            self::assertArrayHasKey('X-Craft-System-Uid', $headers);
+        } finally {
+            Craft::$app->baseApiUrl = $oldBaseApiUrl;
+        }
+    }
+
     public function testConsoleHostFromBaseCpUrl(): void
     {
-        $this->asConsoleRequest('https://cp.example.com/admin/', function() {
+        $this->asConsoleRequest('https://CP.Example.com/admin/', function() {
             self::assertSame('https://cp.example.com', Api::headers()['X-Craft-Host']);
 
             Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');

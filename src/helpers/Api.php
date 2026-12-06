@@ -57,8 +57,12 @@ abstract class Api
                 if ($primarySiteUrl = self::absoluteUrl(Craft::$app->getSites()->getPrimarySite()->getBaseUrl())) {
                     $headers['X-Craft-Primary-Site-Url'] = $primarySiteUrl;
                 }
-                // Leave out the site param that cpUrl() adds for the current control panel site
-                if ($cpUrl = self::absoluteUrl(UrlHelper::removeParam(UrlHelper::cpUrl(), 'site'))) {
+                // The control panel URL contains the cpTrigger, so only send it over HTTPS.
+                // Leave out the site param that cpUrl() adds for the current control panel site.
+                if (
+                    str_starts_with(strtolower(Craft::$app->baseApiUrl), 'https://') &&
+                    ($cpUrl = self::absoluteUrl(UrlHelper::removeParam(UrlHelper::cpUrl(), 'site')))
+                ) {
                     $headers['X-Craft-Cp-Url'] = $cpUrl;
                 }
                 $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -79,7 +83,7 @@ abstract class Api
             }
         } elseif ($baseCpUrl = self::absoluteUrl(Craft::$app->getConfig()->getGeneral()->baseCpUrl)) {
             // baseCpUrl is the only reliable control panel host for console requests
-            $headers['X-Craft-Host'] = UrlHelper::hostInfo($baseCpUrl);
+            $headers['X-Craft-Host'] = strtolower(UrlHelper::hostInfo($baseCpUrl));
         }
 
         // email
@@ -310,7 +314,7 @@ abstract class Api
                 ($host = parse_url($baseCpUrl, PHP_URL_HOST))
             ) {
                 // Console requests sent X-Craft-Host from baseCpUrl, so the license info applies to its host
-                $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, $host, $duration);
+                $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, strtolower($host), $duration);
             } else {
                 $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
             }
