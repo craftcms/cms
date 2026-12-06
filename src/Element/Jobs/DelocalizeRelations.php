@@ -10,7 +10,6 @@ use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Queue\Job;
-use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -33,9 +32,9 @@ use stdClass;
 class DelocalizeRelations extends Job
 {
     /**
-     * @var array<class-string<ElementInterface>, array{ids: int[], handles: string[]}> Sources whose stored values changed, by element type
+     * @var array<class-string<ElementInterface>, int[]> IDs of sources whose field values may have changed in some sites, by element type
      */
-    private array $changedSources = [];
+    private array $resaveSourceIds = [];
 
     public function __construct(
         public int $fieldId,
@@ -75,7 +74,7 @@ class DelocalizeRelations extends Job
                 app(ElementCaches::class)->invalidateAll();
             }
 
-            $this->updateSearchIndexes();
+            $this->resaveSources();
         }
     }
 
@@ -117,7 +116,12 @@ class DelocalizeRelations extends Job
                     'dateUpdated' => Query::prepareDateForDb(now()),
                 ]);
 
-            $this->copyFieldValues($sourceId, $siteRows, $keepSiteId);
+            $element = DB::table(Table::ELEMENTS)->where('id', $sourceId)->first(['type', 'fieldLayoutId']);
+
+            if ($element !== null && $siteRows->count() > 1) {
+                $this->copyFieldValues($element->fieldLayoutId, $siteRows, $keepSiteId);
+                $this->resaveSourceIds[$element->type][] = $sourceId;
+            }
         }
     }
 
@@ -127,10 +131,9 @@ class DelocalizeRelations extends Job
      *
      * @param  Collection<int|string, stdClass>  $siteRows  The source’s site rows, indexed by site ID
      */
-    private function copyFieldValues(int $sourceId, Collection $siteRows, int $fromSiteId): void
+    private function copyFieldValues(?int $fieldLayoutId, Collection $siteRows, int $fromSiteId): void
     {
-        $element = DB::table(Table::ELEMENTS)->where('id', $sourceId)->first(['type', 'fieldLayoutId']);
-        $fieldLayout = $element?->fieldLayoutId ? Fields::getLayoutById($element->fieldLayoutId) : null;
+        $fieldLayout = $fieldLayoutId ? Fields::getLayoutById($fieldLayoutId) : null;
 
         $instances = collect($fieldLayout?->getCustomFieldElements())
             ->filter(fn (CustomField $layoutElement) => $layoutElement->getField()->id === $this->fieldId);
@@ -141,7 +144,6 @@ class DelocalizeRelations extends Job
 
         $decode = fn (?string $content): array => $content ? Json::decode($content) : [];
         $fromContent = $decode($siteRows->get($fromSiteId)?->content);
-        $changed = false;
 
         foreach ($siteRows->except([$fromSiteId]) as $row) {
             $oldContent = $decode($row->content);
@@ -162,32 +164,30 @@ class DelocalizeRelations extends Job
             DB::table(Table::ELEMENTS_SITES)
                 ->where('id', $row->id)
                 ->update(['content' => $content ? Json::encode($content) : null]);
-            $changed = true;
-        }
-
-        if ($changed) {
-            $this->changedSources[$element->type] ??= ['ids' => [], 'handles' => []];
-            $this->changedSources[$element->type]['ids'][] = $sourceId;
-            foreach ($instances as $layoutElement) {
-                $this->changedSources[$element->type]['handles'][] = $layoutElement->getField()->handle;
-            }
         }
     }
 
     /**
-     * Reindexes the field’s values on sources whose stored values changed, if the field is searchable.
+     * Resaves the sources whose field values may have changed in some of their sites,
+     * so their generated fields and search indexes reflect the kept relations.
      */
-    private function updateSearchIndexes(): void
+    private function resaveSources(): void
     {
-        if ($this->changedSources === [] || ! Fields::getFieldById($this->fieldId)?->searchable) {
-            return;
-        }
+        $searchable = (bool) Fields::getFieldById($this->fieldId)?->searchable;
 
-        foreach ($this->changedSources as $elementType => ['ids' => $ids, 'handles' => $handles]) {
-            dispatch(new UpdateSearchIndex(
+        foreach ($this->resaveSourceIds as $elementType => $ids) {
+            dispatch(new ResaveElements(
                 elementType: $elementType,
-                elementId: $ids,
-                fieldHandles: array_values(array_unique($handles)),
+                criteria: [
+                    'id' => $ids,
+                    'siteId' => '*',
+                    'unique' => false,
+                    'status' => null,
+                    'drafts' => null,
+                    'provisionalDrafts' => null,
+                    'revisions' => null,
+                ],
+                updateSearchIndex: $searchable,
             ));
         }
     }

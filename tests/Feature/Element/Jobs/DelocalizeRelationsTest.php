@@ -11,7 +11,6 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
-use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Data\Site as SiteData;
@@ -20,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -126,6 +126,11 @@ it('gives every site the kept field value when the field stops localizing its re
         expect(entryQuery()->siteId($site->id)->id($source->id)->status(null)->one()->getFieldValue('relatedEntries')->ids())
             ->toBe([$primaryTarget->id]);
     }
+
+    expect(Json::decode(DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $source->id)
+        ->where('siteId', $this->secondarySite->id)
+        ->value('content'))[GENERATED_FIELD_UID])->toBe($primaryTarget->title);
 });
 
 it('keeps relations cleared since the field stopped localizing them', function () {
@@ -166,23 +171,28 @@ it('leaves relations alone when the field is translatable again', function () {
     ]);
 });
 
-it('invalidates element caches and reindexes the copied field values', function () {
+it('invalidates element caches and reindexes sources whose values come from their relations', function () {
     $this->field->update(['searchable' => true]);
-    [$source] = createSourceWithSiteValues($this->field, $this->primarySite, $this->secondarySite);
+    [$source, $primaryTarget] = createSourceWithSiteValues($this->field, $this->primarySite, $this->secondarySite);
 
-    Queue::fake();
-    $field = Fields::getFieldById($this->field->id);
-    $field->translationMethod = 'none';
-    expect(Fields::saveField($field))->toBeTrue();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $source->id)->update(['content' => null]);
+    $this->field->update(['translationMethod' => 'none']);
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
 
     Event::fake([ElementCachesInvalidated::class]);
     new DelocalizeRelations(fieldId: $this->field->id)->handle();
 
     Event::assertDispatched(ElementCachesInvalidated::class);
-    Queue::assertPushed(UpdateSearchIndex::class, fn (UpdateSearchIndex $job) => $job->elementType === EntryElement::class
-        && $job->elementId === [$source->id]
-        && $job->fieldHandles === ['relatedEntries']);
+    expect(DB::table(Table::SEARCHINDEX)
+        ->where('elementId', $source->id)
+        ->where('fieldId', $this->field->id)
+        ->where('siteId', $this->secondarySite->id)
+        ->value('keywords'))->toContain(Str::lower($primaryTarget->title));
 });
+
+const GENERATED_FIELD_UID = '7a2f4c1e-3b5d-4e6f-8a9b-0c1d2e3f4a5b';
 
 /**
  * Creates an entry in both sites whose localized relation field relates a different entry in each.
@@ -191,9 +201,14 @@ it('invalidates element caches and reindexes the copied field values', function 
  */
 function createSourceWithSiteValues(Field $field, SiteData $primarySite, Site $secondarySite): array
 {
-    $entryType = EntryType::factory()->create([
-        'fieldLayoutId' => FieldLayout::factory()->forField($field)->create()->id,
-    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fieldLayout->update(['config' => [...$fieldLayout->config, 'generatedFields' => [[
+        'uid' => GENERATED_FIELD_UID,
+        'name' => 'Related Title',
+        'handle' => 'relatedTitle',
+        'template' => "{{ object.relatedEntries.one().title ?? '' }}",
+    ]]]]);
+    $entryType = EntryType::factory()->create(['fieldLayoutId' => $fieldLayout->id]);
     $section = Section::factory()->withEntryTypes($entryType)->create();
     SectionSiteSettings::factory()->create([
         'sectionId' => $section->id,
