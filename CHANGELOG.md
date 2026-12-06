@@ -14,6 +14,7 @@
 - Fixed a bug where saving user or user group permissions in the control panel dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
 - Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
 - Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
+- Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
 
 ## 5.12.5 - 2026-12-01
 

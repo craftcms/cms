@@ -166,52 +166,49 @@ class ImageTransforms
                 $sourceIsStale = $remoteDateModified !== null && filemtime($imageSourcePath) < $remoteDateModified;
 
                 if (!is_file($imageSourcePath) || filesize($imageSourcePath) === 0 || $sourceIsStale) {
-                    if (is_file($imageSourcePath)) {
-                        // Delete since it's either a 0-byter or stale
-                        FileHelper::unlink($imageSourcePath);
-                    }
-
                     $prefix = pathinfo($asset->getFilename(), PATHINFO_FILENAME) . '.delimiter.';
                     $extension = $asset->getExtension();
                     $tempFilename = uniqid($prefix, true) . '.' . $extension;
                     $tempPath = Craft::$app->getPath()->getTempPath();
                     $tempFilePath = $tempPath . DIRECTORY_SEPARATOR . $tempFilename;
 
-                    // Fetch a list of existing temp files for this image.
-                    $files = FileHelper::findFiles($tempPath, [
-                        'only' => [
-                            $prefix . '*' . '.' . $extension,
-                        ],
-                    ]);
+                    // Other processes may be reading (or memory-mapping) the cached source right now,
+                    // so never rewrite it in place. Build the new copy under a unique name in the same
+                    // directory, then rename it over the cached source, which is atomic.
+                    $stagedSourcePath = sprintf('%s%s%s.%s',
+                        pathinfo($imageSourcePath, PATHINFO_DIRNAME),
+                        DIRECTORY_SEPARATOR,
+                        uniqid(pathinfo($imageSourcePath, PATHINFO_FILENAME) . '.staged.', true),
+                        $extension,
+                    );
 
-                    // And clean them up.
-                    if (!empty($files)) {
-                        foreach ($files as $filePath) {
-                            FileHelper::unlink($filePath);
+                    try {
+                        Assets::downloadFile($volume, $asset->getPath(), $tempFilePath);
+
+                        if (!is_file($tempFilePath) || filesize($tempFilePath) === 0) {
+                            throw new FsException(Craft::t('app', 'Tried to download the source file for image “{file}”, but it was 0 bytes long.', [
+                                'file' => $asset->getFilename(),
+                            ]));
+                        }
+
+                        // we've downloaded the file, now store it
+                        self::storeLocalSource($tempFilePath, $stagedSourcePath);
+
+                        if (!rename($stagedSourcePath, $imageSourcePath)) {
+                            throw new FsException("Unable to move \"$stagedSourcePath\" to \"$imageSourcePath\".");
+                        }
+                    } finally {
+                        // Only clean up this process’s own files; other processes may be working on the same asset.
+                        foreach ([$tempFilePath, $stagedSourcePath] as $filePath) {
+                            if (is_file($filePath) && !FileHelper::unlink($filePath)) {
+                                Craft::warning("Unable to delete the file \"$filePath\".", __METHOD__);
+                            }
                         }
                     }
-
-                    Assets::downloadFile($volume, $asset->getPath(), $tempFilePath);
-
-                    if (!is_file($tempFilePath) || filesize($tempFilePath) === 0) {
-                        if (is_file($tempFilePath) && !FileHelper::unlink($tempFilePath)) {
-                            Craft::warning("Unable to delete the file \"$tempFilePath\".", __METHOD__);
-                        }
-                        throw new FsException(Craft::t('app', 'Tried to download the source file for image “{file}”, but it was 0 bytes long.', [
-                            'file' => $asset->getFilename(),
-                        ]));
-                    }
-
-                    // we've downloaded the file, now store it
-                    self::storeLocalSource($tempFilePath, $imageSourcePath);
 
                     // And delete it after the request, if nobody wants it.
                     if (Craft::$app->getConfig()->getGeneral()->maxCachedCloudImageSize == 0) {
                         FileHelper::deleteFileAfterRequest($imageSourcePath);
-                    }
-
-                    if (!FileHelper::unlink($tempFilePath)) {
-                        Craft::warning("Unable to delete the file \"$tempFilePath\".", __METHOD__);
                     }
                 }
             }
