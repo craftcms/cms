@@ -225,6 +225,13 @@ class IndexAssetsController extends Controller
             }
         }
 
+        if ($startAt > 0) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->stdout('Skipped checking for missing assets and folders, because some files weren’t indexed.' . PHP_EOL, Console::FG_YELLOW);
+            $assetIndexer->stopIndexingSession($session);
+            return ExitCode::OK;
+        }
+
         // Manually close the indexing session.
         $session->actionRequired = true;
         $missingEntries = $assetIndexer->getMissingEntriesForSession($session, $path);

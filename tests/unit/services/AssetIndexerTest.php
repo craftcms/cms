@@ -36,6 +36,7 @@ class AssetIndexerTest extends TestCase
             $volume->write('kept.txt', 'kept');
             $volume->write('gone.txt', 'gone');
             $volume->createDirectory('empty-gone');
+            $volume->createDirectory('empty-kept');
 
             $firstSession = $this->indexVolume();
 
@@ -43,11 +44,11 @@ class AssetIndexerTest extends TestCase
             $volume->deleteDirectory('empty-gone');
             $past = Db::prepareDateForDb(new DateTime('-1 hour'));
             Db::update(Table::ASSETS, ['dateCreated' => $past], ['volumeId' => 1000]);
-            Db::update(Table::VOLUMEFOLDERS, ['dateCreated' => $past], ['volumeId' => 1000, 'path' => 'empty-gone/']);
+            Db::update(Table::VOLUMEFOLDERS, ['dateCreated' => $past], ['volumeId' => 1000, 'path' => ['empty-gone/', 'empty-kept/']]);
 
             $missing = Craft::$app->getAssetIndexer()->getMissingEntriesForSession($this->indexVolume());
 
-            self::assertSame(3, (int)Craft::$app->getAssetIndexer()->getIndexingSessionById($firstSession->id)->totalEntries);
+            self::assertSame(4, (int)Craft::$app->getAssetIndexer()->getIndexingSessionById($firstSession->id)->totalEntries);
             self::assertSame([$this->folderId('empty-gone/')], array_keys($missing['folders']));
             self::assertSame([$this->assetId('gone.txt')], array_keys($missing['files']));
         } finally {
@@ -70,9 +71,11 @@ class AssetIndexerTest extends TestCase
         $indexer = Craft::$app->getAssetIndexer();
         $session = $indexer->startIndexingSession([1000]);
 
-        while (!$session->actionRequired) {
+        while (!$session->actionRequired && !$session->forceStop) {
             $session = $indexer->processIndexSession($session);
         }
+
+        self::assertTrue($session->actionRequired);
 
         return $session;
     }
