@@ -37,9 +37,9 @@ class Compiler extends TwigCompiler
     private array $checkedClasses = [];
 
     /**
-     * @var list<Node> The nodes being compiled, innermost last
+     * @var list<array{int, int, Node}> Where each compiled node's code starts and ends in the source, with nodes listed before the nodes that contain them
      */
-    private array $nodes = [];
+    private array $nodeRanges = [];
 
     #[Override]
     public function compile(Node $node, int $indentation = 0)
@@ -53,31 +53,24 @@ class Compiler extends TwigCompiler
             }
         }
 
-        return $this->compileNode($node, fn () => parent::compile($node, $indentation));
+        // parent::compile() resets the source too, but only after compileNode() has recorded where the node's code starts
+        $this->reset($indentation);
+        $this->nodeRanges = [];
+
+        try {
+            $result = $this->compileNode($node, fn () => parent::compile($node, $indentation));
+            $this->checkForOutputBuffering();
+
+            return $result;
+        } finally {
+            $this->nodeRanges = [];
+        }
     }
 
     #[Override]
     public function subcompile(Node $node, bool $raw = true)
     {
         return $this->compileNode($node, fn () => parent::subcompile($node, $raw));
-    }
-
-    #[Override]
-    public function raw(string $string)
-    {
-        $this->checkForOutputBuffering($string);
-
-        return parent::raw($string);
-    }
-
-    #[Override]
-    public function write(mixed ...$strings)
-    {
-        foreach ($strings as $string) {
-            $this->checkForOutputBuffering((string) $string);
-        }
-
-        return parent::write(...$strings);
     }
 
     /**
@@ -89,12 +82,12 @@ class Compiler extends TwigCompiler
     private function compileNode(Node $node, callable $compile): mixed
     {
         $this->checkReturnTypes($node);
-        $this->nodes[] = $node;
+        $start = strlen($this->getSource());
 
         try {
             return $compile();
         } finally {
-            array_pop($this->nodes);
+            $this->nodeRanges[] = [$start, strlen($this->getSource()), $node];
         }
     }
 
@@ -156,37 +149,46 @@ class Compiler extends TwigCompiler
 
     /**
      * Logs custom nodes that capture their output with `ob_start()`, which captures nothing on Twig 4, as Twig 4 yields output instead of echoing it.
+     * The whole source is checked at once, as nodes can write a call or a string across several `raw()` and `write()` calls.
      */
-    private function checkForOutputBuffering(string $code): void
+    private function checkForOutputBuffering(): void
     {
-        $node = end($this->nodes);
+        $source = $this->getSource();
 
-        if ($node === false || ! $this->callsObStart($code) || $this->isTwigClass($node::class)) {
+        if (stripos($source, 'ob_start') === false) {
             return;
         }
 
-        Deprecator::log(
-            sprintf('twig4-ob-start:%s', $this->storableClassName($node::class)),
-            sprintf("`%s` captures output with `ob_start()`, which won't capture anything on Twig 4. Wrap the nodes it captures in `Twig\\Node\\CaptureNode` instead.", $this->readableClassName($node::class)),
-            $node->getTemplateName(),
-            $node->getTemplateLine() ?: null,
-        );
-    }
+        $prefix = str_starts_with($source, '<?php') ? '' : '<?php ';
+        $tokens = array_values(array_filter(PhpToken::tokenize($prefix.$source), fn (PhpToken $token) => ! $token->isIgnorable()));
+        $logged = [];
 
-    /**
-     * Returns whether PHP code calls `ob_start()`, ignoring strings, comments, and methods of the same name.
-     */
-    private function callsObStart(string $code): bool
-    {
-        if (stripos($code, 'ob_start') === false) {
-            return false;
+        foreach ($tokens as $i => $token) {
+            if (
+                ! $token->is([T_STRING, T_NAME_FULLY_QUALIFIED]) ||
+                strcasecmp(ltrim($token->text, '\\'), 'ob_start') !== 0 ||
+                ($tokens[$i + 1] ?? null)?->text !== '(' ||
+                ($tokens[$i - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION])
+            ) {
+                continue;
+            }
+
+            // The innermost node whose code contains the call
+            $position = $token->pos - strlen($prefix);
+            $node = array_find($this->nodeRanges, fn (array $range) => $range[0] <= $position && $position < $range[1])[2] ?? null;
+
+            if ($node === null || isset($logged[$node::class]) || $this->isTwigClass($node::class)) {
+                continue;
+            }
+
+            $logged[$node::class] = true;
+
+            Deprecator::log(
+                sprintf('twig4-ob-start:%s', $this->storableClassName($node::class)),
+                sprintf("`%s` captures output with `ob_start()`, which won't capture anything on Twig 4. Wrap the nodes it captures in `Twig\\Node\\CaptureNode` instead.", $this->readableClassName($node::class)),
+                $node->getTemplateName(),
+                $node->getTemplateLine() ?: null,
+            );
         }
-
-        $tokens = array_values(array_filter(PhpToken::tokenize("<?php $code"), fn (PhpToken $token) => ! $token->isIgnorable()));
-
-        return array_any($tokens, fn ($token, $i) => $token->is([T_STRING, T_NAME_FULLY_QUALIFIED]) &&
-        strcasecmp(ltrim($token->text, '\\'), 'ob_start') === 0 &&
-        ($tokens[$i + 1] ?? null)?->text === '(' &&
-        ! ($tokens[$i - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION]));
     }
 }

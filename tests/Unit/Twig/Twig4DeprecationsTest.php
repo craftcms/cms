@@ -48,7 +48,7 @@ it('logs extensions, token parsers, and nodes that Twig 4 will reject', function
     {
         public function compile(Compiler $compiler)
         {
-            $compiler->write("\\OB_START ();\n")->subcompile($this->getNode('body'))->write("yield strtoupper(ob_get_clean());\n");
+            $compiler->write('\\OB_START')->raw(" ();\n")->subcompile($this->getNode('body'))->write("yield strtoupper(ob_get_clean());\n");
         }
     };
 
@@ -124,7 +124,7 @@ it('doesn’t mistake strings and methods named `ob_start` for output buffering'
     {
         public function compile(Compiler $compiler): void
         {
-            $compiler->write("yield 'ob_start()'; // ob_start()\n")->write('if (false) { $this->ob_start(); }'."\n");
+            $compiler->write("yield '")->raw('ob_start()')->raw("'; // ob_start()\n")->write('if (false) { $this->ob_start(); }'."\n");
         }
     };
 
