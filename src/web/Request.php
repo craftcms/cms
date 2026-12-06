@@ -586,7 +586,7 @@ class Request extends \yii\web\Request
             return;
         }
 
-        if (!preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
+        if (!is_string($token) || !preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
             $this->_hasInvalidToken = true;
             return;
         }
@@ -727,7 +727,8 @@ class Request extends \yii\web\Request
      */
     public function getPreviewParam(): ?string
     {
-        return $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        $value = $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        return is_string($value) ? $value : null;
     }
 
     /**

@@ -427,6 +427,21 @@ class RequestTest extends TestCase
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
         self::assertNull($this->request->getPreviewParam());
+
+        $this->request->setQueryParams(['x-craft-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+        self::assertFalse($this->request->getIsPreview());
+
+        $this->request->setQueryParams(['x-craft-live-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+    }
+
+    public function testArrayTokenParamIsInvalid(): void
+    {
+        $this->request->setQueryParams([Craft::$app->getConfig()->getGeneral()->tokenParam => ['foobar']]);
+        self::assertTrue($this->request->getHasInvalidToken());
+        self::assertFalse($this->request->getHadToken());
+        self::assertNull($this->request->getToken());
     }
 
     /**
