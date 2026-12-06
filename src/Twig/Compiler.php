@@ -33,7 +33,7 @@ class Compiler extends TwigCompiler
     /**
      * @var array<class-string, true> Classes whose return types have been checked
      */
-    private static array $checkedClasses = [];
+    private array $checkedClasses = [];
 
     /**
      * @var list<Node> The nodes being compiled, innermost last
@@ -99,11 +99,11 @@ class Compiler extends TwigCompiler
 
     private function checkReturnTypes(object $object): void
     {
-        if (isset(self::$checkedClasses[$object::class])) {
+        if (isset($this->checkedClasses[$object::class])) {
             return;
         }
 
-        self::$checkedClasses[$object::class] = true;
+        $this->checkedClasses[$object::class] = true;
 
         foreach (self::RETURN_TYPED_METHODS as $type => $methods) {
             if (! $object instanceof $type) {
@@ -160,7 +160,7 @@ class Compiler extends TwigCompiler
     {
         $node = end($this->nodes);
 
-        if ($node === false || ! str_contains($code, 'ob_start(') || $this->isTwigClass($node::class)) {
+        if ($node === false || ! preg_match('/\bob_start\s*\(/i', $code) || $this->isTwigClass($node::class)) {
             return;
         }
 

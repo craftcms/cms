@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
 use ReflectionClass;
+use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 use Twig\Environment as TwigEnvironment;
 use Twig\Error\LoaderError;
@@ -245,7 +246,7 @@ class Deprecator
     {
         $name = (string) preg_replace('/ \(string template \w+\)$/', '', $name);
 
-        if (is_file($name)) {
+        if (new Filesystem()->isAbsolutePath($name) && is_file($name)) {
             return $name;
         }
 
