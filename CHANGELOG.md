@@ -5,6 +5,8 @@
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-88vv-m5h7-723r)
+- Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is. (GHSA-88vv-m5h7-723r)
 
 ## 5.12.5 - 2026-12-01
 

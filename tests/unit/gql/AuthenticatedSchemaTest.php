@@ -137,6 +137,31 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertSame(['Mine', 'Pending 1', 'Pending 2', 'With URL 1', 'With URL 2'], $titles);
     }
 
+    public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
+    {
+        $elements = Craft::$app->getElements();
+        $hiddenEntry = Entry::find()->title('With versioning')->status(null)->one();
+        $peerEntry = Entry::find()->title('With URL 1')->status(null)->one();
+        $otherUser = new User([
+            'username' => 'gql-' . StringHelper::randomString(6),
+            'email' => 'gql-' . StringHelper::randomString(6) . '@example.com',
+            'active' => true,
+        ]);
+        $elements->saveElement($otherUser, false);
+
+        $refs = "{entry:$hiddenEntry->id:title||hidden} {entry:$peerEntry->id:title} {user:$otherUser->id:email||hidden} {user:{$this->user->id}:email}";
+
+        // Outside of an authenticated GraphQL request, every reference resolves
+        self::assertSame("With versioning With URL 1 $otherUser->email {$this->user->email}", $elements->parseRefs($refs));
+
+        $entry = new Entry(['sectionId' => 1000, 'typeId' => 1000, 'title' => $refs]);
+        $entry->setAuthorIds([$this->user->id]);
+        $elements->saveElement($entry, false);
+
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), "{ entries(id: $entry->id) { title @parseRefs } }");
+        self::assertSame("hidden With URL 1 hidden {$this->user->email}", $result['data']['entries'][0]['title']);
+    }
+
     public function testReadOnlySchemasCannotMutate(): void
     {
         $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user, false), "mutation { deleteEntry(id: {$this->ownEntry->id}) }");

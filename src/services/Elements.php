@@ -60,6 +60,7 @@ use craft\helpers\Component as ComponentHelper;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
+use craft\helpers\Gql as GqlHelper;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\helpers\Queue;
@@ -3297,6 +3298,9 @@ class Elements extends Component
         $search = [];
         $replace = [];
 
+        // When parsing on behalf of an authenticated GraphQL user, only resolve elements they can view
+        $user = GqlHelper::authenticatedUser();
+
         foreach ($allRefTagTokens as $siteId => $siteTokens) {
             foreach ($siteTokens as $elementType => $tokensByType) {
                 foreach ($tokensByType as $refType => $tokensByName) {
@@ -3314,6 +3318,10 @@ class Elements extends Component
 
                     $elements = [];
                     foreach ($elementQuery->all() as $element) {
+                        if ($user && !$this->canView($element, $user)) {
+                            continue;
+                        }
+
                         $ref = $refType === 'id' ? $element->id : $element->getRef();
                         $elements[$ref] = $element;
 
