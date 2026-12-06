@@ -120,6 +120,15 @@ describe('photo selection', function () {
         'removed' => [true],
     ]);
 
+    it('shows the stored photo when the form refreshes without applying params', function () {
+        postJson(action(UpdateFieldLayoutController::class), [
+            'elementType' => User::class,
+            'elementId' => $this->user->id,
+            'applyParams' => 0,
+            'photo' => [$this->photo->id],
+        ])->assertOk()->assertJsonPath('ui.values.photo', []);
+    });
+
     it('rejects assets outside the configured photo folder', function (string $location) {
         $volume = $location === 'other volume'
             ? Volume::factory()->create(['disk' => 'profile-photos'])

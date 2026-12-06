@@ -63,7 +63,7 @@ readonly class UpdateFieldLayoutController
         $this->applyParamsToElement($element);
 
         // Show the photo picked in a user’s Photo field. `users/save-user` copies it into their own photo asset on save.
-        if ($element instanceof User && is_array($photo = $this->request->input('photo')) && array_is_list($photo)) {
+        if ($element instanceof User && $this->shouldApplyParams() && is_array($photo = $this->request->input('photo')) && array_is_list($photo)) {
             $element->setPhoto(app(Users::class)->selectedPhoto($element, $photo));
         }
 
