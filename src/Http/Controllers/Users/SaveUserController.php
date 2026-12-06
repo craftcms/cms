@@ -9,9 +9,11 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Field\FieldReferences;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Image\ImageHelper;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -22,10 +24,12 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -432,6 +436,16 @@ readonly class SaveUserController
 
         // Did they upload a new one?
         if ($selectedPhoto !== null && $selectedPhoto->id !== $user->photoId) {
+            // The selected asset is already in the user’s photo folder, such as one the Photo field just uploaded, so it
+            // becomes the photo. One that’s used elsewhere is copied instead, since the photo is deleted when it’s removed.
+            if (! $this->isAssetInUse($selectedPhoto, $user)) {
+                $user->setPhoto($selectedPhoto);
+                $elements->saveElement($user, false);
+                event(new UserPhotoSaved($user, $selectedPhoto->id));
+
+                return;
+            }
+
             $fileLocation = $selectedPhoto->getCopyOfFile();
             $filename = $selectedPhoto->getFilename();
             $mimeType = $selectedPhoto->getMimeType();
@@ -479,6 +493,16 @@ readonly class SaveUserController
                 throw $e;
             }
         }
+    }
+
+    /**
+     * Returns whether an asset is another user’s photo, or is related to or referenced by another element.
+     */
+    private function isAssetInUse(Asset $asset, User $user): bool
+    {
+        return UserModel::where('photoId', $asset->id)->whereKeyNot($user->id)->exists()
+            || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
+            || app(FieldReferences::class)->referenceCountForTargets([$asset->id]) !== 0;
     }
 
     private function validateSelectedPhoto(int $photoId, User $user): ?Asset

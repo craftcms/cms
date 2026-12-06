@@ -7,15 +7,20 @@ use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\Factories\AssetFactory;
 use CraftCms\Cms\Database\Factories\UserFactory;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -69,7 +74,38 @@ describe('photo selection', function () {
         actingAs($this->user);
     });
 
-    it('saves an asset selected as the user photo without changing the source', function () {
+    it('uses an uploaded asset selected in the photo folder as the user photo', function () {
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $photos = Asset::find()->folderId($this->folder->id)->all();
+        expect(User::findOne($this->user->id)->photoId)->toBe($this->photo->id)
+            ->and(array_map(fn (Asset $photo) => [$photo->id, $photo->getFilename()], $photos))
+            ->toBe([[$this->photo->id, 'avatar.png']]);
+    });
+
+    it('copies a selected asset that’s used elsewhere without changing the source', function (string $use) {
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+
+        if ($use === 'photo') {
+            $otherUser = UserFactory::new()->createElement();
+            $otherUser->setPhoto($this->photo);
+            Elements::saveElement($otherUser, false);
+        } else {
+            $field = Fields::createField(['type' => AssetsField::class, 'name' => 'Images', 'handle' => 'images']);
+            Fields::saveField($field);
+            DB::table(Table::RELATIONS)->insert([
+                'fieldId' => $field->id,
+                'sourceId' => UserFactory::new()->createElement()->id,
+                'targetId' => $this->photo->id,
+                'dateCreated' => now(),
+                'dateUpdated' => now(),
+                'uid' => fake()->uuid(),
+            ]);
+        }
+
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [$this->photo->id],
@@ -96,7 +132,7 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull()
             ->and(Asset::findOne($this->photo->id))->not->toBeNull()
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
-    });
+    })->with(['photo', 'relation']);
 
     it('rejects assets outside the configured photo folder', function (string $location) {
         $volume = $location === 'other volume'
