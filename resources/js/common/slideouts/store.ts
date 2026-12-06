@@ -425,8 +425,12 @@ export function closeAllSlideouts(): void {
 /** Fetches a panel's screen into it, as opening or reloading it does. */
 export async function loadInto(
   panel: SlideoutInstance,
-  {preserveState = false}: SlideoutReloadOptions = {}
+  {preserveState = false, href}: SlideoutReloadOptions = {}
 ): Promise<void> {
+  if (href) {
+    panel.href = href;
+  }
+
   // Without the spinner, which takes the screen's place and unmounts it.
   if (preserveState) {
     const page = await loadSlideoutPage(panel.href, panel.containerId);

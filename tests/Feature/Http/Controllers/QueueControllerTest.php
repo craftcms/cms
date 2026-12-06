@@ -207,8 +207,8 @@ it('requires Queue Manager utility access to page through jobs', function () {
 it('cancels a job', function () {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
 
-    post(action([QueueController::class, 'cancel'], ['job-1']))
-        ->assertRedirectBack();
+    postJson(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertJsonPath('message', 'Job released.');
 
     expect(app(JobProgress::class)->getProgress('job-1'))->toBeNull();
 });

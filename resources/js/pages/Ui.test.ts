@@ -29,6 +29,7 @@ const state = vi.hoisted<{
     >
   >;
   setValue: ReturnType<typeof vi.fn>;
+  resetValues: ReturnType<typeof vi.fn>;
   page: {props: {errors?: Record<string, string>}};
   formErrors: Record<string, string>;
   change?: (change: UiChange, values: UiPayload['values']) => void;
@@ -40,6 +41,7 @@ const state = vi.hoisted<{
   refresh: undefined,
   submit: vi.fn(),
   setValue: vi.fn(),
+  resetValues: vi.fn(),
   page: {props: {}},
   formErrors: {},
   change: undefined,
@@ -107,6 +109,7 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
         advanceBaseline: vi.fn(),
         currentValues: () => structuredClone(state.currentValues),
         setValue: state.setValue,
+        resetValues: state.resetValues,
       });
       onMounted(() => emit('update:mutation', {name: 'Changed'}));
 
@@ -138,6 +141,7 @@ beforeEach(() => {
   state.refresh = undefined;
   state.change = undefined;
   state.setValue.mockReset();
+  state.resetValues.mockReset();
   state.page = {props: {}};
   state.formErrors = {};
   state.submit.mockClear();
@@ -170,6 +174,25 @@ it('submits complete current values after a partial mutation', async () => {
     {method: 'post', url: '/settings/general'},
     expect.objectContaining({siteId: 42, name: 'Changed', live: '1'})
   );
+});
+
+it('puts the fields back after a successful submission only when asked to', async () => {
+  for (const resetOnSuccess of [false, true]) {
+    state.resetValues.mockClear();
+    state.layout.mockClear();
+    app?.unmount();
+    app = createApp(UiPage, {
+      ui: payload,
+      submit: {method: 'post', url: '/utilities/find-and-replace'},
+      resetOnSuccess,
+    });
+    app.mount(container);
+    await nextTick();
+
+    state.layout.mock.calls[0]![0].onSave();
+
+    expect(state.resetValues).toHaveBeenCalledTimes(resetOnSuccess ? 1 : 0);
+  }
 });
 
 it('renders as a plain element with no save flow when there is nothing to submit to', async () => {

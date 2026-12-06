@@ -164,14 +164,12 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
                 ->label(t('Field Limit'))
                 ->instructions(t('The maximum number of characters or bytes the field is allowed to have.'))
                 ->asField(),
-            Group::make('plain-text-behavior', [
-                UiField::make(t('Use a monospaced font'))
-                    ->control(Lightswitch::make('code')->value($this->code)),
-                UiField::make(t('Allow line breaks'))
-                    ->control(Lightswitch::make(['multiline'])
-                        ->value($this->multiline)
-                        ->reactive()),
-            ]),
+            UiField::make(t('Use a monospaced font'))
+                ->control(Lightswitch::make('code')->value($this->code)),
+            UiField::make(t('Allow line breaks'))
+                ->control(Lightswitch::make(['multiline'])
+                    ->value($this->multiline)
+                    ->reactive()),
         ])->when($this->multiline, fn (Ui $ui) => $ui->add(
             Group::make('plain-text-multiline-settings', [
                 UiField::make(t('Initial Rows'))

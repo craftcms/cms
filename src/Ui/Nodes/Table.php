@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Support\Html;
@@ -98,6 +99,10 @@ class Table implements Node
 
     private ?TableAppearance $appearance = null;
 
+    private bool $fixedLayout = false;
+
+    private ?TableSpacing $spacing = null;
+
     private ?bool $showFooter = null;
 
     public function __construct(private readonly string $uid) {}
@@ -128,9 +133,13 @@ class Table implements Node
      * Rows are keyed by column `key`, with an `id` when reordering or deleting.
      * Cells accept scalars, `['label' => string, 'url' => ?string]` links, lists of
      * links, `['label' => string, 'items' => list<links>]` menus, `['icon' => string,
-     * 'label' => ?string]` icons, `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
+     * 'label' => ?string, 'color' => ?string]` icons (`color` is a palette color such as `success`), `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
      * without sanitization in both renderers. Encode untrusted content with
      * {@see Html::encode()} before passing it.
+     *
+     * `['actions' => list<array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array}>]`
+     * cells are buttons that post `params` to `url`, after confirming `confirm` if set, show the
+     * response's message, and reload the table.
      *
      * A link with `'slideout' => true` opens its URL's screen in a slideout, and reloads the
      * table once that screen is saved. `'slideoutWidth'` sets that slideout's width as a CSS
@@ -465,6 +474,27 @@ class Table implements Node
     }
 
     /**
+     * How much room the cells get. Strings are validated against
+     * {@see TableSpacing}. When unset, the table is spacious.
+     */
+    public function spacing(TableSpacing|string|null $spacing): static
+    {
+        $this->spacing = is_string($spacing) ? TableSpacing::from($spacing) : $spacing;
+
+        return $this;
+    }
+
+    /**
+     * Gives the columns equal widths, rather than sizing them to their content.
+     */
+    public function fixedLayout(bool $fixedLayout = true): static
+    {
+        $this->fixedLayout = $fixedLayout;
+
+        return $this;
+    }
+
+    /**
      * Override the automatic footer visibility for pagination and bulk actions.
      */
     public function showFooter(bool $showFooter = true): static
@@ -472,6 +502,23 @@ class Table implements Node
         $this->showFooter = $showFooter;
 
         return $this;
+    }
+
+    /** @param array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array<string, mixed>} $action */
+    private static function actionHtml(array $action): string
+    {
+        $inputs = Html::csrfInput();
+
+        foreach ($action['params'] ?? [] as $name => $value) {
+            $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : json_encode($value));
+        }
+
+        return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), ['type' => 'submit', 'class' => 'btn small']), array_filter([
+            'method' => 'post',
+            'action' => $action['url'],
+            'class' => 'inline',
+            'data-confirm' => $action['confirm'] ?? null,
+        ]));
     }
 
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
@@ -512,6 +559,7 @@ class Table implements Node
                 $value = $row[$column['key']] ?? '';
 
                 $rendered = match (true) {
+                    is_array($value) && array_key_exists('actions', $value) => implode(' ', array_map(self::actionHtml(...), $value['actions'])),
                     is_array($value) && array_key_exists('items', $value) => implode(', ', array_map($renderLink, $value['items'])),
                     is_array($value) && array_key_exists('icon', $value) => Html::encode($value['label'] ?? ''),
                     is_array($value) && array_key_exists('html', $value) => $value['html'],
@@ -600,6 +648,8 @@ class Table implements Node
             'searchable' => $this->searchable,
             'searchPlaceholder' => $this->searchPlaceholder,
             'appearance' => $this->appearance?->value,
+            'layout' => $this->fixedLayout ? 'fixed' : 'auto',
+            'spacing' => $this->spacing?->value,
             'showFooter' => $this->showFooter ?? (
                 $this->dataUrl !== null
                 || $this->pagination !== null

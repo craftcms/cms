@@ -111,13 +111,13 @@
 
 <template>
   <CpContainer>
-    <craft-field-group class="py-lg">
+    <div class="py-lg">
       <UiRenderer
         ref="renderer"
         :payload="payload"
         :errors="errors"
         @change="form.settings = JSON.stringify(currentValues())"
       />
-    </craft-field-group>
+    </div>
   </CpContainer>
 </template>

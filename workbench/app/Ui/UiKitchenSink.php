@@ -626,11 +626,17 @@ class UiKitchenSink
 
         if ($component === Group::class) {
             return [
+                'Section' => Ui::make([
+                    Group::make('group-section', [
+                        MarkdownContent::make('group-section-content', 'Content inside the **Group** node.')
+                            ->displayInPane(false),
+                    ])->label('Group node'),
+                ]),
                 'Fieldset' => Ui::make([
                     Group::make('group-fieldset', [
                         MarkdownContent::make('group-fieldset-content', 'Content inside the **Group** node.')
                             ->displayInPane(false),
-                    ])->label('Group node'),
+                    ])->label('Group node')->fieldset(),
                 ]),
                 'Collapsible' => Ui::make([
                     Group::make('group-collapsible', [

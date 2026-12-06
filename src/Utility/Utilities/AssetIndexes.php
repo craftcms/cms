@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Utility\Utilities;
 
 use CraftCms\Cms\Asset\Data\Volume;
+use CraftCms\Cms\Http\Controllers\Utilities\AssetIndexesController;
 use CraftCms\Cms\Support\Facades\AssetIndexer;
-use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Volumes;
-use CraftCms\Cms\Support\Html;
-use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\Lightswitch;
+use CraftCms\Cms\Ui\Enums\Direction;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\AssetIndexingSessions;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Form;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Events\AssetIndexVolumesResolving;
 use CraftCms\Cms\Utility\Utility;
 use Override;
@@ -56,24 +64,31 @@ class AssetIndexes extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
-        $volumeOptions = [];
+        $volumeOptions = array_map(fn (Volume $volume) => [
+            'label' => $volume->name,
+            'value' => (string) $volume->id,
+        ], self::volumes());
 
-        foreach (self::volumes() as $volume) {
-            $volumeOptions[] = [
-                'label' => Html::encode($volume->name),
-                'value' => $volume->id,
-            ];
-        }
-
-        $dateFormat = I18N::getLocale()->getDateTimeFormat('short', Locale::FORMAT_PHP);
-        $existingIndexingSessions = AssetIndexer::getExistingIndexingSessions();
-
-        return Html::tag('AssetIndexes', attributes: [
-            ':existingSessions' => $existingIndexingSessions,
-            ':volumeOptions' => $volumeOptions,
-            'dateFormat' => $dateFormat,
-        ]);
+        return Ui::make([
+            AssetIndexingSessions::make('sessions', AssetIndexer::getExistingIndexingSessions()),
+            Form::make('start', [
+                Field::make(t('Volumes'), Choice::make('volumes')
+                    ->multiple()
+                    ->options(array_values($volumeOptions))
+                    ->allOption()
+                    ->value([Choice::ALL_VALUE])),
+                Group::make('options', [
+                    Field::make(t('List empty folders'), Lightswitch::make('listEmptyFolders'))
+                        ->instructions(t('Include empty folders in the review step.')),
+                    Field::make(t('Analyze images'), Lightswitch::make('analyzeImages'))
+                        ->instructions(t('Sample missing image colors and metadata, and queue images for AI tasks.')),
+                ])->label(t('Options')),
+                Group::make('buttons', [
+                    Button::make('start-submit', t('Update asset indexes'))->variant('accent')->submit(),
+                ])->direction(Direction::Horizontal),
+            ])->action(action([AssetIndexesController::class, 'startIndexing'])),
+        ])->gap(Spacing::XLarge);
     }
 }
