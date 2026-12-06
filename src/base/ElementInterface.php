@@ -705,7 +705,6 @@ interface ElementInterface extends
      *
      * If this is a draft or revision, the canonical element’s ID will be returned.
      *
-     * @return int|null
      * @since 3.7.0
      */
     #[AllowedInSandbox]
@@ -723,7 +722,6 @@ interface ElementInterface extends
      *
      * If this is a draft or revision, the canonical element’s UUID will be returned.
      *
-     * @return string|null
      * @since 3.7.11
      */
     #[AllowedInSandbox]
@@ -819,16 +817,12 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s full URL.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getUrl(): ?string;
 
     /**
      * Returns an anchor pre-filled with this element’s URL and title.
-     *
-     * @return Markup|null
      */
     #[AllowedInSandbox]
     public function getLink(): ?Markup;
@@ -893,8 +887,6 @@ interface ElementInterface extends
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getRef(): ?string;
@@ -1104,24 +1096,18 @@ interface ElementInterface extends
 
     /**
      * Returns the same element in other locales.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getLocalized(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the next element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNext(mixed $criteria = false): ?self;
 
     /**
      * Returns the previous element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrev(mixed $criteria = false): ?self;
@@ -1138,8 +1124,6 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s parent.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getParent(): ?self;
@@ -1148,8 +1132,6 @@ interface ElementInterface extends
      * Returns the parent element’s URI, if there is one.
      *
      * If the parent’s URI is `__home__` (the homepage URI), then `null` will be returned.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getParentUri(): ?string;
@@ -1163,7 +1145,6 @@ interface ElementInterface extends
      * Returns the element’s ancestors.
      *
      * @param int|null $dist
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getAncestors(?int $dist = null): ElementQueryInterface|ElementCollection;
@@ -1172,39 +1153,30 @@ interface ElementInterface extends
      * Returns the element’s descendants.
      *
      * @param int|null $dist
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getDescendants(?int $dist = null): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s children.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getChildren(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns all of the element’s siblings.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getSiblings(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s previous sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrevSibling(): ?self;
 
     /**
      * Returns the element’s next sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNextSibling(): ?self;

@@ -1553,7 +1553,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s full name.
      *
-     * @return string|null
      * @deprecated in 4.0.0. [[fullName]] should be used instead.
      */
     #[AllowedInSandbox]
@@ -1603,8 +1602,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the user’s first name or username.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getFriendlyName(): ?string
@@ -1643,7 +1640,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s affiliated site, if they have one.
      *
-     * @return Site|null
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -1913,8 +1909,6 @@ XML;
 
     /**
      * Returns the time when the user will be over their cooldown period.
-     *
-     * @return DateTime|null
      */
     #[AllowedInSandbox]
     public function getCooldownEndTime(): ?DateTime
@@ -1936,8 +1930,6 @@ XML;
 
     /**
      * Returns the remaining cooldown time for this user, if they’ve entered their password incorrectly too many times.
-     *
-     * @return DateInterval|null
      */
     #[AllowedInSandbox]
     public function getRemainingCooldownTime(): ?DateInterval
@@ -2356,8 +2348,6 @@ JS, [
 
     /**
      * Returns the user’s photo.
-     *
-     * @return Asset|null
      */
     #[AllowedInSandbox]
     public function getPhoto(): ?Asset

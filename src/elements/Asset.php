@@ -1314,8 +1314,6 @@ class Asset extends Element
 
     /**
      * Returns the volume’s ID.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getVolumeId(): ?int
@@ -2033,7 +2031,6 @@ JS, [
      * @param ImageTransform|string|array|null $transform The transform to use when generating the html.
      * @param string[]|null $sizes The widths/x-descriptors that should be used for the `srcset` attribute
      * (see [[getSrcset()]] for example syntaxes)
-     * @return Markup|null
      * @throws InvalidArgumentException
      */
     #[AllowedInSandbox]
@@ -2300,7 +2297,6 @@ JS, [
     /**
      * Returns the user that uploaded the asset, if known.
      *
-     * @return User|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2640,7 +2636,6 @@ JS, [
      * the MIME type will be based on the transform’s format.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the mime type
-     * @return string|null
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     #[AllowedInSandbox]
@@ -2691,7 +2686,6 @@ JS, [
      * Returns the image height.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getHeight(mixed $transform = null): ?int
@@ -2713,7 +2707,6 @@ JS, [
      * Returns the image width.
      *
      * @param array|string|ImageTransform|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getWidth(array|string|ImageTransform $transform = null): ?int
@@ -2736,7 +2729,6 @@ JS, [
      *
      * @param int|null $decimals the number of digits after the decimal point
      * @param bool $short whether the size should be returned in short form (“kB” instead of “kilobytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2755,7 +2747,6 @@ JS, [
      * Returns the formatted file size in bytes, if known.
      *
      * @param bool $short whether the size should be returned in short form (“B” instead of “bytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2777,7 +2768,6 @@ JS, [
     /**
      * Returns the image dimensions.
      *
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]

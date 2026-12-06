@@ -20,8 +20,6 @@ interface ExpirableElementInterface
 {
     /**
      * Returns the element’s expiration date/time.
-     *
-     * @return DateTime|null
      */
     #[AllowedInSandbox]
     public function getExpiryDate(): ?DateTime;

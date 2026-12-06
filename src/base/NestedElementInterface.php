@@ -26,7 +26,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the primary owner element’s ID, if the element has one.
      *
-     * @return int|null
      * @throws InvalidConfigException if the element is misconfigured
      * @phpstan-impure
      */
@@ -41,7 +40,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the primary owner element, if the element has one.
      *
-     * @return ElementInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -55,7 +53,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the owner element’s ID, if the element has one.
      *
-     * @return int|null
      * @throws InvalidConfigException if the element is misconfigured
      * @phpstan-impure
      */
@@ -70,7 +67,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the owner element, if the element has one.
      *
-     * @return ElementInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -95,7 +91,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the field that contains the element.
      *
-     * @return ElementContainerFieldInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -103,8 +98,6 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Returns the element’s sort order, if it has one.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getSortOrder(): ?int;
