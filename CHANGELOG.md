@@ -74,6 +74,8 @@
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 - Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
+- Fixed a bug where changing a Matrix field’s propagation method or entry URI format didn’t update its nested entries. ([#21412](https://github.com/craftcms/cms/pull/21412))
+- Fixed a bug where relation fields with no translation method stored site-specific relations. ([#21412](https://github.com/craftcms/cms/pull/21412))
 - Fixed a bug where control panel validation errors emphasized words that happened to match the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Fixed a bug where the Project Config utility and the `craft:project-config:diff` command could show an outdated diff. ([#21413](https://github.com/craftcms/cms/pull/21413))
 - Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings. ([#21416](https://github.com/craftcms/cms/pull/21416))
