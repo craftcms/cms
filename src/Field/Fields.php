@@ -667,6 +667,10 @@ class Fields
                 value: $configData,
                 message: "Save field “{$field->handle}”",
             );
+
+            if (! $appliedConfig) {
+                $configData = ProjectConfigFacade::get($configPath);
+            }
         }
 
         if (! $appliedConfig) {
