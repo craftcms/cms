@@ -23,6 +23,7 @@ use CraftCms\Cms\Field\TableCells\TableCell;
 use CraftCms\Cms\Field\TableCellTypes;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AssetTitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Http\Controllers\FieldsController;
 use CraftCms\Cms\Route\CurrentElement;
 use CraftCms\Cms\Site\Models\Site;
@@ -1061,6 +1062,45 @@ class RetiredFieldSettingsTableCell extends FieldSettingsTableCell
         return self::$selectable;
     }
 }
+
+it('offers entry and layout field rules in component settings', function (string $uid, array $conditionPaths) {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Condition notes',
+        'handle' => 'conditionNotes',
+    ]));
+
+    $response = $this->postJson(action([FieldsController::class, 'renderLayoutComponentSettings']), [
+        'uid' => $uid,
+        'elementType' => Entry::class,
+        'layoutConfig' => [
+            'tabs' => [[
+                'uid' => 'tab-content',
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => 'field-notes',
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ],
+    ])->assertOk();
+
+    $builders = collect($response->json('ui.nodes'))
+        ->flatMap(fn (array $node) => $node['children'] ?? [])
+        ->pluck('control.props.builder', 'control.path.1');
+
+    foreach ($conditionPaths as $path) {
+        $builder = $builders[$path];
+
+        expect(array_column($builder['ruleTypes'], 'label'))
+            ->toContain('Status', 'Title', 'URI', 'Has URL', 'Condition notes')
+            ->and($builder['config']['elementType'])->toBe(Entry::class);
+    }
+})->with([
+    'tab visibility' => ['tab-content', ['elementCondition']],
+    'field visibility and editability' => ['field-notes', ['elementCondition', 'elementEditCondition']],
+]);
 
 it('returns applied tab settings in the layout config format', function () {
     $this->postJson(action([FieldsController::class, 'applyLayoutTabSettings']), [

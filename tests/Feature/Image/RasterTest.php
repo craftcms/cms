@@ -94,6 +94,61 @@ it('preserves PNG channel count', function () {
         ->toBe(ImageHelper::pngImageInfo($sourcePath)['channels']);
 });
 
+it('keeps the fill color and bit depth when letterboxing an indexed PNG with Imagick', function () {
+    if (! extension_loaded('imagick')) {
+        $this->markTestSkipped('Imagick is required to test its PNG output.');
+    }
+
+    if (! extension_loaded('gd')) {
+        $this->markTestSkipped('GD is required to create the indexed PNG fixture.');
+    }
+
+    $sourcePath = $this->sandboxPath.'/indexed.png';
+    $targetPath = $this->sandboxPath.'/letterbox.png';
+    $source = imagecreatetruecolor(800, 450);
+    imagefill($source, 0, 0, imagecolorallocate($source, 229, 66, 43));
+    imagefilledellipse($source, 400, 225, 300, 300, imagecolorallocate($source, 255, 255, 255));
+    imagetruecolortopalette($source, false, 256);
+    for ($x = 0; $x < 16; $x++) {
+        imagesetpixel($source, $x, 449, imagecolorallocate($source, 0, 0, $x * 16));
+    }
+    imagepng($source, $sourcePath);
+
+    Cms::config()->images->driver = ImageDriver::Imagick->value;
+    app()->forgetInstance(Images::class);
+
+    (new Raster)->loadImage($sourcePath)->scaleToFitAndFill(220, 220, '#ff0000')->saveAs($targetPath);
+
+    $target = new Imagick($targetPath);
+    expect(getimagesize($sourcePath)['bits'])->toBe(8)
+        ->and($target->getImagePixelColor(110, 0)->getColor())->toMatchArray(['r' => 255, 'g' => 0, 'b' => 0, 'a' => 1])
+        ->and(getimagesize($targetPath)['bits'])->toBe(8);
+});
+
+it('keeps 16-bit sample precision when letterboxing a PNG with Imagick', function () {
+    if (! extension_loaded('imagick') || Imagick::getQuantumDepth()['quantumDepthLong'] < 16) {
+        $this->markTestSkipped('Imagick with at least 16-bit precision is required.');
+    }
+
+    $sourcePath = $this->sandboxPath.'/source-16-bit.png';
+    $targetPath = $this->sandboxPath.'/letterbox-16-bit.png';
+    $source = new Imagick;
+    $source->readImageBlob("P3\n3 1\n65535\n12345 32768 54321 15555 22222 11111 44444 55555 6666\n");
+    $source->setOption('png:bit-depth', '16');
+    $source->writeImage('png:'.$sourcePath);
+
+    Cms::config()->images->driver = ImageDriver::Imagick->value;
+    app()->forgetInstance(Images::class);
+
+    (new Raster)->loadImage($sourcePath)->scaleToFitAndFill(3, 3, '#ff0000', upscale: false)->saveAs($targetPath);
+
+    $target = new Imagick($targetPath);
+    expect(getimagesize($sourcePath)['bits'])->toBe(16)
+        ->and(getimagesize($targetPath)['bits'])->toBe(16)
+        ->and($target->exportImagePixels(0, 1, 3, 1, 'RGB', Imagick::PIXEL_SHORT))
+        ->toBe([12345, 32768, 54321, 15555, 22222, 11111, 44444, 55555, 6666]);
+});
+
 it('preserves animated GIF frames and timing', function () {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required to inspect animation metadata.');
