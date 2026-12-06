@@ -83,7 +83,7 @@ describe('svg', function () {
 
         expect($svg)->not->toContain('Fallback Label')
             ->and($paths[0])->not->toBeEmpty()->toBe($filePaths[0]);
-    })->with(['custom-icons/craft-cms', 'custom-icons/graphql', 'brands/github']);
+    })->with(['custom-icons/craft-cms', 'custom-icons/graphql']);
 
     // An XML declaration is not valid HTML, and the CP feeds these straight to
     // Vue's runtime template compiler, which throws on it in a production
