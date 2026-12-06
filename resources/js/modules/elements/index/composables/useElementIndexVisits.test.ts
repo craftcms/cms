@@ -8,25 +8,31 @@ import {
 
 vi.mock('@inertiajs/vue3', () => ({router: {visit: vi.fn()}}));
 
-it('keeps every value of a list param in the page URL through a merge', () => {
-  window.history.replaceState(
-    null,
-    '',
-    '/cp/entries?viewMode=table&columns[]=plainText&columns[]=dropdown&columns[]=number'
-  );
-  const visitor = createIndexVisitor({
-    url: (query = {}) => appendIndexQuery('/cp/entries', query),
-  });
+it.each([
+  'columns[]=plainText&columns[]=dropdown&columns[]=number',
+  'columns[0]=plainText&columns[]=dropdown&columns[]=number',
+])(
+  'keeps every value of a list param in the page URL through a merge: %s',
+  (columns) => {
+    window.history.replaceState(
+      null,
+      '',
+      `/cp/entries?viewMode=table&${columns}`
+    );
+    const visitor = createIndexVisitor({
+      url: (query = {}) => appendIndexQuery('/cp/entries', query),
+    });
 
-  visitor.merge({editable: true});
-  window.history.replaceState(null, '', '/');
+    visitor.merge({editable: true});
+    window.history.replaceState(null, '', '/');
 
-  expect(
-    decodeURIComponent(vi.mocked(router).visit.mock.lastCall![0] as string)
-  ).toBe(
-    '/cp/entries?viewMode=table&columns[0]=plainText&columns[1]=dropdown&columns[2]=number&editable=true'
-  );
-});
+    expect(
+      decodeURIComponent(vi.mocked(router).visit.mock.lastCall![0] as string)
+    ).toBe(
+      '/cp/entries?viewMode=table&columns[0]=plainText&columns[1]=dropdown&columns[2]=number&editable=true'
+    );
+  }
+);
 
 it('keeps its query locally rather than in the page URL', () => {
   const load = vi.fn().mockResolvedValue(true);

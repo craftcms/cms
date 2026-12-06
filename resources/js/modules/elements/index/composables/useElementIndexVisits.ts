@@ -155,18 +155,22 @@ export function createElementIndexVisitor(
 }
 
 /**
- * The page URL's query. A key repeated with empty brackets, such as
- * `columns[]=a&columns[]=b`, is a list to PHP, so it becomes one here too;
- * `Object.fromEntries()` would keep only its last value.
+ * The page URL's query. Each value of a key with empty brackets, such as
+ * `columns[]`, gets the index PHP gives it: one past the highest index of
+ * that list so far. `Object.fromEntries()` would keep only its last value.
  */
 function pageQuery(): IndexQueryParams {
   const query: IndexQueryParams = {};
+  const nextIndexes: Record<string, number> = {};
 
   for (const [key, value] of new URLSearchParams(window.location.search)) {
-    if (key.endsWith('[]')) {
-      const name = key.slice(0, -2);
-      const list = query[name];
-      query[name] = Array.isArray(list) ? [...list, value] : [value];
+    const listItem = /^(.+)\[(\d*)\]$/.exec(key);
+
+    if (listItem) {
+      const [, name = '', index = ''] = listItem;
+      const position = index === '' ? (nextIndexes[name] ?? 0) : Number(index);
+      nextIndexes[name] = Math.max(nextIndexes[name] ?? 0, position + 1);
+      query[`${name}[${position}]`] = value;
     } else {
       query[key] = value;
     }
