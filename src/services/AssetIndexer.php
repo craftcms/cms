@@ -423,6 +423,7 @@ class AssetIndexer extends Component
         }
 
         $volumeList = array_keys($volumeList);
+        $pathPattern = strtr(rtrim($path, '/') . '/', ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
 
         $missingFoldersQuery = (new Query())
             ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'volumeId' => 'volumes.id', 'folderId' => 'folders.id'])
@@ -433,31 +434,31 @@ class AssetIndexer extends Component
             ->andWhere(['not', ['folders.parentId' => null]]);
 
         if ($path !== '') {
-            $missingFoldersQuery->andWhere(['like', 'folders.path', "$path%", false]);
+            $missingFoldersQuery->andWhere(['like', 'folders.path', $pathPattern, false]);
         }
 
         if (!$session->listEmptyFolders) {
             $missingFoldersQuery
-                ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[folders.id]] = [[indexData.recordId]]', ['indexData.isDir' => true]])
+                ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[folders.id]] = [[indexData.recordId]]', ['indexData.sessionId' => $session->id, 'indexData.isDir' => true]])
                 ->andWhere(['indexData.id' => null]);
         }
 
         $missingFolders = $missingFoldersQuery->all();
 
         $missingFilesQuery = (new Query())
-            ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'filename' => 'assets.filename', 'assetId' => 'assets.id'])
+            ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'volumeId' => 'assets.volumeId', 'filename' => 'assets.filename', 'assetId' => 'assets.id'])
             ->from(['assets' => Table::ASSETS])
             ->leftJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
             ->leftJoin(['folders' => Table::VOLUMEFOLDERS], '[[folders.id]] = [[assets.folderId]]')
             ->leftJoin(['volumes' => Table::VOLUMES], '[[volumes.id]] = [[assets.volumeId]]')
-            ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[assets.id]] = [[indexData.recordId]]', ['indexData.isDir' => false]])
+            ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[assets.id]] = [[indexData.recordId]]', ['indexData.sessionId' => $session->id, 'indexData.isDir' => false]])
             ->where(['<', 'assets.dateCreated', $cutoff])
             ->andWhere(['assets.volumeId' => $volumeList])
             ->andWhere(['elements.dateDeleted' => null])
             ->andWhere(['indexData.id' => null]);
 
         if ($path !== '') {
-            $missingFilesQuery->andWhere(['like', 'folders.path', "$path%", false]);
+            $missingFilesQuery->andWhere(['like', 'folders.path', $pathPattern, false]);
         }
 
         $missingFiles = $missingFilesQuery->all();
@@ -487,7 +488,7 @@ class AssetIndexer extends Component
             if ($session->listEmptyFolders && $hasAssets > 0) {
                 // if the folder contains as many assets as are listed in the $missingFiles
                 // allow this folder to be offered for deletion (with the assets in it)
-                if ($hasAssets == count(array_filter($missingFiles, fn($file) => StringHelper::startsWith($file['path'], $path)))) {
+                if ($hasAssets == count(array_filter($missingFiles, fn($file) => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
                     $missing['folders'][$folderId] = $volumeName . '/' . $path;
                 }
             }

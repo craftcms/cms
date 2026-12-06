@@ -16,6 +16,7 @@
 - Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
 - Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations. ([#21419](https://github.com/craftcms/cms/pull/21419))
 - Fixed a bug where card view designers could show Number fields’ sample values with the wrong decimals. ([#21427](https://github.com/craftcms/cms/pull/21427))
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open. ([#21426](https://github.com/craftcms/cms/pull/21426))
 
 ## 5.12.5 - 2026-12-01
 
