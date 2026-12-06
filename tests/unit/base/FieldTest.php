@@ -45,7 +45,7 @@ class FieldTest extends TestCase
         [$sourceId, $sharedTargetId, $localizedTargetId, $outgoingOnlyTargetId] = $entryIds;
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
 
-        $relate = function(Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId) {
+        $relate = function(Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId): void {
             Db::insert(Table::RELATIONS, [
                 'fieldId' => $field->id,
                 'sourceId' => $sourceId,

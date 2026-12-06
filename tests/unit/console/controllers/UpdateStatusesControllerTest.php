@@ -48,7 +48,7 @@ class UpdateStatusesControllerTest extends TestCase
         ], ['id' => $pastExpiry->id]);
 
         $resavedIds = [];
-        $listener = function(MultiElementActionEvent $event) use (&$resavedIds) {
+        $listener = function(MultiElementActionEvent $event) use (&$resavedIds): void {
             $resavedIds[] = $event->element->id;
         };
         Event::on(Elements::class, Elements::EVENT_BEFORE_RESAVE_ELEMENT, $listener);
