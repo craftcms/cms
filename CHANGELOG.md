@@ -91,6 +91,7 @@
 - Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
 - Fixed a bug where photos uploaded with the Photo field were saved as a second, renamed asset. ([#21439](https://github.com/craftcms/cms/pull/21439))
 - Fixed a bug where the image editor’s invalid asset error didn’t include the asset ID. ([#21440](https://github.com/craftcms/cms/pull/21440))
+- Fixed a bug where one of the jobs queued when merging elements was described with a reference tag, such as `{entry:8}`, instead of “Updating element references”.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
