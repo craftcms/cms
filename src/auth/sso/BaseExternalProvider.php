@@ -48,7 +48,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $idpUniqueIdentifier = null;
+    public $idpUniqueIdentifier;
 
     /**
      * The callable should return a Craft User.
@@ -62,7 +62,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $findUser = null;
+    public $findUser;
 
     /**
      * The callable should return a Craft User.
@@ -78,7 +78,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $populateUser = null;
+    public $populateUser;
 
     /**
      * @var callable|null
@@ -94,7 +94,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $assignUserGroups = null;
+    public $assignUserGroups;
 
     /**
      * The URL that we will re-direct the user to for authentication
