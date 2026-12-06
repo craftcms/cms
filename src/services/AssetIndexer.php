@@ -446,7 +446,7 @@ class AssetIndexer extends Component
         $missingFolders = $missingFoldersQuery->all();
 
         $missingFilesQuery = (new Query())
-            ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'filename' => 'assets.filename', 'assetId' => 'assets.id'])
+            ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'volumeId' => 'assets.volumeId', 'filename' => 'assets.filename', 'assetId' => 'assets.id'])
             ->from(['assets' => Table::ASSETS])
             ->leftJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
             ->leftJoin(['folders' => Table::VOLUMEFOLDERS], '[[folders.id]] = [[assets.folderId]]')
@@ -488,7 +488,7 @@ class AssetIndexer extends Component
             if ($session->listEmptyFolders && $hasAssets > 0) {
                 // if the folder contains as many assets as are listed in the $missingFiles
                 // allow this folder to be offered for deletion (with the assets in it)
-                if ($hasAssets == count(array_filter($missingFiles, fn($file) => StringHelper::startsWith($file['path'], $path)))) {
+                if ($hasAssets == count(array_filter($missingFiles, fn($file) => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
                     $missing['folders'][$folderId] = $volumeName . '/' . $path;
                 }
             }

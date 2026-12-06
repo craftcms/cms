@@ -102,6 +102,36 @@ class AssetIndexerTest extends TestCase
         ];
     }
 
+    public function testEmptyFolderCountsOnlyItsOwnVolumesMissingFiles(): void
+    {
+        $volumes = Craft::$app->getVolumes();
+        $kept = $volumes->getVolumeById(1000);
+        $gone = $volumes->getVolumeById(1003);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/asset-indexer-test-' . StringHelper::randomString(6);
+        $kept->setFs(new Local(['handle' => 'assetIndexerTestKept', 'path' => "$fsPath/kept"]));
+        $gone->setFs(new Local(['handle' => 'assetIndexerTestGone', 'path' => "$fsPath/gone"]));
+
+        try {
+            $kept->write('shared/kept.txt', 'kept');
+            $gone->write('shared/gone.txt', 'gone');
+            $indexer = Craft::$app->getAssetIndexer();
+            $this->indexVolumes([1000, 1003], true);
+            $gone->deleteFile('shared/gone.txt');
+            $past = Db::prepareDateForDb(new DateTime('-1 hour'));
+            Db::update(Table::ASSETS, ['dateCreated' => $past], ['volumeId' => [1000, 1003]]);
+            Db::update(Table::VOLUMEFOLDERS, ['dateCreated' => $past], ['volumeId' => [1000, 1003]]);
+
+            $missing = $indexer->getMissingEntriesForSession($this->indexVolumes([1000, 1003], true));
+
+            $keptFolderId = Craft::$app->getAssets()->findFolder(['volumeId' => 1000, 'path' => 'shared/'])->id;
+            $goneFolderId = Craft::$app->getAssets()->findFolder(['volumeId' => 1003, 'path' => 'shared/'])->id;
+            self::assertSame([$goneFolderId], array_keys($missing['folders']));
+            self::assertNotContains($keptFolderId, array_keys($missing['folders']));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     private function folderId(string $path): int
     {
         return Craft::$app->getAssets()->findFolder(['volumeId' => 1000, 'path' => $path])->id;
@@ -114,8 +144,13 @@ class AssetIndexerTest extends TestCase
 
     private function indexVolume(): AssetIndexingSession
     {
+        return $this->indexVolumes([1000]);
+    }
+
+    private function indexVolumes(array $volumeIds, bool $listEmptyFolders = false): AssetIndexingSession
+    {
         $indexer = Craft::$app->getAssetIndexer();
-        $session = $indexer->startIndexingSession([1000]);
+        $session = $indexer->startIndexingSession($volumeIds, listEmptyFolders: $listEmptyFolders);
 
         while (!$session->actionRequired && !$session->forceStop) {
             $session = $indexer->processIndexSession($session);
