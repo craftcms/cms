@@ -77,6 +77,8 @@ readonly class ElementRelations
         // left over from when they did
         $globalFieldIds = array_keys(array_filter($sourceSiteIds, fn (?int $siteId) => $siteId === null));
 
+        $this->localizeGlobalRelations($element, array_keys(array_filter($sourceSiteIds, fn (?int $siteId) => $siteId !== null)));
+
         // Get the old relations
         $oldRelations = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
@@ -170,6 +172,56 @@ readonly class ElementRelations
             }
         });
 
+    }
+
+    /**
+     * Copies global relations left over from before the given fields localized their relations
+     * to the element’s other sites, so changing them for one site doesn’t change them for the others.
+     *
+     * @param  int[]  $fieldIds
+     */
+    private function localizeGlobalRelations(ElementInterface $element, array $fieldIds): void
+    {
+        if ($fieldIds === []) {
+            return;
+        }
+
+        $globalRelations = DB::table(Table::RELATIONS)
+            ->where('sourceId', $element->id)
+            ->whereIn('fieldId', $fieldIds)
+            ->whereNull('sourceSiteId')
+            ->get(['fieldId', 'targetId', 'sortOrder']);
+
+        if ($globalRelations->isEmpty()) {
+            return;
+        }
+
+        $otherSiteIds = DB::table(Table::ELEMENTS_SITES)
+            ->where('elementId', $element->id)
+            ->where('siteId', '!=', $element->siteId)
+            ->pluck('siteId');
+
+        $now = Query::prepareDateForDb(now());
+        $values = [];
+
+        foreach ($globalRelations as $relation) {
+            foreach ($otherSiteIds as $siteId) {
+                $values[] = [
+                    'fieldId' => $relation->fieldId,
+                    'sourceId' => $element->id,
+                    'sourceSiteId' => $siteId,
+                    'targetId' => $relation->targetId,
+                    'sortOrder' => $relation->sortOrder,
+                    'dateCreated' => $now,
+                    'dateUpdated' => $now,
+                    'uid' => Str::uuid(),
+                ];
+            }
+        }
+
+        if ($values !== []) {
+            DB::table(Table::RELATIONS)->insertOrIgnore($values);
+        }
     }
 
     /**
