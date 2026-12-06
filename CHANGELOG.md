@@ -56,6 +56,7 @@
 - Fixed styling bugs with icon thumbnails in element cards, chips, and card previews. ([#21306](https://github.com/craftcms/cms/issues/21306), [#21352](https://github.com/craftcms/cms/pull/21352))
 - Fixed a bug where `<craft-button>` could shrink past its label in flex layouts. ([#21311](https://github.com/craftcms/cms/pull/21311))
 - Fixed a bug where users’ Permissions screens only listed permissions that both the current user and the edited user had. ([#21330](https://github.com/craftcms/cms/pull/21330))
+- Fixed an error that occurred when choosing or uploading a photo in a user’s Photo field, which left the field empty until the user was saved.
 - Fixed a bug where user groups and workflows couldn’t be deleted from their edit pages. ([#21332](https://github.com/craftcms/cms/pull/21332))
 - Fixed an error that occurred when saving a user group with an invalid ID. ([#21331](https://github.com/craftcms/cms/pull/21331))
 - Fixed a bug where saving an element that requires workflow approval from a slideout without closing it created a new draft each time. ([#21334](https://github.com/craftcms/cms/pull/21334))
