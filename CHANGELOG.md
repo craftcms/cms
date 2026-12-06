@@ -2,7 +2,10 @@
 
 ## Unreleased
 
+- The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
+- Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
 - Fixed a bug where routes’ action menus were empty in Settings → Routes when only one route existed. ([#21303](https://github.com/craftcms/cms/issues/21303), [#21339](https://github.com/craftcms/cms/pull/21339))
@@ -11,6 +14,13 @@
 - Fixed a bug where saving user or user group permissions in the control panel dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
 - Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
 - Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
+- Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations. ([#21419](https://github.com/craftcms/cms/pull/21419))
+- Fixed a bug where card view designers could show Number fields’ sample values with the wrong decimals. ([#21427](https://github.com/craftcms/cms/pull/21427))
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open. ([#21426](https://github.com/craftcms/cms/pull/21426))
+- Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first. ([#21430](https://github.com/craftcms/cms/pull/21430))
+- Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones. ([#21431](https://github.com/craftcms/cms/pull/21431))
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions. ([#21434](https://github.com/craftcms/cms/pull/21434))
+- Fixed a bug where the `update-statuses` command didn’t treat entries without a post date as pending. ([#21435](https://github.com/craftcms/cms/pull/21435))
 - Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
 
 ## 5.12.5 - 2026-12-01

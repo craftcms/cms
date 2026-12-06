@@ -938,7 +938,11 @@ JS, [
                 ->innerJoin(['persisting' => DbTable::RELATIONS], [
                     'and',
                     '[[persisting.sourceId]] = [[outgoing.sourceId]]',
-                    '[[persisting.sourceSiteId]] = [[outgoing.sourceSiteId]]',
+                    [
+                        'or',
+                        '[[persisting.sourceSiteId]] = [[outgoing.sourceSiteId]]',
+                        ['persisting.sourceSiteId' => null, 'outgoing.sourceSiteId' => null],
+                    ],
                     '[[persisting.targetId]] = [[outgoing.targetId]]',
                 ])
                 ->where(['outgoing.fieldId' => $outgoingField->id])

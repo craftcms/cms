@@ -8,9 +8,7 @@
         {{ 'Version {version}' | t('app', {version: release.version}) }}
       </h2>
       <div class="date">{{ date }}</div>
-      <div v-if="release.critical" class="critical">
-        {{ 'Critical' | t('app') }}
-      </div>
+      <div ref="badge" class="release-badge-container"></div>
     </div>
 
     <div class="details readable" v-html="release.notes"></div>
@@ -19,6 +17,7 @@
 
 <script>
   /* global Craft */
+  import $ from 'jquery';
 
   export default {
     props: ['release'],
@@ -26,6 +25,44 @@
     computed: {
       date() {
         return Craft.formatDate(this.release.date);
+      },
+    },
+
+    watch: {
+      release() {
+        this.removeBadge();
+        this.createBadge();
+      },
+    },
+
+    mounted() {
+      this.createBadge();
+    },
+
+    beforeDestroy() {
+      this.removeBadge();
+    },
+
+    methods: {
+      createBadge() {
+        const $badge =
+          this.release && Craft.ui.createReleaseBadge(this.release);
+        if ($badge) {
+          $badge.appendTo(this.$refs.badge);
+        }
+      },
+
+      removeBadge() {
+        const $badge = $(this.$refs.badge).children();
+        const disclosureMenu = $badge.data('disclosureMenu');
+        if (disclosureMenu) {
+          // Hiding unregisters the menu’s UI layer, and the menu was moved
+          // to <body>, so it has to be removed separately
+          disclosureMenu.hide();
+          disclosureMenu.$container.remove();
+          disclosureMenu.destroy();
+        }
+        $badge.remove();
       },
     },
   };
@@ -68,8 +105,9 @@
         @apply tw-text-gray-600;
       }
 
-      .critical {
-        @apply tw-uppercase tw-text-red-600 tw-border tw-border-red-600 tw-border-solid tw-inline-block tw-px-1 tw-py-0 tw-rounded tw-text-sm tw-mt-2;
+      .release-badge-container:not(:empty) {
+        display: flex;
+        margin-top: 6px;
       }
     }
 

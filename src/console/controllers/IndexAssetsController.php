@@ -160,6 +160,7 @@ class IndexAssetsController extends Controller
         $this->stdout(PHP_EOL);
 
         $session = $assetIndexer->createIndexingSession($volumes, $this->cacheRemoteImages, true, $this->deleteEmptyFolders);
+        $skippedListings = false;
 
         foreach ($volumes as $volume) {
             $this->stdout('Indexing assets in ', Console::FG_YELLOW);
@@ -180,6 +181,7 @@ class IndexAssetsController extends Controller
                 $this->stdout($item->getAdjustedUri($fsSubpath) . ($item->getIsDir() ? '/' : ''), Console::FG_CYAN);
                 $this->stdout(' ... ');
                 if ($index++ < $startAt) {
+                    $skippedListings = true;
                     $this->stdout('skipped' . PHP_EOL, Console::FG_YELLOW);
                     continue;
                 }
@@ -223,6 +225,13 @@ class IndexAssetsController extends Controller
                 }
                 $this->stdout(PHP_EOL);
             }
+        }
+
+        if ($skippedListings) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->stdout('Skipped checking for missing assets and folders, because some files weren’t indexed.' . PHP_EOL, Console::FG_YELLOW);
+            $assetIndexer->stopIndexingSession($session);
+            return ExitCode::OK;
         }
 
         // Manually close the indexing session.

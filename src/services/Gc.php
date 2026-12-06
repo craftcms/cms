@@ -248,6 +248,27 @@ class Gc extends Component
         }
 
         if (!empty($nestedElementTypes)) {
+            // section entries aren't nested, so their revisions can't hold them back
+            $ids = (new Query())
+                ->select('e.id')
+                ->from(['e' => Table::ELEMENTS])
+                ->innerJoin(['en' => Table::ENTRIES], '[[en.id]] = [[e.id]]')
+                ->where([
+                    'and',
+                    $this->_hardDeleteCondition('e'),
+                    [
+                        'e.type' => $nestedElementTypes,
+                        'en.fieldId' => null,
+                    ],
+                ])
+                ->column();
+
+            foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                Db::delete(Table::ELEMENTS, ['canonicalId' => $idsChunk]);
+                Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
+            }
+
             // first get nested elements which are not nested (owned) and that don't have any revisions
             $ids1 = (new Query())
                 ->select('e.id')
@@ -831,17 +852,15 @@ class Gc extends Component
 
         $structureIds = (new Query())
             ->select('[[s.id]]')
-            ->distinct()
             ->from(['s' => $structuresTable])
-            ->leftJoin(['se' => $structureElementsTable], '[[s.id]] = [[se.structureId]]')
-            ->leftJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
-            ->leftJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
             ->where([
                 'and',
-                ['not', ['se.elementId' => null]],
                 $this->_hardDeleteCondition('s'),
-                [
-                    'r.canonicalId' => null,
+                ['not exists', (new Query())
+                    ->from(['se' => $structureElementsTable])
+                    ->innerJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
+                    ->innerJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
+                    ->where('[[se.structureId]] = [[s.id]]'),
                 ],
             ])
             ->column();
