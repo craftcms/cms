@@ -88,6 +88,7 @@
 - Fixed a bug where closing a two-step verification method’s setup slideout on the Two-Step Verification Setup screen didn’t return focus to the method. ([#21429](https://github.com/craftcms/cms/pull/21429))
 - Fixed a bug where the Users index could show outdated users after they were suspended, activated, assigned to groups, or signed in. ([#21432](https://github.com/craftcms/cms/pull/21432))
 - Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
+- Fixed a bug where photos uploaded with the Photo field were saved as a second, renamed asset. ([#21439](https://github.com/craftcms/cms/pull/21439))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -22,10 +23,12 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -33,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -423,6 +427,22 @@ readonly class SaveUserController
 
         // Did they upload a new one?
         if ($selectedPhoto !== null && $selectedPhoto->id !== $user->photoId) {
+            // The selected asset is already in the user’s photo folder, such as one the Photo field just uploaded, so it
+            // becomes the photo. The photo is deleted when it’s removed, so assets that are used elsewhere, or that the
+            // current user didn’t upload and can’t delete, are copied instead.
+            if (
+                ($selectedPhoto->uploaderId === currentUser()?->getCraftUserId() || Gate::allows('delete', $selectedPhoto)) &&
+                ! $this->isAssetInUse($selectedPhoto, $user)
+            ) {
+                $user->setPhoto($selectedPhoto);
+                $elements->saveElement($user, false);
+                event(new UserPhotoSaved($user, $selectedPhoto->id));
+
+                return;
+            }
+
+            // Save the copy as a new asset, rather than replacing the current photo’s file, which stays selectable
+            $user->setPhoto();
             $fileLocation = $selectedPhoto->getCopyOfFile();
             $filename = $selectedPhoto->getFilename();
             $mimeType = $selectedPhoto->getMimeType();
@@ -470,6 +490,17 @@ readonly class SaveUserController
                 throw $e;
             }
         }
+    }
+
+    /**
+     * Returns whether an asset is another user’s photo, or is related to or referenced by another element, including
+     * trashed ones, which could be restored.
+     */
+    private function isAssetInUse(Asset $asset, User $user): bool
+    {
+        return DB::table(Table::USERS)->where('photoId', $asset->id)->whereNot('id', $user->id)->exists()
+            || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
+            || DB::table(Table::FIELDREFERENCES)->where('targetId', $asset->id)->exists();
     }
 
     private function validateUploadedPhoto(Request $request, User $user): ?string
