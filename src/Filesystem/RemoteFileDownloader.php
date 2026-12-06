@@ -115,7 +115,6 @@ readonly class RemoteFileDownloader
                             static fn (string $ip): string => str_contains($ip, ':') ? "[$ip]" : $ip,
                             $ips,
                         ))],
-                        CURLOPT_MAXFILESIZE_LARGE => $maxBytes,
                     ],
                 ])
                 ->get($url);
