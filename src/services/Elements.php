@@ -4981,6 +4981,11 @@ SQL;
      */
     private function _isRefFieldHidden(ElementInterface $element, string $attribute): bool
     {
+        // Elements read `field:handle` as the field with that handle
+        if (str_starts_with($attribute, 'field:')) {
+            $attribute = substr($attribute, 6);
+        }
+
         $layout = $element->getFieldLayout();
         if (!$layout || !$layout->getFieldByHandle($attribute)) {
             return false;

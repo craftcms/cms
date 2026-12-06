@@ -168,7 +168,7 @@ class AuthenticatedFieldConditionsTest extends TestCase
         $entry = new Entry([
             'sectionId' => 1003,
             'typeId' => self::ENTRY_TYPE_ID,
-            'title' => "{entry:$visible->id:plainTextField2||hidden} {entry:$hidden->id:plainTextField2||hidden} {entry:$hidden->id:title}",
+            'title' => "{entry:$visible->id:plainTextField2||hidden} {entry:$hidden->id:plainTextField2||hidden} {entry:$hidden->id:field:plainTextField2||hidden} {entry:$hidden->id:title}",
         ]);
         $entry->setAuthorIds([$this->user->id]);
         Craft::$app->getElements()->saveElement($entry, false);
@@ -177,13 +177,13 @@ class AuthenticatedFieldConditionsTest extends TestCase
         // Element conditions are checked against each referenced element
         $this->layoutElement('plainTextField2')->setElementCondition($this->titleCondition('With URL 1'));
         $result = $this->execute($this->userSchema(), $query);
-        self::assertSame('Secret: With URL 1 hidden With URL 2', $result['data']['entries'][0]['title']);
+        self::assertSame('Secret: With URL 1 hidden hidden With URL 2', $result['data']['entries'][0]['title']);
 
         // User conditions hide the field on every element
         $this->layoutElement('plainTextField2')->setElementCondition(null);
         $this->layoutElement('plainTextField2')->setUserCondition($this->adminCondition());
         $result = $this->execute($this->userSchema(), $query);
-        self::assertSame('hidden hidden With URL 2', $result['data']['entries'][0]['title']);
+        self::assertSame('hidden hidden hidden With URL 2', $result['data']['entries'][0]['title']);
     }
 
     public function testHiddenNonNullFieldsResolveToNull(): void
