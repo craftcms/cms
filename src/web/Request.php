@@ -1255,13 +1255,13 @@ class Request extends \yii\web\Request
                     if ($ip === null) {
                         break;
                     }
-                    array_unshift($ips, $ip);
+                    $ips[] = $ip;
                     if (!$this->_trustsHeader($ip, $ipHeader)) {
                         break;
                     }
                 }
 
-                foreach ($ips as $ip) {
+                foreach (array_reverse($ips) as $ip) {
                     if ($ip = $this->_validateIp($ip, $filterOptions)) {
                         return $this->_ipAddress = $ip;
                     }
