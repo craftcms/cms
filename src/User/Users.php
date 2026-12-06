@@ -63,7 +63,6 @@ use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Exception;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -363,7 +362,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -546,7 +545,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -596,7 +595,7 @@ class Users
         }
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -626,7 +625,7 @@ class Users
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -651,7 +650,7 @@ class Users
         event(new UserDeactivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -674,7 +673,7 @@ class Users
         if ($userModel->pending) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -709,7 +708,7 @@ class Users
         event(new UserUnlocked($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -738,7 +737,7 @@ class Users
         event(new UserSuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -909,7 +908,7 @@ class Users
         event(new UserUnsuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -988,7 +987,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
 
         return $token;
@@ -1118,7 +1117,9 @@ class Users
             newGroupIds: $newGroupIds,
         ));
 
-        $this->invalidateIndexCaches();
+        if ($user = $this->getUserById($userId)) {
+            $this->invalidateIndexCaches($user);
+        }
 
         return true;
     }
@@ -1332,8 +1333,12 @@ class Users
         return ! $maxUsers || $maxUsers > User::find()->status(null)->count();
     }
 
-    private function invalidateIndexCaches(): void
+    /**
+     * Invalidates the user’s element caches, including cached element index queries, after a change that doesn’t
+     * save the user element.
+     */
+    private function invalidateIndexCaches(User $user): void
     {
-        TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+        $this->elementCaches->invalidateForElement($user);
     }
 }
