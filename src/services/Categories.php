@@ -412,6 +412,9 @@ class Categories extends Component
                 $siteSettingsRecord->save(false);
             }
 
+            // Finally, deal with the existing categories...
+            // -----------------------------------------------------------------
+
             if (!$isNewCategoryGroup) {
                 // Drop any site settings that are no longer being used, as well as the associated category/element
                 // site rows
@@ -423,12 +426,6 @@ class Categories extends Component
                         $siteSettingsRecord->delete();
                     }
                 }
-            }
-
-            // Finally, deal with the existing categories...
-            // -----------------------------------------------------------------
-
-            if (!$isNewCategoryGroup) {
                 // Get all of the category IDs in this group
                 $categoryIds = Category::find()
                     ->groupId($groupRecord->id)

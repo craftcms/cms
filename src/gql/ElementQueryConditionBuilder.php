@@ -505,13 +505,10 @@ class ElementQueryConditionBuilder extends Component
                         continue;
                     }
 
+                    // Add this to the eager loading list.
                     if (!$transformableAssetProperty) {
                         $plan->handle = $nodeName;
                         $plan->alias = $alias ?: $nodeName;
-                    }
-
-                    // Add this to the eager loading list.
-                    if (!$transformableAssetProperty) {
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
                             $plan->when = function(Element $element) use ($wrappingFragment) {
