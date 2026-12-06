@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
@@ -39,6 +40,7 @@
 - Fixed a bug where field layout conditions were missing rules for the layout’s element type and custom fields. ([#21398](https://github.com/craftcms/cms/pull/21398))
 - Fixed a bug where Money fields’ Default Value, Min Value, and Max Value settings were saved in the currency’s minor units, and decimal values caused an error. ([#21387](https://github.com/craftcms/cms/pull/21387))
 - Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
+- Fixed a bug where the Updates utility didn’t mark critical releases. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))

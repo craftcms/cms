@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Aðeins tákn mega vera innan slaufusviga.',
     'Invalid controller action.' => 'Ógild stýriaðgerð.',
     'Controller action {action} doesn’t exist.' => 'Stýriaðgerðin {action} er ekki til.',
+    'Moderate' => 'Miðlungs',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{öryggisleiðrétting} one{öryggisleiðrétting} other{öryggisleiðréttingar}} í {version}',
+    'Affects {versions}' => 'Hefur áhrif á {versions}',
 ];
