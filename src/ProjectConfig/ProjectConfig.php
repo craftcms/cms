@@ -58,7 +58,7 @@ class ProjectConfig
     /**
      * The cache key that is used to store the current project config diff
      */
-    public const string DIFF_CACHE_KEY = 'projectConfig:diff';
+    public const string DIFF_CACHE_KEY = 'projectConfig:diff:v2';
 
     /**
      * The duration that project config caches should be cached, in seconds. Defaults to one year.
