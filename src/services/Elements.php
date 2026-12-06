@@ -2832,14 +2832,12 @@ class Elements extends Component
         // Delete any single-site elements the same way they'd be deleted normally (soft-deleted),
         // except for drafts, which are always hard-deleted, and nested elements, which get deleted for a site
         // along with their owners and couldn't be restored on their own
-        if (!empty($singleSiteElements)) {
-            foreach ($singleSiteElements as $element) {
-                $hardDelete = (
-                    $element->getIsDraft() ||
-                    ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
-                );
-                $this->deleteElement($element, $hardDelete);
-            }
+        foreach ($singleSiteElements as $element) {
+            $hardDelete = (
+                $element->getIsDraft() ||
+                ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
+            );
+            $this->deleteElement($element, $hardDelete);
         }
     }
 
