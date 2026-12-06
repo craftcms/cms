@@ -164,7 +164,7 @@ function pageQuery(): IndexQueryParams {
   const nextIndexes: Record<string, number> = {};
 
   for (const [key, value] of new URLSearchParams(window.location.search)) {
-    const listItem = /^(.+)\[(\d*)\]$/.exec(key);
+    const listItem = /^(.+)\[(0|[1-9]\d*)?\]$/.exec(key);
 
     if (listItem) {
       const [, name = '', index = ''] = listItem;

@@ -9,11 +9,21 @@ import {
 vi.mock('@inertiajs/vue3', () => ({router: {visit: vi.fn()}}));
 
 it.each([
-  'columns[]=plainText&columns[]=dropdown&columns[]=number',
-  'columns[0]=plainText&columns[]=dropdown&columns[]=number',
+  [
+    'columns[]=plainText&columns[]=dropdown&columns[]=number',
+    'columns[0]=plainText&columns[1]=dropdown&columns[2]=number',
+  ],
+  [
+    'columns[0]=plainText&columns[]=dropdown&columns[]=number',
+    'columns[0]=plainText&columns[1]=dropdown&columns[2]=number',
+  ],
+  [
+    'columns[01]=plainText&columns[]=dropdown&columns[1]=number',
+    'columns[01]=plainText&columns[0]=dropdown&columns[1]=number',
+  ],
 ])(
   'keeps every value of a list param in the page URL through a merge: %s',
-  (columns) => {
+  (columns, expected) => {
     window.history.replaceState(
       null,
       '',
@@ -28,9 +38,7 @@ it.each([
 
     expect(
       decodeURIComponent(vi.mocked(router).visit.mock.lastCall![0] as string)
-    ).toBe(
-      '/cp/entries?viewMode=table&columns[0]=plainText&columns[1]=dropdown&columns[2]=number&editable=true'
-    );
+    ).toBe(`/cp/entries?viewMode=table&${expected}&editable=true`);
   }
 );
 
