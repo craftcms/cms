@@ -831,17 +831,15 @@ class Gc extends Component
 
         $structureIds = (new Query())
             ->select('[[s.id]]')
-            ->distinct()
             ->from(['s' => $structuresTable])
-            ->leftJoin(['se' => $structureElementsTable], '[[s.id]] = [[se.structureId]]')
-            ->leftJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
-            ->leftJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
             ->where([
                 'and',
-                ['not', ['se.elementId' => null]],
                 $this->_hardDeleteCondition('s'),
-                [
-                    'r.canonicalId' => null,
+                ['not exists', (new Query())
+                    ->from(['se' => $structureElementsTable])
+                    ->innerJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
+                    ->innerJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
+                    ->where('[[se.structureId]] = [[s.id]]'),
                 ],
             ])
             ->column();
