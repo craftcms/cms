@@ -20,6 +20,7 @@ use craft\services\Gc;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\EntryTypeFixture;
+use crafttests\fixtures\EntryWithMatrixFixture;
 use crafttests\fixtures\SectionsFixture;
 use crafttests\fixtures\SessionsFixture;
 use crafttests\fixtures\UserFixture;
@@ -58,6 +59,9 @@ class GcTest extends TestCase
             ],
             'entries' => [
                 'class' => EntryFixture::class,
+            ],
+            'entries-with-matrix' => [
+                'class' => EntryWithMatrixFixture::class,
             ],
             'users' => [
                 'class' => UserFixture::class,
@@ -325,6 +329,34 @@ class GcTest extends TestCase
             ->column();
 
         self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+    }
+
+    public function testHardDeletesTrashedSectionEntriesWithRevisions(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $revisionsService = Craft::$app->getRevisions();
+
+        $sectionEntry = Entry::find()->title('Theories of life')->one();
+        $revisionId = $revisionsService->createRevision($sectionEntry, force: true);
+
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $revisionsService->createRevision($owner, force: true);
+        $nestedEntry = Entry::find()->ownerId($owner->id)->status(null)->one();
+
+        foreach ([$sectionEntry, $nestedEntry] as $entry) {
+            self::assertTrue($elementsService->deleteElement($entry));
+        }
+
+        Db::update(Table::ELEMENTS, [
+            'dateDeleted' => Db::prepareDateForDb(new DateTime('40 days ago')),
+        ], ['id' => [$sectionEntry->id, $nestedEntry->id]]);
+
+        $this->gc->hardDeleteElements();
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        self::assertFalse($exists($sectionEntry->id));
+        self::assertFalse($exists($revisionId));
+        self::assertTrue($exists($nestedEntry->id));
     }
 
     /**

@@ -19,6 +19,7 @@
 - Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open. ([#21426](https://github.com/craftcms/cms/pull/21426))
 - Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first. ([#21430](https://github.com/craftcms/cms/pull/21430))
 - Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones. ([#21431](https://github.com/craftcms/cms/pull/21431))
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions. ([#21434](https://github.com/craftcms/cms/pull/21434))
 
 ## 5.12.5 - 2026-12-01
 
