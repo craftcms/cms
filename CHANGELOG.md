@@ -82,6 +82,7 @@
 - Fixed a bug where the Project Config utility and the `craft:project-config:diff` command could show an outdated diff. ([#21413](https://github.com/craftcms/cms/pull/21413))
 - Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings. ([#21416](https://github.com/craftcms/cms/pull/21416))
 - Fixed a bug where the About Craft CMS widget’s icon fell back to an initial. ([#21415](https://github.com/craftcms/cms/pull/21415))
+- Fixed a bug where the `craft:index-assets` commands printed “missing asset recordrecords” when deleting missing assets. ([#21428](https://github.com/craftcms/cms/pull/21428))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
