@@ -40,6 +40,7 @@ class UpdateStatusesController extends Controller
         $now = Db::prepareDateForDb(DateTimeHelper::now());
         $elementsService = Craft::$app->getElements();
 
+        // An entry without a post date is pending, whatever its expiry date, as in Entry::getStatus()
         $conditions = [
             Entry::STATUS_LIVE => [
                 'and',
@@ -50,10 +51,14 @@ class UpdateStatusesController extends Controller
                     ['>', 'entries.expiryDate', $now],
                 ],
             ],
-            Entry::STATUS_PENDING => ['>', 'entries.postDate', $now],
+            Entry::STATUS_PENDING => [
+                'or',
+                ['entries.postDate' => null],
+                ['>', 'entries.postDate', $now],
+            ],
             Entry::STATUS_EXPIRED => [
                 'and',
-                ['not', ['entries.expiryDate' => null]],
+                ['<=', 'entries.postDate', $now],
                 ['<=', 'entries.expiryDate', $now],
             ],
         ];
