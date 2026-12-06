@@ -442,7 +442,9 @@ export function onElementChanged(
       clearTimeout(flushTimer);
       flushTimer = null;
     }
+    // A flush already handed over with others has nothing left to deliver.
     pending.clear();
+    unknown = false;
   };
 }
 

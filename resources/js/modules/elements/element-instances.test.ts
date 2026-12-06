@@ -402,6 +402,22 @@ describe('onElementChanged()', () => {
     expect(heardByFollowUp).toEqual(['first', 'second']);
   });
 
+  it('doesn’t call a listener that another stops while they’re handed changes', async () => {
+    const stopped = vi.fn();
+    let stopSecond = () => {};
+    const first = vi.fn(() => stopSecond());
+    const stops = [
+      onElementChanged(first, {includeSelf: true}),
+      (stopSecond = onElementChanged(stopped, {includeSelf: true})),
+    ];
+
+    broadcast({event: 'broadcastOverflow'});
+
+    await vi.waitFor(() => expect(first).toHaveBeenCalled());
+    stops.forEach((stop) => stop());
+    expect(stopped).not.toHaveBeenCalled();
+  });
+
   it('calls once with null when a response left saves out', async () => {
     const handler = vi.fn();
     const stop = onElementChanged(handler, {includeSelf: true});
