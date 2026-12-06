@@ -217,7 +217,7 @@ class Search extends Component
 
         // Invalidate search query caches for this element type
         TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', get_class($element)),
+            sprintf('element-search-query::%s', $element::class),
         ]);
 
         return true;
@@ -240,7 +240,7 @@ class Search extends Component
         }
 
         Queue::push(new UpdateSearchIndex([
-            'elementType' => get_class($element),
+            'elementType' => $element::class,
             'elementId' => $element->id,
             'siteId' => $element->siteId,
             'queued' => true,

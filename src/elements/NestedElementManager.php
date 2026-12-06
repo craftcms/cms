@@ -353,7 +353,7 @@ class NestedElementManager extends Component
                     } else {
                         $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $siteId);
                         if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                            $siteOwner = $elementsService->getElementById($owner->id, get_class($owner), $siteId);
+                            $siteOwner = $elementsService->getElementById($owner->id, $owner::class, $siteId);
                             self::$renderedPropagationFormats[$cacheKey] = $siteOwner
                                 ? $view->renderObjectTemplate($this->propagationKeyFormat, $siteOwner)
                                 : false;

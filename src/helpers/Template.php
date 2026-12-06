@@ -146,7 +146,7 @@ class Template
 
         // Convert any \Twig\Markup arguments back to strings (unless the class *extends* \Twig\Markup)
         foreach ($arguments as $key => $value) {
-            if (is_object($value) && get_class($value) === Markup::class) {
+            if (is_object($value) && $value::class === Markup::class) {
                 $arguments[$key] = (string)$value;
             }
         }
@@ -410,7 +410,7 @@ class Template
         $oldTemplateMode = $view->getTemplateMode();
         // Changing the template mode resets the templates path, which could be a custom one
         $oldTemplatesPath = $view->getTemplatesPath();
-        $class = get_class($template);
+        $class = $template::class;
         $templateModes = array_unique([$oldTemplateMode, View::TEMPLATE_MODE_SITE, View::TEMPLATE_MODE_CP]);
         $paths = [];
 
