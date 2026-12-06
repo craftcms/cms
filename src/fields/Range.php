@@ -279,7 +279,8 @@ class Range extends Field implements
         if (!$value) {
             // Zero and negative numbers aren’t valid HTML `step` attribute values:
             $step = $this->step > 0 ? $this->step : 1;
-            $value = $this->min + mt_rand(0, (int)floor(($this->max - $this->min) / $step)) * $step;
+            $steps = floor(round(($this->max - $this->min) / $step, 9));
+            $value = $this->min + mt_rand(0, (int)min(PHP_INT_MAX, $steps)) * $step;
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());

@@ -42,6 +42,19 @@ class NumberTest extends TestCase
             'fractional min and max' => [['decimals' => 2, 'min' => 0.5, 'max' => 0.75]],
             'fractional step' => [['decimals' => 2, 'min' => 0, 'max' => 1, 'step' => 0.25]],
             'negative step' => [['decimals' => 2, 'min' => 0, 'max' => 0.5, 'step' => -1]],
+            'more steps than PHP_INT_MAX' => [['decimals' => 18, 'min' => 0, 'max' => 10]],
         ];
+    }
+
+    public function testPreviewPlaceholderHtmlCanSampleMax(): void
+    {
+        $field = new Number(['decimals' => 1, 'min' => 0.2, 'max' => 0.3, 'previewFormat' => Number::FORMAT_NONE]);
+        $samples = [];
+
+        for ($i = 0; $i < 30; $i++) {
+            $samples[] = $field->previewPlaceholderHtml(null, null);
+        }
+
+        self::assertContains('0.3', $samples);
     }
 }

@@ -26,4 +26,15 @@ class RangeTest extends TestCase
             self::assertContains($field->previewPlaceholderHtml(null, null), ['0', '1', '2', '3']);
         }
     }
+
+    public function testPreviewPlaceholderHtmlWithMoreStepsThanPhpIntMax(): void
+    {
+        $field = new Range(['min' => -5, 'max' => 5, 'step' => 1e-18]);
+
+        for ($i = 0; $i < 20; $i++) {
+            $sample = (float)str_replace(',', '', $field->previewPlaceholderHtml(null, null));
+            self::assertGreaterThanOrEqual(-5, $sample);
+            self::assertLessThanOrEqual(5, $sample);
+        }
+    }
 }
