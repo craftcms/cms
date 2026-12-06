@@ -543,6 +543,13 @@ class RequestTest extends TestCase
             // IPs the client added before the first untrusted IP are ignored
             ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123, 10.0.0.2'],
             ['123.123.123.123', ['1.1.1.1'], 'Client-IP', '6.6.6.6, 123.123.123.123'],
+            // an invalid entry stops the walk, so nothing before it is used
+            ['1.1.1.1', ['1.1.1.1'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123:54321'],
+            ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, foo, 123.123.123.123, 10.0.0.2'],
+            // a proxy only trusted for other headers counts as untrusted for this one
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['X-Forwarded-Proto']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => []], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['6.6.6.6', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['x-forwarded-for']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
             // when every host is trusted, the first IP is used
             ['6.6.6.6', ['any'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123'],
         ];
