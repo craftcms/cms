@@ -46,7 +46,7 @@ class SitesTest extends TestCase
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
         $sites = Craft::$app->getSites()->getSitesByGroupId($groupId);
-        self::assertEquals($expectedCount, count($sites));
+        self::assertCount($expectedCount, $sites);
     }
 
     public function getSitesByGroupIdDataProvider(): array
@@ -143,7 +143,7 @@ class SitesTest extends TestCase
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {
         $sites = Craft::$app->getSites()->getSitesByLanguage($language);
-        self::assertEquals($expectedCount, count($sites));
+        self::assertCount($expectedCount, $sites);
     }
 
     /**

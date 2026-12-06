@@ -158,7 +158,7 @@ class AssetPropagationTest extends TestCase
 
         // Only assets in volumes that propagate to all sites should be queried by the propagation job
         $job = $this->propagateElementsJob(Asset::class, $site->id);
-        self::assertNotNull($job);
+        self::assertInstanceOf(PropagateElements::class, $job);
         $query = Asset::find();
         Craft::configure($query, $job->criteria);
         $assetIds = $query->ids();

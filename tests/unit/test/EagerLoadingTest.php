@@ -220,7 +220,7 @@ class EagerLoadingTest extends TestCase
     {
         $nestedEntryIds = $this->eagerLoadMatrixIds();
         self::assertCount(2, $nestedEntryIds);
-        self::assertTrue($nestedEntryIds[0] < $nestedEntryIds[1]);
+        self::assertLessThan($nestedEntryIds[1], $nestedEntryIds[0]);
         $reversedIds = array_reverse($nestedEntryIds);
 
         self::assertSame($reversedIds, $this->eagerLoadMatrixIds(['orderBy' => 'id desc']));
