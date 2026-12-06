@@ -85,6 +85,7 @@
 - Fixed a bug where the `craft:index-assets` commands printed “missing asset recordrecords” when deleting missing assets. ([#21428](https://github.com/craftcms/cms/pull/21428))
 - Fixed a bug where closing a two-step verification method’s setup slideout on the Two-Step Verification Setup screen didn’t return focus to the method. ([#21429](https://github.com/craftcms/cms/pull/21429))
 - Fixed a bug where the Users index could show outdated users after they were suspended, activated, assigned to groups, or signed in. ([#21432](https://github.com/craftcms/cms/pull/21432))
+- Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
