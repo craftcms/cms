@@ -16,6 +16,7 @@ use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
@@ -89,10 +90,14 @@ describe('photo selection', function () {
     it('copies a selected asset that’s used elsewhere without changing the source', function (string $use) {
         ProjectConfig::set('users.photoSubpath', $this->folder->path);
 
-        if ($use === 'photo') {
+        if (in_array($use, ['photo', 'trashed user’s photo'], true)) {
             $otherUser = UserFactory::new()->createElement();
             $otherUser->setPhoto($this->photo);
             Elements::saveElement($otherUser, false);
+
+            if ($use === 'trashed user’s photo') {
+                Elements::deleteElement($otherUser);
+            }
         } else {
             $field = Fields::createField(['type' => AssetsField::class, 'name' => 'Images', 'handle' => 'images']);
             Fields::saveField($field);
@@ -132,7 +137,23 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull()
             ->and(Asset::findOne($this->photo->id))->not->toBeNull()
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
-    })->with(['photo', 'relation']);
+    })->with(['photo', 'trashed user’s photo', 'relation']);
+
+    it('only uses a selected asset the user uploaded or can delete as their photo', function (bool $ownUpload) {
+        Edition::set(Edition::Pro);
+        $user = UserFactory::new()->createElement();
+        $volumeUid = $this->volume->uid;
+        UserPermissions::saveUserPermissions($user->id, ['accessCp', "viewAssets:$volumeUid", "viewPeerAssets:$volumeUid"]);
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+        DB::table(Table::ASSETS)->where('id', $this->photo->id)->update(['uploaderId' => $ownUpload ? $user->id : $this->user->id]);
+
+        actingAs($user)->post(action(SaveUserController::class), [
+            'userId' => $user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect(User::findOne($user->id)->photoId === $this->photo->id)->toBe($ownUpload);
+    })->with(['own upload' => true, 'peer upload' => false]);
 
     it('rejects assets outside the configured photo folder', function (string $location) {
         $volume = $location === 'other volume'

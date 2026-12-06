@@ -37,6 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -437,8 +438,12 @@ readonly class SaveUserController
         // Did they upload a new one?
         if ($selectedPhoto !== null && $selectedPhoto->id !== $user->photoId) {
             // The selected asset is already in the user’s photo folder, such as one the Photo field just uploaded, so it
-            // becomes the photo. One that’s used elsewhere is copied instead, since the photo is deleted when it’s removed.
-            if (! $this->isAssetInUse($selectedPhoto, $user)) {
+            // becomes the photo. The photo is deleted when it’s removed, so assets that are used elsewhere, or that the
+            // current user didn’t upload and can’t delete, are copied instead.
+            if (
+                ($selectedPhoto->uploaderId === currentUser()?->getCraftUserId() || Gate::allows('delete', $selectedPhoto)) &&
+                ! $this->isAssetInUse($selectedPhoto, $user)
+            ) {
                 $user->setPhoto($selectedPhoto);
                 $elements->saveElement($user, false);
                 event(new UserPhotoSaved($user, $selectedPhoto->id));
@@ -496,11 +501,12 @@ readonly class SaveUserController
     }
 
     /**
-     * Returns whether an asset is another user’s photo, or is related to or referenced by another element.
+     * Returns whether an asset is another user’s photo, including a trashed user’s, or is related to or referenced by
+     * another element.
      */
     private function isAssetInUse(Asset $asset, User $user): bool
     {
-        return UserModel::where('photoId', $asset->id)->whereKeyNot($user->id)->exists()
+        return DB::table(Table::USERS)->where('photoId', $asset->id)->whereNot('id', $user->id)->exists()
             || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
             || app(FieldReferences::class)->referenceCountForTargets([$asset->id]) !== 0;
     }
