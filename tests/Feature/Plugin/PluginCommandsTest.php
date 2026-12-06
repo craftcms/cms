@@ -12,7 +12,7 @@ it('updates the license info after changing a plugin', function () {
     $plugins = app(Plugins::class);
     $plugins->enablePlugin('test-plugin');
     $plugins->uninstallPlugin('test-plugin');
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     foreach (['install', 'disable', 'enable', 'uninstall'] as $i => $command) {
         expect(Artisan::call("craft:plugin:$command", ['handle' => 'test-plugin', '--no-interaction' => true]))->toBe(0)

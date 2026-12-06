@@ -203,3 +203,22 @@ it('sends the control panel host on console requests when baseCpUrl is set', fun
         $property->setValue(app(), $runningInConsole);
     }
 });
+it('asks for security advisories along with updates', function (array $maxVersions, array $expectedQuery) {
+    Http::fake([
+        Api::craftApiEndpoint().'/updates*' => ['cms' => [], 'plugins' => []],
+    ]);
+
+    $this->api->getUpdates($maxVersions);
+
+    Http::assertSent(function ($request) use ($expectedQuery) {
+        parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $query);
+
+        return $query === $expectedQuery;
+    });
+})->with([
+    'without max versions' => [[], ['includeSecurityAdvisories' => '1']],
+    'with max versions' => [
+        ['craft' => '6.1.0'],
+        ['includeSecurityAdvisories' => '1', 'maxVersions' => 'craft:6.1.0'],
+    ],
+]);

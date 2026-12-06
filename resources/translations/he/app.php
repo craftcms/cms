@@ -3762,4 +3762,7 @@ return [
     'Invalid controller action.' => 'פעולת בקר לא תקינה.',
     'Controller action {action} doesn’t exist.' => 'פעולת הבקר {action} לא קיימת.',
     'Updating license info…' => 'מעדכן את פרטי הרישיון…',
+    'Moderate' => 'בינונית',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{תיקון אבטחה אחד} =2{שני תיקוני אבטחה} other{{num, number} תיקוני אבטחה}} בגרסה {version}',
+    'Affects {versions}' => 'גרסאות מושפעות: {versions}',
 ];

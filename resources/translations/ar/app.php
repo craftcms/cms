@@ -3762,4 +3762,7 @@ return [
     'Invalid controller action.' => 'إجراء وحدة تحكم غير صالح.',
     'Controller action {action} doesn’t exist.' => 'إجراء وحدة التحكم {action} غير موجود.',
     'Updating license info…' => 'جارٍ تحديث معلومات الترخيص…',
+    'Moderate' => 'متوسطة',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{إصلاح أمني واحد} =2{إصلاحان أمنيان} few{{num, number} إصلاحات أمنية} many{{num, number} إصلاحًا أمنيًا} other{{num, number} إصلاحات أمنية}} في الإصدار {version}',
+    'Affects {versions}' => 'الإصدارات المتأثرة: {versions}',
 ];

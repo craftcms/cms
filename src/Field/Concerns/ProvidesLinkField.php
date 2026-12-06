@@ -19,6 +19,7 @@ use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Validator;
 
 use function CraftCms\Cms\t;
 
@@ -139,6 +140,37 @@ trait ProvidesLinkField
                 },
             ],
         ];
+    }
+
+    /**
+     * Moves namespaced link settings errors from their stored attribute names, such as `linkSettingsTypes`,
+     * to the paths the settings form posts them under, such as `linkSettings.types`, so they show on their controls.
+     */
+    protected function moveLinkSettingsErrorsToFormPaths(?Validator $validator): void
+    {
+        $namespace = $this->linkSettingsNamespace();
+
+        if ($namespace === null || $validator === null) {
+            return;
+        }
+
+        $errors = $validator->errors();
+
+        foreach (['types', 'typeSettings', 'showLabelField', 'advancedFields'] as $setting) {
+            $attribute = $this->namespacedAttribute($setting);
+
+            foreach ($errors->getMessages() as $key => $messages) {
+                if ($key !== $attribute && ! str_starts_with($key, "{$attribute}.")) {
+                    continue;
+                }
+
+                $errors->forget($key);
+
+                foreach ($messages as $message) {
+                    $errors->add($namespace.'.'.$setting.substr($key, strlen($attribute)), $message);
+                }
+            }
+        }
     }
 
     /**

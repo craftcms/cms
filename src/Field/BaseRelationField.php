@@ -387,7 +387,12 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * @deprecated in 5.3.0
      */
-    public bool $localizeRelations = false;
+    public bool $localizeRelations {
+        get => $this->_translationMethod !== TranslationMethod::None;
+        set {
+            $this->translationMethod = $value ? TranslationMethod::Site : TranslationMethod::None;
+        }
+    }
 
     /**
      * @var bool Whether to allow multiple source selection in the settings
@@ -484,8 +489,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         if (isset($config['localizeRelations'])) {
             $config['translationMethod'] = $config['localizeRelations'] ? TranslationMethod::Site : TranslationMethod::None;
-        } else {
-            $config['localizeRelations'] = ($config['translationMethod'] ?? TranslationMethod::None) !== TranslationMethod::None;
         }
 
         $config['viewMode'] ??= self::VIEW_MODE_LIST;
@@ -1020,13 +1023,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $messages = array_filter([
             $attribute.'.min' => $this->minRelations
                 ? t('{attribute} should contain at least {min, number} {min, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'min' => $this->minRelations, // Need to pass this in now
                 ])
                 : null,
             $attribute.'.max' => $this->maxRelations
                 ? t('{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'max' => $this->maxRelations, // Need to pass this in now
                 ])
                 : null,

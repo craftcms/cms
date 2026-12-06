@@ -3849,4 +3849,7 @@ return [
     'Invalid controller action.' => 'Invalid controller action.',
     'Controller action {action} doesn’t exist.' => 'Controller action {action} doesn’t exist.',
     'Updating license info…' => 'Updating license info…',
+    'Moderate' => 'Moderate',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
+    'Affects {versions}' => 'Affects {versions}',
 ];

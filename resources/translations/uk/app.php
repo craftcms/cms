@@ -3762,4 +3762,7 @@ return [
     'Invalid controller action.' => 'Недійсна дія контролера.',
     'Controller action {action} doesn’t exist.' => 'Дія контролера {action} не існує.',
     'Updating license info…' => 'Оновлення інформації про ліцензію…',
+    'Moderate' => 'Помірна',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{виправлення безпеки} =2{виправлення безпеки} =3{виправлення безпеки} =4{виправлення безпеки} one{виправлення безпеки} few{виправлення безпеки} many{виправлень безпеки} other{виправлень безпеки}} у версії {version}',
+    'Affects {versions}' => 'Уражені версії: {versions}',
 ];

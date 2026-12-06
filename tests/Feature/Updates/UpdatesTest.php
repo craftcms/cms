@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->updates = app(Updates::class);
 
     Http::fake([
-        Api::craftApiEndpoint().'/updates' => [
+        Api::craftApiEndpoint().'/updates*' => [
             'cms' => [],
             'plugins' => [],
         ],
@@ -143,7 +143,7 @@ it('reports a new Craft version to the Craft API once, after the response', func
 
     get('/');
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => $request->url() === Api::craftApiEndpoint().'/updates');
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
     expect(Info::fetch()->version)->toBe(Cms::VERSION);
 
     get('/');

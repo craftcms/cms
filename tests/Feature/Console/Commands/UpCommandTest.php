@@ -97,7 +97,7 @@ it('succeeds when no compiled views directory is configured', function () {
 });
 
 it('updates the license info again at the end when something changed', function (bool $changed) {
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     if ($changed) {
         // As a migration or a plugin installed from project config would

@@ -3762,4 +3762,7 @@ return [
     'Invalid controller action.' => 'Ogiltig controller-åtgärd.',
     'Controller action {action} doesn’t exist.' => 'Controller-åtgärden {action} finns inte.',
     'Updating license info…' => 'Uppdaterar licensinformation…',
+    'Moderate' => 'Måttlig',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{säkerhetskorrigering} other{säkerhetskorrigeringar}} i {version}',
+    'Affects {versions}' => 'Påverkar {versions}',
 ];

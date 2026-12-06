@@ -313,7 +313,7 @@ test('pending migrations can still be finished anonymously with updates disabled
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     auth()->logout();
 
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     $data = postJson(action([UpdaterController::class, 'migrate']), [
         'data' => Crypt::encrypt(Json::encode(['migrate' => []])),
@@ -329,7 +329,7 @@ test('pending migrations can still be finished anonymously with updates disabled
     ])->assertOk()
         ->assertJsonPath('finished', true);
 
-    Http::assertSent(fn ($request) => $request->url() === Api::craftApiEndpoint().'/updates');
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('missing Composer stops self-updates before maintenance mode', function () {

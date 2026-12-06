@@ -103,7 +103,7 @@ test('install returns success message on successful installation', function () {
 });
 
 test('plugin changes report to the Craft API once, after the response', function () {
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
     $plugins = app(Plugins::class);
     $plugins->enablePlugin('test-plugin');
     $plugins->uninstallPlugin('test-plugin');
@@ -111,7 +111,7 @@ test('plugin changes report to the Craft API once, after the response', function
 
     postJson(action([PluginsController::class, 'install'], ['test-plugin']))->assertOk();
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => $request->url() === Api::craftApiEndpoint().'/updates');
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 
     postJson(action([PluginsController::class, 'disable'], ['test-plugin']))->assertOk();
     Http::assertSentCount(2);

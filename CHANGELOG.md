@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
@@ -33,17 +34,23 @@
 - Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
+- Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
+- Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
 - Fixed an error that occurred when Craft checked a CSRF token before loading the session. ([#21404](https://github.com/craftcms/cms/pull/21404))
 - Fixed a bug where logging in could replace a user’s password when a `CraftCms\Cms\Auth\Events\UserAuthenticating` listener skipped the password check. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Fixed the Yii adapter’s `craft\elements\User::EVENT_BEFORE_AUTHENTICATE` events so they include the user as `sender` and work with passkeys. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
 - Fixed a bug where `{schema}` in custom database backup and restore commands wasn’t empty for non-PostgreSQL connections. ([#21400](https://github.com/craftcms/cms/pull/21400))
 - Fixed a bug where project config diffs could cut off or repeat context lines. ([#21389](https://github.com/craftcms/cms/pull/21389))
+- Fixed a bug where element index URLs that listed columns as `columns[]` lost all but the last column on the next change, leaving cells blank while editing inline. ([#21420](https://github.com/craftcms/cms/pull/21420))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
 - Fixed a bug where the control panel’s Set Password and Verify Email forms submitted to the site instead of the control panel. ([#21405](https://github.com/craftcms/cms/pull/21405))
 - Fixed a bug where field layout conditions were missing rules for the layout’s element type and custom fields. ([#21398](https://github.com/craftcms/cms/pull/21398))
 - Fixed a bug where Money fields’ Default Value, Min Value, and Max Value settings were saved in the currency’s minor units, and decimal values caused an error. ([#21387](https://github.com/craftcms/cms/pull/21387))
 - Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
+- Fixed a bug where the Updates utility didn’t mark critical releases. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
@@ -64,6 +71,7 @@
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 - Fixed a bug where elements’ site settings stored their creation and update dates in the system time zone rather than UTC. ([#21369](https://github.com/craftcms/cms/pull/21369))
 - Fixed an error that occurred when saving a Range, Number, or Money field with a non-numeric min, max, step, or default value. ([#21386](https://github.com/craftcms/cms/pull/21386))
+- Fixed an error when saving entries with Table fields whose Row heading columns had no handle. ([#21410](https://github.com/craftcms/cms/pull/21410))
 - Fixed a bug where the Project Config utility’s read-only error for discarding changes referred to rebuilding. ([#21390](https://github.com/craftcms/cms/pull/21390))
 - Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
 - Fixed a bug where users who were required to set up two-step verification couldn’t set up a method. ([#21393](https://github.com/craftcms/cms/pull/21393))
@@ -75,6 +83,18 @@
 - Updated password rehashing to run only when Craft verifies the password during login. ([#160](https://github.com/craftcms/cms-internal/pull/160))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
 - Fixed a security vulnerability.
+- Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
+- Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
+- Fixed a bug where changing a Matrix field’s propagation method or entry URI format didn’t update its nested entries. ([#21412](https://github.com/craftcms/cms/pull/21412))
+- Fixed a bug where relation fields with no translation method stored site-specific relations. ([#21412](https://github.com/craftcms/cms/pull/21412))
+- Fixed a bug where control panel validation errors emphasized words that happened to match the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
+- Fixed a bug where the Project Config utility and the `craft:project-config:diff` command could show an outdated diff. ([#21413](https://github.com/craftcms/cms/pull/21413))
+- Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings. ([#21416](https://github.com/craftcms/cms/pull/21416))
+- Fixed a bug where the About Craft CMS widget’s icon fell back to an initial. ([#21415](https://github.com/craftcms/cms/pull/21415))
+- Fixed a bug where the `craft:index-assets` commands printed “missing asset recordrecords” when deleting missing assets. ([#21428](https://github.com/craftcms/cms/pull/21428))
+- Fixed a bug where closing a two-step verification method’s setup slideout on the Two-Step Verification Setup screen didn’t return focus to the method. ([#21429](https://github.com/craftcms/cms/pull/21429))
+- Fixed a bug where the Users index could show outdated users after they were suspended, activated, assigned to groups, or signed in. ([#21432](https://github.com/craftcms/cms/pull/21432))
+- Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

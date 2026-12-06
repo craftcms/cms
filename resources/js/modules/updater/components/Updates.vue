@@ -7,12 +7,14 @@
   import UpdaterController from '@actions/Updates/UpdaterController';
   import UpdatesController from '@actions/Updates/UpdatesController';
   import type {UiValues} from '@/modules/ui/types';
+  import type {SecurityAdvisory} from '@/common/types';
 
   interface Release extends UiValues {
     version: string;
     date: string | null;
     critical: boolean;
     notes: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }
 
   interface UpdateInfo extends UiValues {
@@ -57,6 +59,7 @@
       params: {
         forceRefresh: true,
         includeDetails: true,
+        includeSecurityAdvisories: 1,
       },
     });
 

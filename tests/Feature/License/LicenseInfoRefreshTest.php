@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 it('skips the refresh while another request is sending one', function () {
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
     $lock = Cache::lock('license-info-refresh', 30);
     $lock->get();
 

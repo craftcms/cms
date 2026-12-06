@@ -168,7 +168,7 @@ test('enable', function () {
 
 test('migrate', function () {
     loadTestPlugin();
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response(['cms' => []])]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     postJson(action([InstallController::class, 'enable']), [
         'data' => $this->hashedData,
@@ -192,11 +192,11 @@ test('migrate', function () {
     ]);
 
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => $request->url() === Api::craftApiEndpoint().'/updates');
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('a failed license info update still finishes the install', function () {
-    Http::fake([Api::craftApiEndpoint().'/updates' => Http::response([], 500)]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response([], 500)]);
 
     postJson(action([InstallController::class, 'updateLicenseInfo']), [
         'data' => $this->hashedData,
