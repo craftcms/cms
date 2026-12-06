@@ -8,6 +8,7 @@
 namespace craft\models;
 
 use craft\base\Model;
+use craft\helpers\Component;
 
 /**
  * Craft/plugin update model.
@@ -94,7 +95,8 @@ class Update extends Model
 
         foreach ($this->releases as $key => $release) {
             if (!$release instanceof UpdateRelease) {
-                $this->releases[$key] = new UpdateRelease($release);
+                // Typecast may have JSON-decoded $releases after the config was cleansed
+                $this->releases[$key] = new UpdateRelease(Component::cleanseConfig($release));
             }
         }
     }
