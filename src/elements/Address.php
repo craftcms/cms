@@ -352,6 +352,17 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * @inheritdoc
      */
+    public function setAttributesFromRequest(array $values): void
+    {
+        // The primary owner decides whose address this is, so it can't come from the request
+        unset($values['primaryOwnerId']);
+
+        parent::setAttributesFromRequest($values);
+    }
+
+    /**
+     * @inheritdoc
+     */
     public function setAttributes($values, $safeOnly = true): void
     {
         // Don't even allow setting a blank country code

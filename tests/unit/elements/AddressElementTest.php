@@ -8,11 +8,13 @@
 namespace crafttests\unit\elements;
 
 use Craft;
+use craft\base\Element;
 use craft\elements\Address;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\events\AuthorizationCheckEvent;
 use craft\test\TestCase;
 use UnitTester;
 
@@ -164,6 +166,28 @@ class AddressElementTest extends TestCase
         // Users who can save both owners are still allowed
         self::assertTrue($address->canSave($admin));
         self::assertTrue($address->canDuplicate($admin));
+
+        // Authorization handlers that grant access can't override the primary owner check
+        $address->on(Element::EVENT_AUTHORIZE_SAVE, fn(AuthorizationCheckEvent $event) => $event->authorized = true);
+        $address->on(Element::EVENT_AUTHORIZE_DUPLICATE, fn(AuthorizationCheckEvent $event) => $event->authorized = true);
+        self::assertFalse($address->canSave($user));
+        self::assertFalse($address->canDuplicate($user));
+    }
+
+    /**
+     * Request attributes (`elements/save`, `elements/save-draft`, …) can't set an address’s primary owner.
+     */
+    public function testSetAttributesFromRequestIgnoresPrimaryOwnerId(): void
+    {
+        $address = new Address();
+        $address->setOwner(new User(['id' => 9101]));
+        $address->setAttributesFromRequest([
+            'primaryOwnerId' => 9102,
+            'title' => 'Home',
+        ]);
+
+        self::assertSame(9101, $address->getPrimaryOwnerId());
+        self::assertSame('Home', $address->title);
     }
 
     public static function ownerHandleDataProvider(): array
