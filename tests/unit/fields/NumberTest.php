@@ -44,6 +44,7 @@ class NumberTest extends TestCase
             'negative step' => [['decimals' => 2, 'min' => 0, 'max' => 0.5, 'step' => -1]],
             'more steps than PHP_INT_MAX' => [['decimals' => 18, 'min' => 0, 'max' => 10]],
             'max just below a step' => [['decimals' => 0, 'min' => 0, 'max' => 2999999999, 'step' => 3000000000]],
+            'large bounds' => [['decimals' => 0, 'min' => 1000000000000, 'max' => 1000000000001, 'step' => 1]],
         ];
     }
 
