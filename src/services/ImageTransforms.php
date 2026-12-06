@@ -500,6 +500,8 @@ class ImageTransforms extends Component
         if (file_exists($file)) {
             FileHelper::unlink($file);
         }
+
+        TransformHelper::forgetLocalImageSource($asset);
     }
 
     /**

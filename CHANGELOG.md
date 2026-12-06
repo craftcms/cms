@@ -21,6 +21,7 @@
 - Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones. ([#21431](https://github.com/craftcms/cms/pull/21431))
 - Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions. ([#21434](https://github.com/craftcms/cms/pull/21434))
 - Fixed a bug where the `update-statuses` command didn’t treat entries without a post date as pending. ([#21435](https://github.com/craftcms/cms/pull/21435))
+- Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
 
 ## 5.12.5 - 2026-12-01
 
