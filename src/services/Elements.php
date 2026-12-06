@@ -3338,6 +3338,13 @@ class Elements extends Component
 
                         foreach ($tokens as [$token, $attribute, $fallback, $fullMatch]) {
                             $search[] = $token;
+
+                            // Custom fields hidden from the user by field layout conditions get the fallback too
+                            if ($user && $element && $attribute && $this->_isRefFieldHidden($element, $attribute)) {
+                                $replace[] = $fallback;
+                                continue;
+                            }
+
                             $replace[] = $this->_getRefTokenReplacement($element, $attribute, $fallback, $fullMatch);
                         }
                     }
@@ -4961,6 +4968,31 @@ SQL;
 
             $db->createCommand($sql, $params)->execute();
         }
+    }
+
+    /**
+     * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
+     * from the current user.
+     *
+     * @param ElementInterface $element
+     * @param string $attribute
+     * @return bool
+     * @see parseRefs()
+     */
+    private function _isRefFieldHidden(ElementInterface $element, string $attribute): bool
+    {
+        $layout = $element->getFieldLayout();
+        if (!$layout || !$layout->getFieldByHandle($attribute)) {
+            return false;
+        }
+
+        foreach ($layout->getVisibleCustomFields($element) as $field) {
+            if ($field->handle === $attribute) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
