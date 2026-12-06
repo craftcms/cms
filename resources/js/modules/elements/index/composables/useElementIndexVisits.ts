@@ -154,12 +154,33 @@ export function createElementIndexVisitor(
   return {currentQuery, visit, merge, cancel};
 }
 
+/**
+ * The page URL's query. A key repeated with empty brackets, such as
+ * `columns[]=a&columns[]=b`, is a list to PHP, so it becomes one here too;
+ * `Object.fromEntries()` would keep only its last value.
+ */
+function pageQuery(): IndexQueryParams {
+  const query: IndexQueryParams = {};
+
+  for (const [key, value] of new URLSearchParams(window.location.search)) {
+    if (key.endsWith('[]')) {
+      const name = key.slice(0, -2);
+      const list = query[name];
+      query[name] = Array.isArray(list) ? [...list, value] : [value];
+    } else {
+      query[key] = value;
+    }
+  }
+
+  return query;
+}
+
 /** State- and scroll-preserving Inertia visits for a page index. */
 export function createIndexVisitor(route: ElementIndexRoute): IndexVisitor {
   let inFlight: CancelToken | null = null;
 
   return createElementIndexVisitor(
-    () => Object.fromEntries(new URLSearchParams(window.location.search)),
+    pageQuery,
     (query, options = {}) => {
       let succeeded = false;
       let token: CancelToken | null = null;
