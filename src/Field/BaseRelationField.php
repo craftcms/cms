@@ -25,6 +25,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Events\ElementCriteriaResolving;
+use CraftCms\Cms\Element\Jobs\DelocalizeRelations;
 use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
@@ -1576,11 +1577,15 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     #[Override]
     public function afterSave(bool $isNew): void
     {
-        // If the propagation method just changed, resave all the elements
-        if (isset($this->oldSettings)) {
-            $oldLocalizeRelations = (bool) ($this->oldSettings['localizeRelations'] ?? false);
-            if ($this->localizeRelations !== $oldLocalizeRelations) {
+        // If the field just started or stopped localizing its relations, update the existing ones
+        if (isset($this->oldTranslationMethod)) {
+            $wasLocalized = $this->oldTranslationMethod !== TranslationMethod::None;
+            $isLocalized = $this->_translationMethod !== TranslationMethod::None;
+
+            if ($isLocalized && ! $wasLocalized) {
                 dispatch(new LocalizeRelations($this->id));
+            } elseif ($wasLocalized && ! $isLocalized) {
+                dispatch(new DelocalizeRelations($this->id));
             }
         }
 
@@ -1671,7 +1676,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)

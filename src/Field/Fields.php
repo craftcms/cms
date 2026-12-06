@@ -1569,6 +1569,7 @@ class Fields
         $fieldRecord = $this->_getFieldModel($fieldUid, true);
         $isNewField = ! $fieldRecord->exists;
         $oldSettings = $fieldRecord->getOriginal('settings');
+        $oldTranslationMethod = $fieldRecord->getOriginal('translationMethod');
         $oldField = ! $isNewField ? $this->getFieldById($fieldRecord->id) : null;
 
         // For control panel save requests, make sure we have all the custom data already saved on the object.
@@ -1633,6 +1634,10 @@ class Fields
             // Set the old field handle and settings on the model in case the field type needs to do something with it
             $field->oldHandle = $fieldRecord->getOldHandle();
             $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : $oldSettings;
+
+            if ($field instanceof Field) {
+                $field->oldTranslationMethod = TranslationMethod::tryFrom((string) $oldTranslationMethod);
+            }
         }
 
         $field->afterSave($isNewField);

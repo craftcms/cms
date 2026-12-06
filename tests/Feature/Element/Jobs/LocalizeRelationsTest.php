@@ -5,8 +5,10 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Database\QueryException;
@@ -21,7 +23,7 @@ it('provides a description', function () {
 });
 
 it('leaves global relations for other fields untouched', function () {
-    $field = Field::factory()->create();
+    $field = Field::factory()->create(['translationMethod' => 'site']);
     $otherField = Field::factory()->create();
     $now = now();
 
@@ -43,7 +45,7 @@ it('leaves global relations for other fields untouched', function () {
 });
 
 it('can be retried after localizing a relation fails', function () {
-    $field = Field::factory()->create();
+    $field = Field::factory()->create(['translationMethod' => 'site']);
     $source = Entry::factory()->create();
     $target = Entry::factory()->create();
     $primarySite = Sites::getPrimarySite();
@@ -100,4 +102,34 @@ it('can be retried after localizing a relation fails', function () {
         ->orderBy('sourceSiteId')
         ->pluck('sourceSiteId')
         ->all())->toBe(Sites::getAllSiteIds()->sort()->values()->all());
+});
+
+it('keeps other sites’ relations when a source is saved before its relations are localized', function () {
+    $primarySite = Sites::getPrimarySite();
+    $secondarySite = Site::factory()->create(['groupId' => $primarySite->groupId]);
+    Sites::refreshSites();
+    $field = Field::factory()->create([
+        'handle' => 'relatedEntries',
+        'type' => Entries::class,
+        'translationMethod' => 'site',
+    ]);
+    [$source, $primaryTarget, $secondaryTarget] = createSourceWithSiteValues($field, $primarySite, $secondarySite);
+
+    DB::table(Table::RELATIONS)->where('sourceId', $source->id)->where('sourceSiteId', $secondarySite->id)->delete();
+    DB::table(Table::RELATIONS)->where('sourceId', $source->id)->update(['sourceSiteId' => null]);
+
+    $secondarySiteSource = entryQuery()->siteId($secondarySite->id)->id($source->id)->status(null)->one();
+    $secondarySiteSource->setFieldValue('relatedEntries', [$secondaryTarget->id]);
+    expect(Elements::saveElement($secondarySiteSource))->toBeTrue();
+
+    expect(DB::table(Table::RELATIONS)
+        ->where('sourceId', $source->id)
+        ->orderBy('sourceSiteId')
+        ->get(['sourceSiteId', 'targetId'])
+        ->map(fn (object $row) => (array) $row)
+        ->all())->toBe([
+            ['sourceSiteId' => $primarySite->id, 'targetId' => $primaryTarget->id],
+            ['sourceSiteId' => $secondarySite->id, 'targetId' => $secondaryTarget->id],
+        ])
+        ->and(entryQuery()->siteId($primarySite->id)->status(null)->relatedTo($primaryTarget->id)->ids())->toBe([$source->id]);
 });

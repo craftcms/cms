@@ -159,6 +159,13 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /** @var array<string, mixed>|null The field’s previous settings */
     public ?array $oldSettings = null;
 
+    /**
+     * @var TranslationMethod|null The field’s previous translation method
+     *
+     * @since 6.0.0
+     */
+    public ?TranslationMethod $oldTranslationMethod = null;
+
     /** @var string|null The field's UID */
     public ?string $uid = null;
 

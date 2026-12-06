@@ -73,12 +73,19 @@ readonly class ElementRelations
             }
         }
 
+        // Fields that don't localize their relations replace any site-specific relations
+        // left over from when they did
+        $globalFieldIds = array_keys(array_filter($sourceSiteIds, fn (?int $siteId) => $siteId === null));
+
+        $this->localizeGlobalRelations($element, array_keys(array_filter($sourceSiteIds, fn (?int $siteId) => $siteId !== null)));
+
         // Get the old relations
         $oldRelations = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
-            ->where(function (Builder $query) use ($element) {
+            ->where(function (Builder $query) use ($element, $globalFieldIds) {
                 $query->whereNull('sourceSiteId')
-                    ->orWhere('sourceSiteId', $element->siteId);
+                    ->orWhere('sourceSiteId', $element->siteId)
+                    ->unless(empty($globalFieldIds), fn (Builder $query) => $query->orWhereIn('fieldId', $globalFieldIds));
             })
             // Exclude the skipped fields rather than listing included fields,
             // so we also get any relations for fields that aren't part of the layout
@@ -86,7 +93,9 @@ readonly class ElementRelations
             ->unless(empty($skipFieldIds), fn (Builder $query) => $query->whereNotIn('fieldId', $skipFieldIds))
             ->select(['id', 'fieldId', 'sourceSiteId', 'targetId', 'sortOrder'])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data) => (array) $data)
+            // Keep existing global relations over site-specific ones for the same target
+            ->sortBy(fn (array $relation) => $relation['sourceSiteId'] !== null);
 
         $updateCommands = [];
         $deleteIds = [];
@@ -163,6 +172,56 @@ readonly class ElementRelations
             }
         });
 
+    }
+
+    /**
+     * Copies global relations left over from before the given fields localized their relations
+     * to the element’s other sites, so changing them for one site doesn’t change them for the others.
+     *
+     * @param  int[]  $fieldIds
+     */
+    private function localizeGlobalRelations(ElementInterface $element, array $fieldIds): void
+    {
+        if ($fieldIds === []) {
+            return;
+        }
+
+        $globalRelations = DB::table(Table::RELATIONS)
+            ->where('sourceId', $element->id)
+            ->whereIn('fieldId', $fieldIds)
+            ->whereNull('sourceSiteId')
+            ->get(['fieldId', 'targetId', 'sortOrder']);
+
+        if ($globalRelations->isEmpty()) {
+            return;
+        }
+
+        $otherSiteIds = DB::table(Table::ELEMENTS_SITES)
+            ->where('elementId', $element->id)
+            ->where('siteId', '!=', $element->siteId)
+            ->pluck('siteId');
+
+        $now = Query::prepareDateForDb(now());
+        $values = [];
+
+        foreach ($globalRelations as $relation) {
+            foreach ($otherSiteIds as $siteId) {
+                $values[] = [
+                    'fieldId' => $relation->fieldId,
+                    'sourceId' => $element->id,
+                    'sourceSiteId' => $siteId,
+                    'targetId' => $relation->targetId,
+                    'sortOrder' => $relation->sortOrder,
+                    'dateCreated' => $now,
+                    'dateUpdated' => $now,
+                    'uid' => Str::uuid(),
+                ];
+            }
+        }
+
+        if ($values !== []) {
+            DB::table(Table::RELATIONS)->insertOrIgnore($values);
+        }
     }
 
     /**

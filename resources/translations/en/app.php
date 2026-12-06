@@ -2231,6 +2231,7 @@ return [
     'Local copies of remote images, generated thumbnails' => 'Local copies of remote images, generated thumbnails',
     'Local filesystems cannot be located within or above system directories.' => 'Local filesystems cannot be located within or above system directories.',
     'Locality' => 'Locality',
+    'Delocalizing relations' => 'Delocalizing relations',
     'Localizing relations' => 'Localizing relations',
     'Location' => 'Location',
     'Locations that should be available for previewing entries in this section.' => 'Locations that should be available for previewing entries in this section.',
