@@ -5,6 +5,8 @@
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-v33m-27fp-4mrr)
+- The `elements_delete` and `drafts_delete` MCP tools now require the user to be able to view the element in the requested site, as the control panel does. (GHSA-v33m-27fp-4mrr)
 
 ## 5.12.5 - 2026-12-01
 
