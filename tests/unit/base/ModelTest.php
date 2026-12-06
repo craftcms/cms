@@ -87,8 +87,8 @@ class ModelTest extends TestCase
      */
     public function testStringProperties(): void
     {
-        self::assertSame(null, (new ExampleModel(['nullableStringParam' => '']))->nullableStringParam);
-        self::assertSame(null, (new ExampleModel(['nullableStringParam' => null]))->nullableStringParam);
+        self::assertNull((new ExampleModel(['nullableStringParam' => '']))->nullableStringParam);
+        self::assertNull((new ExampleModel(['nullableStringParam' => null]))->nullableStringParam);
         self::assertSame('', (new ExampleModel(['stringParam' => null]))->stringParam);
         self::assertSame('foo', (new ExampleModel(['stringParam' => 'foo']))->stringParam);
         self::assertSame('1', (new ExampleModel(['stringParam' => 1]))->stringParam);
@@ -101,8 +101,8 @@ class ModelTest extends TestCase
      */
     public function testIntProperties(): void
     {
-        self::assertSame(null, (new ExampleModel(['nullableIntParam' => '']))->nullableIntParam);
-        self::assertSame(null, (new ExampleModel(['nullableIntParam' => null]))->nullableIntParam);
+        self::assertNull((new ExampleModel(['nullableIntParam' => '']))->nullableIntParam);
+        self::assertNull((new ExampleModel(['nullableIntParam' => null]))->nullableIntParam);
         self::assertSame(0, (new ExampleModel(['intParam' => null]))->intParam);
         self::assertSame(0, (new ExampleModel(['intParam' => 'foo']))->intParam);
         self::assertSame(10, (new ExampleModel(['intParam' => '10']))->intParam);
@@ -116,8 +116,8 @@ class ModelTest extends TestCase
      */
     public function testFloatProperties(): void
     {
-        self::assertSame(null, (new ExampleModel(['nullableFloatParam' => '']))->nullableFloatParam);
-        self::assertSame(null, (new ExampleModel(['nullableFloatParam' => null]))->nullableFloatParam);
+        self::assertNull((new ExampleModel(['nullableFloatParam' => '']))->nullableFloatParam);
+        self::assertNull((new ExampleModel(['nullableFloatParam' => null]))->nullableFloatParam);
         self::assertSame(0.0, (new ExampleModel(['floatParam' => null]))->floatParam);
         self::assertSame(0.0, (new ExampleModel(['floatParam' => 'foo']))->floatParam);
         self::assertSame(10.0, (new ExampleModel(['floatParam' => '10']))->floatParam);
@@ -131,8 +131,8 @@ class ModelTest extends TestCase
      */
     public function testNumericProperties(): void
     {
-        self::assertSame(null, (new ExampleModel(['nullableNumericParam' => '']))->nullableNumericParam);
-        self::assertSame(null, (new ExampleModel(['nullableNumericParam' => null]))->nullableNumericParam);
+        self::assertNull((new ExampleModel(['nullableNumericParam' => '']))->nullableNumericParam);
+        self::assertNull((new ExampleModel(['nullableNumericParam' => null]))->nullableNumericParam);
         self::assertSame(0, (new ExampleModel(['numericParam' => null]))->numericParam);
         self::assertSame(10, (new ExampleModel(['numericParam' => '10']))->numericParam);
         self::assertSame(10.1, (new ExampleModel(['numericParam' => '10.1']))->numericParam);
@@ -145,12 +145,12 @@ class ModelTest extends TestCase
      */
     public function testBoolProperties(): void
     {
-        self::assertSame(null, (new ExampleModel(['nullableBoolParam' => '']))->nullableBoolParam);
-        self::assertSame(null, (new ExampleModel(['nullableBoolParam' => null]))->nullableBoolParam);
-        self::assertSame(false, (new ExampleModel(['boolParam' => null]))->boolParam);
-        self::assertSame(false, (new ExampleModel(['boolParam' => 'foo']))->boolParam);
-        self::assertSame(false, (new ExampleModel(['boolParam' => '10']))->boolParam);
-        self::assertSame(true, (new ExampleModel(['boolParam' => true]))->boolParam);
+        self::assertNull((new ExampleModel(['nullableBoolParam' => '']))->nullableBoolParam);
+        self::assertNull((new ExampleModel(['nullableBoolParam' => null]))->nullableBoolParam);
+        self::assertFalse((new ExampleModel(['boolParam' => null]))->boolParam);
+        self::assertFalse((new ExampleModel(['boolParam' => 'foo']))->boolParam);
+        self::assertFalse((new ExampleModel(['boolParam' => '10']))->boolParam);
+        self::assertTrue((new ExampleModel(['boolParam' => true]))->boolParam);
         self::expectException(TypeError::class);
         new ExampleModel(['boolParam' => []]);
     }

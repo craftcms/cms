@@ -145,7 +145,7 @@ class UserTest extends TestCase
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $oldValue = $generalConfig->elevatedSessionDuration;
         $generalConfig->elevatedSessionDuration = 0;
-        self::assertSame(false, $this->user->getElevatedSessionTimeout());
+        self::assertFalse($this->user->getElevatedSessionTimeout());
         $generalConfig->elevatedSessionDuration = $oldValue;
 
         Session::reset();

@@ -150,7 +150,7 @@ class InterfaceAndGeneratorTest extends TestCase
 
             // Make sure the generated types are pre-loaded, when asserting valid.
             if ($preloaded) {
-                self::assertTrue(array_key_exists($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap()));
+                self::assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
             }
         }
     }
