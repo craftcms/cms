@@ -48,7 +48,7 @@ it('logs extensions, token parsers, and nodes that Twig 4 will reject', function
     {
         public function compile(Compiler $compiler)
         {
-            $compiler->write("ob_start();\n")->subcompile($this->getNode('body'))->write("yield strtoupper(ob_get_clean());\n");
+            $compiler->write("\\OB_START ();\n")->subcompile($this->getNode('body'))->write("yield strtoupper(ob_get_clean());\n");
         }
     };
 
@@ -117,4 +117,52 @@ it('keeps the names of templates that Craft can’t resolve', function () {
 
     expect($template->render())->toBe('462')
         ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('file'))->toContain('../preview');
+});
+
+it('doesn’t mistake strings and methods named `ob_start` for output buffering', function () {
+    $node = new class([], [], 1) extends Node
+    {
+        public function compile(Compiler $compiler): void
+        {
+            $compiler->write("yield 'ob_start()'; // ob_start()\n")->write('if (false) { $this->ob_start(); }'."\n");
+        }
+    };
+
+    Twig::registerExtension(new class($node) extends AbstractExtension
+    {
+        public function __construct(private readonly Node $node) {}
+
+        public function getTokenParsers(): array
+        {
+            return [new class($this->node) extends AbstractTokenParser
+            {
+                public function __construct(private readonly Node $node) {}
+
+                public function parse(Token $token): Node
+                {
+                    $this->parser->getStream()->expect(Token::BLOCK_END_TYPE);
+
+                    return $this->node;
+                }
+
+                public function getTag(): string
+                {
+                    return 'quoted';
+                }
+            }];
+        }
+    });
+
+    expect(renderString('{% quoted %}'.uniqueTwigComment()))->toBe('ob_start()')
+        ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('key')->filter(fn (string $key) => str_starts_with($key, 'twig4-ob-start:')))->toBeEmpty();
+});
+
+it('attributes deprecations to unquoted template names that contain spaces', function () {
+    app(Deprecator::class)->logTwigDeprecation('Since twig/twig 3.0: Twig Filter "split in two" is deprecated in my templates/page at line 3.', []);
+
+    $log = collect(app(Deprecator::class)->getRequestLogs())->last();
+
+    expect($log->file)->toBe('my templates/page')
+        ->and($log->line)->toBe(3)
+        ->and($log->message)->toBe('Since twig/twig 3.0: Twig Filter "split in two" is deprecated.');
 });

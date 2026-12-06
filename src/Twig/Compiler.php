@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Twig;
 
 use CraftCms\Cms\Support\Facades\Deprecator;
 use Override;
+use PhpToken;
 use ReflectionClass;
 use ReflectionMethod;
 use Twig\Compiler as TwigCompiler;
@@ -160,7 +161,7 @@ class Compiler extends TwigCompiler
     {
         $node = end($this->nodes);
 
-        if ($node === false || ! preg_match('/\bob_start\s*\(/i', $code) || $this->isTwigClass($node::class)) {
+        if ($node === false || ! $this->callsObStart($code) || $this->isTwigClass($node::class)) {
             return;
         }
 
@@ -170,5 +171,22 @@ class Compiler extends TwigCompiler
             $node->getTemplateName(),
             $node->getTemplateLine() ?: null,
         );
+    }
+
+    /**
+     * Returns whether PHP code calls `ob_start()`, ignoring strings, comments, and methods of the same name.
+     */
+    private function callsObStart(string $code): bool
+    {
+        if (stripos($code, 'ob_start') === false) {
+            return false;
+        }
+
+        $tokens = array_values(array_filter(PhpToken::tokenize("<?php $code"), fn (PhpToken $token) => ! $token->isIgnorable()));
+
+        return array_any($tokens, fn ($token, $i) => $token->is([T_STRING, T_NAME_FULLY_QUALIFIED]) &&
+        strcasecmp(ltrim($token->text, '\\'), 'ob_start') === 0 &&
+        ($tokens[$i + 1] ?? null)?->text === '(' &&
+        ! ($tokens[$i - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION]));
     }
 }
