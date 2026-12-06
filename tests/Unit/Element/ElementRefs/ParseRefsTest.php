@@ -310,6 +310,18 @@ it('parses referenced attributes recursively', function () {
         ->and($nestedQuery->recordedRef)->toBe(['nested-ref']);
 });
 
+it('resolves null attributes to an empty string instead of the url', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(ref: 'entry', url: 'https://example.test/entry'),
+    ]);
+
+    expectParseRefsElementType(2);
+    expectParseRefsQueries($query);
+
+    expect($this->action->parseRefs('alt="{test:entry:body}" href="{test:entry:notAnAttribute}"'))
+        ->toBe('alt="" href="https://example.test/entry"');
+});
+
 it('uses the fallback when no matching element is found', function () {
     $query = new TestParseRefsRefQuery([]);
 

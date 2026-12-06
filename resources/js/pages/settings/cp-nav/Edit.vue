@@ -124,9 +124,13 @@
 </script>
 
 <template>
-  <div class="py-3">
+  <div :class="groupsTableNode ? 'pb-3' : 'py-3'">
     <LayoutSlot v-if="groupsTableNode" name="content-tabs">
-      <craft-tabs :label="t('CP Navigation')" @craft-tab-show="onTabShow">
+      <craft-tabs
+        class="cp-nav-tabs"
+        :label="t('CP Navigation')"
+        @craft-tab-show="onTabShow"
+      >
         <craft-tab slot="tab" controls="cp-nav-default">{{
           t('Default')
         }}</craft-tab>
@@ -178,3 +182,11 @@
     </CpContainer>
   </div>
 </template>
+
+<style scoped>
+  /* The first tab's label and selected indicator start where the rail does,
+     its hover fill hanging past it. */
+  .cp-nav-tabs > craft-tab:first-of-type {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
+  }
+</style>

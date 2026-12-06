@@ -89,7 +89,8 @@ class UserGroupsController extends BaseUserSettingsController
             ->unless($this->readOnly, fn (Table $table) => $table
                 ->createAction(t('New user group'), route('craft.cp.settings.users.groups.create'))
                 ->createActionInPageHeader()
-                ->deletable());
+                ->deletable()
+                ->deletionBlockers('user-group'));
 
         return new CpScreenResponse()
             ->title(t('User Settings'))
@@ -171,6 +172,7 @@ class UserGroupsController extends BaseUserSettingsController
             $userGroupData->description = $group->description;
         } elseif ($userGroupData->id) {
             $group = $this->userGroups->getGroupById($userGroupData->id);
+            abort_if(is_null($group), 404, "Invalid user group ID: $userGroupData->id");
         } else {
             $group = $userGroupData;
         }

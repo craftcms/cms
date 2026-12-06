@@ -396,7 +396,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $this->email = Str::idnToUtf8Email($this->email);
         }
 
-        if (empty($this->username) && Cms::config()->useEmailAsUsername) {
+        if (empty($this->username) && Cms::config()->users->useEmailAsUsername) {
             $this->username = $this->email;
         }
 
@@ -534,11 +534,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),
@@ -681,7 +679,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[Override]
     protected static function defineSortOptions(): array
     {
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             return [
                 'email' => t('Email'),
                 'fullName' => t('Full Name'),
@@ -1322,7 +1320,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $photo = $this->getPhoto();
 
-        return $photo || $this->uid ? $this->ownThumb($photo) : null;
+        return $photo || $this->uid ? $this->ownThumb($photo, ImageTransformMode::Crop) : null;
     }
 
     protected function thumbUrl(int $size, ImageTransformMode $mode = ImageTransformMode::Fit): ?string
@@ -1431,7 +1429,7 @@ XML;
      */
     public function isLocked(): bool
     {
-        return $this->locked && (! Cms::config()->cooldownDuration || $this->getRemainingCooldownTime() !== null);
+        return $this->locked && (! Cms::config()->security->cooldownDuration || $this->getRemainingCooldownTime() !== null);
     }
 
     /**
@@ -1444,7 +1442,7 @@ XML;
         // If that's the case, just let it return null as if they are past the cooldownDuration.
         if ($this->locked && $this->lockoutDate) {
             $generalConfig = Cms::config();
-            $cooldownDuration = (int) $generalConfig->cooldownDuration;
+            $cooldownDuration = (int) $generalConfig->security->cooldownDuration;
             $cooldownEnd = Date::instance($this->lockoutDate);
 
             if ($cooldownDuration !== 0) {
@@ -1707,7 +1705,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clipboard',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
@@ -1880,7 +1878,7 @@ XML;
 
                     $sessionItems[] = [
                         'id' => sprintf('action-copy-impersonation-url-%s', mt_rand()),
-                        'icon' => 'clipboard',
+                        'icon' => 'clone-dashed',
                         'label' => t('Copy impersonation URL…'),
                         'action' => self::behaviorAction([
                             'type' => 'copyUrl',
@@ -1962,7 +1960,7 @@ XML;
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => $label,
             'action' => self::behaviorAction([
                 'type' => 'copyUrl',
@@ -2118,7 +2116,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $enabled ? Color::Teal : Color::Gray,
                         'label' => t('Two-Step Verification'),
-                        'icon' => $enabled ? 'check' : 'xmark-large',
+                        'icon' => $enabled ? 'check' : 'xmark',
                     ]);
                 }
                 if (! $enabled) {
@@ -2141,7 +2139,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $value ? Color::Teal : Color::Gray,
                         'label' => t('Credentialed'),
-                        'icon' => $value ? 'check' : 'xmark-large',
+                        'icon' => $value ? 'check' : 'xmark',
                     ]);
                 }
         }
@@ -2195,7 +2193,7 @@ XML;
             t('Cooldown Time Remaining') => function () use ($formatter) {
                 if (
                     ! $this->locked ||
-                    ! Cms::config()->cooldownDuration ||
+                    ! Cms::config()->security->cooldownDuration ||
                     ($duration = $this->getRemainingCooldownTime()) === null
                 ) {
                     return false;
@@ -2263,7 +2261,7 @@ XML;
             return false;
         }
 
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             $this->username = $this->email;
         }
 

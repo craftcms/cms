@@ -19,6 +19,7 @@ use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\ElementIndexViewStates;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
@@ -225,7 +226,7 @@ class HandleInertiaRequests extends Middleware
             // settings screens are read-only for it. Other screens that can be
             // read-only, such as releases, pass their own `readOnly` prop.
             'readOnly' => function () use ($request, $generalConfig): bool {
-                $settingsPath = ltrim(trim((string) $generalConfig->cpTrigger, '/').'/settings', '/');
+                $settingsPath = ltrim(trim((string) $generalConfig->routing->cpTrigger, '/').'/settings', '/');
 
                 return ! $generalConfig->allowAdminChanges && $request->is($settingsPath, "$settingsPath/*");
             },
@@ -267,12 +268,14 @@ class HandleInertiaRequests extends Middleware
                     'photoColors' => $currentUser->photoColors(),
                     'admin' => $currentUser->admin,
                     'useShapes' => (bool) ($currentUser->getPreference('useShapes')
-                        ?? $generalConfig->accessibilityDefaults['useShapes']
+                        ?? $generalConfig->cp->accessibilityDefaults['useShapes']
                         ?? false),
                     'underlineLinks' => (bool) ($currentUser->getPreference('underlineLinks')
-                        ?? $generalConfig->accessibilityDefaults['underlineLinks']
+                        ?? $generalConfig->cp->accessibilityDefaults['underlineLinks']
                         ?? false),
                     'aiAssistant' => Assistant::isAvailable(),
+                    // Whether the browser has pushed its element index view states this session (see `view-state-sync.ts`).
+                    'elementIndexViewStatesSynced' => app(ElementIndexViewStates::class)->synced(),
                     'showPermissions' => app(EditUserScreens::class)->showPermissionsScreen(),
                     'showTokens' => app(EditUserScreens::class)->showTokensScreen($currentUser),
                     // Where the AI assistant’s guidance and skills are edited, for its chat to link to.

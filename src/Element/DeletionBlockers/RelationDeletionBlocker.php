@@ -52,6 +52,18 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
         return $this->relationCount !== 0;
     }
 
+    /**
+     * Returns the element type that relates to the elements being deleted.
+     *
+     * @return class-string<ElementInterface>
+     *
+     * @since 6.0.0
+     */
+    public function getSourceElementType(): string
+    {
+        return $this->sourceElementType;
+    }
+
     public function getSummary(): string
     {
         /** @var class-string<ElementInterface> $targetElementType */
@@ -123,7 +135,7 @@ JS, [
                 ]),
             ],
             [
-                'icon' => 'xmark-large',
+                'icon' => 'xmark',
                 'label' => t('Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),

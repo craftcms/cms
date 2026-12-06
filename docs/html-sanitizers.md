@@ -10,7 +10,7 @@ The manager lets plugins and apps:
 - reuse Craft’s default config when defining custom sanitizers
 - build on a named sanitizer’s config
 
-Legacy HtmlPurifier support remains available through the Yii2 adapter layer. The legacy Twig `|purify` filter still uses HtmlPurifier, while `|sanitize` uses the sanitizer manager.
+HtmlPurifier is still available through the Yii2 adapter. The legacy Twig `|purify` filter still uses HtmlPurifier, while `|sanitize` uses the sanitizer manager.
 
 ## Basic Usage
 
@@ -120,7 +120,7 @@ HtmlSanitizers::extend('embedded-content', fn () => new HtmlSanitizer(
 
 ## Building on a Sanitizer’s Config
 
-`config()` returns the `HtmlSanitizerConfig` for a sanitizer, so it can be extended, such as by a field type that needs to allow its own markup on top of whichever sanitizer was selected:
+`config()` returns the `HtmlSanitizerConfig` for a sanitizer so you can build on it. A field type might use it to allow its own markup on top of whichever sanitizer was selected:
 
 ```php
 $config = HtmlSanitizers::config('no-headings');
@@ -138,7 +138,7 @@ Each call builds a new config from the sanitizer’s definition, and doesn’t a
 
 ## Resolution and Caching
 
-Sanitizers are created lazily and cached by name. Register extensions and default callbacks before their sanitizers are first resolved. Replacing a creator or adding a default callback does not change an already-resolved sanitizer. Call `HtmlSanitizers::forgetDrivers()` to clear all resolved instances when an intentional runtime change must take effect.
+The manager creates each sanitizer the first time it’s requested, then caches it by name. Register extensions and default callbacks before their sanitizers are first resolved. Replacing a creator or adding a default callback does not change an already-resolved sanitizer. Call `HtmlSanitizers::forgetDrivers()` to clear all resolved instances when an intentional runtime change must take effect.
 
 Calling `all()` eagerly resolves every registered sanitizer. `getDrivers()` returns only sanitizers that have already been resolved.
 
@@ -149,4 +149,4 @@ Calling `all()` eagerly resolves every registered sanitizer. `getDrivers()` retu
 {{ body|sanitize('links-only') }}
 ```
 
-You may also pass a concrete sanitizer instance from PHP into a template context and use it directly with `|sanitize`.
+You can also pass an `HtmlSanitizerInterface` instance into a template from PHP and use it directly with `|sanitize`.

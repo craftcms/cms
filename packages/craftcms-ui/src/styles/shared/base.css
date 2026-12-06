@@ -265,26 +265,33 @@ craft-chip > [slot='thumbnail'] > .thumb:not(.icon-thumb) svg {
 }
 
 /*
-  An entry type's icon standing in for an entry's thumbnail fills the
-  thumbnail's box with a light fill, and is drawn small and faintly within
-  it, in the entry type's color if it has one, so it reads as decoration
-  rather than content.
+  An icon standing in for an element's thumbnail (its entry type's icon, or
+  an Icon field's value) fills the thumbnail's box with a quiet fill, and is
+  drawn small within it. A colored one takes its color's quiet fill and the
+  text color that goes with it, so it keeps its contrast in every color,
+  white and black included.
 */
 .icon-thumb {
   display: grid;
   place-items: center;
   border-radius: var(--c-radius-sm);
   background-color: var(--c-color-neutral-fill-quiet);
+  box-shadow: inset 0 0 0 1px var(--c-color-neutral-border-quiet);
+  color: var(--c-color-neutral-on-quiet);
 }
 
 .icon-thumb[data-color] {
-  color: var(--c-color-fill-loud);
+  background-color: var(--c-color-fill-quiet);
+  box-shadow: inset 0 0 0 1px var(--c-color-border-quiet);
+  color: var(--c-color-on-quiet);
 }
 
+/* The box's sizes are even, so an even icon size leaves whole pixels around
+   it. Fractional ones would get the icon snapped off center. */
 .icon-thumb > :is(svg, craft-icon) {
-  width: 55%;
-  height: 55%;
-  opacity: 0.3;
+  width: round(55%, 2px);
+  height: round(55%, 2px);
+  opacity: 0.6;
 }
 
 .icon-thumb svg {
@@ -413,17 +420,50 @@ Previously `.readable`
     border-inline-start: 3px solid var(--c-color-neutral-border-normal);
     color: var(--c-text-quiet);
   }
+}
 
-  :not(pre) > code {
-    padding-inline: 0.25em;
-    border-radius: var(--c-radius-sm);
-    background-color: var(--c-surface-sunken);
-  }
+/* A chip pushed toward the theme's extreme from whatever it sits on, pale
+   with dark text or dark with pale text, so it keeps its contrast on a pale
+   fill and a solid alike. A pale surface in the dark theme, such as a solid,
+   only darkens a little, with dark text. Components with a fill of their own
+   set the current surface and border. Callouts and field notices get chips
+   without a prose wrapper. */
+:is(.prose, craft-callout, [slot='tip'], [slot='warning']) code:not(pre code) {
+  font-size: 0.9em;
+  display: inline-flex;
+  padding-inline: var(--c-spacing-sm);
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--c-border-current, var(--c-color-neutral-border-quiet)),
+      transparent 40%
+    );
+  border-radius: var(--c-radius-sm);
+  /* The clamp is 1 on a pale surface and 0 on a dark one. */
+  background-color: light-dark(
+    color-mix(
+      in oklab,
+      var(--c-surface-current, var(--c-surface-default)),
+      white 75%
+    ),
+    oklch(
+      from var(--c-surface-current, var(--c-surface-default))
+        calc(l * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1)))
+        calc(c * (0.6 + 0.32 * clamp(0, (l - 0.55) * 100, 1))) h
+    )
+  );
+  color: light-dark(
+    oklch(from var(--c-surface-current, var(--c-surface-default)) 0.3 c h),
+    oklch(
+      from var(--c-surface-current, var(--c-surface-default))
+        calc(0.93 - 0.73 * clamp(0, (l - 0.55) * 100, 1)) c h
+    )
+  );
 }
 
 .cp-group-heading {
   font-size: var(--c-text-sm);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-prose {
@@ -659,14 +699,16 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
   thead th {
     height: calc(var(--c-size-header) + 1px);
     padding-block: var(--c-spacing-sm);
+    font-weight: 600;
   }
 
   tbody th {
     text-align: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
   }
 
   /* Add a rule to the first cells, unless the header row's border already does */
+  /* stylelint-disable craft/has-subject-only -- anchored on one table */
   &:not(:has(> thead)) tr:first-child {
     th,
     td {
@@ -674,6 +716,7 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
         color-mix(var(--c-color-neutral-border-quiet) 60%, transparent);
     }
   }
+  /* stylelint-enable craft/has-subject-only */
 
   textarea,
   /*
@@ -744,6 +787,7 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     background-color: var(--c-surface-sunken);
   }
 
+  /* stylelint-disable-next-line craft/has-subject-only -- anchored on one table head */
   thead:not(:last-child):not(:has(~ :is(tbody, tfoot) > tr))
     tr:last-child
     > :is(th, td) {
@@ -854,6 +898,7 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     :has(craft-input):not(:has(craft-input[hidden-input]))
   ) {
     /* Set on the controls themselves too, since prefixed inputs (money) set their own */
+    /* stylelint-disable-next-line craft/has-subject-only -- anchored on one cell */
     &,
     & :is(input, textarea, select, .form-control) {
       --c-focus-outline-style: none;
@@ -875,19 +920,19 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     its border and padding so its value follows the swatch, and the cell draws
     the field's focus ring. The swatch keeps its own pointer and focus ring.
   */
+  td craft-input-color {
+    --c-input-border-width: 0px;
+    --c-input-radius: 0px;
+    --c-input-shadow: none;
+    --c-input-spacing-inline: var(--c-spacing-xs);
+  }
+
+  td craft-input-color > input[slot='input'] {
+    --c-focus-outline-style: none;
+  }
+
   td:has(craft-input-color) {
     cursor: text;
-
-    craft-input-color {
-      --c-input-border-width: 0px;
-      --c-input-radius: 0px;
-      --c-input-shadow: none;
-      --c-input-spacing-inline: var(--c-spacing-xs);
-    }
-
-    craft-input-color > input[slot='input'] {
-      --c-focus-outline-style: none;
-    }
 
     &:has(craft-input-color > input[slot='input']:focus-visible) {
       outline: var(--c-focus-outline-width) solid var(--c-color-focus-outline);

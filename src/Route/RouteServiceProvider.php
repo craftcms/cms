@@ -63,6 +63,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Override;
 
 /**
@@ -107,6 +108,10 @@ class RouteServiceProvider extends ServiceProvider
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, ResolveSite::class);
         $kernel->addToMiddlewarePriorityAfter(SubstituteBindings::class, ResolveElementRoute::class);
         $kernel->addToMiddlewarePriorityAfter([StartSession::class, StartSessionWithoutPersistence::class, StartLazySession::class], PreventStaleDatabaseReads::class);
+        $kernel->addToMiddlewarePriorityAfter(
+            [StartSession::class, StartSessionWithoutPersistence::class, StartLazySession::class, ShareErrorsFromSession::class],
+            PreventRequestForgery::class,
+        );
         $globalMiddleware = array_map(
             fn (string $middleware): string => $middleware === LaravelMaintenanceMiddleware::class
                 ? CraftMaintenanceMiddleware::class
@@ -144,8 +149,8 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         URL::defaults([
-            'cpTrigger' => trim((string) Cms::config()->cpTrigger, '/') ?: null,
-            'actionTrigger' => trim(Cms::config()->actionTrigger, '/'),
+            'cpTrigger' => trim((string) Cms::config()->routing->cpTrigger, '/') ?: null,
+            'actionTrigger' => trim(Cms::config()->routing->actionTrigger, '/'),
         ]);
 
         $router->patterns($routes->tokens);
@@ -220,7 +225,7 @@ class RouteServiceProvider extends ServiceProvider
 
     private function bootMiddleware(Router $router): void
     {
-        if (Cms::config()->authGuard === null) {
+        if (Cms::config()->security->authGuard === null) {
             $router->aliasMiddleware('password.confirm', RequireConfirmedPassword::class);
         }
 

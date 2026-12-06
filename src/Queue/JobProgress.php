@@ -104,7 +104,7 @@ readonly class JobProgress
     public function jobsQuery(): Builder
     {
         $delay = match (DB::connection()->getDriverName()) {
-            'mysql' => 'GREATEST(?, UNIX_TIMESTAMP(dateCreated) + delay)',
+            'mysql', 'mariadb' => 'GREATEST(?, UNIX_TIMESTAMP(dateCreated) + delay)',
             'pgsql' => 'GREATEST(?, EXTRACT(EPOCH FROM "dateCreated") + delay)',
             'sqlite' => 'MAX(?, CAST(strftime(\'%s\', dateCreated) AS INTEGER) + delay)',
             default => throw new RuntimeException('Unsupported database driver: '.DB::connection()->getDriverName()),
@@ -242,7 +242,7 @@ readonly class JobProgress
             ->whereIn('status', $this->statusesThatCanTransitionTo(JobStatus::Cancelled))
             ->update(['status' => JobStatus::Cancelled->value]);
 
-        $queueNames = array_unique([Cms::config()->queueName, Cms::config()->lowPriorityQueueName]);
+        $queueNames = array_unique([Cms::config()->queue->name, Cms::config()->queue->lowPriorityName]);
         $failer = app('queue.failer');
 
         foreach ($queueNames as $queueName) {

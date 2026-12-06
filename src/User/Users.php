@@ -63,7 +63,6 @@ use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Exception;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -266,7 +265,7 @@ class Users
      */
     public function sendPasswordResetEmail(User $user): bool
     {
-        return Password::broker(Cms::config()->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
+        return Password::broker(Cms::config()->security->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
     }
 
     /**
@@ -320,7 +319,7 @@ class Users
      */
     public function getEmailVerifyUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getVerifyEmailPath();
+        $fePath = Cms::config()->routing->getVerifyEmailPath();
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::VerifyEmail->value, $token);
     }
@@ -336,7 +335,7 @@ class Users
      */
     public function getPasswordResetUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getSetPasswordPath();
+        $fePath = Cms::config()->routing->getSetPasswordPath();
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::SetPassword->value, $token);
     }
@@ -363,7 +362,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -538,7 +537,7 @@ class Users
             'invalidLoginCount' => null,
         ];
 
-        if (Cms::config()->storeUserIps) {
+        if (Cms::config()->security->storeUserIps) {
             $changes['lastLoginAttemptIp'] = request()->ip();
         }
 
@@ -546,7 +545,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -566,11 +565,11 @@ class Users
             $now = now('UTC');
             $changes = ['lastInvalidLoginDate' => $now];
 
-            if (Cms::config()->storeUserIps) {
+            if (Cms::config()->security->storeUserIps) {
                 $changes['lastLoginAttemptIp'] = request()->ip();
             }
 
-            $maxInvalidLogins = Cms::config()->maxInvalidLogins;
+            $maxInvalidLogins = Cms::config()->security->maxInvalidLogins;
             $alreadyLocked = (bool) $userModel->locked;
 
             if ($maxInvalidLogins) {
@@ -596,7 +595,7 @@ class Users
         }
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -626,7 +625,7 @@ class Users
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -651,7 +650,7 @@ class Users
         event(new UserDeactivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -674,7 +673,7 @@ class Users
         if ($userModel->pending) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -709,7 +708,7 @@ class Users
         event(new UserUnlocked($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -738,7 +737,7 @@ class Users
         event(new UserSuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -842,7 +841,7 @@ class Users
         }
 
         $changes = ['email' => $user->unverifiedEmail, 'unverifiedEmail' => null];
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             $changes['username'] = $user->unverifiedEmail;
         }
 
@@ -909,7 +908,7 @@ class Users
         event(new UserUnsuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -981,14 +980,14 @@ class Users
         $this->validateUserChanges($user, $changes);
 
         /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->getAuthPasswordBroker());
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
         $token = $broker->createToken($user);
 
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
 
         return $token;
@@ -1005,7 +1004,7 @@ class Users
      */
     public function purgeExpiredPendingUsers(): void
     {
-        if (Cms::config()->purgePendingUsersDuration === 0) {
+        if (Cms::config()->garbageCollection->purgePendingUsersDuration === 0) {
             return;
         }
 
@@ -1015,7 +1014,7 @@ class Users
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
                     ->whereColumn('password_reset_tokens.email', 'users.email')
                     // Laravel's password broker writes this table, in the system time zone
-                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->purgePendingUsersDuration)->toDateTimeString());
+                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
             ->cursor()
             ->each(function (User $user) {
@@ -1118,7 +1117,9 @@ class Users
             newGroupIds: $newGroupIds,
         ));
 
-        $this->invalidateIndexCaches();
+        if ($user = $this->getUserById($userId)) {
+            $this->invalidateIndexCaches($user);
+        }
 
         return true;
     }
@@ -1254,7 +1255,7 @@ class Users
         }
 
         return $userModel->invalidLoginWindowStart
-            ->addSeconds(Cms::config()->invalidLoginWindowDuration)
+            ->addSeconds(Cms::config()->security->invalidLoginWindowDuration)
             ->isFuture();
     }
 
@@ -1296,7 +1297,7 @@ class Users
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if (Cms::config()->baseCpUrl || $isCpRequest) {
+        if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
             $url = Url::cpUrl($cpPath, $params, $scheme);
         } else {
             $path = Url::prependCpTrigger($cpPath);
@@ -1332,8 +1333,12 @@ class Users
         return ! $maxUsers || $maxUsers > User::find()->status(null)->count();
     }
 
-    private function invalidateIndexCaches(): void
+    /**
+     * Invalidates the user’s element caches, including cached element index queries, after a change that doesn’t
+     * save the user element.
+     */
+    private function invalidateIndexCaches(User $user): void
     {
-        TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+        $this->elementCaches->invalidateForElement($user);
     }
 }

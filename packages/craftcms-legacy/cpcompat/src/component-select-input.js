@@ -51,6 +51,7 @@
       $components: null,
       $addBtn: null,
       $createBtn: null,
+      $replacedComponent: null,
 
       _initialized: false,
 
@@ -81,6 +82,16 @@
             const $button = $(ev.currentTarget);
             this.addComponent($button.data('type'), $button.data('id'));
           });
+
+          // Options hide the menu after they're activated, so the replaced chip
+          // has already been captured by then
+          this._handleMenuHide = () => {
+            this.$replacedComponent = null;
+          };
+          this.$addBtn
+            .disclosureMenu()
+            .data('disclosureMenu')
+            .on('hide', this._handleMenuHide);
         }
 
         if (this.$createBtn.length && this.settings.createAction) {
@@ -431,11 +442,18 @@
 
         if (this.$addBtn.length) {
           actions.push({
-            icon: async () => await Craft.ui.icon('arrows-rotate'),
+            icon: async () => await Craft.ui.icon('arrow-right-arrow-left'),
             label: Craft.t('app', 'Replace'),
             callback: () => {
-              const menu = this.$addBtn.disclosureMenu().data('disclosureMenu');
+              // See the Move-forward comment above.
+              const componentSelect = $component
+                .closest('.componentselect')
+                .data('componentSelect');
+              const menu = componentSelect.$addBtn
+                .disclosureMenu()
+                .data('disclosureMenu');
               menu.$alignmentElement = $component;
+              componentSelect.$replacedComponent = $component;
               menu.show();
             },
           });
@@ -621,6 +639,7 @@
       },
 
       async addComponent(type, id, addToMenu = false) {
+        const $replacedComponent = this.$replacedComponent;
         const disclosureMenu = this.$addBtn.length
           ? this.$addBtn.disclosureMenu().data('disclosureMenu')
           : null;
@@ -643,12 +662,22 @@
           }
         );
 
-        if (!this.canAddMoreComponents()) {
-          this.removeComponent(this.getComponents().last(), false);
+        const $component = $(data.components[type][id][0]);
+
+        if ($replacedComponent && this.$components.is($replacedComponent)) {
+          // Put the new chip in the replaced chip's place
+          this.insertComponent($component);
+          $component
+            .closest('li')
+            .insertAfter($replacedComponent.closest('li'));
+          this.removeComponent($replacedComponent, false);
+        } else {
+          if (!this.canAddMoreComponents()) {
+            this.removeComponent(this.getComponents().last(), false);
+          }
+          this.insertComponent($component);
         }
 
-        const $component = $(data.components[type][id][0]);
-        this.insertComponent($component);
         this.addComponents($component);
         let $item = $component;
 
@@ -693,6 +722,9 @@
         delete this.componentSelect;
         delete this.componentSort;
         this.getOptions().off('activate');
+        if (this._handleMenuHide) {
+          this.$addBtn.data('disclosureMenu').off('hide', this._handleMenuHide);
+        }
         this.$createBtn.off('activate');
         this.base();
       },

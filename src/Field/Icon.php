@@ -176,7 +176,7 @@ class Icon extends Field implements InlineEditableFieldInterface, MergeableField
                 ->control(Lightswitch::make('includeProIcons')->value($this->includeProIcons))
                 ->visible(in_array(IconSets::FONT_AWESOME, $this->iconSets, true)),
         ])->when(
-            Cms::config()->enableGql,
+            Cms::config()->gql->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -238,7 +238,7 @@ class Icon extends Field implements InlineEditableFieldInterface, MergeableField
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size, ImageTransformMode $mode = ImageTransformMode::Fit): ?string
     {
         /** @var IconData|null $value */
-        return $value ? Html::tag('div', Icons::svg($value->serialize()), ['class' => 'cp-icon']) : null;
+        return $value ? Icons::thumbHtml($value->serialize()) : null;
     }
 
     #[Override]

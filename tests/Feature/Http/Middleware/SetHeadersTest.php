@@ -6,6 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseHeaders as ResponseHeaderAccumulator;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\TemplateManager;
@@ -41,7 +42,7 @@ it('passes through non-Response values', function () {
 });
 
 it('sets no-cache headers for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->cpTrigger);
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
     $request->setMethod('GET');
 
     $response = $this->middleware->handle($request, fn () => new Response);
@@ -50,7 +51,7 @@ it('sets no-cache headers for CP requests', function () {
 });
 
 it('sets X-Robots-Tag header for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->cpTrigger);
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
     $request->setMethod('GET');
 
     $response = $this->middleware->handle($request, fn () => new Response);
@@ -59,7 +60,7 @@ it('sets X-Robots-Tag header for CP requests', function () {
 });
 
 it('sets Content-Security-Policy header for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->cpTrigger);
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
     $request->setMethod('GET');
 
     $response = $this->middleware->handle($request, fn () => new Response);
@@ -68,7 +69,7 @@ it('sets Content-Security-Policy header for CP requests', function () {
 });
 
 it('sets X-Frame-Options header for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->cpTrigger);
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
     $request->setMethod('GET');
 
     $response = $this->middleware->handle($request, fn () => new Response);
@@ -77,7 +78,7 @@ it('sets X-Frame-Options header for CP requests', function () {
 });
 
 it('sets X-Content-Type-Options header for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->cpTrigger);
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
     $request->setMethod('GET');
 
     $response = $this->middleware->handle($request, fn () => new Response);
@@ -86,7 +87,7 @@ it('sets X-Content-Type-Options header for CP requests', function () {
 });
 
 it('sets no-cache headers for action requests', function () {
-    $request = Request::create('/'.Cms::config()->actionTrigger.'/test');
+    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/test');
 
     $response = $this->middleware->handle($request, fn () => new Response);
 
@@ -103,24 +104,19 @@ it('sets X-Robots-Tag header when disallowRobots is true', function () {
     expect($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
-it('sets X-Robots-Tag header when token param is present', function () {
-    $request = Request::create('foo', parameters: [
-        HandleTokenRequest::TOKEN_KEY => 'test-token',
-    ]);
+it('sets X-Robots-Tag header for token requests', function (bool $inHeader) {
+    Route::middleware(['web', 'craft'])->get('token-page', fn () => 'page');
+    $token = app(RouteTokens::class)->createToken('token-page');
 
-    $response = $this->middleware->handle($request, fn () => new Response);
+    $response = $inHeader
+        ? $this->get('/', [HandleTokenRequest::TOKEN_HEADER => $token])
+        : $this->get('/?'.Cms::config()->tokenParam.'='.$token);
 
-    expect($response->headers->get('X-Robots-Tag'))->toBe('none');
-});
-
-it('sets X-Robots-Tag header when token header is present', function () {
-    $request = Request::create('foo');
-    $request->headers->set(HandleTokenRequest::TOKEN_HEADER, 'test-token');
-
-    $response = $this->middleware->handle($request, fn () => new Response);
-
-    expect($response->headers->get('X-Robots-Tag'))->toBe('none');
-});
+    expect($response->assertOk()->headers->get('X-Robots-Tag'))->toBe('none');
+})->with([
+    'token param' => false,
+    'token header' => true,
+]);
 
 it('does not set X-Robots-Tag header for normal site requests', function () {
     $this->generalConfig->disallowRobots(false);
@@ -292,10 +288,11 @@ it('sets no-cache headers for site token requests', function () {
     });
 
     $response = $this->get('/site-token-page?'.http_build_query([
-        Cms::config()->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
     ]))->assertOk();
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
 it('keeps headers queued before a redirect', function (string $source) {

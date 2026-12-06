@@ -167,7 +167,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
                     ->control(Lightswitch::make('allowCustomAlpha')->value($this->allowCustomAlpha)),
             ])->dependsOn('settings.allowCustomColors'),
         ))->when(
-            Cms::config()->enableGql,
+            Cms::config()->gql->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -323,14 +323,14 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
                 if ($value === null) {
                     return;
                 }
-                new ColorRule(allowAlpha: true)->validate($this->getUiLabel(), $value, $fail);
+                new ColorRule(allowAlpha: true)->validate(':attribute', $value, $fail);
 
                 if (
                     (! $this->allowCustomColors || (! $this->allowCustomAlpha && $value->getAlpha() < 1)) &&
                     Collection::make($this->palette)->doesntContain(fn (array $color) => $color['color'] === $value->getHex())
                 ) {
                     $fail(t('{attribute} is invalid.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

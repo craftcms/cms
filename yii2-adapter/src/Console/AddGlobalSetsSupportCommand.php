@@ -21,12 +21,12 @@ class AddGlobalSetsSupportCommand extends Command
     use CraftCommand;
 
     protected $signature = 'craft:add-global-sets-support
-        {--force : Force the operation to run when in production or when allowAdminChanges is disabled.}
+        {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
     protected $description = 'Adds support for global sets';
 
-    public function handle(Migrator $migrator): void
+    public function handle(Migrator $migrator): int
     {
         $schema = Craft::$app->getDb()->getSchema();
         $globalSetsTable = $schema->getRawTableName(LegacyTable::GLOBALSETS);
@@ -34,11 +34,11 @@ class AddGlobalSetsSupportCommand extends Command
         if (Schema::hasTable($globalSetsTable)) {
             $this->info("<fg=cyan>$globalSetsTable</> table already exists.");
 
-            return;
+            return self::SUCCESS;
         }
 
-        if (!$this->confirmToProceed('Application In Production or allowAdminChanges is disabled.')) {
-            return;
+        if (!$this->confirmToProceed('Admin changes are disallowed for this environment.')) {
+            return self::FAILURE;
         }
 
         $this->components->task(
@@ -72,12 +72,12 @@ class AddGlobalSetsSupportCommand extends Command
         );
 
         DeprecatedConcepts::resetSupport();
+
+        return self::SUCCESS;
     }
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return function() {
-            return $this->getLaravel()->environment() === 'production' || !Cms::config()->allowAdminChanges;
-        };
+        return fn() => !Cms::config()->allowAdminChanges;
     }
 }

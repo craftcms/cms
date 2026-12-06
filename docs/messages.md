@@ -2,9 +2,9 @@
 
 Messages are the short-lived feedback the control panel shows after something happens: "Entry
 saved.", "Couldn’t save entry.", "Draft applied." Every message, whether it comes from a PHP
-controller, a JSON response, Vue code, legacy JavaScript, or a plugin, goes through **one queue**
-and is drawn by **one display**, so it looks and behaves the same wherever it came from, and it's
-never shown twice.
+controller, a JSON response, Vue code, legacy JavaScript, or a plugin, goes through one queue and is
+drawn by one display. It looks and behaves the same wherever it came from, and it's never shown
+twice.
 
 > Messages are ephemeral. Anything someone needs to find again belongs in the
 > [activity timeline](activity-logging.md) or the notification center, which are separate systems.
@@ -75,9 +75,9 @@ window `craft-message` event            ─────────────�
 `showMessage()` drops any message it has already shown, hands a message with a `target` to that
 inline outlet, and sends everything else to the default display.
 
-**A message is stored for the next page only when there is a next page.** Redirects flash it to the
-session; JSON responses return it in the body and store nothing. This keeps a message from turning
-up later on an unrelated page.
+A message is stored for the next page only when there _is_ a next page. Redirects flash it to the
+session, while JSON responses return it in the body and store nothing. This keeps a message from
+turning up later on an unrelated page.
 
 ## Sending Messages from PHP
 
@@ -107,15 +107,15 @@ A control panel JSON response looks like this:
 {
   "message": "Settings saved.",
   "messages": [
-    {"id": "9b1f…", "type": "success", "message": "Settings saved.", "settings": {"icon": "check", "iconLabel": "Success"}, "target": null}
+    {"id": "9b1f…", "type": "success", "message": "Settings saved.", "settings": {"icon": "circle-check", "iconLabel": "Success"}, "target": null}
   ],
-  "notificationSettings": {"icon": "check", "iconLabel": "Success", "id": "9b1f…"}
+  "notificationSettings": {"icon": "circle-check", "iconLabel": "Success", "id": "9b1f…"}
 }
 ```
 
 `message` and `notificationSettings` are there for older JavaScript that calls
-`Craft.cp.displaySuccess(data.message, data.notificationSettings)`. The id rides along in the
-settings, so that call and the new path never show the message twice.
+`Craft.cp.displaySuccess(data.message, data.notificationSettings)`. The settings also carry the id,
+so that call and the new path never show the message twice.
 
 ### With `Flash` directly
 
@@ -132,9 +132,9 @@ return to_route('craft.cp.settings.sites.index');
 ```
 
 Each method takes `(?string $default, array $settings = [], ?string $target = null)` and returns the
-message it flashed (or `null`). The first argument is a *default*: a signed `successMessage` or
-`failMessage` request param (or a plain `notice` param, for `notice()`) takes precedence, which is
-how front-end forms customise the text.
+message text it flashed (or `null`). The first argument is a *default*: a signed `successMessage` or
+`failMessage` request param (or a plain `notice` param, for `notice()`) takes precedence. Front-end
+forms customise the text that way.
 
 On control panel requests the message is added to the `cp-messages` session list with an id and the
 type's default settings. On site requests it's written to Laravel's plain `notice`, `success` or
@@ -371,7 +371,7 @@ pressed, or holds keyboard focus.
 ### Timing
 
 - Messages close themselves after the user's **Notification duration** preference.
-- **Errors, and messages with a link, button or form field in their details, stay until dismissed.**
+- Errors, and messages with a link, button or form field in their details, stay until dismissed.
 - Timers pause while the stack is spread out or pressed, and while the browser tab is hidden, then
   resume with the time they had left.
 - `settings.persist` keeps any message until it's dismissed.
@@ -414,12 +414,11 @@ These CSS custom properties on `.cp-messages` control the layout:
 | `--cp-messages-inset` | `var(--c-spacing-md)` (8px); `16px` below 600px | Distance from the screen edges. |
 | `--cp-messages-duration` | `400ms` | Animation duration. |
 
-And these static properties on `Craft.CP.Notification`:
+The number of messages shown at once is fixed at five. Older ones stay hidden until newer ones close.
 
-| Property | Default | Description |
-| --- | --- | --- |
-| `visibleCount` | `5` | How many of the newest messages are shown. |
-| `autoClose` | `true` | Whether messages close themselves at all. |
+`Craft.CP.Notification.autoClose` (`true` by default) only applies to notifications built directly
+with `new Craft.CP.Notification()`. Setting it to `false` does _not_ stop messages shown through
+`Craft.cp.displayNotification()` or its helpers from closing themselves.
 
 ## Deduplication
 

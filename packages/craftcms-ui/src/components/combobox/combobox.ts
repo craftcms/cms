@@ -15,8 +15,7 @@ import {formControlStyles, type SlotFactory} from '@src/mixins/FormControl';
 import {FormControl} from '@src/mixins/FormControl';
 import {FormAssociated, type FormValue} from '@src/mixins/FormAssociated';
 import visuallyHiddenStyles from '@src/styles/visually-hidden.styles.js';
-import {colors} from '@src/constants/colors';
-import {variants} from '@src/constants/variants';
+import {markColor} from '@src/utilities/mark-color';
 import {claimEscape} from '@src/utilities/overlay-escape';
 import {claimOutsidePress} from '@src/utilities/overlay-outside-press';
 import {layerStyles} from '@src/utilities/overlay-layer';
@@ -66,17 +65,6 @@ export interface ComboboxOptGroup {
 export type ComboboxItem = ComboboxOption | ComboboxOptGroup;
 
 export type ComboboxValue = string | string[];
-
-/**
- * Resolves a palette or variant name to its loud fill token, as
- * `craft-indicator` does, and passes any other color through.
- */
-function iconColor(color: string): string {
-  return (colors as string[]).includes(color) ||
-    (variants as string[]).includes(color)
-    ? `var(--c-color-${color}-fill-loud)`
-    : color;
-}
 
 /** A `value` attribute or property, read as a list of values. */
 function toList(value: unknown): string[] {
@@ -178,6 +166,9 @@ export default class CraftCombobox extends FormAssociated(
    */
   @property({type: Boolean, attribute: 'show-all-on-empty'})
   showAllOnEmpty = false;
+
+  /** Renders the textbox value in a monospace font. */
+  @property({reflect: true, type: Boolean}) monospace = false;
 
   /** Whether the form refuses to submit without a value. */
   @property({type: Boolean}) required = false;
@@ -1045,7 +1036,7 @@ export default class CraftCombobox extends FormAssociated(
       : nothing}${data.icon
       ? html`<craft-icon
           name="${data.icon}"
-          style=${data.color ? `color: ${iconColor(data.color)}` : nothing}
+          style=${data.color ? `color: ${markColor(data.color)}` : nothing}
         ></craft-icon>`
       : nothing}`;
   }
@@ -1162,7 +1153,7 @@ export default class CraftCombobox extends FormAssociated(
             ? html`<craft-icon
                 class="prefix"
                 name=${icon}
-                style=${color ? `color: ${iconColor(color)}` : nothing}
+                style=${color ? `color: ${markColor(color)}` : nothing}
               ></craft-icon>`
             : indicator
               ? html`<span class="prefix prefix--indicator">
@@ -1184,7 +1175,7 @@ export default class CraftCombobox extends FormAssociated(
                 @mousedown=${(e: Event) => e.preventDefault()}
                 @click=${this.#clear}
               >
-                <craft-icon name="xmark-large"></craft-icon>
+                <craft-icon name="xmark"></craft-icon>
               </craft-button>`
             : nothing}
           <craft-icon

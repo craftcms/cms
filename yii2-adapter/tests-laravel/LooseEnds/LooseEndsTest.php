@@ -5,8 +5,15 @@ declare(strict_types=1);
 use Composer\InstalledVersions;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\mail\transportadapters\Smtp;
+use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Asset\Contracts\AssetTransformDriver;
+use CraftCms\Cms\Asset\Data\AssetTransformDriverDefinition;
+use CraftCms\Cms\Asset\Data\AssetTransformRequest;
+use CraftCms\Cms\Asset\Data\AssetTransformResult;
+use CraftCms\Cms\Asset\Exceptions\InvalidAssetTransformException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -54,6 +61,70 @@ it('ignores legacy usage from installed packages', function(): void {
     $usage->add('project', 'Used by the project.', base_path('modules/Module.php'), 10);
 
     expect(array_column($usage->pending(), 'key'))->toBe(['project']);
+});
+
+it('tracks usage from plugins installed from a local path apart from the project’s', function(): void {
+    // `craftcms/cms-assets` is installed from a `path` repository here, and `guzzlehttp/guzzle` from Packagist.
+    app()->instance(Plugins::class, app()->make(Plugins::class, ['composerPlugins' => [
+        'craftcms/cms-assets' => ['handle' => 'local-plugin', 'name' => 'Local Plugin', 'class' => 'Local\\Plugin'],
+        'guzzlehttp/guzzle' => ['handle' => 'vendor-plugin', 'name' => 'Vendor Plugin', 'class' => 'Vendor\\Plugin'],
+    ]]));
+    $this->actingAs(User::factory()->admin()->create());
+    $usage = app(LegacyUsage::class);
+    $files = [
+        // The same path relative to the project root and to the plugin, which must still be tracked apart.
+        base_path('composer.json'),
+        InstalledVersions::getInstallPath('craftcms/cms-assets') . '/composer.json',
+        InstalledVersions::getInstallPath('guzzlehttp/guzzle') . '/src/Client.php',
+    ];
+
+    foreach ($files as $file) {
+        $usage->add('craft-variable.app', '`craft.app` is used.', $file, 3);
+    }
+
+    $usage->flush();
+
+    expect(app(LooseEndsStore::class)->usages()->map(fn($row) => [$row->plugin, $row->file])->sortBy(0)->values()->all())
+        ->toBe([[null, 'composer.json'], ['local-plugin', 'composer.json']])
+        // The plugin leads the path it's relative to, outside the monospaced path.
+        ->and(LooseEndsUtility::contentHtml())->toMatch('#Local Plugin\s*</span>.*?<code>composer\.json:3</code>#s');
+
+    $plugins = fn(string $source) => collect(LooseEndsUtility::report($source)['sections'])
+        ->flatMap(fn(array $section) => $section['items'])
+        ->map(fn(array $item) => $item['plugin']['handle'] ?? null)
+        ->unique()->values()->all();
+    $filters = fn(string $source) => collect(collect(LooseEndsUtility::report($source)['sections'])->firstWhere('key', 'code')['filters'])
+        ->map(fn(array $filter) => [$filter['label'], $filter['count'], $filter['current']])->all();
+
+    expect($plugins(''))->toEqualCanonicalizing([null, 'local-plugin'])
+        ->and($plugins('project'))->toBe([null])
+        ->and($plugins('plugin:local-plugin'))->toBe(['local-plugin'])
+        // An unknown source shows everything, rather than an empty report.
+        ->and($plugins('plugin:vendor-plugin'))->toEqualCanonicalizing([null, 'local-plugin'])
+        ->and($filters('plugin:local-plugin'))->toBe([['All issues', 2, false], ['Project only', 1, false], ['Local Plugin', 1, true]])
+        ->and($filters('nope')[0][2])->toBeTrue();
+});
+
+it('adds the plugin column to a table created without it', function(): void {
+    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table) {
+        $table->increments('id');
+        $table->string('key');
+        $table->char('fingerprint', 40);
+        $table->string('section', 20);
+        $table->string('severity', 20);
+        $table->text('message');
+        $table->text('file')->nullable();
+        $table->unsignedInteger('line')->nullable();
+        $table->dateTime('lastSeen');
+        $table->unique(['key', 'fingerprint']);
+    });
+
+    LegacyUsage::record('project', 'Used by the project.', base_path('modules/Module.php'), 10);
+    app(LegacyUsage::class)->flush();
+
+    expect(app(LooseEndsStore::class)->usages()->pluck('key')->all())->toBe(['project'])
+        // Without plugin usage, there's nothing to filter by.
+        ->and(collect(LooseEndsUtility::report()['sections'])->pluck('filters')->flatten()->all())->toBe([]);
 });
 
 it('saves usage after each queue job, not only when the worker exits', function(): void {
@@ -265,7 +336,7 @@ it('reports a Yii cache component until a Laravel cache store is configured', fu
         ->and($withConfigFile)->toBeNull();
 });
 
-it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscore Craft 5 added', function(): void {
+it('reports Craft 5 environment variables with the values their replacements need', function(array $vars, string $expected, bool $databaseConfig = true): void {
     $set = function(string $name, ?string $value): void {
         putenv($value === null ? $name : "$name=$value");
 
@@ -275,9 +346,22 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
     };
-    $original = ['CRAFT_DB_TABLE_PREFIX' => getenv('CRAFT_DB_TABLE_PREFIX') ?: null, 'DB_PREFIX' => getenv('DB_PREFIX') ?: null];
-    $set('CRAFT_DB_TABLE_PREFIX', 'craft');
-    $set('DB_PREFIX', '');
+    $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
+
+    $defaultConnection = Config::get('database.default');
+    $configPath = $this->app->configPath();
+    $emptyConfigPath = sys_get_temp_dir() . '/craft-config-' . bin2hex(random_bytes(8));
+    mkdir($emptyConfigPath);
+    Config::set('database.connections.primary', Config::get("database.connections.$defaultConnection"));
+    Config::set('database.default', 'primary');
+
+    if (!$databaseConfig) {
+        $this->app->useConfigPath($emptyConfigPath);
+    }
+
+    foreach ($vars as $name => $value) {
+        $set($name, $value);
+    }
 
     try {
         $detail = app(LooseEndsChecks::class)->legacyEnvVars()[0]->detail ?? '';
@@ -285,10 +369,28 @@ it('reports a Craft 5 table prefix when `DB_PREFIX` is empty, with the underscor
         foreach ($original as $name => $value) {
             $set($name, $value);
         }
+
+        $this->app->useConfigPath($configPath);
+        Config::set('database.default', $defaultConnection);
+        rmdir($emptyConfigPath);
     }
 
-    expect($detail)->toContain('`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`');
-});
+    expect($detail)->toContain($expected);
+})->with([
+    'table prefix, with the underscore Craft 5 added, when `DB_PREFIX` is empty' => [
+        ['CRAFT_DB_TABLE_PREFIX' => 'craft', 'DB_PREFIX' => ''],
+        '`CRAFT_DB_TABLE_PREFIX` → `DB_PREFIX=craft_`',
+    ],
+    'driver, as the default connection with `config/database.php`' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        '`CRAFT_DB_DRIVER` → `DB_CONNECTION=primary`',
+    ],
+    'driver, as the connection’s driver without `config/database.php`' => [
+        ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
+        fn() => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
+        false,
+    ],
+]);
 
 it('reports sites whose base URL uses `@web`, including through an environment variable', function(): void {
     $original = getenv('LOOSE_ENDS_SITE_URL');
@@ -339,6 +441,63 @@ it('reports a Craft 5 mail transport adapter until a Laravel mailer is chosen', 
 
     expect($title)->toBe('Email is sent through the “SMTP” transport adapter saved in the project config.')
         ->and($afterChoosing)->toBe([]);
+});
+
+it('reports volumes with a separate Craft 5 transform filesystem until a transform disk is chosen', function(): void {
+    ProjectConfig::set('volumes', [
+        'uid-photos' => ['handle' => 'photos', 'fs' => 'photos', 'transformFs' => 'transforms'],
+        // Volumes migrated to Craft 6 store their disk as `disk`, not `fs`
+        'uid-same' => ['handle' => 'same', 'disk' => 'same', 'transformFs' => 'same'],
+        'uid-chosen' => ['handle' => 'chosen', 'fs' => 'chosen', 'transformFs' => 'transforms', 'assetTransformer' => 'craft'],
+        'uid-unset-env' => ['handle' => 'unsetEnv', 'fs' => 'unsetEnv', 'transformFs' => 'transforms', 'assetTransformer' => '$LOOSE_ENDS_UNSET_TRANSFORMER'],
+        // The disk's deprecated asset_transformer key chooses the transformer, through the scoped disk
+        'uid-disk-chosen' => ['handle' => 'diskChosen', 'disk' => 'disk-chosen-child', 'transformFs' => 'transforms'],
+    ]);
+    config()->set('filesystems.disks.disk-chosen', ['driver' => 'local', 'root' => storage_path('framework/testing/disk-chosen'), 'asset_transformer' => 'craft']);
+    config()->set('filesystems.disks.disk-chosen-child', ['driver' => 'scoped', 'disk' => 'disk-chosen', 'prefix' => 'child']);
+    Cms::config()->assets->addTransformer('craft', []);
+
+    $finding = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    Cms::config()->assets->addTransformer('craft', ['outputDisk' => '']);
+    $emptyDisk = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    Cms::config()->assets->addTransformer('craft', ['outputDisk' => 'transforms']);
+    $afterChoosing = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    // The default is another craft transformer that still stores transforms on the source disk
+    Cms::config()->assets->addTransformer('craft-private', ['driver' => 'craft'])->defaultTransformer('craft-private');
+    $craftDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    // The default's driver isn't registered, so volumes fall back to craft, which has no output disk
+    Cms::config()->assets->addTransformer('craft', [])->addTransformer('imgix', ['driver' => 'imgix'])->defaultTransformer('imgix');
+    $unregisteredDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    // The default's driver can't be built from its settings, so volumes fall back to craft
+    app(AssetTransformers::class)->extend('imgix', fn() => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
+    $unbuildableDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    // The default doesn't store transforms
+    app(AssetTransformers::class)->forgetTransformers()->extend('imgix', fn() => new class() implements AssetTransformDriver {
+        public function definition(): AssetTransformDriverDefinition
+        {
+            return new AssetTransformDriverDefinition();
+        }
+
+        public function transform(AssetTransformRequest $request): AssetTransformResult
+        {
+            return new AssetTransformResult('/imgix.jpg', 'image/jpeg');
+        }
+    });
+    $otherDriverDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
+
+    expect($finding?->detail)->toBe('photos → transforms, unsetEnv → transforms')
+        ->and($emptyDisk?->detail)->toBe('photos → transforms, unsetEnv → transforms')
+        ->and($afterChoosing)->toBeNull()
+        ->and($craftDefault?->detail)->toBe('photos → transforms, unsetEnv → transforms')
+        ->and($unregisteredDefault?->detail)->toBe('photos → transforms, unsetEnv → transforms')
+        ->and($unbuildableDefault?->detail)->toBe('photos → transforms, unsetEnv → transforms')
+        ->and($otherDriverDefault)->toBeNull();
 });
 
 it('doesn’t claim nothing depends on the adapter when recorded usage can’t be read', function(): void {

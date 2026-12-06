@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use craft\base\Event as YiiEvent;
 use craft\console\User as ConsoleUser;
 use craft\elements\User as UserElement;
+use craft\events\AuthenticateUserEvent;
 use craft\services\Users as LegacyUsers;
+use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Yii2Adapter\IdentityWrapper;
 use Illuminate\Auth\Events\Authenticated;
@@ -21,11 +24,28 @@ use yii\web\IdentityInterface;
 use function CraftCms\Cms\craftAuth;
 
 beforeEach(function() {
-    Cms::config()->authGuard = 'craft';
-    Cms::config()->authPasswordBroker = 'craft';
+    Cms::config()->security->authGuard = 'craft';
+    Cms::config()->security->authPasswordBroker = 'craft';
 
     $this->legacyUser = app('Craft')->getUser();
     $this->authUser = new GenericUser(['id' => 42, 'password' => '']);
+});
+
+it('passes the passkey user as the legacy before-authenticate sender', function() {
+    $user = new UserElement(['id' => 42]);
+    $listener = function(AuthenticateUserEvent $event) use ($user) {
+        expect($event->sender)->toBe($user)
+            ->and($event->password)->toBeNull();
+        $event->performAuthentication = false;
+    };
+
+    YiiEvent::on(UserElement::class, UserElement::EVENT_BEFORE_AUTHENTICATE, $listener);
+
+    try {
+        expect(app(AuthMethods::class)->authenticateWithPasskey($user, '{}', '{"id":"unused"}'))->toBeTrue();
+    } finally {
+        YiiEvent::off(UserElement::class, UserElement::EVENT_BEFORE_AUTHENTICATE, $listener);
+    }
 });
 
 it('ignores authentication events from other guards', function() {

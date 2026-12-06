@@ -106,7 +106,6 @@ describe('NestedElementsControl', () => {
       findDeltaData: (_before: string, after: string, names: string[]) =>
         `${after}&modifiedDeltaNames[]=${encodeURIComponent(names[0]!)}`,
       cp: {},
-      Preview: {refresh: vi.fn()},
     });
     vi.stubGlobal(
       'fetch',

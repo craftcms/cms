@@ -123,8 +123,8 @@
   // Slot presence isn't reactive, so the template calls these on each render.
   const regions = useScreenRegions(slots, registry, panels);
 
-  // The Save menu's entries. "Save and continue editing" keeps the panel open:
-  // in a slideout that's what `redirect: false` means.
+  // "Save and continue editing" keeps the panel open: in a slideout that's
+  // what `redirect: false` means.
   function saveWithOptions(options?: FormSaveOptions): void {
     emit('save', options);
     store?.save(options);
@@ -375,12 +375,14 @@
       </LayoutSlotOutlet>
     </div>
 
+    <!-- The Save menu offers only "Save and continue editing". The page's
+      alternate saves, such as "Save and add another", go to another page,
+      which a slideout can't. -->
     <footer v-if="!props.hideFooter" class="slideout-screen__footer">
       <ContentFooter
         :read-only="readOnly"
         :form="form"
         :default-form-actions="props.defaultFormActions ?? DEFAULT_FORM_ACTIONS"
-        :form-actions="props.formActions"
         :form-additional-actions="props.formAdditionalActions"
         :form-additional-buttons="props.formAdditionalButtons"
         :full-page-form="canSave && !props.saveDisabled"

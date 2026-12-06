@@ -31,7 +31,7 @@ readonly class Icons
         'desc' => 'arrow-down-wide-short',
         'disabled' => 'circle-dashed',
         'done' => 'circle-check',
-        'downangle' => 'angle-down',
+        'downangle' => 'chevron-down',
         'draft' => 'scribble',
         'edit' => 'pencil',
         'enabled' => 'circle',
@@ -44,7 +44,7 @@ readonly class Icons
         'insecure' => 'unlock',
         'larr' => 'arrow-left',
         'layout' => 'table-layout',
-        'leftangle' => 'angle-left',
+        'leftangle' => 'chevron-left',
         'listrtl' => 'list-flip',
         'location' => 'location-dot',
         'mail' => 'envelope',
@@ -55,8 +55,8 @@ readonly class Icons
         'plugin' => 'plug',
         'rarr' => 'arrow-right',
         'refresh' => 'arrows-rotate',
-        'remove' => 'xmark-large',
-        'rightangle' => 'angle-right',
+        'remove' => 'xmark',
+        'rightangle' => 'chevron-right',
         'rotate' => 'rotate-left',
         'routes' => 'signs-post',
         'search' => 'magnifying-glass',
@@ -72,7 +72,7 @@ readonly class Icons
         'time' => 'clock',
         'tool' => 'wrench',
         'uarr' => 'arrow-up',
-        'upangle' => 'angle-up',
+        'upangle' => 'chevron-up',
         'view' => 'eye',
         'wand' => 'wand-magic-sparkles',
     ];
@@ -117,13 +117,21 @@ readonly class Icons
 
     public static function resolveIconFamily(string $icon): string
     {
+        // Every action menu item on every Matrix block resolves its icon's family, so cache it to check the files once
+        // per icon.
+        static $families = [];
+
+        if (isset($families[$icon])) {
+            return $families[$icon];
+        }
+
         foreach (['custom-icons', 'solid', 'brands', 'regular'] as $family) {
             if (is_file(CmsAssets::resourcesPath("icons/$family/$icon.svg"))) {
-                return $family;
+                return $families[$icon] = $family;
             }
         }
 
-        return 'solid';
+        return $families[$icon] = 'solid';
     }
 
     /** @return array{name: string, family: string} */
@@ -141,6 +149,11 @@ readonly class Icons
     public static function resolveIconPath(string $icon): string
     {
         $icon = self::resolveIconName($icon);
+
+        // A name can include its folder, as in `custom-icons/craft-cms`, as `<craft-icon>` names do.
+        if (str_contains($icon, '/')) {
+            return CmsAssets::resourcesPath("icons/$icon.svg");
+        }
 
         return CmsAssets::resourcesPath(sprintf('icons/%s/%s.svg', self::resolveIconFamily($icon), $icon));
     }
@@ -181,7 +194,7 @@ readonly class Icons
                 }
 
                 $svg = Html::svg($svg, throwException: true);
-            } elseif (preg_match('/^[\da-z\-]+$/', $icon)) {
+            } elseif (preg_match('/^([a-z\-]+\/)?[\da-z\-]+$/', $icon)) {
                 $path = self::resolveIconPath($icon);
 
                 if (! file_exists($path)) {
@@ -226,6 +239,20 @@ readonly class Icons
         }
 
         return $cache[$cacheKey] = $svg;
+    }
+
+    /**
+     * Returns the HTML for a thumbnail that shows an icon, such as an entry type’s icon or an Icon field’s value,
+     * small within a box that fills the thumbnail’s space.
+     *
+     * @param  string|null  $color  The color to give the thumbnail, such as an entry type’s.
+     */
+    public static function thumbHtml(string $icon, ?string $color = null): string
+    {
+        return Html::tag('div', self::svg($icon), [
+            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
+            'data-color' => $color,
+        ]);
     }
 
     public static function fallbackSvg(string $label): string

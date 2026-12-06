@@ -816,7 +816,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
     if (this.settings.allowRemove) {
       if (this.settings.elementType) {
         actions.push({
-          icon: async () => await iconSvg('arrows-rotate'),
+          icon: async () => await iconSvg('arrow-right-arrow-left'),
           label: t('Replace'),
           callback: () => {
             this.showReplaceModal($element);

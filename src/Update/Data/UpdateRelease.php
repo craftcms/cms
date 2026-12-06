@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Date;
 /**
  * @internal
  *
+ * @phpstan-type SecurityAdvisory array{ghsaId: string, cveId: string|null, severity: string, summary: string|null, url: string|null, affectedVersions: string}
+ *
  * @since 6.0.0
  */
 readonly class UpdateRelease
@@ -20,6 +22,13 @@ readonly class UpdateRelease
         public ?DateTimeInterface $date = null,
         private bool $critical = false,
         public ?string $notes = null,
+        /**
+         * The GitHub security advisories this release patches.
+         * Read it with `??`: releases cached before it existed don’t have it.
+         *
+         * @var SecurityAdvisory[]|null
+         */
+        public ?array $securityAdvisories = null,
     ) {}
 
     public function isCritical(Update $update): bool
@@ -33,14 +42,15 @@ readonly class UpdateRelease
         return $event->isValid;
     }
 
-    /** @param array{version: string, date?: string|null, critical?: bool, notes?: string|null} $data */
+    /** @param array{version: string, date?: string|null, critical?: bool, notes?: string|null, securityAdvisories?: SecurityAdvisory[]} $data */
     public static function fromArray(array $data): self
     {
         return new self(
             version: $data['version'],
             date: isset($data['date']) ? Date::parse($data['date']) : null,
-            critical: $data['critical'] ?? false,
+            critical: (bool) ($data['critical'] ?? false),
             notes: $data['notes'] ?? null,
+            securityAdvisories: $data['securityAdvisories'] ?? [],
         );
     }
 }

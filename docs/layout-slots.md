@@ -37,8 +37,9 @@ nav, the error summary — is hidden.
 `craft:layout-slot`, `craft:screen-panel` and `craft:app-layout` only render on a page your plugin
 registered with `registerPage()` from `@craftcms/cp`. Craft checks the nearest Inertia page above the
 component, so this includes anything that page renders, but not your components rendered on
-someone else's page: a dashboard widget, a UI node, an element details panel. There, they render nothing and log a warning
-in development builds. This keeps a plugin from replacing the chrome of a page it doesn't own.
+someone else's page (such as a dashboard widget, a UI node, or an element details panel). There,
+they render nothing and log a warning in development builds. This keeps a plugin from replacing the
+chrome of a page it doesn't own.
 
 `craft:cp-container` only lays out content and works anywhere.
 
@@ -75,9 +76,9 @@ in development builds. This keeps a plugin from replacing the chrome of a page i
 +----------+-----------------------------------------------------------------------------------------------------------+
 ```
 
-`page-header` is the panel's first row, spanning the secondary nav, the content and the details
-pane, and only appears once it's filled. The details pane only appears once `content-details` is filled or the screen has
-[details panels](#details-panels); the sidebar shows the secondary nav
+`page-header` is the panel's first row. It spans the secondary nav, the content and the details
+pane, and only appears once it's filled. The details pane only appears once `content-details` is
+filled or the screen has [details panels](#details-panels). The sidebar shows the secondary nav
 unless `content-sidebar` replaces it, which also removes `subnav-actions`. The toolbar row and
 sticky footer appear once something in them is filled.
 
@@ -157,7 +158,7 @@ Region names are public API. An unknown name logs a warning in development build
 
 The details pane can hold panels: a rail of icon buttons beside it, each opening one panel, as the
 element editor's Info, Activity and Revisions do. Add one with `craft:screen-panel`. It's in the
-rail while the component is mounted, and its content is teleported into the panel, staying in the
+rail while the component is mounted. Its content is teleported into the panel, and stays in the
 component's scope like a `LayoutSlot`'s:
 
 ```vue
@@ -191,13 +192,13 @@ component's scope like a `LayoutSlot`'s:
 The `header-actions` slot goes in the panel's header, before its close button.
 
 A screen opens on its first panel, or on the one in the URL hash. Each full page and each slideout
-has panels of its own; a page's panels don't show in a slideout opened over it. The shell can add
+has panels of its own, so a page's panels don't show in a slideout opened over it. The shell can add
 panels of its own that stay from page to page. A page still opens on its own first panel, unless
 the person left one of those open.
 
 Content in `content-details` and panels can go together. While there are no panels, the content
 fills the details pane as it always has. Once a panel is added, by the page or the shell, the
-content becomes a panel of its own, labelled "Details", and is rendered again there.
+content becomes a panel of its own, labeled "Details", and is rendered again there.
 
 To add a panel to the element editor, which isn't your page, register it with
 `registerElementDetailsPanel()` from `@craftcms/cp` instead.

@@ -7,36 +7,38 @@ Craft uses Uppy 6 to transfer files through tus or direct S3 multipart uploads, 
 Configure uploads in `config/craft/general.php`:
 
 ```php
+use CraftCms\Cms\Config\AssetsConfig;
 use CraftCms\Cms\Config\GeneralConfig;
 
 return GeneralConfig::create()
-    ->maxUploadFileSize(200 * 1024 * 1024)
-    ->tempAssetUploadDisk('uploads')
-    ->uploadSessionDisk('upload-sessions');
+    ->assets(AssetsConfig::create()
+        ->maxUploadFileSize(200 * 1024 * 1024)
+        ->tempUploadDisk('uploads')
+        ->uploadSessionDisk('upload-sessions'));
 ```
 
-- `maxUploadFileSize` limits the complete file, independently of PHP’s per-request limit.
-- `tempAssetUploadDisk` selects the Laravel disk used for temporary Assets and user photos.
-- `uploadSessionDisk` selects the Laravel disk where upload sessions stage incoming bytes. Laravel S3 disks receive bytes directly from the browser; other disks receive chunks through PHP. It defaults to the local `craft-tmp` disk, so sites that run on more than one server must set it to a disk that every server shares.
-- `uploadChunkSize` defaults to 8 MiB for PHP uploads, capped by `post_max_size`. Lower it if your proxy or web server has a smaller request limit. S3 uses Uppy’s default part sizes: at least 5 MiB, increasing as needed to stay within 10,000 parts.
-- `uploader` optionally selects a registered transport driver. By default, Craft chooses S3 multipart for Laravel S3 disks and tus for other disks.
-- `uploadSessionDuration` defaults to 24 hours of inactivity. Craft garbage collection removes expired uploads.
+- `assets.maxUploadFileSize` limits the complete file, independently of PHP’s per-request limit.
+- `assets.tempUploadDisk` selects the Laravel disk used for temporary assets and user photos.
+- `assets.uploadSessionDisk` selects the Laravel disk where upload sessions stage incoming bytes. Laravel S3 disks receive bytes directly from the browser; other disks receive chunks through PHP. It defaults to the local `craft-tmp` disk, so sites that run on more than one server must set it to a disk that every server shares.
+- `assets.uploadChunkSize` defaults to 8 MiB for PHP uploads, capped by `post_max_size`. Lower it if your proxy or web server has a smaller request limit. S3 uses Uppy’s default part sizes: at least 5 MiB, increasing as needed to stay within 10,000 parts.
+- `assets.uploader` optionally selects a registered transport driver. By default, Craft chooses S3 multipart for Laravel S3 disks and tus for other disks.
+- `assets.uploadSessionDuration` defaults to 24 hours of inactivity. Craft’s garbage collection removes expired uploads.
 
 Asset processing can still require PHP memory, local temporary space, and time to finish saving. Direct S3 uploads do not eliminate those requirements. Transfers between separate disks stream through PHP.
 
 ### S3 setup
 
-Install `league/flysystem-aws-s3-v3` and configure a Laravel S3 disk. Allow browser `GET`, `PUT`, `POST`, and `DELETE` requests from your application origin in bucket CORS. Allow `Content-Type` and expose `ETag`. Uppy lists parts, uploads bytes, and completes the multipart upload directly against S3; Craft signs requests for the session’s staging key.
+Install `league/flysystem-aws-s3-v3` and configure a Laravel S3 disk. In the CORS configuration of the bucket, allow browser `GET`, `PUT`, `POST`, and `DELETE` requests from your application’s origin. Allow the `Content-Type` header and expose `ETag`. Uppy lists parts, uploads bytes, and completes the multipart upload directly with S3, while Craft signs the requests for the session’s staging key.
 
 The application needs permissions to create, list, complete, and abort multipart uploads, read and delete temporary objects, and write to the destination. Configure a lifecycle rule to abort abandoned multipart uploads.
 
 ## Frontend uploads
 
-The Control Panel Assets index submits accepted files to an application-level queue. Uploads continue during Inertia navigation and folder changes, retaining their original destinations. Progress, pause/resume, retry, cancellation, and pending filename conflicts remain available in notifications. Transfers run in parallel using the installed Uppy uploader’s default limit, shared across files and upload owners. The current defaults are 20 tus files and 6 S3 files. Paused files retain their slots; other available slots continue uploading. Conflicts open a dialog only when requested and do not block later files. Successful uploads are grouped by selection, with a link to their destination.
+The control panel’s assets index submits accepted files to an application-level queue. Uploads continue through Inertia navigation and folder changes, and keep their original destinations. Progress, pause/resume, retry, cancellation, and pending filename conflicts remain available in notifications. Transfers run in parallel using the installed Uppy uploader’s default limit, shared across files and upload owners. The current defaults are 20 tus files and 6 S3 files. Paused files keep their slots, and the other slots keep uploading. Conflicts open a dialog only when requested and do not block later files. Successful uploads are grouped by selection, with a link to their destination.
 
-Full page navigation, including refreshing, closing the tab, or signing out, interrupts transfers and loses client progress. The browser warns while uploads or unresolved results remain pending. Inertia navigation to an authentication page cancels pending uploads; a final save already in progress may still finish. Relation fields, user photos, and replacements retain their existing page-bound behavior.
+Full page navigation, including refreshing, closing the tab, or signing out, interrupts transfers and loses client progress. The browser warns while uploads or unresolved results remain pending. Inertia navigation to an authentication page cancels pending uploads; a final save already in progress may still finish. Relation fields, user photos, and replacements keep their existing behavior, which is tied to the page.
 
-The default JavaScript uploader accepts an `enqueueUpload(file, originalFiles)` callback after validation. The Assets index supplies this callback to transfer ownership to its queue. Without that callback, the picker owns its uploads and cleans them up when destroyed.
+The default JavaScript uploader accepts an `enqueueUpload(file, originalFiles)` callback after validation. The assets index supplies this callback to hand its uploads over to the queue. Without that callback, the picker owns its uploads and cleans them up when destroyed.
 
 Load the `resources/js/uploads.ts` Vite entry through your application’s asset integration to expose `Craft.Uploads.FileUpload`. Supply the URL generated by `route('craft.actions.craft.uploads.store')`, the current CSRF token, and destination parameters:
 
@@ -56,7 +58,7 @@ const result = await task.upload();
 
 Uploads may instead use the existing `fieldId`, `elementId`, and `siteId` destination parameters. For replacement, pass `operation: 'replace'` and `assetId`.
 
-- Await `upload()` to confirm saving finished. Transfer progress reaching 100% is not completion. Handle filename `conflict` responses before selecting the returned `assetId`.
+- Await `upload()` to confirm saving finished. Transfer progress reaching 100% does not mean saving has finished. Handle filename `conflict` responses before selecting the returned `assetId`.
 - While `canPause` is true, call `pause()` to suspend the transfer and `resume()` to continue the same upload. Its `upload()` promise remains pending while paused. Saving cannot be paused, and paused sessions still expire after the configured inactivity period.
 - Call `cancel()` to stop and clean up, including while paused. Cancellation is unavailable during saving.
 - Uppy handles transient transfer failures using its transport defaults. After failure, call `upload()` again to resume from the server’s stored bytes. Reloading the page loses the client session.
@@ -111,7 +113,7 @@ $session = $uploads->start(
 return new JsonResponse($session->toArray(), 201);
 ```
 
-Inject `CraftCms\Cms\Filesystem\Uploads` as `$uploads`; import `CraftCms\Cms\Filesystem\Data\UploadSessionData` and `Illuminate\Http\JsonResponse`. The handler class is selected by your controller, never supplied by the client. Validate destination parameters inside the handler and apply authentication and throttling to the start route as appropriate for its purpose.
+Inject `CraftCms\Cms\Filesystem\Uploads` as `$uploads`; import `CraftCms\Cms\Filesystem\Data\UploadSessionData` and `Illuminate\Http\JsonResponse`. Your controller chooses the handler class. The client never supplies it. Validate destination parameters inside the handler and apply authentication and throttling to the start route as appropriate for its purpose.
 
 `UploadedFile` provides `filename`, `size()`, `mimeType()`, `localPath()`, and `storeAs()`. Craft releases the local temporary copy after processing and cleans up the staged upload after completion. Handlers must finish consuming the file before returning.
 
@@ -119,7 +121,7 @@ The browser client is `FileUpload<Result>`. Its result type belongs to the calle
 
 ## Plugin uploaders
 
-Implement `CraftCms\Cms\Filesystem\Contracts\Uploader`, register it during service-provider boot, and select it with `GeneralConfig::uploader('cloud')`:
+Implement `CraftCms\Cms\Filesystem\Contracts\Uploader`, register it in a service provider’s `boot()` method, and select it with `AssetsConfig::uploader('cloud')`:
 
 ```php
 use CraftCms\Cms\Filesystem\Uploaders;
@@ -133,8 +135,8 @@ public function boot(Uploaders $uploaders): void
 
 The contract has five methods:
 
-- `start()` returns an `UploadSetup` containing `chunkSize`, `state`, `transportType`, and `transportOptions`. Craft persists `chunkSize` and `state`, and includes the transport type and options in the initial response. `state` contains serializable provider data. `transportType` names a registered frontend transport, and `transportOptions` contains its public per-session configuration. Built-in types are `tus` (`url`) and `s3` (`uploadId` and `key`).
-- `handleRequest(Request $request, UploadSession $session)` handles protocol requests at `session.urls.transfer` and returns an HTTP response. The uploader owns request validation, protocol headers, byte reception, or signing.
+- `start()` returns an `UploadSetup` containing `chunkSize`, `state`, `transportType`, and `transportOptions`. Craft stores `chunkSize` and `state`, and includes the transport type and options in the initial response. `state` contains serializable provider data. `transportType` names a registered frontend transport, and `transportOptions` contains its public per-session configuration. Built-in types are `tus` (`url`) and `s3` (`uploadId` and `key`).
+- `handleRequest(Request $request, UploadSession $session)` handles protocol requests at `session.urls.transfer` and returns an HTTP response. The uploader is responsible for validating the request, handling protocol headers, and receiving bytes or signing requests.
 - `isUploaded()` reports whether the complete file is staged, including when a storage-completion response was lost.
 - `complete()` verifies the stored bytes and returns an `UploadedFile` on the temporary disk. It must tolerate retries after storage completion.
 - `abort()` removes incomplete transfers and completed temporary objects. It must tolerate retries.
@@ -179,17 +181,17 @@ public function start(UploadSession $session): UploadSetup
 
 The registration callback configures one shared Uppy instance per transport. It may return a function that prepares each file using its Uppy file ID and Craft context. The context contains `session`, same-origin request `headers`, a typed `request(url, method, data?, options?)` helper backed by `useFetch`, and `beginCompletion()`. The preparation function may return a cleanup callback, called after the file is removed from Uppy.
 
-The request helper handles cancellation and normalizes backend errors; it only accepts same-origin URLs. Call `beginCompletion()` before an irreversible storage commit. Custom plugins advertise pause/resume support through Uppy’s `capabilities.resumableUploads` state and handle its per-file pause/resume events. Use the Uppy plugin lifecycle for transfer progress, failure, retry, and cancellation; Craft retains session creation and finalization. Uppy owns concurrency; queued files remain in the uploading state. Store session settings per file, since files with different destinations and headers share the instance.
+The request helper handles cancellation and normalizes backend errors; it only accepts same-origin URLs. Call `beginCompletion()` before an irreversible storage commit. Custom plugins advertise pause/resume support through Uppy’s `capabilities.resumableUploads` state and handle its per-file pause/resume events. Handle transfer progress, failure, retry, and cancellation in the Uppy plugin, while Craft still creates and finalizes the session. Uppy controls concurrency, and queued files stay in the uploading state. Store session settings per file, since files with different destinations and headers share the instance.
 
-Pages outside the control panel don’t have `@craftcms/cp`. They load the `resources/js/uploads.ts` entry and use `Craft.Uploads.registerTransport()` instead. An existing registration can be replaced before its first use. Attempting to replace it after its Uppy instance has been created throws an error. An unregistered name fails explicitly.
+Pages outside the control panel don’t have `@craftcms/cp`. They load the `resources/js/uploads.ts` entry and use `Craft.Uploads.registerTransport()` instead. An existing registration can be replaced before its first use. Attempting to replace it after its Uppy instance has been created throws an error. Using a name that isn’t registered throws an error.
 
-The shared transfer endpoint loads and locks the session, verifies ownership and expiry, and reauthorizes the destination before calling `handleRequest()`. It persists the uploader’s session changes afterward. DELETE requests are reserved for cleanup: ownership is still checked, but expiry and destination authorization are skipped. Uploaders must reject non-cleanup operations sent with DELETE. The S3 transport uses DELETE to request an abort signature and POST for other signatures. Frontend request helpers should pass `{signal: null}` for cleanup after cancellation.
+The shared transfer endpoint loads and locks the session, verifies ownership and expiry, and reauthorizes the destination before calling `handleRequest()`. Afterward, it saves any changes the uploader made to the session. DELETE requests are reserved for cleanup: ownership is still checked, but expiry and destination authorization are skipped. Uploaders must reject non-cleanup operations sent with DELETE. The S3 transport uses DELETE to request an abort signature and POST for other signatures. Frontend request helpers should pass `{signal: null}` for cleanup after cancellation.
 
 Custom uploaders implement the same contract; no protocol-specific interfaces or controllers are required. They can use `session.urls.transfer` from their frontend transport. Tus and S3 implement their protocol handling within their uploader classes.
 
 Uploaders are cached by name. Keep upload-specific state on the session and resolve its disk through `Filesystems::disk($session->disk)`. Keep provider credentials on the server.
 
-Craft handles session ownership and expiry; Uppy handles transfer retries and progress. The built-in tus endpoint supports HEAD, PATCH, termination, and expiration. Craft creates sessions through its JSON endpoints, so the tus creation extension is not exposed. The selected handler authorizes the destination and processes the completed file. Plugins import the control panel's native picker as `Uploader` from `@craftcms/cp`, and the Yii2 adapter also exposes it to legacy scripts as `Craft.Uploaders.Uploader`. Core modules import `Uploader` from `resources/js/modules/uploader/uploader.ts`. Its constructor receives an `HTMLElement` and plain `UploaderSettings`; file inputs, drop zones, and paste zones accept native elements or arrays of elements. Completion and progress use the `on` callbacks.
+Craft handles session ownership and expiry; Uppy handles transfer retries and progress. The built-in tus endpoint supports HEAD, PATCH, termination, and expiration. Craft creates sessions through its JSON endpoints, so the tus creation extension is not exposed. The selected handler authorizes the destination and processes the completed file. Plugins import the control panel’s native picker as `Uploader` from `@craftcms/cp`, and the Yii2 adapter also exposes it to legacy scripts as `Craft.Uploaders.Uploader`. Core modules import `Uploader` from `resources/js/modules/uploader/uploader.ts`. Its constructor receives an `HTMLElement` and plain `UploaderSettings`; file inputs, drop zones, and paste zones accept native elements or arrays of elements. Completion and progress use the `on` callbacks.
 
 Legacy uploader subclasses, filesystem-specific picker overrides, and jQuery upload events are no longer supported. Integrations customize file transfers through the backend uploader contract and `Uploads.registerTransport()`.
 

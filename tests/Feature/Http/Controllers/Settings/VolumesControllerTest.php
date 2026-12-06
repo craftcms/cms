@@ -6,13 +6,16 @@ use CraftCms\Cms\Asset\Data\Volume as VolumeData;
 use CraftCms\Cms\Asset\Events\VolumeSaving;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Http\Controllers\Settings\VolumesController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
@@ -160,7 +163,13 @@ describe('create / edit', function () {
                         )
                         && $paths->doesntContain(['transformFsHandle'])
                         && $paths->doesntContain(['transformSubpath'])
-                        && $paths->doesntContain(['assetTransformer']);
+                        && $nodes->contains(
+                            fn (array $node): bool => ($node['control']['path'] ?? null) === ['assetTransformer']
+                                && collect($node['control']['props']['options'] ?? [])->contains('value', 'craft')
+                                && collect($node['control']['props']['options'] ?? [])->contains(
+                                    fn (array $option): bool => $option['value'] === '' && $option['label'] === t('Default ({driver})', ['driver' => 'craft']),
+                                ),
+                        );
                 }));
     });
 
@@ -253,6 +262,20 @@ describe('store', function () {
         $response->assertRedirect(Url::cpUrl("settings/assets/volumes/{$volume->id}"));
     });
 
+    test('store returns the persisted field layout ID for a new volume', function () {
+        $response = postJson(action([VolumesController::class, 'store']), [
+            'name' => 'New Volume',
+            'handle' => 'newVolume',
+            'disk' => 'test-disk',
+            'fieldLayout' => ['tabs' => [['name' => 'Metadata']]],
+        ])->assertOk();
+
+        $fieldLayoutId = DB::table(Table::VOLUMES)->where('handle', 'newVolume')->value('fieldLayoutId');
+
+        expect($fieldLayoutId)->not->toBeNull();
+        $response->assertJsonPath('volume.fieldLayoutId', (int) $fieldLayoutId);
+    });
+
     test('store updates existing volume', function () {
         $volume = createTestVolume();
 
@@ -266,6 +289,46 @@ describe('store', function () {
         app()->forgetInstance(Volumes::class);
         $updated = app(Volumes::class)->getVolumeByHandle('testVolume');
         expect($updated->name)->toBe('Updated Volume');
+    });
+
+    test('store rejects an invalid title translation method without changing the volume', function () {
+        $volume = createTestVolume(['titleTranslationMethod' => TranslationMethod::Language]);
+
+        postJson(action([VolumesController::class, 'store']), [
+            'volumeId' => $volume->id,
+            'name' => $volume->name,
+            'handle' => $volume->handle,
+            'disk' => $volume->disk,
+            'titleTranslationMethod' => 'not-a-method',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.titleTranslationMethod.0', 'The selected title translation method is invalid.');
+
+        $this->assertDatabaseHas(Table::VOLUMES, ['id' => $volume->id, 'titleTranslationMethod' => 'language']);
+        expect(ProjectConfig::get("volumes.{$volume->uid}.titleTranslationMethod"))->toBe('language');
+    });
+
+    test('store saves the asset transformer', function (string $assetTransformer) {
+        postJson(action([VolumesController::class, 'store']), [
+            'name' => 'New Volume',
+            'handle' => 'newVolume',
+            'disk' => 'test-disk',
+            'assetTransformer' => $assetTransformer,
+        ])->assertOk();
+
+        app()->forgetInstance(Volumes::class);
+        $volume = app(Volumes::class)->getVolumeByHandle('newVolume');
+        expect($volume->assetTransformer)->toBe($assetTransformer)
+            ->and(ProjectConfig::get("volumes.{$volume->uid}.assetTransformer"))->toBe($assetTransformer);
+    })->with(['craft', '$CRAFT_TEST_UNSET_ASSET_TRANSFORMER']);
+
+    test('store rejects unregistered asset transformers', function () {
+        postJson(action([VolumesController::class, 'store']), [
+            'name' => 'New Volume',
+            'handle' => 'newVolume',
+            'disk' => 'test-disk',
+            'assetTransformer' => 'missing',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('assetTransformer');
     });
 
     test('store saves the propagation method', function () {

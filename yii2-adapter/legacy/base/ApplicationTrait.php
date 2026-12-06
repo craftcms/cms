@@ -336,7 +336,7 @@ trait ApplicationTrait
             }
 
             // Fall back on the default control panel language, if there is one, otherwise the browser language
-            return Cms::config()->defaultCpLanguage ?? $this->_getFallbackLanguage();
+            return Cms::config()->cp->defaultLanguage ?? $this->_getFallbackLanguage();
         }
 
         /** @noinspection PhpUnhandledExceptionInspection */
@@ -662,7 +662,8 @@ trait ApplicationTrait
     {
         $info = \CraftCms\Cms\Shared\Models\Info::fetch($throwException);
 
-        return new Info($info->toArray());
+        // Craft 6 adds columns to the info table that the legacy model doesn't have
+        return new Info(array_intersect_key($info->toArray(), array_flip(new Info()->attributes())));
     }
 
     /**

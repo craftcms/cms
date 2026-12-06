@@ -27,7 +27,8 @@ interface SourceNative extends BaseSource {
 
 interface SourceCustom extends BaseSource {
   type: 'custom';
-  tableAttributes?: Array<string>;
+  /** `'-'` means no columns. */
+  tableAttributes?: Array<string> | string | null;
   condition?: {
     class: string;
     elementType: string;

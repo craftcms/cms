@@ -65,7 +65,7 @@
           <!-- Leads off-site, so it opens in a new tab, and says so -->
           <craft-button
             variant="link"
-            icon="circle-right"
+            icon="arrow-up-right-from-square"
             icon-position="suffix"
             :href="trial.cartUrl"
             class="about-craft-row__link about-craft__buy"
@@ -167,6 +167,7 @@
     }
 
     /* The section's fill stands in for the row's own. */
+    /* stylelint-disable-next-line craft/has-subject-only -- anchored on one section */
     & :deep(.about-craft-row) {
       background: none;
     }

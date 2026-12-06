@@ -31,6 +31,7 @@ use Throwable;
 use WeakMap;
 
 use function CraftCms\Cms\t;
+use function Illuminate\Support\defer;
 
 /**
  * @since 6.0.0
@@ -388,7 +389,7 @@ class ImageTransformHelper
         }
 
         if ($image instanceof Raster) {
-            $image->setQuality($transform->quality ?: Cms::config()->defaultImageQuality);
+            $image->setQuality($transform->quality ?: Cms::config()->images->defaultQuality);
             $image->setHeartbeatCallback($heartbeat);
         }
 

@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Timebox;
@@ -59,7 +60,7 @@ readonly class LoginController extends AuthenticationController
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/Login',
             inertiaProps: [
-                'username' => $generalConfig->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
+                'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 'oauthLoginButtons' => $oauthLoginButtons,
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
             ],
@@ -84,7 +85,7 @@ readonly class LoginController extends AuthenticationController
             'loginName' => [
                 'required',
                 'string',
-                Rule::when($this->generalConfig->useEmailAsUsername, 'email'),
+                Rule::when($this->generalConfig->users->useEmailAsUsername, 'email'),
             ],
             'password' => Password::required(),
             'rememberMe' => ['nullable'],
@@ -109,7 +110,14 @@ readonly class LoginController extends AuthenticationController
             // Valid credentials
             $loginRateLimiter->clear($request);
 
-            if (config('hashing.rehash_on_login', true) && $user instanceof Model) {
+            // A `UserAuthenticating` listener may have skipped the password check, so verify the password before saving its new hash.
+            if (
+                config('hashing.rehash_on_login', true) &&
+                $user instanceof Model &&
+                Hash::needsRehash($user->getAuthPassword()) &&
+                // Hashes from another algorithm can't be checked, and the hasher throws for them.
+                rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false)
+            ) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }
 
@@ -163,6 +171,6 @@ readonly class LoginController extends AuthenticationController
             return redirect(cp_url(CpAuthPath::Login->value));
         }
 
-        return redirect(site_url($this->generalConfig->getPostLogoutRedirect()));
+        return redirect(site_url($this->generalConfig->routing->getPostLogoutRedirect()));
     }
 }

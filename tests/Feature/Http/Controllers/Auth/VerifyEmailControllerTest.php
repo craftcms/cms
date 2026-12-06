@@ -21,7 +21,7 @@ test('show redirects for invalid user uid', function () {
     get(cp_url(CpAuthPath::VerifyEmail->value, [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
-    ]))->assertRedirect(CpAuthPath::Login->value);
+    ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
 test('show redirects for invalid code', function () {
@@ -30,10 +30,10 @@ test('show redirects for invalid code', function () {
     get(cp_url(CpAuthPath::VerifyEmail->value, [
         'uid' => $user->uid,
         'code' => 'invalid-code',
-    ]))->assertRedirect(CpAuthPath::Login->value);
+    ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('show renders verify-email view for valid token', function () {
+test('show renders the control panel verification form with a control panel action for a valid token', function () {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -44,7 +44,8 @@ test('show renders verify-email view for valid token', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/VerifyEmail')
             ->where('uid', $user->uid)
-            ->where('code', $code));
+            ->where('code', $code)
+            ->where('action', cp_url(CpAuthPath::VerifyEmail->value)));
 });
 
 test('fallback template renders verify-email web component', function () {
@@ -61,6 +62,11 @@ test('fallback template renders verify-email web component', function () {
 test('store validates required fields', function () {
     postJson(action([VerifyEmailController::class, 'store']), [])
         ->assertJsonValidationErrors(['code', 'uid']);
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'code' => ['code'],
+        'uid' => [User::findOne()->uid],
+    ])->assertJsonValidationErrors(['code', 'uid']);
 });
 
 test('store aborts for invalid user uid', function () {
