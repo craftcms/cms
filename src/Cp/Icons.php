@@ -150,6 +150,11 @@ readonly class Icons
     {
         $icon = self::resolveIconName($icon);
 
+        // A name can include its folder, as in `custom-icons/craft-cms`, as `<craft-icon>` names do.
+        if (str_contains($icon, '/')) {
+            return CmsAssets::resourcesPath("icons/$icon.svg");
+        }
+
         return CmsAssets::resourcesPath(sprintf('icons/%s/%s.svg', self::resolveIconFamily($icon), $icon));
     }
 
@@ -189,7 +194,7 @@ readonly class Icons
                 }
 
                 $svg = Html::svg($svg, throwException: true);
-            } elseif (preg_match('/^[\da-z\-]+$/', $icon)) {
+            } elseif (preg_match('/^([a-z\-]+\/)?[\da-z\-]+$/', $icon)) {
                 $path = self::resolveIconPath($icon);
 
                 if (! file_exists($path)) {
