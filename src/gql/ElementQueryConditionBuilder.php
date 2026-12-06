@@ -77,7 +77,7 @@ class ElementQueryConditionBuilder extends Component
     /**
      * @var ResolveInfo|null
      */
-    private ?ResolveInfo $_resolveInfo = null;
+    private ?ResolveInfo $_resolveInfo;
 
     /**
      * @var ArgumentManager
