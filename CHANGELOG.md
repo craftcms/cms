@@ -74,7 +74,7 @@
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 - Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Fixed a bug where control panel validation errors emphasized words that happened to match the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
-- Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings.
+- Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings. ([#21416](https://github.com/craftcms/cms/pull/21416))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
