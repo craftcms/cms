@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace craft\mcp\elements\adapters;
 
+use Craft;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
@@ -14,6 +15,7 @@ use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
 use craft\mcp\serializers\ElementSerializer;
 use craft\models\UserGroup;
+use craft\services\Mcp as McpService;
 use craft\services\Users;
 use Mcp\Exception\ToolCallException;
 
@@ -90,7 +92,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
+            'Only admins whose access includes admin-only actions may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
@@ -208,7 +210,7 @@ class UserAdapter extends BaseElementAdapter
     /** @param array<string, mixed> $attributes */
     private function authorizeAttributes(User $actor, array $attributes, bool $new = false): void
     {
-        if ($actor->admin) {
+        if ($actor->admin && $this->tokenAllowsAdmin()) {
             return;
         }
 
@@ -230,6 +232,19 @@ class UserAdapter extends BaseElementAdapter
                 implode(', ', $restricted),
             ));
         }
+    }
+
+    /**
+     * Whether the access token that authenticated the request, if any, grants admin-only actions.
+     *
+     * An admin who authorized a client without full access is treated as a non-admin, so the client can’t grant admin
+     * status or set passwords.
+     */
+    private function tokenAllowsAdmin(): bool
+    {
+        $scopes = Craft::$app->get('mcp')->tokenScopes;
+
+        return $scopes === null || in_array(McpService::SCOPE_ADMIN, $scopes, true);
     }
 
     /** @return array<string, mixed> */

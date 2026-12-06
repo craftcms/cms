@@ -5,6 +5,7 @@ namespace crafttests\unit\mcp;
 use Craft;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\enums\CmsEdition;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
@@ -13,6 +14,7 @@ use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
+use crafttests\fixtures\UserFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -27,6 +29,7 @@ class ElementsCapabilityTest extends TestCase
             'entries' => ['class' => EntryFixture::class],
             'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
             'nemSection' => ['class' => NemSectionFixture::class],
+            'users' => ['class' => UserFixture::class],
         ];
     }
 
@@ -252,9 +255,52 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
     }
 
-    private function call(string $tool, array $arguments, bool $write = false, bool $error = false): array
+    public function testAdminWithoutFullAccessCannotSetRestrictedUserAttributes(): void
     {
-        Craft::$app->get('mcp')->tokenScopes = $write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ];
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->addSelect(['users.password'])->one();
+        $password = $target->password;
+
+        foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed']] as $attributes) {
+            $result = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes], write: true, error: true);
+            self::assertStringContainsString(array_key_first($attributes), $result['error']);
+            self::assertStringContainsString('restricted user attributes', $result['error']);
+        }
+
+        $result = $this->call('elements_create', ['type' => 'users', 'attributes' => [
+            'email' => 'mcp-admin@crafttest.com',
+            'username' => 'mcp-admin',
+            'admin' => true,
+        ]], write: true, error: true);
+        self::assertStringContainsString('admin', $result['error']);
+        self::assertNull(User::find()->username('mcp-admin')->status(null)->one());
+
+        $saved = User::find()->id($target->id)->status(null)->addSelect(['users.password'])->one();
+        self::assertFalse($saved->admin);
+        self::assertSame($password, $saved->password);
+        self::assertSame($target->username, $saved->username);
+
+        // Attributes any user with the right permissions may set still work
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']], write: true)['element'];
+        self::assertSame('Renamed', $updated['firstName']);
+    }
+
+    public function testAdminWithFullAccessCanSetRestrictedUserAttributes(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['admin' => true]], scopes: [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN])['element'];
+
+        self::assertTrue($updated['admin']);
+        self::assertTrue(User::find()->id($target->id)->status(null)->one()->admin);
+    }
+
+    private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
+    {
+        Craft::$app->get('mcp')->tokenScopes = $scopes ?? ($write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ]);
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
         $request = new ServerRequest('POST', 'http://localhost/mcp', [
             'Content-Type' => 'application/json',
