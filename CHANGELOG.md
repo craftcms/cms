@@ -61,6 +61,7 @@
 - Fixed an error that occurred when saving an SMS link without a query string. ([#21362](https://github.com/craftcms/cms/pull/21362))
 - Fixed a bug where elements’ site settings stored their creation and update dates in the system time zone rather than UTC. ([#21369](https://github.com/craftcms/cms/pull/21369))
 - Fixed an error that occurred when saving a Range, Number, or Money field with a non-numeric min, max, step, or default value. ([#21386](https://github.com/craftcms/cms/pull/21386))
+- Fixed an error when saving entries with Table fields whose Row heading columns had no handle. ([#21410](https://github.com/craftcms/cms/pull/21410))
 - Fixed a bug where the Project Config utility’s read-only error for discarding changes referred to rebuilding. ([#21390](https://github.com/craftcms/cms/pull/21390))
 - Fixed a bug where the `craft:project-config:apply` command didn’t say whether each path was being added, updated, or removed. ([#21391](https://github.com/craftcms/cms/pull/21391))
 - Fixed a bug where users who were required to set up two-step verification couldn’t set up a method. ([#21393](https://github.com/craftcms/cms/pull/21393))
