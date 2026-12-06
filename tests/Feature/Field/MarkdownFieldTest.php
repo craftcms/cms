@@ -247,9 +247,9 @@ it('validates markdown link settings', function () {
     expect($field->validate())->toBeTrue()
         ->and($field->linkSettingsAdvancedFields)->toBe(['urlSuffix', 'title'])
         ->and($invalidTypeField->validate())->toBeFalse()
-        ->and($invalidTypeField->errors()->has('linkSettingsTypes'))->toBeTrue()
+        ->and($invalidTypeField->errors()->has('linkSettings.types'))->toBeTrue()
         ->and($invalidAdvancedField->validate())->toBeFalse()
-        ->and($invalidAdvancedField->errors()->has('linkSettingsAdvancedFields'))->toBeTrue();
+        ->and($invalidAdvancedField->errors()->has('linkSettings.advancedFields'))->toBeTrue();
 });
 
 it('maps shared link settings to markdown link settings', function () {
