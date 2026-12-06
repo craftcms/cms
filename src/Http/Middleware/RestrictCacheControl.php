@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Http\CacheInfo;
+use CraftCms\Cms\Http\ResponseCacheInfo;
 use CraftCms\Cms\Http\ResponseHeaders;
 use DateTimeImmutable;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  * On routes that use the `craft` middleware group, such as Craft’s and plugins’, it also sends no-cache headers for control
  * panel and preview requests, for responses that contain the session’s CSRF token, and for responses that link to
  * transforms that haven’t been generated yet. Otherwise it caps the `max-age`, `s-maxage` and `Expires` of successful,
- * redirect and `304 Not Modified` responses at {@see CacheInfo::getExpiryDate()}, so caches stop serving an expired
+ * redirect and `304 Not Modified` responses at {@see ResponseCacheInfo::getExpiryDate()}, so caches stop serving an expired
  * entry on time. Responses nothing collected cache info for, such as control panel and POST requests, have no expiry
  * date and keep their lifetimes.
  *
@@ -42,7 +42,7 @@ use Symfony\Component\HttpFoundation\Response;
 readonly class RestrictCacheControl
 {
     public function __construct(
-        private CacheInfo $cacheInfo,
+        private ResponseCacheInfo $cacheInfo,
         private Router $router,
     ) {}
 

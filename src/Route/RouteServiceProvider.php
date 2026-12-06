@@ -13,7 +13,7 @@ use CraftCms\Cms\Http\Middleware\AddLogContext;
 use CraftCms\Cms\Http\Middleware\AuthenticateCraftSession;
 use CraftCms\Cms\Http\Middleware\CheckForUpdates;
 use CraftCms\Cms\Http\Middleware\CheckRequirements;
-use CraftCms\Cms\Http\Middleware\CollectCacheInfo;
+use CraftCms\Cms\Http\Middleware\CollectResponseCacheInfo;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnforceLicenses;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
@@ -129,9 +129,9 @@ class RouteServiceProvider extends ServiceProvider
             StripSiteBasePath::class,
             HandleActionRequest::class,
             // After the request is rewritten, and outside sessions and exception rendering, so they see the final response.
-            // RestrictCacheControl caps lifetimes at the expiry CollectCacheInfo collects, and cache integrations outside
+            // RestrictCacheControl caps lifetimes at the expiry CollectResponseCacheInfo collects, and cache integrations outside
             // both see its headers.
-            CollectCacheInfo::class,
+            CollectResponseCacheInfo::class,
             RestrictCacheControl::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),
         ]);

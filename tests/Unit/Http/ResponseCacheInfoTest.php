@@ -3,26 +3,29 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Element\ElementCaches;
-use CraftCms\Cms\Http\CacheInfo;
+use CraftCms\Cms\Http\ResponseCacheInfo;
+use CraftCms\Cms\Support\Facades\CacheTags;
 
-it('collects nothing outside a collection', function () {
-    $cacheInfo = app(CacheInfo::class)->addTags(['a'])->addExpiryDate(now()->addHour());
+it('has no cache info until it starts collecting', function () {
+    $cacheInfo = app(ResponseCacheInfo::class);
+
+    app(ElementCaches::class)->startCollectingCacheInfo();
+    CacheTags::add('a');
+    app(ElementCaches::class)->setCacheExpiryDate(now()->addHour());
 
     expect($cacheInfo->getTags())->toBe([])
         ->and($cacheInfo->getExpiryDate())->toBeNull();
 });
 
-it('ignores empty and duplicate tags and keeps the earliest future expiry date until it stops', function () {
+it('reports the tags and earliest expiry date collected until it stops', function () {
     $this->freezeSecond();
-    $cacheInfo = app(CacheInfo::class);
+    $cacheInfo = app(ResponseCacheInfo::class);
     $cacheInfo->start();
 
-    $cacheInfo
-        ->addTags(['a', '', 'b'])->addTags('a')
-        ->addExpiryDate(now()->addMinutes(20))
-        ->addExpiryDate(now()->addMinutes(10))
-        ->addExpiryDate(now()->subMinute())
-        ->addExpiryDate(now()->addMinutes(30));
+    CacheTags::add(['a', '', 'b']);
+    CacheTags::add('a');
+    app(ElementCaches::class)->setCacheExpiryDate(now()->addMinutes(20));
+    app(ElementCaches::class)->setCacheExpiryDate(now()->addMinutes(10));
 
     expect($cacheInfo->getTags())->toBe(['a', 'b'])
         ->and($cacheInfo->getExpiryDate()?->getTimestamp())->toBe(now()->addMinutes(10)->getTimestamp());
@@ -34,12 +37,12 @@ it('ignores empty and duplicate tags and keeps the earliest future expiry date u
 });
 
 it('includes tags from collections still open inside the response', function () {
-    $cacheInfo = app(CacheInfo::class);
+    $cacheInfo = app(ResponseCacheInfo::class);
     $cacheInfo->start();
-    $cacheInfo->addTags('page');
+    CacheTags::add('page');
 
     app(ElementCaches::class)->startCollectingCacheInfo();
-    $cacheInfo->addTags('inner');
+    CacheTags::add('inner');
 
     expect($cacheInfo->getTags())->toEqualCanonicalizing(['page', 'inner']);
 
@@ -49,7 +52,7 @@ it('includes tags from collections still open inside the response', function () 
 });
 
 it('closes collections left open inside it when it stops', function () {
-    $cacheInfo = app(CacheInfo::class);
+    $cacheInfo = app(ResponseCacheInfo::class);
     $cacheInfo->start();
     app(ElementCaches::class)->startCollectingCacheInfo();
 

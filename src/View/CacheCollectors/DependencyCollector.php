@@ -35,7 +35,7 @@ class DependencyCollector implements CacheCollectorInterface
 
     /**
      * The elements this collection has collected, so Twig's repeated attribute reads skip them. Tags can't tell:
-     * ID queries and `CacheInfo::addTags()` can add an element's tag before the element itself is collected.
+     * ID queries and `CacheTags::add()` can add an element's tag before the element itself is collected.
      *
      * @var array<int, bool>
      */

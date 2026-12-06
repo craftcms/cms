@@ -77,7 +77,7 @@ it('leaves collections without a deadline unconstrained', function () {
 });
 
 it('collects an element’s expiry when its tag was added first', function () {
-    // An ID query or CacheInfo::addTags() can add the element's tag before Twig reads the element.
+    // An ID query or CacheTags::add() can add the element's tag before Twig reads the element.
     $expiryDate = now()->addMinutes(10);
     $entry = new Entry(['id' => 5, 'expiryDate' => $expiryDate]);
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Http\CacheInfo;
+use CraftCms\Cms\Http\ResponseCacheInfo;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -13,16 +13,16 @@ use Symfony\Component\HttpFoundation\Response;
  * Collects the cache info of eligible responses.
  *
  * Global middleware, so it wraps the whole request. For a GET or HEAD request outside the control panel, it collects
- * element tags and the earliest element expiry into {@see CacheInfo} until the request terminates, so cache
+ * element tags and the earliest element expiry into {@see ResponseCacheInfo} until the request terminates, so cache
  * integrations can read them from any middleware. {@see RestrictCacheControl} caps the response's lifetimes at
- * {@see CacheInfo::getExpiryDate()}.
+ * {@see ResponseCacheInfo::getExpiryDate()}.
  *
  * @since 6.0.0
  */
-readonly class CollectCacheInfo
+readonly class CollectResponseCacheInfo
 {
     public function __construct(
-        private CacheInfo $cacheInfo,
+        private ResponseCacheInfo $cacheInfo,
     ) {}
 
     public function handle(Request $request, Closure $next): Response

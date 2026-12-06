@@ -6,7 +6,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Support\Facades\CacheInfo;
+use CraftCms\Cms\Http\ResponseCacheInfo;
+use CraftCms\Cms\Support\Facades\CacheTags;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,8 +30,8 @@ readonly class RecordCacheInfo
     {
         $response = $next($request);
 
-        $this->seen['tags'] = CacheInfo::getTags();
-        $this->seen['expiry'] = CacheInfo::getExpiryDate()?->getTimestamp();
+        $this->seen['tags'] = app(ResponseCacheInfo::class)->getTags();
+        $this->seen['expiry'] = app(ResponseCacheInfo::class)->getExpiryDate()?->getTimestamp();
 
         return $response;
     }
@@ -50,7 +51,7 @@ it('tags a page with the elements it queried and their earliest expiry until it 
 
     expect($this->cacheInfo['tags'])->toContain('element', 'element::'.Entry::class)
         ->and($this->cacheInfo['expiry'])->toBe(now()->addMinutes(10)->getTimestamp())
-        ->and(CacheInfo::getTags())->toBe([]);
+        ->and(app(ResponseCacheInfo::class)->getTags())->toBe([]);
 });
 
 it('collects GET requests to actions', function () {
@@ -84,9 +85,9 @@ it('doesn’t look up when pending entries go live, unless a cached block does',
 
 it('collects tags added through the facade and the Twig global', function () {
     Route::get('/page', function () {
-        CacheInfo::addTags(['from-php']);
+        CacheTags::add(['from-php']);
 
-        return response(renderString("{% do CacheInfo.addTags(['from-twig']) %}ok"));
+        return response(renderString("{% do CacheTags.add(['from-twig']) %}ok"));
     });
 
     $this->get('/page');
@@ -99,7 +100,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do CacheInfo.addTags(['nav']) %}"
+        "{% cache globally using key 'nav' %}{% do CacheTags.add(['nav']) %}"
         ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
     )));
 
@@ -116,7 +117,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
 
 it('clears cached blocks that added a tag when the tag is invalidated', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do CacheInfo.addTags(['nav']) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'nav' %}{% do CacheTags.add(['nav']) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();
@@ -131,7 +132,7 @@ it('clears cached blocks that added a tag when the tag is invalidated', function
 
 it('keeps numeric tags added inside a cached block', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'year' %}{% do CacheInfo.addTags([2024]) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'year' %}{% do CacheTags.add([2024]) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();

@@ -4,40 +4,32 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http;
 
-use CraftCms\Cms\Http\Middleware\CollectCacheInfo;
+use CraftCms\Cms\Element\CacheTags;
+use CraftCms\Cms\Http\Middleware\CollectResponseCacheInfo;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use DateTimeImmutable;
-use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The tags the current response depends on and the earliest expiry date among them.
+ * The tags the current response depends on and the earliest expiry date among them, for cache integrations to read.
  *
- * For GET and HEAD requests outside the control panel, {@see CollectCacheInfo} collects the tags and expiry dates of the
- * elements the request queries for the whole request. Templates, controllers and plugins add their
- * own through the `CacheInfo` facade, which is also a Twig global:
+ * For GET and HEAD requests outside the control panel, {@see CollectResponseCacheInfo} collects the tags and expiry
+ * dates of the elements the request queries, plus tags added with {@see CacheTags}, for the whole request. Other
+ * responses have no cache info.
  *
- * ```twig
- * {% do CacheInfo.addTags(['nav']) %}
- * ```
- *
- * They're collected like the cache info Craft collects for elements. Added inside a `{% cache %}` block, they're
- * stored with it and added again on a cache hit, and `ElementCaches::invalidateTags()` clears the blocks tagged with
- * them. Other responses have no cache info.
+ * Craft doesn't send the tags anywhere itself. Cache integrations, such as `craftcms/http-cache` or a plugin, read
+ * them with {@see getTags()} from their middleware, and can cap their own lifetimes, such as `CDN-Cache-Control`, at
+ * {@see getExpiryDate()}. Read them before the response is sent: collection stops when
+ * {@see CollectResponseCacheInfo} terminates, so `defer()` callbacks and terminating callbacks get nothing.
  *
  * First-party cache integrations that cache other requests, such as POST requests to the GraphQL API, can call the
  * internal {@see start()} from their middleware for them.
  *
- * Craft doesn't send the tags anywhere itself. Cache integrations, such as `craftcms/http-cache` or a plugin, read
- * them with {@see getTags()} from wherever they run, and can cap their own lifetimes, such as `CDN-Cache-Control`,
- * at {@see getExpiryDate()}. Read them before the response is sent: collection stops when {@see CollectCacheInfo}
- * terminates, so `defer()` callbacks and terminating callbacks get nothing.
- *
  * @since 6.0.0
  */
 #[Scoped]
-class CacheInfo
+class ResponseCacheInfo
 {
     private bool $collecting = false;
 
@@ -46,31 +38,11 @@ class CacheInfo
     ) {}
 
     /**
-     * @param  string|list<string>  $tags
-     */
-    public function addTags(string|array $tags): static
-    {
-        $this->dependencies->collectTags((array) $tags);
-
-        return $this;
-    }
-
-    /**
      * @return list<string>
      */
     public function getTags(): array
     {
         return $this->collecting ? $this->dependencies->collectedTags() : [];
-    }
-
-    /**
-     * Adds an expiry date the response depends on. Past dates are ignored.
-     */
-    public function addExpiryDate(DateTimeInterface $date): static
-    {
-        $this->dependencies->setExpiryDate($date);
-
-        return $this;
     }
 
     /**
@@ -82,8 +54,8 @@ class CacheInfo
     }
 
     /**
-     * Starts collecting the response's cache info until {@see stop()}, which {@see CollectCacheInfo} calls when the
-     * request terminates.
+     * Starts collecting the response's cache info until {@see stop()}, which {@see CollectResponseCacheInfo} calls
+     * when the request terminates.
      *
      * @internal
      */

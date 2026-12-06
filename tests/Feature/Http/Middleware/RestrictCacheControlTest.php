@@ -5,12 +5,12 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\Middleware\CollectCacheInfo;
+use CraftCms\Cms\Http\Middleware\CollectResponseCacheInfo;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\RouteToken\RouteTokens;
-use CraftCms\Cms\Support\Facades\CacheInfo;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url as UrlHelper;
@@ -31,7 +31,7 @@ it('runs after the request is rewritten, outside Craft’s route middleware', fu
     $position = array_search(RestrictCacheControl::class, $global, true);
 
     expect($position)->toBeGreaterThan(array_search(HandleActionRequest::class, $global, true))
-        ->toBeGreaterThan(array_search(CollectCacheInfo::class, $global, true))
+        ->toBeGreaterThan(array_search(CollectResponseCacheInfo::class, $global, true))
         ->and(app(Router::class)->getMiddlewareGroups()['craft'])->toContain(SetHeaders::class)
         ->not->toContain(RestrictCacheControl::class);
 });
@@ -201,11 +201,11 @@ it('keeps a private response private when capping its lifetimes', function () {
         ->and($response->headers->getCacheControlDirective('s-maxage'))->toBe('600');
 });
 
-it('caps lifetimes at expiry dates added through the facade', function () {
+it('caps lifetimes at expiry dates added through ElementCaches', function () {
     $this->travelTo(now()->startOfMinute());
 
     Route::middleware(['web', 'craft'])->get('/page', function () {
-        CacheInfo::addExpiryDate(now()->addMinutes(5));
+        ElementCaches::setCacheExpiryDate(now()->addMinutes(5));
 
         return response('ok')->setPublic()->setMaxAge(3600);
     });
