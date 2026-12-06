@@ -6,7 +6,6 @@
  * README for usage.
  */
 
-import {browserSupportsWebAuthn} from '@simplewebauthn/browser';
 import {Base, type GarnishBaseSettings} from '@craftcms/garnish';
 import {AuthMethodSetupSlideout} from './auth-method-setup-slideout';
 import {t} from '@craftcms/ui/utilities/translate';
@@ -17,8 +16,6 @@ import {elevatedSessionManager} from '@/modules/auth/elevated-session/manager';
 import {showError} from '@/modules/messages/messages';
 import {announce} from '@/common/announcer';
 import {initLegacyUi} from '@/common/craft/legacy-ui';
-
-declare const Craft: any;
 
 export interface AuthMethodSetupSettings extends GarnishBaseSettings {
   /** Called after {@link AuthMethodSetup.refresh} re-renders the listing. */
@@ -151,13 +148,6 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
                 this.focusMethodButton(method);
               }
             );
-
-            if (
-              data.selectedMethod === 'craft\\auth\\passkeys\\type\\WebAuthn' &&
-              browserSupportsWebAuthn()
-            ) {
-              new Craft.WebAuthnSetup(slideout, this.settings);
-            }
           })
           .catch(({response}: any) => {
             showError(response.data.message);
