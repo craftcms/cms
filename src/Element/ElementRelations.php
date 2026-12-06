@@ -73,12 +73,17 @@ readonly class ElementRelations
             }
         }
 
+        // Fields that don't localize their relations replace any site-specific relations
+        // left over from when they did
+        $globalFieldIds = array_keys(array_filter($sourceSiteIds, fn (?int $siteId) => $siteId === null));
+
         // Get the old relations
         $oldRelations = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
-            ->where(function (Builder $query) use ($element) {
+            ->where(function (Builder $query) use ($element, $globalFieldIds) {
                 $query->whereNull('sourceSiteId')
-                    ->orWhere('sourceSiteId', $element->siteId);
+                    ->orWhere('sourceSiteId', $element->siteId)
+                    ->unless(empty($globalFieldIds), fn (Builder $query) => $query->orWhereIn('fieldId', $globalFieldIds));
             })
             // Exclude the skipped fields rather than listing included fields,
             // so we also get any relations for fields that aren't part of the layout
@@ -86,7 +91,9 @@ readonly class ElementRelations
             ->unless(empty($skipFieldIds), fn (Builder $query) => $query->whereNotIn('fieldId', $skipFieldIds))
             ->select(['id', 'fieldId', 'sourceSiteId', 'targetId', 'sortOrder'])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data) => (array) $data)
+            // Keep existing global relations over site-specific ones for the same target
+            ->sortBy(fn (array $relation) => $relation['sourceSiteId'] !== null);
 
         $updateCommands = [];
         $deleteIds = [];
