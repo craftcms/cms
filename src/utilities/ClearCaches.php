@@ -116,8 +116,6 @@ class ClearCaches extends Utility
 
     /**
      * Returns all cache options
-     *
-     * @return array
      */
     public static function cacheOptions(): array
     {
@@ -305,7 +303,6 @@ class ClearCaches extends Utility
     /**
      * Returns all cache tag invalidation options.
      *
-     * @return array
      * @since 3.5.0
      */
     public static function tagOptions(): array

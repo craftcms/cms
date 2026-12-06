@@ -31,7 +31,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
     public string $defaultAttributeClass = IdpAttributeUserMapper::class;
 
     /**
-     * @param array $attributes
      * @return $this
      * @throws InvalidConfigException
      */
@@ -44,11 +43,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
         return $this;
     }
 
-    /**
-     * @param User $user
-     * @param mixed $data
-     * @return User
-     */
     public function __invoke(User $user, mixed $data): User
     {
         foreach ($this->_attributes as $map) {

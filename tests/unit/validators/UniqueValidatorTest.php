@@ -39,11 +39,6 @@ class UniqueValidatorTest extends TestCase
 
     /**
      * @dataProvider uniqueValidatorValidateDataProvider
-     * @param string $attribute
-     * @param int|null $id
-     * @param array $config
-     * @param bool $mustValidate
-     * @param array $modelConfig
      */
     public function testValidation(string $attribute, ?int $id = null, array $config = [], bool $mustValidate = true, array $modelConfig = []): void
     {
@@ -67,9 +62,6 @@ class UniqueValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function uniqueValidatorValidateDataProvider(): array
     {
         return [

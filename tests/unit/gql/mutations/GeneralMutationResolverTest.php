@@ -115,8 +115,6 @@ class GeneralMutationResolverTest extends TestCase
     /**
      * Test whether populating an element with data behaves as expected.
      *
-     * @param array $contentFields
-     * @param array $arguments
      * @throws ReflectionException
      * @dataProvider populatingElementWithDataProvider
      */

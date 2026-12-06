@@ -229,8 +229,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the field layout.
-     *
-     * @param FieldLayout|array|string $layout
      */
     public function setFieldLayout(FieldLayout|array|string $layout): void
     {
@@ -256,8 +254,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the field layouts.
-     *
-     * @param array $layouts
      */
     public function setFieldLayouts(array $layouts): void
     {
@@ -278,8 +274,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the generated fields on the field layout.
-     *
-     * @param mixed $fields
      */
     public function setGeneratedFields(mixed $fields): void
     {
@@ -300,8 +294,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the field layout based on its UUID.
-     *
-     * @param string $uid
      */
     public function setFieldLayoutUid(string $uid): void
     {
@@ -877,7 +869,6 @@ JS, [
      * @param array $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
-     * @return ContentBlockElement
      */
     private function _createContentBlockFromSerializedData(
         array $value,

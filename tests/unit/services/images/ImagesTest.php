@@ -44,8 +44,6 @@ class ImagesTest extends TestCase
 
     /**
      * @dataProvider checkMemoryForImageDataProvider
-     * @param bool $expected
-     * @param string $filePath
      */
     public function testCheckMemoryForImage(bool $expected, string $filePath): void
     {
@@ -251,7 +249,6 @@ class ImagesTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Can we get this to fail?
      */
     public static function checkMemoryForImageDataProvider(): array

@@ -122,25 +122,16 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         }
     }
 
-    /**
-     * @return CountryRepository
-     */
     public function getCountryRepository(): CountryRepository
     {
         return $this->_countryRepository;
     }
 
-    /**
-     * @return SubdivisionRepository
-     */
     public function getSubdivisionRepository(): SubdivisionRepository
     {
         return $this->_subdivisionRepository;
     }
 
-    /**
-     * @return AddressFormatRepository
-     */
     public function getAddressFormatRepository(): AddressFormatRepository
     {
         return $this->_addressFormatRepository;
@@ -149,9 +140,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns subdivisions for a field based on its parents.
      *
-     * @param array $parents
-     * @param array $options
-     * @return array
      * @since 4.5.0
      */
     public function defineAddressSubdivisions(array $parents, array $options = []): array
@@ -172,8 +160,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns a list of countries to be used as options for selection.
      *
-     * @param string|null $locale
-     * @return array
      * @since 5.5.0
      */
     public function getCountryList(?string $locale = null): array
@@ -197,7 +183,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns the address fields that are used by a given country code.
      *
-     * @param string $countryCode
      * @return string[]
      * @see AddressField
      * @since 4.3.0
@@ -222,7 +207,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns the subdivision address fields that are used by a given country code.
      *
-     * @param string $countryCode
      * @return string[]
      * @see AddressField
      * @since 4.3.0
@@ -249,8 +233,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      *
      * @param string $field One of the [[AddressField]] class constants
      * @phpstan-param AddressField::* $field
-     * @param string $countryCode
-     * @return string
      * @since 4.3.0
      */
     public function getFieldLabel(string $field, string $countryCode): string
@@ -287,10 +269,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Formats the address model into the correct sequence and format in HTML.
      *
-     * @param Address $address
-     * @param array $options
      * @param FormatterInterface|null $formatter
-     * @return string
      */
     public function formatAddress(Address $address, array $options = [], FormatterInterface $formatter = null): string
     {
@@ -305,10 +284,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         return $formatter->format($address, $options);
     }
 
-    /**
-     * @param string|null $type
-     * @return string
-     */
     public function getLocalityTypeLabel(?string $type): string
     {
         return match ($type) {
@@ -320,10 +295,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     * @param string|null $type
-     * @return string
-     */
     public function getDependentLocalityTypeLabel(?string $type): string
     {
         return match ($type) {
@@ -335,10 +306,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     * @param string|null $type
-     * @return string
-     */
     public function getPostalCodeTypeLabel(?string $type): string
     {
         return match ($type) {
@@ -349,10 +316,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     * @param string|null $type
-     * @return string
-     */
     public function getAdministrativeAreaTypeLabel(?string $type): string
     {
         return match ($type) {
@@ -406,9 +369,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Save the address field layout
      *
-     * @param FieldLayout $layout
      * @param bool $runValidation Whether the layout should be validated
-     * @return bool
      */
     public function saveFieldLayout(FieldLayout $layout, bool $runValidation = true): bool
     {
@@ -426,8 +387,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * Handle address field layout changes.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedAddressFieldLayout(ConfigEvent $event): void
     {

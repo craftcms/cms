@@ -34,8 +34,6 @@ class InvalidateTagAction extends Action
 
     /**
      * Invalidates caches with the configured tag.
-     *
-     * @return int
      */
     public function run(): int
     {

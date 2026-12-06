@@ -519,9 +519,6 @@ abstract class Migration extends \yii\db\Migration
         $this->endCommand($time);
     }
 
-    /**
-     * @param Throwable $e
-     */
     private function _printException(Throwable $e): void
     {
         // Copied from \yii\db\Migration::printException(), only because it’s private

@@ -155,8 +155,6 @@ class DbController extends Controller
 
     /**
      * Returns whether any database tables exist currently.
-     *
-     * @return bool
      */
     private function _tablesExist(): bool
     {
@@ -243,8 +241,6 @@ class DbController extends Controller
      * - A folder path (backup will be saved in there with a dynamically-generated name)
      * - A filename (backup will be saved in the working directory with the given name)
      * - Blank (backup will be saved to the `storage/backups/` folder with a dynamically-generated name)
-     *
-     * @return int
      */
     public function actionBackup(?string $path = null): int
     {
@@ -327,7 +323,6 @@ class DbController extends Controller
      * ```
      *
      * @param string|null $path The path to the database backup file.
-     * @return int
      */
     public function actionRestore(?string $path = null): int
     {
@@ -426,7 +421,6 @@ class DbController extends Controller
      *                               or defaults to `utf8mb4_0900_ai_ci` for MySQL 8.0+,
      *                               otherwise, `utf8mb4_unicode_ci` for MariaDB and earlier
      *                               MySQL versions.
-     * @return int
      */
     public function actionConvertCharset(?string $charset = null, ?string $collation = null): int
     {
@@ -482,7 +476,6 @@ class DbController extends Controller
      * Drops the database table prefix from all tables.
      *
      * @param string|null $prefix The current table prefix. If omitted, the prefix will be detected automatically.
-     * @return int
      * @since 4.5.10
      */
     public function actionDropTablePrefix(?string $prefix = null): int

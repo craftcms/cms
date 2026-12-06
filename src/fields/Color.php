@@ -142,7 +142,6 @@ class Color extends Field implements
     /**
      * Returns the default color
      *
-     * @return string|null
      * @since 5.6.0
      * @deprecated in 5.10.0. [[getDefaultValue()]] should be used instead.
      */
@@ -163,7 +162,6 @@ class Color extends Field implements
     /**
      * Sets the default color
      *
-     * @param string|null $defaultColor
      * @since 5.6.0
      */
     public function setDefaultValue(?string $defaultColor): void

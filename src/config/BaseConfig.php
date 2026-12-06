@@ -30,9 +30,6 @@ class BaseConfig extends Model
 
     /**
      * Factory method for creating new config objects.
-     *
-     * @param array $config
-     * @return static
      */
     public static function create(array $config = []): static
     {

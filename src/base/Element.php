@@ -951,7 +951,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
-     * @return ElementQueryInterface
      */
     public static function find(): ElementQueryInterface
     {
@@ -1181,7 +1180,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns whether the Set Status action should be included in [[actions()]] automatically.
      *
-     * @return bool
      * @since 4.3.2
      */
     protected static function includeSetStatusAction(): bool
@@ -1450,9 +1448,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Prepares an element query for an element index that includes a given table attribute.
-     *
-     * @param ElementQueryInterface $elementQuery
-     * @param string $attribute
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -1484,8 +1479,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the resulting elements for an element index.
      *
-     * @param ElementQueryInterface $elementQuery
-     * @param string|null $sourceKey
      * @return ElementInterface[]
      * @since 4.4.0
      */
@@ -2028,7 +2021,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @param ElementInterface[] $elements
-     * @return array
      */
     private static function _structureDataForElements(array $elements, bool $withLevel): array
     {
@@ -2299,11 +2291,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the orderBy value for element indexes
      *
-     * @param string $sourceKey
-     * @param string $attribute
      * @param string $dir `asc` or `desc`
-     * @param Connection $db
-     * @return array|ExpressionInterface|false
      */
     private static function _indexOrderBy(
         string $sourceKey,
@@ -2339,13 +2327,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         return $result;
     }
 
-    /**
-     * @param string $sourceKey
-     * @param string $attribute
-     * @param int $dir
-     * @param Connection $db
-     * @return bool|string|array|ExpressionInterface
-     */
     private static function _indexOrderByColumns(
         string $sourceKey,
         string $attribute,
@@ -2654,8 +2635,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Returns the string representation of the element.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -3075,7 +3054,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Returns whether the element’s `title` attribute should be validated
-     * @return bool
      * @since 5.0.0
      */
     protected function shouldValidateTitle(): bool
@@ -3152,11 +3130,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Normalizes a field’s validation rule.
      *
-     * @param string $attribute
-     * @param mixed $rule
-     * @param FieldInterface $field
-     * @param callable $isEmpty
-     * @return Validator
      * @throws InvalidConfigException
      */
     private function _normalizeFieldValidator(string $attribute, mixed $rule, FieldInterface $field, callable $isEmpty): Validator
@@ -3218,7 +3191,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      * a closure or the name of a class-level method as the validation type.
      *
      * @param string $attribute The field handle
-     * @param array|null $params
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
@@ -3398,7 +3370,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s canonical ID.
      *
-     * @return int|null
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[getCanonicalId()]] instead.
      */
@@ -3411,7 +3382,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s canonical UID.
      *
-     * @return string
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[getCanonicalUid()]] instead.
      */
@@ -3536,8 +3506,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the search keywords for a given search attribute.
      *
-     * @param string $attribute
-     * @return string
      * @since 3.5.0
      */
     protected function searchKeywords(string $attribute): string
@@ -3694,7 +3662,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the breadcrumbs that lead up to the element.
      *
-     * @return array
      * @since 5.0.0
      * @see getCrumbs()
      */
@@ -3706,7 +3673,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns what the element should be called within the control panel.
      *
-     * @return string|null
      * @since 3.6.4
      */
     protected function uiLabel(): ?string
@@ -3972,7 +3938,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s edit URL in the control panel.
      *
-     * @return string|null
      * @since 3.7.0
      */
     protected function cpEditUrl(): ?string
@@ -4011,7 +3976,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s revisions index URL in the control panel.
      *
-     * @return string|null
      * @since 4.4.0
      */
     protected function cpRevisionsUrl(): ?string
@@ -4153,7 +4117,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      *
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
      *
-     * @return array
      * @see getActionMenuItems()
      * @see Cp::disclosureMenu()
      * @since 5.0.0
@@ -4294,7 +4257,6 @@ JS, [
      *
      * `'destructive' => true` will be automatically added to all returned items.
      *
-     * @return array
      * @see getActionMenuItems()
      * @see Cp::disclosureMenu()
      * @since 5.0.0
@@ -4496,7 +4458,6 @@ JS,
      *
      * Each target should be represented by a sub-array with `'label'` and `'url'` keys.
      *
-     * @return array
      * @see getPreviewTargets()
      * @since 3.2.0
      */
@@ -4571,7 +4532,6 @@ JS,
      * Returns the URL to the element’s thumbnail, if it has one.
      *
      * @param int $size The maximum width and height the thumbnail should have.
-     * @return string|null
      * @since 5.0.0
      */
     protected function thumbUrl(int $size): ?string
@@ -4583,7 +4543,6 @@ JS,
      * Returns the element’s thumbnail SVG contents, which should be used as a fallback when [[getThumbUrl()]]
      * returns `null`.
      *
-     * @return string|null
      * @since 4.5.0
      */
     protected function thumbSvg(): ?string
@@ -4594,7 +4553,6 @@ JS,
     /**
      * Returns alt text for the element’s thumbnail.
      *
-     * @return string|null
      * @since 5.0.0
      */
     protected function thumbAlt(): ?string
@@ -4605,7 +4563,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail should have a checkered background.
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function hasCheckeredThumb(): bool
@@ -4616,7 +4573,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail should be rounded.
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function hasRoundedThumb(): bool
@@ -4771,7 +4727,6 @@ JS,
     /**
      * Returns the parent ID.
      *
-     * @return int|null
      * @since 4.0.0
      */
     public function getParentId(): ?int
@@ -4863,8 +4818,6 @@ JS,
 
     /**
      * Returns whether the element has been assigned a new parent.
-     *
-     * @return bool
      */
     protected function hasNewParent(): bool
     {
@@ -4878,7 +4831,6 @@ JS,
     /**
      * Checks if the element has been assigned a new parent.
      *
-     * @return bool
      * @see hasNewParent()
      */
     private function _checkForNewParent(): bool
@@ -4944,7 +4896,6 @@ JS,
     /**
      * Returns an element query for fetching the element’s ancestors.
      *
-     * @return ElementQueryInterface
      * @since 5.6.8
      */
     protected function ancestors(): ElementQueryInterface
@@ -4974,7 +4925,6 @@ JS,
     /**
      * Returns an element query for fetching the element’s descendants.
      *
-     * @return ElementQueryInterface
      * @since 5.6.8
      */
     protected function descendants(): ElementQueryInterface
@@ -5553,7 +5503,6 @@ JS,
     }
 
     /**
-     * @param bool $anySite
      * @return array The field handles that have been modified for this element
      */
     private function _modifiedFields(bool $anySite): array
@@ -5618,7 +5567,6 @@ JS,
      * Returns field handles based on a list of field layout element UUIDs.
      *
      * @param string[] $uids
-     * @return array
      */
     private function _layoutElementUids2fieldHandles(array $uids): array
     {
@@ -5638,8 +5586,6 @@ JS,
 
     /**
      * Returns whether all fields and attributes should be considered dirty.
-     *
-     * @return bool
      */
     private function _allDirty(): bool
     {
@@ -6002,7 +5948,6 @@ JS,
      * Returns any attributes that should be included in the element’s chips and cards.
      *
      * @param string $context The context that the element is being rendered in ('index', 'modal', 'field', or 'settings'.)
-     * @return array
      * @see getHtmlAttributes()
      */
     protected function htmlAttributes(string $context): array
@@ -6304,9 +6249,6 @@ JS,
      *
      * (Separate from [[_getFieldFromAlternativeLayouts()]], which matches on the raw handle override
      * and so can’t resolve Content Blocks that keep their default handle.)
-     *
-     * @param string $layoutElementUid
-     * @return ContentBlockField|null
      */
     private function _contentBlockFieldFromLayoutElementUid(string $layoutElementUid): ?ContentBlockField
     {
@@ -6357,9 +6299,6 @@ JS,
 
     /**
      * Find field instance that matches the instance UID from another layout.
-     *
-     * @param $layoutElementUid
-     * @return FieldInterface|null
      */
     private function _getFieldFromAlternativeLayouts($layoutElementUid): ?FieldInterface
     {
@@ -6503,7 +6442,6 @@ JS,
      * Returns the HTML for any meta fields that should be shown within the editor sidebar.
      *
      * @param bool $static Whether the fields should be static (non-interactive)
-     * @return string
      * @since 3.7.0
      */
     protected function metaFieldsHtml(bool $static): string
@@ -6522,7 +6460,6 @@ JS,
      * Returns the HTML for the element’s Slug field.
      *
      * @param bool $static Whether the fields should be static (non-interactive)
-     * @return string
      * @since 3.7.0
      */
     protected function slugFieldHtml(bool $static): string
@@ -6550,7 +6487,6 @@ JS,
      *
      *  If set to `false`, the element’s status can't be updated via edit forms, the Set Status action, or `resave/*` commands.
      *
-     * @return bool
      * @since 4.5.0
      */
     protected function showStatusField(): bool
@@ -6561,7 +6497,6 @@ JS,
     /**
      * Returns the status field HTML for the sidebar.
      *
-     * @return string
      * @since 4.0.0
      */
     protected function statusFieldHtml(): string
@@ -6624,7 +6559,6 @@ JS,
      * If this returns `true` but [[sitesFieldHtml()]] doesn’t return anything, the Status pane will be shown
      * instead, if the element type has statuses.
      *
-     * @return bool
      * @since 5.12.0
      */
     protected function showSitesField(): bool
@@ -6647,7 +6581,6 @@ JS,
      * that it supports but hasn’t been propagated to. If the element type has per-site statuses,
      * each site gets a status toggle.
      *
-     * @return string
      * @since 5.12.0
      */
     protected function sitesFieldHtml(): string
@@ -6756,7 +6689,6 @@ JS,
     /**
      * Returns the notes field HTML for the sidebar.
      *
-     * @return string
      * @since 4.0.0
      */
     protected function notesFieldHtml(): string
@@ -7302,9 +7234,6 @@ JS,
 
     /**
      * Returns the field with a given handle.
-     *
-     * @param string $handle
-     * @return FieldInterface|null
      */
     protected function fieldByHandle(string $handle): ?FieldInterface
     {
@@ -7383,10 +7312,6 @@ JS,
 
     /**
      * Returns an element right before/after this one, from a given set of criteria.
-     *
-     * @param mixed $criteria
-     * @param int $dir
-     * @return ElementInterface|null
      */
     private function _getRelativeElement(mixed $criteria, int $dir): ?ElementInterface
     {
@@ -7424,8 +7349,6 @@ JS,
      *
      * If no partial template exists for the element, its string representation will be output instead.
      *
-     * @param array $variables
-     * @return Markup
      * @throws InvalidConfigException
      * @throws NotSupportedException
      * @since 5.8.0

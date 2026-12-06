@@ -249,7 +249,6 @@ class Sites extends Component
      * Returns a site group by its ID.
      *
      * @param int $groupId The site group’s ID
-     * @param bool $withTrashed
      * @return SiteGroup|null The site group, or null if it doesn’t exist
      */
     public function getGroupById(int $groupId, bool $withTrashed = false): ?SiteGroup
@@ -329,8 +328,6 @@ class Sites extends Component
 
     /**
      * Handle site group change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedGroup(ConfigEvent $event): void
     {
@@ -367,8 +364,6 @@ class Sites extends Component
 
     /**
      * Handle site group getting deleted.
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedGroup(ConfigEvent $event): void
     {
@@ -457,7 +452,6 @@ class Sites extends Component
     /**
      * Returns all of the site IDs.
      *
-     * @param bool|null $withDisabled
      * @return int[] All the sites’ IDs
      */
     public function getAllSiteIds(?bool $withDisabled = null): array
@@ -468,8 +462,6 @@ class Sites extends Component
     /**
      * Returns a site by it's UID.
      *
-     * @param string $uid
-     * @param bool|null $withDisabled
      * @return Site the site
      * @throws SiteNotFoundException if no sites exist
      */
@@ -484,8 +476,6 @@ class Sites extends Component
 
     /**
      * Returns whether the current site has been set yet.
-     *
-     * @return bool
      */
     public function getHasCurrentSite(): bool
     {
@@ -602,7 +592,6 @@ class Sites extends Component
     /**
      * Returns all sites.
      *
-     * @param bool|null $withDisabled
      * @return Site[] All the sites
      */
     public function getAllSites(?bool $withDisabled = null): array
@@ -632,8 +621,6 @@ class Sites extends Component
     /**
      * Returns sites by a group ID.
      *
-     * @param int $groupId
-     * @param bool|null $withDisabled
      * @return Site[]
      */
     public function getSitesByGroupId(int $groupId, ?bool $withDisabled = null): array
@@ -649,8 +636,6 @@ class Sites extends Component
     /**
      * Returns editable sites by a group ID.
      *
-     * @param int $groupId
-     * @param bool|null $withDisabled
      * @return Site[]
      * @since 5.4.0
      */
@@ -665,8 +650,6 @@ class Sites extends Component
 
     /**
      * Gets the total number of sites.
-     *
-     * @return int
      */
     public function getTotalSites(): int
     {
@@ -675,8 +658,6 @@ class Sites extends Component
 
     /**
      * Gets the total number of sites that are editable by the current user.
-     *
-     * @return int
      */
     public function getTotalEditableSites(): int
     {
@@ -685,10 +666,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its ID.
-     *
-     * @param int $siteId
-     * @param bool|null $withDisabled
-     * @return Site|null
      */
     public function getSiteById(int $siteId, ?bool $withDisabled = null): ?Site
     {
@@ -697,10 +674,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its handle.
-     *
-     * @param string $siteHandle
-     * @param bool|null $withDisabled
-     * @return Site|null
      */
     public function getSiteByHandle(string $siteHandle, ?bool $withDisabled = null): ?Site
     {
@@ -710,8 +683,6 @@ class Sites extends Component
     /**
      * Returns sites by their language.
      *
-     * @param string $language
-     * @param bool|null $withDisabled
      * @return Site[]
      * @since 4.9.0
      */
@@ -723,7 +694,6 @@ class Sites extends Component
     /**
      * Returns the number of sites that can be created, based on [[$maxSites]].
      *
-     * @return int
      * @see $maxSites
      * @since 5.0.0
      */
@@ -737,7 +707,6 @@ class Sites extends Component
      *
      * @param Site $site The site to be saved
      * @param bool $runValidation Whether the site should be validated
-     * @return bool
      * @throws SiteNotFoundException if $site->id is invalid
      * @throws Throwable if reasons
      */
@@ -806,7 +775,6 @@ class Sites extends Component
     /**
      * Handle site changes.
      *
-     * @param ConfigEvent $event
      * @throws Throwable
      */
     public function handleChangedSite(ConfigEvent $event): void
@@ -1134,7 +1102,6 @@ class Sites extends Component
     /**
      * Handle a deleted Site.
      *
-     * @param ConfigEvent $event
      * @throws DbException
      * @throws Throwable
      * @throws NotSupportedException
@@ -1279,8 +1246,6 @@ class Sites extends Component
 
     /**
      * Returns a Query object prepped for retrieving groups.
-     *
-     * @return Query
      */
     private function _createGroupQuery(): Query
     {
@@ -1300,7 +1265,6 @@ class Sites extends Component
      *
      * @param mixed $criteria ID or UID of the site group.
      * @param bool $withTrashed Whether to include trashed site groups in search
-     * @return SiteGroupRecord
      */
     private function _getGroupRecord(mixed $criteria, bool $withTrashed = false): SiteGroupRecord
     {
@@ -1319,7 +1283,6 @@ class Sites extends Component
     /**
      * Returns all sites, or only enabled sites.
      *
-     * @param bool|null $withDisabled
      * @return Site[]
      */
     private function _allSites(?bool $withDisabled = null): array
@@ -1340,7 +1303,6 @@ class Sites extends Component
      *
      * @param mixed $criteria ID or UID of the site group.
      * @param bool $withTrashed Whether to include trashed sites in search
-     * @return SiteRecord
      */
     private function _getSiteRecord(mixed $criteria, bool $withTrashed = false): SiteRecord
     {
@@ -1359,8 +1321,6 @@ class Sites extends Component
     /**
      * Handles things that happen when there's a new primary site
      *
-     * @param int $oldPrimarySiteId
-     * @param int $newPrimarySiteId
      * @throws Throwable
      */
     private function _processNewPrimarySite(int $oldPrimarySiteId, int $newPrimarySiteId): void

@@ -237,8 +237,6 @@ class ImageTransform extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -247,8 +245,6 @@ class ImageTransform extends Model
 
     /**
      * Return whether this is a named transform
-     *
-     * @return bool
      */
     public function getIsNamedTransform(): bool
     {
@@ -257,8 +253,6 @@ class ImageTransform extends Model
 
     /**
      * Get a list of transform modes.
-     *
-     * @return array
      */
     public static function modes(): array
     {
@@ -272,8 +266,6 @@ class ImageTransform extends Model
 
     /**
      * Return the image transformer for this transform.
-     *
-     * @return ImageTransformerInterface
      */
     public function getImageTransformer(): ImageTransformerInterface
     {
@@ -282,8 +274,6 @@ class ImageTransform extends Model
 
     /**
      * Returns the image transformer.
-     *
-     * @return string
      */
     public function getTransformer(): string
     {
@@ -292,8 +282,6 @@ class ImageTransform extends Model
 
     /**
      * Sets the image transformer.
-     *
-     * @param string $transformer
      */
     public function setTransformer(string $transformer): void
     {
@@ -308,7 +296,6 @@ class ImageTransform extends Model
     /**
      * Returns the transform’s config.
      *
-     * @return array
      * @since 4.4.2
      */
     public function getConfig(): array

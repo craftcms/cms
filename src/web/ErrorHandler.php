@@ -228,7 +228,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns an array representation of the given throwable.
      *
-     * @param Throwable $e
      * @return array
      * @since 4.9.0
      */
@@ -294,7 +293,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns whether full exception details should be shown for the current user.
      *
-     * @return bool
      * @since 4.9.0
      */
     public function showExceptionDetails(): bool

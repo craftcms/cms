@@ -58,16 +58,12 @@ class ConditionsController extends Controller
         return true;
     }
 
-    /**
-     * @return string
-     */
     public function actionRender(): string
     {
         return $this->_condition->getBuilderInnerHtml();
     }
 
     /**
-     * @return string
      * @deprecated in 4.1.0
      */
     public function actionAddRule(): string
@@ -85,9 +81,6 @@ class ConditionsController extends Controller
         return $this->_condition->getBuilderInnerHtml();
     }
 
-    /**
-     * @return string
-     */
     public function actionRemoveRule(): string
     {
         $ruleUid = $this->request->getRequiredBodyParam('uid');

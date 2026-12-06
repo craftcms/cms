@@ -45,9 +45,6 @@ class GcTest extends TestCase
      */
     protected Gc $gc;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -115,10 +112,6 @@ class GcTest extends TestCase
 
     /**
      * @dataProvider gcDataProvider
-     * @param int $remainingCount
-     * @param string $leftoverId
-     * @param string $table
-     * @param array $ids
      */
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
@@ -360,7 +353,6 @@ class GcTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Other GC tables
      */
     public static function gcDataProvider(): array
@@ -387,9 +379,6 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
-     *
-     * @param int $expectedRemoval
-     * @param array $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
     {

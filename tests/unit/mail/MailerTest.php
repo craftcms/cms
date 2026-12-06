@@ -58,8 +58,6 @@ class MailerTest extends TestCase
      * Tests mail from key composition
      *
      * @dataProvider fromKeyCompositionDataProvider
-     * @param string $key
-     * @param array $variables
      * @throws InvalidConfigException
      */
     public function testFromKeyComposition(string $key, array $variables = []): void
@@ -218,9 +216,6 @@ class MailerTest extends TestCase
         self::assertTrue($view->getTwig()->hasExtension(CpExtension::class));
     }
 
-    /**
-     * @return array
-     */
     public static function fromKeyCompositionDataProvider(): array
     {
         return [
@@ -246,8 +241,6 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @param bool $isCpRequest
-     * @param string $desiredLang
      * @throws InvalidConfigException
      * @throws SiteNotFoundException
      * @throws ReflectionException

@@ -346,7 +346,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      *
      * @param static[] $instances
      * @param string|null $key The data key to fetch, if this field stores multiple values
-     * @return string|null
      * @since 5.0.0
      */
     protected static function valueSql(array $instances, string $key = null): ?string
@@ -399,8 +398,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
 
     /**
      * Use the translated field name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -1345,9 +1342,6 @@ JS, [
 
     /**
      * Returns whether this is the first time the element’s content has been edited.
-     *
-     * @param ElementInterface|null $element
-     * @return bool
      */
     protected function isFresh(?ElementInterface $element = null): bool
     {

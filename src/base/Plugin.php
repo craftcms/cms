@@ -286,7 +286,6 @@ class Plugin extends Module implements PluginInterface
      * @param string $operator The comparison operator to use. `=` by default,
      * meaning the method will return `true` if the active edition is equal to
      * the passed-in edition.
-     * @return bool
      * @throws InvalidArgumentException if `$edition` is an unsupported edition,
      * or if `$operator` is an invalid operator.
      * @since 3.1.0
@@ -396,8 +395,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Creates and returns the model used to store the plugin’s settings.
-     *
-     * @return Model|null
      */
     protected function createSettingsModel(): ?Model
     {
@@ -417,7 +414,6 @@ class Plugin extends Module implements PluginInterface
     /**
      * Returns the path to the SVG icon that should be used in the plugin’s nav item in the control panel.
      *
-     * @return string|null
      * @see getCpNavItem()
      */
     protected function cpNavIconPath(): ?string

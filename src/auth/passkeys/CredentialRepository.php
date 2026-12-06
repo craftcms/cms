@@ -69,9 +69,6 @@ class CredentialRepository
 
     /**
      * Save credential source with name
-     *
-     * @param CredentialRecord $credentialRecord
-     * @param string|null $credentialName
      */
     public function savedNamedCredentialSource(CredentialRecord $credentialRecord, ?string $credentialName = null): void
     {
@@ -100,9 +97,6 @@ class CredentialRepository
 
     /**
      * Find user by public key credential id
-     *
-     * @param string $publicKeyCredentialId
-     * @return WebAuthn|null
      */
     private function _findByCredentialId(string $publicKeyCredentialId): ?WebAuthn
     {

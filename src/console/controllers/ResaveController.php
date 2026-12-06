@@ -56,8 +56,6 @@ class ResaveController extends Controller
     /**
      * Returns [[to]] normalized to a callable.
      *
-     * @param string|null $to
-     * @return callable
      * @since 4.2.6
      * @internal
      */
@@ -416,8 +414,6 @@ class ResaveController extends Controller
 
     /**
      * Runs all other `resave/*` commands.
-     *
-     * @return int
      */
     public function actionAll(): int
     {
@@ -490,7 +486,6 @@ class ResaveController extends Controller
     /**
      * Re-saves user addresses.
      *
-     * @return int
      * @since 4.5.6
      */
     public function actionAddresses(): int
@@ -516,8 +511,6 @@ class ResaveController extends Controller
 
     /**
      * Re-saves assets.
-     *
-     * @return int
      */
     public function actionAssets(): int
     {
@@ -547,8 +540,6 @@ class ResaveController extends Controller
 
     /**
      * Re-saves categories.
-     *
-     * @return int
      */
     public function actionCategories(): int
     {
@@ -578,8 +569,6 @@ class ResaveController extends Controller
 
     /**
      * Re-saves entries.
-     *
-     * @return int
      */
     public function actionEntries(): int
     {
@@ -620,8 +609,6 @@ class ResaveController extends Controller
 
     /**
      * Re-saves tags.
-     *
-     * @return int
      */
     public function actionTags(): int
     {
@@ -651,8 +638,6 @@ class ResaveController extends Controller
 
     /**
      * Re-saves users.
-     *
-     * @return int
      */
     public function actionUsers(): int
     {
@@ -674,8 +659,6 @@ class ResaveController extends Controller
 
     /**
      * Returns whether a field layout has any of the fields specified by [[$withFields]].
-     * @param FieldLayout $fieldLayout
-     * @return bool
      * @since 5.5.0
      */
     public function hasTheFields(FieldLayout $fieldLayout): bool
@@ -691,7 +674,6 @@ class ResaveController extends Controller
     /**
      * @param class-string<ElementInterface> $elementType The element type that should be resaved
      * @param array $criteria The element criteria that determines which elements should be resaved
-     * @return int
      * @since 3.7.0
      */
     public function resaveElements(string $elementType, array $criteria = []): int
@@ -722,8 +704,6 @@ class ResaveController extends Controller
     }
 
     /**
-     * @param ElementQueryInterface $query
-     * @return int
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[resaveElements()]] instead.
      */
@@ -738,9 +718,6 @@ class ResaveController extends Controller
         return $this->_resaveElements($query);
     }
 
-    /**
-     * @return array
-     */
     private function _baseCriteria(): array
     {
         $criteria = [
@@ -926,10 +903,6 @@ class ResaveController extends Controller
     /**
      * Returns whether all options passed to an action are supported.
      * Used by resave/all command.
-     *
-     * @param string $actionId
-     * @param array $params
-     * @return bool
      */
     private function doesActionSupportsAllOptions(string $actionId, array $params): bool
     {
@@ -945,10 +918,6 @@ class ResaveController extends Controller
 
     /**
      * Returns an array of options that are not supported by the action.
-     *
-     * @param string $actionId
-     * @param array $params
-     * @return array
      */
     private function getUnsupportedOptions(string $actionId, array $params): array
     {

@@ -41,8 +41,6 @@ class SearchQuery
     /**
      * Constructor
      *
-     * @param string $query
-     * @param array $defaultTermOptions
      * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
@@ -73,8 +71,6 @@ class SearchQuery
 
     /**
      * Returns the given query.
-     *
-     * @return string
      */
     public function getQuery(): string
     {

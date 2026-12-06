@@ -51,8 +51,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider constantsDataProvider
-     * @param int $expected
-     * @param int $actual
      */
     public function testConstants(int $expected, int $actual): void
     {
@@ -270,8 +268,6 @@ class DateTimeHelperTest extends TestCase
      * toDateTime must start the DateTime from Asia/Tokyo instead of UTC(The default starting point) and then convert it to the system timezone.
      *
      * @dataProvider formatsWithTimezoneDataProvider
-     * @param mixed $value
-     * @param callable $expectedResult
      * @throws Exception
      */
     public function testUtcIgnorance(mixed $value, callable $expectedResult): void
@@ -293,8 +289,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider toDateTimeDataProvider
-     * @param callable|DateTime|false $expected
-     * @param mixed $value
      * @throws Exception
      */
     public function testToDateTime(callable|DateTime|false $expected, mixed $value): void
@@ -321,7 +315,6 @@ class DateTimeHelperTest extends TestCase
      * Test that if we set the $setToSystemTimezone value to false that toDateTime creates a tz in UTC.
      *
      * @dataProvider simpleDateTimeFormatsDataProvider
-     * @param mixed $value
      * @throws Exception
      */
     public function testUtcDefault(mixed $value): void
@@ -334,9 +327,6 @@ class DateTimeHelperTest extends TestCase
      * Test that dateTime is created with the passed in timezone IF $setSystemTimezone is set to false.
      *
      * @dataProvider toDateTimeWithTzFormatsDataProvider
-     * @param mixed $value
-     * @param DateTime $expectedResult
-     * @param DateTimeZone $expectedTimezone
      * @throws Exception
      */
     public function testToDateTimeRespectsTz(mixed $value, DateTime $expectedResult, DateTimeZone $expectedTimezone): void
@@ -351,9 +341,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider toDateTimeFormatsDataProvider
-     * @param mixed $value
-     * @param callable $expectedResult
-     * @param string|null $closureParam
      * @throws Exception
      */
     public function testToDateTimeCreation(mixed $value, callable $expectedResult, ?string $closureParam = null): void
@@ -382,8 +369,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider normalizeTimeZoneDataProvider
-     * @param string|false $expected
-     * @param string $timeZone
      */
     public function testNormalizeTimeZone(string|false $expected, string $timeZone): void
     {
@@ -392,8 +377,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider timeZoneAbbreviationProvider
-     * @param string|false $expected
-     * @param string|DateTimeZone $timeZone
      * @param DateTime|null $date
      */
     public function testTimeZoneAbbreviation(
@@ -412,8 +395,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider isIsIso8601DataProvider
-     * @param bool $expected
-     * @param mixed $value
      */
     public function testIsIso8601(bool $expected, mixed $value): void
     {
@@ -422,10 +403,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider humanDurationDataProvider
-     * @param string $expected
-     * @param string|int $duration
-     * @param bool|null $showSeconds
-     * @param string|null $language
      * @throws Exception
      */
     public function testHumanDuration(
@@ -439,9 +416,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider relativeTimeStatementDataProvider
-     * @param string $expected
-     * @param int $number
-     * @param string $unit
      */
     public function testRelativeTimeStatement(string $expected, int $number, string $unit): void
     {
@@ -450,9 +424,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider relativeTimeToSecondsDataProvider
-     * @param int $expected
-     * @param int $number
-     * @param string $unit
      */
     public function testRelativeTimeToSeconds(int $expected, int $number, string $unit): void
     {
@@ -567,8 +538,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider toDateIntervalDataProvider
-     * @param int $result
-     * @param int $input
      */
     public function testToDateInterval(int $result, int $input): void
     {
@@ -578,9 +547,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider secondsToIntervalDataProvider
-     * @param int $shortResult
-     * @param int $longResult
-     * @param int $input
      */
     public function testSecondsToInterval(int $shortResult, int $longResult, int $input): void
     {
@@ -591,8 +557,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider intervalToSecondsDataProvider
-     * @param int $expected
-     * @param string $duration
      * @throws Exception
      */
     public function testIntervalToSeconds(int $expected, string $duration): void
@@ -607,8 +571,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider toIso8601DataProvider
-     * @param string|false $expected
-     * @param mixed $date
      */
     public function testToIso8601(string|false $expected, mixed $date): void
     {
@@ -617,8 +579,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider isValidTimeStampDataProvider
-     * @param bool $expected
-     * @param mixed $timestamp
      */
     public function testIsValidTimeStamp(bool $expected, mixed $timestamp): void
     {
@@ -627,8 +587,6 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider isInvalidIntervalStringDataProvider
-     * @param bool $expected
-     * @param string $intervalString
      */
     public function testIsValidIntervalString(bool $expected, string $intervalString): void
     {
@@ -637,25 +595,17 @@ class DateTimeHelperTest extends TestCase
 
     /**
      * @dataProvider timeToSecondsDataProvider
-     * @param int|null $expected
-     * @param int|string|DateTimeInterface|null $time
      */
     public function testTimeToSeconds(?int $expected, int|string|DateTimeInterface|null $time): void
     {
         self::assertSame($expected, DateTimeHelper::timeToSeconds($time));
     }
 
-    /**
-     * @return void
-     */
     public function testFirstWeekDay(): void
     {
         self::assertSame(DateTimeHelper::firstWeekDay(), 1);
     }
 
-    /**
-     * @return array
-     */
     public static function constantsDataProvider(): array
     {
         return [
@@ -667,9 +617,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeDataProvider(): array
     {
         return [
@@ -716,9 +663,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isInvalidIntervalStringDataProvider(): array
     {
         return [
@@ -732,9 +676,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function timeToSecondsDataProvider(): array
     {
         return [
@@ -750,9 +691,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function formatsWithTimezoneDataProvider(): array
     {
         $dt = function() {
@@ -774,9 +712,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeWithTzFormatsDataProvider(): array
     {
         $basicDateTimeCreator = function($timezone) {
@@ -803,9 +738,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
@@ -850,9 +782,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeTimeZoneDataProvider(): array
     {
         return [
@@ -867,9 +796,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function timeZoneAbbreviationProvider(): array
     {
         return [
@@ -896,9 +822,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanDurationDataProvider(): array
     {
         return [
@@ -939,9 +862,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function relativeTimeStatementDataProvider(): array
     {
         return [
@@ -952,9 +872,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function relativeTimeToSecondsDataProvider(): array
     {
         return [
@@ -963,9 +880,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateIntervalDataProvider(): array
     {
         return [
@@ -974,9 +888,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function secondsToIntervalDataProvider(): array
     {
         return [
@@ -986,9 +897,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function intervalToSecondsDataProvider(): array
     {
         return [
@@ -1010,7 +918,6 @@ class DateTimeHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @throws Exception
      */
     public static function isValidTimeStampDataProvider(): array

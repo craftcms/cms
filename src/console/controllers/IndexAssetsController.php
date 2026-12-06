@@ -83,8 +83,6 @@ class IndexAssetsController extends Controller
 
     /**
      * Re-indexes assets across all volumes.
-     *
-     * @return int
      */
     public function actionAll(): int
     {
@@ -104,7 +102,6 @@ class IndexAssetsController extends Controller
      * @param string $handle The handle of the volume to index.
      * You can optionally provide a volume sub-path, e.g. `php craft index-assets/one volume-handle/path/to/folder`.
      * @param int $startAt Index of the asset to start with, which defaults to `0`.
-     * @return int
      * @since 3.1.4
      */
     public function actionOne(string $handle, int $startAt = 0): int
@@ -130,7 +127,6 @@ class IndexAssetsController extends Controller
     /**
      * Removes all CLI indexing sessions.
      *
-     * @return int
      * @since 4.0.0
      */
     public function actionCleanup(): int
@@ -147,8 +143,6 @@ class IndexAssetsController extends Controller
      *
      * @param Volume[] $volumes
      * @param string $path the subfolder path
-     * @param int $startAt
-     * @return int
      * @throws MissingAssetException
      * @throws FsObjectNotFoundException
      * @throws Exception
@@ -331,9 +325,7 @@ class IndexAssetsController extends Controller
     }
 
     /**
-     * @param string $path
      * @param MissingAssetException[] $missingRecords
-     * @return MissingAssetException|null
      */
     private function _chooseMissingRecord(string $path, array $missingRecords): ?MissingAssetException
     {

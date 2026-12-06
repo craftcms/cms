@@ -95,7 +95,6 @@ class User extends \yii\web\User
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *
-     * @param UserElement $user
      * @see afterLogin()
      */
     public function sendUsernameCookie(UserElement $user): void
@@ -138,7 +137,6 @@ class User extends \yii\web\User
     /**
      * Returns the default return URL.
      *
-     * @return string
      * @since 5.6.2
      */
     public function getDefaultReturnUrl(): string
@@ -164,7 +162,6 @@ class User extends \yii\web\User
     /**
      * Returns the user token from the session.
      *
-     * @return string|null
      * @since 3.6.11
      */
     public function getToken(): ?string
@@ -193,8 +190,6 @@ class User extends \yii\web\User
      *   <input type="submit" value="Sign in">
      * </form>
      * ```
-     *
-     * @return string|null
      */
     public function getRememberedUsername(): ?string
     {
@@ -269,7 +264,6 @@ class User extends \yii\web\User
     /**
      * Returns the original user, if the current user is being impersonated.
      *
-     * @return UserElement|null
      * @since 5.6.0
      */
     public function getImpersonator(): ?UserElement
@@ -295,7 +289,6 @@ class User extends \yii\web\User
     /**
      * Returns the ID of the original user, if the current user is being impersonated.
      *
-     * @return int|null
      * @since 5.6.0
      */
     public function getImpersonatorId(): ?int
@@ -306,7 +299,6 @@ class User extends \yii\web\User
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
      *
-     * @param int|null $id
      * @since 5.6.0
      */
     public function setImpersonatorId(?int $id): void
@@ -485,7 +477,6 @@ class User extends \yii\web\User
     /**
      * Generates a new user session token.
      *
-     * @param int $userId
      * @since 3.1.1
      */
     public function generateToken(int $userId): void
@@ -606,8 +597,6 @@ class User extends \yii\web\User
     /**
      * Validates that the request has a user agent and IP associated with it,
      * if the 'requireUserAgentAndIpForSession' config setting is enabled.
-     *
-     * @return bool
      */
     private function _validateUserAgentAndIp(): bool
     {

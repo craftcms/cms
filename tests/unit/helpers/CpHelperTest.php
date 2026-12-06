@@ -171,18 +171,12 @@ class CpHelperTest extends TestCase
 
     /**
      * @dataProvider fieldMethodsDataProvider
-     * @param string $needle
-     * @param string $method
-     * @param array $config
      */
     public function testFieldMethods(string $needle, string $method, array $config = []): void
     {
         self::assertStringContainsString($needle, call_user_func([Cp::class, $method], $config));
     }
 
-    /**
-     * @return array
-     */
     public static function fieldMethodsDataProvider(): array
     {
         return [

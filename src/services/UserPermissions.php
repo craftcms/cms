@@ -102,8 +102,6 @@ class UserPermissions extends Component
      * - `warning` _(optional)_ – Warning text about the permission
      * - `nested` _(optional)_ – An array of nested permissions, which can only be assigned if the parent
      *   permission is assigned.
-     *
-     * @return array
      */
     public function getAllPermissions(): array
     {
@@ -138,7 +136,6 @@ class UserPermissions extends Component
      * See [[getAllPermissions()]] for an explanation of what will be returned.
      *
      * @param User|null $user The recipient of the permissions. If set, their current permissions will be included as well.
-     * @return array
      */
     public function getAssignablePermissions(?User $user = null): array
     {
@@ -166,7 +163,6 @@ class UserPermissions extends Component
     /**
      * Returns all of a given user group's permissions.
      *
-     * @param int $groupId
      * @return string[]
      */
     public function getPermissionsByGroupId(int $groupId): array
@@ -184,7 +180,6 @@ class UserPermissions extends Component
     /**
      * Returns all of the group permissions a given user has.
      *
-     * @param int $userId
      * @return string[]
      */
     public function getGroupPermissionsByUserId(int $userId): array
@@ -203,10 +198,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user group has a given permission.
-     *
-     * @param int $groupId
-     * @param string $checkPermission
-     * @return bool
      */
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
@@ -219,9 +210,6 @@ class UserPermissions extends Component
     /**
      * Saves new permissions for a user group.
      *
-     * @param int $groupId
-     * @param array $permissions
-     * @return bool
      * @throws WrongEditionException if this is called from Craft Solo edition
      */
     public function saveGroupPermissions(int $groupId, array $permissions): bool
@@ -265,9 +253,6 @@ class UserPermissions extends Component
 
     /**
      * Returns all of a given user’s permissions.
-     *
-     * @param int $userId
-     * @return array
      */
     public function getPermissionsByUserId(int $userId): array
     {
@@ -296,7 +281,6 @@ class UserPermissions extends Component
      *
      * For users, only their own permissions are returned, not the ones they get from their groups.
      *
-     * @param User|UserGroup $subject
      * @return string[]
      * @internal
      */
@@ -315,8 +299,6 @@ class UserPermissions extends Component
     }
 
     /**
-     * @param string $permission
-     * @return bool
      * @since 5.8.13.2
      */
     public function validatePermission(string $permission): bool
@@ -344,10 +326,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user has a given permission.
-     *
-     * @param int $userId
-     * @param string $checkPermission
-     * @return bool
      */
     public function doesUserHavePermission(int $userId, string $checkPermission): bool
     {
@@ -364,9 +342,6 @@ class UserPermissions extends Component
     /**
      * Saves new permissions for a user.
      *
-     * @param int $userId
-     * @param array $permissions
-     * @return bool
      * @throws WrongEditionException if this is called from Craft Solo edition
      * @throws Exception
      */
@@ -422,8 +397,6 @@ class UserPermissions extends Component
 
     /**
      * Handle any changed group permissions.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedGroupPermissions(ConfigEvent $event): void
     {
@@ -945,10 +918,6 @@ class UserPermissions extends Component
     /**
      * Iterates through a group of permissions, returning the ones that were selected.
      *
-     * @param array $permissionsGroup
-     * @param array $postedPermissions
-     * @param array $groupPermissions
-     * @param array $filteredPermissions
      * @return bool Whether any permissions were added to $filteredPermissions
      */
     private function _findSelectedPermissions(array $permissionsGroup, array $postedPermissions, array $groupPermissions, array &$filteredPermissions): bool
@@ -980,9 +949,6 @@ class UserPermissions extends Component
 
     /**
      * Returns a permission record based on its name. If a record doesn't exist, it will be created.
-     *
-     * @param string $permissionName
-     * @return UserPermissionRecord
      */
     private function _getPermissionRecordByName(string $permissionName): UserPermissionRecord
     {
@@ -1000,9 +966,6 @@ class UserPermissions extends Component
         return $permissionRecord;
     }
 
-    /**
-     * @return Query
-     */
     private function _createUserPermissionsQuery(): Query
     {
         return (new Query())
@@ -1027,7 +990,6 @@ class UserPermissions extends Component
     /**
      * Caches a user’s permissions, along with a map for quick lookups.
      *
-     * @param int $userId
      * @param string[] $permissions
      */
     private function _setUserPermissions(int $userId, array $permissions): void

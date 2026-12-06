@@ -26,10 +26,6 @@ trait SetUserValueTrait
 
     /**
      * Set a value on a user; determine if we're setting a field value or property
-     *
-     * @param User $user
-     * @param mixed $value
-     * @return void
      */
     protected function setValue(User $user, mixed $value): void
     {
@@ -61,11 +57,6 @@ trait SetUserValueTrait
         }
     }
 
-    /**
-     * @param User $user
-     * @param string $fieldHandle
-     * @return FieldInterface|null
-     */
     private function getFieldLayoutField(User $user, string $fieldHandle): ?FieldInterface
     {
         $fieldLayout = $user->getFieldLayout();

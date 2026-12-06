@@ -41,7 +41,6 @@ class Composer extends Component
     /**
      * Returns the path to composer.json.
      *
-     * @return string
      * @throws Exception if composer.json can't be located
      */
     public function getJsonPath(): string
@@ -63,7 +62,6 @@ class Composer extends Component
     /**
      * Returns the path to composer.lock, if it exists.
      *
-     * @return string|null
      * @throws Exception if composer.json can't be located
      */
     public function getLockPath(): ?string
@@ -79,7 +77,6 @@ class Composer extends Component
     /**
      * Returns the Composer config defined by composer.json.
      *
-     * @return array
      * @since 3.5.15
      */
     public function getConfig(): array
@@ -164,9 +161,7 @@ class Composer extends Component
     }
 
     /**
-     * @param string $jsonPath
      * @param string[] $command
-     * @param callable|null $callback
      * @throws ProcessFailedException
      */
     private function runComposerCommand(string $jsonPath, array $command, ?callable $callback): void
@@ -208,8 +203,6 @@ class Composer extends Component
 
     /**
      * Ensures composer.craftcms.com is listed as a repository in composer.json
-     *
-     * @param string $jsonPath
      */
     private function ensurePluginStoreRepo(string $jsonPath): void
     {
@@ -244,7 +237,6 @@ class Composer extends Component
     /**
      * Ensures composer.json has the craftcms/plugin-installer plugin marked as allowed.
      *
-     * @param string $jsonPath
      * @since 3.7.42
      */
     private function ensurePluginInstallerIsAllowed(string $jsonPath): void
@@ -283,9 +275,6 @@ class Composer extends Component
 
     /**
      * Updates the composer.json file with new requirements
-     *
-     * @param string $jsonPath
-     * @param array $requirements
      */
     private function updateRequirements(string $jsonPath, array $requirements): void
     {
@@ -337,7 +326,6 @@ class Composer extends Component
     }
 
     /**
-     * @param array $config
      * @return int|string|false The key in `$config['repositories']` referencing composer.craftcms.com
      */
     private function _findCraftRepo(array $config): int|string|false

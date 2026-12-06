@@ -28,7 +28,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      * Get the IDs of elements returned by configuring the provided element query with given criteria.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $criteriaList
      * @return int[][]
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
@@ -117,9 +116,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
     /**
      * Prepare the `relatedTo` argument.
-     *
-     * @param array $relatedTo
-     * @return array
      */
     protected function prepareRelatedTo(array $relatedTo): array
     {

@@ -158,10 +158,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return $this->tag;
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideBlockEnd(Token $token): bool
     {
         return $token->test('end' . strtolower($this->tag));
@@ -171,7 +167,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * Returns whether the next token in the stream is a position param.
      *
      * @param TokenStream $stream The Twig token stream
-     * @return bool
      */
     private function _testPositionParam(TokenStream $stream): bool
     {
@@ -185,7 +180,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * Returns whether the next token in the stream is an options param.
      *
      * @param TokenStream $stream The Twig token stream
-     * @return bool
      */
     private function _testOptionsParam(TokenStream $stream): bool
     {

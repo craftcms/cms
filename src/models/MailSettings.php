@@ -131,7 +131,6 @@ class MailSettings extends Model
     /**
      * Sets the site overrides.
      *
-     * @param array $siteOverrides
      * @since 5.6.0
      */
     public function setSiteOverrides(array $siteOverrides): void

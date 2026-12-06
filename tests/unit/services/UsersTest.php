@@ -521,10 +521,6 @@ class UsersTest extends TestCase
     }
 
 
-    /**
-     * @param string $desiredKey
-     * @param string $desiredLinkResult
-     */
     protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
     {
         /* @var Message $lastEmail */
@@ -544,9 +540,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param array $collumns
-     * @param array $conditions
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -557,10 +550,6 @@ class UsersTest extends TestCase
             ->execute();
     }
 
-    /**
-     * @param int|null $userId
-     * @return array|null
-     */
     protected function getUserQuery(?int $userId): ?array
     {
         return (new Query())
@@ -570,10 +559,6 @@ class UsersTest extends TestCase
             ->one();
     }
 
-    /**
-     * @param int|null $userId
-     * @return User|null
-     */
     protected function getUser(?int $userId): ?User
     {
         return Craft::$app->getUsers()->getUserById($userId);

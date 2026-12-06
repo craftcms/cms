@@ -161,9 +161,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns whether the field or attribute should be shown as translatable in the UI, for the given owner element.
-     *
-     * @param ElementInterface|null $owner
-     * @return bool
      */
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
@@ -230,7 +227,6 @@ class NestedElementManager extends Component
     }
 
     /**
-     * @param ElementInterface $owner
      * @param NestedElementInterface[] $elements
      */
     private function setOwnerOnNestedElements(ElementInterface $owner, array $elements): void
@@ -245,9 +241,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the search keywords for nested elements of the given owner element.
-     *
-     * @param ElementInterface $owner
-     * @return string
      */
     public function getSearchKeywords(ElementInterface $owner): string
     {
@@ -275,9 +268,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the description of this field or attribute’s translation support, for the given owner element.
-     *
-     * @param ElementInterface|null $owner
-     * @return string|null
      */
     public function getTranslationDescription(?ElementInterface $owner = null): ?string
     {
@@ -311,7 +301,6 @@ class NestedElementManager extends Component
     /**
      * Returns the site IDs that are supported by nested elements for the given owner element.
      *
-     * @param ElementInterface $owner
      * @return int[]
      * @since 5.0.0
      */
@@ -376,10 +365,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the HTML for managing nested elements via cards.
-     *
-     * @param ElementInterface|null $owner
-     * @param array $config
-     * @return string
      */
     public function getCardsHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -479,10 +464,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the HTML for managing nested elements via an element index.
-     *
-     * @param ElementInterface|null $owner
-     * @param array $config
-     * @return string
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -691,7 +672,6 @@ JS, [
      * This should be called from the element’s [[ElementInterface::afterPropagate()|afterPropagate()]] method,
      * or the field’s [[\craft\base\FieldInterface::afterElementPropagate()|afterElementPropagate()]] method.
      *
-     * @param ElementInterface $owner
      * @param bool $isNew Whether the owner is a new element
      */
     public function maintainNestedElements(ElementInterface $owner, bool $isNew): void
@@ -1378,8 +1358,6 @@ JS, [
 
     /**
      * Merges recent canonical changes into the nested elements.
-     *
-     * @param ElementInterface $owner
      */
     private function mergeCanonicalChanges(ElementInterface $owner): void
     {
@@ -1490,7 +1468,6 @@ JS, [
     /**
      * Deletes nested elements alongside the given owner element.
      *
-     * @param ElementInterface $owner
      * @param bool $hardDelete Whether the nested elements should be hard-deleted immediately, instead of soft-deleted.
      */
     public function deleteNestedElements(ElementInterface $owner, bool $hardDelete = false): void
@@ -1556,8 +1533,6 @@ JS, [
 
     /**
      * Restores nested elements which had been deleted alongside their owner.
-     *
-     * @param ElementInterface $owner
      */
     public function restoreNestedElements(ElementInterface $owner): void
     {

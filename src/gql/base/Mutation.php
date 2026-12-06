@@ -22,15 +22,12 @@ abstract class Mutation
 
     /**
      * Returns the mutations defined by the class as an array.
-     *
-     * @return array
      */
     abstract public static function getMutations(): array;
 
     /**
      * Load content fields and value normalizers on the resolver, based on content fields.
      *
-     * @param MutationResolver $resolver
      * @param FieldInterface[] $contentFields
      */
     protected static function prepareResolver(MutationResolver $resolver, array $contentFields): void

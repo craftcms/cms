@@ -166,7 +166,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     /**
      * Returns the min and max bytes that [[value]] should actually represent, when the actual value is rounded to [[unit]].
      *
-     * @return array
      * @phpstan-return array<int,int>
      */
     private function _byteRange(): array

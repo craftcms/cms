@@ -54,7 +54,6 @@ class TemplateCaches extends Component
      * @param string $key The template cache key
      * @param bool $global Whether the cache would have been stored globally.
      * @param bool $registerResources Whether JS and CSS resources captured by the cache should be registered
-     * @return string|null
      * @throws Exception if this is a console request and `false` is passed to `$global`
      */
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
@@ -276,9 +275,6 @@ class TemplateCaches extends Component
     /**
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
-     *
-     * @param array $tags
-     * @return array
      */
     private function _parseSelfClosingTags(array $tags): array
     {
@@ -390,10 +386,6 @@ class TemplateCaches extends Component
     /**
      * Defines a data cache key that should be used for a template cache.
      *
-     * @param string $key
-     * @param bool $global
-     * @param int|null $siteId
-     * @return string
      * @throws Exception if this is a console request and `false` is passed to `$global`
      */
     private function _cacheKey(string $key, bool $global, ?int $siteId = null): string
@@ -410,7 +402,6 @@ class TemplateCaches extends Component
     /**
      * Returns the current request path, including a "site:" or "cp:" prefix.
      *
-     * @return string
      * @throws Exception if this is a console request
      */
     private function _path(): string

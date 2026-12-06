@@ -26,9 +26,6 @@ class SitesTest extends TestCase
      */
     protected UnitTester $tester;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -40,8 +37,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSitesByGroupIdDataProvider
-     * @param int $expectedCount
-     * @param int $groupId
      */
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
@@ -89,8 +84,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSiteByIdDataProvider
-     * @param bool $expectedNotEmpty
-     * @param int $id
      */
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
@@ -98,9 +91,6 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
     public function getSiteByIdDataProvider(): array
     {
         return [
@@ -113,8 +103,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSiteByHandleDataProvider
-     * @param bool $expectedNotEmpty
-     * @param string $handle
      */
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
@@ -122,9 +110,6 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
     public function getSiteByHandleDataProvider(): array
     {
         return [
@@ -137,8 +122,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSitesByLanguageDataProvider
-     * @param int $expectedCount
-     * @param string $language
      */
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {
@@ -146,9 +129,6 @@ class SitesTest extends TestCase
         self::assertCount($expectedCount, $sites);
     }
 
-    /**
-     * @return array
-     */
     public function getSitesByLanguageDataProvider(): array
     {
         return [

@@ -208,8 +208,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @param Asset $asset
-     * @param ImageTransformIndex $transformIndex
      * @throws InvalidConfigException
      */
     public function deleteImageTransformFile(Asset $asset, ImageTransformIndex $transformIndex): void
@@ -308,9 +306,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Return a subfolder used by the Transform Index for the Asset.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformSubfolder(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -327,9 +322,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Return the filename used by the Transform Index for the Asset.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformFilename(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -340,9 +332,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Returns the path to a transform, relative to the asset's folder.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformSubpath(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -352,10 +341,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns the URI for a transform, relative to the asset's folder.
-     *
-     * @param Asset $asset
-     * @param ImageTransformIndex $index
-     * @return string
      */
     protected function getTransformUri(Asset $asset, ImageTransformIndex $index): string
     {
@@ -366,8 +351,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Generate the actual image for the Asset by the transform index.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $index
      * @throws ImageTransformException If a transform index has an invalid transform assigned.
      */
     protected function generateTransformedImage(Asset $asset, ImageTransformIndex $index): void
@@ -435,7 +418,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Check if a transformed image exists. If it does not, attempt to generate it.
      *
-     * @param ImageTransformIndex $index
      * @return bool true if transform exists for the index
      * @throws ImageTransformException
      * @deprecated in 4.4.0. [[generateTransform()]] should be used instead.
@@ -493,9 +475,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Get a transform URL by the transform index model.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $index
-     * @return string
      * @throws ImageTransformException If there was an error generating the transform.
      * @deprecated in 4.4.0. [[getTransformUrl()]] should be used instead.
      */
@@ -507,9 +486,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Get a transform index row. If it doesn't exist - create one.
      *
-     * @param Asset $asset
      * @param ImageTransform|string|array|null $transform
-     * @return ImageTransformIndex
      * @throws ImageTransformException if the transform cannot be found by the handle
      */
     public function getTransformIndex(Asset $asset, mixed $transform): ImageTransformIndex
@@ -589,8 +566,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Validates a transform index result to see if the index is still valid for a given asset.
      *
-     * @param array $result
-     * @param ImageTransform $transform
      * @param array|Asset $asset The asset object or a raw database result
      * @return bool Whether the index result is still valid
      */
@@ -622,9 +597,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Store a transform index data by it's model.
-     *
-     * @param ImageTransformIndex $index
-     * @return ImageTransformIndex
      */
     public function storeTransformIndexData(ImageTransformIndex $index): ImageTransformIndex
     {
@@ -659,8 +631,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a list of pending transform index IDs.
-     *
-     * @return array
      */
     public function getPendingTransformIndexIds(): array
     {
@@ -672,9 +642,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Get a transform index model by a row id.
-     *
-     * @param int $transformId
-     * @return ImageTransformIndex|null
      */
     public function getTransformIndexModelById(int $transformId): ?ImageTransformIndex
     {
@@ -791,8 +758,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Get the transform base path for a given asset.
      *
-     * @param Asset $asset
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformBasePath(Asset $asset): string
@@ -804,8 +769,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Delete transform records by an Asset id
-     *
-     * @param int $assetId
      */
     protected function deleteTransformIndexDataByAssetId(int $assetId): void
     {
@@ -817,7 +780,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Get an array of ImageTransformIndex models for all created transforms for an Asset.
      *
-     * @param Asset $asset
      * @return ImageTransformIndex[]
      */
     protected function getAllCreatedTransformsForAsset(Asset $asset): array
@@ -836,9 +798,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     /**
      * Find a similar image transform for reuse for an asset and existing transform.
      *
-     * @param Asset $asset
-     * @param ImageTransformIndex $index
-     * @return ImageTransformIndex|null
      * @throws InvalidConfigException
      */
     protected function getSimilarTransformIndex(Asset $asset, ImageTransformIndex $index): ?ImageTransformIndex
@@ -875,8 +834,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a Query object prepped for retrieving transform indexes.
-     *
-     * @return Query
      */
     private function _createTransformIndexQuery(): Query
     {

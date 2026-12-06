@@ -30,8 +30,6 @@ class ConfigHelperTest extends TestCase
 
     /**
      * @dataProvider sizeInBytesDataProvider
-     * @param int|float $expected
-     * @param int|string $value
      */
     public function testSizeInBytes(int|float $expected, int|string $value): void
     {
@@ -40,8 +38,6 @@ class ConfigHelperTest extends TestCase
 
     /**
      * @dataProvider durationInSecondsDataProvider
-     * @param int $expected
-     * @param mixed $value
      * @throws InvalidConfigException
      */
     public function testDurationInSeconds(int $expected, mixed $value): void
@@ -81,18 +77,12 @@ class ConfigHelperTest extends TestCase
 
     /**
      * @dataProvider localizedValueDataProvider
-     * @param mixed $expected
-     * @param mixed $value
-     * @param string|null $siteHandle
      */
     public function testLocalizedValue(mixed $expected, mixed $value, ?string $siteHandle = null): void
     {
         self::assertSame($expected, ConfigHelper::localizedValue($value, $siteHandle));
     }
 
-    /**
-     * @return array
-     */
     public static function localizedValueDataProvider(): array
     {
         return [
@@ -115,9 +105,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sizeInBytesDataProvider(): array
     {
         return [
@@ -133,9 +120,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function durationInSecondsDataProvider(): array
     {
         return [

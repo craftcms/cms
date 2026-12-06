@@ -47,8 +47,6 @@ class ColorValidatorTest extends TestCase
 
     /**
      * @dataProvider normalizeColorDataProvider
-     * @param string $expected
-     * @param string $color
      */
     public function testNormalizeColor(string $expected, string $color): void
     {
@@ -67,8 +65,6 @@ class ColorValidatorTest extends TestCase
 
     /**
      * @dataProvider colorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
      */
     public function testAttributeValidation(string $input, bool $mustValidate): void
     {
@@ -80,8 +76,6 @@ class ColorValidatorTest extends TestCase
 
     /**
      * @dataProvider alphaColorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
      */
     public function testAlphaAttributeValidation(string $input, bool $mustValidate): void
     {
@@ -102,9 +96,6 @@ class ColorValidatorTest extends TestCase
         $this->model->exampleParam = null;
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeColorDataProvider(): array
     {
         return [
@@ -122,9 +113,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function colorValidatorAttributesDataProvider(): array
     {
         return [
@@ -146,9 +134,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function alphaColorValidatorAttributesDataProvider(): array
     {
         return [

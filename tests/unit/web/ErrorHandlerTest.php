@@ -54,8 +54,6 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider exceptionTypeAndNameDataProvider
-     * @param Error $twigError
-     * @param string $message
      */
     public function testGetExceptionName(Error $twigError, string $message): void
     {
@@ -64,10 +62,7 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider getTypeUrlDataProvider
-     * @param string|null $expected
-     * @param string $class
      * @phpstan-param class-string $class
-     * @param string|null $method
      * @throws ReflectionException
      */
     public function testGetTypeUrl(?string $expected, string $class, ?string $method): void
@@ -85,17 +80,12 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider isCoreFileDataProvider
-     * @param bool $expected
-     * @param string $file
      */
     public function testIsCoreFile(bool $expected, string $file): void
     {
         self::assertSame($expected, $this->errorHandler->isCoreFile(Craft::getAlias($file)));
     }
 
-    /**
-     * @return array
-     */
     public static function exceptionTypeAndNameDataProvider(): array
     {
         return [
@@ -105,9 +95,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTypeUrlDataProvider(): array
     {
         return [
@@ -118,9 +105,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isCoreFileDataProvider(): array
     {
         $path = Craft::getAlias('@crafttestsfolder/storage/runtime/compiled_templates');

@@ -162,8 +162,6 @@ class Categories extends Component
 
     /**
      * Gets the total number of category groups.
-     *
-     * @return int
      */
     public function getTotalGroups(): int
     {
@@ -172,9 +170,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its ID.
-     *
-     * @param int $groupId
-     * @return CategoryGroup|null
      */
     public function getGroupById(int $groupId): ?CategoryGroup
     {
@@ -184,8 +179,6 @@ class Categories extends Component
     /**
      * Returns a group by its UID.
      *
-     * @param string $uid
-     * @return CategoryGroup|null
      * @since 3.1.0
      */
     public function getGroupByUid(string $uid): ?CategoryGroup
@@ -195,10 +188,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its handle.
-     *
-     * @param string $groupHandle
-     * @param bool $withTrashed
-     * @return CategoryGroup|null
      */
     public function getGroupByHandle(string $groupHandle, bool $withTrashed = false): ?CategoryGroup
     {
@@ -221,7 +210,6 @@ class Categories extends Component
     /**
      * Returns a group's site settings.
      *
-     * @param int $groupId
      * @return CategoryGroup_SiteSettings[]
      */
     public function getGroupSiteSettings(int $groupId): array
@@ -302,8 +290,6 @@ class Categories extends Component
 
     /**
      * Handle category group change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedCategoryGroup(ConfigEvent $event): void
     {
@@ -540,10 +526,6 @@ class Categories extends Component
 
     /**
      * Returns whether a group’s categories have URLs for the given site ID, and if the group’s template path is valid.
-     *
-     * @param CategoryGroup $group
-     * @param int $siteId
-     * @return bool
      */
     public function isGroupTemplateValid(CategoryGroup $group, int $siteId): bool
     {
@@ -559,8 +541,6 @@ class Categories extends Component
 
     /**
      * Handle Category group getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedCategoryGroup(ConfigEvent $event): void
     {
@@ -662,8 +642,6 @@ SQL)->execute();
 
     /**
      * Prune a deleted site from category group site settings.
-     *
-     * @param DeleteSiteEvent $event
      */
     public function pruneDeletedSite(DeleteSiteEvent $event): void
     {
@@ -686,10 +664,7 @@ SQL)->execute();
     /**
      * Returns a category by its ID.
      *
-     * @param int $categoryId
      * @param int|int[]|string|null $siteId
-     * @param array $criteria
-     * @return Category|null
      */
     public function getCategoryById(int $categoryId, mixed $siteId = null, array $criteria = []): ?Category
     {
@@ -730,7 +705,6 @@ SQL)->execute();
      * Filters an array of categories down to only <= X branches.
      *
      * @param Category[] $categories
-     * @param int $branchLimit
      * @deprecated in 3.6.0. Use [[\craft\services\Structures::applyBranchLimitToElements()]] instead.
      */
     public function applyBranchLimitToCategories(array &$categories, int $branchLimit): void
@@ -740,9 +714,6 @@ SQL)->execute();
 
     /**
      * Creates a CategoryGroup with attributes from a CategoryGroupRecord.
-     *
-     * @param CategoryGroupRecord|null $groupRecord
-     * @return CategoryGroup|null
      */
     private function _createCategoryGroupFromRecord(?CategoryGroupRecord $groupRecord = null): ?CategoryGroup
     {
@@ -771,9 +742,7 @@ SQL)->execute();
     /**
      * Gets a category group's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed category groups in search
-     * @return CategoryGroupRecord
      */
     private function _getCategoryGroupRecord(string $uid, bool $withTrashed = false): CategoryGroupRecord
     {

@@ -1564,8 +1564,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     public function getRef(): ?string
     {
@@ -1690,7 +1688,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Sets the entry type ID.
      *
-     * @param int $typeId
      * @since 4.0.0
      */
     public function setTypeId(int $typeId): void
@@ -1703,7 +1700,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the available entry types for the entry.
      *
-     * @param bool $triggerEvent
      * @return EntryType[]
      * @throws InvalidConfigException
      * @since 3.6.0
@@ -1877,8 +1873,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Sets the entry author.
-     *
-     * @param User|null $author
      */
     public function setAuthor(?User $author = null): void
     {
@@ -2528,8 +2522,6 @@ JS, [
     /**
      * Returns whether the given user is authorized to move this entry to a different section.
      *
-     * @param User|null $user
-     * @return bool
      * @since 5.9.14
      */
     public function canMove(?User $user = null): bool
@@ -2766,7 +2758,6 @@ JS, [
      * Checks if the "Apply Draft" and "Revert to a revision" buttons should be disabled and if so
      * applies the tooltip message.
      *
-     * @return void
      * @throws InvalidConfigException
      */
     private function _applyActionBtnEntryTypeCompatibility(): void
@@ -3018,8 +3009,6 @@ JS;
 
     /**
      * Set the default values for attributes if certain conditions are met.
-     *
-     * @return void
      */
     private function maybeSetDefaultAttributes(): void
     {
@@ -3138,7 +3127,6 @@ JS;
     /**
      * Save authors
      *
-     * @return void
      * @throws Throwable
      * @throws \yii\db\Exception
      */
@@ -3319,8 +3307,6 @@ JS;
 
     /**
      * Returns whether the entry should be saving revisions on save.
-     *
-     * @return bool
      */
     private function _shouldSaveRevision(): bool
     {
@@ -3339,7 +3325,6 @@ JS;
     /**
      * Returns whether the entry’s type is allowed in its section.
      *
-     * @return bool
      * @throws InvalidConfigException
      * @since 5.3.0
      */
@@ -3363,8 +3348,6 @@ JS;
      * Check if current typeId is in the array of passed in entry types.
      * If no entry types are passed, check get all the available ones.
      *
-     * @param array|null $entryTypes
-     * @return bool
      * @throws InvalidConfigException
      */
     private function isEntryTypeAllowed(array|null $entryTypes = null): bool

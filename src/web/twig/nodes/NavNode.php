@@ -30,15 +30,6 @@ class NavNode extends ForNode
 
     /**
      * NavNode constructor.
-     *
-     * @param AssignContextVariable $keyTarget
-     * @param AssignContextVariable $valueTarget
-     * @param AbstractExpression $seq
-     * @param Node $upperBody
-     * @param Node|null $lowerBody
-     * @param Node|null $indent
-     * @param Node|null $outdent
-     * @param int $lineno
      */
     public function __construct(AssignContextVariable $keyTarget, AssignContextVariable $valueTarget, AbstractExpression $seq, Node $upperBody, ?Node $lowerBody, ?Node $indent, ?Node $outdent, int $lineno)
     {

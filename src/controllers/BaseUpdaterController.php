@@ -110,7 +110,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Kicks off the update.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionIndex(): Response
@@ -134,7 +133,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Ensures that PHP’s memory_limit and max_execution_time settings are high enough to run Composer.
      *
-     * @return Response
      * @throws BadRequestHttpException if the updater data has no post-precheck state
      */
     public function actionPrecheck(): Response
@@ -185,8 +183,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Rechecks for composer.json, if it couldn't be found in the initial state.
-     *
-     * @return Response
      */
     public function actionRecheckComposer(): Response
     {
@@ -195,8 +191,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Installs Composer dependencies.
-     *
-     * @return Response
      */
     public function actionComposerInstall(): Response
     {
@@ -229,8 +223,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Removes Composer dependencies.
-     *
-     * @return Response
      */
     public function actionComposerRemove(): Response
     {
@@ -256,8 +248,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Finishes the update process.
-     *
-     * @return Response
      */
     public function actionFinish(): Response
     {
@@ -272,15 +262,11 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the page title
-     *
-     * @return string
      */
     abstract protected function pageTitle(): string;
 
     /**
      * Returns the initial data.
-     *
-     * @return array
      */
     abstract protected function initialData(): array;
 
@@ -288,7 +274,6 @@ abstract class BaseUpdaterController extends Controller
      * Returns the initial state for the updater JS.
      *
      * @param bool $force Whether to go through with the update even if Maintenance Mode is enabled
-     * @return array
      */
     abstract protected function initialState(bool $force = false): array;
 
@@ -296,7 +281,6 @@ abstract class BaseUpdaterController extends Controller
      * Returns the real initial state for the updater JS.
      *
      * @param bool $force Whether to go through with the update even if Maintenance Mode is enabled
-     * @return array
      */
     final protected function realInitialState(bool $force = false): array
     {
@@ -317,15 +301,12 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the state data for after [[actionComposerInstall()]] is done.
-     *
-     * @return array
      */
     abstract protected function postComposerInstallState(): array;
 
     /**
      * Returns the return URL provided by the `return` body param, if it’s a valid URL.
      *
-     * @return string|null
      * @throws BadRequestHttpException if the `return` body param isn’t a valid URL.
      * @since 3.7.17
      */
@@ -343,8 +324,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the return URL that should be passed with a finished state.
-     *
-     * @return string
      */
     abstract protected function returnUrl(): string;
 
@@ -366,7 +345,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns the initial state if composer.json couldn't be found.
      *
-     * @return array
      * @see ensureComposerJson()
      */
     protected function noComposerJsonState(): array
@@ -382,9 +360,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a state response.
-     *
-     * @param array $state
-     * @return Response
      */
     protected function send(array $state = []): Response
     {
@@ -398,8 +373,6 @@ abstract class BaseUpdaterController extends Controller
      * Sends a "next action" state response.
      *
      * @param string $nextAction The next action that should be run
-     * @param array $state
-     * @return Response
      */
     protected function sendNextAction(string $nextAction, array $state = []): Response
     {
@@ -409,9 +382,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
-     * @param array $state
-     * @return Response
      */
     protected function sendFinished(array $state = []): Response
     {
@@ -425,8 +395,6 @@ abstract class BaseUpdaterController extends Controller
      * @param string $error The status message to show
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
-     * @param array $state
-     * @return Response
      */
     protected function sendComposerError(string $error, Throwable $e, string $output, array $state = []): Response
     {
@@ -450,11 +418,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns an option definition that kicks off a new action.
-     *
-     * @param string $label
-     * @param string $action
-     * @param array $state
-     * @return array
      */
     protected function actionOption(string $label, string $action, array $state = []): array
     {
@@ -464,10 +427,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sets the state info for the given next action.
-     *
-     * @param string $nextAction
-     * @param array $state
-     * @return array
      */
     protected function actionState(string $nextAction, array $state = []): array
     {
@@ -483,8 +442,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns the status message for the given action.
      *
-     * @param string $action
-     * @return string
      * @throws Exception if $action isn't valid
      */
     protected function actionStatus(string $action): string
@@ -505,9 +462,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sets the state info for when the job is done.
-     *
-     * @param array $state
-     * @return array
      */
     protected function finishedState(array $state = []): array
     {
@@ -525,7 +479,6 @@ abstract class BaseUpdaterController extends Controller
      * Runs the migrations for a given list of handles.
      *
      * @param string[] $handles
-     * @return Response|null
      */
     protected function runMigrations(array $handles): ?Response
     {
@@ -587,8 +540,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Attempts to install a plugin by its handle.
      *
-     * @param string $handle
-     * @param string|null $edition
      * @return array Array with installation results
      */
     protected function installPlugin(string $handle, ?string $edition = null): array
@@ -638,8 +589,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the hashed data for JS.
-     *
-     * @return string
      */
     private function _hashedData(): string
     {
@@ -655,8 +604,6 @@ abstract class BaseUpdaterController extends Controller
      * The key is derived from the security key and this controller’s ID, so values signed with
      * `hashData()` elsewhere (e.g. via the `|hash` filter) can’t be passed off as updater data,
      * and updater data from one controller can’t be replayed to another.
-     *
-     * @return string
      */
     private function _dataKey(): string
     {
@@ -672,7 +619,6 @@ abstract class BaseUpdaterController extends Controller
      *
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
-     * @return string
      */
     private function _composerErrorDetails(Throwable $e, string $output): string
     {

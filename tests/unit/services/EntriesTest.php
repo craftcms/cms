@@ -55,9 +55,6 @@ class EntriesTest extends TestCase
      */
     protected User $userB;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [

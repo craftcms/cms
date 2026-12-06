@@ -60,10 +60,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider afterFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
      */
     public function testAfterFirst(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
@@ -73,10 +69,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider afterLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
      */
     public function testAfterLast(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
@@ -86,9 +78,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider appendDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $append
      */
     public function testAppend(string $expected, string $string, string $append): void
     {
@@ -138,9 +127,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider atDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $position
      */
     public function testAt(string $expected, string $string, int $position): void
     {
@@ -150,10 +136,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider beforeFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
      */
     public function testBeforeFirst(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
@@ -164,10 +146,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider beforeLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
      */
     public function testBeforeLast(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
@@ -178,11 +156,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider betweenDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $firstChar
-     * @param string $secondChar
-     * @param int|null $offset
      */
     public function testBetween(string $expected, string $string, string $firstChar, string $secondChar, ?int $offset = null): void
     {
@@ -192,8 +165,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider camelCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testCamelCase(string $expected, string $string): void
     {
@@ -204,7 +175,6 @@ class StringHelperTest extends TestCase
     /**
      * @dataProvider charsAsArrayDataProvider
      * @param string[] $expected
-     * @param string $string
      */
     public function testCharsAsArray(array $expected, string $string): void
     {
@@ -214,10 +184,7 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider containsAllDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
     public function testContainsAll(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
@@ -227,10 +194,7 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider containsAnyDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
     public function testContainsAny(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
@@ -240,8 +204,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider containsNewlinesDataProvider
-     * @param bool $expected
-     * @param string $str
      */
     public function testContainsNewlines(bool $expected, string $str): void
     {
@@ -251,8 +213,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider convertToUtf8DataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testConvertToUtf8(string $expected, string $string): void
     {
@@ -262,8 +222,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider convertLineBreaksDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testConvertLineBreaks(string $expected, string $string): void
     {
@@ -282,8 +240,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider dasherizeDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testDasherize(string $expected, string $string): void
     {
@@ -293,9 +249,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider delimitDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $delimiter
      */
     public function testDelimit(string $expected, string $string, string $delimiter): void
     {
@@ -305,7 +258,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider encDecDataProvider
-     * @param string $string
      * @throws Exception
      * @throws InvalidConfigException
      */
@@ -318,9 +270,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider endsWithDataProvider
-     * @param bool $expected
-     * @param string $haystack
-     * @param string $needle
      */
     public function testEndsWith(bool $expected, string $haystack, string $needle): void
     {
@@ -330,10 +279,7 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider endsWithAnyDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
     public function testEndsWithAny(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
@@ -343,9 +289,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider ensureLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $prepend
      */
     public function testEnsureLeft(string $expected, string $string, string $prepend): void
     {
@@ -355,9 +298,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider ensureRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $append
      */
     public function testEnsureRight(string $expected, string $string, string $append): void
     {
@@ -367,8 +307,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider escapeDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testEscape(string $expected, string $string): void
     {
@@ -459,9 +397,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider firstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $number
      */
     public function testFirst(string $expected, string $string, int $number): void
     {
@@ -471,8 +406,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider hasLowerCaseDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testHasLowerCase(bool $expected, string $string): void
     {
@@ -482,8 +415,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider hasUpperCaseDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testHasUpperCase(bool $expected, string $string): void
     {
@@ -493,9 +424,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider htmlDecodeDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $flags
      */
     public function testHtmlDecode(string $expected, string $string, int $flags = ENT_COMPAT): void
     {
@@ -505,9 +433,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider htmlEncodeDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $flags
      */
     public function testHtmlEncode(string $expected, string $string, int $flags = ENT_COMPAT): void
     {
@@ -517,8 +442,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider humanizeDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testHumanize(string $expected, string $string): void
     {
@@ -528,11 +451,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider indexOfDataProvider
-     * @param int|false $expected
-     * @param string $haystack
-     * @param string $needle
-     * @param int $offset
-     * @param bool $caseSensitive
      */
     public function testIndexOf(int|false $expected, string $haystack, string $needle, int $offset = 0, bool $caseSensitive = true): void
     {
@@ -542,11 +460,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider indexOfLastDataProvider
-     * @param int|false $expected
-     * @param string $haystack
-     * @param string $needle
-     * @param int $offset
-     * @param bool $caseSensitive
      */
     public function testIndexOfLast(int|false $expected, string $haystack, string $needle, int $offset = 0, bool $caseSensitive = true): void
     {
@@ -556,10 +469,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider insertDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $substring
-     * @param int $index
      */
     public function testInsert(string $expected, string $string, string $substring, int $index): void
     {
@@ -569,9 +478,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isDataProvider
-     * @param bool $expected
-     * @param string $string
-     * @param string $pattern
      */
     public function testIs(bool $expected, string $string, string $pattern): void
     {
@@ -581,8 +487,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isAlphaDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsAlpha(bool $expected, string $string): void
     {
@@ -592,8 +496,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isAlphanumericDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsAlphanumeric(bool $expected, string $string): void
     {
@@ -603,8 +505,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isBase64DataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsBase64(bool $expected, string $string): void
     {
@@ -614,8 +514,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isBlankDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsBlank(bool $expected, string $string): void
     {
@@ -625,8 +523,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isHexadecimalDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsHexadecimal(bool $expected, string $string): void
     {
@@ -660,9 +556,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isJsonDataProvider
-     * @param bool $expected
-     * @param string $string
-     * @param bool $onlyArrayOrObjectResultsAreValid
      */
     public function testIsJson(bool $expected, string $string, bool $onlyArrayOrObjectResultsAreValid): void
     {
@@ -672,8 +565,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isLowerCaseDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsLowerCase(bool $expected, string $string): void
     {
@@ -683,8 +574,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider mb4DataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsMb4(bool $expected, string $string): void
     {
@@ -694,8 +583,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isSerializedDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsSerialized(bool $expected, string $string): void
     {
@@ -705,8 +592,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider isUpperCaseDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsUpperCase(bool $expected, string $string): void
     {
@@ -716,8 +601,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider uuidDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsUUID(bool $expected, string $string): void
     {
@@ -727,8 +610,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider whitespaceDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testIsWhitespace(bool $expected, string $string): void
     {
@@ -738,8 +619,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider linesDataProvider
-     * @param int $expected
-     * @param string $string
      */
     public function testLines(int $expected, string $string): void
     {
@@ -749,8 +628,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider firstLineDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testFirstLine(string $expected, string $string): void
     {
@@ -782,8 +659,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider lowerCaseFirstDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testLowercaseFirst(string $expected, string $string): void
     {
@@ -793,8 +668,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider mb4EncodingDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testMb4Encoding(string $expected, string $string): void
     {
@@ -806,11 +679,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider padDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
-     * @param string $padType
      */
     public function testPad(string $expected, string $string, int $length, string $padStr = ' ', string $padType = 'right'): void
     {
@@ -820,10 +688,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider padBothDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
      */
     public function testPadBoth(string $expected, string $string, int $length, string $padStr = ' '): void
     {
@@ -833,10 +697,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider padLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
      */
     public function testPadLeft(string $expected, string $string, int $length, string $padStr = ' '): void
     {
@@ -846,10 +706,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider padRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
      */
     public function testPadRight(string $expected, string $string, int $length, string $padStr = ' '): void
     {
@@ -859,9 +715,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider prependDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $prependString
      */
     public function testPrepend(string $expected, string $string, string $prependString): void
     {
@@ -871,8 +724,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider randomStringWithCharsDataProvider
-     * @param string $string
-     * @param int $length
      */
     public function testRandomStringWithChars(string $string, int $length): void
     {
@@ -891,8 +742,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider randomStringDataProvider
-     * @param int $length
-     * @param bool $extendedChars
      * @throws \Exception
      */
     public function testRandomString(int $length = 36, bool $extendedChars = false): void
@@ -914,11 +763,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider regexReplaceDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $pattern
-     * @param string $replacement
-     * @param string $options
      */
     public function testRegexReplace(string $expected, string $string, string $pattern, string $replacement, string $options = 'msr'): void
     {
@@ -928,9 +772,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider removeHtmlDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $allowableTags
      */
     public function testRemoveHtml(string $expected, string $string, ?string $allowableTags = null): void
     {
@@ -940,9 +781,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider removeHtmlBreakDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $replacement
      */
     public function testRemoveHtmlBreak(string $expected, string $string, string $replacement = ''): void
     {
@@ -952,9 +790,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider removeLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $substring
      */
     public function testRemoveLeft(string $expected, string $string, string $substring): void
     {
@@ -964,9 +799,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider repeatDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $multiplier
      */
     public function testRepeat(string $expected, string $string, int $multiplier): void
     {
@@ -976,11 +808,8 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider replaceAllDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[] $search
      * @param string|string[] $replacement
-     * @param bool $caseSensitive
      */
     public function testReplaceAll(string $expected, string $string, array $search, string|array $replacement, bool $caseSensitive = true): void
     {
@@ -990,10 +819,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider replaceBeginningDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
      */
     public function testReplaceBeginning(string $expected, string $string, string $search, string $replacement): void
     {
@@ -1003,10 +828,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider replaceFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
      */
     public function testReplaceFirst(string $expected, string $string, string $search, string $replacement): void
     {
@@ -1016,10 +837,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider replaceLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
      */
     public function testReplaceLast(string $expected, string $string, string $search, string $replacement): void
     {
@@ -1029,10 +846,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider replaceEndingDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
      */
     public function testReplaceEnding(string $expected, string $string, string $search, string $replacement): void
     {
@@ -1042,8 +855,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider reverseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testReverse(string $expected, string $string): void
     {
@@ -1053,11 +864,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider safeTruncateDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $substring
-     * @param bool $ignoreDoNotSplitWordsForOneWord
      */
     public function testSafeTruncate(string $expected, string $string, int $length, string $substring = '', bool $ignoreDoNotSplitWordsForOneWord = true): void
     {
@@ -1067,10 +873,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider shortenAfterWordDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $strAddOn
      */
     public function testShortenAfterWord(string $expected, string $string, int $length, string $strAddOn): void
     {
@@ -1080,7 +882,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider shuffleDataProvider
-     * @param string $string
      */
     public function testShuffle(string $string): void
     {
@@ -1104,10 +905,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider sliceDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $start
-     * @param int|null $end
      */
     public function testSlice(string $expected, string $string, int $start, ?int $end = null): void
     {
@@ -1117,10 +914,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider slugifyDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $replacement
-     * @param string|null $language
      */
     public function testSlugify(string $expected, string $string, string $replacement = '-', ?string $language = null): void
     {
@@ -1131,8 +924,6 @@ class StringHelperTest extends TestCase
     /**
      * @dataProvider splitDataProvider
      * @param string[] $expected
-     * @param string $string
-     * @param string $splitter
      */
     public function testSplit(array $expected, string $string, string $splitter = ','): void
     {
@@ -1158,10 +949,7 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider startsWithAnyDataProvider
-     * @param bool $expected
-     * @param string $string
      * @param string[] $substrings
-     * @param bool $caseSensitive
      */
     public function testStartsWithAny(bool $expected, string $string, array $substrings, bool $caseSensitive = true): void
     {
@@ -1214,8 +1002,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider stripHtmlDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testStripHtml(string $expected, string $string): void
     {
@@ -1225,8 +1011,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider stripWhitespaceDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testStripWhitespace(string $expected, string $string): void
     {
@@ -1236,10 +1020,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider substrDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $start
-     * @param int|null $length
      */
     public function testSubstr(string $expected, string $string, int $start, ?int $length = null): void
     {
@@ -1260,9 +1040,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider surroundDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $subString
      */
     public function testSurround(string $expected, string $string, string $subString): void
     {
@@ -1272,8 +1049,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider swapCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testSwapCase(string $expected, string $string): void
     {
@@ -1283,8 +1058,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider tidyDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testTidy(string $expected, string $string): void
     {
@@ -1294,8 +1067,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider titleizeDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[]|null $ignore
      */
     public function testTitleize(string $expected, string $string, ?array $ignore = null): void
@@ -1306,8 +1077,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider titleizeForHumansDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[] $ignore
      */
     public function testTitleizeForHumans(string $expected, string $string, array $ignore = []): void
@@ -1318,9 +1087,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toAsciiDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $language
      */
     public function testToAscii(string $expected, string $string, ?string $language = null): void
     {
@@ -1330,8 +1096,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toBooleanDataProvider
-     * @param bool $expected
-     * @param string $string
      */
     public function testToBoolean(bool $expected, string $string): void
     {
@@ -1341,8 +1105,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toCamelCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testToCamelCase(string $expected, string $string): void
     {
@@ -1352,8 +1114,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toKebabCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testToKebabCase(string $expected, string $string): void
     {
@@ -1363,9 +1123,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toLowerCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $language
      */
     public function testToLowerCase(string $expected, string $string, ?string $language = null): void
     {
@@ -1375,8 +1132,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toPascalCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testToPascalCase(string $expected, string $string): void
     {
@@ -1386,8 +1141,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider snakeCaseDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testToSnakeCase(string $expected, string $string): void
     {
@@ -1397,9 +1150,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toSpacesDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $tabLength
      */
     public function testToSpaces(string $expected, string $string, int $tabLength = 4): void
     {
@@ -1409,9 +1159,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toStringDataProvider
-     * @param string $expected
-     * @param mixed $object
-     * @param string $glue
      */
     public function testToString(string $expected, mixed $object, string $glue = ','): void
     {
@@ -1421,9 +1168,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toTabsDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $tabLength
      */
     public function testToTabs(string $expected, string $string, int $tabLength = 4): void
     {
@@ -1433,9 +1177,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toTitleCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $language
      */
     public function testToTitleCase(string $expected, string $string, ?string $language = null): void
     {
@@ -1445,8 +1186,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toTransliterateDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testToTransliterate(string $expected, string $string): void
     {
@@ -1456,9 +1195,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toUppercaseDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $language
      */
     public function testToUppercase(string $expected, string $string, ?string $language = null): void
     {
@@ -1468,8 +1204,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider toHandleDataProvider
-     * @param string $expected
-     * @param string $str
      */
     public function testToHandle(string $expected, string $str): void
     {
@@ -1478,8 +1212,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider trimDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testTrim(string $expected, string $string): void
     {
@@ -1489,9 +1221,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider trimLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $chars
      */
     public function testTrimLeft(string $expected, string $string, ?string $chars = null): void
     {
@@ -1501,9 +1230,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider trimRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $chars
      */
     public function testTrimRight(string $expected, string $string, ?string $chars = null): void
     {
@@ -1513,8 +1239,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider upperCamelizeDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testUpperCamelize(string $expected, string $string): void
     {
@@ -1524,8 +1248,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider uppercaseFirstDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testUppercaseFirst(string $expected, string $string): void
     {
@@ -1553,8 +1275,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider collapseWhitespaceDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testWhitespaceCollapse(string $expected, string $string): void
     {
@@ -1564,8 +1284,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider idnToUtf8EmailDataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testIdnToUtf8Email(string $expected, string $string): void
     {
@@ -1575,9 +1293,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider emojiToShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
      */
     public function testEmojiToShortcodes(string $expected, string $str): void
     {
@@ -1586,9 +1301,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider shortcodesToEmojiDataProvider
-     *
-     * @param string $expected
-     * @param string $str
      */
     public function testShortcodesToEmoji(string $expected, string $str): void
     {
@@ -1597,9 +1309,6 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider escapeShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
      */
     public function testEscapeShortcodes(string $expected, string $str): void
     {
@@ -1608,18 +1317,12 @@ class StringHelperTest extends TestCase
 
     /**
      * @dataProvider unescapeShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
      */
     public function testUnescapeShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::unescapeShortcodes($str));
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataDataProvider(): array
     {
         return [
@@ -1636,9 +1339,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataDataProvider(): array
     {
         return [
@@ -1655,9 +1355,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTitleCaseDataProvider(): array
     {
         return [
@@ -1678,9 +1375,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toLowerCaseDataProvider(): array
     {
         return [
@@ -1701,9 +1395,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfDataProvider(): array
     {
         return [
@@ -1730,9 +1421,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelCaseDataProvider(): array
     {
         return [
@@ -1746,9 +1434,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithDataProvider(): array
     {
         return [
@@ -1765,9 +1450,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function uppercaseFirstDataProvider(): array
     {
         return [
@@ -1779,7 +1461,6 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @throws \Exception
      */
     public static function uuidDataProvider(): array
@@ -1801,9 +1482,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripHtmlDataProvider(): array
     {
         return [
@@ -1816,9 +1494,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstDataProvider(): array
     {
         return [
@@ -1831,9 +1506,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toAsciiDataProvider(): array
     {
         return [
@@ -1847,9 +1519,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsAsArrayDataProvider(): array
     {
         return [
@@ -1861,9 +1530,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4DataProvider(): array
     {
         return [
@@ -1879,9 +1545,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeCaseDataProvider(): array
     {
         return [
@@ -1894,9 +1557,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function delimitDataProvider(): array
     {
         return [
@@ -1910,9 +1570,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function splitDataProvider(): array
     {
         return [
@@ -1926,9 +1583,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function whitespaceDataProvider(): array
     {
         return [
@@ -1946,9 +1600,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function collapseWhitespaceDataProvider(): array
     {
         return [
@@ -1962,9 +1613,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringWithCharsDataProvider(): array
     {
         return [
@@ -1978,9 +1626,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4EncodingDataProvider(): array
     {
         return [
@@ -1994,9 +1639,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertToUtf8DataProvider(): array
     {
         return [
@@ -2011,9 +1653,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertLineBreaksDataProvider(): array
     {
         return [
@@ -2024,9 +1663,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encDecDataProvider(): array
     {
         return [
@@ -2036,9 +1672,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterFirstDataProvider(): array
     {
         return [
@@ -2071,9 +1704,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterLastDataProvider(): array
     {
         return [
@@ -2103,9 +1733,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toStringDataProvider(): array
     {
         return [
@@ -2118,9 +1745,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringDataProvider(): array
     {
         return [
@@ -2130,9 +1754,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toPascalCaseDataProvider(): array
     {
         return [
@@ -2149,9 +1770,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toCamelCaseDataProvider(): array
     {
         return [
@@ -2168,9 +1786,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toKebabCaseDataProvider(): array
     {
         return [
@@ -2188,9 +1803,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function linesDataProvider(): array
     {
         return [
@@ -2222,9 +1834,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstLineDataProvider(): array
     {
         return [
@@ -2257,9 +1866,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toUppercaseDataProvider(): array
     {
         return [
@@ -2284,9 +1890,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toHandleDataProvider(): array
     {
         return [
@@ -2302,9 +1905,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimDataProvider(): array
     {
         return [
@@ -2317,9 +1917,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -2328,9 +1925,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function atDataProvider(): array
     {
         return [
@@ -2345,9 +1939,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function betweenDataProvider(): array
     {
         return [
@@ -2370,9 +1961,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelizeDataProvider(): array
     {
         return [
@@ -2398,9 +1986,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsDataProvider(): array
     {
         return [
@@ -2410,9 +1995,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsAllDataProvider(): array
     {
         // One needle
@@ -2453,9 +2035,6 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsAnyDataProvider(): array
     {
         // One needle
@@ -2499,9 +2078,6 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsNewlinesDataProvider(): array
     {
         return [
@@ -2517,9 +2093,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -2547,9 +2120,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function countSubstrDataProvider(): array
     {
         return [
@@ -2571,9 +2141,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function dasherizeDataProvider(): array
     {
         return [
@@ -2599,9 +2166,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithAnyDataProvider(): array
     {
         return [
@@ -2619,9 +2183,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureLeftDataProvider(): array
     {
         return [
@@ -2638,9 +2199,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureRightDataProvider(): array
     {
         return [
@@ -2657,9 +2215,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeDataProvider(): array
     {
         return [
@@ -2672,9 +2227,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasLowerCaseDataProvider(): array
     {
         return [
@@ -2693,9 +2245,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasUpperCaseDataProvider(): array
     {
         return [
@@ -2714,9 +2263,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlDecodeDataProvider(): array
     {
         return [
@@ -2728,9 +2274,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlEncodeDataProvider(): array
     {
         return [
@@ -2742,9 +2285,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeDataProvider(): array
     {
         return [
@@ -2754,9 +2294,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfLastDataProvider(): array
     {
         return [
@@ -2783,9 +2320,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function insertDataProvider(): array
     {
         return [
@@ -2800,9 +2334,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphaDataProvider(): array
     {
         return [
@@ -2819,9 +2350,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphanumericDataProvider(): array
     {
         return [
@@ -2841,9 +2369,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBase64DataProvider(): array
     {
         return [
@@ -2856,9 +2381,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBlankDataProvider(): array
     {
         return [
@@ -2880,9 +2402,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isHexadecimalDataProvider(): array
     {
         return [
@@ -2902,9 +2421,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isJsonDataProvider(): array
     {
         return [
@@ -2931,9 +2447,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isLowerCaseDataProvider(): array
     {
         return [
@@ -2948,9 +2461,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isDataProvider(): array
     {
         return [
@@ -2970,9 +2480,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSerializedDataProvider(): array
     {
         return [
@@ -2986,9 +2493,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isUpperCaseDataProvider(): array
     {
         return [
@@ -3003,9 +2507,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lastDataProvider(): array
     {
         return [
@@ -3024,9 +2525,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lengthDataProvider(): array
     {
         return [
@@ -3037,9 +2535,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonPrefixDataProvider(): array
     {
         return [
@@ -3056,9 +2551,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSubstringDataProvider(): array
     {
         return [
@@ -3075,9 +2567,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSuffixDataProvider(): array
     {
         return [
@@ -3094,9 +2583,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerCaseFirstDataProvider(): array
     {
         return [
@@ -3108,9 +2594,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function offsetExistsDataProvider(): array
     {
         return [
@@ -3123,9 +2606,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padBothDataProvider(): array
     {
         return [
@@ -3143,9 +2623,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padLeftDataProvider(): array
     {
         return [
@@ -3159,9 +2636,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padDataProvider(): array
     {
         return [
@@ -3187,9 +2661,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padRightDataProvider(): array
     {
         return [
@@ -3203,9 +2674,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -3214,9 +2682,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function regexReplaceDataProvider(): array
     {
         return [
@@ -3232,9 +2697,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlBreakDataProvider(): array
     {
         return [
@@ -3251,9 +2713,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlDataProvider(): array
     {
         return [
@@ -3266,9 +2725,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeLeftDataProvider(): array
     {
         return [
@@ -3287,9 +2743,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeRightDataProvider(): array
     {
         return [
@@ -3308,9 +2761,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeXssDataProvider(): array
     {
         return [
@@ -3329,9 +2779,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emptyDataProvider(): array
     {
         return [
@@ -3355,9 +2802,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function repeatDataProvider(): array
     {
         return [
@@ -3371,9 +2815,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceAllDataProvider(): array
     {
         return [
@@ -3405,9 +2846,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceBeginningDataProvider(): array
     {
         return [
@@ -3430,9 +2868,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceFirstDataProvider(): array
     {
         return [
@@ -3455,9 +2890,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceLastDataProvider(): array
     {
         return [
@@ -3479,9 +2911,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceEndingDataProvider(): array
     {
         return [
@@ -3504,9 +2933,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceDataProvider(): array
     {
         return [
@@ -3541,9 +2967,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function reverseDataProvider(): array
     {
         return [
@@ -3555,9 +2978,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function safeTruncateDataProvider(): array
     {
         return [
@@ -3585,9 +3005,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortenAfterWordDataProvider(): array
     {
         return [
@@ -3598,9 +3015,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shuffleDataProvider(): array
     {
         return [
@@ -3610,9 +3024,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sliceDataProvider(): array
     {
         return [
@@ -3635,9 +3046,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function slugifyDataProvider(): array
     {
         return [
@@ -3645,9 +3053,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeizeDataProvider(): array
     {
         return [
@@ -3674,9 +3079,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithDataProvider(): array
     {
         return [
@@ -3694,9 +3096,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithAnyDataProvider(): array
     {
         return [
@@ -3715,9 +3114,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripWhitespaceDataProvider(): array
     {
         return [
@@ -3736,9 +3132,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataProvider(): array
     {
         return [
@@ -3754,9 +3147,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function surroundDataProvider(): array
     {
         return [
@@ -3768,9 +3158,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataProvider(): array
     {
         return [
@@ -3781,9 +3168,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function tidyDataProvider(): array
     {
         return [
@@ -3794,9 +3178,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeDataProvider(): array
     {
         return [
@@ -3807,9 +3188,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTransliterateDataProvider(): array
     {
         return [
@@ -3832,9 +3210,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toBooleanDataProvider(): array
     {
         return [
@@ -3856,9 +3231,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toSpacesDataProvider(): array
     {
         return [
@@ -3871,9 +3243,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTabsDataProvider(): array
     {
         return [
@@ -3885,9 +3254,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimLeftDataProvider(): array
     {
         return [
@@ -3907,9 +3273,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimRightDataProvider(): array
     {
         return [
@@ -3929,9 +3292,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function truncateDataProvider(): array
     {
         return [
@@ -3960,9 +3320,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function underscoredDataProvider(): array
     {
         return [
@@ -3985,9 +3342,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperCamelizeDataProvider(): array
     {
         return [
@@ -4007,9 +3361,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strBeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4036,9 +3387,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strEndsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4065,9 +3413,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIbeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4095,9 +3440,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIendsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4125,9 +3467,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeForHumansDataProvider(): array
     {
         return [
@@ -4242,9 +3581,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function beforeLastDataProvider(): array
     {
         return [
@@ -4276,9 +3612,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idnToUtf8EmailDataProvider(): array
     {
         return [
@@ -4287,9 +3620,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emojiToShortcodesDataProvider(): array
     {
         return [
@@ -4298,9 +3628,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortcodesToEmojiDataProvider(): array
     {
         return [
@@ -4309,9 +3636,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeShortcodesDataProvider(): array
     {
         return [
@@ -4319,9 +3643,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function unescapeShortcodesDataProvider(): array
     {
         return [

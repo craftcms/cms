@@ -133,9 +133,6 @@ class SettingsComponentsTest extends TestCase
      * Test that the settings fields are only available when their component is included in the schema.
      *
      * @dataProvider conditionalFieldDataProvider
-     * @param callable $getFields
-     * @param string $fieldName
-     * @param string $component
      */
     public function testConditionalFields(callable $getFields, string $fieldName, string $component): void
     {
@@ -154,10 +151,6 @@ class SettingsComponentsTest extends TestCase
      * Test resolving the settings fields on elements and settings types.
      *
      * @dataProvider resolverDataProvider
-     * @param string $gqlTypeClass
-     * @param callable $getSource
-     * @param string $fieldName
-     * @param callable $expected
      */
     public function testResolvers(string $gqlTypeClass, callable $getSource, string $fieldName, callable $expected): void
     {

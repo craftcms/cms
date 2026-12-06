@@ -60,9 +60,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a locale by its ID.
-     *
-     * @param string $localeId
-     * @return Locale
      */
     public function getLocaleById(string $localeId): Locale
     {
@@ -229,8 +226,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether the given locale ID is a supported app locale ID.
      *
-     * @param string $localeId
-     * @return bool
      * @since 3.6.0
      */
     public function validateAppLocaleId(string $localeId): bool
@@ -306,8 +301,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a list of locales that are editable by the current user.
-     *
-     * @return array
      */
     public function getEditableLocales(): array
     {
@@ -329,8 +322,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns an array of the editable locale IDs.
-     *
-     * @return array
      */
     public function getEditableLocaleIds(): array
     {
@@ -375,8 +366,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether [[translate()]] should wrap translations with `@` characters,
      * per the `translationDebugOutput` config setting.
-     *
-     * @return bool
      */
     private function _shouldAddTranslationDebugOutput(): bool
     {

@@ -231,7 +231,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     /**
      * Returns the ID of the current job being handled.
      *
-     * @return string
      * @since 5.2.0
      */
     public function getJobId(): string
@@ -241,7 +240,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * @param string $id The job ID.
-     * @return bool
      */
     public function isFailed(string $id): bool
     {
@@ -432,8 +430,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of waiting jobs
-     *
-     * @return int
      */
     public function getTotalWaiting(): int
     {
@@ -445,8 +441,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of delayed jobs
-     *
-     * @return int
      */
     public function getTotalDelayed(): int
     {
@@ -458,8 +452,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of reserved jobs
-     *
-     * @return int
      */
     public function getTotalReserved(): int
     {
@@ -471,8 +463,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of failed jobs
-     *
-     * @return int
      */
     public function getTotalFailed(): int
     {
@@ -678,11 +668,6 @@ EOD;
 
     /**
      * Pushes a new job to the proxy queue.
-     *
-     * @param string $id
-     * @param int|null $priority
-     * @param int|null $delay
-     * @param int|null $ttr
      */
     private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr)
     {
@@ -771,7 +756,6 @@ EOD;
      * Checks if $job is a resource and if so, convert it to a serialized format.
      *
      * @param string|resource $job
-     * @return string
      */
     private function _jobData(mixed $job): string
     {
@@ -826,8 +810,6 @@ EOD;
 
     /**
      * Returns a new query for jobs.
-     *
-     * @return Query
      */
     private function _createJobQuery(): Query
     {
@@ -839,7 +821,6 @@ EOD;
     /**
      * Returns the `channel` value to use.
      *
-     * @return string
      * @throws InvalidConfigException
      */
     private function channel(): string
@@ -849,8 +830,6 @@ EOD;
 
     /**
      * Returns a new query for waiting jobs.
-     *
-     * @return Query
      */
     private function _createWaitingJobQuery(): Query
     {
@@ -863,8 +842,6 @@ EOD;
 
     /**
      * Returns a new query for delayed jobs.
-     *
-     * @return Query
      */
     private function _createDelayedJobQuery(): Query
     {
@@ -877,8 +854,6 @@ EOD;
 
     /**
      * Returns a new query for reserved jobs.
-     *
-     * @return Query
      */
     private function _createReservedJobQuery(): Query
     {
@@ -888,8 +863,6 @@ EOD;
 
     /**
      * Returns a new query for failed jobs.
-     *
-     * @return Query
      */
     private function _createFailedJobQuery(): Query
     {
@@ -899,9 +872,6 @@ EOD;
 
     /**
      * Returns a job's status.
-     *
-     * @param array|false $payload
-     * @return int
      */
     private function _status(array|false $payload): int
     {
@@ -923,9 +893,6 @@ EOD;
     /**
      * Acquires a lock and then executes the provided callback
      *
-     * @param callable $callback
-     * @param int|null $timeout
-     * @param bool $throwException
      * @throws MutexException
      */
     private function _lock(callable $callback, ?int $timeout = null, bool $throwException = true): void
@@ -957,9 +924,6 @@ EOD;
     /**
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
-     *
-     * @param string $message
-     * @return string
      */
     private function _truncateErrorMessage(string $message): string
     {

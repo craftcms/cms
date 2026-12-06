@@ -24,8 +24,6 @@ abstract class AssetPreviewHandler extends Component implements AssetPreviewHand
 
     /**
      * Constructor.
-     *
-     * @param Asset $asset
      */
     public function __construct(Asset $asset)
     {

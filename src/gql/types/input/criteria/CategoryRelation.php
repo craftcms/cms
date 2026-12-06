@@ -20,9 +20,6 @@ use GraphQL\Type\Definition\InputObjectType;
  */
 class CategoryRelation extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'CategoryRelationCriteriaInput';

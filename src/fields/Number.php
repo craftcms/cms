@@ -247,10 +247,6 @@ class Number extends Field implements
         return $this->_normalizeNumber($value);
     }
 
-    /**
-     * @param mixed $value
-     * @return int|float|null
-     */
     private function _normalizeNumber(mixed $value): float|int|null
     {
         // Was this submitted with a locale ID?

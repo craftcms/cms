@@ -121,8 +121,6 @@ class GqlToken extends Model
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -132,7 +130,6 @@ class GqlToken extends Model
     /**
      * Returns whether the token is enabled, hasn't expired, and has a schema assigned to it.
      *
-     * @return bool
      * @since 3.4.13
      */
     public function getIsValid(): bool
@@ -143,7 +140,6 @@ class GqlToken extends Model
     /**
      * Returns whether the token has expired.
      *
-     * @return bool
      * @since 3.4.5
      */
     public function getIsExpired(): bool
@@ -153,8 +149,6 @@ class GqlToken extends Model
 
     /**
      * Returns whether this is the public token.
-     *
-     * @return bool
      */
     public function getIsPublic(): bool
     {
@@ -163,8 +157,6 @@ class GqlToken extends Model
 
     /**
      * Return the schema for this token.
-     *
-     * @return GqlSchema|null
      */
     public function getSchema(): ?GqlSchema
     {
@@ -178,7 +170,6 @@ class GqlToken extends Model
     /**
      * Sets the schema for this token.
      *
-     * @param GqlSchema $schema
      * @since 3.5.0
      */
     public function setSchema(GqlSchema $schema): void
@@ -189,8 +180,6 @@ class GqlToken extends Model
 
     /**
      * Return the schema's scope for this token.
-     *
-     * @return mixed
      */
     public function getScope(): mixed
     {

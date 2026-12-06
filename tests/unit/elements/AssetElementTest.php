@@ -124,9 +124,6 @@ class AssetElementTest extends TestCase
     /**
      * @see https://github.com/craftcms/cms/issues/19950
      * @dataProvider renameKeepsExtensionDataProvider
-     * @param string $expected
-     * @param string $filename
-     * @param string $newFilename
      */
     public function testRenameKeepsExtension(string $expected, string $filename, string $newFilename): void
     {
@@ -152,13 +149,7 @@ class AssetElementTest extends TestCase
 
     /**
      * @dataProvider canSaveDataProvider
-     * @param bool $expected
-     * @param int|null $volumeId
-     * @param int $folderId
-     * @param string|null $newLocation
      * @param string[] $permissions
-     * @param int|null $tamperedFolderId
-     * @param int|null $newFolderId
      * @param int|false|null $tamperedVolumeId The volume ID to set after the asset is loaded, or `false` to leave it
      */
     public function testCanSave(
@@ -221,9 +212,6 @@ class AssetElementTest extends TestCase
         self::assertSame($expected, $asset->canSave($user));
     }
 
-    /**
-     * @return array
-     */
     public static function canSaveDataProvider(): array
     {
         return [
@@ -256,9 +244,6 @@ class AssetElementTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameKeepsExtensionDataProvider(): array
     {
         return [

@@ -40,8 +40,6 @@ class PasswordValidatorTest extends TestCase
 
     /**
      * @dataProvider passwordValidationDataProvider
-     * @param string $inputValue
-     * @param bool $mustValidate
      * @param string|null $currentPass
      */
     public function testValidation(string $inputValue, bool $mustValidate, string $currentPass = null): void
@@ -63,10 +61,6 @@ class PasswordValidatorTest extends TestCase
 
     /**
      * @dataProvider customConfigDataProvider
-     * @param mixed $input
-     * @param bool $mustValidate
-     * @param int $min
-     * @param int $max
      */
     public function testCustomConfig(mixed $input, bool $mustValidate, int $min, int $max): void
     {
@@ -83,9 +77,6 @@ class PasswordValidatorTest extends TestCase
 
     /**
      * @dataProvider forceDiffValidationDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param string $currentPassword
      */
     public function testForceDiffValidation(bool $mustValidate, string $input, string $currentPassword): void
     {
@@ -112,9 +103,6 @@ class PasswordValidatorTest extends TestCase
         });
     }
 
-    /**
-     * @return array
-     */
     public static function passwordValidationDataProvider(): array
     {
         return [
@@ -125,9 +113,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function customConfigDataProvider(): array
     {
         return [
@@ -141,9 +126,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function forceDiffValidationDataProvider(): array
     {
         return [

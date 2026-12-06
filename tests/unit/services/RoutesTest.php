@@ -31,11 +31,6 @@ class RoutesTest extends TestCase
 
     /**
      * @dataProvider saveRouteDataProvider
-     * @param array $expected
-     * @param array $uriParts
-     * @param string $template
-     * @param string|null $siteUid
-     * @param string|null $routeUid
      */
     public function testSaveRoute(array $expected, array $uriParts, string $template, ?string $siteUid = null, ?string $routeUid = null): void
     {
@@ -44,9 +39,6 @@ class RoutesTest extends TestCase
         self::assertSame($expected, Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $uid));
     }
 
-    /**
-     * @return array
-     */
     public static function saveRouteDataProvider(): array
     {
         return [

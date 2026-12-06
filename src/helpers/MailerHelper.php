@@ -77,7 +77,6 @@ class MailerHelper
      *
      * @template T of TransportAdapterInterface
      * @param class-string<T> $type
-     * @param array|null $settings
      * @return T
      * @throws MissingComponentException if $type is missing
      */
@@ -102,7 +101,6 @@ class MailerHelper
      * Normalizes To/From/CC/BCC values into an array of email addresses, or email/name pairs.
      *
      * @param string|array|User|User[]|null $emails
-     * @return array
      * @since 3.5.0
      */
     public static function normalizeEmails(mixed $emails): array
@@ -137,9 +135,6 @@ class MailerHelper
     /**
      * Returns a report of the settings used for the given Mailer instance.
      *
-     * @param Mailer $mailer
-     * @param TransportAdapterInterface|null $transportAdapter
-     * @return string
      * @since 3.5.0
      */
     public static function settingsReport(Mailer $mailer, ?TransportAdapterInterface $transportAdapter = null): string
@@ -185,9 +180,6 @@ class MailerHelper
 
     /**
      * Normalizes a list of emails and returns them in a comma-separated list.
-     *
-     * @param mixed $emails
-     * @return string
      */
     private static function _emailList(mixed $emails): string
     {

@@ -26,12 +26,6 @@ class AddressesController extends Controller
 {
     /**
      * Returns address fields’ HTML (sans country) for the given country and subdivisions.
-     *
-     * @param string $namespace
-     * @param string $countryCode
-     * @param string|null $administrativeArea
-     * @param string|null $locality
-     * @return Response
      */
     public function actionFields(
         string $namespace,
@@ -56,8 +50,6 @@ class AddressesController extends Controller
 
     /**
      * Saves the address field layout.
-     *
-     * @return Response|null
      */
     public function actionSaveFieldLayout(): ?Response
     {

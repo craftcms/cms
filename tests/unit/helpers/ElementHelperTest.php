@@ -32,10 +32,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider generateSlugDataProvider
-     * @param string $expected
-     * @param string $input
-     * @param bool|null $ascii
-     * @param string|null $language
      */
     public function testGenerateSlug(string $expected, string $input, ?bool $ascii = null, ?string $language = null): void
     {
@@ -47,8 +43,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider normalizeSlugDataProvider
-     * @param string $expected
-     * @param string $slug
      */
     public function testNormalizeSlug(string $expected, string $slug): void
     {
@@ -71,9 +65,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider normalizeSlugRespectsLanguageDataProvider
-     * @param string $expected
-     * @param string $slug
-     * @param string|null $language
      */
     public function testNormalizeSlugRespectsLanguage(string $expected, string $slug, ?string $language): void
     {
@@ -86,8 +77,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider isTempSlugDataProvider
-     * @param bool $expected
-     * @param string|null $slug
      */
     public function testIsTempSlug(bool $expected, ?string $slug): void
     {
@@ -96,8 +85,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider doesUriHaveSlugTagDataProvider
-     * @param bool $expected
-     * @param string $uriFormat
      */
     public function testDoesUriFormatHaveSlugTag(bool $expected, string $uriFormat): void
     {
@@ -106,8 +93,6 @@ class ElementHelperTest extends TestCase
 
     /**
      * @dataProvider setUniqueUriDataProvider
-     * @param array $expected
-     * @param array $config
      * @throws OperationAbortedException
      */
     public function testSetUniqueUri(array $expected, array $config): void
@@ -191,9 +176,6 @@ class ElementHelperTest extends TestCase
         self::assertEquals($expected, ElementHelper::rootSourceKey($sourceKey));
     }
 
-    /**
-     * @return array
-     */
     public static function generateSlugDataProvider(): array
     {
         return [
@@ -212,9 +194,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugDataProvider(): array
     {
         return [
@@ -234,9 +213,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugRespectsLanguageDataProvider(): array
     {
         return [
@@ -247,9 +223,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isTempSlugDataProvider(): array
     {
         return [
@@ -264,9 +237,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function doesUriHaveSlugTagDataProvider(): array
     {
         return [
@@ -280,9 +250,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function setUniqueUriDataProvider(): array
     {
         return [
@@ -302,9 +269,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function rootSourceDataProvider(): array
     {
         return [

@@ -36,8 +36,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider generateUrlDataProvider
-     * @param string $expected
-     * @param array $params
      * @throws InvalidConfigException
      */
     public function testGenerateUrl(string $expected, array $params): void
@@ -71,10 +69,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider prepareAssetNameDataProvider
-     * @param string $expected
-     * @param string $name
-     * @param bool $isFilename
-     * @param bool $preventPluginModifications
      */
     public function testPrepareAssetName(string $expected, string $name, bool $isFilename, bool $preventPluginModifications): void
     {
@@ -104,8 +98,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider filename2TitleDataProvider
-     * @param string $expected
-     * @param string $filename
      */
     public function testFilename2Title(string $expected, string $filename): void
     {
@@ -114,8 +106,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider getFileKindLabelDataProvider
-     * @param string $expected
-     * @param string $kind
      */
     public function testGetFileKindLabel(string $expected, string $kind): void
     {
@@ -124,8 +114,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider getFileKindByExtensionDataProvider
-     * @param string $expected
-     * @param string $file
      */
     public function testGetFileKindByExtension(string $expected, string $file): void
     {
@@ -134,8 +122,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider parseFileLocationDataProvider
-     * @param array $expected
-     * @param string $location
      * @throws \Exception
      */
     public function testParseFileLocation(array $expected, string $location): void
@@ -196,8 +182,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider parseSrcsetSizeDataProvider
-     * @param array|false $expected
-     * @param mixed $size
      */
     public function testParseSrcsetSize(array|false $expected, mixed $size): void
     {
@@ -210,9 +194,6 @@ class AssetsHelperTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function generateUrlDataProvider(): array
     {
         return [
@@ -221,9 +202,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prepareAssetNameDataProvider(): array
     {
         return [
@@ -242,9 +220,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function filename2TitleDataProvider(): array
     {
         return [
@@ -256,9 +231,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindLabelDataProvider(): array
     {
         return [
@@ -270,9 +242,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseFileLocationDataProvider(): array
     {
         return [
@@ -281,9 +250,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseSrcsetSizeDataProvider(): array
     {
         return [
@@ -296,9 +262,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindByExtensionDataProvider(): array
     {
         return [
