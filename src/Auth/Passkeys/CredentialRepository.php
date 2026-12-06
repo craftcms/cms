@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Auth\Passkeys;
 
 use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Support\Facades\Users;
+use InvalidArgumentException;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredentialUserEntity;
@@ -68,26 +69,48 @@ readonly class CredentialRepository
             ->all();
     }
 
+    /**
+     * Stores a newly registered credential for the current user.
+     *
+     * @throws InvalidArgumentException if a credential with the same ID is already registered, to any user
+     */
     public function savedNamedCredentialSource(CredentialRecord $credentialRecord, ?string $credentialName = null): void
     {
         $publicKeyCredentialId = $credentialRecord->publicKeyCredentialId;
-        $model = $this->findByCredentialId($publicKeyCredentialId);
 
-        if (! $model) {
-            $model = new WebAuthn;
-            $model->userId = currentUser()?->getCraftUserId();
-            $model->credentialName = ! empty($credentialName) ? $credentialName : t('Secure credential');
-            $model->credentialId = Base64UrlSafe::encodeUnpadded($publicKeyCredentialId);
+        if ($this->findByCredentialId($publicKeyCredentialId)) {
+            throw new InvalidArgumentException('A passkey with this credential ID is already registered.');
         }
 
+        $model = new WebAuthn;
+        $model->userId = currentUser()?->getCraftUserId();
+        $model->credentialName = ! empty($credentialName) ? $credentialName : t('Secure credential');
+        $model->credentialId = Base64UrlSafe::encodeUnpadded($publicKeyCredentialId);
+
+        $this->saveCredential($model, $credentialRecord);
+    }
+
+    /**
+     * Updates a stored credential after it’s been used to sign in, or stores it if it’s new.
+     */
+    public function saveCredentialSource(CredentialRecord $credentialRecord): void
+    {
+        $model = $this->findByCredentialId($credentialRecord->publicKeyCredentialId);
+
+        if (! $model) {
+            $this->savedNamedCredentialSource($credentialRecord);
+
+            return;
+        }
+
+        $this->saveCredential($model, $credentialRecord);
+    }
+
+    private function saveCredential(WebAuthn $model, CredentialRecord $credentialRecord): void
+    {
         $model->dateLastUsed = now();
         $model->credential = $this->passkeys->webauthnServer()->getSerializer()->serialize($credentialRecord, 'json');
         $model->save();
-    }
-
-    public function saveCredentialSource(CredentialRecord $credentialRecord): void
-    {
-        $this->savedNamedCredentialSource($credentialRecord);
     }
 
     private function findByCredentialId(string $publicKeyCredentialId): ?WebAuthn

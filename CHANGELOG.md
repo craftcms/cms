@@ -69,6 +69,7 @@
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
 - Updated password rehashing to run only when Craft verifies the password during login. ([#160](https://github.com/craftcms/cms-internal/pull/160))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) passkey vulnerability.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
