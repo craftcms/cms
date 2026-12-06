@@ -1241,12 +1241,35 @@ class Request extends \yii\web\Request
     public function getUserIP(int $filterOptions = 0): ?string
     {
         if (!isset($this->_ipAddress)) {
+            // Only read IP headers if the connection comes from a trusted host
+            $trustedHeaders = $this->_trustedHostHeaders(parent::getRemoteIP());
+
             foreach ($this->ipHeaders as $ipHeader) {
-                if ($this->headers->has($ipHeader)) {
-                    foreach (explode(',', $this->headers->get($ipHeader)) as $ip) {
-                        if ($ip = $this->_validateIp($ip, $filterOptions)) {
-                            return $this->_ipAddress = $ip;
-                        }
+                if (
+                    $trustedHeaders === false ||
+                    (is_array($trustedHeaders) && !in_array(strtolower($ipHeader), array_map('strtolower', $trustedHeaders), true)) ||
+                    !$this->headers->has($ipHeader)
+                ) {
+                    continue;
+                }
+
+                // Work backwards through the list, past any trusted proxies, and ignore anything before
+                // the first untrusted IP, since the client could have set that
+                $ips = [];
+                foreach (array_reverse(explode(',', $this->headers->get($ipHeader))) as $ip) {
+                    $ip = $this->_validateIp($ip, 0);
+                    if ($ip === null) {
+                        continue;
+                    }
+                    array_unshift($ips, $ip);
+                    if ($this->_trustedHostHeaders($ip) === false) {
+                        break;
+                    }
+                }
+
+                foreach ($ips as $ip) {
+                    if ($ip = $this->_validateIp($ip, $filterOptions)) {
+                        return $this->_ipAddress = $ip;
                     }
                 }
             }
@@ -2017,5 +2040,32 @@ class Request extends \yii\web\Request
     {
         $ip = trim($ip);
         return filter_var($ip, FILTER_VALIDATE_IP, $filterOptions) !== false ? $ip : null;
+    }
+
+    /**
+     * Returns which headers [[trustedHosts]] trusts from the given IP.
+     *
+     * @param string|null $ip
+     * @return string[]|bool `true` if all headers are trusted, a list of header names, or `false` if the IP isn’t trusted
+     */
+    private function _trustedHostHeaders(?string $ip): array|bool
+    {
+        if ($ip === null || empty($this->trustedHosts)) {
+            return false;
+        }
+
+        $validator = $this->getIpValidator();
+        foreach ($this->trustedHosts as $cidr => $headers) {
+            if (!is_array($headers)) {
+                $cidr = $headers;
+                $headers = true;
+            }
+            $validator->setRanges($cidr);
+            if ($validator->validate($ip)) {
+                return $headers;
+            }
+        }
+
+        return false;
     }
 }
