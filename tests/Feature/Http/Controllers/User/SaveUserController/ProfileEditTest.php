@@ -8,8 +8,10 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\Factories\AssetFactory;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
+use CraftCms\Cms\Http\Controllers\Elements\UpdateFieldLayoutController;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Volumes;
@@ -96,6 +98,35 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull()
             ->and(Asset::findOne($this->photo->id))->not->toBeNull()
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
+    });
+
+    it('shows the photo selection when the form refreshes, without saving it', function (bool $hasPhoto) {
+        if ($hasPhoto) {
+            $this->user->setPhoto($this->photo);
+            app(Elements::class)->saveElement($this->user);
+        }
+
+        $selection = $hasPhoto ? [] : [$this->photo->id];
+
+        postJson(action(UpdateFieldLayoutController::class), [
+            'elementType' => User::class,
+            'elementId' => $this->user->id,
+            'photo' => $selection,
+        ])->assertOk()->assertJsonPath('ui.values.photo', $selection);
+
+        expect(User::findOne($this->user->id)->photoId)->toBe($hasPhoto ? $this->photo->id : null);
+    })->with([
+        'picked' => [false],
+        'removed' => [true],
+    ]);
+
+    it('shows the stored photo when the form refreshes without applying params', function () {
+        postJson(action(UpdateFieldLayoutController::class), [
+            'elementType' => User::class,
+            'elementId' => $this->user->id,
+            'applyParams' => 0,
+            'photo' => [$this->photo->id],
+        ])->assertOk()->assertJsonPath('ui.values.photo', []);
     });
 
     it('rejects assets outside the configured photo folder', function (string $location) {

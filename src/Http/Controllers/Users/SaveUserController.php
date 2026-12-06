@@ -265,18 +265,9 @@ readonly class SaveUserController
         // ---------------------------------------------------------------------
 
         $selection = $request->input('photo');
-        $selectedPhoto = null;
-
-        if (is_array($selection) && array_is_list($selection)) {
-            $validated = $request->validate([
-                'photo' => ['array', 'max:1'],
-                'photo.*' => ['required', 'integer'],
-            ]);
-
-            if ($validated['photo'] !== []) {
-                $selectedPhoto = $this->validateSelectedPhoto((int) $validated['photo'][0], $user);
-            }
-        }
+        $selectedPhoto = is_array($selection) && array_is_list($selection)
+            ? $this->users->selectedPhoto($user, $selection)
+            : null;
 
         $decodedUserPhoto = $this->validateUploadedPhoto($request, $user);
 
@@ -479,31 +470,6 @@ readonly class SaveUserController
                 throw $e;
             }
         }
-    }
-
-    private function validateSelectedPhoto(int $photoId, User $user): ?Asset
-    {
-        $photo = Asset::findOne($photoId);
-
-        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
-            $user->errors()->add('photo', t('The user photo provided is not an image.'));
-
-            return null;
-        }
-
-        if ($photo->id !== $user->photoId) {
-            Gate::authorize('view', $photo);
-
-            $folder = $this->users->userPhotoFolder($user);
-
-            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
-                $user->errors()->add('photo', t('The user photo provided is not valid.'));
-
-                return null;
-            }
-        }
-
-        return $photo;
     }
 
     private function validateUploadedPhoto(Request $request, User $user): ?string
