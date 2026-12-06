@@ -92,8 +92,14 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
     });
   }
 
+  /**
+   * Focus the method's button: its Set up button, or its Actions menu button
+   * once the method is active.
+   */
   focusMethodButton(method: string): void {
-    this.methodListings![method]!.querySelector('button')?.focus();
+    this.methodListings![method]!.querySelector<HTMLElement>(
+      'craft-button'
+    )?.focus();
   }
 
   /**
@@ -135,6 +141,15 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           .then(async ({data}: any) => {
             this.showingSlideout = true;
             const slideout = new AuthMethodSetupSlideout(data);
+            // Have the slideout return focus to the method's current button.
+            // The one that opened it may not have had focus (Safari doesn't
+            // focus clicked buttons), and after a successful setup the
+            // refreshed listing has replaced it.
+            slideout.on('beforeClose', () => {
+              slideout.setTriggerElement(
+                this.methodListings![method]!.querySelector('craft-button')
+              );
+            });
             slideout.on('close', () => {
               this.showingSlideout = false;
             });
@@ -143,10 +158,7 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
             this.addListener(
               slideout.container!.querySelector('.auth-method-close-btn'),
               'activate',
-              () => {
-                slideout.close();
-                this.focusMethodButton(method);
-              }
+              () => slideout.close()
             );
           })
           .catch(({response}: any) => {
