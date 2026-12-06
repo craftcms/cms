@@ -438,7 +438,7 @@ class AssetIndexer extends Component
 
         if (!$session->listEmptyFolders) {
             $missingFoldersQuery
-                ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[folders.id]] = [[indexData.recordId]]', ['indexData.isDir' => true]])
+                ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[folders.id]] = [[indexData.recordId]]', ['indexData.sessionId' => $session->id, 'indexData.isDir' => true]])
                 ->andWhere(['indexData.id' => null]);
         }
 
@@ -450,7 +450,7 @@ class AssetIndexer extends Component
             ->leftJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
             ->leftJoin(['folders' => Table::VOLUMEFOLDERS], '[[folders.id]] = [[assets.folderId]]')
             ->leftJoin(['volumes' => Table::VOLUMES], '[[volumes.id]] = [[assets.volumeId]]')
-            ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[assets.id]] = [[indexData.recordId]]', ['indexData.isDir' => false]])
+            ->leftJoin(['indexData' => Table::ASSETINDEXDATA], ['and', '[[assets.id]] = [[indexData.recordId]]', ['indexData.sessionId' => $session->id, 'indexData.isDir' => false]])
             ->where(['<', 'assets.dateCreated', $cutoff])
             ->andWhere(['assets.volumeId' => $volumeList])
             ->andWhere(['elements.dateDeleted' => null])

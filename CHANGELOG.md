@@ -15,6 +15,7 @@
 - Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
 - Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
 - Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations. ([#21419](https://github.com/craftcms/cms/pull/21419))
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open.
 
 ## 5.12.5 - 2026-12-01
 
