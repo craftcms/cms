@@ -79,7 +79,7 @@ it('keeps one set of relations per source when the field stops localizing them',
     Fields::refreshFields();
     $field = Fields::getFieldById($this->field->id);
     $field->translationMethod = 'none';
-    expect(Fields::saveField($field))->toBeTrue();
+    expect(Fields::saveField($field))->toBeTrue(Json::encode($field->errors()->toArray()));
 
     expect(($this->relations)())->toBe([
         ['sourceId' => $source->id, 'sourceSiteId' => null, 'targetId' => $primaryTarget->id],
@@ -115,7 +115,7 @@ it('gives every site the kept field value when the field stops localizing its re
 
     $field = Fields::getFieldById($this->field->id);
     $field->translationMethod = 'none';
-    expect(Fields::saveField($field))->toBeTrue();
+    expect(Fields::saveField($field))->toBeTrue(Json::encode($field->errors()->toArray()));
 
     foreach ([$this->primarySite, $this->secondarySite] as $site) {
         expect(entryQuery()->siteId($site->id)->id($source->id)->status(null)->one()->getFieldValue('relatedEntries')->ids())
@@ -134,7 +134,7 @@ it('keeps relations cleared since the field stopped localizing them', function (
     Queue::fake();
     $field = Fields::getFieldById($this->field->id);
     $field->translationMethod = 'none';
-    expect(Fields::saveField($field))->toBeTrue();
+    expect(Fields::saveField($field))->toBeTrue(Json::encode($field->errors()->toArray()));
     Fields::invalidateCaches();
     Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
@@ -145,7 +145,7 @@ it('keeps relations cleared since the field stopped localizing them', function (
 
     new DelocalizeRelations(fieldId: $this->field->id)->handle();
 
-    expect(($this->relations)())->toBe([])
+    expect(DB::table(Table::RELATIONS)->where('sourceId', $source->id)->exists())->toBeFalse()
         ->and(entryQuery()->siteId($this->primarySite->id)->id($source->id)->status(null)->one()->getFieldValue('relatedEntries')->ids())
         ->toBe([]);
 });

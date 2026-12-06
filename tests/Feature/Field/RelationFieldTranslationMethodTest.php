@@ -6,6 +6,7 @@ use CraftCms\Cms\Element\Jobs\DelocalizeRelations;
 use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\Queue;
 
 it('updates existing relations only when the field starts or stops localizing them', function (string $oldMethod, string $newMethod, ?string $expectedJob) {
@@ -21,7 +22,7 @@ it('updates existing relations only when the field starts or stops localizing th
     $field = Fields::getFieldById($field->id);
     $field->name = 'Related entries';
     $field->translationMethod = $newMethod;
-    expect(Fields::saveField($field))->toBeTrue();
+    expect(Fields::saveField($field))->toBeTrue(Json::encode($field->errors()->toArray()));
 
     $pushed = array_map(
         fn (string $job) => count(Queue::pushed($job)),
