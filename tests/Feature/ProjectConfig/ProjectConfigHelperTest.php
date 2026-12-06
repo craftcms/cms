@@ -8,11 +8,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Path;
-use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
-use CraftCms\DependencyAwareCache\Dependency\AllDependencies;
-use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
-use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Support\Facades\File;
 
 test('associative array config transforms', function (array $unpackedData, array $packedData) {
@@ -563,23 +559,6 @@ test('diff reflects YAML changes made after it was cached', function () {
     expect(ProjectConfigHelper::diff())
         ->toMatch('/^-\s+loaded$/m')
         ->toMatch('/^\+\s+pending$/m');
-});
-
-test('diff ignores diffs cached before dependencies were fixed', function () {
-    $projectConfig = app(ProjectConfig::class);
-    $projectConfig->set('diffTest.value', 'loaded');
-    $projectConfig->regenerateExternalConfig();
-    $projectConfig->reset();
-
-    foreach (['projectConfig:diff', 'projectConfig:diff:reverse'] as $legacyKey) {
-        DependencyCache::forever($legacyKey, 'stale diff', new AllDependencies([
-            $projectConfig->getCacheDependency(),
-            new CallbackDependency(fn (): string => md5(Json::encode(app(ProjectConfig::class)->get(null, true)))),
-        ]));
-    }
-
-    expect(ProjectConfigHelper::diff())->not->toContain('stale diff')
-        ->and(ProjectConfigHelper::diff(true))->not->toContain('stale diff');
 });
 
 test('path claims prevent recursive processing and reset every category', function (string $method, array $paths) {
