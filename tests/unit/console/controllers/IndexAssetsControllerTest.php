@@ -57,4 +57,37 @@ class IndexAssetsControllerTest extends TestCase
             FileHelper::removeDirectory($fsPath);
         }
     }
+
+    public function testRunStartingPastTheListingsCleansUp(): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/index-assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'indexAssetsTest', 'path' => $fsPath]));
+
+        try {
+            $volume->write('gone.txt', 'gone');
+            $indexer = Craft::$app->getAssetIndexer();
+            $session = $indexer->startIndexingSession([1000]);
+            while (!$session->actionRequired && !$session->forceStop) {
+                $session = $indexer->processIndexSession($session);
+            }
+            $volume->deleteFile('gone.txt');
+            Db::update(Table::ASSETS, ['dateCreated' => Db::prepareDateForDb(new DateTime('-1 hour'))], ['volumeId' => 1000]);
+
+            $controller = new IndexAssetsController('index-assets', Craft::$app, [
+                'interactive' => false,
+                'deleteMissingAssets' => true,
+            ]);
+            ob_start();
+            try {
+                $controller->actionOne($volume->handle, 1);
+            } finally {
+                ob_end_clean();
+            }
+
+            self::assertNull(Asset::find()->volumeId(1000)->filename('gone.txt')->one());
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
 }

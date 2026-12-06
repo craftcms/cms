@@ -56,6 +56,39 @@ class AssetIndexerTest extends TestCase
         }
     }
 
+    public function testMissingEntriesStayInsideTheScannedPath(): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/asset-indexer-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetIndexerTest', 'path' => $fsPath]));
+
+        try {
+            $volume->write('photos-old/b.txt', 'b');
+            $volume->write('photos/c.txt', 'c');
+            $this->indexVolume();
+            $volume->deleteFile('photos/c.txt');
+            $past = Db::prepareDateForDb(new DateTime('-1 hour'));
+            Db::update(Table::ASSETS, ['dateCreated' => $past], ['volumeId' => 1000]);
+            Db::update(Table::VOLUMEFOLDERS, ['dateCreated' => $past], ['volumeId' => 1000]);
+
+            $indexer = Craft::$app->getAssetIndexer();
+            $session = $indexer->createIndexingSession([$volume], isCli: true);
+            foreach ($indexer->getIndexListOnVolume($volume, 'photos') as $listing) {
+                $listing->getIsDir()
+                    ? $indexer->indexFolderByListing($volume, $listing, $session->id)
+                    : $indexer->indexFileByListing($volume, $listing, $session->id);
+            }
+            $session->actionRequired = true;
+
+            $missing = $indexer->getMissingEntriesForSession($session, 'photos');
+
+            self::assertSame([], $missing['folders']);
+            self::assertSame([$this->assetId('c.txt')], array_keys($missing['files']));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     private function folderId(string $path): int
     {
         return Craft::$app->getAssets()->findFolder(['volumeId' => 1000, 'path' => $path])->id;

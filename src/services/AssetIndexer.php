@@ -423,6 +423,7 @@ class AssetIndexer extends Component
         }
 
         $volumeList = array_keys($volumeList);
+        $pathPattern = Db::escapeForLike(rtrim($path, '/') . '/') . '%';
 
         $missingFoldersQuery = (new Query())
             ->select(['path' => 'folders.path', 'volumeName' => 'volumes.name', 'volumeId' => 'volumes.id', 'folderId' => 'folders.id'])
@@ -433,7 +434,7 @@ class AssetIndexer extends Component
             ->andWhere(['not', ['folders.parentId' => null]]);
 
         if ($path !== '') {
-            $missingFoldersQuery->andWhere(['like', 'folders.path', "$path%", false]);
+            $missingFoldersQuery->andWhere(['like', 'folders.path', $pathPattern, false]);
         }
 
         if (!$session->listEmptyFolders) {
@@ -457,7 +458,7 @@ class AssetIndexer extends Component
             ->andWhere(['indexData.id' => null]);
 
         if ($path !== '') {
-            $missingFilesQuery->andWhere(['like', 'folders.path', "$path%", false]);
+            $missingFilesQuery->andWhere(['like', 'folders.path', $pathPattern, false]);
         }
 
         $missingFiles = $missingFilesQuery->all();
