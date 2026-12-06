@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
-import {broadcast} from '@/common/craft/broadcast';
+import {broadcast, onBroadcast} from '@/common/craft/broadcast';
 import {
   installElementInstanceRefresh,
   onElementChanged,
@@ -366,6 +366,40 @@ describe('onElementChanged()', () => {
     await vi.waitFor(() => expect(seen).toHaveLength(3));
     stop();
     expect(seenBeforeMicrotasks).toBe(3);
+  });
+
+  it('hands the same saves to every listener before any follow-up turn', async () => {
+    // Nested fields each hear the save, and the element editor waits one turn
+    // to send a single refresh for all of them.
+    const heard: string[] = [];
+    let heardByFollowUp: string[] = [];
+    const stops = [
+      onElementChanged(
+        () => {
+          heard.push('first');
+          setTimeout(() => (heardByFollowUp = [...heard]));
+        },
+        {includeSelf: true}
+      ),
+      // Another listener's work keeps the clock moving between the two.
+      onBroadcast(
+        'saveElement',
+        () => {
+          const start = performance.now();
+          while (performance.now() - start < 3) {
+            // Busy.
+          }
+        },
+        {includeSelf: true}
+      ),
+      onElementChanged(() => heard.push('second'), {includeSelf: true}),
+    ];
+
+    broadcast({event: 'saveElement', id: 7});
+
+    await vi.waitFor(() => expect(heardByFollowUp).not.toEqual([]));
+    stops.forEach((stop) => stop());
+    expect(heardByFollowUp).toEqual(['first', 'second']);
   });
 
   it('calls once with null when a response left saves out', async () => {
