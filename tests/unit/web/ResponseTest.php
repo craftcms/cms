@@ -77,7 +77,7 @@ class ResponseTest extends TestCase
     /**
      * @param string $expected
      * @param mixed $url
-     * @dataProvider testRedirectDataProvider
+     * @dataProvider redirectDataProvider
      */
     public function testRedirect(string $expected, mixed $url): void
     {
@@ -112,7 +112,7 @@ class ResponseTest extends TestCase
     /**
      * @return array
      */
-    public static function testRedirectDataProvider(): array
+    public static function redirectDataProvider(): array
     {
         return [
             ['https://test.craftcms.test/', ''],

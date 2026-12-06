@@ -80,6 +80,26 @@ class EagerLoadingTest extends TestCase
     }
 
     /**
+     * Test eager loading nested elements via a `with` criteria param (#21328)
+     *
+     * @return void
+     */
+    public function testEagerLoadingNestedWithCriteria(): void
+    {
+        $entry = Entry::find()
+            ->title('Matrix with relational field')
+            ->with([
+                ['matrixSecond', ['with' => ['matrixLayout3:entriesSubfield']]],
+            ])
+            ->one();
+
+        self::assertNotNull($entry);
+        $matrixSecond = $entry->getEagerLoadedElements('matrixSecond');
+        self::assertNotEmpty($matrixSecond);
+        self::assertNotEmpty($matrixSecond[0]->getEagerLoadedElements('entriesSubfield'));
+    }
+
+    /**
      * Test if eager loading element attributes (e.g. revisions, descendants)
      * returns results (#12646, #12645)
      *
