@@ -73,10 +73,10 @@ test('time range errors name the field', function () {
 });
 
 test('control panel errors emphasize the field label and not matching words in the message', function (
-    string $fieldType, string $label, mixed $invalidValue, string $expected,
+    string $fieldType, array $settings, mixed $invalidValue, string $expected,
 ) {
     $result = EntryModel::factory()
-        ->withField('testField', $fieldType, ['name' => $label], value: $invalidValue)
+        ->withField('testField', $fieldType, $settings, value: $invalidValue)
         ->createElementWithFields(save: false);
 
     request()->attributes->set('isCpRequest', true);
@@ -89,8 +89,10 @@ test('control panel errors emphasize the field label and not matching words in t
     expect($result->element->validate())->toBeFalse()
         ->and($result->element->errors()->first('testField'))->toBe(str_replace('*', '', $expected));
 })->with([
-    'JSON field rule' => [Json::class, 'JSON', new Json()->normalizeValueFromRequest('{invalid', null), '*JSON* must be valid JSON.'],
-    'Laravel email rule' => [Email::class, 'email address', 'invalid', 'The *email address* field must be a valid email address.'],
+    'JSON field rule' => [Json::class, ['name' => 'JSON'], new Json()->normalizeValueFromRequest('{invalid', null), '*JSON* must be valid JSON.'],
+    'Laravel email rule' => [Email::class, ['name' => 'email address'], 'invalid', 'The *email address* field must be a valid email address.'],
+    'Money minimum' => [Money::class, ['name' => 'no less', 'currency' => 'USD', 'min' => 10000], ['currency' => 'USD', 'value' => 50], '*no less* must be no less than $100.00.'],
+    'Money maximum' => [Money::class, ['name' => 'no greater', 'currency' => 'USD', 'max' => 50000], ['currency' => 'USD', 'value' => 501], '*no greater* must be no greater than $500.00.'],
 ]);
 
 test('JSON request values preserve user data and reject malformed input', function (string $raw, bool $valid) {
