@@ -451,7 +451,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->byteLimit && mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->byteLimit,
                     ]));
 
@@ -460,7 +460,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->charLimit && mb_strlen($value) > $this->charLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->charLimit,
                     ]));
                 }

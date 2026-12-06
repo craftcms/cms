@@ -1020,13 +1020,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $messages = array_filter([
             $attribute.'.min' => $this->minRelations
                 ? t('{attribute} should contain at least {min, number} {min, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'min' => $this->minRelations, // Need to pass this in now
                 ])
                 : null,
             $attribute.'.max' => $this->maxRelations
                 ? t('{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'max' => $this->maxRelations, // Need to pass this in now
                 ])
                 : null,
