@@ -55,7 +55,7 @@ class AssetManager extends \yii\web\AssetManager
      */
     public function getPublishedUrl($path, bool $publish = false, ?string $filePath = null): string|false
     {
-        if ($publish === true && !App::isEphemeral()) {
+        if ($publish && !App::isEphemeral()) {
             [, $url] = $this->publish($path);
         } else {
             $url = parent::getPublishedUrl($path);

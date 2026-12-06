@@ -1648,7 +1648,7 @@ class View extends \yii\web\View
 
         $html = $this->renderHeadHtml();
 
-        if ($clear === true) {
+        if ($clear) {
             $this->metaTags = [];
             $this->linkTags = [];
             $this->css = [];
@@ -1679,7 +1679,7 @@ class View extends \yii\web\View
             $this->renderBodyEndHtml(true);
 
         // Clear out the queued up files
-        if ($clear === true) {
+        if ($clear) {
             unset(
                 $this->jsFiles[self::POS_BEGIN],
                 $this->jsFiles[self::POS_END],
