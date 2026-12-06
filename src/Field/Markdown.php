@@ -40,6 +40,7 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -401,6 +402,14 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             ...parent::attributeLabels(),
             ...$this->linkSettingsAttributeLabels(),
         ];
+    }
+
+    #[Override]
+    public function afterValidate(?Validator $validator = null): void
+    {
+        parent::afterValidate($validator);
+
+        $this->moveLinkSettingsErrorsToFormPaths($validator);
     }
 
     protected function linkSettingsNamespace(): ?string

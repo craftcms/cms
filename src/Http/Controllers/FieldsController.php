@@ -481,7 +481,9 @@ class FieldsController
             $errors = $field->errors()->getMessages();
 
             if ($request->has('settings')) {
-                $settingAttributes = array_keys($field->getSettings());
+                // Include the posted roots too, since a field's form can group stored settings under one,
+                // such as Markdown's `linkSettings.types` for its `linkSettingsTypes` setting.
+                $settingAttributes = [...array_keys($field->getSettings()), ...array_keys($request->array('settings'))];
                 $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($settingAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];

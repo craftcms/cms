@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Events\FieldSaving;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\Money;
@@ -777,6 +778,20 @@ it('returns UI setting validation errors at their submitted paths', function () 
     ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('settings.initialRows');
+});
+
+it('returns Markdown link setting errors at the paths their controls post', function () {
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Markdown::class,
+        'name' => 'Body',
+        'handle' => 'body',
+        'settings' => ['linkSettings' => ['types' => [], 'advancedFields' => ['invalid']]],
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe([
+        'settings.linkSettings.types' => ['The Allowed Link Types field is required.'],
+        'settings.linkSettings.advancedFields' => ['Invalid link advanced field.'],
+    ]);
 });
 
 it('rejects number settings that aren’t numbers', function (string $type, array $settings, array $errors) {
