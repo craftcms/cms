@@ -130,6 +130,69 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertEquals($expectedParameters, $extractedConditions);
     }
 
+    /**
+     * Schema-enforced criteria must be applied after client-supplied arguments, so that aliases such as `section` or
+     * `volume` can’t overwrite the enforced `sectionId`/`volumeId` when the criteria are applied to the query.
+     *
+     * @param string $query
+     * @param string $returnType
+     * @param array $expectedCriteria
+     * @param string[] $enforcedKeys
+     * @throws SyntaxError
+     * @dataProvider enforcedCriteriaOrderProvider
+     */
+    public function testEnforcedCriteriaAreAppliedLast(string $query, string $returnType, array $expectedCriteria, array $enforcedKeys): void
+    {
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $resolveInfo = $this->_buildResolveInfo($documentNode, [], $returnType);
+
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $resolveInfo,
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $extractedConditions = $conditionBuilder->extractQueryConditions();
+
+        /** @var EagerLoadPlan $plan */
+        $plan = $extractedConditions['with'][0];
+        self::assertSame($expectedCriteria, $plan->criteria);
+        self::assertSame($enforcedKeys, array_slice(array_keys($plan->criteria), -count($enforcedKeys)));
+    }
+
+    public function enforcedCriteriaOrderProvider(): array
+    {
+        return [
+            // Allowed ID first, then a section handle that would otherwise overwrite `sectionId`
+            [
+                '{ entry { entryField (sectionId: [5], section: "private") { title }}}',
+                'EntryInterface',
+                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+            // Same, with the entry type alias
+            [
+                '{ entry { entryField (typeId: [2], type: "other", sectionId: [5]) { title }}}',
+                'EntryInterface',
+                ['type' => 'other', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+            // Assets: allowed volume ID first, then a volume handle
+            [
+                '{ entry { assetField (volumeId: [5], volume: ["private"]) { filename }}}',
+                'EntryInterface',
+                ['volume' => ['private'], 'volumeId' => [5]],
+                ['volumeId'],
+            ],
+            // Existing behavior: the alias alone is still followed by the enforced ID
+            [
+                '{ entry { entryField (section: "private") { title }}}',
+                'EntryInterface',
+                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+        ];
+    }
+
     public function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
