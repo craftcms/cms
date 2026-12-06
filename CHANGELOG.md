@@ -7,7 +7,10 @@
 - The `up` command now updates the license info after running migrations or applying project config changes.
 - The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
 - Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
+- Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
+- Added `craft\helpers\ImageTransforms::allowedFormats()`.
 - Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 
 ## 5.12.5 - 2026-12-01
 
