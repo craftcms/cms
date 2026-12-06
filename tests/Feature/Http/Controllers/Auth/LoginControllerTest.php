@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
+use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -18,18 +19,22 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -205,6 +210,43 @@ test('attemptLogin succeeds with valid credentials', function () {
     expect(Auth::id())->toBe($user->id);
 });
 
+test('attemptLogin rehashes a verified password when needed', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $hash = Hash::make('password', ['rounds' => 5]);
+    $user = UserModel::factory()->admin()->create(['password' => $hash]);
+
+    expect(Hash::needsRehash($user->getAuthPassword()))->toBeTrue();
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    $storedHash = $user->refresh()->getAuthPassword();
+    expect(Hash::needsRehash($storedHash))->toBeFalse()
+        ->and(Hash::check('password', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $user = UserModel::factory()->admin()->create();
+
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
+    $provider->shouldNotReceive('rehashPasswordIfRequired');
+    craftAuth()->setProvider($provider);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    expect(Auth::id())->toBe($user->id);
+});
+
 test('attemptLogin does not expose the password hash or remember token in its JSON response', function () {
     $user = User::findOne();
 
@@ -377,6 +419,63 @@ test('attemptLogin returns user model on success', function () {
     ])
         ->assertOk()
         ->assertJsonPath('modelName', 'user');
+});
+
+test('attemptLogin only rehashes passwords it verified', function (string $password, bool $rehashed) {
+    $user = User::findOne();
+    $outdatedHash = Hash::make('craftcms2018!!', ['rounds' => 5]);
+    UserModel::whereKey($user->id)->update(['password' => $outdatedHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => $password,
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash !== $outdatedHash)->toBe($rehashed)
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue()
+        ->and(Hash::check('wrongpassword', $storedHash))->toBeFalse();
+})->with([
+    'correct password' => ['craftcms2018!!', true],
+    'unchecked wrong password' => ['wrongpassword', false],
+]);
+
+test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
+    $user = User::findOne();
+    $legacyHash = '$2a$'.substr(Hash::make('craftcms2018!!'), 4);
+    UserModel::whereKey($user->id)->update(['password' => $legacyHash]);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash)->toStartWith('$2y$')
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin keeps hashes from another algorithm when a listener skipped the password check', function () {
+    $user = User::findOne();
+    $argonHash = Hash::driver('argon2id')->make('craftcms2018!!');
+    UserModel::whereKey($user->id)->update(['password' => $argonHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    expect(UserModel::findOrFail($user->id)->password)->toBe($argonHash);
 });
 
 test('attemptLogin dispatches Failed event on wrong credentials', function () {

@@ -526,7 +526,7 @@ export class Blocker extends Base {
     const messageContainer = document.createElement('div');
     messageContainer.className = 'edm-blocker-resolved-message';
     const icon = document.createElement('craft-icon');
-    icon.setAttribute('name', 'check');
+    icon.setAttribute('name', 'circle-check');
     const text = document.createElement('p');
     text.textContent = message ?? t('Resolved');
     messageContainer.append(icon, text);

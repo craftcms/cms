@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Timebox;
@@ -106,10 +107,19 @@ readonly class LoginController extends AuthenticationController
                 return $this->handleLoginFailure($request, $this->auth->authError, $user);
             }
 
-            // Valid credentials
+            $passwordVerified = $this->auth->passwordVerified;
             $loginRateLimiter->clear($request);
 
-            if (config('hashing.rehash_on_login', true) && $user instanceof Model) {
+            if (
+                config('hashing.rehash_on_login', true) &&
+                $user instanceof Model &&
+                (
+                    $passwordVerified ||
+                    // A `UserAuthenticating` listener skipped the password check, so only save a new hash for the password the user already has.
+                    // Hashes from another algorithm can't be checked, and the hasher throws for them.
+                    (Hash::needsRehash($user->getAuthPassword()) && rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false))
+                )
+            ) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }
 

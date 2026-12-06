@@ -1077,7 +1077,7 @@
             </span>
             <craft-icon
               v-if="erroredTabs[key].has(tab.key)"
-              name="circle-exclamation"
+              name="triangle-exclamation"
               :label="t('Errors')"
               slot="suffix"
             ></craft-icon>

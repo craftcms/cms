@@ -26,6 +26,118 @@ Where text is set bigger or smaller than usual and icons sit beside it, set `--c
 
 A name that does not resolve leaves the icon empty rather than rendering a placeholder, and logs the failure. Check the name against the icon set if one goes missing.
 
+The control panel's own icons, such as `clone-dashed` and `duplicate`, live in the `custom-icons` folder. Name them with it, as `custom-icons/clone-dashed`: without the folder, the icon is looked for in the default set and renders empty.
+
+## Choosing an Icon
+
+Icons add meaning. When people see an icon in multiple places, it should bring the same meaning to the table whenever possible. When deciding on an icon, try to pick one that adds the appropriate meaning, not the one that looks best. Below we have a bit of guidance on how we think about the icons in the control panel so you can follow the same patterns.
+
+### Status
+
+| Icon                                                  | Name                   | Means                       | Use for                                                                                                                  |
+| ----------------------------------------------------- | ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| <craft-icon name="circle-check"></craft-icon>         | `circle-check`         | Something worked            | Success messages and callouts, finished tasks, approvals, "up to date", checks that passed                               |
+| <craft-icon name="check"></craft-icon>                | `check`                | Selected, on, or current    | Selected options and checked menu items, the current site or revision, booleans that are on, things installed or active  |
+| <craft-icon name="triangle-exclamation"></craft-icon> | `triangle-exclamation` | Error or something blocking | Error messages and callouts, failed checks, tabs and fields with errors, anything that stops the person from carrying on |
+| <craft-icon name="circle-exclamation"></craft-icon>   | `circle-exclamation`   | Warning                     | Things worth knowing that don't stop the person: warnings, stale data, checks that passed with a warning                 |
+| <craft-icon name="circle-info"></craft-icon>          | `circle-info`          | Information                 | Info callouts, notices and notifications, Info and Details panels, `<craft-info-icon>`                                   |
+| <craft-icon name="lightbulb"></craft-icon>            | `lightbulb`            | A tip                       | Field layout tips and advice on how to do something better. Never plain information                                      |
+
+#### Success or selected?
+
+Did the user do something that worked? If they did, use `circle-check`. If the icon is being used to reflect a state, use `check` instead.
+
+The one exception is copy confirmations: `<craft-copy-button>` and `<craft-link>` show `check` after a copy, because the circled check is too small to read at their size.
+
+#### Error or warning?
+
+If something failed or is blocking the user, use `triangle-exclamation`. If they can carry on but should know something, use `circle-exclamation`.
+
+#### Information or a tip?
+
+If the text is a suggestion, it's a tip and you should use `lightbulb`. If it only tells the user how things are, use `circle-info`.
+
+### Actions
+
+| Icon                                                        | Name                         | Means                         | Use for                                                                                                                                                                                                                             |
+| ----------------------------------------------------------- | ---------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <craft-icon name="pencil"></craft-icon>                     | `pencil`                     | Edits or renames              | Edit buttons and menu items, Rename, Open in Image Editor; also marks something that was edited, such as unsaved changes or an overridden field                                                                                     |
+| <craft-icon name="floppy-disk"></craft-icon>                | `floppy-disk`                | Saves                         | Save commands, such as Save, Save draft and Apply draft in the command palette                                                                                                                                                      |
+| <craft-icon name="trash"></craft-icon>                      | `trash`                      | Deletes something             | Deleting elements, drafts, sites, admin table items, routes, widgets, passkeys and releases                                                                                                                                         |
+| <craft-icon name="xmark"></craft-icon>                      | `xmark`                      | Removes without deleting      | Removing a chip, table row, condition rule, layout element or workflow stage; removing an auth method or comment; revoking a token; releasing a queue job; removing or uninstalling a plugin; clearing an input; ignoring something |
+| <craft-icon name="xmark-large"></craft-icon><sup>\*</sup>   | `xmark-large`                | Closes                        | Close and dismiss buttons on modals, slideouts, panels, notifications and callouts                                                                                                                                                  |
+| <craft-icon name="custom-icons/clone-dashed"></craft-icon>  | `clone-dashed`               | Copies                        | Every copy: copy buttons and links, Copy ID, Copy URL, Copy handle, and copying an entry, field value or nested entries to paste                                                                                                    |
+| <craft-icon name="custom-icons/duplicate"></craft-icon>     | `duplicate`                  | Pastes copied content         | Paste a field value or nested entry                                                                                                                                                                                                 |
+| <craft-icon name="clone"></craft-icon>                      | `clone`                      | Duplicates in place           | Duplicate an element or nested entry                                                                                                                                                                                                |
+| <craft-icon name="arrow-up-right-from-square"></craft-icon> | `arrow-up-right-from-square` | Opens in a new tab            | View or Open in a new tab, links off-site, and the cue after a link's text that opens a new window                                                                                                                                  |
+| <craft-icon name="arrow-rotate-left"></craft-icon>          | `arrow-rotate-left`          | Goes back to an earlier state | Discard changes, Reset to original, restoring an element or revision, workflow resets                                                                                                                                               |
+| <craft-icon name="arrow-turn-left"></craft-icon>            | `arrow-turn-left`            | Undoes one step               | Undo, with `arrow-turn-right` for Redo                                                                                                                                                                                              |
+| <craft-icon name="arrows-rotate"></craft-icon>              | `arrows-rotate`              | Does it again                 | Refresh, Check for updates, Regenerate, Rebuild project config, Retry                                                                                                                                                               |
+| <craft-icon name="arrow-right-arrow-left"></craft-icon>     | `arrow-right-arrow-left`     | Swaps one thing for another   | Replace a selected element or component                                                                                                                                                                                             |
+
+<sup>*</sup> A Font Awesome Pro icon, so it only renders in the control panel,
+not here.
+
+#### Delete or remove?
+
+If the action deletes something, use `trash`. If it only takes an item out of the value being edited, which the person can still discard by not saving, use `xmark`. Actions that take something away without deleting it, such as Remove, Revoke, Release or Uninstall, use `xmark` too. Closing or dismissing something uses the larger `xmark-large`.
+
+#### Which copy?
+
+Every copy uses `clone-dashed`, whether it's text such as an ID, a URL or a token, or content the person will paste back into Craft. Don't use `clipboard`. Pasting copied content uses `duplicate`.
+
+#### Edit, or fields?
+
+Use `pencil` for editing and renaming, not `pen` or `pen-to-square`. `pen-to-square` is the icon for fields themselves, such as Settings → Fields, so using it for an action reads as "go to fields".
+
+#### Undo, refresh or replace?
+
+Going back uses `arrow-rotate-left`, whether it's discarding changes, resetting or restoring something. A single step of Undo uses `arrow-turn-left`, so it can sit next to Redo's `arrow-turn-right`. Doing something again, such as refreshing, regenerating or retrying, uses `arrows-rotate`. Replace swaps one thing for another, so it uses `arrow-right-arrow-left`, not the refresh arrows. Rotating an image uses `rotate-left` and `rotate-right`, which don't look like undo.
+
+#### Opens in a new tab?
+
+If a link or action opens a new tab or window, use `arrow-up-right-from-square`, whether it's an icon button, a menu item or a small cue after the link's text. Don't use `share`: it reads as sending something to someone.
+
+The Link column on element indexes is the exception: its links keep the globe, so they match the column's header.
+
+### Disclosure
+
+Use chevrons for anything that shows and hides: `chevron-down` for a menu or something that expands below, `chevron-right` for something collapsed or that opens to the side. Don't use the `angle` icons, and don't use `caret` icons.
+
+### Sites and Webpages
+
+| Icon                                            | Name    | Means             | Use for                                                                                            |
+| ----------------------------------------------- | ------- | ----------------- | -------------------------------------------------------------------------------------------------- |
+| <craft-icon name="earth-americas"></craft-icon> | `world` | A site or webpage | Site switchers and menus, Settings → Sites, a site's front end, the Link column on element indexes |
+| <craft-icon name="globe"></craft-icon>          | `globe` | Global sets       | Globals                                                                                            |
+
+`world` shows the globe for the system's time zone, so people see their own part of the world. Don't name a continent, such as `earth-americas`. In PHP, `Icons::earth()` returns the same globe.
+
+### AI
+
+| Icon                                                   | Name       | Means     | Use for                                                                     |
+| ------------------------------------------------------ | ---------- | --------- | --------------------------------------------------------------------------- |
+| <craft-icon name="sparkles"></craft-icon><sup>\*</sup> | `sparkles` | AI        | Ask AI, generating content, AI settings and skills, prompts for an AI agent |
+| <craft-icon name="robot"></craft-icon>                 | `robot`    | AI agents | MCP, which connects agents to Craft                                         |
+
+<sup>*</sup> A Font Awesome Pro icon, so it only renders in the control panel,
+not here.
+
+Keep sparkles for AI. Icons that include them, such as `wand-magic-sparkles`, read as AI too, so don't use them for features that aren't.
+
+### Callouts
+
+Don't pass an `icon` to a callout just to show its variant's meaning. The variant already supplies one, so leave it out:
+
+| Variant   | Default icon                                                                 |
+| --------- | ---------------------------------------------------------------------------- |
+| `success` | <craft-icon name="circle-check"></craft-icon> `circle-check`                 |
+| `danger`  | <craft-icon name="triangle-exclamation"></craft-icon> `triangle-exclamation` |
+| `warning` | <craft-icon name="circle-exclamation"></craft-icon> `circle-exclamation`     |
+| `info`    | <craft-icon name="circle-info"></craft-icon> `circle-info`                   |
+
+Set `icon` only when it says something more specific than the variant, such as a lock on a warning about a locked release, or `lightbulb` on an info callout that gives a tip.
+
 ## Your Own Artwork
 
 Slot an `<svg>` to render something the icon set does not cover:

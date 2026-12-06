@@ -10,11 +10,6 @@ import './syntax-highlighting';
 import {setCustomElementsManifest} from '@storybook/web-components';
 import manifest from '../dist/custom-elements.json' with {type: 'json'};
 import {setStorybookHelpersConfig} from '@wc-toolkit/storybook-helpers';
-import {
-  createUrlIconResolver,
-  getIconUrl,
-  setIconResolver,
-} from '../src/utilities/icons.js';
 
 setStorybookHelpersConfig({
   /** hides the `arg ref` label on each control */
@@ -28,19 +23,6 @@ setStorybookHelpersConfig({
 });
 
 setCustomElementsManifest(manifest);
-
-const FONT_AWESOME_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.0.0/svgs';
-
-setIconResolver(
-  createUrlIconResolver((name, family, variant) => {
-    if (family === 'custom-icons' || variant === 'custom-icons') {
-      return null;
-    }
-
-    return getIconUrl(name, family, variant, FONT_AWESOME_CDN_URL);
-  })
-);
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and

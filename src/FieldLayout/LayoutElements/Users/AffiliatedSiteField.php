@@ -127,6 +127,6 @@ class AffiliatedSiteField extends BaseNativeField
     #[Override]
     protected function uiIcon(): ?string
     {
-        return 'earth-americas';
+        return 'world';
     }
 }

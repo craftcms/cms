@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Methods\RecoveryCodes;
+use CraftCms\Cms\Auth\Methods\TOTP;
 use CraftCms\Cms\Http\Controllers\Users\AuthMethodController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Session;
@@ -67,6 +68,15 @@ describe('setupHtml', function () {
         ])
             ->assertOk()
             ->assertJsonPath('methodName', 'Recovery Codes');
+    });
+
+    it('sends the setup scripts in bodyHtml, since the slideout doesn’t run scripts in its html', function () {
+        $data = postJson(action([AuthMethodController::class, 'setupHtml']), [
+            'method' => TOTP::class,
+        ])->assertOk()->json();
+
+        expect($data['html'])->not->toContain('<script')
+            ->and($data['bodyHtml'])->toContain('login-verified');
     });
 });
 
