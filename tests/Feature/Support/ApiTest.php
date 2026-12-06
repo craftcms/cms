@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\Site\Models\Site as SiteModel;
 use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Url;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
@@ -175,11 +178,30 @@ it('reports devMode and allowAdminChanges in the health header', function () {
     expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1');
 });
 
-it('leaves off a primary site URL that can’t be resolved', function () {
-    $site = Sites::getPrimarySite();
-    $site->setBaseUrl('$MISSING_SITE_URL');
+it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl) {
+    Sites::getPrimarySite()->setBaseUrl($baseUrl);
 
     expect($this->api->headers())->not->toHaveKey('X-Craft-Primary-Site-Url');
+})->with([
+    'unresolved environment variable' => ['$MISSING_SITE_URL'],
+    'protocol-relative' => ['//example.com/'],
+    'other scheme' => ['ftp://example.com/'],
+    'space' => ['https://example.com/my site/'],
+    'line break' => ["https://example.com/\r\nX-Injected: 1"],
+]);
+
+it('leaves the selected site off the control panel URL', function () {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+    $site = Sites::getSiteById(SiteModel::factory()->create()->id);
+
+    $cpUrl = app(RequestedSite::class)->using($site, function () use ($site) {
+        // Make sure the control panel URL would otherwise include it
+        expect(Url::cpUrl())->toContain("site=$site->handle");
+
+        return $this->api->headers()['X-Craft-Cp-Url'];
+    });
+
+    expect($cpUrl)->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger);
 });
 
 it('sends the control panel host on console requests when baseCpUrl is set', function () {

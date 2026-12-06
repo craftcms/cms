@@ -227,20 +227,27 @@ class Api
 
         try {
             $siteUrl = Sites::getPrimarySite()->getBaseUrl();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", [__METHOD__]);
             $siteUrl = null;
         }
 
         // Leave it off if it’s an alias or environment variable that couldn’t be resolved
-        if ($siteUrl !== null && Url::isAbsoluteUrl($siteUrl)) {
+        if ($siteUrl !== null && self::isHeaderSafeUrl($siteUrl)) {
             $headers['X-Craft-Primary-Site-Url'] = $siteUrl;
         }
 
         // The control panel URL contains the cpTrigger, so only send it over HTTPS
         if (str_starts_with(self::craftApiEndpoint(), 'https://')) {
             try {
-                $headers['X-Craft-Cp-Url'] = Url::cpUrl();
-            } catch (Throwable) {
+                // Leave off the selected site, so the URL doesn't change from one request to the next
+                $cpUrl = Url::removeParam(Url::cpUrl(), 'site');
+
+                if (self::isHeaderSafeUrl($cpUrl)) {
+                    $headers['X-Craft-Cp-Url'] = $cpUrl;
+                }
+            } catch (Throwable $e) {
+                Log::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", [__METHOD__]);
             }
         }
 
@@ -251,6 +258,14 @@ class Api
         );
 
         return $headers;
+    }
+
+    /**
+     * Returns whether a URL is an absolute HTTP(S) URL that can be sent in a header as is.
+     */
+    private static function isHeaderSafeUrl(string $url): bool
+    {
+        return preg_match('/^https?:\/\/[\x21-\x7E]+$/i', $url) === 1;
     }
 
     /**
