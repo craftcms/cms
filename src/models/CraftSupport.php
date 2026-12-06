@@ -16,6 +16,7 @@ use craft\web\UploadedFile;
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
+ * @deprecated in 5.13.0
  */
 class CraftSupport extends Model
 {

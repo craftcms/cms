@@ -10,11 +10,13 @@ namespace craft\web\assets\cp;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\base\TemporaryUploadUrlInterface;
 use craft\config\GeneralConfig;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\helpers\Assets;
+use craft\helpers\ConfigHelper;
 use craft\helpers\Cp;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Html;
@@ -154,6 +156,7 @@ JS;
             'Back to pages',
             'Back to sources',
             'Before deleting {label}, please address the following {numBlockers, plural, =1{issue} other{issues}}:',
+            'Before deleting “{name}”, please address the following {numBlockers, plural, =1{issue} other{issues}}:',
             'Breadcrumbs',
             'Buy {name}',
             'Cancel',
@@ -322,6 +325,7 @@ JS;
             'Next Page',
             'No limit',
             'Notes',
+            'Nothing is blocking the deletion anymore.',
             'Notice',
             'Number of columns',
             'OK',
@@ -609,7 +613,11 @@ JS;
 
         $data += [
             'allowAdminChanges' => $generalConfig->allowAdminChanges,
-            'allowUpdates' => $generalConfig->allowUpdates,
+            'allowUpdates' => (
+                $generalConfig->allowUpdates &&
+                $userSession->checkPermission('performUpdates') &&
+                Craft::$app->getComposer()->getIsAvailableForUi()
+            ),
             'allowUppercaseInSlug' => $generalConfig->allowUppercaseInSlug,
             'apiParams' => Craft::$app->apiParams,
             'appId' => Craft::$app->id,
@@ -634,6 +642,11 @@ JS;
             'isMultiSite' => Craft::$app->getIsMultiSite(),
             'limitAutoSlugsToAscii' => $generalConfig->limitAutoSlugsToAscii,
             'maxUploadSize' => Assets::getMaxUploadSize(),
+            'maxUploadSessionSize' => ConfigHelper::sizeInBytes($generalConfig->maxUploadFileSize),
+            'uploadSessionFsTypes' => array_values(array_filter(
+                Craft::$app->getFs()->getAllFilesystemTypes(),
+                fn(string $class) => is_subclass_of($class, TemporaryUploadUrlInterface::class),
+            )),
             'notificationDuration' => (int)(
                 $currentUser->getPreference('notificationDuration')
                 ?? $generalConfig->accessibilityDefaults['notificationDuration']

@@ -71,6 +71,7 @@ use craft\gql\types\Query;
 use craft\gql\types\QueryArgument;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\helpers\StringHelper;
@@ -943,6 +944,7 @@ class Gql extends Component
                 self::SCOPE_READ => Craft::t('app', 'Read only'),
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
+            'permissions' => ['accessGraphql'],
             'resourceUrl' => function() {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;
@@ -1634,15 +1636,22 @@ class Gql extends Component
                 '::' . serialize($variables) .
                 ($operationName ? "::$operationName" : '');
 
-            // Results for authenticated requests are limited to what the user can access, so vary them by the
-            // user’s current permissions as well
-            if ($schema->user) {
-                $cacheKey .= '::' . $this->_userPermissionsHash($schema->user);
+            // Results for logged-in users can include their provisional drafts and depend on their permissions (such as
+            // with `editable: true`, or authenticated schemas), so vary them by the user and their current permissions
+            $user = $schema->user ?? Craft::$app->getUser()->getIdentity();
+            if ($user) {
+                $cacheKey .= "::$user->id::" . $this->_userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn(UserGroup $group) => $group->id, $schema->user->getGroups());
+                $groupIds = array_map(fn(UserGroup $group) => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::' . implode(',', $groupIds);
+            }
+
+            // Preview tokens can swap in another user’s provisional drafts
+            $provisionalDraftUser = ElementHelper::getProvisionalDraftUser();
+            if ($provisionalDraftUser && $provisionalDraftUser->id !== $user?->id) {
+                $cacheKey .= "::provisional:$provisionalDraftUser->id";
             }
         } catch (Throwable $e) {
             Craft::$app->getErrorHandler()->logException($e);
