@@ -248,6 +248,25 @@ class Gc extends Component
         }
 
         if (!empty($nestedElementTypes)) {
+            // section entries aren't nested, so their revisions can't hold them back
+            $ids = (new Query())
+                ->select('e.id')
+                ->from(['e' => Table::ELEMENTS])
+                ->innerJoin(['en' => Table::ENTRIES], '[[en.id]] = [[e.id]]')
+                ->where([
+                    'and',
+                    $this->_hardDeleteCondition('e'),
+                    [
+                        'e.type' => $nestedElementTypes,
+                        'en.fieldId' => null,
+                    ],
+                ])
+                ->column();
+
+            foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
+                Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
+            }
+
             // first get nested elements which are not nested (owned) and that don't have any revisions
             $ids1 = (new Query())
                 ->select('e.id')
