@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Queue\Job;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Override;
+use stdClass;
 
 /**
  * Merges the site-specific relations of a field that has changed from site-specific to global.
@@ -26,6 +32,11 @@ use Override;
  */
 class DelocalizeRelations extends Job
 {
+    /**
+     * @var array<class-string<ElementInterface>, array{ids: int[], handles: string[]}> Sources whose stored values changed, by element type
+     */
+    private array $changedSources = [];
+
     public function __construct(
         public int $fieldId,
     ) {
@@ -34,6 +45,11 @@ class DelocalizeRelations extends Job
 
     public function handle(): void
     {
+        // Leave the relations alone if the field has been made translatable again since this job was queued
+        if (DB::table(Table::FIELDS)->where('id', $this->fieldId)->value('translationMethod') !== TranslationMethod::None->value) {
+            return;
+        }
+
         $sourceIds = DB::table(Table::RELATIONS)
             ->where('fieldId', $this->fieldId)
             ->whereNotNull('sourceSiteId')
@@ -48,10 +64,18 @@ class DelocalizeRelations extends Job
             ->prepend($primarySiteId)
             ->all();
 
-        foreach ($sourceIds as $i => $sourceId) {
-            $this->setProgress((int) (($i / max($totalSources, 1)) * 100));
+        try {
+            foreach ($sourceIds as $i => $sourceId) {
+                $this->setProgress((int) (($i / max($totalSources, 1)) * 100));
 
-            DB::transaction(fn () => $this->delocalizeSource($sourceId, $siteIds));
+                DB::transaction(fn () => $this->delocalizeSource($sourceId, $siteIds));
+            }
+        } finally {
+            if ($totalSources > 0) {
+                app(ElementCaches::class)->invalidateAll();
+            }
+
+            $this->updateSearchIndexes();
         }
     }
 
@@ -60,6 +84,13 @@ class DelocalizeRelations extends Job
      */
     private function delocalizeSource(int $sourceId, array $siteIds): void
     {
+        // Lock the source’s site rows before its relations, in the same order element saves write them
+        $siteRows = DB::table(Table::ELEMENTS_SITES)
+            ->where('elementId', $sourceId)
+            ->lockForUpdate()
+            ->get(['id', 'siteId', 'content'])
+            ->keyBy('siteId');
+
         $relations = DB::table(Table::RELATIONS)
             ->where('fieldId', $this->fieldId)
             ->where('sourceId', $sourceId);
@@ -69,11 +100,7 @@ class DelocalizeRelations extends Job
         if ($relationSiteIds->contains(null)) {
             $keepSiteId = null;
         } else {
-            $sourceSiteIds = DB::table(Table::ELEMENTS_SITES)
-                ->where('elementId', $sourceId)
-                ->pluck('siteId');
-
-            $keepSiteId = collect($siteIds)->first(fn (int $siteId) => $sourceSiteIds->contains($siteId))
+            $keepSiteId = collect($siteIds)->first(fn (int $siteId) => $siteRows->has($siteId))
                 ?? collect($siteIds)->first(fn (int $siteId) => $relationSiteIds->contains($siteId));
         }
 
@@ -90,51 +117,78 @@ class DelocalizeRelations extends Job
                     'dateUpdated' => Query::prepareDateForDb(now()),
                 ]);
 
-            $this->copyFieldValues($sourceId, $keepSiteId);
+            $this->copyFieldValues($sourceId, $siteRows, $keepSiteId);
         }
     }
 
     /**
      * Copies the field’s stored values from the given site to the source’s other sites,
      * so they match the relations that were kept.
+     *
+     * @param  Collection<int|string, stdClass>  $siteRows  The source’s site rows, indexed by site ID
      */
-    private function copyFieldValues(int $sourceId, int $fromSiteId): void
+    private function copyFieldValues(int $sourceId, Collection $siteRows, int $fromSiteId): void
     {
-        $fieldLayoutId = DB::table(Table::ELEMENTS)->where('id', $sourceId)->value('fieldLayoutId');
-        $fieldLayout = $fieldLayoutId ? Fields::getLayoutById($fieldLayoutId) : null;
+        $element = DB::table(Table::ELEMENTS)->where('id', $sourceId)->first(['type', 'fieldLayoutId']);
+        $fieldLayout = $element?->fieldLayoutId ? Fields::getLayoutById($element->fieldLayoutId) : null;
 
-        $uids = collect($fieldLayout?->getCustomFieldElements())
-            ->filter(fn (CustomField $layoutElement) => $layoutElement->getField()->id === $this->fieldId)
-            ->map(fn (CustomField $layoutElement) => $layoutElement->uid)
-            ->all();
+        $instances = collect($fieldLayout?->getCustomFieldElements())
+            ->filter(fn (CustomField $layoutElement) => $layoutElement->getField()->id === $this->fieldId);
 
-        if ($uids === []) {
+        if ($instances->isEmpty()) {
             return;
         }
 
-        $siteRows = DB::table(Table::ELEMENTS_SITES)
-            ->where('elementId', $sourceId)
-            ->lockForUpdate()
-            ->get(['id', 'siteId', 'content'])
-            ->keyBy('siteId');
-
         $decode = fn (?string $content): array => $content ? Json::decode($content) : [];
         $fromContent = $decode($siteRows->get($fromSiteId)?->content);
+        $changed = false;
 
         foreach ($siteRows->except([$fromSiteId]) as $row) {
-            $content = $decode($row->content);
+            $oldContent = $decode($row->content);
+            $content = $oldContent;
 
-            foreach ($uids as $uid) {
-                if (array_key_exists((string) $uid, $fromContent)) {
-                    $content[$uid] = $fromContent[$uid];
+            foreach ($instances as $layoutElement) {
+                if (array_key_exists($layoutElement->uid, $fromContent)) {
+                    $content[$layoutElement->uid] = $fromContent[$layoutElement->uid];
                 } else {
-                    unset($content[$uid]);
+                    unset($content[$layoutElement->uid]);
                 }
+            }
+
+            if ($content === $oldContent) {
+                continue;
             }
 
             DB::table(Table::ELEMENTS_SITES)
                 ->where('id', $row->id)
                 ->update(['content' => $content ? Json::encode($content) : null]);
+            $changed = true;
+        }
+
+        if ($changed) {
+            $this->changedSources[$element->type] ??= ['ids' => [], 'handles' => []];
+            $this->changedSources[$element->type]['ids'][] = $sourceId;
+            foreach ($instances as $layoutElement) {
+                $this->changedSources[$element->type]['handles'][] = $layoutElement->getField()->handle;
+            }
+        }
+    }
+
+    /**
+     * Reindexes the field’s values on sources whose stored values changed, if the field is searchable.
+     */
+    private function updateSearchIndexes(): void
+    {
+        if ($this->changedSources === [] || ! Fields::getFieldById($this->fieldId)?->searchable) {
+            return;
+        }
+
+        foreach ($this->changedSources as $elementType => ['ids' => $ids, 'handles' => $handles]) {
+            dispatch(new UpdateSearchIndex(
+                elementType: $elementType,
+                elementId: $ids,
+                fieldHandles: array_values(array_unique($handles)),
+            ));
         }
     }
 

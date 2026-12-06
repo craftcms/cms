@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -28,6 +29,11 @@ class LocalizeRelations extends Job
 
     public function handle(): void
     {
+        // Leave the relations alone if the field has stopped being translatable since this job was queued
+        if (DB::table(Table::FIELDS)->where('id', $this->fieldId)->value('translationMethod') === TranslationMethod::None->value) {
+            return;
+        }
+
         $relations = DB::table(Table::RELATIONS)
             ->select(['id', 'sourceId', 'sourceSiteId', 'targetId', 'sortOrder'])
             ->where('fieldId', $this->fieldId)

@@ -21,7 +21,7 @@ it('provides a description', function () {
 });
 
 it('leaves global relations for other fields untouched', function () {
-    $field = Field::factory()->create();
+    $field = Field::factory()->create(['translationMethod' => 'site']);
     $otherField = Field::factory()->create();
     $now = now();
 
@@ -43,7 +43,7 @@ it('leaves global relations for other fields untouched', function () {
 });
 
 it('can be retried after localizing a relation fails', function () {
-    $field = Field::factory()->create();
+    $field = Field::factory()->create(['translationMethod' => 'site']);
     $source = Entry::factory()->create();
     $target = Entry::factory()->create();
     $primarySite = Sites::getPrimarySite();

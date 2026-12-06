@@ -1591,7 +1591,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
     public function localizeRelations(): bool
     {
-        return $this->localizeRelations;
+        return $this->_translationMethod !== TranslationMethod::None;
     }
 
     public function forceUpdateRelations(ElementInterface $element): bool

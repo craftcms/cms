@@ -36,3 +36,19 @@ it('updates existing relations only when the field starts or stops localizing th
     'site to language' => ['site', 'language', null],
     'none unchanged' => ['none', 'none', null],
 ]);
+
+it('localizes relations only when the field is translatable', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Entries::class,
+        'name' => 'Related',
+        'handle' => 'related',
+        'translationMethod' => 'none',
+    ]));
+    Fields::refreshFields();
+
+    $field = Fields::getFieldById($field->id);
+    expect($field->localizeRelations())->toBeFalse();
+
+    $field->translationMethod = 'site';
+    expect($field->localizeRelations())->toBeTrue();
+});

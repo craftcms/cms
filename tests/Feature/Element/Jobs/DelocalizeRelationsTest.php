@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Jobs\DelocalizeRelations;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -10,6 +11,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Data\Site as SiteData;
@@ -20,6 +22,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -64,7 +67,7 @@ it('keeps one set of relations per source when the field stops localizing them',
     ]);
     $source = entryQuery()->id($entry->id)->status(null)->one();
     $source->setEnabledForSite([$this->primarySite->id => true, $this->secondarySite->id => true]);
-    Elements::saveElement($source);
+    expect(Elements::saveElement($source))->toBeTrue();
 
     $secondarySiteSource = Entry::factory()->create();
     DB::table(Table::ELEMENTS_SITES)
@@ -103,6 +106,7 @@ it('keeps relations saved globally since the field stopped localizing them', fun
     ($this->insertRelation)($source->id, $this->primarySite->id, $oldTarget->id);
     ($this->insertRelation)($source->id, $this->secondarySite->id, $oldTarget->id);
     ($this->insertRelation)($source->id, null, $newTarget->id);
+    $this->field->update(['translationMethod' => 'none']);
 
     new DelocalizeRelations(fieldId: $this->field->id)->handle();
 
@@ -137,13 +141,47 @@ it('keeps relations cleared since the field stopped localizing them', function (
 
     $secondarySiteSource = entryQuery()->siteId($this->secondarySite->id)->id($source->id)->status(null)->one();
     $secondarySiteSource->setFieldValue('relatedEntries', []);
-    Elements::saveElement($secondarySiteSource);
+    expect(Elements::saveElement($secondarySiteSource))->toBeTrue();
 
     new DelocalizeRelations(fieldId: $this->field->id)->handle();
 
     expect(($this->relations)())->toBe([])
         ->and(entryQuery()->siteId($this->primarySite->id)->id($source->id)->status(null)->one()->getFieldValue('relatedEntries')->ids())
         ->toBe([]);
+});
+
+it('leaves relations alone when the field is translatable again', function () {
+    $source = Entry::factory()->create();
+    $primaryTarget = Entry::factory()->create();
+    $secondaryTarget = Entry::factory()->create();
+
+    ($this->insertRelation)($source->id, $this->primarySite->id, $primaryTarget->id);
+    ($this->insertRelation)($source->id, $this->secondarySite->id, $secondaryTarget->id);
+
+    new DelocalizeRelations(fieldId: $this->field->id)->handle();
+
+    expect(($this->relations)())->toBe([
+        ['sourceId' => $source->id, 'sourceSiteId' => $this->primarySite->id, 'targetId' => $primaryTarget->id],
+        ['sourceId' => $source->id, 'sourceSiteId' => $this->secondarySite->id, 'targetId' => $secondaryTarget->id],
+    ]);
+});
+
+it('invalidates element caches and reindexes the copied field values', function () {
+    $this->field->update(['searchable' => true]);
+    [$source] = createSourceWithSiteValues($this->field, $this->primarySite, $this->secondarySite);
+
+    Queue::fake();
+    $field = Fields::getFieldById($this->field->id);
+    $field->translationMethod = 'none';
+    expect(Fields::saveField($field))->toBeTrue();
+
+    Event::fake([ElementCachesInvalidated::class]);
+    new DelocalizeRelations(fieldId: $this->field->id)->handle();
+
+    Event::assertDispatched(ElementCachesInvalidated::class);
+    Queue::assertPushed(UpdateSearchIndex::class, fn (UpdateSearchIndex $job) => $job->elementType === EntryElement::class
+        && $job->elementId === [$source->id]
+        && $job->fieldHandles === ['relatedEntries']);
 });
 
 /**
@@ -167,17 +205,17 @@ function createSourceWithSiteValues(Field $field, SiteData $primarySite, Site $s
     [$primaryTarget, $secondaryTarget, $source] = array_map(function () use ($section, $entryType, $primarySite, $secondarySite) {
         $entry = Entry::factory()->forSection($section)->forEntryType($entryType)->createElement();
         $entry->setEnabledForSite([$primarySite->id => true, $secondarySite->id => true]);
-        Elements::saveElement($entry);
+        expect(Elements::saveElement($entry))->toBeTrue();
 
         return $entry;
     }, range(1, 3));
 
     $source->setFieldValue('relatedEntries', [$primaryTarget->id]);
-    Elements::saveElement($source);
+    expect(Elements::saveElement($source))->toBeTrue();
 
     $secondarySiteSource = entryQuery()->siteId($secondarySite->id)->id($source->id)->status(null)->one();
     $secondarySiteSource->setFieldValue('relatedEntries', [$secondaryTarget->id]);
-    Elements::saveElement($secondarySiteSource);
+    expect(Elements::saveElement($secondarySiteSource))->toBeTrue();
 
     return [$source, $primaryTarget, $secondaryTarget];
 }
