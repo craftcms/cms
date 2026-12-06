@@ -30,6 +30,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
+- Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
 - Fixed an error that occurred when Craft checked a CSRF token before loading the session. ([#21404](https://github.com/craftcms/cms/pull/21404))
 - Fixed a bug where logging in could replace a user’s password when a `CraftCms\Cms\Auth\Events\UserAuthenticating` listener skipped the password check. ([#21395](https://github.com/craftcms/cms/pull/21395))
@@ -89,6 +90,8 @@
 - Fixed a bug where the Project Config utility and the `craft:project-config:diff` command could show an outdated diff. ([#21413](https://github.com/craftcms/cms/pull/21413))
 - Fixed a bug where Markdown fields’ link setting validation errors weren’t shown on their settings. ([#21416](https://github.com/craftcms/cms/pull/21416))
 - Fixed a bug where the About Craft CMS widget’s icon fell back to an initial. ([#21415](https://github.com/craftcms/cms/pull/21415))
+- Fixed a bug where the `craft:index-assets` commands printed “missing asset recordrecords” when deleting missing assets. ([#21428](https://github.com/craftcms/cms/pull/21428))
+- Fixed a bug where closing a two-step verification method’s setup slideout on the Two-Step Verification Setup screen didn’t return focus to the method. ([#21429](https://github.com/craftcms/cms/pull/21429))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
