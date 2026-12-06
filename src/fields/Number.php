@@ -428,7 +428,7 @@ JS;
     {
         if (!$value) {
             if (isset($this->min, $this->max)) {
-                $step = $this->step ?: 10 ** -$this->decimals;
+                $step = $this->step > 0 ? $this->step : 10 ** -$this->decimals;
                 $value = $this->min + mt_rand(0, (int)floor(($this->max - $this->min) / $step)) * $step;
                 $value = round($value, $this->decimals);
             } else {

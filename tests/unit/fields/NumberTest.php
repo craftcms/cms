@@ -41,6 +41,7 @@ class NumberTest extends TestCase
             'three decimals' => [['decimals' => 3, 'min' => 1, 'max' => 2]],
             'fractional min and max' => [['decimals' => 2, 'min' => 0.5, 'max' => 0.75]],
             'fractional step' => [['decimals' => 2, 'min' => 0, 'max' => 1, 'step' => 0.25]],
+            'negative step' => [['decimals' => 2, 'min' => 0, 'max' => 0.5, 'step' => -1]],
         ];
     }
 }
