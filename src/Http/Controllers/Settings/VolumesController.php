@@ -172,7 +172,9 @@ class VolumesController extends BaseAssetSettingsController
             throw ValidationException::withMessages($volume->errors()->getMessages());
         }
 
-        return $this->asModelSuccess($volume, t('Volume saved.'), 'volume');
+        $savedVolume = $volume->id ? $volumes->getVolumeById($volume->id) : null;
+
+        return $this->asModelSuccess($savedVolume ?? $volume, t('Volume saved.'), 'volume');
     }
 
     public function reorder(Request $request, Volumes $volumes): Response
