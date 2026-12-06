@@ -30,6 +30,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
+- Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
 - Fixed an error that occurred when Craft checked a CSRF token before loading the session. ([#21404](https://github.com/craftcms/cms/pull/21404))
 - Fixed a bug where logging in could replace a user’s password when a `CraftCms\Cms\Auth\Events\UserAuthenticating` listener skipped the password check. ([#21395](https://github.com/craftcms/cms/pull/21395))
