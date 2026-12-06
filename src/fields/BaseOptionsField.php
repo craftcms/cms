@@ -529,7 +529,7 @@ abstract class BaseOptionsField extends Field implements
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
                     $options = $value instanceof MultiOptionsFieldData ? $value : [$value];
                     if (ArrayHelper::contains($options, fn(OptionData $option) => !$option->valid)) {

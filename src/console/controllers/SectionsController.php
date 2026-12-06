@@ -308,7 +308,7 @@ class SectionsController extends Controller
                     $entryType->showStatusField = false;
                 }
 
-                $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService) {
+                $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService): void {
                     if ($sourceFieldLayout) {
                         $fieldLayout = FieldLayout::createFromConfig($sourceFieldLayout->getConfig() ?? []);
                         $entryType->setFieldLayout($fieldLayout);
@@ -324,7 +324,7 @@ class SectionsController extends Controller
         $section->setEntryTypes($entryTypes);
 
         try {
-            $this->do('Saving the section', function() use ($section, $entriesService) {
+            $this->do('Saving the section', function() use ($section, $entriesService): void {
                 if (!$entriesService->saveSection($section)) {
                     $message = ArrayHelper::firstValue($section->getFirstErrors()) ?? 'Unable to save the section';
                     throw new InvalidConfigException($message);
@@ -359,7 +359,7 @@ class SectionsController extends Controller
             return ExitCode::OK;
         }
 
-        $this->do('Deleting section', function() use ($sectionsService, $section) {
+        $this->do('Deleting section', function() use ($sectionsService, $section): void {
             if (!$sectionsService->deleteSection($section)) {
                 $message = ArrayHelper::firstValue($section->getFirstErrors()) ?? 'Unable to delete the section.';
                 throw new InvalidConfigException($message);

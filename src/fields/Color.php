@@ -303,7 +303,7 @@ class Color extends Field implements
                 'when' => fn() => !$this->allowCustomColors,
                 'message' => Craft::t('app', 'Palette cannot be blank if custom colors aren’t allowed.'),
             ],
-            [['palette'], function() {
+            [['palette'], function(): void {
                 $validator = new ColorValidator(['allowAlpha' => true]);
                 foreach ($this->palette as $color) {
                     if (!$validator->validate($color['color'], $error)) {
@@ -379,7 +379,7 @@ class Color extends Field implements
         return [
             [ColorValidator::class, 'allowAlpha' => true],
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var ColorData $value */
                     $value = $element->getFieldValue($this->handle);
                     if (

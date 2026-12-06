@@ -82,7 +82,7 @@ class ComponentHelperTest extends TestCase
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent) {
+            function() use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -125,7 +125,7 @@ class ComponentHelperTest extends TestCase
      * @param array $expected
      * @param array $config
      */
-    public function testCleanseConfig(array $expected, array $config)
+    public function testCleanseConfig(array $expected, array $config): void
     {
         self::assertSame($expected, Component::cleanseConfig($config));
     }

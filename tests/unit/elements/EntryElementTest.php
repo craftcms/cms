@@ -105,17 +105,17 @@ class EntryElementTest extends TestCase
             [
                 fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -125,7 +125,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -133,10 +133,10 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = '#';
                 },
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
@@ -144,7 +144,7 @@ class EntryElementTest extends TestCase
                 fn(int $siteId) => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = UrlHelper::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],

@@ -1471,7 +1471,7 @@ class StringHelperTest extends TestCase
      * @param string $expected
      * @param string $str
      */
-    public function testToHandle(string $expected, string $str)
+    public function testToHandle(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::toHandle($str));
     }
@@ -1579,7 +1579,7 @@ class StringHelperTest extends TestCase
      * @param string $expected
      * @param string $str
      */
-    public function testEmojiToShortcodes(string $expected, string $str)
+    public function testEmojiToShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::emojiToShortcodes($str));
     }
@@ -1590,7 +1590,7 @@ class StringHelperTest extends TestCase
      * @param string $expected
      * @param string $str
      */
-    public function testShortcodesToEmoji(string $expected, string $str)
+    public function testShortcodesToEmoji(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::shortcodesToEmoji($str));
     }
@@ -1601,7 +1601,7 @@ class StringHelperTest extends TestCase
      * @param string $expected
      * @param string $str
      */
-    public function testEscapeShortcodes(string $expected, string $str)
+    public function testEscapeShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::escapeShortcodes($str));
     }
@@ -1612,7 +1612,7 @@ class StringHelperTest extends TestCase
      * @param string $expected
      * @param string $str
      */
-    public function testUnescapeShortcodes(string $expected, string $str)
+    public function testUnescapeShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::unescapeShortcodes($str));
     }

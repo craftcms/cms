@@ -134,7 +134,7 @@ class ElementHelperTest extends TestCase
         $oldValue = Craft::$app->getConfig()->getGeneral()->maxSlugIncrement;
         Craft::$app->getConfig()->getGeneral()->maxSlugIncrement = 0;
 
-        $this->tester->expectThrowable(OperationAbortedException::class, function() {
+        $this->tester->expectThrowable(OperationAbortedException::class, function(): void {
             $el = new ExampleElement(['uriFormat' => 'test/{slug}']);
             ElementHelper::setUniqueUri($el);
         });

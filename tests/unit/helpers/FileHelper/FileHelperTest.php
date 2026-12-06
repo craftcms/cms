@@ -79,7 +79,7 @@ class FileHelperTest extends TestCase
      */
     public function testClearException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             FileHelper::clearDirectory('not-a-dir');
         });
     }
@@ -146,13 +146,13 @@ class FileHelperTest extends TestCase
      */
     public function testIsDirEmptyExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             FileHelper::isDirectoryEmpty('aaaaa//notadir');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             FileHelper::isDirectoryEmpty(__DIR__ . '/sandbox/isdirempty/dotfile/no/test');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             FileHelper::isDirectoryEmpty('ftp://google.com');
         });
     }
@@ -176,7 +176,7 @@ class FileHelperTest extends TestCase
      * @param string $expected
      * @param string $mimeType
      */
-    public function testGetExtensionByMimeType(string $expected, string $mimeType)
+    public function testGetExtensionByMimeType(string $expected, string $mimeType): void
     {
         self::assertSame($expected, FileHelper::getExtensionByMimeType($mimeType));
     }
@@ -265,7 +265,7 @@ class FileHelperTest extends TestCase
      */
     public function testWriteToFileExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             FileHelper::writeToFile('notafile/folder', 'somecontent', ['createDirs' => false]);
         });
     }
@@ -273,7 +273,7 @@ class FileHelperTest extends TestCase
     /**
      * @dataProvider findClosestFileDataProvider
      */
-    public function testFindClosestFile(string|null|false $expected, string $dir, array $options = [])
+    public function testFindClosestFile(string|null|false $expected, string $dir, array $options = []): void
     {
         if ($expected === false) {
             $this->expectException(InvalidArgumentException::class);
