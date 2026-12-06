@@ -69,6 +69,7 @@
 - Fixed a bug where the `sentence()` collection macro added a comma to two-item lists. ([#21394](https://github.com/craftcms/cms/pull/21394))
 - Fixed a bug where saving a volume with an invalid title translation method silently reset it to the default. ([#21396](https://github.com/craftcms/cms/pull/21396))
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
+- Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
