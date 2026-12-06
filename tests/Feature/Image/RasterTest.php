@@ -125,6 +125,24 @@ it('keeps the fill color and bit depth when letterboxing an indexed PNG with Ima
         ->and(getimagesize($targetPath)['bits'])->toBe(8);
 });
 
+it('rotates by fractional degrees with Imagick', function () {
+    if (! extension_loaded('imagick')) {
+        $this->markTestSkipped('Imagick is required.');
+    }
+
+    $path = $this->sandboxPath.'/wide.png';
+    imagepng(imagecreatetruecolor(1000, 100), $path);
+
+    Cms::config()->images->driver = ImageDriver::Imagick->value;
+    app()->forgetInstance(Images::class);
+
+    $image = (new Raster)->loadImage($path)->rotate(7.5);
+
+    // A 1000×100 image turned 7.5° has a bounding box 1000·sin 7.5° + 100·cos 7.5° ≈ 229.7px tall (221.1px at 7°),
+    // which Imagick pads by a few pixels.
+    expect($image->getHeight())->toBeGreaterThanOrEqual(229)->toBeLessThanOrEqual(234);
+});
+
 it('keeps 16-bit sample precision when letterboxing a PNG with Imagick', function () {
     if (! extension_loaded('imagick') || Imagick::getQuantumDepth()['quantumDepthLong'] < 16) {
         $this->markTestSkipped('Imagick with at least 16-bit precision is required.');
