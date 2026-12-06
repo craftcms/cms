@@ -25,6 +25,7 @@ use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\NestedEntryFieldTypes;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField as CustomFieldElement;
@@ -254,6 +255,33 @@ it('can save a field', function () {
     ])))->toBeTrue();
 
     expect(FieldModel::count())->toBe(1);
+});
+
+it('keeps Table field settings in sync with project config when saved unchanged', function () {
+    $columns = [
+        'col2' => ['heading' => 'Item', 'handle' => 'item', 'type' => 'singleline'],
+        'col1' => ['heading' => 'Notes', 'handle' => 'notes', 'type' => 'multiline', 'width' => '120px'],
+    ];
+    $submittedColumns = $columns;
+    $submittedColumns['col2']['width'] = null;
+
+    $field = $this->fields->createField([
+        'type' => TableField::class,
+        'name' => 'Items',
+        'handle' => 'items',
+        'settings' => ['columns' => $submittedColumns],
+    ]);
+
+    expect($this->fields->saveField($field))->toBeTrue();
+
+    $path = "fields.$field->uid.settings";
+    $config = ProjectConfig::get($path);
+    expect(ProjectConfigHelper::unpackAssociativeArrays($config)['columns'])->toBe($columns)
+        ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
+
+    expect($this->fields->saveField($field))->toBeTrue()
+        ->and(ProjectConfig::get($path))->toBe($config)
+        ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
