@@ -585,9 +585,6 @@ class ElementQueryConditionBuilder extends Component
         return $plans;
     }
 
-    /**
-     * @param null $parentField
-     */
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {
         return !$this->_isAdditionalEagerLoadableNode($nodeName, $parentField) || $this->_canSpecialFieldBeAliased($nodeName);
