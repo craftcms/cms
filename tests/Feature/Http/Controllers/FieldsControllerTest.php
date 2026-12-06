@@ -794,6 +794,29 @@ it('returns Markdown link setting errors at the paths their controls post', func
     ]);
 });
 
+it('returns saved Markdown link setting errors at their control paths when only other settings change', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Markdown::class,
+        'name' => 'Body',
+        'handle' => 'body',
+    ]));
+    $model = FieldModel::findOrFail($field->id);
+    $model->update(['settings' => [...$model->settings, 'linkSettingsTypes' => ['unavailable']]]);
+    Fields::refreshFields();
+
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Markdown::class,
+        'fieldId' => $field->id,
+        'name' => 'Body',
+        'handle' => 'body',
+        'settings' => ['placeholder' => 'Write something'],
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe([
+        'settings.linkSettings.types' => ['Invalid link type.'],
+    ]);
+});
+
 it('rejects number settings that aren’t numbers', function (string $type, array $settings, array $errors) {
     $currentCount = FieldModel::count();
 
