@@ -1113,7 +1113,6 @@ interface ElementInterface extends
     /**
      * Returns the next element relative to this one, from a given set of criteria.
      *
-     * @param mixed $criteria
      * @return self|null
      */
     #[AllowedInSandbox]
@@ -1122,7 +1121,6 @@ interface ElementInterface extends
     /**
      * Returns the previous element relative to this one, from a given set of criteria.
      *
-     * @param mixed $criteria
      * @return self|null
      */
     #[AllowedInSandbox]

@@ -45,7 +45,6 @@ class MultiOptionsFieldData extends ArrayObject
     }
 
     /**
-     * @param mixed $value
      * @return bool
      */
     #[AllowedInSandbox]
