@@ -37,7 +37,7 @@
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
 - Fixed a bug where `{schema}` in custom database backup and restore commands wasn’t empty for non-PostgreSQL connections. ([#21400](https://github.com/craftcms/cms/pull/21400))
 - Fixed a bug where project config diffs could cut off or repeat context lines. ([#21389](https://github.com/craftcms/cms/pull/21389))
-- Fixed a bug where element index URLs that listed columns as `columns[]` lost all but the last column on the next change, leaving cells blank while editing inline.
+- Fixed a bug where element index URLs that listed columns as `columns[]` lost all but the last column on the next change, leaving cells blank while editing inline. ([#21420](https://github.com/craftcms/cms/pull/21420))
 - Fixed a bug where entry index URLs for nonexistent pages showed an empty index rather than redirecting to an existing page. ([#21377](https://github.com/craftcms/cms/pull/21377))
 - Fixed a bug where the control panel’s Set Password and Verify Email forms submitted to the site instead of the control panel. ([#21405](https://github.com/craftcms/cms/pull/21405))
 - Fixed a bug where field layout conditions were missing rules for the layout’s element type and custom fields. ([#21398](https://github.com/craftcms/cms/pull/21398))
