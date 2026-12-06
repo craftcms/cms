@@ -41,7 +41,7 @@ abstract class AdminTable
             'last_page' => (int)$lastPage,
             'next_page_url' => '?next',
             'prev_page_url' => '?prev',
-            'from' => (int)$from,
+            'from' => $from,
             'to' => (int)$to,
         ];
     }
