@@ -484,8 +484,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         if (isset($config['localizeRelations'])) {
             $config['translationMethod'] = $config['localizeRelations'] ? TranslationMethod::Site : TranslationMethod::None;
-        } else {
-            $config['localizeRelations'] = ($config['translationMethod'] ?? TranslationMethod::None) !== TranslationMethod::None;
         }
 
         $config['viewMode'] ??= self::VIEW_MODE_LIST;
@@ -503,6 +501,10 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         parent::__construct($config);
+
+        if (! isset($config['localizeRelations'])) {
+            $this->localizeRelations = $this->_translationMethod !== TranslationMethod::None;
+        }
     }
 
     #[Override]

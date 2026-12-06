@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
+use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -316,6 +317,24 @@ it('resaves Matrix entries only when the propagation method or URI format change
 
     Queue::assertPushed(ApplyNewPropagationMethod::class, 1);
     Queue::assertPushed(ResaveElements::class, 1);
+});
+
+it('keeps a saved relation field’s relations global when it’s saved unchanged', function () {
+    $field = $this->fields->createField([
+        'type' => Entries::class,
+        'name' => 'Related',
+        'handle' => 'related',
+    ]);
+    $this->fields->saveField($field);
+    $this->fields->refreshFields();
+
+    Queue::fake();
+
+    $field = $this->fields->getFieldById($field->id);
+    $this->fields->saveField($field);
+
+    expect($field->localizeRelations())->toBeFalse();
+    Queue::assertNotPushed(LocalizeRelations::class);
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
