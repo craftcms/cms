@@ -22,14 +22,8 @@ use yii\helpers\Console;
  */
 class InvalidateTagAction extends Action
 {
-    /**
-     * @var string
-     */
     public string $tag;
 
-    /**
-     * @var string
-     */
     public string $label;
 
     /**

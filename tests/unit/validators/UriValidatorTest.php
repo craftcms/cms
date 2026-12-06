@@ -20,14 +20,8 @@ use craft\validators\UriValidator;
  */
 class UriValidatorTest extends TestCase
 {
-    /**
-     * @var UriValidator
-     */
     protected UriValidator $uriValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**

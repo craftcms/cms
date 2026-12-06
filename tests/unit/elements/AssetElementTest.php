@@ -30,9 +30,6 @@ use UnitTester;
  */
 class AssetElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

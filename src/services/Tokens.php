@@ -29,9 +29,6 @@ use yii\db\Expression;
  */
 class Tokens extends Component
 {
-    /**
-     * @var bool
-     */
     private bool $_deletedExpiredTokens = false;
 
     /**

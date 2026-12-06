@@ -20,14 +20,8 @@ use yii\base\InvalidConfigException;
  */
 trait RequestTrait
 {
-    /**
-     * @var bool
-     */
     public bool $isWebrootAliasSetDynamically = false;
 
-    /**
-     * @var bool
-     */
     public bool $isWebAliasSetDynamically = false;
 
     /**

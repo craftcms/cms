@@ -41,9 +41,6 @@ use yii\base\UnknownMethodException;
 
 class InterfaceAndGeneratorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

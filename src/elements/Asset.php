@@ -1187,9 +1187,6 @@ class Asset extends Element
      */
     private string $_filename;
 
-    /**
-     * @var string|null
-     */
     private ?string $_mimeType = null;
 
     /**
@@ -1207,24 +1204,12 @@ class Asset extends Element
      */
     private ?array $_focalPoint = null;
 
-    /**
-     * @var ImageTransform|null
-     */
     private ?ImageTransform $_transform = null;
 
-    /**
-     * @var Volume|null
-     */
     private ?Volume $_volume = null;
 
-    /**
-     * @var User|null
-     */
     private ?User $_uploader = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldVolumeId = null;
 
     /**

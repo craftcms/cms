@@ -89,19 +89,10 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      */
     public ?FormatterInterface $formatter = null;
 
-    /**
-     * @var CountryRepository
-     */
     private CountryRepository $_countryRepository;
 
-    /**
-     * @var SubdivisionRepository
-     */
     private SubdivisionRepository $_subdivisionRepository;
 
-    /**
-     * @var AddressFormatRepository
-     */
     private AddressFormatRepository $_addressFormatRepository;
 
     /**

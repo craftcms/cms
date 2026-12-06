@@ -43,13 +43,9 @@ class MonologTarget extends PsrTarget
      */
     public bool $logContext = true;
 
-    /**
-     * @var bool
-     */
     protected bool $allowLineBreaks = false;
 
     /**
-     * @var string
      * @see Logger::$name
      */
     protected string $name;
@@ -68,7 +64,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * @see Logger::useMicrosecondTimestamps
-     * @var bool
      */
     protected bool $useMicrosecondTimestamps = false;
 

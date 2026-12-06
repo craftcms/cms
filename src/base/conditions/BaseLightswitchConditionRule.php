@@ -13,9 +13,6 @@ use craft\helpers\Html;
  */
 abstract class BaseLightswitchConditionRule extends BaseConditionRule
 {
-    /**
-     * @var bool
-     */
     public bool $value = true;
 
     /**

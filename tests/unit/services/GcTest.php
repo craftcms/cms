@@ -40,9 +40,6 @@ use yii\base\InvalidArgumentException;
  */
 class GcTest extends TestCase
 {
-    /**
-     * @var Gc
-     */
     protected Gc $gc;
 
     public function _fixtures(): array

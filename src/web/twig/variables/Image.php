@@ -19,19 +19,10 @@ use craft\helpers\Image as ImageHelper;
  */
 class Image
 {
-    /**
-     * @var string|null
-     */
     protected ?string $path = null;
 
-    /**
-     * @var string|null
-     */
     protected ?string $url = null;
 
-    /**
-     * @var array|null
-     */
     protected ?array $size = null;
 
     /**

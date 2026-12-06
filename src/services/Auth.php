@@ -94,7 +94,6 @@ class Auth extends Component
     private User|false $_user;
 
     /**
-     * @var WebauthnServer
      * @see webauthnServer()
      */
     private WebauthnServer $_webauthnServer;

@@ -20,19 +20,10 @@ use craft\validators\HandleValidator;
  */
 class HandleValidatorTest extends TestCase
 {
-    /**
-     * @var HandleValidator
-     */
     protected HandleValidator $handleValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var array
-     */
     protected static array $reservedWords = ['bird', 'is', 'the', 'word'];
 
     /**

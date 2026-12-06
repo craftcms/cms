@@ -69,9 +69,6 @@ class Craft extends Yii2
      */
     public static self $instance;
 
-    /**
-     * @var TestInterface
-     */
     public static TestInterface $currentTest;
 
     /**

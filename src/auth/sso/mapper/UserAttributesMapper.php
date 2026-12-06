@@ -25,9 +25,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
      */
     public array $_attributes = [];
 
-    /**
-     * @var string
-     */
     public string $defaultAttributeClass = IdpAttributeUserMapper::class;
 
     /**

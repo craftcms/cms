@@ -21,9 +21,6 @@ use UnitTester;
  */
 class AddressElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function testAddressesEagerLoading(): void

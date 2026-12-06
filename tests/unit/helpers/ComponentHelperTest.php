@@ -34,9 +34,6 @@ use yii\base\InvalidConfigException;
  */
 class ComponentHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

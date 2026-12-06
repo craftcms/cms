@@ -25,9 +25,6 @@ use Illuminate\Support\Collection;
  */
 class ConditionsController extends Controller
 {
-    /**
-     * @var ConditionInterface
-     */
     private ConditionInterface $_condition;
 
     /**

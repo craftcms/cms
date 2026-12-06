@@ -25,7 +25,6 @@ use craft\helpers\Html;
 class FieldLayoutFormTab extends Model
 {
     /**
-     * @var FieldLayoutTab
      * @since 4.0.0
      */
     public FieldLayoutTab $layoutTab;

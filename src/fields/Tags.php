@@ -84,7 +84,6 @@ class Tags extends BaseRelationField
     public bool $allowLimit = false;
 
     /**
-     * @var string|false
      * @see _getTagGroupUid()
      */
     private string|false $_tagGroupUid;

@@ -29,9 +29,6 @@ class UsersControllerTest extends TestCase
 {
     private const EMAIL = 'registrant@example.com';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private array $originalUserSettings;

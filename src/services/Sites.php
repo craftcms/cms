@@ -174,7 +174,6 @@ class Sites extends Component
     private ?Site $_currentSite = null;
 
     /**
-     * @var Site|null
      * @see getPrimarySite()
      */
     private ?Site $_primarySite = null;

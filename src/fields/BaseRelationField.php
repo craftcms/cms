@@ -406,7 +406,6 @@ abstract class BaseRelationField extends Field implements
     protected bool $sortable = true;
 
     /**
-     * @var ElementConditionInterface|array|null
      * @phpstan-var ElementConditionInterface|array{class:class-string<ElementConditionInterface>}|null
      * @see getSelectionCondition()
      * @see setSelectionCondition()

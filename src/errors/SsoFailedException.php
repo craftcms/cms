@@ -18,14 +18,8 @@ use yii\base\Exception;
  */
 class SsoFailedException extends Exception
 {
-    /**
-     * @var ProviderInterface
-     */
     public ProviderInterface $provider;
 
-    /**
-     * @var User|null
-     */
     public ?User $identity;
 
     /**

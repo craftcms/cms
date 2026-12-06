@@ -21,7 +21,6 @@ use craft\helpers\StringHelper;
  */
 abstract class RelationArgumentHandler extends ArgumentHandler
 {
-    /** @var array */
     private array $_memoizedValues = [];
 
     /**

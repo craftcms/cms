@@ -23,9 +23,6 @@ use UnitTester;
  */
 class GlobalsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

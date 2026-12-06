@@ -36,9 +36,6 @@ class Field extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     * @var string|null
-     */
     private ?string $_oldHandle = null;
 
     /**

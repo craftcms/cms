@@ -18,9 +18,6 @@ use yii\base\InvalidArgumentException;
 
 class ImageTransformsTest extends Unit
 {
-    /**
-     * @var \UnitTester
-     */
     protected \UnitTester $tester;
 
     public array $fullTransform = [

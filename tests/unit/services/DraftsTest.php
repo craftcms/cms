@@ -34,19 +34,10 @@ use yii\base\Exception;
  */
 class DraftsTest extends TestCase
 {
-    /**
-     * @var Elements
-     */
     protected Elements $elements;
 
-    /**
-     * @var Drafts
-     */
     protected Drafts $drafts;
 
-    /**
-     * @var Revisions
-     */
     protected Revisions $revisions;
 
     public function _fixtures(): array

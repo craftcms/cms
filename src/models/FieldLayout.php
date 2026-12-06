@@ -262,27 +262,23 @@ class FieldLayout extends Model
     private ?array $_indexedCustomFields = null;
 
     /**
-     * @var array|null
      * @see getGeneratedFields()
      * @see setGeneratedFields()
      */
     private ?array $_generatedFields = null;
 
     /**
-     * @var array
      * @see getCardView()
      * @see setCardView()
      */
     private array $_cardView;
 
     /**
-     * @var array
      * @see cardAttributes()
      */
     private array $_cardAttributes;
 
     /**
-     * @var string
      * @see getCardThumbAlignment()
      * @see setCardThumbAlignment()
      */

@@ -27,9 +27,6 @@ use UnitTester;
  */
 class ActiveRecordTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
     /**

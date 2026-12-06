@@ -72,9 +72,6 @@ class App
      */
     public const CACHE_KEY_LICENSE_INFO_HOST = 'licenseInfoHost';
 
-    /**
-     * @var bool
-     */
     private static bool $_iconv;
 
     /**

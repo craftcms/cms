@@ -34,9 +34,6 @@ use yii\mutex\Mutex as YiiMutex;
  */
 class ProjectConfigTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected array $internal = [

@@ -84,14 +84,8 @@ class UrlManager extends \yii\web\UrlManager
      */
     private array $_routeParams = [];
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_matchedElement;
 
-    /**
-     * @var mixed
-     */
     private mixed $_matchedElementRoute = null;
 
     /**

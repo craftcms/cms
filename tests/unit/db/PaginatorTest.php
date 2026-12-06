@@ -26,14 +26,8 @@ use yii\db\Exception;
  */
 class PaginatorTest extends TestCase
 {
-    /**
-     * @var Paginator
-     */
     private Paginator $paginator;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

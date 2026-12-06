@@ -156,9 +156,6 @@ class View extends \yii\web\View
      */
     private ?Environment $_siteTwig = null;
 
-    /**
-     * @var array
-     */
     private array $_twigOptions;
 
     /**
@@ -183,14 +180,8 @@ class View extends \yii\web\View
      */
     private array $_objectTemplates = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_templateMode = null;
 
-    /**
-     * @var array|null
-     */
     private ?array $_templateRoots = null;
 
     /**
@@ -208,14 +199,8 @@ class View extends \yii\web\View
      */
     private array $_indexTemplateFilenames;
 
-    /**
-     * @var string
-     */
     private string $_privateTemplateTrigger;
 
-    /**
-     * @var string|null
-     */
     private ?string $_namespace = null;
 
     /**
@@ -245,49 +230,42 @@ class View extends \yii\web\View
     private array $_initialDeltaValues = [];
 
     /**
-     * @var array
      * @see startJsBuffer()
      * @see clearJsBuffer()
      */
     private array $_jsBuffers = [];
 
     /**
-     * @var array
      * @see startScriptBuffer()
      * @see clearScriptBuffer()
      */
     private array $_scriptBuffers = [];
 
     /**
-     * @var array
      * @see startCssBuffer()
      * @see clearCssBuffer()
      */
     private array $_cssBuffers = [];
 
     /**
-     * @var array
      * @see startCssFileBuffer()
      * @see clearCssFileBuffer()
      */
     private array $_cssFileBuffers = [];
 
     /**
-     * @var array
      * @see startJsFileBuffer()
      * @see clearJsFileBuffer()
      */
     private array $_jsFileBuffers = [];
 
     /**
-     * @var array
      * @see startHtmlBuffer()
      * @see clearHtmlBuffer()
      */
     private array $_htmlBuffers = [];
 
     /**
-     * @var array
      * @see startMetaTagBuffer()
      * @see clearMetaTagBuffer()
      * @since 4.5.8
@@ -295,14 +273,12 @@ class View extends \yii\web\View
     private array $_metaTagBuffers = [];
 
     /**
-     * @var array
      * @see startAssetBundleBuffer()
      * @see clearAssetBundleBuffer()
      */
     private array $_assetBundleBuffers = [];
 
     /**
-     * @var array
      * @see startJsImportBuffer()
      * @see clearJsImportBuffer()
      */
@@ -337,9 +313,6 @@ class View extends \yii\web\View
      */
     private array $_hooks = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_renderingTemplate = null;
 
     /**
@@ -348,9 +321,6 @@ class View extends \yii\web\View
      */
     private int $_stringTemplateDepth = 0;
 
-    /**
-     * @var bool
-     */
     private bool $_isRenderingPageTemplate = false;
 
     /**

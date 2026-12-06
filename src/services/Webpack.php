@@ -40,14 +40,8 @@ class Webpack extends Component
      */
     private array $_isDevServerRunning = [];
 
-    /**
-     * @var array
-     */
     private array $_envFileVariables = [];
 
-    /**
-     * @var array
-     */
     private array $_serverResponse = [];
 
     /**

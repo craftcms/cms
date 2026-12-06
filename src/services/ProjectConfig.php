@@ -321,8 +321,6 @@ class ProjectConfig extends Component
 
     /**
      * A running list of all the changes applied during this request
-     *
-     * @var array
      */
     private array $_appliedChanges = [];
 

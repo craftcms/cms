@@ -23,29 +23,14 @@ use yii\base\Exception;
  */
 class Path extends Component
 {
-    /**
-     * @var string
-     */
     private string $_configPath;
 
-    /**
-     * @var string
-     */
     private string $_storagePath;
 
-    /**
-     * @var string
-     */
     private string $_testsPath;
 
-    /**
-     * @var string
-     */
     private string $_siteTranslationsPath;
 
-    /**
-     * @var string
-     */
     private string $_vendorPath;
 
     /**

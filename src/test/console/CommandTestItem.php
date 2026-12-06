@@ -24,38 +24,17 @@ class CommandTestItem extends Model
      */
     public string|array|Traversable $desiredOutput;
 
-    /**
-     * @var array
-     */
     public array $options;
 
-    /**
-     * @var string
-     */
     public string $prompt;
 
-    /**
-     * @var string
-     */
     public string $type;
 
-    /**
-     * @var string
-     */
     public string $message;
 
-    /**
-     * @var bool
-     */
     public bool $default;
 
-    /**
-     * @var mixed
-     */
     public mixed $returnValue = null;
 
-    /**
-     * @var bool
-     */
     public bool $withScriptName;
 }

@@ -25,14 +25,8 @@ use yii\web\Response;
  */
 class StructuresController extends Controller
 {
-    /**
-     * @var Structure|null
-     */
     private ?Structure $_structure = null;
 
-    /**
-     * @var ElementInterface|null
-     */
     private ?ElementInterface $_element = null;
 
     /**

@@ -22,13 +22,9 @@ class SearchQuery
      */
     private const ALLOWED_DEFAULT_TERM_OPTIONS = ['subLeft', 'subRight', 'exclude', 'exact'];
 
-    /**
-     * @var string
-     */
     private string $_query;
 
     /**
-     * @var array
      * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
     private array $_defaultTermOptions;

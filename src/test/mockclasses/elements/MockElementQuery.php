@@ -25,15 +25,11 @@ class MockElementQuery extends ElementQuery
 
     /**
      * The "elements" to return when invoking `one()` or `all()`
-     *
-     * @var array
      */
     protected array $returnValues = [];
 
     /**
      * The element query properties
-     *
-     * @var array
      */
     protected array $properties = [];
 

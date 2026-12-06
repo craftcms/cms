@@ -35,24 +35,12 @@ use yii\validators\InlineValidator;
  */
 class UserElementTest extends TestCase
 {
-    /**
-     * @var Users
-     */
     public Users $users;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $inactiveUser;
 
     /**
