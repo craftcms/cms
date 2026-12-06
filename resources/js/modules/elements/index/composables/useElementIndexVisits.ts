@@ -157,26 +157,28 @@ export function createElementIndexVisitor(
 /**
  * The page URL's query. Each value of a key with empty brackets, such as
  * `columns[]`, gets the index PHP gives it: one past the highest index of
- * that list so far. `Object.fromEntries()` would keep only its last value.
+ * that list so far. Read as they are, the `[]` values would replace each
+ * other, leaving only the last one.
  */
 function pageQuery(): IndexQueryParams {
-  const query: IndexQueryParams = {};
-  const nextIndexes: Record<string, number> = {};
+  const nextIndexes = new Map<string, number>();
 
-  for (const [key, value] of new URLSearchParams(window.location.search)) {
-    const listItem = /^(.+)\[(0|[1-9]\d*)?\]$/.exec(key);
+  return Object.fromEntries(
+    [...new URLSearchParams(window.location.search)].map(([key, value]) => {
+      const listItem = /^(.+)\[(0|[1-9]\d*)?\]$/.exec(key);
 
-    if (listItem) {
+      if (!listItem) {
+        return [key, value];
+      }
+
       const [, name = '', index = ''] = listItem;
-      const position = index === '' ? (nextIndexes[name] ?? 0) : Number(index);
-      nextIndexes[name] = Math.max(nextIndexes[name] ?? 0, position + 1);
-      query[`${name}[${position}]`] = value;
-    } else {
-      query[key] = value;
-    }
-  }
+      const nextIndex = nextIndexes.get(name) ?? 0;
+      const position = index === '' ? nextIndex : Number(index);
+      nextIndexes.set(name, Math.max(nextIndex, position + 1));
 
-  return query;
+      return [`${name}[${position}]`, value];
+    })
+  );
 }
 
 /** State- and scroll-preserving Inertia visits for a page index. */

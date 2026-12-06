@@ -21,6 +21,7 @@ it.each([
     'columns[01]=plainText&columns[]=dropdown&columns[1]=number',
     'columns[01]=plainText&columns[0]=dropdown&columns[1]=number',
   ],
+  ['constructor[]=a&constructor[]=b', 'constructor[0]=a&constructor[1]=b'],
 ])(
   'keeps every value of a list param in the page URL through a merge: %s',
   (columns, expected) => {
