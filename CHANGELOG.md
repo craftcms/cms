@@ -16,11 +16,11 @@
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
-- Relation fields now merge their site-specific relations into one set when their translation method is changed to “Not translatable”.
+- Relation fields now merge their site-specific relations into one set when their translation method is changed to “Not translatable”. ([#21414](https://github.com/craftcms/cms/pull/21414))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Entries’ `getStatus()` and the `craft:update-statuses` command now consider “now” to be the end of the current minute, as entry queries do. ([#21096](https://github.com/craftcms/cms/pull/21096))
-- Added `CraftCms\Cms\Element\Jobs\DelocalizeRelations` and `CraftCms\Cms\Field\Field::$oldTranslationMethod`.
+- Added `CraftCms\Cms\Element\Jobs\DelocalizeRelations` and `CraftCms\Cms\Field\Field::$oldTranslationMethod`. ([#21414](https://github.com/craftcms/cms/pull/21414))
 - Added `CraftCms\Cms\Route\RouteDestination` and `CraftCms\Cms\Cp\SelectOptions::getControllerActionSuggestions()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added `CraftCms\Cms\Route\Data\Route::$route`. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added the `monospace` attribute to `<craft-combobox>`, and `CraftCms\Cms\Cp\Components\Combobox::monospace()`. ([#21353](https://github.com/craftcms/cms/pull/21353))
@@ -32,7 +32,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
-- Fixed a bug where relation fields didn’t localize their relations when their translation method was changed from “Not translatable”.
+- Fixed a bug where relation fields didn’t localize their relations when their translation method was changed from “Not translatable”. ([#21414](https://github.com/craftcms/cms/pull/21414))
 - Fixed an error that occurred when Craft checked a CSRF token before loading the session. ([#21404](https://github.com/craftcms/cms/pull/21404))
 - Fixed a bug where logging in could replace a user’s password when a `CraftCms\Cms\Auth\Events\UserAuthenticating` listener skipped the password check. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Fixed the Yii adapter’s `craft\elements\User::EVENT_BEFORE_AUTHENTICATE` events so they include the user as `sender` and work with passkeys. ([#21395](https://github.com/craftcms/cms/pull/21395))

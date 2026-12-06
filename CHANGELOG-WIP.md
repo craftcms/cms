@@ -175,7 +175,7 @@
 - Copied elements are now put on the system clipboard as their titles, and links to their URLs in apps that take rich text, like copied relational field values. The “Copied” notification now matches copied field values’, with the elements’ chips side by side, and copying elements replaces a copied field value, and the reverse. Pressing <kbd>Ctrl</kbd>/<kbd>Command</kbd> + <kbd>V</kbd> within a relational or nested element field that can take the copied elements pastes them, as long as the clipboard still holds what was copied. ([#20449](https://github.com/craftcms/cms/pull/20449))
 - Relational fields now have a “Thumb Size” setting, like element index View menus, with “Small”, “Medium”, and “Large” options for the List and Inline list view modes, plus “XL” and “2XL” for the Thumbs view mode. ([#20257](https://github.com/craftcms/cms/pull/20257))
 - Required Dropdown fields without a default option now show “Select…” until an option is chosen, rather than the first option. Set a default option to keep the previous behavior. ([#21152](https://github.com/craftcms/cms/issues/21152), [#21154](https://github.com/craftcms/cms/pull/21154))
-- Relation fields now merge their site-specific relations into one set when their translation method is changed to “Not translatable”.
+- Relation fields now merge their site-specific relations into one set when their translation method is changed to “Not translatable”. ([#21414](https://github.com/craftcms/cms/pull/21414))
 - Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
 
 ### Mail
@@ -1149,7 +1149,7 @@ Craft 6 introduces a new validation system that uses Laravel's Validator instead
   - `CraftCms\Cms\Entry\Commands\MergeEntryTypesCommand`
 
 #### Fields
-- Added `CraftCms\Cms\Element\Jobs\DelocalizeRelations` and `CraftCms\Cms\Field\Field::$oldTranslationMethod`.
+- Added `CraftCms\Cms\Element\Jobs\DelocalizeRelations` and `CraftCms\Cms\Field\Field::$oldTranslationMethod`. ([#21414](https://github.com/craftcms/cms/pull/21414))
 - Added `CraftCms\Cms\Field\Contracts\FieldInterface::uiErrors()`, which fields that show nested elements’ fields, such as Matrix and Content Block fields, can use to show the nested elements’ validation errors on those fields in the element editor. ([#20522](https://github.com/craftcms/cms/pull/20522))
 - Updated field index pagination to return Laravel-style pagination metadata and use the configured `pageTrigger` query parameter.
 - Added `CraftCms\Cms\Field\Concerns\ProvidesAssetSettings`, which gives fields that select or upload assets, such as rich text editors, the Markdown field’s “Available Volumes”, “Show unpermitted volumes”, “Selectable Assets Condition”, and “Upload Volume” settings, and resolves them into the asset sources, selection condition, and upload folder for the field’s input. ([#20521](https://github.com/craftcms/cms/pull/20521))
