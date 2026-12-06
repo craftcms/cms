@@ -91,6 +91,7 @@
 - Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
 - Fixed a bug where photos uploaded with the Photo field were saved as a second, renamed asset. ([#21439](https://github.com/craftcms/cms/pull/21439))
 - Fixed a bug where the image editor’s invalid asset error didn’t include the asset ID. ([#21440](https://github.com/craftcms/cms/pull/21440))
+- Fixed a bug where deprecation warnings weren’t stored under Laravel Octane. ([#21114](https://github.com/craftcms/cms/pull/21114))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
@@ -168,6 +169,9 @@
 - Added `CraftCms\Cms\Element\Queries\ElementQuery::nextColumnDate()` and `nextStatusChangeDate()`.
 - Added the `$withStatusChanges` argument to `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()`.
 - While GraphQL caching is disabled, GraphQL requests don’t look up when entries go live or expire, so `CraftCms\Cms\Gql\Events\ExecutedGqlQuery::$cacheDuration` leaves those out.
+- Twig’s deprecation warnings are now logged by the deprecator, along with Twig extensions, token parsers, and nodes that won’t be compatible with Twig 4. ([#21111](https://github.com/craftcms/cms/pull/21111), [#21114](https://github.com/craftcms/cms/pull/21114))
+- Added `CraftCms\Cms\Deprecator\Deprecator::logTwigDeprecation()`. ([#21111](https://github.com/craftcms/cms/pull/21111), [#21114](https://github.com/craftcms/cms/pull/21114))
+- Added `CraftCms\Cms\Twig\Compiler`. ([#21111](https://github.com/craftcms/cms/pull/21111), [#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Http\ResponseHeaders::cacheControl()`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `CraftCms\Cms\Http\Events\LazySessionSaved`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Craft.Grid::queueRefreshCols()`. ([#21062](https://github.com/craftcms/cms/pull/21062))
