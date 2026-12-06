@@ -2615,7 +2615,7 @@ JS, ['users/token-modal']);
         // All safe attributes
         $safeAttributes = [];
         foreach ($address->safeAttributes() as $name) {
-            if (!in_array($name, ['id', 'uid', 'ownerId'])) {
+            if (!in_array($name, ['id', 'uid', 'ownerId', 'primaryOwnerId', 'fieldId'])) {
                 $value = $this->request->getBodyParam($name);
                 if ($value !== null) {
                     $safeAttributes[$name] = $value;
