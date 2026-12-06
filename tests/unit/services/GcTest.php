@@ -283,6 +283,50 @@ class GcTest extends TestCase
             ->scalar());
     }
 
+    public function testHardDeletesOnlyTrashedStructuresWithoutRevisions(): void
+    {
+        $db = Craft::$app->getDb();
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $revisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $unrevisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::REVISIONS, ['canonicalId' => $revisedElementId, 'num' => 1]);
+        $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
+
+        $createStructure = function(int ...$elementIds) use ($db): int {
+            Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
+            $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
+
+            foreach ([null, ...$elementIds] as $elementId) {
+                Db::insert(Table::STRUCTUREELEMENTS, [
+                    'structureId' => $structureId,
+                    'elementId' => $elementId,
+                    'lft' => 0,
+                    'rgt' => 0,
+                    'level' => 0,
+                ]);
+            }
+
+            return $structureId;
+        };
+
+        $empty = $createStructure();
+        $unrevised = $createStructure($unrevisedElementId);
+        $mixed = $createStructure($revisedElementId, $unrevisedElementId);
+        $revised = $createStructure($revisedElementId);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())
+            ->select('id')
+            ->from(Table::STRUCTURES)
+            ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
+            ->column();
+
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+    }
+
     /**
      * @return array
      * @todo Other GC tables
