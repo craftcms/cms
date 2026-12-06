@@ -1443,8 +1443,9 @@ export function useElementEditor({
 
   /**
    * The refresh that nested fields asking about the same saves elsewhere
-   * share, until it's sent. Each field hears of a save on its own, a turn
-   * apart, so one turn is waited for.
+   * share, until it's sent. The fields hear of a save in the same task, and
+   * each asks from a microtask of its own, so the end of the turn is waited
+   * for.
    */
   let refreshForElsewhere: Promise<void> | null = null;
 

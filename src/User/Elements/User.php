@@ -187,6 +187,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'password',
         'passwordResetRequired',
         'pending',
+        'photo',
         'photoId',
         'suspended',
         'unverifiedEmail',
