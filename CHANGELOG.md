@@ -89,6 +89,7 @@
 - Fixed a bug where the Users index could show outdated users after they were suspended, activated, assigned to groups, or signed in. ([#21432](https://github.com/craftcms/cms/pull/21432))
 - Fixed a bug where element caches were invalidated twice when a site was deleted. ([#21433](https://github.com/craftcms/cms/pull/21433))
 - Fixed a bug where photos uploaded with the Photo field were saved as a second, renamed asset. ([#21439](https://github.com/craftcms/cms/pull/21439))
+- Fixed a bug where the image editor’s invalid asset error didn’t include the asset ID. ([#21440](https://github.com/craftcms/cms/pull/21440))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
