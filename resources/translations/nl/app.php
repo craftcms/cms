@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Alleen tokens mogen tussen accolades staan.',
     'Invalid controller action.' => 'Ongeldige controlleractie.',
     'Controller action {action} doesn’t exist.' => 'Controlleractie {action} bestaat niet.',
+    'Moderate' => 'Gemiddeld',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{beveiligingsoplossing} other{beveiligingsoplossingen}} in {version}',
+    'Affects {versions}' => 'Betreft {versions}',
 ];

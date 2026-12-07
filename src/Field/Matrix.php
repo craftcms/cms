@@ -82,6 +82,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use LogicException;
 use Override;
@@ -1648,7 +1649,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 string $attribute,
                 EntryQuery|ElementCollection $value,
                 Closure $fail,
-            ) => $this->validateEntries($element, $attribute, $value, $fail),
+                Validator $validator,
+            ) => $this->validateEntries($element, $attribute, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -1666,7 +1668,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     }
 
     /** @param EntryQuery<Entry>|ElementCollection<int,Entry> $value */
-    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail): void
+    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         $new = 0;
 
@@ -1743,11 +1745,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
             $messages = array_filter([
                 "$attribute.min" => $this->minEntries ? t('{attribute} should contain at least {min, number} {min, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minEntries, // Need to pass this in now
                 ]) : null,
                 "$attribute.max" => $this->maxEntries ? t('{attribute} should contain at most {max, number} {max, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxEntries, // Need to pass this in now
                 ]) : null,
             ]);
