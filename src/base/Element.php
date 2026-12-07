@@ -6667,6 +6667,9 @@ JS,
         // Include status toggles for each site, if the element type has per-site statuses
         $withStatuses = static::hasStatuses() && $this->showStatusField();
         $siteStatuses = $withStatuses ? ElementHelper::siteStatusesForElement($this, true) : [];
+        $siteStatus = fn(Site $site) => $site->id === $this->siteId
+            ? $this->enabled && $this->getEnabledForSite()
+            : ($siteStatuses[$site->id] ?? false);
 
         $sitesService = Craft::$app->getSites();
         $cpEditUrl = $this->getCpEditUrl();
@@ -6703,9 +6706,7 @@ JS,
                 ? Html::tag('div', Cp::lightswitchHtml([
                     'id' => "$idPrefix-$site->id-status",
                     'name' => "enabledForSite[$site->id]",
-                    'on' => $site->id === $this->siteId
-                        ? $this->enabled && $this->getEnabledForSite()
-                        : ($siteStatuses[$site->id] ?? false),
+                    'on' => $siteStatus($site),
                     'labelledBy' => "$idPrefix-$site->id-name",
                     'small' => true,
                 ]), [
@@ -6744,8 +6745,38 @@ JS,
 
         $siteFields .= $otherSites->map($siteField)->implode('');
 
-        return Html::beginTag('fieldset') .
+        // Let authors enable or disable the element for all of its sites at once
+        // (hidden until there are 2+ sites, which ElementEditor.js keeps up to date as sites are added)
+        $statusActions = '';
+        if ($withStatuses) {
+            $statuses = $sites->map($siteStatus);
+            $statusActions = Html::tag('div', Cp::disclosureMenu([
+                [
+                    'label' => Craft::t('app', 'Enable for all sites'),
+                    'disabled' => !$statuses->contains(false),
+                    'attributes' => ['data' => ['site-statuses' => 'on']],
+                ],
+                [
+                    'label' => Craft::t('app', 'Disable for all sites'),
+                    'disabled' => !$statuses->contains(true),
+                    'attributes' => ['data' => ['site-statuses' => 'off']],
+                ],
+            ], [
+                'hiddenLabel' => Craft::t('app', 'Actions'),
+                'buttonAttributes' => [
+                    'class' => ['action-btn', 'small'],
+                ],
+            ]), [
+                'class' => array_filter([
+                    'element-sites-status-actions',
+                    $sites->count() < 2 ? 'hidden' : null,
+                ]),
+            ]);
+        }
+
+        return Html::beginTag('fieldset', ['class' => 'element-sites-fieldset']) .
             Html::tag('legend', Craft::t('app', 'Sites'), ['class' => 'h6']) .
+            $statusActions .
             Html::tag('div', $siteFields, [
                 'class' => ['meta', 'element-sites-pane'],
                 'data' => ['statuses' => $withStatuses],
