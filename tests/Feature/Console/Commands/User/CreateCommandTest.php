@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Notification;
 
@@ -54,4 +55,18 @@ test('does not send an activation email in a non-interactive run unless asked to
     ]);
 
     Notification::assertNothingSent();
+});
+
+test('fails when it cannot output the activation URL', function () {
+    Users::partialMock()->shouldReceive('getUserById')->andReturnNull();
+
+    $this->artisan('craft:users:create', [
+        '--email' => 'jane@example.test',
+        '--username' => 'jane',
+        '--admin' => '0',
+        '--activate' => '0',
+        '--no-interaction' => true,
+    ])->assertFailed();
+
+    expect(User::where('username', 'jane')->exists())->toBeTrue();
 });
