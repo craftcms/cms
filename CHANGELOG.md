@@ -5,7 +5,7 @@
 - The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
-- Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
+- Breadcrumb separators, including the one after the site name in the global header, are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365), [#21481](https://github.com/craftcms/cms/pull/21481))
 - Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - Solid colors are now lighter and more vivid in the light theme, and yellow, amber, and lime solids are pale with dark text. Pale color fills are lighter in both themes, and status dots and colored icons keep 3:1 contrast in every color. Info is now the same blue as the accent color, and code in text is now a chip that takes on the color of what it sits on. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - The Compare screen now shows two image assets’ images and file details side by side, or with a slider between them. ([#21197](https://github.com/craftcms/cms/pull/21197))
