@@ -43,6 +43,8 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
+- Fixed an error that occurred when opening an MCP endpoint or authorizing an MCP client if `cpTrigger` was empty. ([#21483](https://github.com/craftcms/cms/pull/21483))
 - Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed a bug where upgrading from Craft 5 could remove Assets and Entries fields’ selection condition rules and settings. ([#21452](https://github.com/craftcms/cms/pull/21452))
