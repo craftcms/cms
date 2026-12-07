@@ -4992,9 +4992,6 @@ JS,
     public function getTotalDescendants(): int
     {
         $descendants = $this->getDescendants();
-        if ($descendants instanceof ElementCollection) {
-            return $descendants->count();
-        }
         return $descendants->count();
     }
 
