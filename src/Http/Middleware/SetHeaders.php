@@ -18,8 +18,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Applies the headers queued with {@see ResponseHeaders}. Then it sends no-cache headers for control panel, action,
- * and preview requests, and for responses that contain the session’s CSRF token. {@see ResolveSite} sends them for
- * site token requests, because it also runs on site routes outside the `craft` group.
+ * and preview requests, and for responses that contain the session’s CSRF token. Control panel and action responses
+ * that only let the browser cache them, with `private` and `max-age`, keep their headers. {@see ResolveSite} sends
+ * no-cache headers for site token requests, because it also runs on site routes outside the `craft` group.
  *
  * @since 6.0.0
  */
@@ -71,10 +72,10 @@ class SetHeaders
 
         $this->responseHeaders->applyTo($response);
 
-        // Caches must never store these responses, whatever headers the page queued
+        // Shared caches must never store these responses, whatever headers the page queued, as they come with the
+        // session cookie. Control panel and action responses can still let the browser cache them, such as file icons.
         if (
-            $request->isCpRequest() ||
-            $request->isActionRequest() ||
+            (($request->isCpRequest() || $request->isActionRequest()) && ! $this->isPrivatelyCacheable($response)) ||
             $hasPreviewParam ||
             $this->containsCsrfToken($request, $response)
         ) {
@@ -84,6 +85,15 @@ class SetHeaders
         $this->setPoweredByHeader($response);
 
         return $response;
+    }
+
+    /**
+     * Whether only the browser may cache the response, with `private` and `max-age`.
+     */
+    private function isPrivatelyCacheable(SymfonyResponse $response): bool
+    {
+        return $response->headers->hasCacheControlDirective('private')
+            && $response->headers->hasCacheControlDirective('max-age');
     }
 
     /**

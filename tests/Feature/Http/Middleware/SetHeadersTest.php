@@ -94,6 +94,16 @@ it('sets no-cache headers for action requests', function () {
     expect($response->headers->has('Cache-Control'))->toBeTrue();
 });
 
+it('keeps shared caches from storing action responses that allow it', function () {
+    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/test');
+
+    $response = $this->middleware->handle($request, fn () => new Response(headers: [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]));
+
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+});
+
 it('sets X-Robots-Tag header when disallowRobots is true', function () {
     $this->generalConfig->disallowRobots();
 

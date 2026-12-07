@@ -33,6 +33,33 @@ it('returns SVG for unknown extension', function () {
         ->assertHeader('Content-Type', 'image/svg+xml');
 });
 
+it('lets the browser cache icons', function () {
+    get(action(IconController::class, ['extension' => 'pdf']))
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'max-age=31536000, private');
+});
+
+it('returns a blank icon for files without an extension', function () {
+    $response = get(action(IconController::class))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/svg+xml')
+        ->assertHeader('Cache-Control', 'max-age=31536000, private');
+
+    expect($response->getContent())->toMatch('/<text[^>]*><\/text>/');
+});
+
+it('returns a blank icon with a 400 for invalid extensions', function (array $query) {
+    $response = get(action(IconController::class).'?'.http_build_query($query))
+        ->assertBadRequest()
+        ->assertHeader('Content-Type', 'image/svg+xml');
+
+    expect($response->getContent())->toMatch('/<text[^>]*><\/text>/')
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+})->with([
+    'punctuation' => [['extension' => 'tar-gz']],
+    'array' => [['extension' => ['pdf']]],
+]);
+
 it('returns the dark icon for the dark theme', function () {
     get(action(IconController::class, ['extension' => 'pdf', 'theme' => 'dark']))
         ->assertOk()
