@@ -174,9 +174,12 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
             });
             await appendHeadHtml(data.headHtml);
             await appendBodyHtml(data.bodyHtml);
+            // On click, which the button fires on keyup, rather than activate,
+            // which fires on keydown: closing moves focus to the Set up button,
+            // and the keyup would press it, reopening the setup.
             this.addListener(
               slideout.container!.querySelector('.auth-method-close-btn'),
-              'activate',
+              'click',
               () => slideout.close()
             );
           })

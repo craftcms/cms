@@ -74,9 +74,7 @@ readonly class Enforce2fa
 
     public function handle(Request $request, Closure $next): mixed
     {
-        // Action requests pass through, so the setup screen can reach the
-        // endpoints it needs to set up a method.
-        if ($this->generalConfig->security->disable2fa || $request->isActionRequest()) {
+        if ($this->generalConfig->security->disable2fa) {
             return $next($request);
         }
 
