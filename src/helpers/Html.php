@@ -1041,6 +1041,7 @@ class Html extends \yii\helpers\Html
      *
      * @param string $svg
      * @return string
+     * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      * @since 3.5.0
      */
     public static function sanitizeSvg(string $svg): string
@@ -1048,6 +1049,11 @@ class Html extends \yii\helpers\Html
         $sanitizer = new Sanitizer();
         $sanitizer->setAllowedAttrs(new SvgAllowedAttributes());
         $svg = $sanitizer->sanitize($svg);
+
+        if ($svg === false) {
+            throw new InvalidArgumentException('The SVG could not be sanitized.');
+        }
+
         // Remove comments, title & desc
         $svg = preg_replace('/<!--.*?-->\s*/s', '', $svg);
         $svg = preg_replace(self::TITLE_TAG_RE, '', $svg);
@@ -1260,7 +1266,15 @@ class Html extends \yii\helpers\Html
 
         // Sanitize?
         if ($sanitize) {
-            $svg = Html::sanitizeSvg($svg);
+            try {
+                $svg = Html::sanitizeSvg($svg);
+            } catch (InvalidArgumentException $e) {
+                if ($throwException) {
+                    throw $e;
+                }
+                Craft::error("Could not sanitize the SVG: {$e->getMessage()}", __METHOD__);
+                return '';
+            }
         }
 
         // Remove the XML declaration
