@@ -642,7 +642,7 @@ class CustomField extends BaseField
     public function fields(): array
     {
         return [
-            ...parent::fields(),
+            ...Arr::except(parent::fields(), 'oldFieldUid'),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn () => $this->getEditCondition()?->getConfig(),

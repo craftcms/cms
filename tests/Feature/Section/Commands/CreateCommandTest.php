@@ -89,9 +89,25 @@ it('resolves an interactive entry type before saving the section', function (boo
     }
 })->with([[true, true], [false, true], [false, false]]);
 
+it('disables versioning only when --noVersioning is passed', function (string $option, bool $expected) {
+    EntryType::factory()->create(['handle' => 'article']);
+
+    $exitCode = $this->withoutMockingConsoleOutput()->artisan(
+        "craft:sections:create --name=News --handle=news --type=channel --entryTypes=article $option --no-interaction",
+    );
+
+    expect($exitCode)->toBe(0)
+        ->and(Sections::getSectionByHandle('news')->enableVersioning)->toBe($expected);
+})->with([
+    'with the flag' => ['--noVersioning', false],
+    'without the flag' => ['', true],
+]);
+
 it('rejects invalid entry type handles before creating a section', function () {
-    expect(fn () => $this->artisan('craft:sections:create', ['--entryTypes' => ['missing']])->run())
-        ->toThrow(RuntimeException::class, 'Invalid entry type handle: missing');
+    $this->artisan('craft:sections:create', ['--entryTypes' => ['missing']])
+        ->expectsOutputToContain('Invalid entry type handle: missing')
+        ->assertFailed();
+
     expect(Sections::getAllSections())->toBeEmpty()
         ->and(EntryType::count())->toBe(0);
 });

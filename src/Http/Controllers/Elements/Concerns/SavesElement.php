@@ -88,7 +88,7 @@ trait SavesElement
 
         if ($element->getIsDraft()) {
             /** @var ElementInterface $element */
-            if ($this->request->has('draftName')) {
+            if ($this->request->filled('draftName')) {
                 $element->draftName = $this->request->input('draftName');
             }
             if ($this->request->has('notes')) {
