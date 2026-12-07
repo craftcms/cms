@@ -74,6 +74,21 @@ export default css`
   }
 
   /*
+   * A row of tabs starts its first label and selected indicator at the strip's
+   * edge, in line with the content around it. The first tab's hover fill hangs
+   * past the edge instead. Equal-width tabs center their labels in their
+   * shares, and fill tabs sit inside a track, so they keep their padding.
+   */
+  :host(
+      :is([placement='block-start'], [placement='block-end']):not(
+        [appearance='fill']
+      ):not([equal-width])
+    )
+    .tabs__tab-group {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
+  }
+
+  /*
    * Tabs hold their natural width instead of shrinking to fit: overflow is
    * resolved by collapsing whole tabs into the menu, and a row of squeezed,
    * half-legible tabs would defeat the measurement that decides which.
