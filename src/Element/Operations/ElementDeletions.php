@@ -629,13 +629,18 @@ readonly class ElementDeletions
 
             foreach ($elements as $element) {
                 $element->afterRestore();
+            }
 
-                // After afterRestore(), so fields that own nested elements index them once they're restored
+            // After every afterRestore(), so fields that own nested elements index them once they're restored,
+            // including nested elements restored in the same batch as their owner
+            foreach ($elements as $element) {
                 $this->search->indexElementAttributes($element);
                 foreach ($otherSiteElements[spl_object_id($element)] as $siteElement) {
                     $this->search->indexElementAttributes($siteElement);
                 }
+            }
 
+            foreach ($elements as $element) {
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;

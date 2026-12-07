@@ -546,6 +546,8 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 // createContentBlockQuery(). (see https://github.com/craftcms/cms/issues/19543)
                 if ($element->getIsRevision()) {
                     $query->revisions(null)->trashed(null);
+                } elseif ($element->trashed) {
+                    $query->trashed(null);
                 }
 
                 $contentBlocks = $query->get();
@@ -611,6 +613,11 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                         ->trashed(null);
                 }
             });
+
+            // A trashed owner's content block was trashed along with it
+            if ($owner->trashed) {
+                $query->trashed(null);
+            }
 
             // Prepare the query for lazy eager loading
             $query->prepForEagerLoading($this->handle, $owner);

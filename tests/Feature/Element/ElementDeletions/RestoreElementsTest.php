@@ -19,11 +19,16 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Search;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -94,34 +99,100 @@ it('bypasses a restored element’s caches until an enclosing transaction rolls 
     expect($cachedExists())->toBeFalse();
 });
 
-it('indexes the nested entries an owner restores with it', function () {
-    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
-    $matrixField = Field::factory()->create([
+it('indexes the nested entries an owner restores with it, including ones restored in the same batch', function () {
+    $leafType = EntryType::factory()->create(['hasTitleField' => true]);
+    $innerField = Field::factory()->create([
+        'handle' => 'inner',
+        'type' => Matrix::class,
+        'searchable' => true,
+        'settings' => ['entryTypes' => [$leafType->id]],
+    ]);
+    $blockType = EntryType::factory()->withField($innerField)->create(['hasTitleField' => true]);
+    $outerField = Field::factory()->create([
         'handle' => 'blocks',
         'type' => Matrix::class,
         'searchable' => true,
         'settings' => ['entryTypes' => [$blockType->id]],
     ]);
-    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($matrixField))->createElement();
+    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($outerField))->createElement();
     $owner->setFieldValueFromRequest('blocks', [
         'entries' => [
-            'new1' => ['type' => $blockType->handle, 'title' => 'Alpha'],
-            'new2' => ['type' => $blockType->handle, 'title' => 'Bravo'],
+            'new1' => [
+                'type' => $blockType->handle,
+                'title' => 'Alpha',
+                'fields' => [
+                    'inner' => [
+                        'entries' => ['new1' => ['type' => $leafType->handle, 'title' => 'Bravo']],
+                        'sortOrder' => ['new1'],
+                    ],
+                ],
+            ],
         ],
-        'sortOrder' => ['new1', 'new2'],
+        'sortOrder' => ['new1'],
     ]);
 
-    expect(app(Elements::class)->saveElement($owner))->toBeTrue()
-        ->and(app(Elements::class)->deleteElement($owner))->toBeTrue();
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
 
-    $trashedOwner = EntryElement::find()->id($owner->id)->trashed()->one();
+    $blockId = $owner->getFieldValue('blocks')->status(null)->ids()[0];
 
-    expect(app(Elements::class)->restoreElement($trashedOwner))->toBeTrue()
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
+
+    expect(app(Elements::class)->restoreElements([
+        EntryElement::find()->id($owner->id)->trashed()->one(),
+        EntryElement::find()->id($blockId)->status(null)->trashed()->one(),
+    ]))->toBeTrue()
         ->and(DB::table(Table::SEARCHINDEX)
             ->where('elementId', $owner->id)
-            ->where('fieldId', $matrixField->id)
+            ->where('fieldId', $outerField->id)
             ->value('keywords'))->toBe(' alpha bravo ');
 });
+
+it('indexes the content blocks owners restore with them', function (int $ownerCount) {
+    $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
+    Fields::refreshFields();
+    $result = Entry::factory()->withField('block', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $innerField->uid]],
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['blockText' => 'Alpha']])->createElementWithFields();
+    $blockField = $result->field('block');
+    $blockField->update(['searchable' => true]);
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $owner = EntryElement::find()->id($result->element->id)->one();
+    $ownerIds = [$owner->id];
+
+    for ($i = 1; $i < $ownerCount; $i++) {
+        $ownerIds[] = app(Elements::class)->duplicateElement($owner)->id;
+    }
+
+    foreach (EntryElement::find()->id($ownerIds)->all() as $element) {
+        expect(app(Elements::class)->deleteElement($element))->toBeTrue();
+    }
+
+    DB::table(Table::SEARCHINDEX)->whereIn('elementId', $ownerIds)->delete();
+
+    foreach (EntryElement::find()->id($ownerIds)->trashed()->all() as $element) {
+        expect(app(Elements::class)->restoreElement($element))->toBeTrue();
+    }
+
+    expect(DB::table(Table::SEARCHINDEX)
+        ->whereIn('elementId', $ownerIds)
+        ->where('fieldId', $blockField->id)
+        ->pluck('keywords')
+        ->all())->toBe(array_fill(0, $ownerCount, ' alpha '));
+})->with([
+    'one owner' => 1,
+    'owners restored from one query' => 2,
+]);
 
 it('returns false when an element vetoes restore in beforeRestore', function () {
     $action = restoreElementsService();
