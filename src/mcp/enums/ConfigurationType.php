@@ -187,12 +187,12 @@ enum ConfigurationType : string implements ConfigurationTypeInterface
     }
 
     /** @since 5.13.0 */
-    public function fieldLayoutElementType(): ?string
+    public function fieldLayoutElementTypes(): array
     {
         return match ($this) {
-            self::EntryTypes => Entry::class,
-            self::Volumes => Asset::class,
-            default => null,
+            self::EntryTypes => ['fieldLayout' => Entry::class],
+            self::Volumes => ['fieldLayout' => Asset::class],
+            default => [],
         };
     }
 }

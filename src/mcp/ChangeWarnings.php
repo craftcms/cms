@@ -135,18 +135,55 @@ class ChangeWarnings
      */
     public function layoutWarnings(ConfigurationTypeInterface $type, array $item, array $attributes): array
     {
-        $elementType = $type->fieldLayoutElementType();
+        // Layouts the update replaces, grouped by element type
+        $changes = [];
 
-        if ($elementType === null || !array_key_exists('fieldLayout', $attributes)) {
-            return [];
+        foreach ($type->fieldLayoutElementTypes() as $attribute => $elementType) {
+            if (array_key_exists($attribute, $attributes)) {
+                $changes[$elementType][] = [$item[$attribute]['id'] ?? null, $this->layoutFieldUids($attributes[$attribute])];
+            }
         }
 
-        // Layout conditions only find fields in their own layout, which the new layout is validated against, and the
-        // old layout’s conditions go away with it. Selection and source conditions find fields in any layout of the
-        // element type, so only fields that leave all of them matter.
-        $config = is_array($attributes['fieldLayout']) ? $attributes['fieldLayout'] : [];
+        $warnings = [];
+
+        foreach ($changes as $elementType => $layouts) {
+            // Layout conditions only find fields in their own layout, which the new layout is validated against, and
+            // the old layout’s conditions go away with it. Selection and source conditions find fields in any layout of
+            // the element type, so only fields that leave all of them matter.
+            $layoutIds = array_column($layouts, 0);
+            $kept = array_merge(...array_column($layouts, 1));
+
+            foreach ($this->fields->getLayoutsByType($elementType) as $layout) {
+                if (!in_array($layout->id, $layoutIds, true)) {
+                    foreach ($layout->getCustomFields() as $field) {
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+
+            foreach ($layoutIds as $layoutId) {
+                foreach ($this->fields->getLayoutById($layoutId ?? 0)?->getCustomFields() ?? [] as $field) {
+                    if (!in_array($field->uid, $kept, true)) {
+                        array_push($warnings, ...$this->conditionItems(new ConditionReferencesBlocker($field->uid, $field->name, $layoutId, $elementType)));
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Returns the UIDs of the fields in a field layout config.
+     *
+     * @return list<string>
+     */
+    private function layoutFieldUids(mixed $config): array
+    {
+        $config = is_array($config) ? $config : [];
         $config = is_array($config['config'] ?? null) ? $config['config'] : $config;
-        $kept = [];
+        $uids = [];
 
         // The layout hasn’t been validated yet, so this skips anything malformed and leaves it to the write to reject
         foreach (is_array($config['tabs'] ?? null) ? $config['tabs'] : [] as $tab) {
@@ -155,30 +192,12 @@ class ChangeWarnings
 
             foreach (is_array($elements) ? $elements : [] as $element) {
                 if (is_string($element['fieldUid'] ?? null)) {
-                    $kept[] = $element['fieldUid'];
+                    $uids[] = $element['fieldUid'];
                 }
             }
         }
 
-        $layoutId = $item['fieldLayout']['id'] ?? null;
-        $warnings = [];
-
-        foreach ($this->fields->getLayoutsByType($elementType) as $layout) {
-            if ($layout->id !== $layoutId) {
-                foreach ($layout->getCustomFields() as $field) {
-                    $kept[] = $field->uid;
-                }
-            }
-        }
-
-        foreach ($this->fields->getLayoutById($layoutId ?? 0)?->getCustomFields() ?? [] as $field) {
-            if (!in_array($field->uid, $kept, true)) {
-                array_push($warnings, ...$this->conditionItems(new ConditionReferencesBlocker($field->uid, $field->name, $layoutId, $elementType)));
-                $kept[] = $field->uid;
-            }
-        }
-
-        return $warnings;
+        return $uids;
     }
 
     /** @return list<array<string, mixed>> */

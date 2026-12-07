@@ -6,6 +6,7 @@ use Craft;
 use craft\elements\Asset;
 use craft\elements\conditions\assets\AssetCondition;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineDeletionBlockersEvent;
 use craft\events\RegisterDeletionSubjectTypesEvent;
@@ -44,7 +45,7 @@ class ConfigurationTypesTest extends TestCase
             $event->types[] = new McpTestNotesType();
             $event->types[] = new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []);
             $event->types[] = new McpTestNotesType('test-blocked-notes', subjectType: 'test-note');
-            $event->types[] = new McpTestNotesType('test-forms', McpTestForms::class, 'form', 'forms', [], layoutElementType: Asset::class);
+            $event->types[] = new McpTestNotesType('test-forms', McpTestForms::class, 'form', 'forms', [], layoutElementTypes: ['fieldLayout' => Entry::class, 'submissionFieldLayout' => Asset::class]);
         });
     }
 
@@ -167,7 +168,7 @@ class ConfigurationTypesTest extends TestCase
             ['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $summary->uid]]],
         ]]);
         self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
-        McpTestForms::$layoutId = $layout->id;
+        McpTestForms::$submissionLayoutId = $layout->id;
         $related = new AssetsField(['name' => 'Form Related', 'handle' => 'formRelated']);
         $related->setSelectionCondition(['class' => AssetCondition::class, 'elementType' => Asset::class, 'conditionRules' => [
             ['class' => TextFieldConditionRule::class, 'fieldUid' => $summary->uid, 'operator' => '=', 'value' => 'Yes'],
@@ -175,7 +176,8 @@ class ConfigurationTypesTest extends TestCase
         self::assertTrue(Craft::$app->getFields()->saveField($related), json_encode($related->getErrors()));
 
         try {
-            $updated = $this->callTool('configuration_update', ['type' => 'test-forms', 'identifier' => ['uid' => 'contact'], 'attributes' => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => []]]]]]);
+            // Forms have a layout for their own entries and another for submissions, and the update only changes the second
+            $updated = $this->callTool('configuration_update', ['type' => 'test-forms', 'identifier' => ['uid' => 'contact'], 'attributes' => ['submissionFieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => []]]]]]);
             self::assertSame([[
                 'label' => 'Form Related',
                 'description' => 'The field’s selection condition will no longer filter by Form Summary.',
@@ -258,7 +260,7 @@ class McpTestNotesType implements ConfigurationTypeInterface
         private string $itemsKey = 'notes',
         private array $scope = ['storeId'],
         private ?string $subjectType = null,
-        private ?string $layoutElementType = null,
+        private array $layoutElementTypes = [],
     ) {
     }
 
@@ -326,9 +328,9 @@ class McpTestNotesType implements ConfigurationTypeInterface
         return $this->subjectType !== null ? ['type' => $this->subjectType, 'id' => $item['uid']] : null;
     }
 
-    public function fieldLayoutElementType(): ?string
+    public function fieldLayoutElementTypes(): array
     {
-        return $this->layoutElementType;
+        return $this->layoutElementTypes;
     }
 }
 
@@ -399,20 +401,22 @@ class McpTestBags
     }
 }
 
-/** A form with an asset field layout, standing in for a plugin record that has one. */
+/** A form with field layouts for two element types, standing in for a plugin record that has several. */
 class McpTestForms
 {
-    public static ?int $layoutId = null;
+    public static ?int $submissionLayoutId = null;
 
     public function get(?string $uid = null): array
     {
-        return ['form' => ['uid' => $uid, 'fieldLayout' => ['id' => self::$layoutId]]];
+        return ['form' => ['uid' => $uid, 'fieldLayout' => ['id' => null], 'submissionFieldLayout' => ['id' => self::$submissionLayoutId]]];
     }
 
     public function update(
         ?string $uid = null,
         #[Schema(definition: FieldLayoutConfig::Schema)]
         ?array $fieldLayout = null,
+        #[Schema(definition: FieldLayoutConfig::Schema)]
+        ?array $submissionFieldLayout = null,
     ): array {
         return $this->get($uid);
     }

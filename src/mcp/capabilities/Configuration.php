@@ -335,7 +335,7 @@ class Configuration
         ?array $current = null,
     ): array {
         // Deletes and layout changes are described from the record as it was
-        if ($operation === ConfigurationOperation::Delete || ($operation === ConfigurationOperation::Update && array_key_exists('fieldLayout', $attributes))) {
+        if ($operation === ConfigurationOperation::Delete || ($operation === ConfigurationOperation::Update && array_intersect_key($type->fieldLayoutElementTypes(), $attributes) !== [])) {
             $current ??= $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
         }
 

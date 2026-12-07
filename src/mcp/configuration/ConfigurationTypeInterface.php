@@ -125,13 +125,15 @@ interface ConfigurationTypeInterface
     public function deletionSubject(array $item): ?array;
 
     /**
-     * Returns the element type of the field layout in the record’s `fieldLayout` attribute, or `null` if it has none.
+     * Returns the element types of the record’s field layouts, indexed by the attributes that hold them, such as
+     * `['fieldLayout' => Product::class, 'variantFieldLayout' => Variant::class]`.
      *
-     * When an update removes fields from the layout, `configuration_update` warns about conditions that still refer to
-     * them. The record must include its layout’s ID as `fieldLayout.id`, and `update` must take a `fieldLayout` parameter
-     * with the {@see \craft\mcp\schema\FieldLayoutConfig::Schema} schema.
+     * When an update removes fields from one of these layouts, `configuration_update` warns about conditions that
+     * still refer to them. The record must include each layout’s ID under its attribute, such as `fieldLayout.id`, and
+     * `update` must take a parameter for each attribute with the {@see \craft\mcp\schema\FieldLayoutConfig::Schema}
+     * schema.
      *
-     * @return class-string<\craft\base\ElementInterface>|null
+     * @return array<string, class-string<\craft\base\ElementInterface>>
      */
-    public function fieldLayoutElementType(): ?string;
+    public function fieldLayoutElementTypes(): array;
 }
