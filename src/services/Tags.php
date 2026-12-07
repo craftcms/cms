@@ -147,7 +147,6 @@ class Tags extends Component
     /**
      * Returns a group by its ID.
      *
-     * @param int $groupId
      * @return TagGroup|null
      */
     public function getTagGroupById(int $groupId): ?TagGroup
@@ -158,7 +157,6 @@ class Tags extends Component
     /**
      * Returns a group by its UID.
      *
-     * @param string $groupUid
      * @return TagGroup|null
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
@@ -170,8 +168,6 @@ class Tags extends Component
     /**
      * Gets a group by its handle.
      *
-     * @param string $groupHandle
-     * @param bool $withTrashed
      * @return TagGroup|null
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
@@ -239,8 +235,6 @@ class Tags extends Component
 
     /**
      * Handle tag group change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedTagGroup(ConfigEvent $event): void
     {
@@ -357,8 +351,6 @@ class Tags extends Component
 
     /**
      * Handle Tag group getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedTagGroup(ConfigEvent $event): void
     {
@@ -461,8 +453,6 @@ SQL)->execute();
     /**
      * Returns a tag by its ID.
      *
-     * @param int $tagId
-     * @param int|null $siteId
      * @return Tag|null
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
@@ -473,7 +463,6 @@ SQL)->execute();
     /**
      * Gets a tag group's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed tag groups in search
      * @return TagGroupRecord
      */

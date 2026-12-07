@@ -278,10 +278,7 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param int|null $targetWidth
-     * @param int|null $targetHeight
      * @param string|null $fill
-     * @param string|array $position
      * @param bool|null $upscale
      * @return Raster
      * @since 4.4.0
@@ -485,7 +482,6 @@ class Raster extends Image
     /**
      * Rotates the image by the given degrees.
      *
-     * @param float $degrees
      * @return self Self reference
      */
     public function rotate(float $degrees): self
@@ -524,7 +520,6 @@ class Raster extends Image
     /**
      * Sets the image quality.
      *
-     * @param int $quality
      * @return self Self reference
      */
     public function setQuality(int $quality): self
@@ -536,7 +531,6 @@ class Raster extends Image
     /**
      * Sets the interlace setting.
      *
-     * @param string $interlace
      * @return self Self reference
      */
     public function setInterlace(string $interlace): self
@@ -615,7 +609,6 @@ class Raster extends Image
     /**
      * Loads an image from an SVG string.
      *
-     * @param string $svgContent
      * @return self Self reference
      * @throws ImageException if the SVG string cannot be loaded.
      */
@@ -659,7 +652,6 @@ class Raster extends Image
     /**
      * Returns EXIF metadata for a file by its path.
      *
-     * @param string $filePath
      * @return array
      */
     public function getExifMetadata(string $filePath): array
@@ -696,8 +688,6 @@ class Raster extends Image
     /**
      * Returns the bounding text box for a text string and an angle
      *
-     * @param string $text
-     * @param int $angle
      * @return BoxInterface
      * @throws ImageException if attempting to create text box with no font properties
      */
@@ -713,10 +703,6 @@ class Raster extends Image
     /**
      * Writes text on an image.
      *
-     * @param string $text
-     * @param int $x
-     * @param int $y
-     * @param int $angle
      * @throws ImageException If attempting to create text box with no font properties et.
      */
     public function writeText(string $text, int $x, int $y, int $angle = 0): void
@@ -749,12 +735,6 @@ class Raster extends Image
     }
 
     /**
-     * @param string $tempFileName
-     * @param int $originalSize
-     * @param string $extension
-     * @param int $minQuality
-     * @param int $maxQuality
-     * @param int $step
      * @return string the resulting file path
      */
     private function _autoGuessImageQuality(string $tempFileName, int $originalSize, string $extension, int $minQuality, int $maxQuality, int $step = 0): string
@@ -813,8 +793,6 @@ class Raster extends Image
     /**
      * Returns save options.
      *
-     * @param int|null $quality
-     * @param string|null $extension
      * @return array
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array

@@ -64,7 +64,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @param \craft\base\ElementInterface $element
      * @return bool
      * @throws \yii\base\InvalidConfigException
      */

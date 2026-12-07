@@ -131,7 +131,6 @@ class Auth extends Component
     /**
      * Get user and duration data from session
      *
-     * @param int|null $sessionDuration
      * @return User|null
      */
     public function getUser(?int &$sessionDuration = null): ?User
@@ -157,9 +156,6 @@ class Auth extends Component
 
     /**
      * Stores the user being logged-in, along with the expected session duration.
-     *
-     * @param User|null $user
-     * @param int|null $sessionDuration
      */
     public function setUser(?User $user, ?int $sessionDuration = null): void
     {
@@ -270,7 +266,6 @@ class Auth extends Component
      * If a default message was passed and the authentication error value is for invalid credentials,
      * that default message will be used.
      *
-     * @param string|null $defaultMessage
      * @return string
      * @since 5.7.11
      */
@@ -302,7 +297,6 @@ class Auth extends Component
     /**
      * Returns all available user authentication methods.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getAllMethods(?User $user = null): array
@@ -350,7 +344,6 @@ class Auth extends Component
     /**
      * Returns the authentication methods that are available for the given user.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getAvailableMethods(?User $user = null): array
@@ -373,7 +366,6 @@ class Auth extends Component
     /**
      * Returns whether any authentication methods are active for the given user.
      *
-     * @param User|null $user
      * @return bool
      */
     public function hasActiveMethod(?User $user = null): bool
@@ -390,7 +382,6 @@ class Auth extends Component
     /**
      * Returns the authentication methods that are active for the given user.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getActiveMethods(?User $user = null): array
@@ -406,7 +397,6 @@ class Auth extends Component
      *
      * @template T of AuthMethodInterface
      * @param class-string<T> $class
-     * @param User|null $user
      * @return T
      * @throws InvalidArgumentException
      */
@@ -424,7 +414,6 @@ class Auth extends Component
     /**
      * Returns whether 2FA is required for a user.
      *
-     * @param User $user
      * @return bool
      */
     public function is2faRequired(User $user): bool
@@ -458,7 +447,6 @@ class Auth extends Component
     /**
      * Returns whether the given user has passkeys.
      *
-     * @param User $user
      * @return bool
      */
     public function hasPasskeys(User $user): bool
@@ -475,7 +463,6 @@ class Auth extends Component
     /**
      * Returns info about the given user’s saved passkeys.
      *
-     * @param User $user
      * @return array{credentialName:string, dateLasteUsed:DateTime, uid:string}[]
      */
     public function getPasskeys(User $user): array
@@ -502,7 +489,6 @@ class Auth extends Component
     /**
      * Generates new passkey credential creation options for the given user.
      *
-     * @param User $user
      * @return PublicKeyCredentialOptions
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
@@ -534,8 +520,6 @@ class Auth extends Component
     /**
      * Verifies a passkey creation response and stores the passkey.
      *
-     * @param string $credentials
-     * @param string|null $credentialName
      * @return bool
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
@@ -597,7 +581,6 @@ class Auth extends Component
     /**
      * Verifies a passkey authentication response and stores the passkey.
      *
-     * @param User $user
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
      * @return bool
@@ -673,9 +656,6 @@ class Auth extends Component
 
     /**
      * Deletes a passkey.
-     *
-     * @param User $user
-     * @param string $uid
      */
     public function deletePasskey(User $user, string $uid): void
     {
@@ -699,7 +679,6 @@ class Auth extends Component
     /**
      * Returns User Entity for given User element
      *
-     * @param User $user
      * @return PublicKeyCredentialUserEntity
      */
     private function passkeyUserEntity(User $user): PublicKeyCredentialUserEntity

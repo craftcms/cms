@@ -406,7 +406,6 @@ class Gql extends Component
     /**
      * Returns the GraphQL schema.
      *
-     * @param GqlSchema|null $schema
      * @param bool $prebuildSchema should the schema be deep-scanned and pre-built instead of lazy-loaded
      * @return Schema
      * @throws GqlException in case of invalid schema
@@ -662,7 +661,6 @@ class Gql extends Component
     /**
      * Returns the cached result for a key.
      *
-     * @param string $cacheKey
      * @return array|null
      * @since 3.3.12
      */
@@ -689,10 +687,6 @@ class Gql extends Component
     /**
      * Cache a result for the key and tag it.
      *
-     * @param string $cacheKey
-     * @param array $result
-     * @param TagDependency|null $dependency
-     * @param int|null $duration
      * @since 3.3.12
      */
     public function setCachedResult(string $cacheKey, array $result, ?TagDependency $dependency = null, ?int $duration = null): void
@@ -877,8 +871,6 @@ class Gql extends Component
     /**
      * Returns the schema components that are available to a user.
      *
-     * @param User $user
-     * @param bool $includeMutations
      * @return string[]
      */
     private function _userScope(User $user, bool $includeMutations): array
@@ -913,7 +905,6 @@ class Gql extends Component
     /**
      * Returns a hash of a user’s current permissions.
      *
-     * @param User $user
      * @return string
      */
     private function _userPermissionsHash(User $user): string
@@ -969,7 +960,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its ID.
      *
-     * @param int $id
      * @return GqlToken|null
      * @since 3.4.0
      */
@@ -985,7 +975,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its name.
      *
-     * @param string $tokenName
      * @return GqlToken|null
      * @since 3.4.0
      */
@@ -1001,7 +990,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its UID.
      *
-     * @param string $uid
      * @return GqlToken
      * @throws InvalidArgumentException if $uid is invalid
      * @since 3.4.0
@@ -1022,7 +1010,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its access token.
      *
-     * @param string $token
      * @return GqlToken
      * @throws InvalidArgumentException if $token is invalid
      * @since 3.4.0
@@ -1076,7 +1063,6 @@ class Gql extends Component
     /**
      * Creates a public token with the given config.
      *
-     * @param array $config
      * @return GqlToken|null
      */
     private function _createPublicToken(array $config): ?GqlToken
@@ -1142,7 +1128,6 @@ class Gql extends Component
     /**
      * Handle public token settings being updated.
      *
-     * @param ConfigEvent $event
      * @since 3.5.0
      */
     public function handleChangedPublicToken(ConfigEvent $event): void
@@ -1209,7 +1194,6 @@ class Gql extends Component
     /**
      * Handle schema change
      *
-     * @param ConfigEvent $event
      * @since 3.4.0
      */
     public function handleChangedSchema(ConfigEvent $event): void
@@ -1279,7 +1263,6 @@ class Gql extends Component
     /**
      * Deletes a GraphQL schema.
      *
-     * @param GqlSchema $schema
      * @return bool
      * @since 3.4.0
      */
@@ -1293,7 +1276,6 @@ class Gql extends Component
     /**
      * Handle schema getting deleted
      *
-     * @param ConfigEvent $event
      * @since 3.4.0
      */
     public function handleDeletedSchema(ConfigEvent $event): void
@@ -1378,7 +1360,6 @@ class Gql extends Component
      * Returns the content arguments
      *
      * @param class-string<BaseElementInterface> $elementType
-     * @param callable $setter
      * @phpstan-param callable():array $setter
      * @return array
      * @since 5.0.0
@@ -1394,7 +1375,6 @@ class Gql extends Component
     /**
      * Returns arguments for fields in the given field layout.
      *
-     * @param FieldLayout $fieldLayout
      * @return array
      * @since 5.6.0
      */
@@ -1474,7 +1454,6 @@ class Gql extends Component
      * Returns the content arguments for a given element type and generated fields.
      *
      * @param class-string<BaseElementInterface> $elementType
-     * @param array $fields
      * @return array
      * @since 5.8.0
      */
@@ -1503,7 +1482,6 @@ class Gql extends Component
     /**
      * Returns the content arguments for an element class based on the given contexts.
      *
-     * @param array $contexts
      * @param class-string<BaseElementInterface> $elementType
      * @return array
      */
@@ -1534,7 +1512,6 @@ class Gql extends Component
      * Custom error handler for GraphQL query errors
      *
      * @param Error[] $errors
-     * @param callable $formatter
      * @return Error[]
      * @since 3.6.2
      */
@@ -1573,8 +1550,6 @@ class Gql extends Component
     /**
      * Prepare field definitions for a given GraphQL type by giving plugins a chance to modify them.
      *
-     * @param array $fields
-     * @param string $typeName
      * @return array
      */
     public function prepareFieldDefinitions(array $fields, string $typeName): array
@@ -1593,11 +1568,6 @@ class Gql extends Component
     /**
      * Generate a cache key for the GraphQL operation. Returns null if caching is disabled or unable to generate one.
      *
-     * @param GqlSchema $schema
-     * @param string $query
-     * @param mixed $rootValue
-     * @param array|null $variables
-     * @param string|null $operationName
      * @return string|null
      */
     private function _getCacheKey(
@@ -1753,7 +1723,6 @@ class Gql extends Component
     /**
      * Get GraphQL query definitions
      *
-     * @param GqlSchema|null $schema
      * @return GqlDirective[]
      */
     private function _loadGqlDirectives(?GqlSchema $schema): array
@@ -2298,7 +2267,6 @@ class Gql extends Component
     /**
      * Gets a schema's record by uid.
      *
-     * @param string $uid
      * @return GqlSchemaRecord
      */
     private function _getSchemaRecord(string $uid): GqlSchemaRecord
@@ -2309,8 +2277,6 @@ class Gql extends Component
 
     /**
      * Save a GQL Token record based on the model.
-     *
-     * @param GqlToken $token
      */
     private function _saveTokenInternal(GqlToken $token): void
     {

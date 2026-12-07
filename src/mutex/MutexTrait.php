@@ -105,7 +105,6 @@ trait MutexTrait
     }
 
     /**
-     * @param string $name
      * @return string
      */
     private function _name(string $name): string

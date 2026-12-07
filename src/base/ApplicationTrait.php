@@ -491,8 +491,6 @@ trait ApplicationTrait
 
     /**
      * Sets Craft's record of whether it's installed
-     *
-     * @param bool|null $value
      */
     public function setIsInstalled(?bool $value = true): void
     {
@@ -527,7 +525,6 @@ trait ApplicationTrait
      *
      * If Craft is already fully initialized, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.3.5
      */
     public function onInit(callable $callback): void
@@ -546,7 +543,6 @@ trait ApplicationTrait
      *
      * If the request is already ending, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.11
      */
     public function onAfterRequest(callable $callback): void
@@ -920,7 +916,6 @@ trait ApplicationTrait
     /**
      * Updates the info row.
      *
-     * @param Info $info
      * @param string[]|null $attributeNames The attributes to save
      * @return bool
      */
@@ -1739,7 +1734,6 @@ trait ApplicationTrait
     /**
      * Enables or disables Maintenance Mode
      *
-     * @param bool $value
      * @return bool
      */
     private function _setMaintenanceMode(bool $value): bool

@@ -392,7 +392,6 @@ class View extends \yii\web\View
     /**
      * Returns the Twig environment.
      *
-     * @param string|null $templateMode
      * @return Environment
      */
     public function getTwig(?string $templateMode = null): Environment
@@ -405,7 +404,6 @@ class View extends \yii\web\View
     /**
      * Sets the Twig environment for the current template mode.
      *
-     * @param Environment $twig
      * @since 5.6.0
      */
     public function setTwig(Environment $twig): void
@@ -492,8 +490,6 @@ class View extends \yii\web\View
 
     /**
      * Registers a new Twig extension both CP and site templates.
-     *
-     * @param ExtensionInterface $extension
      */
     public function registerTwigExtension(ExtensionInterface $extension): void
     {
@@ -504,7 +500,6 @@ class View extends \yii\web\View
     /**
      * Registers a new Twig extension for CP templates.
      *
-     * @param ExtensionInterface $extension
      * @since 5.5.0
      */
     public function registerCpTwigExtension(ExtensionInterface $extension): void
@@ -529,7 +524,6 @@ class View extends \yii\web\View
     /**
      * Registers a new Twig extension for site templates.
      *
-     * @param ExtensionInterface $extension
      * @since 5.5.0
      */
     public function registerSiteTwigExtension(ExtensionInterface $extension): void
@@ -897,7 +891,6 @@ class View extends \yii\web\View
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
      *
-     * @param string $template
      * @return string
      */
     public function normalizeObjectTemplate(string $template): string
@@ -1784,7 +1777,6 @@ JS;
      * Note that delta input names will only be registered if delta registration is active
      * (see [[getIsDeltaRegistrationActive()]]).
      *
-     * @param string $inputName
      * @param bool $forceModified Whether the name should be considered modified regardless of the initial form value
      * @since 3.4.0
      */
@@ -1815,8 +1807,6 @@ JS;
     /**
      * Sets the initial value of a delta input name.
      *
-     * @param string $inputName
-     * @param mixed $value
      * @see getInitialDeltaValues()
      * @since 3.4.6
      */
@@ -1842,7 +1832,6 @@ JS;
     /**
      * Sets whether delta input name registration is active.
      *
-     * @param bool $active
      * @see registerDeltaName()
      * @since 3.4.0
      */
@@ -1942,8 +1931,6 @@ JS;
 
     /**
      * Sets the base path that templates should be found in.
-     *
-     * @param string $templatesPath
      */
     public function setTemplatesPath(string $templatesPath): void
     {
@@ -2511,7 +2498,6 @@ JS;
      * Ensures that a template name isn't null, and that it doesn't lead outside the template folder. Borrowed from
      * [[\Twig\Loader\FilesystemLoader]].
      *
-     * @param string $name
      * @throws TwigLoaderError
      */
     private function _validateTemplateName(string $name): void
@@ -2652,7 +2638,6 @@ JS;
     }
 
     /**
-     * @param string $property
      * @param string[] $names
      */
     private function _setJsProperty(string $property, array $names): void
@@ -2766,7 +2751,6 @@ JS;
     /**
      * Renders an element’s chip HTML.
      *
-     * @param array $context
      * @return string|null
      */
     private function _elementChipHtml(array $context): ?string

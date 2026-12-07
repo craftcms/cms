@@ -177,10 +177,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Generates a memoization key.
      *
-     * @param string $method
-     * @param string $key
-     * @param mixed $value
-     * @param bool $strict
      * @return string
      */
     private function _memKey(string $method, string $key, mixed $value, bool $strict): string

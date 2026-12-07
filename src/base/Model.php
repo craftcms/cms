@@ -137,8 +137,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
 
     /**
      * Normalizes a validation rule.
-     *
-     * @param array|Validator $rule
      */
     private function _normalizeRule(array|Validator &$rule): void
     {

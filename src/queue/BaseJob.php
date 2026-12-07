@@ -85,7 +85,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
      * so it can be lazy-translated for users’ preferred languages rather that the current app language.
      * :::
      *
-     * @param \yii\queue\Queue|QueueInterface $queue
      * @param float $progress A number between 0 and 1
      * @param string|null $label The progress label
      */

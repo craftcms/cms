@@ -127,7 +127,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the field’s value.
      *
-     * @param ElementInterface|null $element
      * @return mixed
      */
     protected function value(?ElementInterface $element = null): mixed
@@ -138,7 +137,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the field’s validation errors.
      *
-     * @param ElementInterface|null $element
      * @return string[]
      */
     protected function errors(?ElementInterface $element = null): array
@@ -928,7 +926,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether field supports copying its value across sites.
      *
-     * @param ElementInterface $element
      * @return bool
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
@@ -954,7 +951,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns a “Copy field handle” action menu item definition for [[actionMenuItems()]].
      *
-     * @param array $config
      * @return array
      * @since 5.9.0
      */
@@ -996,8 +992,6 @@ JS, [
      * Return the HTML that should be shown for the native field in the card preview.
      * It can be used outside an element context, e.g. in a card view designer.
      *
-     * @param mixed $value
-     * @param ElementInterface|null $element
      * @return string
      * @since 5.5.0
      */

@@ -363,8 +363,6 @@ class UsersController extends Controller
      *
      * Used for logging in with a password or passkey.
      *
-     * @param User $user
-     * @param int $duration
      * @return Response
      * @throws ServiceUnavailableHttpException
      * @since 5.0.0
@@ -500,8 +498,6 @@ class UsersController extends Controller
     /**
      * Logs a user in for impersonation via an impersonation token.
      *
-     * @param int $userId
-     * @param int $prevUserId
      * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
@@ -540,7 +536,6 @@ class UsersController extends Controller
     /**
      * Ensures that the current user has permission to impersonate the given user.
      *
-     * @param User $user
      * @throws ForbiddenHttpException
      */
     private function _enforceImpersonatePermission(User $user): void
@@ -1124,7 +1119,6 @@ class UsersController extends Controller
     /**
      * User index
      *
-     * @param string|null $source
      * @return Response
      * @since 5.3.0
      */
@@ -2725,8 +2719,6 @@ JS, ['users/token-modal']);
     /**
      * Handles a failed login attempt.
      *
-     * @param string|null $authError
-     * @param User|null $user
      * @return Response|null
      * @throws ServiceUnavailableHttpException
      */
@@ -2851,7 +2843,6 @@ JS, ['users/token-modal']);
      * Redirects the user after a successful login attempt, or if they visited the Login page while they were already
      * logged in.
      *
-     * @param User $user
      * @return Response
      */
     private function _handleSuccessfulLogin(User $user): Response
@@ -2882,7 +2873,6 @@ JS, ['users/token-modal']);
     /**
      * Renders the Set Password template for a given user.
      *
-     * @param array $variables
      * @return Response
      */
     private function _renderSetPasswordTemplate(array $variables): Response
@@ -2970,7 +2960,6 @@ JS, ['users/token-modal']);
     }
 
     /**
-     * @param User $user
      * @throws Throwable if reasons
      */
     private function _processUserPhoto(User $user): void
@@ -3040,8 +3029,6 @@ JS, ['users/token-modal']);
     /**
      * Returns a user model for a public registration response, populated solely from the submitted values.
      *
-     * @param string|null $email
-     * @param string $fieldsLocation
      * @return User
      */
     private function _publicRegistrationResponseModel(?string $email, string $fieldsLocation): User
@@ -3058,8 +3045,6 @@ JS, ['users/token-modal']);
     /**
      * Saves new permissions on the user
      *
-     * @param User $user
-     * @param User $currentUser
      * @throws ForbiddenHttpException if the user account doesn't have permission to assign the attempted permissions
      */
     private function _saveUserPermissions(User $user, User $currentUser): void
@@ -3108,8 +3093,6 @@ JS, ['users/token-modal']);
     /**
      * Saves user groups on a user.
      *
-     * @param User $user
-     * @param User $currentUser
      * @throws ForbiddenHttpException if the user account doesn't have permission to assign the attempted groups
      */
     private function _saveUserGroups(User $user, User $currentUser): void
@@ -3205,7 +3188,6 @@ JS, ['users/token-modal']);
     }
 
     /**
-     * @param User|null $user
      * @return Response
      * @throws HttpException if the verification code is invalid
      */
@@ -3318,7 +3300,6 @@ JS, ['users/token-modal']);
 
     /**
      * @param string[] $errors
-     * @param string|null $loginName
      * @return Response|null
      * @throws \Exception
      */
@@ -3341,7 +3322,6 @@ JS, ['users/token-modal']);
     /**
      * Renders the user photo template.
      *
-     * @param User $user
      * @return Response
      */
     private function _renderPhotoTemplate(User $user): Response

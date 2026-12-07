@@ -139,8 +139,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param array $data
-     * @param string|null $idpIdentifier
      * @return User|null
      * @throws \yii\base\InvalidConfigException
      */
@@ -175,8 +173,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
      * @return User
      * @throws \Throwable
      * @throws \craft\errors\ElementNotFoundException
@@ -218,8 +214,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
      * @return bool
      * @throws \Throwable
      */
@@ -255,7 +249,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
      * @throws \Throwable
      */
     private function enableUser(User $user): void
@@ -283,8 +276,6 @@ abstract class BaseExternalProvider extends BaseProvider
     /**
      * Find or create, populate and sync a provider resource user to Craft User
      *
-     * @param array $data
-     * @param string|null $idpIdentifier
      * @return User
      * @throws \Throwable
      * @throws \craft\errors\ElementNotFoundException
@@ -306,9 +297,6 @@ abstract class BaseExternalProvider extends BaseProvider
 
     /**
      * Populate a User
-     *
-     * @param User $user
-     * @param array $data
      *
      * @return User
      */
@@ -335,7 +323,6 @@ abstract class BaseExternalProvider extends BaseProvider
     /**
      * Normalize a callback
      *
-     * @param mixed $callback
      * @param string|null $defaultClass
      * @return callable|null
      * @throws \yii\base\InvalidConfigException

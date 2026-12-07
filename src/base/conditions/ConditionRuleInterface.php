@@ -74,8 +74,6 @@ interface ConditionRuleInterface extends ComponentInterface
 
     /**
      * Sets the condition associated with this rule.
-     *
-     * @param ConditionInterface $condition
      */
     public function setCondition(ConditionInterface $condition): void;
 
@@ -95,8 +93,6 @@ interface ConditionRuleInterface extends ComponentInterface
 
     /**
      * Sets whether the rule’s type selector should be autofocused.
-     *
-     * @param bool $autofocus
      */
     public function setAutofocus(bool $autofocus = true): void;
 }

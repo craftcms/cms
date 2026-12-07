@@ -35,7 +35,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
     /**
      * Return true if a path has been modified over the lifetime of this project config set.
      *
-     * @param string $path
      * @return bool
      */
     public function getHasPathBeenModified(string $path): bool
@@ -45,13 +44,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
 
     /**
      * Commit changes by firing the appropriate events and updating the appropriate storages.
-     *
-     * @param mixed $oldValue
-     * @param mixed $newValue
-     * @param string $path
-     * @param bool $triggerUpdate
-     * @param string|null $message
-     * @param bool $force
      */
     public function commitChanges(mixed $oldValue, mixed $newValue, string $path, bool $triggerUpdate = false, ?string $message = null, bool $force = false): void
     {
@@ -111,7 +103,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
      * Update the internal data storage.
      *
      * @param string|string[] $path
-     * @param mixed $value
      */
     protected function setInternal(string|array $path, mixed $value): void
     {
@@ -177,8 +168,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
     /**
      * Set all the contained project config names to the buffer.
      *
-     * @param string $lastPathSegment
-     * @param array $data
      * @deprecated in 4.4.17
      */
     protected function setContainedProjectConfigNames(string $lastPathSegment, array $data): void
@@ -199,8 +188,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
     /**
      * Mark any contained project config names for removal.
      *
-     * @param string $lastPathSegment
-     * @param array $data
      * @deprecated in 4.4.17
      */
     protected function removeContainedProjectConfigNames(string $lastPathSegment, array $data): void

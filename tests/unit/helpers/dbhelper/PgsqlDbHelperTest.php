@@ -26,8 +26,6 @@ class PgsqlDbHelperTest extends TestCase
 {
     /**
      * @dataProvider sqlTypesDataProvider
-     * @param string $type
-     * @param bool $supported
      * @throws NotSupportedException
      */
     public function testTypeSupport(string $type, bool $supported): void
@@ -37,8 +35,6 @@ class PgsqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider getTextualColumnStorageCapacityDataProvider
-     * @param int|null|false $expected
-     * @param string $columnType
      */
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
@@ -47,11 +43,6 @@ class PgsqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider parseParamDataProvider
-     * @param string|array $expected
-     * @param string $column
-     * @param mixed $value
-     * @param string $defaultOperator
-     * @param bool $caseInsensitive
      */
     public function testParseParam(string|array $expected, string $column, mixed $value, string $defaultOperator = '=', bool $caseInsensitive = false): void
     {
@@ -60,8 +51,6 @@ class PgsqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider getTextualColumnTypeByContentLengthDataProvider
-     * @param string $expected
-     * @param int $contentLength
      * @throws Exception
      */
     public function testGetTextualColumnTypeByContentLength(string $expected, int $contentLength): void

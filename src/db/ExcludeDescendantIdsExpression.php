@@ -29,7 +29,6 @@ class ExcludeDescendantIdsExpression implements ExpressionInterface
     }
 
     /**
-     * @param array $params
      * @return string
      */
     public function getSql(array &$params): string

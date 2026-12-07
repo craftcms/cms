@@ -43,9 +43,6 @@ class QueueLogBehavior extends VerboseBehavior
         ];
     }
 
-    /**
-     * @param ExecEvent $event
-     */
     public function beforeExec(ExecEvent $event): void
     {
         if (!$this->_jobExecuted) {

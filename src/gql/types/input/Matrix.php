@@ -28,7 +28,6 @@ class Matrix extends InputObjectType
     /**
      * Create the type for a Matrix field.
      *
-     * @param MatrixField $context
      * @return mixed
      */
     public static function getType(MatrixField $context): mixed
@@ -106,7 +105,6 @@ class Matrix extends InputObjectType
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
      *
-     * @param mixed $value
      * @return mixed
      */
     public static function normalizeValue(mixed $value): mixed

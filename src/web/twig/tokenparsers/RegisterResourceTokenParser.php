@@ -159,7 +159,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @param Token $token
      * @return bool
      */
     public function decideBlockEnd(Token $token): bool

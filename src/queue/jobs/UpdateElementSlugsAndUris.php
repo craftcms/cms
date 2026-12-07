@@ -97,9 +97,6 @@ class UpdateElementSlugsAndUris extends BaseJob
 
     /**
      * Updates the given elements’ slugs and URIs
-     *
-     * @param Queue|QueueInterface $queue
-     * @param ElementQueryInterface $query
      */
     private function _processElements(Queue|QueueInterface $queue, ElementQueryInterface $query): void
     {

@@ -120,8 +120,6 @@ class Assets extends Component
      * If no site ID is passed, the asset will be returned in the current site if it exists there,
      * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
      *
-     * @param int $assetId
-     * @param int|null $siteId
      * @return Asset|null
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
@@ -142,7 +140,6 @@ class Assets extends Component
     /**
      * Gets the total number of assets that match a given criteria.
      *
-     * @param mixed $criteria
      * @return int
      */
     public function getTotalAssets(mixed $criteria = null): int
@@ -162,9 +159,6 @@ class Assets extends Component
     /**
      * Replace an asset's file.
      *
-     * @param Asset $asset
-     * @param string $pathOnServer
-     * @param string $filename
      * @param string|null $mimeType The default MIME type to use, if it can’t be determined based on the server path
      */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
@@ -239,7 +233,6 @@ class Assets extends Component
     /**
      * Save a volume folder.
      *
-     * @param VolumeFolder $folder
      * @throws FsObjectExistsException if a folder already exists with such a name
      * @throws FsException if unable to create the directory on volume
      * @throws AssetException if invalid folder provided
@@ -274,8 +267,6 @@ class Assets extends Component
     /**
      * Renames a folder by its ID.
      *
-     * @param int $folderId
-     * @param string $newName
      * @return string The new folder name after cleaning it.
      * @throws AssetOperationException If the folder to be renamed can't be found or trying to rename the top folder.
      * @throws FsObjectExistsException
@@ -355,7 +346,6 @@ class Assets extends Component
     /**
      * Deletes a folder by its ID.
      *
-     * @param int|array $folderIds
      * @param bool $deleteDir Should the volume directory be deleted along the record, if applicable. Defaults to true.
      * @throws InvalidConfigException if the volume cannot be fetched from folder.
      */
@@ -402,7 +392,6 @@ class Assets extends Component
     /**
      * Returns a list of hierarchical folders for the given volume IDs, indexed by volume ID.
      *
-     * @param array $volumeIds
      * @param array $additionalCriteria additional criteria for filtering the tree
      * @return array
      * @deprecated in 4.4.0
@@ -440,7 +429,6 @@ class Assets extends Component
     /**
      * Returns the folder tree for assets by a folder ID.
      *
-     * @param int $folderId
      * @return array
      * @deprecated in 4.4.0
      */
@@ -458,7 +446,6 @@ class Assets extends Component
     /**
      * Returns a folder by its ID.
      *
-     * @param int $folderId
      * @return VolumeFolder|null
      */
     public function getFolderById(int $folderId): ?VolumeFolder
@@ -477,7 +464,6 @@ class Assets extends Component
     /**
      * Returns a folder by its UUID.
      *
-     * @param string $folderUid
      * @return VolumeFolder|null
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
@@ -496,7 +482,6 @@ class Assets extends Component
     /**
      * Finds folders that match a given criteria.
      *
-     * @param mixed $criteria
      * @return VolumeFolder[]
      */
     public function findFolders(mixed $criteria = []): array
@@ -536,8 +521,6 @@ class Assets extends Component
     /**
      * Returns all of the folders that are descendants of a given folder.
      *
-     * @param VolumeFolder $parentFolder
-     * @param string $orderBy
      * @param bool $withParent Whether the parent folder should be included in the results
      * @param bool $asTree Whether the folders should be returned hierarchically
      * @return array<int,VolumeFolder> The descendant folders, indexed by their IDs
@@ -586,7 +569,6 @@ class Assets extends Component
     /**
      * Finds the first folder that matches a given criteria.
      *
-     * @param mixed $criteria
      * @return VolumeFolder|null
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
@@ -643,7 +625,6 @@ class Assets extends Component
     /**
      * Gets the total number of folders that match a given criteria.
      *
-     * @param mixed $criteria
      * @return int
      */
     public function getTotalFolders(mixed $criteria): int
@@ -687,7 +668,6 @@ class Assets extends Component
     /**
      * Returns the URL for an asset, possibly with a given transform applied.
      *
-     * @param Asset $asset
      * @param ImageTransform|string|array|null $transform
      * @return string|null
      * @throws InvalidConfigException
@@ -758,9 +738,6 @@ class Assets extends Component
     /**
      * Returns an image asset’s URL, scaled to fit within a max width and height.
      *
-     * @param Asset $asset
-     * @param int $maxWidth
-     * @param int $maxHeight
      * @return string
      * @throws NotSupportedException if the asset’s volume doesn’t have a filesystem with public URLs
      * @since 4.0.0
@@ -801,7 +778,6 @@ class Assets extends Component
      * Returns a generic file extension icon path, that can be used as a fallback
      * for assets that don't have a normal thumbnail.
      *
-     * @param Asset $asset
      * @return string
      * @deprecated in 4.0.0. [[AssetsHelper::iconSvg()]] or [[Asset::getThumbSvg()]] should be used instead.
      */
@@ -910,7 +886,6 @@ class Assets extends Component
      * Ensures a folder entry exists in the DB for the full path. Depending on the use, it’s also possible to ensure a physical folder exists.
      *
      * @param string $fullPath The path to ensure the folder exists at.
-     * @param Volume $volume
      * @param bool $justRecord If set to false, will also make sure the physical folder exists on the volume.
      * @return VolumeFolder
      * @throws VolumeException if something went catastrophically wrong creating the folder.
@@ -964,8 +939,6 @@ class Assets extends Component
 
     /**
      * Store a folder by model
-     *
-     * @param VolumeFolder $folder
      */
     public function storeFolderRecord(VolumeFolder $folder): void
     {
@@ -1030,7 +1003,6 @@ class Assets extends Component
      * If no user is provided, the currently-logged in user will be used (if there is one), or a folder named after
      * the current session ID.
      *
-     * @param User|null $user
      * @return VolumeFolder
      * @throws VolumeException
      */
@@ -1101,7 +1073,6 @@ class Assets extends Component
     /**
      * Returns the asset preview handler for a given asset, or `null` if the asset is not previewable.
      *
-     * @param Asset $asset
      * @return AssetPreviewHandlerInterface|null
      * @since 3.4.0
      */
@@ -1170,9 +1141,6 @@ class Assets extends Component
 
     /**
      * Applies WHERE conditions to a DbCommand query for folders.
-     *
-     * @param Query $query
-     * @param FolderCriteria $criteria
      */
     private function _applyFolderConditions(Query $query, FolderCriteria $criteria): void
     {

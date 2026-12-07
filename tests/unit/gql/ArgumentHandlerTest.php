@@ -37,8 +37,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether it's possible to modify fields
      *
      * @dataProvider integrationTestDataProvider
-     * @param string $argumentString
-     * @param array $expectedResult
      * @throws Exception
      */
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
@@ -92,9 +90,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
      * @dataProvider relationArgumentHandlerProvider
-     * @param array $handlers
-     * @param array $arguments
-     * @param array $expectedRelatedTo
      * @throws InvalidConfigException
      */
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void

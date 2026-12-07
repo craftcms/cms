@@ -36,7 +36,6 @@ abstract class InterfaceType
     /**
      * Resolve an element type name.
      *
-     * @param Element $element
      * @return string
      * @since 3.5.0
      */

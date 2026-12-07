@@ -83,7 +83,6 @@ class CacheTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @param Token $token
      * @return bool
      */
     public function decideCacheEnd(Token $token): bool

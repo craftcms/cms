@@ -44,8 +44,6 @@ class ImagesTest extends TestCase
 
     /**
      * @dataProvider checkMemoryForImageDataProvider
-     * @param bool $expected
-     * @param string $filePath
      */
     public function testCheckMemoryForImage(bool $expected, string $filePath): void
     {

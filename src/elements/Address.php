@@ -241,8 +241,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns an address attribute label.
      *
-     * @param string $attribute
-     * @param string $countryCode
      * @return string|null
      * @deprecated in 4.3.0. [[\craft\services\Addresses::getFieldLabel()]] should be used instead.
      */

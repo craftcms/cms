@@ -54,8 +54,6 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider exceptionTypeAndNameDataProvider
-     * @param Error $twigError
-     * @param string $message
      */
     public function testGetExceptionName(Error $twigError, string $message): void
     {
@@ -64,10 +62,7 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider getTypeUrlDataProvider
-     * @param string|null $expected
-     * @param string $class
      * @phpstan-param class-string $class
-     * @param string|null $method
      * @throws ReflectionException
      */
     public function testGetTypeUrl(?string $expected, string $class, ?string $method): void
@@ -85,8 +80,6 @@ class ErrorHandlerTest extends TestCase
 
     /**
      * @dataProvider isCoreFileDataProvider
-     * @param bool $expected
-     * @param string $file
      */
     public function testIsCoreFile(bool $expected, string $file): void
     {

@@ -365,7 +365,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Parses the 'install` param and returns handle => version pairs.
      *
-     * @param array $installParam
      * @return array
      * @throws BadRequestHttpException
      */
@@ -387,8 +386,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Returns whether Craft/a plugin can be updated to a given version.
      *
-     * @param string $handle
-     * @param string $toVersion
      * @return bool
      * @throws BadRequestHttpException if the handle is invalid
      */

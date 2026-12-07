@@ -19,7 +19,6 @@ use craft\elements\User as UserElement;
 class User
 {
     /**
-     * @param UserElement $user
      * @return string|null
      */
     public static function getAuthStatus(UserElement $user): ?string
@@ -69,7 +68,6 @@ class User
     }
 
     /**
-     * @param UserElement|null $user
      * @return string|null
      */
     public static function getAuthFailureMessage(?UserElement $user): ?string
@@ -102,8 +100,6 @@ class User
     }
 
     /**
-     * @param string|null $authError
-     * @param UserElement|null $user
      * @return array{0:string,1:string}
      * @since 5.8.10
      */
@@ -122,8 +118,6 @@ class User
     }
 
     /**
-     * @param string|null $authError
-     * @param UserElement|null $user
      * @return string
      * @deprecated in 5.8.10
      */

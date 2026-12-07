@@ -996,8 +996,6 @@ class Asset extends Element
     /**
      * Transforms an VolumeFolderModel into a source info array.
      *
-     * @param VolumeFolder $folder
-     * @param User|null $user
      * @return array
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
@@ -1329,8 +1327,6 @@ class Asset extends Element
 
     /**
      * Sets the volume’s ID.
-     *
-     * @param int|null $id
      */
     public function setVolumeId(?int $id = null): void
     {
@@ -1582,8 +1578,6 @@ class Asset extends Element
     /**
      * Returns whether the user can save the asset in the given folder.
      *
-     * @param User $user
-     * @param int $folderId
      * @param array $checkedVolumeIds The IDs of volumes the user is already known to be able to save the asset in
      * @return bool
      */
@@ -2335,7 +2329,6 @@ JS, [
     /**
      * Sets the asset's uploader.
      *
-     * @param User|null $uploader
      * @since 3.4.0
      */
     public function setUploader(?User $uploader = null): void
@@ -2557,8 +2550,6 @@ JS, [
     /**
      * Returns preview thumb image HTML.
      *
-     * @param int $desiredWidth
-     * @param int $desiredHeight
      * @return string
      * @since 3.4.0
      */
@@ -2623,7 +2614,6 @@ JS, [
     /**
      * Sets the filename (with extension).
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public function setFilename(string $filename): void
@@ -2677,7 +2667,6 @@ JS, [
     /**
      * Sets the file’s MIME type.
      *
-     * @param string|null $mimeType
      * @since 5.8.0
      */
     public function setMimeType(?string $mimeType): void
@@ -2942,7 +2931,6 @@ JS, [
     /**
      * Sets the asset's focal point.
      *
-     * @param array|string|null $value
      * @throws \InvalidArgumentException if $value is invalid
      */
     public function setFocalPoint(array|string|null $value): void
@@ -4005,7 +3993,6 @@ JS;
     /**
      * Returns a normalized temp path or false, if realpath fails.
      *
-     * @param string|false $path
      * @return string|false
      */
     private function _normalizeTempPath(string|false $path): string|false
@@ -4037,7 +4024,6 @@ JS;
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
      *
-     * @param string $filePath
      * @return string|null
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
@@ -4135,7 +4121,6 @@ JS;
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
      *
-     * @param string $filePath
      * @return string|null
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string

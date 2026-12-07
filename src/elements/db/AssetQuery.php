@@ -1039,9 +1039,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(?bool $value, string $permissionPrefix, string $peerPermissionPrefix): void

@@ -81,8 +81,6 @@ class CategoryGroup_SiteSettings extends Model
 
     /**
      * Sets the group.
-     *
-     * @param CategoryGroup $group
      */
     public function setGroup(CategoryGroup $group): void
     {

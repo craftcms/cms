@@ -92,10 +92,6 @@ class CommandTest
     /**
      * CommandTest constructor.
      *
-     * @param ConsoleTest $consoleTest
-     * @param string $command
-     * @param array $parameters
-     * @param bool $ignoreStdOut
      * @throws InvalidConfigException
      */
     public function __construct(ConsoleTest $consoleTest, string $command, array $parameters = [], bool $ignoreStdOut = false)
@@ -122,7 +118,6 @@ class CommandTest
     }
 
     /**
-     * @param int $value
      * @return CommandTest
      */
     public function exitCode(int $value): CommandTest
@@ -132,7 +127,6 @@ class CommandTest
     }
 
     /**
-     * @param iterable|string $desiredOutput
      * @return CommandTest
      */
     public function stdout(iterable|string $desiredOutput): CommandTest
@@ -144,8 +138,6 @@ class CommandTest
     }
 
     /**
-     * @param iterable|string $desiredOutput
-     * @param bool $withScriptName
      * @return CommandTest
      */
     public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): CommandTest
@@ -158,7 +150,6 @@ class CommandTest
     }
 
     /**
-     * @param iterable|string $desiredOutput
      * @return CommandTest
      */
     public function stderr(iterable|string $desiredOutput): CommandTest
@@ -170,9 +161,6 @@ class CommandTest
     }
 
     /**
-     * @param string $prompt
-     * @param mixed $returnValue
-     * @param array $options
      * @return CommandTest
      */
     public function prompt(string $prompt, mixed $returnValue, array $options = []): CommandTest
@@ -186,9 +174,6 @@ class CommandTest
     }
 
     /**
-     * @param string $message
-     * @param mixed $returnValue
-     * @param bool $default
      * @return CommandTest
      */
     public function confirm(string $message, mixed $returnValue, bool $default = false): CommandTest
@@ -202,9 +187,6 @@ class CommandTest
     }
 
     /**
-     * @param string $prompt
-     * @param mixed $returnValue
-     * @param array $options
      * @return CommandTest
      */
     public function select(string $prompt, mixed $returnValue, array $options = []): CommandTest
@@ -337,8 +319,6 @@ class CommandTest
     }
 
     /**
-     * @param string $out
-     * @param string $type
      * @return CommandTestItem
      */
     protected function runHandlerCheck(string $out, string $type): CommandTestItem
@@ -373,7 +353,6 @@ class CommandTest
     }
 
     /**
-     * @param array $config
      * @return CommandTest
      */
     protected function addEventChainItem(array $config): CommandTest

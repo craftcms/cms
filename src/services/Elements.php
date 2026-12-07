@@ -722,7 +722,6 @@ class Elements extends Component
      *
      * The value will only be used if it is less than the currently stored expiration date.
      *
-     * @param DateTime $expiryDate
      * @since 4.3.0
      */
     public function setCacheExpiryDate(DateTime $expiryDate): void
@@ -741,7 +740,6 @@ class Elements extends Component
     /**
      ** Stores cache invalidation info for a given element.
      *
-     * @param ElementInterface $element
      * @since 4.5.0
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
@@ -874,7 +872,6 @@ class Elements extends Component
     /**
      * Invalidates caches for the given element.
      *
-     * @param ElementInterface $element
      * @since 3.5.0
      */
     public function invalidateCachesForElement(ElementInterface $element): void
@@ -996,7 +993,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      */
     public function getElementById(int $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
@@ -1016,7 +1012,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      * @since 3.5.13
      */
@@ -1034,7 +1029,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      */
     private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
@@ -1300,7 +1294,6 @@ class Elements extends Component
     /**
      * Tracks an element as being affected by any active bulk operations.
      *
-     * @param ElementInterface $element
      * @since 5.0.0
      */
     public function trackElementInBulkOps(ElementInterface $element): void
@@ -1336,7 +1329,6 @@ class Elements extends Component
      * Ensures that we’re tracking element saves and deletes as part of a bulk operation, then executes the given
      * callback function.
      *
-     * @param callable $callback
      * @return mixed
      * @since 5.3.0
      */
@@ -1453,7 +1445,6 @@ class Elements extends Component
     /**
      * Sets the URI on an element.
      *
-     * @param ElementInterface $element
      * @throws OperationAbortedException if a unique URI could not be found
      * @since 4.6.0
      */
@@ -2720,7 +2711,6 @@ class Elements extends Component
     /**
      * Deletes an element in the site it’s loaded in.
      *
-     * @param ElementInterface $element
      * @since 4.4.0
      */
     public function deleteElementForSite(ElementInterface $element): void
@@ -2846,7 +2836,6 @@ class Elements extends Component
     /**
      * Restores an element.
      *
-     * @param ElementInterface $element
      * @return bool Whether the element was restored successfully
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -2975,8 +2964,6 @@ class Elements extends Component
     /**
      * Returns the recent activity for an element.
      *
-     * @param ElementInterface $element
-     * @param int|null $excludeUserId
      * @return ElementActivity[]
      * @since 4.5.0
      */
@@ -3076,9 +3063,7 @@ class Elements extends Component
     /**
      * Tracks new activity for an element.
      *
-     * @param ElementInterface $element
      * @param ElementActivity::TYPE_* $type $type
-     * @param User|null $user
      * @since 4.5.0
      */
     public function trackActivity(ElementInterface $element, string $type, ?User $user = null): void
@@ -3396,7 +3381,6 @@ class Elements extends Component
     /**
      * Normalizes a `with` element query param into an array of eager-loading plans.
      *
-     * @param string|array $with
      * @phpstan-param string|array<EagerLoadPlan|array|string> $with
      * @return EagerLoadPlan[]
      * @since 3.5.0
@@ -3945,7 +3929,6 @@ class Elements extends Component
      * regardless of whether it’s being resaved
      * @param bool $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether all the element’s content should be saved. When false (default) only dirty fields will be saved.
-     * @param Element_SiteSettingsRecord|null $siteSettingsRecord
      * @return bool
      * @throws ElementNotFoundException if $element has an invalid $id
      * @throws UnsupportedSiteException if the element is being saved for a site it doesn’t support
@@ -4582,7 +4565,6 @@ class Elements extends Component
      * Executes the given callback function within an element save scope, which lasts until the outermost
      * element save completes.
      *
-     * @param callable $callback
      * @return mixed
      */
     private function _ensureSaveScope(callable $callback): mixed
@@ -4665,7 +4647,6 @@ class Elements extends Component
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
      * states, so it follows this element’s; `trashed(null)` matches either.
      *
-     * @param ElementInterface $element
      * @return ElementQueryInterface
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
@@ -4679,9 +4660,6 @@ class Elements extends Component
     /**
      * Returns an element’s copy in another site, whatever its status, if it has the given archived state.
      *
-     * @param ElementInterface $element
-     * @param int $siteId
-     * @param bool $archived
      * @return ElementInterface|null
      * @see _otherSiteElements()
      */
@@ -4696,14 +4674,12 @@ class Elements extends Component
     /**
      * Propagates an element to a different site
      *
-     * @param ElementInterface $element
      * @param array $supportedSites The element’s supported site info, indexed by site ID
      * @param int $siteId The site ID being propagated to
      * @param ElementInterface|false|null $siteElement The element loaded for the propagated site
      * @param-out ElementInterface $siteElement
      * @param bool $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether the element’s content should be saved
-     * @param Element_SiteSettingsRecord|null $siteSettingsRecord
      * @retrun bool
      * @throws Exception if the element couldn't be propagated
      */
@@ -4888,8 +4864,6 @@ class Elements extends Component
     }
 
     /**
-     * @param ElementInterface $siteElement
-     * @param ElementInterface $element
      * @return bool
      * @throws Throwable
      */
@@ -4972,10 +4946,6 @@ SQL;
     /**
      * Returns the replacement for a given reference tag.
      *
-     * @param ElementInterface|null $element
-     * @param string|null $attribute
-     * @param string $fallback
-     * @param string $fullMatch
      * @return string
      * @see parseRefs()
      */
@@ -5015,8 +4985,6 @@ SQL;
     /**
      * Returns whether a user is authorized to view the given element’s edit page.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */
@@ -5038,8 +5006,6 @@ SQL;
     /**
      * Returns whether a user is authorized to save the given element in its current form.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */
@@ -5061,8 +5027,6 @@ SQL;
     /**
      * Returns whether a user is authorized to save the canonical version of the given element.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 5.6.0
      */
@@ -5082,8 +5046,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */
@@ -5102,8 +5064,6 @@ SQL;
     /**
      * Returns whether a user is authorized to duplicate the given element as an unpublished draft.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 5.0.0
      */
@@ -5125,8 +5085,6 @@ SQL;
      *
      *  This should always be called in conjunction with [[canView()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 5.7.0
      */
@@ -5147,8 +5105,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */
@@ -5169,8 +5125,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */
@@ -5191,8 +5145,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
      * @return bool
      * @since 4.3.0
      */

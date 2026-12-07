@@ -228,7 +228,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns an array representation of the given throwable.
      *
-     * @param Throwable $e
      * @return array
      * @since 4.9.0
      */

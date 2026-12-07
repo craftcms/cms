@@ -37,8 +37,6 @@ class ArrayValidatorTest extends TestCase
      * they will be provided automatically.
      *
      * @dataProvider paramsToTestOnEmptyDataProvider
-     * @param ArrayValidator $validator
-     * @param string $variableName
      */
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
@@ -63,8 +61,6 @@ class ArrayValidatorTest extends TestCase
 
     /**
      * @dataProvider arrayValidatorValuesDataProvider
-     * @param mixed $inputValue
-     * @param bool $mustValidate
      */
     public function testValidation(mixed $inputValue, bool $mustValidate): void
     {

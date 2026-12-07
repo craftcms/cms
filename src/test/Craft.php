@@ -102,7 +102,6 @@ class Craft extends Yii2
      * We need to merge the config settings here as this is the earliest point in the instance's existence.
      * Doing it in _initialize() won't work as the config variables have already been added.
      *
-     * @param ModuleContainer $moduleContainer
      * @param null $config
      */
     public function __construct(ModuleContainer $moduleContainer, $config = null)
@@ -151,7 +150,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param TestInterface $test
      * @throws InvalidConfigException
      * @throws ReflectionException
      * @throws Throwable
@@ -295,7 +293,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param array $plugin
      * @throws InvalidConfigException
      * @throws Throwable
      * @throws InvalidPluginException
@@ -316,7 +313,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param mixed $path
      * @return string|false
      */
     public static function normalizePathSeparators(mixed $path): string|false
@@ -343,12 +339,6 @@ class Craft extends Yii2
 
     /**
      * Ensure that an event is triggered by the $callback() function.
-     *
-     * @param string $class
-     * @param string $eventName
-     * @param callable $callback
-     * @param string $eventInstance
-     * @param array $eventValues
      */
     public function expectEvent(
         string $class,
@@ -379,8 +369,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param ElementInterface $element
-     * @param bool $failHard
      * @return bool
      * @throws ElementNotFoundException
      * @throws Throwable
@@ -402,9 +390,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param ElementInterface $element
-     * @param bool $hardDelete
-     * @param bool $failHard
      * @return bool
      * @throws Throwable
      */
@@ -425,8 +410,6 @@ class Craft extends Yii2
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param array $searchProperties
-     * @param int $amount
      * @param bool $searchAll Whether `status(null)` and `trashed(null)` should be applied
      * @return array
      */
@@ -448,10 +431,6 @@ class Craft extends Yii2
         return $elements;
     }
 
-    /**
-     * @param callable $callable
-     * @param string $message
-     */
     public function assertTestFails(callable $callable, string $message = ''): void
     {
         $failed = false;
@@ -473,10 +452,6 @@ class Craft extends Yii2
 
     /**
      * @todo Allow passing of DateTime objects as param 2 and 3 - won't be hard to implement.
-     * @param TestInterface $test
-     * @param string $dateOne
-     * @param string $dateTwo
-     * @param float $secondsDelta
      * @throws Exception
      */
     public function assertEqualDates(TestInterface $test, string $dateOne, string $dateTwo, float $secondsDelta = 5.0): void
@@ -490,10 +465,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param Module $module
-     * @param string $component
-     * @param array $params
-     * @param array $constructorParams
      * @throws InvalidConfigException
      */
     public function mockMethods(Module $module, string $component, array $params = [], array $constructorParams = []): void
@@ -504,9 +475,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param string $component
-     * @param array $params
-     * @param array $constructorParams
      * @throws InvalidConfigException
      */
     public function mockCraftMethods(string $component, array $params = [], array $constructorParams = []): void
@@ -515,7 +483,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param array $params
      * @since 3.6.11
      */
     public function mockDbMethods(array $params = []): void
@@ -541,8 +508,6 @@ class Craft extends Yii2
     /**
      * An easy way of handling the testing of queue jobs.
      *
-     * @param string $queueItem
-     * @param array $params
      * @throws InvalidArgumentException
      */
     public function runQueue(string $queueItem, array $params = []): void
@@ -559,9 +524,6 @@ class Craft extends Yii2
         $queue->run();
     }
 
-    /**
-     * @param string $description
-     */
     public function assertPushedToQueue(string $description): void
     {
         if (\Craft::$app->getQueue() instanceof Queue) {
@@ -574,9 +536,6 @@ class Craft extends Yii2
         }
     }
 
-    /**
-     * @param string $description
-     */
     public function assertNotPushedToQueue(string $description)
     {
         if (\Craft::$app->getQueue() instanceof Queue) {
@@ -590,7 +549,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param string $fieldHandle
      * @return FieldLayout|null
      */
     public function getFieldLayoutByFieldHandle(string $fieldHandle): ?FieldLayout
@@ -607,7 +565,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param array $config
      * @return array
      */
     public function createEventItems(array $config = []): array
@@ -620,10 +577,6 @@ class Craft extends Yii2
         return $items;
     }
 
-    /**
-     * @param Event $event
-     * @param EventItem $eventRequirements
-     */
     protected function validateEventValue(Event $event, EventItem $eventRequirements): void
     {
         $eventPropItem = $event->{$eventRequirements->eventPropName};
@@ -657,7 +610,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param CodeceptionTestCase $test
      * @throws ReflectionException
      */
     protected function mockModulesAndPlugins(CodeceptionTestCase $test): void
@@ -675,7 +627,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @param CodeceptionTestCase $test
      * @param class-string<Module> $moduleClass
      * @throws ReflectionException
      */

@@ -26,8 +26,6 @@ class AppTest extends TestCase
 {
     /**
      * @dataProvider craftAppGetMethodsDataProvider
-     * @param string $instance
-     * @param array $map
      * @throws InvalidConfigException
      */
     public function testCraftAppGetMethods(string $instance, array $map): void

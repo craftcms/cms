@@ -98,9 +98,7 @@ class ElementSerializer extends \yii\base\Component
      * Elements are summarized as `{type, id, status}` plus their title and entry type, or fully serialized if their element type
      * can’t be fetched through MCP. Elements the user can’t view are omitted.
      *
-     * @param mixed $value
      * @param list<string> $paths
-     * @param bool $public
      * @param Closure(ElementInterface, list<string>, bool): ?array<string, mixed>|null $serializeNested
      * @return mixed
      */
@@ -119,7 +117,6 @@ class ElementSerializer extends \yii\base\Component
      * Returns a summary of an element, with its title and entry type when it has them, so nested elements can be told
      * apart without reading each one.
      *
-     * @param ElementInterface $element
      * @return array{type: class-string<ElementInterface>, id: int|null, status: string|null, title?: string, entryType?: string}
      */
     public function summarize(ElementInterface $element): array

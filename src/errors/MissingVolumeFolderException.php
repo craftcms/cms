@@ -37,13 +37,6 @@ class MissingVolumeFolderException extends Exception
 
     /**
      * Constructor
-     *
-     * @param AssetIndexData $indexEntry
-     * @param Volume $volume
-     * @param string $folderName
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(AssetIndexData $indexEntry, Volume $volume, string $folderName, string $message = '', int $code = 0, ?Throwable $previous = null)
     {

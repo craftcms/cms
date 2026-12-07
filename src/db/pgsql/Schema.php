@@ -73,7 +73,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
      * @return string
      * @deprecated in 5.4.0
      */
@@ -406,7 +405,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the backup format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $backupFormat
      * @since 5.2.0
      */
     public function setBackupFormat(?string $backupFormat): void
@@ -428,7 +426,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the restore format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $restoreFormat
      * @since 5.2.0
      */
     public function setRestoreFormat(?string $restoreFormat): void

@@ -288,7 +288,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param mixed $value
      * @param ElementInterface|null $element
      * @return string|null
      */
@@ -303,8 +302,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param mixed $value
-     * @param string|null $currency
      * @return string|null
      */
     private function _normalizeNumber(mixed $value, ?string $currency = null): ?string
@@ -387,7 +384,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param Currency|null $currency
      * @return int
      * @since 5.0.0
      */

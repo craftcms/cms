@@ -77,9 +77,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param array|null $internal
-     * @param array|null $external
-     * @param array $additionalConfig
      * @return ProjectConfig
      * @throws Exception
      */
@@ -124,9 +121,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param string|null $path
-     * @param bool $useExternal
-     * @param mixed $expectedValue
      * @throws Exception
      * @dataProvider getValueDataProvider
      */
@@ -137,8 +131,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param string $path
-     * @param mixed $value
      * @dataProvider setValueDataProvider
      */
     public function testSettingValue(string $path, mixed $value): void

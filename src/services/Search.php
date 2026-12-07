@@ -135,7 +135,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element defined by its element type.
      *
-     * @param ElementInterface $element
      * @param string[]|null $fieldHandles The field handles that should be indexed,
      * or `null` if all fields should be indexed.
      * @return bool Whether the indexing was a success.
@@ -226,7 +225,6 @@ class Search extends Component
     /**
      * Queues up an element to be indexed.
      *
-     * @param ElementInterface $element
      * @param string[] $fieldHandles
      * @since 5.7.0
      */
@@ -296,8 +294,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element, only if it’s queued.
      *
-     * @param int $elementId
-     * @param int $siteId
      * @param class-string<ElementInterface>|null $elementType
      * @since 5.7.0
      */
@@ -389,7 +385,6 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
-     * @param ElementQuery $elementQuery
      * @return bool
      * @since 4.8.0
      */
@@ -557,7 +552,6 @@ class Search extends Component
     /**
      * Normalizes a `search` param into a [[SearchQuery]] object.
      *
-     * @param string|array|SearchQuery $searchQuery
      * @return SearchQuery
      * @since 4.4.0
      */
@@ -638,10 +632,6 @@ SQL;
     /**
      * Returns the `searchindex` row data for a specific element attribute/field’s keywords.
      *
-     * @param ElementInterface $element
-     * @param string $keywords
-     * @param string|null $attribute
-     * @param int|null $fieldId
      * @return array|null The row data, or `null` if a `beforeIndexKeywords` event handler cancelled it
      */
     private function _keywordsRow(ElementInterface $element, string $keywords, ?string $attribute = null, ?int $fieldId = null): ?array
@@ -878,8 +868,6 @@ SQL;
     /**
      * Generates partial WHERE clause for search from given tokens
      *
-     * @param array $tokens
-     * @param bool $inclusive
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
      * @return string|false
@@ -941,7 +929,6 @@ SQL;
      * Generates a piece of WHERE clause for fallback (LIKE) search from search term
      * or returns keywords to use in a full text search clause
      *
-     * @param SearchQueryTerm $term
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
      * @return array
@@ -1061,7 +1048,6 @@ SQL;
     /**
      * Normalize term from tokens, keep a record for cache.
      *
-     * @param string $term
      * @param int|int[]|null $siteId
      * @return string
      */
@@ -1082,7 +1068,6 @@ SQL;
     /**
      * Get the fieldId for given attribute or `null` for unmatched.
      *
-     * @param string $attribute
      * @param MemoizableArray<FieldInterface>|null $customFields
      * @return int|int[]|null
      */
@@ -1161,7 +1146,6 @@ SQL;
     /**
      * Get SQL bit for sub-selects.
      *
-     * @param string $where
      * @param int|int[]|null $siteId
      * @return string|false
      */
@@ -1188,8 +1172,6 @@ SQL;
     /**
      * Whether or not to do a full text search or not.
      *
-     * @param string $keywords
-     * @param SearchQueryTerm $term
      * @return bool
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
@@ -1250,7 +1232,6 @@ SQL;
     }
 
     /**
-     * @param string $keyword
      * @return bool
      */
     private function _isSupportedFullTextWord(string $keyword): bool

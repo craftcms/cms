@@ -154,9 +154,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Constructor
-     *
-     * @param View $view
-     * @param TwigEnvironment $environment
      */
     public function __construct(View $view, TwigEnvironment $environment)
     {
@@ -371,8 +368,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param Address|null $address
-     * @param array $options
      * @param FormatterInterface|null $formatter
      * @return string
      * @since 4.0.0
@@ -389,8 +384,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Outputs a value from a Money object.
      *
-     * @param Money|null $money
-     * @param string|null $formatLocale
      * @return string|null
      */
     public function moneyFilter(?Money $money, ?string $formatLocale = null): ?string
@@ -473,8 +466,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Uppercases the first character of each word in a string.
      *
-     * @param TwigEnvironment $env
-     * @param string $string
      * @return string
      * @deprecated in 3.5.0
      */
@@ -527,9 +518,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Capitalizes a string.
      *
-     * @param string $charset
-     * @param string|null $string
-     * @param string|null $language
      * @since 5.12.0
      */
     public function capitalizeFilter(string $charset, ?string $string, ?string $language = null): string
@@ -544,8 +532,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * properties without any sandbox checks, including protected and private ones. So in a sandboxed environment,
      * traversable objects are converted with their own iterator, and other objects are treated as a single item.
      *
-     * @param bool $isSandboxed
-     * @param mixed $value
      * @return mixed
      */
     private function sandboxItems(bool $isSandboxed, mixed $value): mixed
@@ -565,10 +551,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * get if the template had accessed it directly, e.g. `item.key`. Arrow functions and `null` are returned as-is,
      * and anything else (such as key paths or callables) is rejected.
      *
-     * @param TwigEnvironment $env
-     * @param bool $isSandboxed
-     * @param mixed $key
-     * @param string $filterName
      * @return mixed
      * @throws RuntimeError if the key isn’t allowed in a sandboxed environment
      */
@@ -599,8 +581,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * comparing the array with another array. Twig’s own `==` operator requires those objects to be allowed to be cast
      * to strings in a sandboxed environment, so the values read for those comparisons must be too.
      *
-     * @param TwigEnvironment $env
-     * @param bool $isSandboxed
      * @param mixed $key The key reader returned by sandboxKey()
      * @param mixed $value The value that each read value will be compared with
      * @param bool $strict Whether the values will be compared using `===` instead
@@ -623,10 +603,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param mixed $array
-     * @param mixed $name
-     * @param bool $keepKeys
      * @return array
      * @throws RuntimeError
      * @throws SecurityError if `$array` (or one of its elements) is an object and `$name` isn’t an allowed property/method in a sandboxed environment
@@ -639,11 +615,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
      * @return bool
      * @throws RuntimeError
      */
@@ -656,11 +627,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
      * @return mixed
      * @throws RuntimeError
      */
@@ -697,9 +663,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Sorts an array.
      *
-     * @param TwigEnvironment $env
-     * @param iterable $array
-     * @param string|callable|null $arrow
      * @return array
      * @throws RuntimeError
      * @since 4.3.2
@@ -713,10 +676,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Reduces an array.
      *
-     * @param TwigEnvironment $env
-     * @param mixed $array
-     * @param mixed $arrow
-     * @param mixed $initial
      * @return mixed
      * @throws RuntimeError
      * @since 4.4.16
@@ -730,9 +689,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Maps an array.
      *
-     * @param TwigEnvironment $env
-     * @param mixed $array
-     * @param mixed $arrow
      * @return array
      * @throws RuntimeError
      * @since 4.4.16
@@ -747,11 +703,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a currency number.
      *
-     * @param mixed $value
-     * @param string|null $currency
-     * @param array $options
-     * @param array $textOptions
-     * @param bool $stripZeros
      * @return string
      * @since 3.6.0
      */
@@ -771,10 +722,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value in bytes as a size in human-readable form, for example `12 kB`.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
      * @return string
      * @since 3.6.0
      */
@@ -794,11 +741,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a decimal number.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
-     * @param string|null $locale
      * @return string
      * @since 3.6.0
      */
@@ -828,10 +770,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a percent number with "%" sign.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
      * @return string
      * @since 3.6.0
      */
@@ -851,9 +789,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a human-readable timestamp.
      *
-     * @param mixed $value
-     * @param string|null $format
-     * @param bool $withPreposition
      * @return string
      * @since 3.6.0
      */
@@ -873,8 +808,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Title-cases a string
      *
-     * @param string|null $string
-     * @param string|null $language
      * @return string
      * @since 5.12.0
      */
@@ -916,12 +849,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @param bool $keepKeys
      * @return array
      * @throws RuntimeError
      */
@@ -936,7 +863,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Inserts a non-breaking space between the last two words of a string.
      *
-     * @param string $string
      * @return string
      * @since 3.7.0
      */
@@ -948,10 +874,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns an array without certain values.
      *
-     * @param bool $isSandboxed
-     * @param mixed $arr
-     * @param mixed $exclude
-     * @param bool $strict
      * @return array
      */
     public function withoutFilter(bool $isSandboxed, mixed $arr, mixed $exclude, bool $strict = false): array
@@ -972,8 +894,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns an array without a certain key.
      *
-     * @param bool $isSandboxed
-     * @param mixed $arr
      * @param string|string[] $key
      * @return array
      * @since 3.2.0
@@ -1012,8 +932,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Parses a string for reference tags.
      *
-     * @param mixed $str
-     * @param int|null $siteId
      * @return string
      */
     public function parseRefsFilter(mixed $str, ?int $siteId = null): string
@@ -1078,7 +996,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Pushes one or more items onto the end of an array.
      *
-     * @param array $array
      * @return array
      * @since 3.5.0
      */
@@ -1093,7 +1010,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Prepends one or more items to the beginning of an array.
      *
-     * @param array $array
      * @return array
      * @since 3.5.0
      */
@@ -1108,8 +1024,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Upper-cases a string
      *
-     * @param string|null $string
-     * @param string|null $language
      * @return string
      * @since 5.12.0
      */
@@ -1121,8 +1035,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * URL-encodes a string, or an array as a query string.
      *
-     * @param bool $isSandboxed
-     * @param mixed $url
      * @return string
      * @throws RuntimeError if an array contains objects in a sandboxed environment
      * @since 5.12.2
@@ -1169,10 +1081,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * Replaces Twig's |replace filter, adding support for passing in separate
      * search and replace arrays.
      *
-     * @param mixed $str
-     * @param mixed $search
-     * @param mixed $replace
-     * @param bool|null $regex
      * @return mixed
      */
     public function replaceFilter(mixed $str, mixed $search, mixed $replace = null, ?bool $regex = null): mixed
@@ -1231,7 +1139,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Extending Twig's |date filter so we can run any translations on the output.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|DateInterval|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
@@ -1286,7 +1193,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the Atom format.
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1316,7 +1222,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the RSS format.
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1329,7 +1234,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a time.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
@@ -1366,7 +1270,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a date+time.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
@@ -1403,8 +1306,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns the passed-in value if it’s not empty; otherwise, the provided default value.
      *
-     * @param mixed $value
-     * @param mixed $default
      * @return mixed
      * @since 5.10.0
      */
@@ -1436,9 +1337,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Filters an array.
      *
-     * @param TwigEnvironment $env
-     * @param iterable $arr
-     * @param callable|null $arrow
      * @return array
      * @throws RuntimeError
      */
@@ -1464,12 +1362,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @param bool $keepKeys
      * @return array
      * @throws RuntimeError
      * @deprecated in 3.5.0. [[whereFilter()]] should be used instead.
@@ -1485,9 +1377,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Groups an array by the results of an arrow function, or value of a property.
      *
-     * @param TwigEnvironment $env
-     * @param bool $isSandboxed
-     * @param iterable $arr
      * @param callable|string $arrow The arrow function or property name that determines the group the item should be grouped in
      * @return array[] The grouped items
      * @throws RuntimeError if $arr is not of type array or Traversable
@@ -1545,7 +1434,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the HTTP format (used by HTTP headers such as `Expires`).
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1557,10 +1445,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param mixed $array
-     * @param mixed $key
-     * @param mixed $groups
      * @return array
      * @throws RuntimeError
      */
@@ -1576,9 +1460,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns the index of an item in a string or array, or -1 if it cannot be found.
      *
-     * @param mixed $haystack
-     * @param mixed $needle
-     * @param int|null $default
      * @return int|null
      */
     public function indexOfFilter(mixed $haystack, mixed $needle, ?int $default = -1): ?int
@@ -1609,7 +1490,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns the length of an array, or the total result count of a query.
      *
-     * @param TwigEnvironment $env
      * @param mixed $value A variable
      * @return int The length of the value
      * @since 4.2.0
@@ -1638,8 +1518,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Lower-cases a string
      *
-     * @param string|null $string
-     * @param string|null $language
      * @return string
      * @since 5.12.0
      */
@@ -1711,7 +1589,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Duplicates an array and sorts it with [[\craft\helpers\ArrayHelper::multisort()]].
      *
-     * @param bool $isSandboxed
      * @param mixed $array the array to be sorted. The array will be modified after calling this method.
      * @param string|callable|array $key the key(s) to be sorted by. This refers to a key name of the sub-array
      * elements, a property name of the objects, or an anonymous function returning the values for comparison
@@ -1835,7 +1712,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns a clone of the given variable.
      *
-     * @param mixed $var
      * @return mixed
      */
     public function cloneFunction(mixed $var): mixed
@@ -1846,8 +1722,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns a new collection.
      *
-     * @param bool $isSandboxed
-     * @param mixed $var
      * @return Collection
      * @since 4.0.0
      */
@@ -1868,7 +1742,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      *
      * @template T of object
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>} $type
-     * @param array $params
      * @return T
      * @since 5.9.0
      */
@@ -1950,7 +1823,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts an input to a [[\DateTime]] instance.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string|array|null $date A date, or null to use the current time
      * @param DateTimeZone|string|false|null $timezone The target timezone, `null` to use the default, `false` to leave unchanged
      * @return DateTimeInterface
@@ -1971,7 +1843,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Displays a variable(s).
      *
-     * @param array $context
      * @param ...$vars
      * @return string
      * @since 4.4.0
@@ -1994,7 +1865,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param string $handle
      * @return EntryType
      * @since 5.0.0
      */
@@ -2008,9 +1878,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param mixed $expression
-     * @param array $params
-     * @param array $config
      * @return Expression
      * @since 3.1.0
      */
@@ -2020,9 +1887,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param FieldLayoutProviderInterface $provider
-     * @param string $fieldHandle
-     * @param string|null $key
      * @return string|null
      * @since 5.0.0
      */
@@ -2079,8 +1943,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param string $template
-     * @param mixed $object
      * @return string
      */
     public function renderObjectTemplate(string $template, mixed $object): string
@@ -2091,7 +1953,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Shuffles an array.
      *
-     * @param iterable $arr
      * @return array
      */
     public function shuffleFunction(iterable $arr): array

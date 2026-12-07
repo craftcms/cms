@@ -578,8 +578,6 @@ class EntriesController extends BaseEntriesController
 
     /**
      * Populates an Entry with post data.
-     *
-     * @param Entry $entry
      */
     private function _populateEntryModel(Entry $entry): void
     {

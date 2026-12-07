@@ -217,7 +217,6 @@ class Routes extends Component
     /**
      * Deletes a route by its ID.
      *
-     * @param string $routeUid
      * @return bool
      * @since 3.1.0
      */
@@ -252,8 +251,6 @@ class Routes extends Component
 
     /**
      * Handle a deleted site when it affects existing routes
-     *
-     * @param DeleteSiteEvent $event
      */
     public function handleDeletedSite(DeleteSiteEvent $event): void
     {

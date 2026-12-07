@@ -116,8 +116,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Set the current ResolveInfo object.
-     *
-     * @param ResolveInfo $resolveInfo
      */
     public function setResolveInfo(ResolveInfo $resolveInfo): void
     {
@@ -128,7 +126,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Set the current ResolveInfo object.
      *
-     * @param ArgumentManager $argumentManager
      * @since 3.6.0
      */
     public function setArgumentManager(ArgumentManager $argumentManager): void
@@ -188,7 +185,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract the value from an argument node, even if it's an array or a GraphQL variable.
      *
-     * @param Node $argumentNode
      * @return mixed
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
@@ -236,8 +232,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Figure out whether a node in the parentfield is a special eager-loadable field.
      *
-     * @param string $nodeName
-     * @param mixed $parentField
      * @return bool
      */
     private function _isAdditionalEagerLoadableNode(string $nodeName, mixed $parentField): bool
@@ -267,7 +261,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Return true if the special field can be aliased when eager-loading.
      *
-     * @param string $nodeName
      * @return bool
      */
     private function _canSpecialFieldBeAliased(string $nodeName): bool
@@ -322,7 +315,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract arguments from the node's directives, if any.
      *
-     * @param Node $node
      * @return array
      */
     private function _extractTransformDirectiveArguments(Node $node): array
@@ -346,7 +338,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Prepare a list of transform arguments for return.
      *
-     * @param array $arguments
      * @return array
      */
     private function _prepareTransformArguments(array $arguments): array
@@ -623,7 +614,6 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * @param string $nodeName
      * @param null $parentField
      * @return bool
      */

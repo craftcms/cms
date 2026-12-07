@@ -148,7 +148,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s name.
      *
-     * @param string $name
      * @since 3.6.0
      */
     public function setName(string $name): void
@@ -181,7 +180,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s base URL.
      *
-     * @param string|null $baseUrl
      * @since 3.6.0
      */
     public function setBaseUrl(?string $baseUrl): void
@@ -212,7 +210,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s name.
      *
-     * @param bool|string $name
      * @since 4.0.0
      */
     public function setEnabled(bool|string $name): void
@@ -236,7 +233,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s language.
      *
-     * @param string $language
      * @since 5.0.0
      */
     public function setLanguage(string $language): void

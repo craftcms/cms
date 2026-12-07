@@ -170,7 +170,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given key appears to be sensitive.
      *
-     * @param string $key
      * @return bool
      * @since 3.7.24
      */
@@ -182,8 +181,6 @@ class Security extends \yii\base\Security
     /**
      * Checks the given key to see if it looks like it contains sensitive info, and if so, redacts the given value.
      *
-     * @param string $key
-     * @param mixed $value
      * @return mixed The possibly-redacted value
      */
     public function redactIfSensitive(string $key, #[SensitiveParameter] mixed $value): mixed
@@ -202,7 +199,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located within or above any Craft-specific system directories.
      *
-     * @param string $path
      * @return bool
      * @since 5.4.2
      */
@@ -223,7 +219,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located in what's considered a sensitive/restricted directory.
      *
-     * @param string $path
      * @return bool
      * @since 5.10.9
      */

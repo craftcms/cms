@@ -101,7 +101,6 @@ class UtilitiesController extends Controller
     /**
      * Show a utility page.
      *
-     * @param string $id
      * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the requested utility
      * @throws Exception in case of failure

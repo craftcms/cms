@@ -112,7 +112,6 @@ abstract class BaseContentFixture extends DbFixture
     /**
      * Finds an element with the given criteria.
      *
-     * @param array $data
      * @return ElementInterface|null
      */
     protected function findElement(array $data): ?ElementInterface
@@ -127,9 +126,6 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Populates an element with the given attributes/custom field values.
-     *
-     * @param ElementInterface $element
-     * @param array $data
      */
     protected function populateElement(ElementInterface $element, array $data): void
     {

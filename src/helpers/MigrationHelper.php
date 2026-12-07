@@ -24,7 +24,6 @@ class MigrationHelper
     /**
      * Returns whether a foreign key exists.
      *
-     * @param string $tableName
      * @param string|string[] $columns
      * @return string|null The foreign key name, or null if it doesn't exist
      * @since 3.0.27
@@ -37,7 +36,6 @@ class MigrationHelper
     /**
      * Returns whether a foreign key exists.
      *
-     * @param string $tableName
      * @param string|string[] $columns
      * @return bool
      */
@@ -49,9 +47,7 @@ class MigrationHelper
     /**
      * Drops a foreign key if it exists.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param Migration|null $migration
      */
     public static function dropForeignKeyIfExists(string $tableName, array|string $columns, ?Migration $migration = null): void
     {
@@ -65,10 +61,7 @@ class MigrationHelper
     /**
      * Returns whether an index exists.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param bool $unique
-     * @param Connection|null $db
      * @return bool
      */
     public static function doesIndexExist(string $tableName, array|string $columns, bool $unique = false, ?Connection $db = null): bool
@@ -79,10 +72,7 @@ class MigrationHelper
     /**
      * Drops an index if it exists.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param bool $unique
-     * @param Migration|null $migration
      */
     public static function dropIndexIfExists(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
     {
@@ -95,10 +85,6 @@ class MigrationHelper
 
     /**
      * Renames a table, while also updating its sequence, index, and FK names, as well as any other FK names pointing to the table.
-     *
-     * @param string $oldName
-     * @param string $newName
-     * @param Migration|null $migration
      */
     public static function renameTable(string $oldName, string $newName, ?Migration $migration = null): void
     {
@@ -111,11 +97,6 @@ class MigrationHelper
 
     /**
      * Renames a column, while also updating any index and FK names that use the column.
-     *
-     * @param string $tableName
-     * @param string $oldName
-     * @param string $newName
-     * @param Migration|null $migration
      */
     public static function renameColumn(string $tableName, string $oldName, string $newName, ?Migration $migration = null): void
     {
@@ -162,9 +143,6 @@ class MigrationHelper
 
     /**
      * Drops a table, its own foreign keys, and any foreign keys referencing it.
-     *
-     * @param string $tableName
-     * @param Migration|null $migration
      */
     public static function dropTable(string $tableName, ?Migration $migration = null): void
     {
@@ -182,8 +160,6 @@ class MigrationHelper
     /**
      * Drops all the foreign keys on a table.
      *
-     * @param string $tableName
-     * @param Migration|null $migration
      * @return array An array of the foreign keys that were just dropped.
      */
     public static function dropAllForeignKeysOnTable(string $tableName, ?Migration $migration = null): array
@@ -214,9 +190,6 @@ class MigrationHelper
 
     /**
      * Drops all the foreign keys that reference a table.
-     *
-     * @param string $tableName
-     * @param Migration|null $migration
      */
     public static function dropAllForeignKeysToTable(string $tableName, ?Migration $migration = null): void
     {
@@ -230,9 +203,7 @@ class MigrationHelper
     /**
      * Drops a foreign key.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param Migration|null $migration
      */
     public static function dropForeignKey(string $tableName, array|string $columns, ?Migration $migration = null): void
     {
@@ -252,9 +223,6 @@ class MigrationHelper
 
     /**
      * Drops all the indexes on a table.
-     *
-     * @param string $tableName
-     * @param Migration|null $migration
      */
     public static function dropAllIndexesOnTable(string $tableName, ?Migration $migration = null): void
     {
@@ -269,9 +237,6 @@ class MigrationHelper
 
     /**
      * Drops all the unique indexes on a table.
-     *
-     * @param string $tableName
-     * @param Migration|null $migration
      */
     public static function dropAllUniqueIndexesOnTable(string $tableName, ?Migration $migration = null): void
     {
@@ -288,10 +253,7 @@ class MigrationHelper
     /**
      * Drops an index.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param bool $unique
-     * @param Migration|null $migration
      */
     public static function dropIndex(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
     {
@@ -301,10 +263,7 @@ class MigrationHelper
     /**
      * Restores an index.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param bool $unique
-     * @param Migration|null $migration
      */
     public static function restoreIndex(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
     {
@@ -314,13 +273,7 @@ class MigrationHelper
     /**
      * Restores a foreign key.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param string $refTable
-     * @param array $refColumns
-     * @param string $onUpdate
-     * @param string $onDelete
-     * @param Migration|null $migration
      */
     public static function restoreForeignKey(string $tableName, array|string $columns, string $refTable, array $refColumns, string $onUpdate, string $onDelete, ?Migration $migration = null): void
     {
@@ -330,13 +283,7 @@ class MigrationHelper
     /**
      * Restores a foreign key.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param string $refTable
-     * @param array $refColumns
-     * @param string $onUpdate
-     * @param string $onDelete
-     * @param Migration|null $migration
      */
     private static function _addForeignKey(string $tableName, array|string $columns, string $refTable, array $refColumns, string $onUpdate, string $onDelete, ?Migration $migration = null): void
     {
@@ -355,10 +302,7 @@ class MigrationHelper
     /**
      * Creates an index.
      *
-     * @param string $tableName
      * @param string|string[] $columns
-     * @param bool $unique
-     * @param Migration|null $migration
      */
     private static function _createIndex(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
     {
@@ -376,10 +320,6 @@ class MigrationHelper
 
     /**
      * Drops an index by its name.
-     *
-     * @param string $tableName
-     * @param string $indexName
-     * @param Migration|null $migration
      */
     private static function _dropIndex(string $tableName, string $indexName, ?Migration $migration = null): void
     {

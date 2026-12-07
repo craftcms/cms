@@ -48,8 +48,6 @@ class ImageTransformsTest extends Unit
 
     /**
      * @dataProvider createTransformsFromStringProvider
-     * @param array $expected
-     * @param string $string
      * @return void
      * @throws ImageTransformException
      */
@@ -223,8 +221,6 @@ class ImageTransformsTest extends Unit
 
     /**
      * @dataProvider getTransformStringProvider
-     * @param $expected
-     * @param $input
      * @return void
      */
     public function testGetTransformString($expected, $input): void

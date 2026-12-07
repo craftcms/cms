@@ -90,7 +90,6 @@ class Updates extends Component
     }
 
     /**
-     * @param bool $refresh
      * @return UpdatesModel
      */
     public function getUpdates(bool $refresh = false): UpdatesModel
@@ -118,7 +117,6 @@ class Updates extends Component
     /**
      * Caches new update info.
      *
-     * @param array $updateData
      * @return UpdatesModel
      * @since 3.3.16
      */
@@ -133,7 +131,6 @@ class Updates extends Component
     }
 
     /**
-     * @param PluginInterface $plugin
      * @return bool
      * @deprecated in 3.7.13. Use [[\craft\services\Plugins::updatePluginVersionInfo()]] instead.
      */

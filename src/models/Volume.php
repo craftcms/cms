@@ -402,8 +402,6 @@ class Volume extends Model implements
 
     /**
      * Set the filesystem.
-     *
-     * @param FsInterface $fs
      */
     public function setFs(FsInterface $fs): void
     {
@@ -427,8 +425,6 @@ class Volume extends Model implements
 
     /**
      * Sets the filesystem handle.
-     *
-     * @param string $handle
      */
     public function setFsHandle(string $handle): void
     {
@@ -462,8 +458,6 @@ class Volume extends Model implements
 
     /**
      * Set the transform filesystem.
-     *
-     * @param FsInterface|null $fs
      */
     public function setTransformFs(?FsInterface $fs): void
     {
@@ -491,8 +485,6 @@ class Volume extends Model implements
 
     /**
      * Sets the transform filesystem handle.
-     *
-     * @param string|null $handle
      */
     public function setTransformFsHandle(?string $handle): void
     {
@@ -563,8 +555,6 @@ class Volume extends Model implements
 
     /**
      * Sets the volume’s subpath, ensuring it's a string.
-     *
-     * @param string|null $subpath
      */
     public function setSubpath(?string $subpath): void
     {
@@ -593,7 +583,6 @@ class Volume extends Model implements
     /**
      * Sets the volume’s transform subpath, ensuring it's a string.
      *
-     * @param string|null $subpath
      * @since 5.2.0
      */
     public function setTransformSubpath(?string $subpath): void

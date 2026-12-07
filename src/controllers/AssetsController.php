@@ -1234,7 +1234,6 @@ class AssetsController extends Controller
     /**
      * Generates a transform.
      *
-     * @param int|null $transformId
      * @return Response
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
@@ -1410,7 +1409,6 @@ class AssetsController extends Controller
     }
 
     /**
-     * @param UploadedFile $uploadedFile
      * @return string
      * @throws UploadFailedException
      */
@@ -1444,7 +1442,6 @@ class AssetsController extends Controller
     /**
      * Generates a fallback transform.
      *
-     * @param string $transform
      * @return Response
      * @since 4.4.0
      */

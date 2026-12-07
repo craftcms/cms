@@ -106,11 +106,6 @@ class PreviewController extends Controller
      * Substitutes an element for the element being previewed for the remainder of the request, and reroutes the request.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param int $canonicalId
-     * @param int $siteId
-     * @param int|null $draftId
-     * @param int|null $revisionId
-     * @param int|null $userId
      * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable

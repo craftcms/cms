@@ -143,7 +143,6 @@ class TestSetup
     }
 
     /**
-     * @param Connection $connection
      * @return bool
      * @throws Exception
      */
@@ -169,8 +168,6 @@ class TestSetup
 
     /**
      * @param class-string<Migration>|string $class
-     * @param array $params
-     * @param bool $ignorePreviousMigrations
      * @return bool
      * @throws InvalidConfigException
      * @throws MigrationException
@@ -294,7 +291,6 @@ class TestSetup
     }
 
     /**
-     * @param string $preDefinedAppType
      * @return class-string<ConsoleApplication|WebApplication>
      */
     public static function appClass(string $preDefinedAppType = ''): string
@@ -400,7 +396,6 @@ class TestSetup
     }
 
     /**
-     * @param string $path
      * @throws ErrorException
      */
     public static function removeProjectConfigFolders(string $path): void
@@ -444,7 +439,6 @@ class TestSetup
     }
 
     /**
-     * @param Connection $connection
      * @throws Exception
      */
     public static function setupCraftDb(Connection $connection): void
@@ -496,8 +490,6 @@ class TestSetup
 
     /**
      * @template T of Module
-     * @param CodeceptionTestCase $test
-     * @param array $serviceMap
      * @param class-string<T>|null $moduleClass
      * @return T
      * @credit https://github.com/nerds-and-company/schematic/blob/master/tests/_support/Helper/Unit.php
@@ -542,7 +534,6 @@ class TestSetup
 
     /**
      * @template T
-     * @param CodeceptionTestCase $test
      * @param class-string<T> $class
      * @return T|MockObject
      * @credit https://github.com/nerds-and-company/schematic/blob/master/tests/_support/Helper/Unit.php

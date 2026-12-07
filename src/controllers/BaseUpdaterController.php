@@ -383,7 +383,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sends a state response.
      *
-     * @param array $state
      * @return Response
      */
     protected function send(array $state = []): Response
@@ -398,7 +397,6 @@ abstract class BaseUpdaterController extends Controller
      * Sends a "next action" state response.
      *
      * @param string $nextAction The next action that should be run
-     * @param array $state
      * @return Response
      */
     protected function sendNextAction(string $nextAction, array $state = []): Response
@@ -410,7 +408,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sends a "finished" state response.
      *
-     * @param array $state
      * @return Response
      */
     protected function sendFinished(array $state = []): Response
@@ -425,7 +422,6 @@ abstract class BaseUpdaterController extends Controller
      * @param string $error The status message to show
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
-     * @param array $state
      * @return Response
      */
     protected function sendComposerError(string $error, Throwable $e, string $output, array $state = []): Response
@@ -451,9 +447,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns an option definition that kicks off a new action.
      *
-     * @param string $label
-     * @param string $action
-     * @param array $state
      * @return array
      */
     protected function actionOption(string $label, string $action, array $state = []): array
@@ -465,8 +458,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for the given next action.
      *
-     * @param string $nextAction
-     * @param array $state
      * @return array
      */
     protected function actionState(string $nextAction, array $state = []): array
@@ -483,7 +474,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns the status message for the given action.
      *
-     * @param string $action
      * @return string
      * @throws Exception if $action isn't valid
      */
@@ -506,7 +496,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for when the job is done.
      *
-     * @param array $state
      * @return array
      */
     protected function finishedState(array $state = []): array
@@ -587,8 +576,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Attempts to install a plugin by its handle.
      *
-     * @param string $handle
-     * @param string|null $edition
      * @return array Array with installation results
      */
     protected function installPlugin(string $handle, ?string $edition = null): array
