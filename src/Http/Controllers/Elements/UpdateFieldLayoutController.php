@@ -11,6 +11,8 @@ use CraftCms\Cms\Http\Controllers\Elements\Concerns\SavesElement;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\UpdatesFieldLayout;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\Responses\ElementResponse;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Users;
 use CraftCms\Cms\View\DeltaRegistry;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +61,11 @@ readonly class UpdateFieldLayoutController
         Gate::authorize('view', $element);
 
         $this->applyParamsToElement($element);
+
+        // Show the photo picked in a user’s Photo field. `users/save-user` sets it, or a copy of it, as their photo on save.
+        if ($element instanceof User && $this->shouldApplyParams() && is_array($photo = $this->request->input('photo')) && array_is_list($photo)) {
+            $element->setPhoto(app(Users::class)->selectedPhoto($element, $photo));
+        }
 
         // Make sure nothing just changed that would prevent the user from saving
         Gate::authorize('view', $element);

@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Berre token kan omsluttast av krøllparentesar.',
     'Invalid controller action.' => 'Ugyldig kontrollarhandling.',
     'Controller action {action} doesn’t exist.' => 'Kontrollarhandlinga {action} finst ikkje.',
+    'Moderate' => 'Moderat',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{tryggleiksretting} other{tryggleiksrettingar}} i {version}',
+    'Affects {versions}' => 'Påverkar {versions}',
 ];

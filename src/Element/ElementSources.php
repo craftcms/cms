@@ -439,7 +439,8 @@ class ElementSources
             return true;
         }));
 
-        return collect($pages)->keys();
+        // Numeric page names, such as “2026”, are integer array keys.
+        return collect(array_keys($pages))->map(fn (int|string $page): string => (string) $page);
     }
 
     /**

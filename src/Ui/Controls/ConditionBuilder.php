@@ -8,6 +8,7 @@ use CraftCms\Cms\Condition\BaseCondition;
 use CraftCms\Cms\Condition\ConditionBuilderRenderer;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -23,6 +24,9 @@ class ConditionBuilder extends Control
 {
     /** @var class-string<ConditionInterface>|null */
     private ?string $conditionClass = null;
+
+    /** @var class-string<ElementInterface>|null */
+    private ?string $elementType = null;
 
     /** @var list<string> */
     private array $queryParams = [];
@@ -45,6 +49,7 @@ class ConditionBuilder extends Control
             $attributes['name'] === null,
             $control->props['fieldLayouts'] ?? [],
             $control->props['addRuleLabel'] ?? null,
+            $control->props['elementType'] ?? null,
         );
     }
 
@@ -53,6 +58,7 @@ class ConditionBuilder extends Control
      * @param  class-string<ConditionInterface>  $conditionClass
      * @param  list<string>  $queryParams
      * @param  list<array<string, mixed>>  $fieldLayouts
+     * @param  class-string<ElementInterface>|null  $elementType
      */
     public static function builderHtml(
         array $value,
@@ -63,8 +69,9 @@ class ConditionBuilder extends Control
         bool $disabled,
         array $fieldLayouts = [],
         ?string $addRuleLabel = null,
+        ?string $elementType = null,
     ): string {
-        $condition = self::condition($value, $conditionClass, $queryParams, $forProjectConfig, $fieldLayouts, $addRuleLabel);
+        $condition = self::condition($value, $conditionClass, $queryParams, $forProjectConfig, $fieldLayouts, $addRuleLabel, $elementType);
         $condition->mainTag = 'div';
         $condition->name = $name === null ? 'condition' : self::leafName($name);
         $namespace = $name === null ? null : self::parentInputName($name);
@@ -93,6 +100,14 @@ class ConditionBuilder extends Control
     public function getConditionClass(): ?string
     {
         return $this->conditionClass;
+    }
+
+    /** @param class-string<ElementInterface> $elementType */
+    public function elementType(string $elementType): static
+    {
+        $this->elementType = $elementType;
+
+        return $this;
     }
 
     /** @param list<string> $queryParams */
@@ -144,7 +159,7 @@ class ConditionBuilder extends Control
             return [];
         }
 
-        $condition = self::condition([], $this->conditionClass, $this->queryParams, $this->forProjectConfig, $this->fieldLayouts, null);
+        $condition = self::condition([], $this->conditionClass, $this->queryParams, $this->forProjectConfig, $this->fieldLayouts, null, $this->elementType);
         $base = array_filter(
             Arr::except($condition->getConfig(), ['conditionRules']),
             is_scalar(...),
@@ -192,12 +207,16 @@ class ConditionBuilder extends Control
             'fieldLayouts' => $this->fieldLayouts,
         ];
 
+        if ($this->elementType !== null) {
+            $props['elementType'] = $this->elementType;
+        }
+
         // Only emitted when set, so the condition's own default survives.
         if ($this->addRuleLabel !== null) {
             $props['addRuleLabel'] = $this->addRuleLabel;
         }
 
-        $condition = self::condition(is_array($value) ? $value : [], $this->conditionClass, $this->queryParams, $this->forProjectConfig, $this->fieldLayouts, $this->addRuleLabel);
+        $condition = self::condition(is_array($value) ? $value : [], $this->conditionClass, $this->queryParams, $this->forProjectConfig, $this->fieldLayouts, $this->addRuleLabel, $this->elementType);
         $props['builder'] = Json::decode(Json::encode(app(\CraftCms\Cms\Condition\ConditionBuilder::class)->resolve($condition)));
 
         return $props;
@@ -208,8 +227,9 @@ class ConditionBuilder extends Control
      * @param  class-string<ConditionInterface>  $conditionClass
      * @param  list<string>  $queryParams
      * @param  list<array<string, mixed>>  $fieldLayouts
+     * @param  class-string<ElementInterface>|null  $elementType
      */
-    private static function condition(array $value, string $conditionClass, array $queryParams, bool $forProjectConfig, array $fieldLayouts, ?string $addRuleLabel): BaseCondition
+    private static function condition(array $value, string $conditionClass, array $queryParams, bool $forProjectConfig, array $fieldLayouts, ?string $addRuleLabel, ?string $elementType): BaseCondition
     {
         $config = [
             ...$value,
@@ -217,6 +237,10 @@ class ConditionBuilder extends Control
             'forProjectConfig' => $forProjectConfig,
             'conditionRules' => [],
         ];
+
+        if ($elementType !== null) {
+            $config = ['elementType' => $elementType] + $config;
+        }
 
         if ($fieldLayouts !== [] && ! isset($config['fieldLayouts'])) {
             $config['fieldLayouts'] = $fieldLayouts;

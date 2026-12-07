@@ -64,7 +64,7 @@ readonly class ImageEditorController
 
         $asset = $this->assets->getAssetById($assetId);
 
-        abort_if(! $asset, 400, "Invalid asset ID: $asset");
+        abort_if(! $asset, 400, "Invalid asset ID: $assetId");
 
         Gate::authorize('editImage', $asset);
 

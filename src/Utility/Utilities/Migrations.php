@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Cp\Enums\TableAppearance;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Http\Controllers\Utilities\MigrationsController;
-use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
@@ -101,7 +100,7 @@ class Migrations extends Utility
     private static function pendingMigrations(Migrator $migrator): array
     {
         return array_values(array_map(
-            fn (string $migration) => Str::after($migration, database_path('migrations/')),
+            $migrator->getMigrationName(...),
             $migrator->getPendingMigrations(),
         ));
     }
