@@ -148,7 +148,7 @@
 - Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
 - Fixed a bug where upload sessions were left behind until they expired when starting an upload failed. ([#21487](https://github.com/craftcms/cms/pull/21487))
 - Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21490](https://github.com/craftcms/cms/pull/21490))
-- Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore.
+- Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
