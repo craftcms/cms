@@ -3092,8 +3092,8 @@ JS;
                 }
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($record->getDirtyAttributes());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
             $record->save(false);
 
             // save authors
@@ -3101,7 +3101,7 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (!$isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
             }

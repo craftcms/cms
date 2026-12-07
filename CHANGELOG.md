@@ -26,6 +26,7 @@
 - Fixed an error that occurred if the token or preview query params were arrays. ([#21418](https://github.com/craftcms/cms/issues/21418), [#21446](https://github.com/craftcms/cms/pull/21446))
 - Fixed a bug where `elements/delete-all-of-type` didn’t fire element deletion events or delete nested elements. ([#21473](https://github.com/craftcms/cms/pull/21473))
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a bug where entry revisions recorded unchanged attributes as changed. ([#21485](https://github.com/craftcms/cms/pull/21485))
 
 ## 5.12.5 - 2026-12-01
 
