@@ -585,6 +585,7 @@ readonly class ElementDeletions
                         ->siteId($otherSiteIds)
                         ->status(null)
                         ->trashed(null)
+                        ->ignorePlaceholders()
                         ->all();
                 } else {
                     $siteElements = [];
@@ -672,39 +673,40 @@ readonly class ElementDeletions
      * Loads restored elements as they're saved, without the field values they cached while they were in the trash,
      * such as nested elements that hadn't been restored yet.
      *
+     * Elements are loaded in batches that share an element type, site, archived state, and revision state, since
+     * fields such as Content Block load their values for a whole batch based on its first element.
+     *
      * @param  ElementInterface[]  $elements
-     * @return ElementInterface[]
+     * @return iterable<ElementInterface>
      */
-    private function freshElements(array $elements): array
+    private function freshElements(array $elements): iterable
     {
         $groups = [];
         foreach ($elements as $element) {
-            $groups[$element::class][$element->siteId][] = $element;
+            $key = implode(':', [$element::class, $element->siteId, (int) $element->archived, (int) $element->getIsRevision()]);
+            $groups[$key][] = $element;
         }
 
-        $fresh = [];
-        foreach ($groups as $elementType => $siteGroups) {
-            foreach ($siteGroups as $siteId => $siteElements) {
-                foreach (array_chunk($siteElements, 100) as $chunk) {
-                    $loaded = $elementType::find()
-                        ->id(Arr::pluck($chunk, 'id'))
-                        ->siteId($siteId)
-                        ->status(null)
-                        ->drafts(null)
-                        ->provisionalDrafts(null)
-                        ->revisions(null)
-                        ->ignorePlaceholders()
-                        ->indexBy('id')
-                        ->all();
+        foreach ($groups as $group) {
+            foreach (array_chunk($group, 100) as $chunk) {
+                $first = $chunk[0];
+                $loaded = $first::find()
+                    ->id(Arr::pluck($chunk, 'id'))
+                    ->siteId($first->siteId)
+                    ->status(null)
+                    ->archived($first->archived)
+                    ->drafts(null)
+                    ->provisionalDrafts(null)
+                    ->revisions(null)
+                    ->ignorePlaceholders()
+                    ->indexBy('id')
+                    ->all();
 
-                    foreach ($chunk as $element) {
-                        $fresh[] = $loaded[$element->id] ?? $element;
-                    }
+                foreach ($chunk as $element) {
+                    yield $loaded[$element->id] ?? $element;
                 }
             }
         }
-
-        return $fresh;
     }
 
     private function shouldRecordLifecycleActivity(ElementInterface $element): bool

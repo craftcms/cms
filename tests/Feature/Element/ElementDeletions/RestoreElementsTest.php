@@ -27,8 +27,12 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -207,6 +211,51 @@ it('doesn’t index a content block that was trashed before its owner', function
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
 });
 
+it('indexes the content block each site restores', function () {
+    $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true, 'translationMethod' => 'site']);
+    Fields::refreshFields();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $secondSite->id, 'hasUrls' => false]);
+    Sections::refreshSections();
+
+    $result = Entry::factory()->forSection($section)->forEntryType($entryType)->withField('block', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $innerField->uid]],
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['blockText' => 'Alpha']])->createElementWithFields();
+    $blockField = $result->field('block');
+    $blockField->update(['searchable' => true]);
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $siteOwner = EntryElement::find()->id($result->element->id)->siteId($secondSite->id)->status(null)->one();
+    $siteOwner->setFieldValueFromRequest('block', ['fields' => ['blockText' => 'Bravo']]);
+
+    expect(app(Elements::class)->saveElement($siteOwner))->toBeTrue()
+        ->and(app(Elements::class)->deleteElement(EntryElement::find()->id($result->element->id)->one()))->toBeTrue();
+
+    DB::table(Table::SEARCHINDEX)->where('elementId', $result->element->id)->delete();
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($result->element->id)->trashed()->one()))->toBeTrue()
+        ->and(DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $result->element->id)
+            ->where('fieldId', $blockField->id)
+            ->orderBy('siteId')
+            ->pluck('keywords', 'siteId')
+            ->all())->toBe([
+                $result->element->siteId => ' alpha ',
+                $secondSite->id => ' bravo ',
+            ]);
+});
+
 it('indexes a restored element rather than its placeholder', function () {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $draft = app(Drafts::class)->createDraft($owner, 1);
@@ -277,6 +326,7 @@ it('throws and rolls back when another supported site fails essential validation
     $query->shouldReceive('siteId')->once()->andReturnSelf();
     $query->shouldReceive('status')->once()->andReturnSelf();
     $query->shouldReceive('trashed')->once()->andReturnSelf();
+    $query->shouldReceive('ignorePlaceholders')->once()->andReturnSelf();
     $query->shouldReceive('all')->once()->andReturn([$siteElement]);
 
     $action = restoreElementsService();
@@ -335,6 +385,7 @@ it('restores drafts and revisions, reindexes supported sites, and invalidates ca
     $query->shouldReceive('siteId')->once()->andReturnSelf();
     $query->shouldReceive('status')->once()->andReturnSelf();
     $query->shouldReceive('trashed')->once()->andReturnSelf();
+    $query->shouldReceive('ignorePlaceholders')->once()->andReturnSelf();
     $query->shouldReceive('all')->once()->andReturn([$siteElement]);
 
     $indexed = [];
