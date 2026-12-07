@@ -760,11 +760,11 @@ class ProjectConfig
             if (DB::transactionLevel() > 0) {
                 $generation = $this->generation;
                 DB::afterRollBack(function () use ($start, $generation, $version): void {
-                    if ($this->generation === $generation) {
-                        $this->persistedChanges = min($start, $this->persistedChanges);
+                    if ($this->generation === $generation && $start < $this->persistedChanges) {
+                        $this->persistedChanges = $start;
                         Cache::forget(self::STORED_CACHE_KEY);
 
-                        // The stored version rolled back too, so lock checks compare against it again
+                        // The stored version rolled back to the one before this save, so lock checks compare against it
                         $info = Info::fetch();
                         $info->configVersion = $version;
                         $info->syncOriginalAttribute('configVersion');

@@ -510,11 +510,14 @@ it('persists changes again after an outer transaction rolls back', function () {
     $pc->set('rollback-test', 'value');
     DB::beginTransaction();
     $pc->saveModifiedConfigData();
+    $pc->set('rollback-test-2', 'value');
+    $pc->saveModifiedConfigData();
     DB::rollBack();
 
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->exists())->toBeFalse();
     $pc->writeYamlAutomatically(false)->flushChanges();
-    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"');
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"')
+        ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test-2')->value('value'))->toBe('"value"');
 });
 
 it('applies parent changes after processing descendants', function (array $incoming) {
