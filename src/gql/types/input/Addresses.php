@@ -133,7 +133,7 @@ class Addresses extends InputObjectType
 
                 return $fields;
             },
-            'normalizeValue' => [self::class, 'normalizeValue'],
+            'normalizeValue' => self::normalizeValue(...),
         ]));
     }
 

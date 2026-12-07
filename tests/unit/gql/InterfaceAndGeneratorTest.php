@@ -193,16 +193,16 @@ class InterfaceAndGeneratorTest extends TestCase
     public static function interfaceDataProvider(): array
     {
         return [
-            [AssetInterface::class, fn() => static::mockVolumes(), [AssetElement::class, 'gqlTypeName']],
+            [AssetInterface::class, fn() => static::mockVolumes(), AssetElement::gqlTypeName(...)],
             [
                 EntryInterface::class,
                 fn() => array_filter(array_map(fn(array $context) => $context['entryType'], static::mockEntryContexts())),
-                [EntryElement::class, 'gqlTypeName'],
-                [EntryTypeGenerator::class, 'generateType'],
+                EntryElement::gqlTypeName(...),
+                EntryTypeGenerator::generateType(...),
                 false,
             ],
-            [CategoryInterface::class, fn() => static::mockCategoryGroups(), [CategoryElement::class, 'gqlTypeName']],
-            [TagInterface::class, fn() => static::mockTagGroups(), [TagElement::class, 'gqlTypeName']],
+            [CategoryInterface::class, fn() => static::mockCategoryGroups(), CategoryElement::gqlTypeName(...)],
+            [TagInterface::class, fn() => static::mockTagGroups(), TagElement::gqlTypeName(...)],
         ];
     }
 

@@ -3945,7 +3945,7 @@ JS;
 
         // Make sure it's *not* within a system directory though
         $systemDirs = $pathService->getSystemPaths();
-        $systemDirs = array_map([$this, '_normalizeTempPath'], $systemDirs);
+        $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
         $systemDirs = array_filter($systemDirs, fn($value) => $value !== false);
 
         foreach ($systemDirs as $dir) {

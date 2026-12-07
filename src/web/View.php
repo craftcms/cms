@@ -353,10 +353,10 @@ class View extends \yii\web\View
         }
 
         // Register the control panel hooks
-        $this->hook('cp.layouts.elementindex', [$this, '_prepareElementIndexVariables']);
-        $this->hook('cp.elements.toolbar', [$this, '_prepareElementToolbarVariables']);
-        $this->hook('cp.elements.sources', [$this, '_prepareElementSourcesVariables']);
-        $this->hook('cp.elements.element', [$this, '_elementChipHtml']);
+        $this->hook('cp.layouts.elementindex', $this->_prepareElementIndexVariables(...));
+        $this->hook('cp.elements.toolbar', $this->_prepareElementToolbarVariables(...));
+        $this->hook('cp.elements.sources', $this->_prepareElementSourcesVariables(...));
+        $this->hook('cp.elements.element', $this->_elementChipHtml(...));
     }
 
     /**

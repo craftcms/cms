@@ -224,8 +224,8 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
-        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => [$this, 'hasMaxRows']];
-        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => [$this, 'hasMinRows']];
+        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => $this->hasMaxRows(...)];
+        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => $this->hasMinRows(...)];
         $rules[] = [['minRows', 'maxRows'], 'integer', 'min' => 0];
         $rules[] = [['columns'], 'validateColumns'];
         return $rules;

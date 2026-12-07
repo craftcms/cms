@@ -593,7 +593,7 @@ class Gql extends Component
                     null,
                     $this->getValidationRules($debugMode, $isIntrospectionQuery)
                 )
-                    ->setErrorsHandler([$this, 'handleQueryErrors'])
+                    ->setErrorsHandler($this->handleQueryErrors(...))
                     ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : false);
 
                 [$dep, $duration] = $elementsService->stopCollectingCacheInfo();
