@@ -138,6 +138,7 @@
 - Fixed a bug where `craft:entry-types:merge` could move content within Singles of other entry types. ([#21475](https://github.com/craftcms/cms/pull/21475))
 - Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
+- Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
