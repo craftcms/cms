@@ -122,7 +122,7 @@
 - Fixed a bug where running queue jobs were shown as pending once the default queue connection’s `retry_after` had passed, even when another connection’s was longer. ([#21382](https://github.com/craftcms/cms/pull/21382))
 - Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text. ([#21384](https://github.com/craftcms/cms/pull/21384))
 - Fixed a bug where custom fields in field layouts were saved to the project config with an empty `oldFieldUid` key. ([#21462](https://github.com/craftcms/cms/pull/21462))
-- Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”.
+- Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
