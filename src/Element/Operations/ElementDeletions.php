@@ -633,11 +633,14 @@ readonly class ElementDeletions
 
             // After every afterRestore(), so fields that own nested elements index them once they're restored,
             // including nested elements restored in the same batch as their owner
+            $restoredElements = [];
             foreach ($elements as $element) {
-                $this->search->indexElementAttributes($this->freshElement($element));
-                foreach ($otherSiteElements[spl_object_id($element)] as $siteElement) {
-                    $this->search->indexElementAttributes($this->freshElement($siteElement));
-                }
+                $restoredElements[] = $element;
+                array_push($restoredElements, ...$otherSiteElements[spl_object_id($element)]);
+            }
+
+            foreach ($this->freshElements($restoredElements) as $element) {
+                $this->search->indexElementAttributes($element);
             }
 
             foreach ($elements as $element) {
@@ -666,19 +669,42 @@ readonly class ElementDeletions
     }
 
     /**
-     * Loads a restored element as it's saved, without the field values it cached while it was in the trash, such as
-     * nested elements that hadn't been restored yet.
+     * Loads restored elements as they're saved, without the field values they cached while they were in the trash,
+     * such as nested elements that hadn't been restored yet.
+     *
+     * @param  ElementInterface[]  $elements
+     * @return ElementInterface[]
      */
-    private function freshElement(ElementInterface $element): ElementInterface
+    private function freshElements(array $elements): array
     {
-        return $element::find()
-            ->id($element->id)
-            ->siteId($element->siteId)
-            ->status(null)
-            ->drafts(null)
-            ->provisionalDrafts(null)
-            ->revisions(null)
-            ->one() ?? $element;
+        $groups = [];
+        foreach ($elements as $element) {
+            $groups[$element::class][$element->siteId][] = $element;
+        }
+
+        $fresh = [];
+        foreach ($groups as $elementType => $siteGroups) {
+            foreach ($siteGroups as $siteId => $siteElements) {
+                foreach (array_chunk($siteElements, 100) as $chunk) {
+                    $loaded = $elementType::find()
+                        ->id(Arr::pluck($chunk, 'id'))
+                        ->siteId($siteId)
+                        ->status(null)
+                        ->drafts(null)
+                        ->provisionalDrafts(null)
+                        ->revisions(null)
+                        ->ignorePlaceholders()
+                        ->indexBy('id')
+                        ->all();
+
+                    foreach ($chunk as $element) {
+                        $fresh[] = $loaded[$element->id] ?? $element;
+                    }
+                }
+            }
+        }
+
+        return $fresh;
     }
 
     private function shouldRecordLifecycleActivity(ElementInterface $element): bool

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Elements;
@@ -204,6 +205,20 @@ it('doesn’t index a content block that was trashed before its owner', function
 
     expect(app(Elements::class)->restoreElement($owner))->toBeTrue()
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
+});
+
+it('indexes a restored element rather than its placeholder', function () {
+    ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
+    $draft = app(Drafts::class)->createDraft($owner, 1);
+
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
+    $trashedOwner = EntryElement::find()->id($owner->id)->trashed()->one();
+    app(Elements::class)->setPlaceholderElement(EntryElement::find()->id($draft->id)->drafts()->status(null)->trashed(null)->one());
+
+    expect(app(Elements::class)->restoreElement($trashedOwner))->toBeTrue()
+        ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' alpha ']);
 });
 
 it('returns false when an element vetoes restore in beforeRestore', function () {
