@@ -8,7 +8,15 @@
 namespace crafttests\unit\services;
 
 use Craft;
+use craft\db\Query;
+use craft\db\Table;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\helpers\Db;
+use craft\models\EntryType;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\models\Site;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use UnitTester;
@@ -157,5 +165,87 @@ class SitesTest extends TestCase
             [0, 'en-us'],
             [0, 'en'],
         ];
+    }
+
+    public function testDeleteSiteMovesSearchIndexOfTransferredEntries(): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $entriesService = Craft::$app->getEntries();
+        $primarySiteId = $sitesService->getPrimarySite()->id;
+
+        $site = new Site([
+            'groupId' => $sitesService->getPrimarySite()->groupId,
+            'name' => 'Site to delete',
+            'handle' => 'siteToDelete',
+            'language' => 'en-US',
+            'hasUrls' => false,
+        ]);
+        self::assertTrue($sitesService->saveSite($site));
+
+        $entryType = new EntryType(['name' => 'Transfer', 'handle' => 'transfer']);
+        self::assertTrue($entriesService->saveEntryType($entryType));
+
+        $section = new Section([
+            'name' => 'Transfer',
+            'handle' => 'transfer',
+            'type' => Section::TYPE_CHANNEL,
+        ]);
+        $section->setEntryTypes([$entryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings(['siteId' => $site->id, 'hasUrls' => false]),
+        ]);
+        self::assertTrue($entriesService->saveSection($section));
+
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'siteId' => $site->id,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+
+        $nestedEntry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'siteId' => $site->id,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($nestedEntry));
+        Db::update(Table::ENTRIES, ['sectionId' => null, 'primaryOwnerId' => $entry->id], ['id' => $nestedEntry->id]);
+        Db::delete(Table::SEARCHINDEX, ['elementId' => [$entry->id, $nestedEntry->id]]);
+
+        foreach ([
+            [$entry->id, $site->id, ' orchard '],
+            [$nestedEntry->id, $primarySiteId, ' stale '],
+            [$nestedEntry->id, $site->id, ' pear '],
+        ] as [$elementId, $siteId, $keywords]) {
+            Db::insert(Table::SEARCHINDEX, [
+                'elementId' => $elementId,
+                'attribute' => 'title',
+                'fieldId' => 0,
+                'siteId' => $siteId,
+                'keywords' => $keywords,
+                ...(Craft::$app->getDb()->getIsPgsql() ? ['keywords_vector' => $keywords] : []),
+            ]);
+        }
+
+        Db::insert(Table::SEARCHINDEXQUEUE, ['elementId' => $entry->id, 'siteId' => $site->id]);
+        $jobId = (int)Craft::$app->getDb()->getLastInsertID(Table::SEARCHINDEXQUEUE);
+
+        self::assertTrue($sitesService->deleteSite($site, $primarySiteId));
+
+        self::assertSame(0, (int)(new Query())->from(Table::SEARCHINDEX)->where(['siteId' => $site->id])->count());
+        self::assertSame([$entry->id], Entry::find()->siteId($primarySiteId)->search('orchard')->ids());
+        self::assertSame(
+            [$primarySiteId => ' pear '],
+            (new Query())
+                ->select(['keywords', 'siteId'])
+                ->from(Table::SEARCHINDEX)
+                ->where(['elementId' => $nestedEntry->id])
+                ->indexBy('siteId')
+                ->column(),
+        );
+        self::assertSame(
+            $primarySiteId,
+            (int)(new Query())->select('siteId')->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->scalar(),
+        );
     }
 }

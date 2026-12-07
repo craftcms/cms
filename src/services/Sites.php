@@ -1118,6 +1118,27 @@ class Sites extends Component
                             ['not', ['sourceSiteId' => null]],
                         ]);
                     }
+
+                    $searchElementIds = array_merge($entryIds, $nestedEntryIds);
+
+                    Db::delete(Table::SEARCHINDEX, [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $transferContentTo,
+                    ]);
+
+                    Db::update(Table::SEARCHINDEX, [
+                        'siteId' => $transferContentTo,
+                    ], [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $site->id,
+                    ], updateTimestamp: false);
+
+                    Db::update(Table::SEARCHINDEXQUEUE, [
+                        'siteId' => $transferContentTo,
+                    ], [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $site->id,
+                    ], updateTimestamp: false);
                 }
             } else {
                 // Delete those sections
