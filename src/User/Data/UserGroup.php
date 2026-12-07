@@ -157,7 +157,7 @@ class UserGroup extends Component implements Actionable, Chippable, CpEditable, 
         ];
 
         if ($withPermissions && $this->id) {
-            $config['permissions'] = UserPermissions::getPermissionsByGroupId($this->id)->sort()->all();
+            $config['permissions'] = UserPermissions::getPermissionsByGroupId($this->id)->sort()->values()->all();
         }
 
         return $config;
