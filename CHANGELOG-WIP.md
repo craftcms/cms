@@ -108,6 +108,7 @@
 - Added support for controller actions and named Laravel routes in section and Matrix site settings, via a single “Route To” setting in place of Craft 5’s template setting, which suggests the app’s named routes and controller actions as well as templates. ([#19762](https://github.com/craftcms/cms/pull/19762), [#19942](https://github.com/craftcms/cms/pull/19942))
 - Collapsed Matrix blocks are now remembered per site, like their enabled status. ([#20119](https://github.com/craftcms/cms/pull/20119))
 - Nested entry cards in revisions now have a violet “modified” bar when the entry was edited or added in that revision, as they already did in drafts.
+- Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
 
 ### Assets
 - Assets in more than one site can be compared between sites from the Sites panel, on the Compare screen, where field values can be copied from one site to the other. ([#20384](https://github.com/craftcms/cms/pull/20384))
@@ -261,6 +262,7 @@
 - Removed the `allowedGraphqlOrigins`, `disableGraphqlTransformDirective`, `enableBasicHttpAuth`, `enableTwigSandbox`, `maxCachedCloudImageSize`, `omitScriptNameInUrls`, `pathParam`, `permissionsPolicyHeader`, `previewIframeResizerOptions`, `purgeStaleUserSessionDuration`, `requireMatchingUserAgentForSession`, `requireUserAgentAndIpForSession`, `useFileLocks`, `useIframeResizer`, and `usePathInfo` config settings, which no longer have any effect.
 - Craft 5 config settings that were deprecated or removed are still accepted when the Yii adapter is installed, including from array-based general configs and environment variables, and are listed in the Yii2 Loose Ends utility when they’re set.
 - Removed the `@web` alias. It’s still defined when the Yii adapter is installed, and the Yii2 Loose Ends utility lists sites whose base URL uses it. ([#20989](https://github.com/craftcms/cms/issues/20989))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 
 ### Development
 
@@ -310,6 +312,7 @@
 #### Debugging
 - Removed support for the Debug Toolbar. [Laravel Debugbar](https://laraveldebugbar.com) can be used instead. ([#18812](https://github.com/craftcms/cms/pull/18812))
 - Added “Elements” and “Deprecations” panels to Laravel Debugbar. ([#18897](https://github.com/craftcms/cms/pull/18897))
+- Twig’s deprecation warnings are now logged by the deprecator, along with Twig extensions, token parsers, and nodes that won’t be compatible with Twig 4. ([#21114](https://github.com/craftcms/cms/pull/21114))
 
 #### Migrations
 - Craft and Yii's migrations have been removed in favor of [Laravel migrations](https://laravel.com/docs/12.x/migrations).
@@ -343,6 +346,7 @@
 - Craft no longer changes its behavior based on the `CRAFT_EPHEMERAL` environment variable. Temporary files now follow Laravel’s storage path, and automatic project config YAML writes and asset publishing no longer depend on it. `craft\helpers\App::isEphemeral()` is deprecated. Sites that set it on a read-only filesystem should turn off automatic project config YAML writes with `writeYamlAutomatically(false)`, and serve legacy resources that were published at build time. The `CRAFT_LICENSE_KEY` license key can now be set as an environment variable, not only a PHP constant. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - The database table prefix is now set with the `DB_PREFIX` environment variable. When `craftcms/yii2-adapter` is installed, Craft 5’s `CRAFT_DB_TABLE_PREFIX` and `DB_TABLE_PREFIX` environment variables are still applied, with a trailing underscore. ([#20192](https://github.com/craftcms/cms/pull/20192))
 - Replaced `pixelandtonic/imagine` with `intervention/image` for image manipulation.
+- Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
 - Image assets now store color data sampled from their file when it’s uploaded, replaced, or indexed, including the image’s dominant color, a grid of the average colors of its regions, its main colors and how much of the image each covers, and how light its regions are. Control panel uploads sample it in the browser. ([#19740](https://github.com/craftcms/cms/pull/19740), [#19750](https://github.com/craftcms/cms/pull/19750), [#20103](https://github.com/craftcms/cms/pull/20103))
 - Control panel resources are now provided by a `craftcms/cms-assets` package. ([#19162](https://github.com/craftcms/cms/pull/19162))
 - Craft now supports Laravel Octane, on Swoole and RoadRunner. Requests served by the same worker no longer share state such as live preview drafts, control panel assets, translated element type names, view namespaces, or routes from the project config, and changes made by other workers or commands, such as to the project config, are picked up by the next request. ([#20641](https://github.com/craftcms/cms/pull/20641))
@@ -355,6 +359,7 @@
 - Fixed a bug where multi-instance fields’ search keywords were indexed per field rather than per instance, so searching by one instance’s handle could match other instances’ values. ([#13991](https://github.com/craftcms/cms/pull/13991))
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
+- Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 
 ### Extensibility
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
@@ -672,6 +677,8 @@
   - `CraftCms\Cms\Console\Commands\Utils\PruneRevisionsCommand` => `php craft utils:prune-revisions`
 - `craft\console\controllers\utils\RepairController::actionProjectConfig()` has been removed in favor of the class below:
   - `CraftCms\Cms\ProjectConfig\Commands\RepairCommand` => `php craft project-config:repair`
+- Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- `craft:users:create` (`users/create`) no longer sends activation emails when run non-interactively, unless `--send-activation-email` is passed. It outputs an activation URL instead. ([#21469](https://github.com/craftcms/cms/pull/21469))
 
 #### Mutex
 Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://laravel.com/docs/12.x/cache#atomic-locks) should be used instead.
@@ -1430,6 +1437,7 @@ Moved the following controllers:
 - Added `CraftCms\Cms\Twig\Environment`, moved from `craft\web\twig\Environment`.
 - Added `CraftCms\Cms\View\TemplateResolver`.
 - Added `CraftCms\Cms\Twig\TemplateLoader`.
+- Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Exceptions\TemplateLoaderException`.
 - Added helper functions in the `CraftCms\Cms` namespace: `template()`, `sandboxedTemplate()`, `pageTemplate()`, `renderString()`, `renderSandboxedString()`, `renderObjectTemplate()`, `renderSandboxedObjectTemplate()`.
 - Deprecated `craft\web\View::getTwig()`. `CraftCms\Cms\Twig\Twig::get()` should be used instead.

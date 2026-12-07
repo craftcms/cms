@@ -46,7 +46,7 @@
     "craftcms/url-validator": "^1.0",
     "elvanto/litemoji": "^5.2.0",
     "enshrined/svg-sanitize": "^1.0.0",
-    "guzzlehttp/guzzle": "^7.2.0",
+    "guzzlehttp/guzzle": "^7.2.0|^8.0",
     "inertiajs/inertia-laravel": "^3.0",
     "intervention/image": "^4.2",
     "laravel/ai": "^1.4",

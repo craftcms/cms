@@ -295,7 +295,7 @@ class Raster extends Image
 
     public function rotate(float $degrees): self
     {
-        $this->_image->rotate((int) $degrees);
+        $this->_image->rotate($degrees);
 
         return $this;
     }

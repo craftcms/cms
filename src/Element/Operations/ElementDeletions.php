@@ -197,7 +197,7 @@ readonly class ElementDeletions
                 dispatch(new FindAndReplace(
                     find: $refTagPrefix.$mergedElement->id.'}',
                     replace: $refTagPrefix.$prevailingElement->id.'}',
-                    description: $refTagPrefix.$prevailingElement->id.'}',
+                    description: I18N::prep('Updating element references'),
                 ))->afterCommit();
             }
 
@@ -548,6 +548,7 @@ readonly class ElementDeletions
 
         try {
             $recordActivity = [];
+            $otherSiteElements = [];
             $elementStates = DB::table(Table::ELEMENTS)
                 ->whereIn('id', Arr::pluck($elements, 'id'))
                 ->lockForUpdate()
@@ -583,7 +584,9 @@ readonly class ElementDeletions
                     $siteElements = $element->getLocalizedQuery()
                         ->siteId($otherSiteIds)
                         ->status(null)
+                        ->archived($element->archived)
                         ->trashed(null)
+                        ->ignorePlaceholders()
                         ->all();
                 } else {
                     $siteElements = [];
@@ -620,10 +623,7 @@ readonly class ElementDeletions
 
                 $this->setDraftAndRevisionDeletionState($element->id, false);
 
-                $this->search->indexElementAttributes($element);
-                foreach ($siteElements as $siteElement) {
-                    $this->search->indexElementAttributes($siteElement);
-                }
+                $otherSiteElements[spl_object_id($element)] = $siteElements;
 
                 // After commit, so another process can't cache the element as it was before the restore
                 $this->elementCaches->invalidateForElementAfterCommit($element);
@@ -631,6 +631,21 @@ readonly class ElementDeletions
 
             foreach ($elements as $element) {
                 $element->afterRestore();
+            }
+
+            // After every afterRestore(), so fields that own nested elements index them once they're restored,
+            // including nested elements restored in the same batch as their owner
+            $restoredElements = [];
+            foreach ($elements as $element) {
+                $restoredElements[] = $element;
+                array_push($restoredElements, ...array_values($otherSiteElements[spl_object_id($element)]));
+            }
+
+            foreach ($this->freshElements($restoredElements) as $element) {
+                $this->search->indexElementAttributes($element);
+            }
+
+            foreach ($elements as $element) {
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
@@ -653,6 +668,46 @@ readonly class ElementDeletions
         }
 
         return true;
+    }
+
+    /**
+     * Loads restored elements as they're saved, without the field values they cached while they were in the trash,
+     * such as nested elements that hadn't been restored yet.
+     *
+     * Elements are loaded in batches that share an element type, site, archived state, and revision state, since
+     * fields such as Content Block load their values for a whole batch based on its first element.
+     *
+     * @param  ElementInterface[]  $elements
+     * @return iterable<ElementInterface>
+     */
+    private function freshElements(array $elements): iterable
+    {
+        $groups = [];
+        foreach ($elements as $element) {
+            $key = implode(':', [$element::class, $element->siteId, (int) $element->archived, (int) $element->getIsRevision()]);
+            $groups[$key][] = $element;
+        }
+
+        foreach ($groups as $group) {
+            foreach (array_chunk($group, 100) as $chunk) {
+                $first = $chunk[0];
+                $loaded = $first::find()
+                    ->id(Arr::pluck($chunk, 'id'))
+                    ->siteId($first->siteId)
+                    ->status(null)
+                    ->archived($first->archived)
+                    ->drafts(null)
+                    ->provisionalDrafts(null)
+                    ->revisions(null)
+                    ->ignorePlaceholders()
+                    ->indexBy('id')
+                    ->all();
+
+                foreach ($chunk as $element) {
+                    yield $loaded[$element->id] ?? $element;
+                }
+            }
+        }
     }
 
     private function shouldRecordLifecycleActivity(ElementInterface $element): bool

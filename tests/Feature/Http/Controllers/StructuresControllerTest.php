@@ -70,6 +70,24 @@ it('needs a valid element', function (string $route) {
     ])->assertNotFound();
 })->with('routes');
 
+it('rejects an element that is not in the structure', function (string $route) {
+    $structure = Structure::factory()->create();
+    $root = $structure->structureElements()->firstOrFail();
+    Entry::factory()->create(['id' => $root->elementId]);
+    SessionAuth::authorize("editStructure:{$structure->id}");
+
+    $otherRoot = Structure::factory()->create()->structureElements()->firstOrFail();
+    Entry::factory()->create(['id' => $otherRoot->elementId]);
+
+    postJson($route, [
+        'structureId' => $structure->id,
+        'elementId' => $otherRoot->elementId,
+        'siteId' => Site::first()->id,
+    ])->assertBadRequest();
+
+    expect(StructureElement::where('structureId', $structure->id)->where('elementId', $otherRoot->elementId)->exists())->toBeFalse();
+})->with('routes');
+
 it('accepts numeric string ids', function (string $route) {
     // The `integer` rule lets a numeric string through as a string, so ids
     // arriving from a client that stringifies them must not blow up on the
@@ -171,3 +189,32 @@ it('can move elements', function () {
     expect($child2->refresh()->lft)->toBe(6);
     expect($child3->refresh()->lft)->toBe(4);
 });
+
+it('rejects a target element that is not in the structure', function (string $param, bool $exists) {
+    $structure = Structure::factory()->create();
+    $root = $structure->structureElements()->firstOrFail();
+    Entry::factory()->create(['id' => $root->elementId]);
+    SessionAuth::authorize("editStructure:{$structure->id}");
+
+    $child = new StructureElement([
+        'structureId' => $structure->id,
+        'elementId' => Element::factory()->create()->id,
+    ]);
+    Entry::factory()->create(['id' => $child->elementId]);
+    $child->appendTo($root);
+
+    $otherRoot = Structure::factory()->create()->structureElements()->firstOrFail();
+    Entry::factory()->create(['id' => $otherRoot->elementId]);
+
+    postJson(action([StructuresController::class, 'moveElement']), [
+        'structureId' => $structure->id,
+        'elementId' => $child->elementId,
+        $param => $exists ? $otherRoot->elementId : 999999,
+        'siteId' => Site::first()->id,
+    ])->assertBadRequest();
+
+    expect($child->refresh()->lft)->toBe(2);
+})->with(['prevId', 'parentId'])->with([
+    'in another structure' => true,
+    'missing' => false,
+]);

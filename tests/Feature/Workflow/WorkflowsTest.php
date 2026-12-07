@@ -432,6 +432,26 @@ it('fails on a change request and restores the current stage when review is requ
         ->and(collect($review->runs)->first()->stages[0]->events[2]->description)->toBe('requested another review')
         ->and($this->workflows->reviewData($this->draft, $this->reviewers[0])->actionProps['canReview'])->toBeTrue()
         ->and($this->reviewers[0]->notifications()->count())->toBe(2);
+
+    reviewStageAs(
+        $this->workflows,
+        $this->reviewers[0],
+        $resetRun,
+        $stage,
+        UserReviewDecision::Rejected,
+        'Still unclear.',
+    );
+    postJson(action([UserReviewController::class, 'requestReview'], [
+        'workflowRun' => $firstRun,
+        'stage' => $stage->uid,
+    ]), elementIdentity($this->entry, $this->draft))
+        ->assertOk();
+    $secondReset = collect($this->workflows->reviewData($this->draft, $this->author)->runs)->first()->stages[0];
+
+    expect($secondReset->events)->toHaveCount(5)
+        ->and($secondReset->events[4]->description)->toBe('requested another review')
+        ->and($secondReset->status)->toBe('pending')
+        ->and($secondReset->statusLabel)->toBe('Awaiting approval');
 });
 
 it('presents workflow activity as a grouped review and snapshots the workflow definition', function () {
