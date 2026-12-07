@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Provjeri prilagođena polja pri javnoj registraciji',
     'Validate related {type}' => 'Provjeri valjanost povezanih elemenata ({type})',
     'Validate {type}' => 'Provjeri valjanost: {type}',
-    'Validation errors for site: “{siteName}“' => 'Pogreške provjere valjanosti za web-mjesto: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Pogreške provjere valjanosti za web-mjesto: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Polje *{fieldName}* sadrži pogreške provjere valjanosti u {count, plural, =1{jednoj adresi} one{{count, spellout} adresi} few{{count, spellout} adrese} other{{count, spellout} adresa}}; ispravite ih.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Polje *{fieldName}* sadrži pogreške provjere valjanosti u {count, plural, =1{jednom ugniježđenom unosu} one{{count, spellout} ugniježđenom unosu} few{{count, spellout} ugniježđena unosa} other{{count, spellout} ugniježđenih unosa}}; ispravite ih.',
     'Value prefixed by “{prefix}”.' => 'Vrijednost ima prefiks „{prefix}“.',

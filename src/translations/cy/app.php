@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Dilysu meysydd personol wrth gofrestru’n gyhoeddus',
     'Validate related {type}' => 'Dilysu {type} cysylltiedig',
     'Validate {type}' => 'Dilysu {type}',
-    'Validation errors for site: “{siteName}“' => 'Gwallau dilysu ar gyfer gwefan: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Gwallau dilysu ar gyfer gwefan: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Canfuwyd gwallau dilysu mewn {count, plural, =1{un cyfeiriad} other{{count, spellout} cyfeiriad}} yn y maes *{fieldName}*; trwsiwch nhw.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Canfuwyd gwallau dilysu mewn {count, plural, =1{un cofnod nythog} other{{count, spellout} cofnod nythog}} yn y maes *{fieldName}*; trwsiwch nhw.',
     'Value prefixed by “{prefix}”.' => 'Gwerth wedi’i ragddodi gan “{prefix}”.',
