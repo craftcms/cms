@@ -348,7 +348,7 @@ class CustomField extends BaseField
             $field = $this->getField();
             // include field type display name in the field layout designer's keywords
             $fieldTypeKeyword = [$field->displayName()];
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // fail silently
         }
 

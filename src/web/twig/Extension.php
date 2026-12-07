@@ -893,7 +893,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::parseTagAttributes($tag, 0, $start, $end, true);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return [];
         }
     }
@@ -1036,7 +1036,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return $tag;
         }
     }
@@ -1176,7 +1176,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::modifyTagAttributes($tag, $attributes);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return $tag;
         }
     }
