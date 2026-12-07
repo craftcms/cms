@@ -18,6 +18,7 @@ use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserGroups;
 use CraftCms\Cms\Workflow\Workflows;
@@ -142,6 +143,12 @@ class ConfigRebuilder
     private function areConditionRulesResolvable(array $rules): bool
     {
         foreach ($rules['rules'] ?? (isset($rules['operator']) ? [] : $rules) as $rule) {
+            // A condition builder's `type` overrides `class`, as in Conditions::createConditionRule().
+            if (is_array($rule) && isset($rule['type'])) {
+                $type = Json::decodeIfJson($rule['type']);
+                $rule['class'] = is_array($type) ? ($type['class'] ?? '') : $type;
+            }
+
             $resolvable = match (true) {
                 is_string($rule) => is_subclass_of($rule, ConditionRuleInterface::class),
                 isset($rule['class']) => is_subclass_of($rule['class'], ConditionRuleInterface::class),

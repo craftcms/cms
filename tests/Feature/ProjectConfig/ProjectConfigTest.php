@@ -124,6 +124,34 @@ it('keeps custom source conditions that depend on missing classes when rebuildin
         ],
         [
             'type' => 'custom',
+            'key' => 'custom:missing-nested-rule',
+            'label' => 'Missing nested rule',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    'operator' => 'or',
+                    'rules' => [
+                        ['operator' => 'and', 'rules' => [['class' => 'Plugin\\Missing\\Rule', 'uid' => 'missing']]],
+                        ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-rule-type',
+            'label' => 'Missing rule type',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'type' => '{"class":"Plugin\\\\Missing\\\\Rule"}', 'uid' => 'missing'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
             'key' => 'custom:missing-element-type',
             'label' => 'Missing element type',
             'condition' => [
