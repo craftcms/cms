@@ -46,7 +46,7 @@ class EntryTransformer extends ElementTransformer
         $matchBy = $importer instanceof ElementImporter ? ($importer->fieldSettings['authorIds']['matchBy'] ?? 'id') : 'id';
 
         if (! in_array($matchBy, ['username', 'email'], true)) {
-            return $value;
+            return $this->authorIdsOnly($value);
         }
 
         $values = array_values(Arr::wrap($value));
@@ -84,6 +84,28 @@ class EntryTransformer extends ElementTransformer
         }
 
         return array_values(array_unique($authorIds));
+    }
+
+    /**
+     * Leaves out and logs incoming authors that aren't user IDs, which the entry would otherwise read as user 0.
+     */
+    private function authorIdsOnly(mixed $value): mixed
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        $authorIds = [];
+
+        foreach (Arr::wrap($value) as $item) {
+            if (is_int($item) || (is_string($item) && ctype_digit(trim($item)))) {
+                $authorIds[] = (int) $item;
+            } elseif (is_string($item) && trim($item) !== '') {
+                ImportLog::warning("No user with the ID “{$item}” was found to be an author, so it was skipped.");
+            }
+        }
+
+        return $authorIds;
     }
 
     /**

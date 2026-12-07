@@ -106,6 +106,14 @@ describe('importing authors', function () {
         ImportLog::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, '“nobody”'))->once();
     });
 
+    it('skips and logs an author that isn’t an ID when matching by ID', function () {
+        ImportLog::spy();
+
+        expect(($this->importAuthors)(['ada@example.com', (string) $this->ada->id], 'id'))->toBe([$this->ada->id]);
+
+        ImportLog::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, '“ada@example.com”'))->once();
+    });
+
     it('keeps an integer as an ID, as a default’s are', function () {
         expect(($this->importAuthors)([$this->grace->id, 'ada'], 'username'))->toBe([$this->grace->id, $this->ada->id]);
     });
