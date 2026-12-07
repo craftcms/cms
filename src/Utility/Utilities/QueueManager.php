@@ -12,6 +12,7 @@ use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Enums\Spacing;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\QueueTracker;
@@ -176,7 +177,7 @@ class QueueManager extends Utility
                 'progress' => Html::encode(self::progress($job)),
                 'ttr' => Html::encode(t('{num, number} {num, plural, =1{second} other{seconds}}', ['num' => $value])),
                 'class' => Html::tag('code', Html::encode($value)),
-                default => is_string($value) ? Html::encode($value) : Html::tag('code', Html::encode(json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))),
+                default => is_string($value) ? Html::encode($value) : Html::tag('code', Html::encode(Json::encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))),
             };
 
             $rows[] = [
@@ -185,7 +186,7 @@ class QueueManager extends Utility
             ];
         }
 
-        $json = json_encode($job, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = Json::encode($job, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         return Ui::make([
             $tracker,

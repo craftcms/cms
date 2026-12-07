@@ -22,6 +22,8 @@ function uidsIn(array $nodes): array
 }
 
 it('offers to reapply everything when nothing is pending', function () {
+    app(ProjectConfigService::class)->regenerateExternalConfig();
+
     $uids = uidsIn(projectConfigUi()['nodes']);
 
     expect(array_column(projectConfigUi()['nodes'], 'uid'))->toBe(['changes', 'rebuild', 'loaded'])

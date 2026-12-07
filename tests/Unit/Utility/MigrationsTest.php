@@ -17,6 +17,7 @@ function fakeMigrations(array $pending, array $applied): void
     $repository->allows('getMigrations')->andReturn($applied);
 
     mock(Migrator::class, function (MockInterface $migrator) use ($pending, $repository) {
+        $migrator->makePartial();
         $migrator->allows('track')->with('content')->andReturnSelf();
         $migrator->allows('getPendingMigrations')->andReturn(array_map(fn (string $name) => database_path("migrations/$name"), $pending));
         $migrator->allows('getRepository')->andReturn($repository);
@@ -34,7 +35,7 @@ it('lists new migrations before applied ones, with a button to apply them', func
     [$table] = migrationsPayload()['nodes'];
 
     expect(array_map(fn (array $row) => [$row['name'], $row['status'], $row['batch']], $table['props']['rows']))
-        ->toBe([['m2_new.php', 'New', null], ['m1_old', 'Applied', 3]])
+        ->toBe([['m2_new', 'New', null], ['m1_old', 'Applied', 3]])
         ->and(Migrations::form()?->submitButtonLabel)->toBe('Apply new migrations');
 });
 

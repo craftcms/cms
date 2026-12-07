@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Asset\Models\AssetIndexingSession;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\NodePayload;
@@ -69,7 +70,7 @@ final readonly class AssetIndexingSessions implements Node
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $items = array_map(function (array $session): string {
-            $volumes = json_decode((string) ($session['indexedVolumes'] ?? '{}'), true) ?: [];
+            $volumes = Json::decode($session['indexedVolumes'] ?? null) ?: [];
 
             return Html::tag('li', Html::encode(implode(', ', $volumes)).' '.Html::tag('craft-progress-bar', '', [
                 'total' => $session['totalEntries'] ?? 0,

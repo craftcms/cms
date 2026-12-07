@@ -9,6 +9,7 @@ use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\NodePayload;
@@ -510,7 +511,7 @@ class Table implements Node
         $inputs = Html::csrfInput();
 
         foreach ($action['params'] ?? [] as $name => $value) {
-            $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : json_encode($value));
+            $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : Json::encode($value));
         }
 
         return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), ['type' => 'submit', 'class' => 'btn small']), array_filter([
