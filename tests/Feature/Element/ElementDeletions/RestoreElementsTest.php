@@ -140,7 +140,7 @@ it('indexes the nested entries an owner restores with it, including ones restore
     DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
 
     expect(app(Elements::class)->restoreElements([
-        EntryElement::find()->id($owner->id)->trashed()->one(),
+        EntryElement::find()->id($owner->id)->trashed()->with(['blocks'])->one(),
         EntryElement::find()->id($blockId)->status(null)->trashed()->one(),
     ]))->toBeTrue()
         ->and(DB::table(Table::SEARCHINDEX)
@@ -202,7 +202,7 @@ it('doesn’t index a content block that was trashed before its owner', function
 
     DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
 
-    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($owner->id)->trashed()->one()))->toBeTrue()
+    expect(app(Elements::class)->restoreElement($owner))->toBeTrue()
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
 });
 
@@ -433,11 +433,11 @@ class TestRestoreElement extends Element
     public int $afterRestoreCalls = 0;
 
     public function __construct(
+        array $config = [],
         private readonly bool $beforeRestoreResult = true,
         private readonly bool $validateResult = true,
         private readonly ?ElementQueryInterface $localizedQuery = null,
         private readonly array $supportedSites = [['siteId' => 1]],
-        array $config = [],
     ) {
         parent::__construct($config);
         $this->siteId ??= 1;
@@ -448,6 +448,12 @@ class TestRestoreElement extends Element
     public static function displayName(): string
     {
         return 'Test Restore Element';
+    }
+
+    #[Override]
+    public static function isLocalized(): bool
+    {
+        return true;
     }
 
     #[Override]

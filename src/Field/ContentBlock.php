@@ -44,7 +44,6 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Type\Definition\Type;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Validator;
 use InvalidArgumentException;
@@ -530,7 +529,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e) => $e->siteId === $element->siteId && $e->trashed === $element->trashed)
+                ->filter(fn (ElementInterface $e) => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -547,8 +546,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 // createContentBlockQuery(). (see https://github.com/craftcms/cms/issues/19543)
                 if ($element->getIsRevision()) {
                     $query->revisions(null)->trashed(null);
-                } elseif ($element->trashed) {
-                    $this->includeContentBlocksDeletedWithOwner($query);
                 }
 
                 $contentBlocks = $query->get();
@@ -569,13 +566,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             }
         }
 
-        $query = $this->createContentBlockQuery($element);
-
-        if ($element->trashed) {
-            $this->includeContentBlocksDeletedWithOwner($query);
-        }
-
-        $contentBlock = $query->one();
+        $contentBlock = $this->createContentBlockQuery($element)->one();
 
         if ($contentBlock) {
             $this->setOwnerOnContentBlockElement($element, $contentBlock);
@@ -584,18 +575,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         }
 
         return $this->createContentBlockElement($element);
-    }
-
-    /**
-     * Includes the content blocks a trashed owner's query should find: its live ones, and the ones trashed along with it.
-     */
-    private function includeContentBlocksDeletedWithOwner(ContentBlockQuery $query): void
-    {
-        $query
-            ->trashed(null)
-            ->where(fn (Builder $query) => $query
-                ->whereNull('elements.dateDeleted')
-                ->orWhere('elements.deletedWithOwner', true));
     }
 
     private function createContentBlockElement(?ElementInterface $owner): ContentBlockElement

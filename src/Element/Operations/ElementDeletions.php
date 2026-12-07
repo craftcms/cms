@@ -634,9 +634,9 @@ readonly class ElementDeletions
             // After every afterRestore(), so fields that own nested elements index them once they're restored,
             // including nested elements restored in the same batch as their owner
             foreach ($elements as $element) {
-                $this->search->indexElementAttributes($element);
+                $this->search->indexElementAttributes($this->freshElement($element));
                 foreach ($otherSiteElements[spl_object_id($element)] as $siteElement) {
-                    $this->search->indexElementAttributes($siteElement);
+                    $this->search->indexElementAttributes($this->freshElement($siteElement));
                 }
             }
 
@@ -663,6 +663,22 @@ readonly class ElementDeletions
         }
 
         return true;
+    }
+
+    /**
+     * Loads a restored element as it's saved, without the field values it cached while it was in the trash, such as
+     * nested elements that hadn't been restored yet.
+     */
+    private function freshElement(ElementInterface $element): ElementInterface
+    {
+        return $element::find()
+            ->id($element->id)
+            ->siteId($element->siteId)
+            ->status(null)
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->revisions(null)
+            ->one() ?? $element;
     }
 
     private function shouldRecordLifecycleActivity(ElementInterface $element): bool
