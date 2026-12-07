@@ -727,7 +727,9 @@ it('points merged fields’ condition rules and Content Block layouts at the per
             expect(array_column($elements, 'fieldUid'))
                 ->toBe([$persistingField->uid, $conditionalField->uid], "The $source still references the outgoing field.")
                 ->and($elements[1]['elementCondition']['conditionRules']['rules'][0]['fieldUid'] ?? null)
-                ->toBe($persistingField->uid, "The $source has a condition rule that still references the outgoing field.");
+                ->toBe($persistingField->uid, "The $source has a condition rule that still references the outgoing field.")
+                ->and(array_filter($elements, fn (array $element) => array_key_exists('oldFieldUid', $element)))
+                ->toBeEmpty("The $source still stores oldFieldUid.");
         }
     } finally {
         if ($migrationPath) {
