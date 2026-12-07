@@ -848,9 +848,13 @@ JS, [
             } elseif (static::hasStatuses() && $this->showStatusField()) {
                 $nodes = [...$nodes, ...$this->statusNodes()];
             }
+        } elseif ($context->preview && static::hasStatuses() && $this->showStatusField()) {
+            // A preview compares the element's own status, which may not be saved yet, rather than each site's.
+            $nodes[] = $this->statusField();
         }
 
-        if ($this->hasRevisions() && ! $this->getIsRevision()) {
+        // Notes describe a save, rather than the element, so a preview of its values leaves them out.
+        if ($this->hasRevisions() && ! $this->getIsRevision() && ! $context->preview) {
             $nodes[] = Field::make(t('Notes About Your Changes'))
                 ->control(
                     Textarea::make('notes')
@@ -882,15 +886,7 @@ JS, [
         // One editable site in total (or a non-localized element) keeps the
         // plain global switch the single-site editor has always shown.
         if (count($siteIds) + count($additionalSiteIds) < 2) {
-            return [
-                Field::make(t('Status'))
-                    ->control(
-                        Lightswitch::make('enabled')
-                            ->value((bool) $this->enabled)
-                            ->onLabel(t('Enabled'))
-                            ->offLabel(t('Disabled')),
-                    ),
-            ];
+            return [$this->statusField()];
         }
 
         // Sites the element hasn't propagated to yet are absent from the status
@@ -943,6 +939,20 @@ JS, [
                 ->label(t('Update status for individual sites'))
                 ->collapsible(),
         ];
+    }
+
+    /**
+     * The `enabled` switch, labeled Status.
+     */
+    private function statusField(): Field
+    {
+        return Field::make(t('Status'))
+            ->control(
+                Lightswitch::make('enabled')
+                    ->value((bool) $this->enabled)
+                    ->onLabel(t('Enabled'))
+                    ->offLabel(t('Disabled')),
+            );
     }
 
     /**

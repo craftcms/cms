@@ -1382,6 +1382,34 @@ describe('previewing a step', function () {
             ->and($changedRows)->toHaveCount(1);
     });
 
+    it('compares the attributes the edit screen’s sidebar shows, in an Info tab', function () {
+        // only the slug changes, which isn't in the field layout
+        $this->existing->title = 'second file entry';
+        $this->existing->slug = 'old-slug';
+        Elements::saveElement($this->existing);
+
+        $response = $this->postJson(action([ImportPlansController::class, 'previewItem']), [
+            'step' => ($this->entryStep)([
+                'map' => ['title' => 'title', 'slug' => 'slug'],
+                'matchCriteria' => ['title' => 1],
+            ]),
+            'index' => 1,
+        ]);
+
+        $response->assertOk();
+        $tabs = fn (string $side) => collect($response->json("comparison.$side.ui.nodes"))->where('component', 'craft:tab');
+        $info = $tabs('to')->firstWhere('uid', 'info');
+
+        expect($response->json('result'))->toBe('update')
+            ->and($info['props'])->toMatchArray(['label' => 'Info', 'sidebar' => true])
+            ->and($tabs('from')->firstWhere('uid', 'info'))->not->toBeNull()
+            // the status is compared too, but not the notes, which are about a save
+            ->and(collect($info['children'])->pluck('uid')->all())->toContain('info:slug', 'info:postDate', 'info:enabled')
+            ->not->toContain('info:notes')
+            ->and(collect($response->json('comparison.rows'))->where('changed', true)->values()->all())
+            ->toBe([['fromUid' => 'info:slug', 'toUid' => 'info:slug', 'changed' => true]]);
+    });
+
     it('shows an item’s errors on the fields they’re about', function () {
         // the entry type requires a title, which the data doesn't have at that path
         $response = $this->postJson(action([ImportPlansController::class, 'previewItem']), [
