@@ -56,7 +56,7 @@ readonly class ProjectConfigController
 
     public function discard(ProjectConfig $projectConfig): Response
     {
-        abort_if($projectConfig->readOnly, 403, 'Rebuilding the project config is not allowed while it’s in read-only mode.');
+        abort_if($projectConfig->readOnly, 403, 'Discarding external project config changes is not allowed while the project config is in read-only mode.');
 
         try {
             $projectConfig->regenerateExternalConfig();

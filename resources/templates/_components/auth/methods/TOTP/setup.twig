@@ -56,7 +56,8 @@
     <craft-totp-form id="{{ totpFormId }}"></craft-totp-form>
   </craft-pane>
 </div>
-<script type="module">
+{# Sent in `bodyHtml`: the slideout inserts the setup HTML without running its scripts #}
+{% js %}
   window.addEventListener('login-verified', (event) => {
     if (event.target.id !== '{{ totpFormId|namespaceInputId }}') {
       return;
@@ -81,4 +82,4 @@
       detail: {type: 'error', message: event.detail.message},
     }));
   });
-</script>
+{% endjs %}

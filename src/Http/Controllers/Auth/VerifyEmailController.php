@@ -44,7 +44,7 @@ readonly class VerifyEmailController extends AuthenticationController
             inertiaProps: [
                 'uid' => $uid,
                 'code' => $code,
-                'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/verify-email'),
+                'action' => $request->isCpRequest() ? route('craft.cp.verify-email.store') : action_url('users/verify-email'),
             ],
             data: [
                 'uid' => $uid,

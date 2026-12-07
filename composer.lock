@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "91fd2bbc9d98f791c7f1209fc8fb7efb",
+    "content-hash": "aca3304df2f5a4c7a38ab40cd698afd1",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -504,16 +504,16 @@
         },
         {
             "name": "craftcms/laravel-dependency-aware-cache",
-            "version": "1.2.3",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/laravel-dependency-aware-cache.git",
-                "reference": "5d5352c6a56b901d1c61f87bf912301785c7f350"
+                "reference": "b8974a1693aeb3494559c3521ecb6a075a2b1c6f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/laravel-dependency-aware-cache/zipball/5d5352c6a56b901d1c61f87bf912301785c7f350",
-                "reference": "5d5352c6a56b901d1c61f87bf912301785c7f350",
+                "url": "https://api.github.com/repos/craftcms/laravel-dependency-aware-cache/zipball/b8974a1693aeb3494559c3521ecb6a075a2b1c6f",
+                "reference": "b8974a1693aeb3494559c3521ecb6a075a2b1c6f",
                 "shasum": ""
             },
             "require": {
@@ -568,9 +568,10 @@
             ],
             "support": {
                 "issues": "https://github.com/craftcms/laravel-dependency-aware-cache/issues",
-                "source": "https://github.com/craftcms/laravel-dependency-aware-cache/tree/1.2.3"
+                "source": "https://github.com/craftcms/laravel-dependency-aware-cache/tree/1.3.0"
             },
-            "time": "2026-05-01T12:08:11+00:00"
+            "time": "2026-12-01T19:24:01+00:00",
+            "published-time": "2026-12-01T19:24:22+00:00"
         },
         {
             "name": "craftcms/laravel-ruleset-validation",

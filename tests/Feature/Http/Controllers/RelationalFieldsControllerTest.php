@@ -155,6 +155,23 @@ it('applies the branch limit to structured elements', function () {
         ->not->toContain($secondRoot->title);
 });
 
+it('accepts a session CSRF token when fetching a user chip without origin headers', function () {
+    $this->app->instance('env', 'local');
+    $user = User::findOne();
+    $this->withSession(['_token' => 'session-token']);
+    session()->save();
+
+    $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+
+    $fetchChip = fn (string $token) => postJson(action([RelationalFieldsController::class, 'structuredElements']), [
+        'elementType' => User::class,
+        'elementIds' => [$user->id],
+    ], ['X-CSRF-TOKEN' => $token]);
+
+    $fetchChip('session-token')->assertOk()->assertJsonPath('elements.0.id', $user->id);
+    $fetchChip('wrong-token')->assertStatus(419);
+});
+
 it('returns a hierarchical selection in structure order with missing ancestors filled in', function () {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([

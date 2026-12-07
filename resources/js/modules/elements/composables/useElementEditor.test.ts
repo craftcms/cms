@@ -1378,14 +1378,15 @@ describe('useElementEditor', () => {
     const {editor} = mount(payload({ui: fieldLayout('Original title')}));
     postSpy.mockClear();
 
+    // The fields hear of the saves in one task, as `onElementChanged()` hands
+    // them over, and each asks for a refresh from a microtask of its own.
     const fieldHears = () =>
       new Promise<void>((resolve) =>
-        setTimeout(
+        queueMicrotask(
           () =>
             void editor.nestedOwnerEditor.refresh!({
               changedElsewhere: true,
-            }).then(resolve),
-          50
+            }).then(resolve)
         )
       );
     await Promise.all([fieldHears(), fieldHears()]);
