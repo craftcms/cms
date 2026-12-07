@@ -116,8 +116,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves a notice from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getNotice(): ?string
     {
@@ -131,7 +129,6 @@ class SessionBehavior extends Behavior
     /**
      * Retrieves a success message from the user’s flash data.
      *
-     * @return string|null
      * @since 4.2.0
      */
     public function getSuccess(): ?string
@@ -145,8 +142,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves an error message from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getError(): ?string
     {
@@ -302,7 +297,6 @@ JS
     /**
      * Returns whether the user is authorized to perform an action.
      *
-     * @return bool
      */
     public function checkAuthorization(string $action): bool
     {

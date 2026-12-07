@@ -96,7 +96,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Returns all items.
      *
-     * @return array
      * @phpstan-return array<T>
      */
     public function all(): array
@@ -177,7 +176,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Generates a memoization key.
      *
-     * @return string
      */
     private function _memKey(string $method, string $key, mixed $value, bool $strict): string
     {
@@ -187,17 +185,11 @@ class MemoizableArray implements IteratorAggregate, Countable
         return "$method:$key:$value:$strict";
     }
 
-    /**
-     * @return ArrayIterator
-     */
     public function getIterator(): ArrayIterator
     {
         return new ArrayIterator($this->normalize($this->_elements));
     }
 
-    /**
-     * @return int
-     */
     public function count(): int
     {
         return count($this->_elements);

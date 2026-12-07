@@ -51,7 +51,6 @@ class Gql
      *
      * @param string|string[] $components The component(s) to check.
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function isSchemaAwareOf(array|string $components, ?GqlSchema $schema = null): bool
     {
@@ -83,7 +82,6 @@ class Gql
      *
      * @param string $action The action for which the entities should be extracted. Defaults to "read".
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return array
      */
     public static function extractAllowedEntitiesFromSchema(string $action = 'read', ?GqlSchema $schema = null): array
     {
@@ -102,7 +100,6 @@ class Gql
      * @param string $component The component to check.
      * @param string $action The action. Defaults to "read".
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @throws GqlException
      */
     public static function canSchema(string $component, string $action = 'read', ?GqlSchema $schema = null): bool
@@ -126,7 +123,6 @@ class Gql
      * Returns the user an authenticated schema was created for, if any.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return User|null
      * @since 5.12.0
      */
     public static function getSchemaUser(?GqlSchema $schema = null): ?User
@@ -143,7 +139,6 @@ class Gql
      *
      * Unlike [[getSchemaUser()]], nothing is logged if no schema is active.
      *
-     * @return User|null
      * @internal
      */
     public static function authenticatedUser(): ?User
@@ -162,7 +157,6 @@ class Gql
      * Element conditions and `showInForm` event handlers are evaluated at resolve time instead, via
      * [[guardContentFieldDefinition()]], since handlers may expect an element.
      *
-     * @return bool
      * @internal
      */
     public static function isFieldVisibleToUser(FieldInterface $field): bool
@@ -183,7 +177,6 @@ class Gql
      * Returns whether the current user meets a field layout component’s user condition, like
      * [[FieldLayoutComponent::showInForm()]] checks.
      *
-     * @return bool
      */
     private static function _meetsUserCondition(FieldLayoutComponent $component): bool
     {
@@ -202,7 +195,6 @@ class Gql
      *
      * Element conditions are evaluated at resolve time instead, via [[populateFieldValues()]].
      *
-     * @return bool
      * @internal
      */
     public static function isFieldEditableByUser(FieldInterface $field): bool
@@ -247,7 +239,6 @@ class Gql
      * The definition is returned as-is if the field’s visibility can’t vary by element.
      *
      * @param mixed $definition The field’s GraphQL type or definition config
-     * @return mixed
      * @internal
      */
     public static function guardContentFieldDefinition(FieldInterface $field, mixed $definition): mixed
@@ -310,7 +301,6 @@ class Gql
     /**
      * Returns the tab that contains a layout element, if it can be conditional.
      *
-     * @return FieldLayoutTab|null
      */
     private static function _layoutElementTab(FieldLayoutElement $layoutElement): ?FieldLayoutTab
     {
@@ -335,7 +325,6 @@ class Gql
     /**
      * Returns whether a custom field’s visibility can vary by element.
      *
-     * @return bool
      */
     private static function _visibilityVariesByElement(FieldInterface $field): bool
     {
@@ -361,7 +350,6 @@ class Gql
     /**
      * Returns whether a custom field is visible for an element.
      *
-     * @return bool
      */
     private static function _isFieldVisibleForElement(ElementInterface $element, string $handle): bool
     {
@@ -388,7 +376,6 @@ class Gql
      * Return a list of all the actions the current schema is allowed for a given entity.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return array
      */
     public static function extractEntityAllowedActions(string $entity, ?GqlSchema $schema = null): array
     {
@@ -416,7 +403,6 @@ class Gql
      * Return true if active schema can mutate tags.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.5.0
      */
     public static function canMutateTags(?GqlSchema $schema = null): bool
@@ -429,7 +415,6 @@ class Gql
      * Return true if active schema can mutate global sets.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.5.0
      */
     public static function canMutateGlobalSets(?GqlSchema $schema = null): bool
@@ -442,7 +427,6 @@ class Gql
      * Return true if active schema can mutate categories.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.5.0
      */
     public static function canMutateCategories(?GqlSchema $schema = null): bool
@@ -455,7 +439,6 @@ class Gql
      * Return true if active schema can mutate assets.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.5.0
      */
     public static function canMutateAssets(?GqlSchema $schema = null): bool
@@ -468,7 +451,6 @@ class Gql
      * Return true if active schema can query entries.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryEntries(?GqlSchema $schema = null): bool
     {
@@ -483,7 +465,6 @@ class Gql
      * Return true if active schema can query assets.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryAssets(?GqlSchema $schema = null): bool
     {
@@ -495,7 +476,6 @@ class Gql
      * Return true if active schema can query categories.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryCategories(?GqlSchema $schema = null): bool
     {
@@ -507,7 +487,6 @@ class Gql
      * Return true if active schema can query tags.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryTags(?GqlSchema $schema = null): bool
     {
@@ -519,7 +498,6 @@ class Gql
      * Return true if active schema can query global sets.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryGlobalSets(?GqlSchema $schema = null): bool
     {
@@ -531,7 +509,6 @@ class Gql
      * Return true if active schema can query users.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      */
     public static function canQueryUsers(?GqlSchema $schema = null): bool
     {
@@ -543,7 +520,6 @@ class Gql
      * Return true if active schema can query all users.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 5.11.0
      */
     public static function canQueryAllUsers(?GqlSchema $schema = null): bool
@@ -558,7 +534,6 @@ class Gql
      * @param array $includedTypes The type the union should include
      * @param callable|null $resolveFunction The resolver function to use to resolve a specific type. If not provided,
      * a default one will be used that is able to resolve Craft elements.
-     * @return mixed
      */
     public static function getUnionType(string $typeName, array $includedTypes, ?callable $resolveFunction = null): mixed
     {
@@ -574,7 +549,6 @@ class Gql
     /**
      * Wrap a GQL object type in a NonNull type.
      *
-     * @return mixed
      */
     public static function wrapInNonNull(mixed $type): mixed
     {
@@ -594,7 +568,6 @@ class Gql
     /**
      * Creates a temporary schema with full access to the GraphQL API.
      *
-     * @return GqlSchema
      * @since 3.4.0
      */
     public static function createFullAccessSchema(): GqlSchema
@@ -630,7 +603,6 @@ class Gql
     /**
      * Apply directives (if any) to a resolved value according to source and resolve info.
      *
-     * @return mixed
      */
     public static function applyDirectives(mixed $source, ResolveInfo $resolveInfo, mixed $value): mixed
     {
@@ -665,7 +637,6 @@ class Gql
     /**
      * Prepare arguments intended for asset transforms.
      *
-     * @return array|string
      * @since 3.5.3
      */
     public static function prepareTransformArguments(array $arguments): array|string
@@ -684,7 +655,6 @@ class Gql
      * Return true if active schema can query for drafts.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.6.8
      */
     public static function canQueryDrafts(?GqlSchema $schema = null): bool
@@ -697,7 +667,6 @@ class Gql
      * Return true if active schema can query for revisions.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.6.8
      */
     public static function canQueryRevisions(?GqlSchema $schema = null): bool
@@ -710,7 +679,6 @@ class Gql
      * Return true if active schema can query for inactive elements.
      *
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
-     * @return bool
      * @since 3.6.8
      */
     public static function canQueryInactiveElements(?GqlSchema $schema = null): bool
@@ -735,9 +703,6 @@ class Gql
         return array_filter($sites, static fn(Site $site) => in_array($site->uid, $allowedSiteUids, true));
     }
 
-    /**
-     * @return mixed
-     */
     private static function _convertArgumentValue(mixed $value, array $variableValues = []): mixed
     {
         if ($value instanceof VariableNode) {
@@ -754,7 +719,6 @@ class Gql
     /**
      * Looking at the resolve information and the source queried, return the field name or it's alias, if used.
      *
-     * @return string
      */
     public static function getFieldNameWithAlias(ResolveInfo $resolveInfo, mixed $source, ?array $context): string
     {
@@ -779,7 +743,6 @@ class Gql
     /**
      * Shorthand for returning the complexity function for an eager-loaded field.
      *
-     * @return callable
      * @since 3.6.0
      */
     public static function eagerLoadComplexity(): callable
@@ -790,7 +753,6 @@ class Gql
     /**
      * Shorthand for returning the complexity function for a field that will add a single query to execution.
      *
-     * @return callable
      * @since 3.6.0
      */
     public static function singleQueryComplexity(): callable
@@ -802,7 +764,6 @@ class Gql
      * Shorthand for returning the complexity function for a field that will add a single query to execution.
      *
      * @param int $baseComplexity The base complexity to use. Defaults to a single query.
-     * @return callable
      * @since 3.6.7
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
@@ -831,7 +792,6 @@ class Gql
     /**
      * Shorthand for returning the complexity function for a field that will generate a single query for every iteration.
      *
-     * @return callable
      * @since 3.6.0
      */
     public static function nPlus1Complexity(): callable
@@ -898,7 +858,6 @@ class Gql
     }
 
     /**
-     * @return GqlSchema
      * @throws GqlException
      */
     private static function _schema(?GqlSchema $schema): GqlSchema
@@ -919,7 +878,6 @@ class Gql
     /**
      * Returns whether the given GraphQL query looks like an introspection query.
      *
-     * @return bool
      * @since 5.1.8
      */
     public static function isIntrospectionQuery(string $query): bool
@@ -940,7 +898,6 @@ class Gql
     /**
      * Returns whether the selected GraphQL operation is a mutation.
      *
-     * @return bool
      * @since 5.10.12
      */
     public static function isMutation(string $query, ?string $operationName = null): bool

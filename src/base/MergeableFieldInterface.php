@@ -20,14 +20,12 @@ interface MergeableFieldInterface extends FieldInterface
     /**
      * Returns whether the field can be merged into the given field.
      *
-     * @return bool
      */
     public function canMergeInto(FieldInterface $persistingField, ?string &$reason): bool;
 
     /**
      * Returns whether the given field can be merged into this one.
      *
-     * @return bool
      */
     public function canMergeFrom(FieldInterface $outgoingField, ?string &$reason): bool;
 

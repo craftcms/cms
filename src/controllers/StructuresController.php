@@ -82,8 +82,6 @@ class StructuresController extends Controller
 
     /**
      * Returns the descendant level delta for a given element.
-     *
-     * @return Response
      */
     public function actionGetElementLevelDelta(): Response
     {
@@ -94,8 +92,6 @@ class StructuresController extends Controller
 
     /**
      * Moves an element within a structure.
-     *
-     * @return Response|null
      */
     public function actionMoveElement(): ?Response
     {

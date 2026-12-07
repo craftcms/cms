@@ -95,17 +95,11 @@ class SwitchTokenParser extends AbstractTokenParser
         return new SwitchNode($nodes, [], $lineno);
     }
 
-    /**
-     * @return bool
-     */
     public function decideIfFork(Token $token): bool
     {
         return $token->test(['case', 'default', 'endswitch']);
     }
 
-    /**
-     * @return bool
-     */
     public function decideIfEnd(Token $token): bool
     {
         return $token->test(['endswitch']);

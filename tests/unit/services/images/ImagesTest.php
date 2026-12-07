@@ -240,7 +240,6 @@ class ImagesTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Can we get this to fail?
      */
     public static function checkMemoryForImageDataProvider(): array

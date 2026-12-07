@@ -296,8 +296,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
 
     /**
      * Use the translated section name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -403,7 +401,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns whether entries in this section support multiple sites.
      *
-     * @return bool
      * @since 3.0.35
      */
     public function getHasMultiSiteEntries(): bool
@@ -429,7 +426,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the section’s control panel index page URI.
      *
-     * @return string
      * @since 5.9.0
      */
     public function getCpIndexUri(): string
@@ -445,7 +441,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the page name this section belongs to.
      *
-     * @return string|null
      * @since 5.9.0
      */
     public function getPage(): ?string
@@ -470,7 +465,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the section’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

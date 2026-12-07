@@ -27,7 +27,6 @@ trait RequestTrait
     /**
      * Returns the requested script name being used to access Craft (e.g. “index.php”).
      *
-     * @return string
      * @throws InvalidConfigException
      */
     public function getScriptFilename(): string
@@ -38,7 +37,6 @@ trait RequestTrait
     /**
      * Returns whether this is a web request.
      *
-     * @return bool
      * @since 5.5.0
      */
     public function getIsWebRequest(): bool

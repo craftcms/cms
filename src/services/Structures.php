@@ -113,7 +113,6 @@ class Structures extends Component
     /**
      * Returns a structure by its ID.
      *
-     * @return Structure|null
      */
     public function getStructureById(int $structureId, bool $withTrashed = false): ?Structure
     {
@@ -137,7 +136,6 @@ class Structures extends Component
     /**
      * Returns a structure by its UID.
      *
-     * @return Structure|null
      */
     public function getStructureByUid(string $structureUid, bool $withTrashed = false): ?Structure
     {
@@ -278,7 +276,6 @@ class Structures extends Component
     /**
      * Deletes a structure by its ID.
      *
-     * @return bool
      */
     public function deleteStructureById(int $structureId): bool
     {
@@ -298,7 +295,6 @@ class Structures extends Component
     /**
      * Returns the descendant level delta for a given element.
      *
-     * @return int
      */
     public function getElementLevelDelta(int $structureId, ElementInterface $element): int
     {
@@ -323,7 +319,6 @@ class Structures extends Component
      * Prepends an element to another within a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function prepend(int $structureId, ElementInterface $element, ElementInterface|int $parentElement, string $mode = self::MODE_AUTO): bool
@@ -341,7 +336,6 @@ class Structures extends Component
      * Appends an element to another within a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function append(int $structureId, ElementInterface $element, ElementInterface|int $parentElement, string $mode = self::MODE_AUTO): bool
@@ -359,7 +353,6 @@ class Structures extends Component
      * Prepends an element to the root of a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function prependToRoot(int $structureId, ElementInterface $element, string $mode = self::MODE_AUTO): bool
@@ -372,7 +365,6 @@ class Structures extends Component
      * Appends an element to the root of a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function appendToRoot(int $structureId, ElementInterface $element, string $mode = self::MODE_AUTO): bool
@@ -385,7 +377,6 @@ class Structures extends Component
      * Moves an element before another within a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function moveBefore(int $structureId, ElementInterface $element, ElementInterface|int $nextElement, string $mode = self::MODE_AUTO): bool
@@ -403,7 +394,6 @@ class Structures extends Component
      * Moves an element after another within a given structure.
      *
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     * @return bool
      * @throws Exception
      */
     public function moveAfter(int $structureId, ElementInterface $element, ElementInterface|int $prevElement, string $mode = self::MODE_AUTO): bool
@@ -420,7 +410,6 @@ class Structures extends Component
     /**
      * Removes an element from a given structure.
      *
-     * @return bool
      * @throws Exception
      * @since 3.7.19
      */
@@ -443,7 +432,6 @@ class Structures extends Component
     /**
      * Returns a structure element record from given structure and element IDs.
      *
-     * @return StructureElement|null
      */
     private function _getElementRecord(int $structureId, ElementInterface|int $element): ?StructureElement
     {
@@ -462,7 +450,6 @@ class Structures extends Component
     /**
      * Returns the root node for a given structure ID, or creates one if it doesn't exist.
      *
-     * @return StructureElement
      */
     private function _getRootElementRecord(int $structureId): StructureElement
     {

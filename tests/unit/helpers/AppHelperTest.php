@@ -444,9 +444,6 @@ class AppHelperTest extends TestCase
         self::assertTrue(class_exists($result['class']));
     }
 
-    /**
-     * @return array
-     */
     public static function envConfigDataProvider(): array
     {
         return [
@@ -495,9 +492,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseBooleanEnvDataProvider(): array
     {
         return [
@@ -545,9 +539,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeBooleanValueDataProvider(): array
     {
         return [
@@ -576,9 +567,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionHandleDataProvider(): array
     {
         return [
@@ -590,9 +578,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionNameDataProvider(): array
     {
         return [
@@ -604,9 +589,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionIdByHandleDataProvider(): array
     {
         return [
@@ -619,9 +601,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function validEditionsDataProvider(): array
     {
         return [
@@ -640,9 +619,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -656,9 +632,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function phpSizeToBytesDataProvider(): array
     {
         return [
@@ -669,9 +642,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeClassDataProvider(): array
     {
         return [
@@ -681,9 +651,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeValueDataProvider(): array
     {
         return [
@@ -701,9 +668,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeVersionDataProvider(): array
     {
         return [
@@ -727,9 +691,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

@@ -32,8 +32,6 @@ class UpdateStatusesController extends Controller
 
     /**
      * Updates statically-stored entry statuses.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

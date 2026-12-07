@@ -37,7 +37,6 @@ class MigrationHelper
      * Returns whether a foreign key exists.
      *
      * @param string|string[] $columns
-     * @return bool
      */
     public static function doesForeignKeyExist(string $tableName, array|string $columns): bool
     {
@@ -62,7 +61,6 @@ class MigrationHelper
      * Returns whether an index exists.
      *
      * @param string|string[] $columns
-     * @return bool
      */
     public static function doesIndexExist(string $tableName, array|string $columns, bool $unique = false, ?Connection $db = null): bool
     {

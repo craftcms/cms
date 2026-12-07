@@ -27,22 +27,16 @@ abstract class Image extends BaseObject
 
     /**
      * Returns the width of the image.
-     *
-     * @return int
      */
     abstract public function getWidth(): int;
 
     /**
      * Returns the height of the image.
-     *
-     * @return int
      */
     abstract public function getHeight(): int;
 
     /**
      * Returns the file extension.
-     *
-     * @return string
      */
     abstract public function getExtension(): string;
 
@@ -88,15 +82,12 @@ abstract class Image extends BaseObject
     /**
      * Saves the image to the target path.
      *
-     * @return bool
      * @throws ImageException if the image cannot be saved.
      */
     abstract public function saveAs(string $targetPath, bool $autoQuality = false): bool;
 
     /**
      * Returns whether the image is transparent.
-     *
-     * @return bool
      */
     abstract public function getIsTransparent(): bool;
 

@@ -42,9 +42,6 @@ class MysqlDbHelperTest extends TestCase
         self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -70,9 +67,6 @@ class MysqlDbHelperTest extends TestCase
         self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnTypeByContentLengthDataProvider(): array
     {
         return [
@@ -83,9 +77,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -133,9 +124,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sqlTypesDataProvider(): array
     {
         $mysqlSchema = new MysqlSchema();

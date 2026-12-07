@@ -116,7 +116,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     /**
      * Prepare the `relatedTo` argument.
      *
-     * @return array
      */
     protected function prepareRelatedTo(array $relatedTo): array
     {

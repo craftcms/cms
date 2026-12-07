@@ -208,7 +208,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     /**
      * Resave item that's being processed.
      *
-     * @return void
      */
     private function resaveItem(mixed $item): void
     {

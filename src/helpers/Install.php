@@ -24,8 +24,6 @@ class Install
 
     /**
      * Returns the default site name for the installer.
-     *
-     * @return string|null
      */
     public static function defaultSiteName(): ?string
     {
@@ -50,8 +48,6 @@ class Install
 
     /**
      * Returns the default site URL for the installer.
-     *
-     * @return string|null
      */
     public static function defaultSiteUrl(): ?string
     {
@@ -77,8 +73,6 @@ class Install
 
     /**
      * Returns the default site language for the installer.
-     *
-     * @return string
      */
     public static function defaultSiteLanguage(): string
     {
@@ -93,8 +87,6 @@ class Install
 
     /**
      * Returns the primary site config from project.yaml, if it exists.
-     *
-     * @return array|null
      */
     private static function _primarySiteConfig(): ?array
     {

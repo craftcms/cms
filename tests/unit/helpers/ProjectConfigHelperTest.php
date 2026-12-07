@@ -121,9 +121,6 @@ class ProjectConfigHelperTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function packedUnpackedDataProvider(): array
     {
         return [

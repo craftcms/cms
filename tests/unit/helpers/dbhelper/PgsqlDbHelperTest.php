@@ -58,9 +58,6 @@ class PgsqlDbHelperTest extends TestCase
         self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -93,9 +90,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnTypeByContentLengthDataProvider(): array
     {
         return [
@@ -106,9 +100,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sqlTypesDataProvider(): array
     {
         $mysqlSchema = new \craft\db\mysql\Schema();
@@ -127,9 +118,6 @@ class PgsqlDbHelperTest extends TestCase
         return $returnArray;
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [

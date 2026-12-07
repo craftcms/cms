@@ -58,15 +58,11 @@ interface ImageEditorTransformerInterface
 
     /**
      * Completes an image editing process and returns the file location of the resulting image;
-     *
-     * @return string
      */
     public function finishImageEditing(): string;
 
     /**
      * Aborts the image editing process and returns the location of a temporary file that was created.
-     *
-     * @return string
      */
     public function cancelImageEditing(): string;
 }

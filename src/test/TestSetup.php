@@ -111,7 +111,6 @@ class TestSetup
     /**
      * Creates a craft object to play with. Ensures the Craft::$app service locator is working.
      *
-     * @return mixed
      * @throws InvalidConfigException
      */
     public static function warmCraft(): mixed
@@ -143,7 +142,6 @@ class TestSetup
     }
 
     /**
-     * @return bool
      * @throws Exception
      */
     public static function cleanseDb(Connection $connection): bool
@@ -168,7 +166,6 @@ class TestSetup
 
     /**
      * @param class-string<Migration>|string $class
-     * @return bool
      * @throws InvalidConfigException
      * @throws MigrationException
      */
@@ -202,9 +199,6 @@ class TestSetup
         return true;
     }
 
-    /**
-     * @return array
-     */
     public static function createTestCraftObjectConfig(): array
     {
         $_SERVER['REMOTE_ADDR'] = '1.1.1.1';
@@ -261,9 +255,6 @@ class TestSetup
         ]);
     }
 
-    /**
-     * @return Config
-     */
     public static function createConfigService(): Config
     {
         $configService = new Config();
@@ -276,8 +267,6 @@ class TestSetup
 
     /**
      * Determine the app type (console or web).
-     *
-     * @return string
      */
     public static function appType(): string
     {
@@ -302,9 +291,6 @@ class TestSetup
         return $preDefinedAppType === 'console' ? ConsoleApplication::class : WebApplication::class;
     }
 
-    /**
-     * @return bool
-     */
     public static function configureCraft(): bool
     {
         define('YII_ENV', 'test');
@@ -424,8 +410,6 @@ class TestSetup
      * Whether project config should be used in tests.
      *
      * Returns the projectConfig configuration array if yes - `false` if not.
-     *
-     * @return array|false
      */
     public static function useProjectConfig(): array|false
     {
@@ -546,9 +530,7 @@ class TestSetup
     }
 
     /**
-     * @return array
      * @todo Missed any?
-     *
      */
     public static function getCraftServiceMap(): array
     {

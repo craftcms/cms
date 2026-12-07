@@ -375,7 +375,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getFs(): FsInterface
@@ -409,7 +408,6 @@ class Volume extends Model implements
      * Returns the filesystem handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getFsHandle(bool $parse = true): ?string
     {
@@ -432,7 +430,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s transform filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getTransformFs(): FsInterface
@@ -469,7 +466,6 @@ class Volume extends Model implements
      * Returns the transform filesystem handle. If none set, will return the current fs handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getTransformFsHandle(bool $parse = true): ?string
     {
@@ -490,8 +486,6 @@ class Volume extends Model implements
 
     /**
      * Returns the volume’s config.
-     *
-     * @return array
      */
     public function getConfig(): array
     {
@@ -535,7 +529,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.0.0
      */
     public function getSubpath(bool $ensureTrailing = true, bool $parse = true): string
@@ -562,7 +555,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.2.0
      */
     public function getTransformSubpath(bool $ensureTrailing = true, bool $parse = true): string

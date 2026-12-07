@@ -25,8 +25,6 @@ class PruneOrphanedEntriesController extends Controller
 {
     /**
      * Prunes orphaned entries for each site.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

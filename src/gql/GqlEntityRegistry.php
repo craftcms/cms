@@ -24,7 +24,6 @@ class GqlEntityRegistry
     /**
      * Prefix GQL type name with the configured prefix.
      *
-     * @return string
      */
     public static function prefixTypeName(string $typeName): string
     {
@@ -46,7 +45,6 @@ class GqlEntityRegistry
     /**
      * Returns the type prefix.
      *
-     * @return string|null
      * @since 3.6.0
      */
     public static function getPrefix(): ?string
@@ -71,7 +69,6 @@ class GqlEntityRegistry
     /**
      * Return a registered entity.
      *
-     * @return mixed
      */
     public static function getEntity(string $entityName): mixed
     {
@@ -82,7 +79,6 @@ class GqlEntityRegistry
     /**
      * Create an entity registry entry.
      *
-     * @return mixed
      */
     public static function createEntity(string $entityName, mixed $entity): mixed
     {
@@ -98,7 +94,6 @@ class GqlEntityRegistry
     /**
      * Returns a registered entity, creating it in the process if it doesn’t exist yet.
      *
-     * @return mixed
      * @since 4.5.0
      */
     public static function getOrCreate(string $name, callable $factory): mixed

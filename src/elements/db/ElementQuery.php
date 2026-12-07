@@ -1132,7 +1132,6 @@ class ElementQuery extends Query implements ElementQueryInterface
 
     /**
      * @inheritdoc
-     * @return static
      * @uses $unique
      * @since 3.2.0
      */
@@ -1207,7 +1206,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @return mixed
      * @throws NotSupportedException
      */
     private function _andRelatedToCriteria($value, $currentValue): mixed
@@ -1569,7 +1567,6 @@ class ElementQuery extends Query implements ElementQueryInterface
 
     /**
      * @inheritdoc
-     * @return Query
      * @throws QueryAbortedException if it can be determined that there won’t be any results
      */
     public function prepare($builder): Query
@@ -2163,8 +2160,6 @@ class ElementQuery extends Query implements ElementQueryInterface
 
     /**
      * Returns an array of the current criteria attribute values.
-     *
-     * @return array
      */
     public function getCriteria(): array
     {
@@ -2214,7 +2209,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Prepares the element query and returns its subquery (which determines what elements will be returned).
      *
-     * @return Query
      * @since 4.0.3
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
@@ -2720,7 +2714,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Combines the given condition with an alternative condition if there are any relevant placeholder elements.
      *
-     * @return mixed
      */
     private function _placeholderCondition(mixed $condition): mixed
     {
@@ -2930,7 +2923,6 @@ class ElementQuery extends Query implements ElementQueryInterface
      * Get query conditions for generated fields
      *
      * @param bool $checkCustomField whether to check if the custom field with that handle exists
-     * @return array
      */
     private function _conditionsForGeneratedFields(
         array $generatedFieldsByHandle,
@@ -3076,8 +3068,6 @@ class ElementQuery extends Query implements ElementQueryInterface
 
     /**
      * Returns whether we should join structure data in the query.
-     *
-     * @return bool
      */
     private function _shouldJoinStructureData(): bool
     {

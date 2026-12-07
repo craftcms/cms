@@ -589,17 +589,11 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($expected, DateTimeHelper::timeToSeconds($time));
     }
 
-    /**
-     * @return void
-     */
     public function testFirstWeekDay(): void
     {
         self::assertSame(DateTimeHelper::firstWeekDay(), 1);
     }
 
-    /**
-     * @return array
-     */
     public static function constantsDataProvider(): array
     {
         return [
@@ -611,9 +605,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeDataProvider(): array
     {
         return [
@@ -660,9 +651,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isInvalidIntervalStringDataProvider(): array
     {
         return [
@@ -676,9 +664,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function timeToSecondsDataProvider(): array
     {
         return [
@@ -694,9 +679,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function formatsWithTimezoneDataProvider(): array
     {
         $dt = function() {
@@ -718,9 +700,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeWithTzFormatsDataProvider(): array
     {
         $basicDateTimeCreator = function($timezone) {
@@ -747,9 +726,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
@@ -794,9 +770,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeTimeZoneDataProvider(): array
     {
         return [
@@ -811,9 +784,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function timeZoneAbbreviationProvider(): array
     {
         return [
@@ -840,9 +810,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanDurationDataProvider(): array
     {
         return [
@@ -883,9 +850,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function relativeTimeStatementDataProvider(): array
     {
         return [
@@ -896,9 +860,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function relativeTimeToSecondsDataProvider(): array
     {
         return [
@@ -907,9 +868,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toDateIntervalDataProvider(): array
     {
         return [
@@ -918,9 +876,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function secondsToIntervalDataProvider(): array
     {
         return [
@@ -930,9 +885,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function intervalToSecondsDataProvider(): array
     {
         return [
@@ -954,7 +906,6 @@ class DateTimeHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @throws Exception
      */
     public static function isValidTimeStampDataProvider(): array

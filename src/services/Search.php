@@ -381,7 +381,6 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
-     * @return bool
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -465,7 +464,6 @@ class Search extends Component
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
      * @param ElementQuery $elementQuery The element query being executed
-     * @return Query|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false
@@ -548,7 +546,6 @@ class Search extends Component
     /**
      * Normalizes a `search` param into a [[SearchQuery]] object.
      *
-     * @return SearchQuery
      * @since 4.4.0
      */
     public function normalizeSearchQuery(string|array|SearchQuery $searchQuery): SearchQuery
@@ -829,7 +826,6 @@ SQL;
      *
      * @param int|int[]|null $siteId The site ID(s) to search within
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      */
     private function _getWhereClause(array|int|null $siteId, ?MemoizableArray $customFields): string|false
     {
@@ -866,7 +862,6 @@ SQL;
      *
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      * @throws Throwable
      */
     private function _processTokens(array $tokens, bool $inclusive, array|int|null $siteId, ?MemoizableArray $customFields): string|false
@@ -927,7 +922,6 @@ SQL;
      *
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return array
      * @throws Throwable
      */
     private function _getSqlFromTerm(SearchQueryTerm $term, array|int|null $siteId, ?MemoizableArray $customFields): array
@@ -1045,7 +1039,6 @@ SQL;
      * Normalize term from tokens, keep a record for cache.
      *
      * @param int|int[]|null $siteId
-     * @return string
      */
     private function _normalizeTerm(string $term, array|int|null $siteId = null): string
     {
@@ -1086,7 +1079,6 @@ SQL;
      * @param string $key The attribute.
      * @param string $oper The operator.
      * @param string|int $val The value.
-     * @return string
      */
     private function _sqlWhere(string $key, string $oper, string|int $val): string
     {
@@ -1103,7 +1095,6 @@ SQL;
      * @param mixed $val String or Array of keywords
      * @param bool $bool Use In Boolean Mode or not
      * @param string $glue If multiple values are passed in as an array, the operator to combine them (AND or OR)
-     * @return string
      * @throws Throwable
      */
     private function _sqlFullText(mixed $val, bool $bool = true, string $glue = ' AND '): string
@@ -1143,7 +1134,6 @@ SQL;
      * Get SQL bit for sub-selects.
      *
      * @param int|int[]|null $siteId
-     * @return string|false
      */
     private function _sqlSubSelect(string $where, array|int|null $siteId): string|false
     {
@@ -1168,7 +1158,6 @@ SQL;
     /**
      * Whether or not to do a full text search or not.
      *
-     * @return bool
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {
@@ -1227,9 +1216,6 @@ SQL;
         return $keywords;
     }
 
-    /**
-     * @return bool
-     */
     private function _isSupportedFullTextWord(string $keyword): bool
     {
         if (!$this->_isMysql) {

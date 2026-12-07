@@ -59,7 +59,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns the indent string that should be appended to output lines.
      *
-     * @return string
      * @since 5.5.0
      */
     public static function indentStr(): string
@@ -127,7 +126,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns whether color is enabled.
      *
-     * @return bool
      * @since 3.0.38
      */
     public static function isColorEnabled(): bool

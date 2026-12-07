@@ -74,7 +74,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @return ProjectConfig
      * @throws Exception
      */
     protected function getProjectConfig(?array $internal = null, ?array $external = null, array $additionalConfig = []): ProjectConfig

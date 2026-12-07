@@ -24,7 +24,6 @@ class TypeLoader
     private static array $_typeLoaders = [];
 
     /**
-     * @return Type
      * @throws GqlException
      */
     public static function loadType(string $type): Type

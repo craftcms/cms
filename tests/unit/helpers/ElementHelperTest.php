@@ -173,9 +173,6 @@ class ElementHelperTest extends TestCase
         self::assertEquals($expected, ElementHelper::rootSourceKey($sourceKey));
     }
 
-    /**
-     * @return array
-     */
     public static function generateSlugDataProvider(): array
     {
         return [
@@ -194,9 +191,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugDataProvider(): array
     {
         return [
@@ -216,9 +210,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugRespectsLanguageDataProvider(): array
     {
         return [
@@ -229,9 +220,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isTempSlugDataProvider(): array
     {
         return [
@@ -246,9 +234,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function doesUriHaveSlugTagDataProvider(): array
     {
         return [
@@ -262,9 +247,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function setUniqueUriDataProvider(): array
     {
         return [
@@ -284,9 +266,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function rootSourceDataProvider(): array
     {
         return [

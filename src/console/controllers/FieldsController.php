@@ -37,7 +37,6 @@ class FieldsController extends Controller
      * Merges custom fields together.
      *
      * @param string ...$handles
-     * @return int
      */
     public function actionMerge(string ...$handles): int
     {
@@ -211,8 +210,6 @@ MD, $fields->keys()->join(',')));
 
     /**
      * Finds fields with identical settings and merges them together.
-     *
-     * @return int
      */
     public function actionAutoMerge(): int
     {
@@ -370,7 +367,6 @@ MD, implode(',', $relationFieldHandles)));
      * @param Collection<string,FieldInterface> $fields
      * @param Collection<string,FieldLayout[]> $layoutsByField
      * @param Collection<string,string> $mergeableFields
-     * @return FieldInterface
      */
     private function choosePersistingField(
         Collection $fields,
@@ -552,7 +548,6 @@ MD, $infoByField->join("\n"))));
      * Deletes custom fields.
      *
      * @param string ...$handles
-     * @return int
      * @since 5.7.0
      */
     public function actionDelete(string ...$handles): int

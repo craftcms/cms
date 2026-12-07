@@ -132,7 +132,6 @@ class Image
     /**
      * Returns whether an image extension is considered manipulatable.
      *
-     * @return bool
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -165,7 +164,6 @@ class Image
     /**
      * Returns whether an extension is web-safe.
      *
-     * @return bool
      * @since 4.3.6
      */
     public static function isWebSafe(string $extension): bool
@@ -240,7 +238,6 @@ class Image
      * Returns whether an image can have EXIF information embedded.
      *
      * @param string $filePath the file path to check.
-     * @return bool
      */
     public static function canHaveExifData(string $filePath): bool
     {
@@ -288,7 +285,6 @@ class Image
      * Determines image dimensions by a stream pointing to the start of the image.
      *
      * @param resource $stream
-     * @return array|false
      * @throws TypeError
      */
     public static function imageSizeByStream($stream): array|false

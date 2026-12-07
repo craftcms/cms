@@ -138,8 +138,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -148,8 +146,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the input HTML.
-     *
-     * @return string
      */
     protected function inputHtml(): string
     {
@@ -159,7 +155,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     /**
      * Returns the option label for a given operator.
      *
-     * @return string
      */
     protected function operatorLabel(string $operator): string
     {

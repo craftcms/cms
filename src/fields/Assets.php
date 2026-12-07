@@ -275,8 +275,6 @@ class Assets extends BaseRelationField
 
     /**
      * Returns the available file kind options for the settings
-     *
-     * @return array
      */
     public function getFileKindOptions(): array
     {
@@ -441,7 +439,6 @@ class Assets extends BaseRelationField
     /**
      * Resolve source path for uploading for this field.
      *
-     * @return int
      */
     public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
     {
@@ -847,7 +844,6 @@ class Assets extends BaseRelationField
     /**
      * Returns any files that were uploaded to the field.
      *
-     * @return array
      */
     private function _getUploadedFiles(ElementInterface $element): array
     {
@@ -923,7 +919,6 @@ class Assets extends BaseRelationField
      * Finds a volume folder by a source key and (dynamic?) subpath.
      *
      * @param bool $createDynamicFolders whether missing folders should be created in the process
-     * @return VolumeFolder
      * @throws InvalidSubpathException if the subpath cannot be parsed in full
      * @throws InvalidFsException if the volume root folder doesn’t exist
      */
@@ -951,8 +946,6 @@ class Assets extends BaseRelationField
 
     /**
      * Get a list of allowed extensions for a list of file kinds.
-     *
-     * @return array
      */
     private function _getAllowedExtensions(): array
     {
@@ -977,7 +970,6 @@ class Assets extends BaseRelationField
      *
      * @param bool $createDynamicFolders whether missing folders should be created in the process
      * @param bool $resolveSubtreeDefaultLocation Whether the folder should resolve to the default upload location for subtree fields.
-     * @return VolumeFolder
      * @throws InvalidSubpathException if the folder subpath is not valid
      * @throws InvalidFsException if there's a problem with the field's volume configuration
      */

@@ -60,7 +60,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @return bool
      */
     protected function matchValue(bool $value): bool
     {

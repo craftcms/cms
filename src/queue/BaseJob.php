@@ -69,8 +69,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
      * Run the description through [[\craft\i18n\Translation::prep()]] rather than [[\yii\BaseYii::t()|Craft::t()]]
      * so it can be lazy-translated for users’ preferred languages rather that the current app language.
      * :::
-     *
-     * @return string|null
      */
     protected function defaultDescription(): ?string
     {

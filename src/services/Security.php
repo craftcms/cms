@@ -49,9 +49,6 @@ class Security extends \yii\base\Security
         );
     }
 
-    /**
-     * @return int
-     */
     public function getMinimumPasswordLength(): int
     {
         return 6;
@@ -167,7 +164,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given key appears to be sensitive.
      *
-     * @return bool
      * @since 3.7.24
      */
     public function isSensitive(string $key): bool
@@ -196,7 +192,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located within or above any Craft-specific system directories.
      *
-     * @return bool
      * @since 5.4.2
      */
     public function isSystemDir(string $path): bool
@@ -216,7 +211,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located in what's considered a sensitive/restricted directory.
      *
-     * @return bool
      * @since 5.10.9
      */
     public function isRestrictedDir(string $path): bool

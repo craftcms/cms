@@ -71,7 +71,6 @@ class ElementAdapterRegistry extends Component
     /**
      * Returns whether an adapter is registered for an element type.
      *
-     * @return bool
      * @since 5.12.1
      */
     public function supports(string $elementType): bool

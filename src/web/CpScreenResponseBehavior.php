@@ -238,7 +238,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a callable that will be called before other properties are added to the screen.
      *
-     * @return Response
      */
     public function prepareScreen(?callable $value): Response
     {
@@ -249,7 +248,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the control panel edit URL for this screen.
      *
-     * @return Response
      */
     public function editUrl(?string $value): Response
     {
@@ -262,7 +260,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function docTitle(?string $value): Response
     {
@@ -275,7 +272,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function title(?string $value): Response
     {
@@ -288,7 +284,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function selectedSubnavItem(?string $value): Response
     {
@@ -310,7 +305,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function crumbs(callable|array|null $value): Response
     {
@@ -323,7 +317,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function addCrumb(string $label, string $url): Response
     {
@@ -340,7 +333,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the site that should be displayed within the breadcrumbs.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function site(?Site $value): Response
@@ -353,7 +345,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets the sites that should be selectable by the site breadcrumb menu.
      *
      * @param array<Site|array{site:Site,status?:string}>|null $value
-     * @return Response
      * @since 5.0.0
      */
     public function selectableSites(?array $value): Response
@@ -375,7 +366,6 @@ class CpScreenResponseBehavior extends Behavior
      * If the tabs are meant to toggle in-page content, the array keys should be set to the `id` attributes of the
      * container elements they represent.
      *
-     * @return Response
      */
     public function tabs(array $value): Response
     {
@@ -387,7 +377,6 @@ class CpScreenResponseBehavior extends Behavior
      * Adds a tab.
      *
      * @param string|string[]|null $class
-     * @return Response
      */
     public function addTab(string $id, string $label, string $url, array|string $class = null, bool $visible = true): Response
     {
@@ -407,7 +396,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function mainAttributes(array $value): Response
     {
@@ -420,7 +408,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
      *
-     * @return Response
      */
     public function formAttributes(array $value): Response
     {
@@ -431,7 +418,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the form action.
      *
-     * @return Response
      */
     public function action(?string $value): Response
     {
@@ -457,7 +443,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function altActions(callable|array|null $value): Response
     {
@@ -470,7 +455,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      * @see altActions()
      */
     public function addAltAction(string $label, array $config): Response
@@ -487,7 +471,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function redirectUrl(?string $value): Response
     {
@@ -501,7 +484,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function saveShortcutRedirectUrl(?string $value): Response
     {
@@ -515,7 +497,6 @@ class CpScreenResponseBehavior extends Behavior
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
      *
      * @param callable|null $value A callback function which returns the menu items
-     * @return Response
      * @since 5.0.0
      */
     public function contextMenuItems(?callable $value): Response
@@ -527,7 +508,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the toolbar HTML.
      *
-     * @return Response
      * @since 5.7.0
      */
     public function toolbarHtml(callable|string|null $value): Response
@@ -539,7 +519,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the toolbar HTML.
      *
-     * @return Response
      * @since 5.7.0
      */
     public function toolbarTemplate(string $template, array $variables = []): Response
@@ -555,7 +534,6 @@ class CpScreenResponseBehavior extends Behavior
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
      *
      * @param callable|null $value A callback function which returns the menu items
-     * @return Response
      * @since 5.0.0
      */
     public function actionMenuItems(?callable $value): Response
@@ -567,7 +545,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the submit button label.
      *
-     * @return Response
      */
     public function submitButtonLabel(?string $value): Response
     {
@@ -580,7 +557,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function additionalButtonsHtml(callable|string|null $value): Response
@@ -594,7 +570,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * This will only be used by full-page screens.
      *
-     * @return Response
      */
     public function additionalButtonsTemplate(string $template, array $variables = []): Response
     {
@@ -606,7 +581,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the content HTML.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function contentHtml(callable|string|null $value): Response
@@ -618,7 +592,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the content HTML.
      *
-     * @return Response
      */
     public function contentTemplate(string $template, array $variables = []): Response
     {
@@ -630,7 +603,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the right-hand meta sidebar HTML.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function metaSidebarHtml(callable|string|null $value): Response
@@ -642,7 +614,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the right-hand meta sidebar HTML.
      *
-     * @return Response
      */
     public function metaSidebarTemplate(string $template, array $variables = []): Response
     {
@@ -654,7 +625,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the left-hand page sidebar HTML (only used by full-page screens).
      *
-     * @return Response
      * @since 5.0.0
      */
     public function pageSidebarHtml(callable|string|null $value): Response
@@ -666,7 +636,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the left-hand page sidebar HTML (only used by full-page screens).
      *
-     * @return Response
      * @since 4.5.0
      */
     public function pageSidebarTemplate(string $template, array $variables = []): Response
@@ -679,7 +648,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the content notice HTML.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function noticeHtml(callable|string|null $value): Response
@@ -691,7 +659,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the content notice HTML.
      *
-     * @return Response
      */
     public function noticeTemplate(string $template, array $variables = []): Response
     {
@@ -703,7 +670,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the errors summary HTML.
      *
-     * @return Response
      * @since 4.5.0
      */
     public function errorSummary(callable|string|null $value): Response
@@ -715,7 +681,6 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the errors summary HTML.
      *
-     * @return Response
      * @since 4.5.0
      */
     public function errorSummaryTemplate(string $template, array $variables = []): Response

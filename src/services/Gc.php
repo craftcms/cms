@@ -420,8 +420,6 @@ class Gc extends Component
 
     /**
      * Returns whether we should be hard-deleting soft-deleted objects.
-     *
-     * @return bool
      */
     private function _shouldHardDelete(): bool
     {
@@ -833,7 +831,6 @@ class Gc extends Component
      * Hard delete structures data
      * Any soft-deleted structure elements which have revisions will be skipped, as their revisions may still be needed by the owner element.
      *
-     * @return void
      * @throws \yii\db\Exception
      */
     private function _hardDeleteStructures(): void
@@ -923,9 +920,6 @@ SQL;
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    /**
-     * @return array
-     */
     private function _hardDeleteCondition(?string $tableAlias = null): array
     {
         $tableAlias = $tableAlias ? "$tableAlias." : '';

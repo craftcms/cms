@@ -707,9 +707,6 @@ JS;
         return $groups;
     }
 
-    /**
-     * @return array|null
-     */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
     {
         if (!$generalConfig->httpProxy) {
@@ -729,9 +726,6 @@ JS;
         ]);
     }
 
-    /**
-     * @return array|null|false
-     */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false
     {
         if (!$generalConfig->useIframeResizer) {

@@ -52,7 +52,6 @@ class PreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -106,7 +105,6 @@ class PreviewController extends Controller
      * Substitutes an element for the element being previewed for the remainder of the request, and reroutes the request.
      *
      * @param class-string<ElementInterface> $elementType
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable
      */

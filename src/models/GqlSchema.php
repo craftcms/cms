@@ -77,8 +77,6 @@ class GqlSchema extends Model
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -88,7 +86,6 @@ class GqlSchema extends Model
     /**
      * Return whether this schema can perform an action
      *
-     * @return bool
      */
     public function has(string $name): bool
     {
@@ -98,7 +95,6 @@ class GqlSchema extends Model
     /**
      * Return all scope pairs.
      *
-     * @return array
      * @since 3.3.16
      */
     public function getAllScopePairs(): array
@@ -124,7 +120,6 @@ class GqlSchema extends Model
     /**
      * Return all scope pairs.
      *
-     * @return array
      * @since 3.3.16
      */
     public function getAllScopePairsForAction(string $action = 'read'): array
@@ -136,7 +131,6 @@ class GqlSchema extends Model
     /**
      * Returns the schema’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

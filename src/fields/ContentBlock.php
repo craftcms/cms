@@ -866,7 +866,6 @@ JS, [
      * @param array $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
-     * @return ContentBlockElement
      */
     private function _createContentBlockFromSerializedData(
         array $value,

@@ -102,7 +102,6 @@ class Craft extends Yii
      * $status = Craft::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @return bool|null
      * @since 3.7.22
      * @deprecated in 3.7.29. [[App::parseBooleanEnv()]] should be used instead.
      */
@@ -408,7 +407,6 @@ EOD;
      * Creates a Guzzle client configured with the given array merged with any default values in config/guzzle.php.
      *
      * @param array $config Guzzle client config settings
-     * @return Client
      */
     public static function createGuzzleClient(array $config = []): Client
     {

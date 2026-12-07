@@ -27,9 +27,6 @@ class MoneyHelper
 {
     private static ISOCurrencies $_isoCurrencies;
 
-    /**
-     * @return Money|false
-     */
     public static function toMoney(mixed $value): Money|false
     {
         if ($value instanceof Money) {
@@ -53,7 +50,6 @@ class MoneyHelper
     /**
      * Convert money object to standard decimal string.
      *
-     * @return string|false
      */
     public static function toDecimal(mixed $value): string|false
     {
@@ -67,7 +63,6 @@ class MoneyHelper
     /**
      * Convert money object to localized currency string.
      *
-     * @return string|false
      */
     public static function toString(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -88,7 +83,6 @@ class MoneyHelper
     /**
      * Convert money object to localized decimal string.
      *
-     * @return string|false
      */
     public static function toNumber(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -107,7 +101,6 @@ class MoneyHelper
     }
 
     /**
-     * @return string
      * @since 5.2.9
      */
     public static function normalizeString(string $value, ?Currency $fallbackCurrency = null): string
@@ -121,9 +114,6 @@ class MoneyHelper
         return $money->getAmount();
     }
 
-    /**
-     * @return ISOCurrencies
-     */
     private static function _getIsoCurrencies(): ISOCurrencies
     {
         if (!isset(self::$_isoCurrencies)) {

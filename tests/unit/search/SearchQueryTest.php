@@ -35,9 +35,6 @@ class SearchQueryTest extends TestCase
         'phrase' => false,
     ];
 
-    /**
-     * @return SearchQueryTerm
-     */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
         // Get whether the data provider gave us custom config options for this term based on the above searchParam
@@ -45,9 +42,6 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
-    /**
-     * @return SearchQueryTerm
-     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         if (!isset($config['term'])) {

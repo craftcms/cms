@@ -59,8 +59,6 @@ class Field extends ActiveRecord
 
     /**
      * Returns the old handle.
-     *
-     * @return string|null
      */
     public function getOldHandle(): ?string
     {
@@ -69,7 +67,6 @@ class Field extends ActiveRecord
 
     /**
      * @inheritdoc
-     * @return string
      */
     public static function tableName(): string
     {

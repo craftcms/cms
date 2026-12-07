@@ -52,7 +52,6 @@ class RepairController extends Controller
      * Repairs structure data for a section.
      *
      * @param string $handle The section handle.
-     * @return int
      */
     public function actionSectionStructure(string $handle): int
     {
@@ -75,7 +74,6 @@ class RepairController extends Controller
      * Repairs structure data for a category group.
      *
      * @param string $handle The category group handle.
-     * @return int
      */
     public function actionCategoryGroupStructure(string $handle): int
     {
@@ -92,7 +90,6 @@ class RepairController extends Controller
     /**
      * Repairs the structure for elements that match the given element query.
      *
-     * @return int
      */
     protected function repairStructure(int $structureId, ElementQuery $query): int
     {
@@ -299,7 +296,6 @@ class RepairController extends Controller
     /**
      * Repairs a single item within the project config, recursively.
      *
-     * @return mixed
      */
     private function _repairProjectConfigItem(ProjectConfig $projectConfigService, string $path, mixed $value): mixed
     {

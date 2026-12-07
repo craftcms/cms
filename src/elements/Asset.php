@@ -996,7 +996,6 @@ class Asset extends Element
     /**
      * Transforms an VolumeFolderModel into a source info array.
      *
-     * @return array
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
     {
@@ -1564,7 +1563,6 @@ class Asset extends Element
      * Returns whether the user can save the asset in the given folder.
      *
      * @param array $checkedVolumeIds The IDs of volumes the user is already known to be able to save the asset in
-     * @return bool
      */
     private function canSaveInFolder(User $user, int $folderId, array $checkedVolumeIds): bool
     {
@@ -2219,7 +2217,6 @@ JS, [
     /**
      * Returns the Alternative Text field’s translation key.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getAltTranslationKey(): string
@@ -2325,7 +2322,6 @@ JS, [
      * Sets the transform.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function setTransform(mixed $transform): Asset
@@ -2344,7 +2340,6 @@ JS, [
      * image If an array is passed, it can optionally include a `transform` key that defines a base transform
      * which the rest of the settings should be applied to.
      * @param bool|null $immediately Whether the image should be transformed immediately
-     * @return string|null
      * @throws InvalidConfigException
      */
     public function getUrl(mixed $transform = null, ?bool $immediately = null): ?string
@@ -2535,7 +2530,6 @@ JS, [
     /**
      * Returns preview thumb image HTML.
      *
-     * @return string
      * @since 3.4.0
      */
     public function getPreviewThumbImg(int $desiredWidth, int $desiredHeight): string
@@ -2797,8 +2791,6 @@ JS, [
 
     /**
      * Return the path where the source for this Asset's transforms should be.
-     *
-     * @return string
      */
     public function getImageTransformSourcePath(): string
     {
@@ -2815,7 +2807,6 @@ JS, [
     /**
      * Get a temporary copy of the actual file.
      *
-     * @return string
      * @throws VolumeException If unable to fetch file from volume.
      * @throws InvalidConfigException If no volume can be found.
      */
@@ -2871,8 +2862,6 @@ JS, [
 
     /**
      * Returns whether this asset can be edited by the image editor.
-     *
-     * @return bool
      */
     public function getSupportsImageEditor(): bool
     {
@@ -3040,7 +3029,6 @@ JS, [
      * Assets field’s editor slideout.
      *
      * @param string $elementJs JavaScript expression for a jQuery object within the slideout
-     * @return string
      */
     private function _replaceSlideoutAssetJs(string $elementJs): string
     {
@@ -3059,7 +3047,6 @@ JS;
     /**
      * Returns the HTML for asset previews.
      *
-     * @return string
      * @throws InvalidConfigException
      */
     public function getPreviewHtml(): string
@@ -3371,7 +3358,6 @@ JS;
      * Returns a copy of the asset with the given transform applied to it.
      *
      * @param ImageTransform|string|array|null $transform The transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function copyWithTransform(mixed $transform): Asset
@@ -3751,7 +3737,6 @@ JS;
     /**
      * Returns the filesystem the asset is stored in.
      *
-     * @return FsInterface
      * @throws InvalidConfigException
      * @since 4.0.0
      * @deprecated in 4.4.0
@@ -3765,7 +3750,6 @@ JS;
      * Returns the width and height of the image.
      *
      * @param ImageTransform|string|array|null $transform
-     * @return array
      */
     private function _dimensions(mixed $transform = null): array
     {
@@ -3922,8 +3906,6 @@ JS;
 
     /**
      * Validates that the temp file path exists and is someplace safe.
-     *
-     * @return bool
      */
     private function _validateTempFilePath(): bool
     {
@@ -3978,7 +3960,6 @@ JS;
     /**
      * Returns a normalized temp path or false, if realpath fails.
      *
-     * @return string|false
      */
     private function _normalizeTempPath(string|false $path): string|false
     {
@@ -3993,7 +3974,6 @@ JS;
      * Returns whether transforming given asset is allowed
      * based on its mime type and general settings.
      *
-     * @return bool
      * @throws ImageTransformException
      */
     private function allowTransforms(): bool
@@ -4009,7 +3989,6 @@ JS;
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
      *
-     * @return string|null
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
     {
@@ -4106,7 +4085,6 @@ JS;
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
      *
-     * @return string|null
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string
     {

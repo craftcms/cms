@@ -79,8 +79,6 @@ class VolumeFolder extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -90,7 +88,6 @@ class VolumeFolder extends Model
     /**
      * Returns the volume this folder belongs to.
      *
-     * @return Volume
      * @throws InvalidConfigException if [[volumeId]] is invalid
      */
     public function getVolume(): Volume
@@ -109,7 +106,6 @@ class VolumeFolder extends Model
     /**
      * Return the filesystem this folder belongs to.
      *
-     * @return FsInterface
      * @since 5.0.0
      */
     public function getFs(): FsInterface
@@ -130,7 +126,6 @@ class VolumeFolder extends Model
     /**
      * Returns info about the folder for an element index’s source path configuration.
      *
-     * @return array|null
      * @since 4.4.0
      */
     public function getSourcePathInfo(): ?array
@@ -186,7 +181,6 @@ class VolumeFolder extends Model
     /**
      * Returns whether the folder has any child folders.
      *
-     * @return bool
      * @since 4.4.0
      */
     public function getHasChildren(): bool
@@ -232,9 +226,6 @@ class VolumeFolder extends Model
         return $this->_children ?? ($this->_children = Craft::$app->getAssets()->findFolders(['parentId' => $this->id]));
     }
 
-    /**
-     * @return VolumeFolder|null
-     */
     public function getParent(): ?VolumeFolder
     {
         if (!$this->parentId) {

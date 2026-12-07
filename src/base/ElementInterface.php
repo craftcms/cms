@@ -48,7 +48,6 @@ interface ElementInterface extends
     /**
      * Returns the lowercase version of [[displayName()]].
      *
-     * @return string
      * @since 3.3.17
      */
     public static function lowerDisplayName(): string;
@@ -56,7 +55,6 @@ interface ElementInterface extends
     /**
      * Returns the plural version of [[displayName()]].
      *
-     * @return string
      * @since 3.2.0
      */
     public static function pluralDisplayName(): string;
@@ -64,7 +62,6 @@ interface ElementInterface extends
     /**
      * Returns the plural, lowercase version of [[displayName()]].
      *
-     * @return string
      * @since 3.3.17
      */
     public static function pluralLowerDisplayName(): string;
@@ -79,7 +76,6 @@ interface ElementInterface extends
     /**
      * Returns whether element indexes should show the “Drafts” status option.
      *
-     * @return bool
      * @since 5.0.0
      */
     public static function hasDrafts(): bool;
@@ -105,7 +101,6 @@ interface ElementInterface extends
     /**
      * Returns whether element indexes should include a thumbnail view by default.
      *
-     * @return bool
      * @since 5.0.0
      */
     public static function hasThumbs(): bool;
@@ -257,7 +252,6 @@ interface ElementInterface extends
     /**
      * Returns an element condition for the element type.
      *
-     * @return ElementConditionInterface
      * @since 4.0.0
      */
     public static function createCondition(): ElementConditionInterface;
@@ -265,7 +259,6 @@ interface ElementInterface extends
     /**
      * Returns whether the element type’s sources can be split into multiple pages.
      *
-     * @return bool
      * @since 5.9.0
      */
     public static function multiPageSources(): bool;
@@ -317,7 +310,6 @@ interface ElementInterface extends
     /**
      * Returns a source definition by a given source key/path and context.
      *
-     * @return array|null
      * @since 4.4.0
      */
     public static function findSource(string $sourceKey, ?string $context): ?array;
@@ -345,7 +337,6 @@ interface ElementInterface extends
     /**
      * Modifies a custom source’s config, before it’s returned by [[craft\services\ElementSources::getSources()]]
      *
-     * @return array
      * @since 4.5.0
      */
     public static function modifyCustomSource(array $config): array;
@@ -417,7 +408,6 @@ interface ElementInterface extends
     /**
      * Returns the base attributes that should be applied when bulk-duplicating elements of this type.
      *
-     * @return array
      * @since 5.7.0
      */
     public static function baseBulkDuplicateAttributes(): array;
@@ -442,7 +432,6 @@ interface ElementInterface extends
     /**
      * Returns the total number of elements that will be shown on an element index, for the given element query.
      *
-     * @return int
      * @since 4.4.0
      */
     public static function indexElementCount(ElementQueryInterface $elementQuery, ?string $sourceKey): int;
@@ -563,7 +552,6 @@ interface ElementInterface extends
     /**
      * Return HTML for the attribute in the card preview.
      *
-     * @return mixed
      * @since 5.5.0
      */
     public static function attributePreviewHtml(array $attribute): mixed;
@@ -645,7 +633,6 @@ interface ElementInterface extends
     /**
      * Returns the base GraphQL type name that represents elements of this type.
      *
-     * @return Type
      * @since 5.7.0
      */
     public static function baseGqlType(): Type;
@@ -654,7 +641,6 @@ interface ElementInterface extends
      * Returns the GraphQL scopes required by element’s context.
      *
      * @param mixed $context The element’s context, such as a volume, entry type or Matrix block type.
-     * @return array
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array;
@@ -762,8 +748,6 @@ interface ElementInterface extends
 
     /**
      * Returns the field layout used by this element.
-     *
-     * @return FieldLayout|null
      */
     public function getFieldLayout(): ?FieldLayout;
 
@@ -794,8 +778,6 @@ interface ElementInterface extends
      * - `propagate` (boolean) – Whether the element should be propagated to this site on save (`true` by default)
      * - `enabledByDefault` (boolean) – Whether the element should be enabled in this site by default
      *   (`true` by default)
-     *
-     * @return array
      */
     public function getSupportedSites(): array;
 
@@ -804,7 +786,6 @@ interface ElementInterface extends
      *
      * Note that element types that can have URIs must return `true` from [[hasUris()]].
      *
-     * @return string|null
      * @see hasUris()
      * @see getRoute()
      */
@@ -813,7 +794,6 @@ interface ElementInterface extends
     /**
      * Returns the search keywords for a given search attribute.
      *
-     * @return string
      */
     public function getSearchKeywords(string $attribute): string;
 
@@ -857,7 +837,6 @@ interface ElementInterface extends
     /**
      * Returns the breadcrumbs that lead up to the element.
      *
-     * @return array
      * @since 5.0.0
      */
     public function getCrumbs(): array;
@@ -888,7 +867,6 @@ interface ElementInterface extends
     /**
      * Returns the label HTML for element chips.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getChipLabelHtml(): string;
@@ -896,7 +874,6 @@ interface ElementInterface extends
     /**
      * Returns whether chips and cards for this element should include a status indicator.
      *
-     * @return bool
      * @since 5.4.0
      */
     public function showStatusIndicator(): bool;
@@ -904,7 +881,6 @@ interface ElementInterface extends
     /**
      * Returns the titlebar label for element cards.
      *
-     * @return string|null
      * @since 5.7.0
      */
     public function getCardTitle(): ?string;
@@ -912,7 +888,6 @@ interface ElementInterface extends
     /**
      * Returns the body HTML for element cards.
      *
-     * @return string|null
      * @since 5.0.0
      */
     public function getCardBodyHtml(): ?string;
@@ -931,8 +906,6 @@ interface ElementInterface extends
      * This will be called by the “Save and add another” action on the element’s edit page.
      *
      * Note that permissions don’t need to be considered here. The created element’s [[canSave()]] method will be called before saving.
-     *
-     * @return self|null
      */
     public function createAnother(): ?self;
 
@@ -1037,7 +1010,6 @@ interface ElementInterface extends
     /**
      * Returns whether revisions should be created when this element is saved.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function hasRevisions(): bool;
@@ -1054,7 +1026,6 @@ interface ElementInterface extends
     /**
      * Returns the URL that users should be redirected to after editing the element.
      *
-     * @return string|null
      * @since 4.0.0
      */
     public function getPostEditUrl(): ?string;
@@ -1062,7 +1033,6 @@ interface ElementInterface extends
     /**
      * Returns the element’s revisions index URL in the control panel.
      *
-     * @return string|null
      * @since 4.4.0
      */
     public function getCpRevisionsUrl(): ?string;
@@ -1070,7 +1040,6 @@ interface ElementInterface extends
     /**
      * Returns additional buttons that should be shown at the top of the element’s edit page.
      *
-     * @return string
      * @since 4.0.0
      */
     public function getAdditionalButtons(): string;
@@ -1080,7 +1049,6 @@ interface ElementInterface extends
      *
      * See [[\craft\web\CpScreenResponseBehavior::altActions()]] for documentation on supported action properties.
      *
-     * @return array
      * @since 5.6.0
      */
     public function getAltActions(): array;
@@ -1099,7 +1067,6 @@ interface ElementInterface extends
      * instead of this method.
      * :::
      *
-     * @return array
      * @since 3.2.0
      */
     public function getPreviewTargets(): array;
@@ -1328,7 +1295,6 @@ interface ElementInterface extends
      * Treats custom fields as array offsets.
      *
      * @param string|int $offset
-     * @return bool
      */
     public function offsetExists($offset): bool;
 
@@ -1360,7 +1326,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute value has fallen behind the canonical element’s value.
      *
-     * @return bool
      * @since 3.7.0
      */
     public function isAttributeOutdated(string $name): bool;
@@ -1376,7 +1341,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute value has changed for this element.
      *
-     * @return bool
      * @since 3.7.0
      */
     public function isAttributeModified(string $name): bool;
@@ -1384,7 +1348,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute has changed since the element was first loaded.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function isAttributeDirty(string $name): bool;
@@ -1413,7 +1376,6 @@ interface ElementInterface extends
      * Note this method has no effect on whether titles will get copied over to other
      * sites when the element is actually getting saved. That is determined by [[getTitleTranslationKey()]].
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsTitleTranslatable(): bool;
@@ -1421,7 +1383,6 @@ interface ElementInterface extends
     /**
      * Returns the description of the Title field’s translation support.
      *
-     * @return string|null
      * @since 3.5.0
      */
     public function getTitleTranslationDescription(): ?string;
@@ -1445,7 +1406,6 @@ interface ElementInterface extends
      * Note this method has no effect on whether slugs will get copied over to other
      * sites when the element is actually getting saved. That is determined by [[getSlugTranslationKey()]].
      *
-     * @return bool
      * @since 4.5.0
      */
     public function getIsSlugTranslatable(): bool;
@@ -1453,7 +1413,6 @@ interface ElementInterface extends
     /**
      * Returns the description of the Slug field’s translation support.
      *
-     * @return string|null
      * @since 4.5.0
      */
     public function getSlugTranslationDescription(): ?string;
@@ -1497,7 +1456,6 @@ interface ElementInterface extends
      * @param string[]|null $fieldHandles The list of field handles whose values
      * need to be returned. Defaults to null, meaning all fields’ values will be
      * returned. If it is an array, only the fields in the array will be returned.
-     * @return array
      */
     public function getSerializedFieldValues(?array $fieldHandles = null): array;
 
@@ -1508,7 +1466,6 @@ interface ElementInterface extends
      * @param string[]|null $fieldHandles The list of field handles whose values
      * need to be returned. Defaults to null, meaning all fields’ values will be
      * returned. If it is an array, only the fields in the array will be returned.
-     * @return array
      * @since 5.7.0
      */
     public function getSerializedFieldValuesForDb(?array $fieldHandles = null): array;
@@ -1568,7 +1525,6 @@ interface ElementInterface extends
     /**
      * Returns whether a field value has fallen behind the canonical element’s value.
      *
-     * @return bool
      * @since 3.7.0
      */
     public function isFieldOutdated(string $fieldHandle): bool;
@@ -1586,7 +1542,6 @@ interface ElementInterface extends
      * Returns whether a field value has changed for this element.
      *
      * @param bool $anySite Whether to check if the field has changed across any site
-     * @return bool
      * @since 3.7.0
      */
     public function isFieldModified(string $fieldHandle, bool $anySite = false): bool;
@@ -1594,7 +1549,6 @@ interface ElementInterface extends
     /**
      * Returns whether a custom field value has changed since the element was first loaded.
      *
-     * @return bool
      * @since 3.4.0
      */
     public function isFieldDirty(string $fieldHandle): bool;
@@ -1662,8 +1616,6 @@ interface ElementInterface extends
 
     /**
      * Returns the field context this element’s content uses.
-     *
-     * @return string
      */
     public function getFieldContext(): string;
 
@@ -1755,7 +1707,6 @@ interface ElementInterface extends
     /**
      * Returns whether the element is "fresh" (not yet explicitly saved, and without validation errors).
      *
-     * @return bool
      * @since 3.7.14
      */
     public function getIsFresh(): bool;
@@ -1784,7 +1735,6 @@ interface ElementInterface extends
     /**
      * Returns the element’s current revision, if one exists.
      *
-     * @return self|null
      * @since 3.2.0
      */
     public function getCurrentRevision(): ?self;
@@ -1794,7 +1744,6 @@ interface ElementInterface extends
      * Checks if it's a multisite installation, if user can edit the element in other sites,
      * and if the element actually exists in other sites.
      *
-     * @return bool
      * @since 5.6.0
      */
     public function getIsCrossSiteCopyable(): bool;
@@ -1813,7 +1762,6 @@ interface ElementInterface extends
      * :::
      *
      * @param string $context The context that the element is being rendered in ('index', 'modal', 'field', or 'settings'.)
-     * @return array
      */
     public function getHtmlAttributes(string $context): array;
 
@@ -1844,7 +1792,6 @@ interface ElementInterface extends
      * Returns the HTML for any fields/info that should be shown within the editor sidebar.
      *
      * @param bool $static Whether any fields within the sidebar should be static (non-interactive)
-     * @return string
      * @since 3.7.0
      */
     public function getSidebarHtml(bool $static): string;
@@ -1861,7 +1808,6 @@ interface ElementInterface extends
     /**
      * Returns the GraphQL type name for this element type.
      *
-     * @return string
      * @since 3.3.0
      */
     public function getGqlTypeName(): string;

@@ -83,7 +83,6 @@ class InstallController extends Controller
     /**
      * Checks whether Craft is already installed.
      *
-     * @return int
      * @since 3.5.0
      */
     public function actionCheck(): int
@@ -99,8 +98,6 @@ class InstallController extends Controller
 
     /**
      * Runs the install migration.
-     *
-     * @return mixed
      */
     public function actionCraft(): mixed
     {
@@ -243,7 +240,6 @@ class InstallController extends Controller
     /**
      * DEPRECATED. Use `plugin/install` instead.
      *
-     * @return int
      * @deprecated in 3.5.0. Use `plugin/uninstall` instead.
      */
     public function actionPlugin(string $handle): int

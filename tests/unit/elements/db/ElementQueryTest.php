@@ -37,7 +37,6 @@ class ElementQueryTest extends TestCase
 
     /**
      * @dataProvider normalizeOrderByDataProvider
-     * @return void
      */
     public function testNormalizeOrderBy(array $expected, mixed $columns): void
     {
@@ -45,9 +44,6 @@ class ElementQueryTest extends TestCase
         self::assertSame($expected, $this->invokeMethod($query, 'normalizeOrderBy', [$columns]));
     }
 
-    /**
-     * @return array
-     */
     public static function relatedToDataProvider(): array
     {
         return [
@@ -57,9 +53,6 @@ class ElementQueryTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeOrderByDataProvider(): array
     {
         return [

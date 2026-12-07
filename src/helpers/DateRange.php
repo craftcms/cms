@@ -90,7 +90,6 @@ class DateRange
 
     /**
      * @phpstan-param DateRange::PERIOD_* $periodType
-     * @return DateInterval
      * @since 4.3.0
      */
     public static function dateIntervalByTimePeriod(float|int $length, string $periodType): DateInterval

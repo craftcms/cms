@@ -100,7 +100,6 @@ class ElementSerializer extends \yii\base\Component
      *
      * @param list<string> $paths
      * @param Closure(ElementInterface, list<string>, bool): ?array<string, mixed>|null $serializeNested
-     * @return mixed
      */
     public function serializeNestedValue(
         mixed $value,

@@ -37,7 +37,6 @@ class DateRangeHelperTest extends TestCase
      * @phpstan-param DateRange::TYPE_* $rangeType
      * @phpstan-param callable():DateTime $expectedStartDate
      * @phpstan-param callable():DateTime $expectedEndDate
-     * @return void
      * @dataProvider dateRangeByTypeDataProvider
      */
     public function testDateRangeByType(string $rangeType, callable $expectedStartDate, callable $expectedEndDate): void
@@ -94,7 +93,6 @@ class DateRangeHelperTest extends TestCase
     }
 
     /**
-     * @return void
      * @dataProvider getDateIntervalByTimePeriodDataProvider
      */
     public function testGetDateIntervalByTimePeriod(DateInterval $expected, float|int $length, string $periodType): void

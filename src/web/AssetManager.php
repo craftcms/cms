@@ -122,7 +122,6 @@ class AssetManager extends \yii\web\AssetManager
     /**
      * Get the cache key for a given asset hash
      *
-     * @return string
      */
     public function getCacheKeyForPathHash(string $hash): string
     {

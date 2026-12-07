@@ -42,7 +42,6 @@ trait EditUserTrait
      * Returns the user being edited.
      *
      * @param int|null $userId The user’s ID, if specified in the request URI
-     * @return User
      * @throws BadRequestHttpException
      */
     protected function editedUser(?int $userId): User
@@ -74,7 +73,6 @@ trait EditUserTrait
     /**
      * Prepares the response for a user management screen.
      *
-     * @return Response
      * @throws ForbiddenHttpException
      */
     protected function asEditUserScreen(User $user, string $screen): Response

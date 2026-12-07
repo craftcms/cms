@@ -22,7 +22,6 @@ class Diff
      *
      * @param int $indent The indent size that nested values should have
      * @param int $contextLines The number of lines to show before and after changes
-     * @return string
      */
     public static function diff(mixed $from, mixed $to, int $indent = 2, int $contextLines = 3): string
     {
@@ -147,7 +146,6 @@ class Diff
      * If the values are both arrays, they will be compared recursively.
      *
      * @param bool $strict Whether strict comparisons should be used
-     * @return bool
      * @since 3.6.0
      */
     public static function compare(mixed $a, mixed $b, bool $strict = true): bool

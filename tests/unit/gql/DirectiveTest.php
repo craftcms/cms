@@ -174,7 +174,6 @@ class DirectiveTest extends TestCase
      * Build the JSON string to be used as a directive object
      *
      * @phpstan-param class-string<Directive> $className
-     * @return string
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {

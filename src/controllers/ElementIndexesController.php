@@ -132,8 +132,6 @@ class ElementIndexesController extends BaseElementsController
      * ```php
      * $criteria = Craft::$app->controller->getElementQuery();
      * ```
-     *
-     * @return ElementQueryInterface
      */
     public function getElementQuery(): ElementQueryInterface
     {
@@ -206,8 +204,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Renders and returns an element index container, plus its first batch of elements.
-     *
-     * @return Response
      */
     public function actionGetElements(): Response
     {
@@ -217,8 +213,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Renders and returns a subsequent batch of elements for an element index.
-     *
-     * @return Response
      */
     public function actionGetMoreElements(): Response
     {
@@ -229,7 +223,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the total number of elements that match the current criteria.
      *
-     * @return Response
      * @since 3.4.6
      */
     public function actionCountElements(): Response
@@ -252,7 +245,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Performs an action on one or more selected elements.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the requested element action is not supported by the element type, or its parameters didn’t validate
      */
     public function actionPerformAction(): ?Response
@@ -356,8 +348,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the source tree HTML for an element index.
-     *
-     * @return Response
      */
     public function actionGetSourceTreeHtml(): Response
     {
@@ -376,7 +366,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Exports element data.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.4.4
      */
@@ -432,7 +421,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the exporter for the request.
      *
-     * @return ElementExporterInterface
      * @throws BadRequestHttpException
      */
     private function _exporter(): ElementExporterInterface
@@ -535,7 +523,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Saves inline-edited elements.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionSaveElements(): Response
@@ -651,7 +638,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns whether the element index has an administrative context (`index` or `embedded-index`).
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function isAdministrative(): bool
@@ -662,7 +648,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the selected source info.
      *
-     * @return array|null
      * @throws ForbiddenHttpException if the user is not permitted to access the requested source
      */
     protected function source(): ?array
@@ -706,8 +691,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the current view state.
-     *
-     * @return array
      */
     protected function viewState(): array
     {
@@ -722,8 +705,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the element query based on the current params.
-     *
-     * @return ElementQueryInterface
      */
     protected function elementQuery(): ElementQueryInterface
     {
@@ -856,7 +837,6 @@ class ElementIndexesController extends BaseElementsController
      *
      * @param bool $includeContainer Whether the element container should be included in the response data
      * @param bool $includeActions Whether info about the available actions should be included in the response data
-     * @return array
      */
     protected function elementResponseData(bool $includeContainer, bool $includeActions): array
     {
@@ -1006,8 +986,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the data for the available actions.
-     *
-     * @return array|null
      */
     protected function actionData(): ?array
     {
@@ -1028,7 +1006,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the data for the available exporters.
      *
-     * @return array|null
      * @since 3.4.0
      */
     protected function exporterData(): ?array
@@ -1053,7 +1030,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the updated table attribute HTML for an element.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */

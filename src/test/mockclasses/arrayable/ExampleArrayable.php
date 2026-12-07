@@ -25,9 +25,6 @@ class ExampleArrayable implements Arrayable
 
     public string $extraField;
 
-    /**
-     * @return array
-     */
     public function extraFields(): array
     {
         return [

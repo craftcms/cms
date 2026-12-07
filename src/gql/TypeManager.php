@@ -53,7 +53,6 @@ class TypeManager extends Component
     /**
      * Prepare field definitions for a GraphQL type by giving plugins a chance to modify them.
      *
-     * @return array
      * @deprecated in 4.0.0. Use [[craft\services\Gql::prepareFieldDefinitions()|`Craft::$app->getGql()->prepareFieldDefinitions()`]] instead.
      */
     public static function prepareFieldDefinitions(array $fields, string $typeName): array
@@ -75,7 +74,6 @@ class TypeManager extends Component
     /**
      * Register field definitions for a given type and give plugins a chance to modify them.
      *
-     * @return array
      */
     public function registerFieldDefinitions(array $fields, string $typeName): array
     {

@@ -73,7 +73,6 @@ class Tag extends Mutation
     /**
      * Create the per-tag-group save mutation.
      *
-     * @return array
      * @throws InvalidConfigException
      */
     public static function createSaveMutation(TagGroup $tagGroup): array

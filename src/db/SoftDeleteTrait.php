@@ -74,9 +74,6 @@ use yii2tech\ar\softdelete\SoftDeleteBehavior;
  */
 trait SoftDeleteTrait
 {
-    /**
-     * @return ActiveQuery
-     */
     public static function find(): ActiveQuery
     {
         $query = parent::find();
@@ -84,17 +81,11 @@ trait SoftDeleteTrait
         return $query->where([$column => null]);
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public static function findWithTrashed(): ActiveQuery
     {
         return static::find()->where([]);
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public static function findTrashed(): ActiveQuery
     {
         return static::find()->where(['not', ['dateDeleted' => null]]);

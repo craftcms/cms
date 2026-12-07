@@ -767,7 +767,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      *
      * @param string $type The cell type
      * @param mixed $value The cell value
-     * @return mixed
      * @see normalizeValue()
      */
     private function _normalizeCellValue(string $type, mixed $value, bool $fromRequest): mixed
@@ -856,7 +855,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     /**
      * Returns the field's input HTML.
      *
-     * @return string
      */
     private function _getInputHtml(mixed $value, ?ElementInterface $element, bool $static): string
     {

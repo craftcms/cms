@@ -48,7 +48,6 @@ interface ElementConditionInterface extends ConditionInterface
     /**
      * Returns whether the given element matches the condition.
      *
-     * @return bool
      */
     public function matchElement(ElementInterface $element): bool;
 }

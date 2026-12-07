@@ -99,7 +99,6 @@ class EntrifyController extends Controller
      * Converts categories to entries.
      *
      * @param string|null $categoryGroup The category group handle
-     * @return int
      */
     public function actionCategories(?string $categoryGroup = null): int
     {
@@ -330,7 +329,6 @@ class EntrifyController extends Controller
      * Converts tags to entries.
      *
      * @param string|null $tagGroup The tag group handle
-     * @return int
      */
     public function actionTags(?string $tagGroup = null): int
     {
@@ -501,7 +499,6 @@ class EntrifyController extends Controller
      * Converts a global set to a Single section.
      *
      * @param string|null $globalSet The global set handle
-     * @return int
      */
     public function actionGlobalSet(?string $globalSet = null): int
     {

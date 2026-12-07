@@ -252,9 +252,6 @@ class FileHelperTest extends TestCase
         self::assertRegExp("/^$expectedPattern$/", FileHelper::uniqueName($baseName));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizePathDataProvider(): array
     {
         return [
@@ -274,9 +271,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function absolutePathDataProvider(): array
     {
         return [
@@ -291,9 +285,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function relativePathDataProvider(): array
     {
         return [
@@ -303,9 +294,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isWithinDataProvider(): array
     {
         return [
@@ -317,9 +305,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mimeTypeDataProvider(): array
     {
         return [
@@ -334,9 +319,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSvgDataProvider(): array
     {
         return [
@@ -351,9 +333,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isGifDataProvider(): array
     {
         return [
@@ -368,9 +347,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isDirectoryEmptyDataProvider(): array
     {
         return [
@@ -380,9 +356,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getExtensionByMimeTypeDataProvider(): array
     {
         return [
@@ -391,9 +364,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sanitizeFilenameDataProvider(): array
     {
         return [
@@ -411,9 +381,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function writeToFileDataProvider(): array
     {
         $sandboxDir = __DIR__ . '/sandbox/writeto';
@@ -426,9 +393,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function findClosestFileDataProvider(): array
     {
         return [
@@ -457,9 +421,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function uniqueNameDataProvider(): array
     {
         $bigStr = StringHelper::randomString(300);

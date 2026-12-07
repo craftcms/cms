@@ -240,8 +240,6 @@ class Svg extends Image
 
     /**
      * Returns the SVG string.
-     *
-     * @return string
      */
     public function getSvgString(): string
     {

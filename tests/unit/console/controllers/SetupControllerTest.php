@@ -24,7 +24,6 @@ class SetupControllerTest extends ConsoleTest
 {
     /**
      * @dataProvider setupOrderProvider
-     * @return void
      */
     public function testDatabaseCacheBootstrap(array $actions): void
     {
@@ -84,9 +83,6 @@ class SetupControllerTest extends ConsoleTest
         }
     }
 
-    /**
-     * @return array
-     */
     public static function setupOrderProvider(): array
     {
         return [
@@ -97,7 +93,6 @@ class SetupControllerTest extends ConsoleTest
 
     /**
      * @dataProvider setupFailureProvider
-     * @return void
      */
     public function testRestoresSchemaCachingAfterFailure(string $action, bool $enableSchemaCache): void
     {
@@ -119,9 +114,6 @@ class SetupControllerTest extends ConsoleTest
         }
     }
 
-    /**
-     * @return array
-     */
     public static function setupFailureProvider(): array
     {
         return [

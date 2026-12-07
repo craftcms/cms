@@ -67,8 +67,6 @@ class Settings extends Query
      *
      * Each definition is an array containing the plural query name, the singular query name, the GraphQL type,
      * a description of what’s being queried, and a callable that returns all of the models.
-     *
-     * @return array
      */
     private static function definitions(): array
     {
@@ -100,8 +98,6 @@ class Settings extends Query
 
     /**
      * Returns the arguments that the queries accept.
-     *
-     * @return array
      */
     private static function arguments(): array
     {

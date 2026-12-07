@@ -52,9 +52,6 @@ class ConnectionTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function failedBackupCommandDataProvider(): array
     {
         return [

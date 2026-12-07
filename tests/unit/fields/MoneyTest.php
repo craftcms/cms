@@ -35,7 +35,6 @@ class MoneyTest extends TestCase
 
     /**
      * @dataProvider constructorDataProvider
-     * @return void
      */
     public function testConstruct(array $config, array $expected): void
     {
@@ -60,7 +59,6 @@ class MoneyTest extends TestCase
 
     /**
      * @dataProvider getTableAttributeHtmlDataProvider
-     * @return void
      */
     public function testGetTableAttributeHtml(mixed $value, string $expected, ?string $locale = null): void
     {
@@ -80,7 +78,6 @@ class MoneyTest extends TestCase
 
     /**
      * @dataProvider serializeValueDataProvider
-     * @return void
      */
     public function testSerializeValue(?\Money\Money $value, ?string $expected): void
     {

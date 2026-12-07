@@ -35,9 +35,6 @@ class DiffHelperTest extends TestCase
         self::assertSame($expected, Diff::diff($from, $to, $indent, $contextLines));
     }
 
-    /**
-     * @return array
-     */
     public static function compareDataProvider(): array
     {
         return [
@@ -49,9 +46,6 @@ class DiffHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function diffDataProvider(): array
     {
         return [

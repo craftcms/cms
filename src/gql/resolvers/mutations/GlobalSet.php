@@ -24,7 +24,6 @@ class GlobalSet extends ElementMutationResolver
     /**
      * Save the global set identified by resolver data.
      *
-     * @return GlobalSetElement
      * @throws Throwable if reasons.
      */
     public function saveGlobalSet(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): GlobalSetElement

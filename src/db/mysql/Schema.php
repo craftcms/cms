@@ -70,7 +70,6 @@ class Schema extends \yii\db\mysql\Schema
      * Returns whether a table supports 4-byte characters.
      *
      * @param string $table The table to check
-     * @return bool
      * @throws InvalidArgumentException if $table is invalid
      * @since 5.0.0
      */
@@ -124,7 +123,6 @@ class Schema extends \yii\db\mysql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @return string
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -336,7 +334,6 @@ class Schema extends \yii\db\mysql\Schema
 
     /**
      * @param array $info
-     * @return ColumnSchema
      */
     protected function loadColumnSchema($info): ColumnSchema
     {
@@ -520,7 +517,6 @@ SQL;
      * once `--defaults-file` is passed to `mysqldump`/`mysql`.
      *
      * @param string $program The program whose defaults should be checked (`mysqldump` or `mysql`)
-     * @return string
      */
     private function _sslDefaultsFromConfigFiles(string $program): string
     {
@@ -541,7 +537,6 @@ SQL;
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
      *
-     * @return string
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {
@@ -595,7 +590,6 @@ SQL;
     /**
      * Returns the row format for the given table, if known.
      *
-     * @return string|null
      * @throws Exception
      * @since 5.9.6
      */

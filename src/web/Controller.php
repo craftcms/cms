@@ -79,7 +79,6 @@ abstract class Controller extends \yii\web\Controller
      * Controllers should override this method instead of [[behaviors()]] so [[EVENT_DEFINE_BEHAVIORS]] handlers can
      * modify the class-defined behaviors.
      *
-     * @return array
      * @since 4.5.0
      */
     protected function defineBehaviors(): array
@@ -235,7 +234,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Returns the currently logged-in user.
      *
-     * @return User|null
      * @see \yii\web\User::getIdentity()
      * @since 4.3.0
      */
@@ -250,7 +248,6 @@ abstract class Controller extends \yii\web\Controller
      * @param string $template The name of the template to load
      * @param array $variables The variables that should be available to the template
      * @param string|null $templateMode The template mode to use
-     * @return YiiResponse
      * @throws InvalidArgumentException if the view file does not exist.
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): YiiResponse
@@ -269,7 +266,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a control panel screen response.
      *
-     * @return Response
      * @since 4.0.0
      */
     public function asCpScreen(): Response
@@ -287,7 +283,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a control panel modal response.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function asCpModal(): Response
@@ -307,7 +302,6 @@ abstract class Controller extends \yii\web\Controller
      *
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams The route params to send back to the template
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asFailure(
@@ -337,7 +331,6 @@ abstract class Controller extends \yii\web\Controller
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The URL to redirect the request
      * @param array $notificationSettings Control panel notification settings
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asSuccess(
@@ -379,7 +372,6 @@ abstract class Controller extends \yii\web\Controller
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams Additional route params that should be set for the next controller action
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asModelFailure(
@@ -412,7 +404,6 @@ abstract class Controller extends \yii\web\Controller
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request
-     * @return YiiResponse
      * @since 4.0.0
      */
     public function asModelSuccess(
@@ -644,7 +635,6 @@ abstract class Controller extends \yii\web\Controller
      * Gets the `redirect` param specified in the POST data.
      *
      * @param object|null $object Object containing properties that should be parsed for in the URL.
-     * @return string|null
      * @throws BadRequestHttpException if the redirect param was tampered with
      * @since 4.0.0
      */
@@ -676,7 +666,6 @@ abstract class Controller extends \yii\web\Controller
      * @param object|null $object Object containing properties that should be parsed for in the URL.
      * @param string|null $default The default URL to redirect them to, if no 'redirect' parameter exists. If this is left
      * null, then the current request’s path will be used.
-     * @return YiiResponse
      * @throws BadRequestHttpException if the redirect param was tampered with
      */
     public function redirectToPostedUrl(?object $object = null, ?string $default = null): YiiResponse
@@ -731,7 +720,6 @@ abstract class Controller extends \yii\web\Controller
      * Responds to the request with a JSON error message.
      *
      * @param string $error The error message.
-     * @return YiiResponse
      * @deprecated in 4.0.0. [[asFailure()]] should be used instead.
      */
     public function asErrorJson(string $error): YiiResponse
@@ -743,7 +731,6 @@ abstract class Controller extends \yii\web\Controller
      * @inheritdoc
      * @param string|array|null $url
      * @param int $statusCode
-     * @return YiiResponse
      */
     public function redirect($url, $statusCode = 302): YiiResponse
     {

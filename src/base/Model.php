@@ -157,7 +157,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
      * Models should override this method instead of [[behaviors()]] so [[EVENT_DEFINE_BEHAVIORS]] handlers can modify the
      * class-defined behaviors.
      *
-     * @return array
      * @since 4.0.0
      */
     protected function defineBehaviors(): array
@@ -173,7 +172,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
      * Models should override this method instead of [[rules()]] so [[EVENT_DEFINE_RULES]] handlers can modify the
      * class-defined rules.
      *
-     * @return array
      * @since 3.4.0
      */
     protected function defineRules(): array

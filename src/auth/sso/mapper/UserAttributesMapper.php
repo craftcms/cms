@@ -40,9 +40,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
         return $this;
     }
 
-    /**
-     * @return User
-     */
     public function __invoke(User $user, mixed $data): User
     {
         foreach ($this->_attributes as $map) {

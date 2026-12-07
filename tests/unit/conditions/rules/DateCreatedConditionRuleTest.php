@@ -28,7 +28,6 @@ use DateTimeZone;
 class DateCreatedConditionRuleTest extends TestCase
 {
     /**
-     * @return void
      * @dataProvider setAttributesDataProvider
      */
     public function testSetAttributes(array $config, ?array $expected = null): void
@@ -58,7 +57,6 @@ class DateCreatedConditionRuleTest extends TestCase
     }
 
     /**
-     * @return void
      * @dataProvider queryParamValueDataProvider
      */
     public function testQueryParamValue(array $config, array $expected): void
@@ -89,9 +87,6 @@ class DateCreatedConditionRuleTest extends TestCase
         self::assertEquals($expected, $entryQuery->dateCreated);
     }
 
-    /**
-     * @return array
-     */
     public static function queryParamValueDataProvider(): array
     {
         $startDate = DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->sub(new DateInterval('P1D'));

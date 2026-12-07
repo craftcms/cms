@@ -36,7 +36,6 @@ class Path extends Component
     /**
      * Returns the path to the `config/` directory.
      *
-     * @return string
      * @throws Exception
      */
     public function getConfigPath(): string
@@ -47,7 +46,6 @@ class Path extends Component
     /**
      * Returns the path to `config/project/project.yaml`.
      *
-     * @return string
      * @since 3.1.2
      */
     public function getProjectConfigFilePath(): string
@@ -59,7 +57,6 @@ class Path extends Component
      * Returns the path to `config/project/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      * @since 3.5.0
      */
@@ -78,7 +75,6 @@ class Path extends Component
      * Returns the path to the `storage/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      */
     public function getStoragePath(bool $create = true): string
@@ -97,7 +93,6 @@ class Path extends Component
     /**
      * Returns the path to the `tests/` directory.
      *
-     * @return string
      * @throws Exception
      * @since 3.4.29
      */
@@ -110,7 +105,6 @@ class Path extends Component
      * Returns the path to the `storage/composer-backups/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      * @since 3.0.38
      */
@@ -130,7 +124,6 @@ class Path extends Component
      * Returns the path to the `storage/config-backups/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      * @since 3.1.0
      */
@@ -150,7 +143,6 @@ class Path extends Component
      * Returns the path to the `storage/config-deltas/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      * @since 3.4.0
      */
@@ -170,7 +162,6 @@ class Path extends Component
      * Returns the path to the `storage/rebrand/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      */
     public function getRebrandPath(bool $create = true): string
@@ -189,7 +180,6 @@ class Path extends Component
     /**
      * Returns the path to the `vendor/` directory.
      *
-     * @return string
      * @throws Exception
      */
     public function getVendorPath(): string
@@ -200,7 +190,6 @@ class Path extends Component
     /**
      * Returns the path to the `storage/runtime/` directory.
      *
-     * @return string
      * @throws Exception
      * @deprecated in 5.10.3. [[\yii\base\Application::getRuntimePath()]] should be used instead.
      */
@@ -213,7 +202,6 @@ class Path extends Component
      * Returns the path to the `storage/backups/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      */
     public function getDbBackupPath(bool $create = true): string
@@ -231,7 +219,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/temp/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getTempPath(bool $create = true): string
     {
@@ -248,7 +235,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getAssetsPath(bool $create = true): string
     {
@@ -265,7 +251,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/tempuploads/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getTempAssetUploadsPath(bool $create = true): string
     {
@@ -282,7 +267,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/sources/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getAssetSourcesPath(bool $create = true): string
     {
@@ -299,7 +283,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/imageeditor/` folder.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getImageEditorSourcesPath(bool $create = true): string
     {
@@ -316,7 +299,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/icons/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getAssetsIconsPath(bool $create = true): string
     {
@@ -333,7 +315,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/assets/imagetransforms/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @since 4.4.0
      */
     public function getImageTransformsPath(bool $create = true): string
@@ -351,7 +332,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/pluginicons/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getPluginIconsPath(bool $create = true): string
     {
@@ -368,7 +348,6 @@ class Path extends Component
      * Returns the path to the `storage/logs/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @throws Exception
      */
     public function getLogPath(bool $create = true): string
@@ -384,8 +363,6 @@ class Path extends Component
 
     /**
      * Returns the path to the `app/translations/` directory.
-     *
-     * @return string
      */
     public function getCpTranslationsPath(): string
     {
@@ -395,7 +372,6 @@ class Path extends Component
     /**
      * Returns the path to the `translations/` directory.
      *
-     * @return string
      * @throws Exception
      */
     public function getSiteTranslationsPath(): string
@@ -405,8 +381,6 @@ class Path extends Component
 
     /**
      * Returns the path to the `app/templates/` directory.
-     *
-     * @return string
      */
     public function getCpTemplatesPath(): string
     {
@@ -416,7 +390,6 @@ class Path extends Component
     /**
      * Returns the path to the `templates/` directory.
      *
-     * @return string
      * @throws Exception
      */
     public function getSiteTemplatesPath(): string
@@ -428,7 +401,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/compiled_classes/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getCompiledClassesPath(bool $create = true): string
     {
@@ -445,7 +417,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/compiled_templates/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getCompiledTemplatesPath(bool $create = true): string
     {
@@ -462,7 +433,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/sessions/` directory.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getSessionPath(bool $create = true): string
     {
@@ -482,7 +452,6 @@ class Path extends Component
      * config setting in `config/filecache.php`.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      */
     public function getCachePath(bool $create = true): string
     {
@@ -497,8 +466,6 @@ class Path extends Component
 
     /**
      * Returns the path to the license key file.
-     *
-     * @return string
      */
     public function getLicenseKeyPath(): string
     {

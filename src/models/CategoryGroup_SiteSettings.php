@@ -56,7 +56,6 @@ class CategoryGroup_SiteSettings extends Model
     /**
      * Returns the group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     public function getGroup(): CategoryGroup
@@ -87,7 +86,6 @@ class CategoryGroup_SiteSettings extends Model
     /**
      * Returns the site.
      *
-     * @return Site
      * @throws InvalidConfigException if [[siteId]] is missing or invalid
      */
     public function getSite(): Site

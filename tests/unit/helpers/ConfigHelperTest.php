@@ -80,9 +80,6 @@ class ConfigHelperTest extends TestCase
         self::assertSame($expected, ConfigHelper::localizedValue($value, $siteHandle));
     }
 
-    /**
-     * @return array
-     */
     public static function localizedValueDataProvider(): array
     {
         return [
@@ -105,9 +102,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sizeInBytesDataProvider(): array
     {
         return [
@@ -123,9 +117,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function durationInSecondsDataProvider(): array
     {
         return [

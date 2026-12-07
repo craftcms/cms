@@ -209,7 +209,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock the volumes for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockVolumes(): array
@@ -239,7 +238,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock entry contexts for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockEntryContexts(): array
@@ -324,7 +322,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock the global sets for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockGlobalSets(): array
@@ -346,7 +343,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a category group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockCategoryGroups(): array
@@ -368,7 +364,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a tag group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockTagGroups(): array

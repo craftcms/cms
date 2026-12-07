@@ -33,7 +33,6 @@ class TableRow extends ObjectType
      * Take an array of columns and return fields prepared for GraphQL object definition.
      *
      * @param bool $includeHandles Whether columns also should be present by their field handles.
-     * @return array
      */
     public static function prepareRowFieldDefinition(array $columns, bool $includeHandles = true): array
     {

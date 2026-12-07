@@ -34,7 +34,6 @@ class EntryTypesController extends Controller
     /**
      * Merges two entry types.
      *
-     * @return int
      */
     public function actionMerge(string $handleA, string $handleB): int
     {

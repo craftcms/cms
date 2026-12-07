@@ -76,9 +76,6 @@ class ResponseTest extends TestCase
         self::assertEquals($expected, $this->response->redirect($url)->headers->get('location'));
     }
 
-    /**
-     * @return array
-     */
     public static function getContentTypeDataProvider(): array
     {
         return [
@@ -101,9 +98,6 @@ class ResponseTest extends TestCase
         $this->response = new Response();
     }
 
-    /**
-     * @return array
-     */
     public static function redirectDataProvider(): array
     {
         return [

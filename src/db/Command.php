@@ -155,7 +155,6 @@ class Command extends \yii\db\Command
     /**
      * Returns whether a table’s `dateUpdated` column should be updated.
      *
-     * @return bool
      */
     private function _updateTimestamp(bool $updateTimestamp, string $table): bool
     {

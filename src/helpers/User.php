@@ -18,9 +18,6 @@ use craft\elements\User as UserElement;
  */
 class User
 {
-    /**
-     * @return string|null
-     */
     public static function getAuthStatus(UserElement $user): ?string
     {
         switch ($user->getStatus()) {
@@ -67,9 +64,6 @@ class User
         return null;
     }
 
-    /**
-     * @return string|null
-     */
     public static function getAuthFailureMessage(?UserElement $user): ?string
     {
         switch ($user->authError ?? "") {
@@ -118,7 +112,6 @@ class User
     }
 
     /**
-     * @return string
      * @deprecated in 5.8.10
      */
     public static function getLoginFailureMessage(?string $authError, ?UserElement $user): string

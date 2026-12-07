@@ -20,9 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class CacheTokenParser extends AbstractTokenParser
 {
-    /**
-     * @return string
-     */
     public function getTag(): string
     {
         return 'cache';
@@ -82,9 +79,6 @@ class CacheTokenParser extends AbstractTokenParser
         return new CacheNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @return bool
-     */
     public function decideCacheEnd(Token $token): bool
     {
         return $token->test('endcache');

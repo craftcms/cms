@@ -22,8 +22,6 @@ abstract class Mutation
 
     /**
      * Returns the mutations defined by the class as an array.
-     *
-     * @return array
      */
     abstract public static function getMutations(): array;
 

@@ -64,7 +64,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @return bool
      * @throws \yii\base\InvalidConfigException
      */
     public function matchElement(ElementInterface $element): bool

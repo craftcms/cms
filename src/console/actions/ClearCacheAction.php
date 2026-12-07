@@ -35,8 +35,6 @@ class ClearCacheAction extends Action
 
     /**
      * Clears the caches.
-     *
-     * @return int
      */
     public function run(): int
     {

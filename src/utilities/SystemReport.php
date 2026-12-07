@@ -96,8 +96,6 @@ class SystemReport extends Utility
 
     /**
      * Returns application info.
-     *
-     * @return array
      */
     private static function _appInfo(): array
     {
@@ -140,8 +138,6 @@ class SystemReport extends Utility
 
     /**
      * Returns the DB driver name and version
-     *
-     * @return string
      */
     private static function _dbDriver(): string
     {
@@ -153,8 +149,6 @@ class SystemReport extends Utility
 
     /**
      * Returns the image driver name and version
-     *
-     * @return string
      */
     private static function _imageDriver(): string
     {
@@ -171,8 +165,6 @@ class SystemReport extends Utility
 
     /**
      * Runs the requirements checker and returns its results.
-     *
-     * @return array
      */
     private static function _requirementResults(): array
     {

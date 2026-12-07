@@ -59,7 +59,6 @@ class UserSettingsController extends Controller
     /**
      * Renders a user group’s edit screen.
      *
-     * @return Response
      * @since 5.1.0
      */
     public function actionEditGroup(?int $groupId = null, ?UserGroup $group = null): Response
@@ -137,7 +136,6 @@ JS, [
     /**
      * Saves a user group.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveGroup(): ?Response
@@ -205,8 +203,6 @@ JS, [
 
     /**
      * Deletes a user group.
-     *
-     * @return Response
      */
     public function actionDeleteGroup(): Response
     {
@@ -222,8 +218,6 @@ JS, [
 
     /**
      * Saves the system user settings.
-     *
-     * @return Response|null
      */
     public function actionSaveUserSettings(): ?Response
     {

@@ -52,7 +52,6 @@ trait MutexTrait
     /**
      * @param string $name
      * @param int $timeout
-     * @return bool
      */
     public function acquire($name, $timeout = 0): bool
     {
@@ -69,7 +68,6 @@ trait MutexTrait
 
     /**
      * @param string $name
-     * @return bool
      */
     public function release($name): bool
     {
@@ -86,7 +84,6 @@ trait MutexTrait
 
     /**
      * @param string $name
-     * @return bool
      */
     public function isAcquired($name): bool
     {
@@ -101,9 +98,6 @@ trait MutexTrait
         return parent::isAcquired($name);
     }
 
-    /**
-     * @return string
-     */
     private function _name(string $name): string
     {
         return $this->namePrefix . $name;

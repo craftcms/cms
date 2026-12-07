@@ -59,9 +59,6 @@ class UniqueValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function uniqueValidatorValidateDataProvider(): array
     {
         return [

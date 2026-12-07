@@ -47,7 +47,6 @@ class ImageTransforms
     /**
      * Create an AssetImageTransform model from a string.
      *
-     * @return ImageTransform
      */
     public static function createTransformFromString(string $transformString): ImageTransform
     {
@@ -87,7 +86,6 @@ class ImageTransforms
     /**
      * Detect the auto web-safe format for the Asset. Returns null, if the Asset is not an image.
      *
-     * @return string
      * @throws AssetOperationException If attempting to detect an image format for a non-image.
      */
     public static function detectTransformFormat(Asset $asset): string
@@ -107,7 +105,6 @@ class ImageTransforms
     /**
      * Extend a transform by taking an existing transform and overriding its parameters.
      *
-     * @return ImageTransform
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
@@ -142,7 +139,6 @@ class ImageTransforms
     /**
      * Get a local image source to use for transforms.
      *
-     * @return string
      * @throws FsObjectNotFoundException If the file cannot be found.
      */
     public static function getLocalImageSource(Asset $asset): string
@@ -234,7 +230,6 @@ class ImageTransforms
      * Get the transform string for a given asset image transform.
      *
      * @param bool $ignoreHandle whether the transform handle should be ignored
-     * @return string
      */
     public static function getTransformString(ImageTransform $transform, bool $ignoreHandle = false): string
     {
@@ -258,7 +253,6 @@ class ImageTransforms
     /**
      * Parses a transform string.
      *
-     * @return array
      * @since 4.4.0
      */
     public static function parseTransformString(string $str): array
@@ -283,7 +277,6 @@ class ImageTransforms
     /**
      * Normalize a transform from handle or a set of properties to an ImageTransform.
      *
-     * @return ImageTransform|null
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public static function normalizeTransform(mixed $transform): ?ImageTransform

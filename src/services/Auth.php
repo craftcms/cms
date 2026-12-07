@@ -130,7 +130,6 @@ class Auth extends Component
     /**
      * Get user and duration data from session
      *
-     * @return User|null
      */
     public function getUser(?int &$sessionDuration = null): ?User
     {
@@ -172,8 +171,6 @@ class Auth extends Component
 
     /**
      * Get html of the form for the 2FA step
-     *
-     * @return string
      */
     public function getInputHtml(): string
     {
@@ -206,7 +203,6 @@ class Auth extends Component
      *
      * @param class-string<AuthMethodInterface> $methodClass
      * @param mixed $args,...
-     * @return bool
      */
     public function verify(string $methodClass, mixed ...$args): bool
     {
@@ -265,7 +261,6 @@ class Auth extends Component
      * If a default message was passed and the authentication error value is for invalid credentials,
      * that default message will be used.
      *
-     * @return string
      * @since 5.7.11
      */
     public function getAuthErrorMessage(?string $defaultMessage = null): string
@@ -365,7 +360,6 @@ class Auth extends Component
     /**
      * Returns whether any authentication methods are active for the given user.
      *
-     * @return bool
      */
     public function hasActiveMethod(?User $user = null): bool
     {
@@ -413,7 +407,6 @@ class Auth extends Component
     /**
      * Returns whether 2FA is required for a user.
      *
-     * @return bool
      */
     public function is2faRequired(User $user): bool
     {
@@ -446,7 +439,6 @@ class Auth extends Component
     /**
      * Returns whether the given user has passkeys.
      *
-     * @return bool
      */
     public function hasPasskeys(User $user): bool
     {
@@ -488,7 +480,6 @@ class Auth extends Component
     /**
      * Generates new passkey credential creation options for the given user.
      *
-     * @return PublicKeyCredentialOptions
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
     {
@@ -519,7 +510,6 @@ class Auth extends Component
     /**
      * Verifies a passkey creation response and stores the passkey.
      *
-     * @return bool
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
     {
@@ -566,8 +556,6 @@ class Auth extends Component
 
     /**
      * Returns the public key credential request options.
-     *
-     * @return PublicKeyCredentialRequestOptions
      */
     public function getPasskeyRequestOptions(): PublicKeyCredentialRequestOptions
     {
@@ -582,7 +570,6 @@ class Auth extends Component
      *
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
-     * @return bool
      *
      * TODO: change the signature in v6 - $requestOptions only really accepts a string
      */
@@ -663,8 +650,6 @@ class Auth extends Component
 
     /**
      * Return WebauthnServer
-     *
-     * @return WebauthnServer
      */
     public function webauthnServer(): WebauthnServer
     {
@@ -678,7 +663,6 @@ class Auth extends Component
     /**
      * Returns User Entity for given User element
      *
-     * @return PublicKeyCredentialUserEntity
      */
     private function passkeyUserEntity(User $user): PublicKeyCredentialUserEntity
     {
@@ -691,8 +675,6 @@ class Auth extends Component
 
     /**
      * Returns RP Entity (i.e. the application)
-     *
-     * @return PublicKeyCredentialRpEntity
      */
     private function passkeyRpEntity(): PublicKeyCredentialRpEntity
     {

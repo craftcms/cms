@@ -57,9 +57,6 @@ class SecurityTest extends TestCase
         self::assertSame($expected, $security->redactIfSensitive($name, $value));
     }
 
-    /**
-     * @return array
-     */
     public static function redactIfSensitiveDataProvider(): array
     {
         return [

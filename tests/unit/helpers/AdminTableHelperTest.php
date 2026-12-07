@@ -27,9 +27,6 @@ class AdminTableHelperTest extends TestCase
         self::assertSame($expected, AdminTable::paginationLinks($page, $total, $limit));
     }
 
-    /**
-     * @return array
-     */
     public static function paginationLinksDataProvider(): array
     {
         return [

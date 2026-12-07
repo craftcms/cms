@@ -51,7 +51,6 @@ class Api extends Component
      * Returns info about the current Craft license.
      *
      * @param string[] $include
-     * @return array
      * @throws GuzzleException if the API gave a non-2xx response
      */
     public function getLicenseInfo(array $include = []): array
@@ -67,7 +66,6 @@ class Api extends Component
      * Checks for Craft and plugin updates.
      *
      * @param string[] $maxVersions The maximum versions that should be allowed
-     * @return array
      */
     public function getUpdates(array $maxVersions = []): array
     {
@@ -90,7 +88,6 @@ class Api extends Component
     /**
      * Returns all country data.
      *
-     * @return array
      * @throws GuzzleException if the API gave a non-2xx response
      */
     public function getCountries(): array
@@ -110,7 +107,6 @@ class Api extends Component
     }
 
     /**
-     * @return ResponseInterface
      * @throws GuzzleException
      */
     public function request(string $method, string $uri, array $options = []): ResponseInterface

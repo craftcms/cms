@@ -26,9 +26,6 @@ class ToString
         $this->_string = $string;
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->_string;

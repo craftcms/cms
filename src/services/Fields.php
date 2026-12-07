@@ -331,7 +331,6 @@ class Fields extends Component
      *
      * @param class-string<FieldInterface> $fieldA
      * @param class-string<FieldInterface> $fieldB
-     * @return bool
      * @since 5.3.0
      */
     public function areFieldTypesCompatible(string $fieldA, string $fieldB): bool
@@ -579,7 +578,6 @@ class Fields extends Component
     /**
      * Returns the config for the given field.
      *
-     * @return array
      * @since 3.1.0
      */
     public function createFieldConfig(FieldInterface $field): array
@@ -1103,7 +1101,6 @@ class Fields extends Component
     /**
      * Creates a field layout from the given config.
      *
-     * @return FieldLayout
      * @since 4.0.0
      */
     public function createLayout(array $config): FieldLayout
@@ -1415,7 +1412,6 @@ class Fields extends Component
     /**
      * Returns the current field version.
      *
-     * @return string|null
      * @since 3.7.21
      */
     public function getFieldVersion(): ?string
@@ -1556,7 +1552,6 @@ class Fields extends Component
     /**
      * Returns data for the Fields index page in the control panel.
      *
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -1638,7 +1633,6 @@ class Fields extends Component
     /**
      * Returns the array of sql "like" params to be used in the 'where' param for the query.
      *
-     * @return array
      */
     private function _getSearchParams(string $term): array
     {
@@ -1657,8 +1651,6 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
-     *
-     * @return Query
      */
     private function _createFieldQuery(): Query
     {
@@ -1698,7 +1690,6 @@ class Fields extends Component
     /**
      * Returns a Query object prepped for retrieving layouts.
      *
-     * @return Query
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {
@@ -1725,7 +1716,6 @@ class Fields extends Component
     /**
      * Returns a field record for a given UID
      *
-     * @return FieldRecord
      */
     private function _getFieldRecord(string $uid, bool $withTrashed = false): FieldRecord
     {

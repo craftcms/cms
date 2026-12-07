@@ -112,9 +112,6 @@ class ComponentHelperTest extends TestCase
         self::assertSame($expected, Component::cleanseConfig($config));
     }
 
-    /**
-     * @return array
-     */
     public static function validateComponentClassDataProvider(): array
     {
         return [
@@ -130,9 +127,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function successfulComponentCreationDataProvider(): array
     {
         return [
@@ -168,8 +162,6 @@ class ComponentHelperTest extends TestCase
     /**
      * Returns data for failed component creations. Defines settings, the required exception
      * and if the 'type' class must have a class as parent.
-     *
-     * @return array
      */
     public static function failingComponentCreationDataProvider(): array
     {
@@ -214,9 +206,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mergeSettingsDataProvider(): array
     {
         $mergedComponentArray = [
@@ -283,9 +272,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function iconSvgDataProvider(): array
     {
         return [
@@ -298,9 +284,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function cleanseConfigDataProvider(): array
     {
         return [

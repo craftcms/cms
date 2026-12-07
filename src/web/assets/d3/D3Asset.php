@@ -117,7 +117,6 @@ class D3Asset extends AssetBundle
     /**
      * Returns a D3 format definition if it exists.
      *
-     * @return string|null
      */
     private function _def(string $dir, string $file): ?string
     {

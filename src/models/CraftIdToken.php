@@ -34,8 +34,6 @@ class CraftIdToken extends Model
 
     /**
      * Has token expired.
-     *
-     * @return bool
      */
     public function hasExpired(): bool
     {
@@ -47,8 +45,6 @@ class CraftIdToken extends Model
 
     /**
      * Remaining seconds before token expiry.
-     *
-     * @return int
      */
     public function getRemainingSeconds(): int
     {

@@ -286,8 +286,6 @@ class Entries extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
-     *
-     * @return Query
      */
     private function _createSectionQuery(): Query
     {
@@ -408,7 +406,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalSections(): int
@@ -428,7 +425,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalEditableSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalEditableSections(): int
@@ -448,7 +444,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionById(int $sectionId): ?Section
@@ -468,7 +463,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByUid(string $uid): ?Section
@@ -488,7 +482,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByHandle(string $sectionHandle): ?Section
@@ -517,8 +510,6 @@ class Entries extends Component
 
     /**
      * Returns a new section site settings query.
-     *
-     * @return Query
      */
     private function _createSectionSiteSettingsQuery(): Query
     {
@@ -570,7 +561,6 @@ class Entries extends Component
      *
      * @param Section $section The section to be saved
      * @param bool $runValidation Whether the section should be validated
-     * @return bool
      * @throws SectionNotFoundException if $section->id is invalid
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1237,7 +1227,6 @@ SQL)->execute();
      * Gets a sections's record by uid.
      *
      * @param bool $withTrashed Whether to include trashed sections in search
-     * @return SectionRecord
      */
     private function _getSectionRecord(string $uid, bool $withTrashed = false): SectionRecord
     {
@@ -1278,7 +1267,6 @@ SQL)->execute();
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @return array
      * @since 5.5.0
      */
     public function getSectionTableData(
@@ -1322,7 +1310,6 @@ SQL)->execute();
     /**
      * Returns query results needed for the VueAdminTable accounting for the pagination, search terms and sorting options.
      *
-     * @return array
      * @since 5.5.0
      */
     private function prepTableData(
@@ -1429,9 +1416,6 @@ SQL)->execute();
         return $this->_entryTypes;
     }
 
-    /**
-     * @return Query
-     */
     private function _createEntryTypeQuery(): Query
     {
         $query = (new Query())
@@ -1506,7 +1490,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
@@ -1535,7 +1518,6 @@ SQL)->execute();
     /**
      * Returns an entry type by its UID.
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByUid(string $uid): ?EntryType
@@ -1552,7 +1534,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByHandle(string $entryTypeHandle): ?EntryType
@@ -1564,7 +1545,6 @@ SQL)->execute();
      * Returns an entry type by its usage config.
      *
      * @param EntryType|int|string|array{id?:int,uid?:string,name?:string,handle?:string} $entryType
-     * @return EntryType|null
      * @since 5.6.0
      */
     public function getEntryType(mixed $entryType): ?EntryType
@@ -1960,7 +1940,6 @@ SQL)->execute();
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -2044,7 +2023,6 @@ SQL)->execute();
     /**
      * Returns the sql expression to be used in the 'where' param for the query.
      *
-     * @return array
      */
     private function _getSearchParams(string $term): array
     {
@@ -2065,7 +2043,6 @@ SQL)->execute();
      * Gets an entry type's record by uid.
      *
      * @param bool $withTrashed Whether to include trashed entry types in search
-     * @return EntryTypeRecord
      */
     private function _getEntryTypeRecord(int|string $id, bool $withTrashed = false): EntryTypeRecord
     {
@@ -2181,7 +2158,6 @@ SQL)->execute();
     /**
      * Move entry to a different section.
      *
-     * @return bool
      * @throws Exception
      * @throws InvalidElementException
      * @throws Throwable

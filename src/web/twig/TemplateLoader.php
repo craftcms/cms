@@ -69,7 +69,6 @@ class TemplateLoader implements LoaderInterface
      *
      * @param string $name The template name
      * @param int $time The last modification time of the cached template
-     * @return bool
      * @throws TemplateLoaderException if the template doesn’t exist
      */
     public function isFresh(string $name, int $time): bool
@@ -88,7 +87,6 @@ class TemplateLoader implements LoaderInterface
     /**
      * Returns the path to a given template, or throws a TemplateLoaderException.
      *
-     * @return string
      * @throws TemplateLoaderException if the template doesn’t exist
      */
     private function _resolveTemplate(string $name): string

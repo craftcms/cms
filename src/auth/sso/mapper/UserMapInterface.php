@@ -16,8 +16,5 @@ use craft\elements\User;
  */
 interface UserMapInterface
 {
-    /**
-     * @return User
-     */
     public function __invoke(User $user, mixed $data): User;
 }

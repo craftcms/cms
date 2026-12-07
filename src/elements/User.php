@@ -867,8 +867,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Use the full name or username as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -1258,7 +1256,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns a nested element manager for the user’s addresses.
      *
-     * @return NestedElementManager
      * @since 5.0.0
      */
     public function getAddressManager(): NestedElementManager
@@ -1354,8 +1351,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Handles an invalid login for a user and sets the authError param.
-     *
-     * @return void
      */
     public function handleInvalidLoginParam(): void
     {
@@ -1373,7 +1368,6 @@ class User extends Element implements IdentityInterface
      * Determines whether the user is allowed to be logged in with a given password.
      *
      * @param string $password The user’s plain text password.
-     * @return bool
      */
     public function authenticate(string $password): bool
     {
@@ -1412,7 +1406,6 @@ class User extends Element implements IdentityInterface
      *
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
-     * @return bool
      * @since 5.0.0
      *
      * TODO: change the signature in v6 - $requestOptions only really accepts a string
@@ -1463,8 +1456,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     public function getRef(): ?string
     {
@@ -1584,9 +1575,6 @@ class User extends Element implements IdentityInterface
         return $this->_name;
     }
 
-    /**
-     * @return string
-     */
     private function _defineName(): string
     {
         // Fire a 'defineName' event
@@ -1626,9 +1614,6 @@ class User extends Element implements IdentityInterface
         return $this->_friendlyName ?: null;
     }
 
-    /**
-     * @return string|null
-     */
     private function _defineFriendlyName(): ?string
     {
         // Fire a 'defineFriendlyName' event
@@ -1878,7 +1863,6 @@ XML;
     /**
      * Returns whether the user can register additional users.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canRegisterUsers(): bool
@@ -1892,7 +1876,6 @@ XML;
     /**
      * Returns whether the user is authorized to assign any user groups to users.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function canAssignUserGroups(): bool
@@ -1917,7 +1900,6 @@ XML;
     /**
      * Returns whether the user has shunned a given message.
      *
-     * @return bool
      */
     public function hasShunned(string $message): bool
     {
@@ -2329,7 +2311,6 @@ JS, [
     /**
      * Returns whether the user prefers to have form fields autofocused on page load.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function getAutofocusPreferred(): bool
@@ -2341,7 +2322,6 @@ JS, [
      * Validates and returns a locale ID.
      *
      * @param bool $checkAllLocales Whether to check all known locale IDs, rather than just the app locales
-     * @return string|null
      */
     private function _validateLocale(?string $locale, bool $checkAllLocales): ?string
     {
@@ -2721,7 +2701,6 @@ JS, [
      * Validates a cookie's stored user agent against the current request's user agent string,
      * if the 'requireMatchingUserAgentForSession' config setting is enabled.
      *
-     * @return bool
      */
     private function _validateUserAgent(string $userAgent): bool
     {

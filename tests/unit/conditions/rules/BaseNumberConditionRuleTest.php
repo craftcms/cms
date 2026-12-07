@@ -21,7 +21,6 @@ use craft\test\TestCase;
 class BaseNumberConditionRuleTest extends TestCase
 {
     /**
-     * @return void
      * @dataProvider setAttributesDataProvider
      */
     public function testSetAttributes(array $config, ?array $expected = null): void
@@ -55,7 +54,6 @@ class BaseNumberConditionRuleTest extends TestCase
     }
 
     /**
-     * @return void
      * @dataProvider paramValueDataProvider
      */
     public function testParamValue(array $config, ?string $expected): void
@@ -78,9 +76,6 @@ class BaseNumberConditionRuleTest extends TestCase
         self::assertEquals($expected, $rule->testParamValue());
     }
 
-    /**
-     * @return array
-     */
     public static function paramValueDataProvider(): array
     {
         return [

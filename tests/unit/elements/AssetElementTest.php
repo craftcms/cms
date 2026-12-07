@@ -209,9 +209,6 @@ class AssetElementTest extends TestCase
         self::assertSame($expected, $asset->canSave($user));
     }
 
-    /**
-     * @return array
-     */
     public static function canSaveDataProvider(): array
     {
         return [
@@ -244,9 +241,6 @@ class AssetElementTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameKeepsExtensionDataProvider(): array
     {
         return [

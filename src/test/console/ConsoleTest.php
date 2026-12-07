@@ -20,7 +20,6 @@ use yii\base\InvalidConfigException;
 class ConsoleTest extends TestCase
 {
     /**
-     * @return CommandTest
      * @throws InvalidConfigException
      */
     public function consoleCommand(string $command, array $parameters = [], bool $ignoreStdOut = false): CommandTest

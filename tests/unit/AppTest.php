@@ -37,9 +37,6 @@ class AppTest extends TestCase
         self::assertInstanceOf($instance, Craft::$app->{$map[1]});
     }
 
-    /**
-     * @return array
-     */
     public static function craftAppGetMethodsDataProvider(): array
     {
         $content = TestSetup::getCraftServiceMap();

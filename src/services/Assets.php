@@ -120,7 +120,6 @@ class Assets extends Component
      * If no site ID is passed, the asset will be returned in the current site if it exists there,
      * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
      *
-     * @return Asset|null
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
     {
@@ -140,7 +139,6 @@ class Assets extends Component
     /**
      * Gets the total number of assets that match a given criteria.
      *
-     * @return int
      */
     public function getTotalAssets(mixed $criteria = null): int
     {
@@ -393,7 +391,6 @@ class Assets extends Component
      * Returns a list of hierarchical folders for the given volume IDs, indexed by volume ID.
      *
      * @param array $additionalCriteria additional criteria for filtering the tree
-     * @return array
      * @deprecated in 4.4.0
      */
     public function getFolderTreeByVolumeIds(array $volumeIds, array $additionalCriteria = []): array
@@ -429,7 +426,6 @@ class Assets extends Component
     /**
      * Returns the folder tree for assets by a folder ID.
      *
-     * @return array
      * @deprecated in 4.4.0
      */
     public function getFolderTreeByFolderId(int $folderId): array
@@ -446,7 +442,6 @@ class Assets extends Component
     /**
      * Returns a folder by its ID.
      *
-     * @return VolumeFolder|null
      */
     public function getFolderById(int $folderId): ?VolumeFolder
     {
@@ -464,7 +459,6 @@ class Assets extends Component
     /**
      * Returns a folder by its UUID.
      *
-     * @return VolumeFolder|null
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
     {
@@ -569,7 +563,6 @@ class Assets extends Component
     /**
      * Finds the first folder that matches a given criteria.
      *
-     * @return VolumeFolder|null
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
     {
@@ -625,7 +618,6 @@ class Assets extends Component
     /**
      * Gets the total number of folders that match a given criteria.
      *
-     * @return int
      */
     public function getTotalFolders(mixed $criteria): int
     {
@@ -645,7 +637,6 @@ class Assets extends Component
      * Returns whether any folders exist which match a given criteria.
      *
      * @param mixed $criteria
-     * @return bool
      * @since 4.4.0
      */
     public function foldersExist($criteria = null): bool
@@ -669,7 +660,6 @@ class Assets extends Component
      * Returns the URL for an asset, possibly with a given transform applied.
      *
      * @param ImageTransform|string|array|null $transform
-     * @return string|null
      * @throws InvalidConfigException
      * @deprecated in 4.0.0. [[Asset::getUrl()]] should be used instead.
      */
@@ -685,7 +675,6 @@ class Assets extends Component
      * @param int $width width of the returned thumb
      * @param int|null $height height of the returned thumb (defaults to $width if null)
      * @param bool $iconFallback Whether an icon URL fallback should be returned as a fallback
-     * @return string|null
      */
     public function getThumbUrl(Asset $asset, int $width, ?int $height = null, $iconFallback = true): ?string
     {
@@ -738,7 +727,6 @@ class Assets extends Component
     /**
      * Returns an image asset’s URL, scaled to fit within a max width and height.
      *
-     * @return string
      * @throws NotSupportedException if the asset’s volume doesn’t have a filesystem with public URLs
      * @since 4.0.0
      */
@@ -778,7 +766,6 @@ class Assets extends Component
      * Returns a generic file extension icon path, that can be used as a fallback
      * for assets that don't have a normal thumbnail.
      *
-     * @return string
      * @deprecated in 4.0.0. [[AssetsHelper::iconSvg()]] or [[Asset::getThumbSvg()]] should be used instead.
      */
     public function getIconPath(Asset $asset): string
@@ -887,7 +874,6 @@ class Assets extends Component
      *
      * @param string $fullPath The path to ensure the folder exists at.
      * @param bool $justRecord If set to false, will also make sure the physical folder exists on the volume.
-     * @return VolumeFolder
      * @throws VolumeException if something went catastrophically wrong creating the folder.
      */
     public function ensureFolderByFullPathAndVolume(string $fullPath, Volume $volume, bool $justRecord = true): VolumeFolder
@@ -962,7 +948,6 @@ class Assets extends Component
      * Get the Filesystem that should be used for temporary uploads.
      * If one is not specified, use a local folder wrapped in a Temp FS.
      *
-     * @return FsInterface
      * @throws InvalidConfigException
      */
     public function getTempAssetUploadFs(): FsInterface
@@ -985,7 +970,6 @@ class Assets extends Component
     /**
      * Creates an asset query that is configured to return assets in the temporary upload location.
      *
-     * @return AssetQuery
      * @throws InvalidConfigException If the temp volume is invalid
      * @since 3.7.39
      */
@@ -1003,7 +987,6 @@ class Assets extends Component
      * If no user is provided, the currently-logged in user will be used (if there is one), or a folder named after
      * the current session ID.
      *
-     * @return VolumeFolder
      * @throws VolumeException
      */
     public function getUserTemporaryUploadFolder(?User $user = null): VolumeFolder
@@ -1073,7 +1056,6 @@ class Assets extends Component
     /**
      * Returns the asset preview handler for a given asset, or `null` if the asset is not previewable.
      *
-     * @return AssetPreviewHandlerInterface|null
      * @since 3.4.0
      */
     public function getAssetPreviewHandler(Asset $asset): ?AssetPreviewHandlerInterface
@@ -1100,7 +1082,6 @@ class Assets extends Component
     /**
      * Returns a DbCommand object prepped for retrieving assets.
      *
-     * @return Query
      * @since 4.4.0
      */
     public function createFolderQuery(): Query

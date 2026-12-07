@@ -20,7 +20,6 @@ use yii\base\InvalidConfigException;
 class MapFactory
 {
     /**
-     * @return UserMapInterface
      * @throws InvalidConfigException
      */
     public static function createUserMap(string|array|callable|UserMapInterface $mapper, string $defaultClass = UserAttributesMapper::class): UserMapInterface

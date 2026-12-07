@@ -36,7 +36,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Creates a new field layout tab from the given config.
      *
-     * @return self
      * @since 3.5.0
      */
     public static function createFromConfig(array $config): self
@@ -48,7 +47,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns the label HTML that should be displayed within field layout designers.
      *
-     * @return string
      * @since 5.1.0
      */
     public function labelHtml(): string
@@ -186,7 +184,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns the field layout tab’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
@@ -304,8 +301,6 @@ class FieldLayoutTab extends FieldLayoutComponent
 
     /**
      * Returns the tab’s HTML ID.
-     *
-     * @return string
      */
     public function getHtmlId(): string
     {
@@ -325,7 +320,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns whether the given element has any validation errors for the custom fields included in this tab.
      *
-     * @return bool
      * @since 3.4.0
      */
     public function elementHasErrors(ElementInterface $element): bool

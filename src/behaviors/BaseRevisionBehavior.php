@@ -37,8 +37,6 @@ abstract class BaseRevisionBehavior extends Behavior
 
     /**
      * Returns the draft’s creator.
-     *
-     * @return User|null
      */
     public function getCreator(): ?User
     {
@@ -71,7 +69,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Returns the draft/revision’s source element.
      *
-     * @return ElementInterface|null
      * @deprecated in 3.2.9. Use [[ElementInterface::getCanonical()]] instead.
      */
     public function getSource(): ?ElementInterface
@@ -86,7 +83,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Returns the draft/revision's source element ID.
      *
-     * @return int
      * @since 3.7.0
      * @deprecated in 3.7.0. Use [[ElementInterface::getCanonicalId()]] instead.
      */

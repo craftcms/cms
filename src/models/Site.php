@@ -304,8 +304,6 @@ class Site extends Model implements Chippable
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -315,7 +313,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the site's group
      *
-     * @return SiteGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     public function getGroup(): SiteGroup
@@ -350,7 +347,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the site’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

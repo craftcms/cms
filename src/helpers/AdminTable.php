@@ -20,9 +20,6 @@ use yii\db\Expression;
  */
 abstract class AdminTable
 {
-    /**
-     * @return array
-     */
     public static function paginationLinks(int $page, int $total, int $limit): array
     {
         $lastPage = ceil($total / $limit);
@@ -44,7 +41,6 @@ abstract class AdminTable
     }
 
     /**
-     * @return bool
      * @since 4.6.0
      */
     public static function moveToPage(string $table, int $id, int $page, int $perPage, string $sortColumn = 'sortOrder', array $criteria = []): bool

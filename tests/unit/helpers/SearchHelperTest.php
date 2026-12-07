@@ -29,9 +29,6 @@ class SearchHelperTest extends TestCase
         self::assertSame($expected, Search::normalizeKeywords($str, $ignore, $processCharMap, $language));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeKeywordsDataProviders(): array
     {
         return [

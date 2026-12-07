@@ -144,7 +144,6 @@ class Sso extends Component
     /**
      * Creates an auth provider from a given config.
      *
-     * @return ProviderInterface
      * @throws InvalidConfigException
      */
     public function createAuthProvider(mixed $config): ProviderInterface
@@ -180,7 +179,6 @@ class Sso extends Component
     /**
      * Returns an auth provider by its handle.
      *
-     * @return ProviderInterface|null
      */
     public function findProviderByHandle(string $handle): ?ProviderInterface
     {
@@ -190,7 +188,6 @@ class Sso extends Component
     /**
      * Returns an auth provider by its handle.
      *
-     * @return ProviderInterface
      * @throws AuthProviderNotFoundException
      */
     public function getProviderByHandle(string $handle): ProviderInterface
@@ -206,7 +203,6 @@ class Sso extends Component
     /**
      * Find a user based on the identity provider and identity id
      *
-     * @return User|null
      */
     public function findUser(ProviderInterface $provider, string $idpIdentifier): ?User
     {
@@ -227,7 +223,6 @@ class Sso extends Component
     /**
      * Assigns a user to an identity
      *
-     * @return bool
      */
     public function linkUserToIdentity(User $user, ProviderInterface $provider, string $idpIdentifier): bool
     {
@@ -251,7 +246,6 @@ class Sso extends Component
     }
 
     /**
-     * @return bool
      * @throws SsoFailedException
      */
     public function loginUser(ProviderInterface $provider, User $user, ?int $sessionDuration = null, bool $rememberMe = false): bool
@@ -288,7 +282,6 @@ class Sso extends Component
     /**
      * Returns whether the given user ID has an associated SSO identity.
      *
-     * @return bool
      * @since 5.7.8
      */
     public function identityExists(int $userId): bool

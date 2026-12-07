@@ -46,9 +46,6 @@ class CustomField extends BaseField
      */
     private static array $defaultElementEditConditions = [];
 
-    /**
-     * @return UserCondition
-     */
     private static function defaultEditCondition(): UserCondition
     {
         return self::$defaultEditCondition ??= User::createCondition();
@@ -56,7 +53,6 @@ class CustomField extends BaseField
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @return ElementConditionInterface
      */
     private static function defaultElementEditCondition(string $elementType): ElementConditionInterface
     {
@@ -364,7 +360,6 @@ class CustomField extends BaseField
     /**
      * Returns the custom field this layout field is based on.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException
      * @throws FieldNotFoundException
      */
@@ -408,8 +403,6 @@ class CustomField extends BaseField
 
     /**
      * Returns the UID of the field this layout field is based on.
-     *
-     * @return string
      */
     public function getFieldUid(): string
     {
@@ -442,7 +435,6 @@ class CustomField extends BaseField
     /**
      * Returns the field’s original handle.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getOriginalHandle(): string
@@ -461,7 +453,6 @@ class CustomField extends BaseField
     /**
      * Returns the edit condition for this layout element.
      *
-     * @return UserCondition|null
      * @since 5.7.0
      */
     public function getEditCondition(): ?UserCondition
@@ -488,7 +479,6 @@ class CustomField extends BaseField
     /**
      * Returns the element edit condition for this layout element.
      *
-     * @return ElementConditionInterface|null
      * @since 5.9.0
      */
     public function getElementEditCondition(): ?ElementConditionInterface
@@ -791,7 +781,6 @@ class CustomField extends BaseField
     /**
      * Returns whether the field can be edited by the current user.
      *
-     * @return bool
      * @since 5.7.0
      */
     public function editable(?ElementInterface $element): bool

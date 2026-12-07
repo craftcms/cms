@@ -42,7 +42,6 @@ class SubdivisionRepository extends BaseSubdivisionRepository
      * Get a list of extra subdivision options
      *
      * @param string|null $lang
-     * @return array
      */
     private function _getExtraOptions(array $parents, string $lang = null): array
     {

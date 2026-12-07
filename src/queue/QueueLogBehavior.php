@@ -106,8 +106,6 @@ class QueueLogBehavior extends VerboseBehavior
 
     /**
      * Returns the job execution time in seconds.
-     *
-     * @return string
      */
     private function _formattedDuration(): string
     {

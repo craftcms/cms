@@ -67,8 +67,6 @@ class SearchQuery
 
     /**
      * Returns the given query.
-     *
-     * @return string
      */
     public function getQuery(): string
     {

@@ -38,8 +38,6 @@ class FieldLayoutForm extends Model
 
     /**
      * Returns the tab menu config.
-     *
-     * @return array
      */
     public function getTabMenu(): array
     {
@@ -60,7 +58,6 @@ class FieldLayoutForm extends Model
      * Renders the form content.
      *
      * @param bool $showFirst Whether the first tab should be shown initially
-     * @return string
      */
     public function render(bool $showFirst = true): string
     {
@@ -92,7 +89,6 @@ class FieldLayoutForm extends Model
     /**
      * Returns a tab’s prefixed HTML ID.
      *
-     * @return string
      */
     private function _tabId(string $tabId): string
     {
@@ -102,7 +98,6 @@ class FieldLayoutForm extends Model
     /**
      * Returns lists of visible layout elements’ UUIDs, indexed by their tabs’ UUIDs.
      *
-     * @return array
      * @since 4.0.0
      */
     public function getVisibleElements(): array
@@ -133,7 +128,6 @@ class FieldLayoutForm extends Model
     /**
      * Returns lists of visible but static layout elements’ UUIDs, indexed by their tabs’ UUIDs.
      *
-     * @return array
      * @since 5.9.0
      */
     public function getStaticElements(): array

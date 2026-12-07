@@ -26,7 +26,6 @@ class UserGroup extends ActiveRecord
 {
     /**
      * @inheritdoc
-     * @return string
      */
     public static function tableName(): string
     {
@@ -35,8 +34,6 @@ class UserGroup extends ActiveRecord
 
     /**
      * Returns the group’s users.
-     *
-     * @return ActiveQueryInterface
      */
     public function getUsers(): ActiveQueryInterface
     {

@@ -58,7 +58,6 @@ class AssetIndexer extends Component
      *
      * @param Volume $volume The Volume to perform indexing on.
      * @param string $directory Optional path to get index list on a subfolder.
-     * @return Generator
      */
     public function getIndexListOnVolume(Volume $volume, string $directory = ''): Generator
     {
@@ -89,7 +88,6 @@ class AssetIndexer extends Component
     /**
      * Return a list of currently active indexing sessions.
      *
-     * @return array
      * @since 4.0.0
      */
     public function getExistingIndexingSessions(): array
@@ -110,7 +108,6 @@ class AssetIndexer extends Component
     /**
      * Remove all CLI-based indexing sessions.
      *
-     * @return int
      * @throws DbException
      * @since 4.0.0
      */
@@ -124,7 +121,6 @@ class AssetIndexer extends Component
     /**
      * Get an indexing session by its id.
      *
-     * @return AssetIndexingSession|null
      * @since 4.0.0
      */
     public function getIndexingSessionById(int $sessionId): ?AssetIndexingSession
@@ -142,7 +138,6 @@ class AssetIndexer extends Component
     /**
      * Start an indexing session for an array of volumes. If first element of array is "all", all volumes wil be indexed.
      *
-     * @return AssetIndexingSession
      * @since 4.0.0
      */
     public function startIndexingSession(array $volumes, bool $cacheRemoteImages = true, bool $listEmptyFolders = false): AssetIndexingSession
@@ -197,7 +192,6 @@ class AssetIndexer extends Component
      * @param bool $cacheRemoteImages Whether remote images should be cached.
      * @param bool $isCli Whether indexing is run via CLI
      * @param bool $listEmptyFolders Whether empty folders should be listed for deletion.
-     * @return AssetIndexingSession
      * @since 4.0.0
      */
     public function createIndexingSession(array $volumeList, bool $cacheRemoteImages = true, bool $isCli = false, bool $listEmptyFolders = false): AssetIndexingSession
@@ -285,7 +279,6 @@ class AssetIndexer extends Component
     /**
      * Process an indexing session step.
      *
-     * @return AssetIndexingSession
      * @throws VolumeException if unable to index file because of volume issue
      * @since 4.0.0
      */
@@ -494,7 +487,6 @@ class AssetIndexer extends Component
     /**
      * Returns the next item to index in an indexing session.
      *
-     * @return AssetIndexData|null
      */
     public function getNextIndexEntry(AssetIndexingSession $session): ?AssetIndexData
     {
@@ -545,7 +537,6 @@ class AssetIndexer extends Component
      * @param int $sessionId The indexing session ID
      * @param bool $cacheImages Whether remotely-stored images should be downloaded and stored locally, to speed up transform generation.
      * @param bool $createIfMissing Whether the asset record should be created if it doesn't exist yet
-     * @return Asset
      * @throws AssetDisallowedExtensionException if attempting to index an asset with a disallowed extension.
      * @throws InvalidConfigException if the volume is misconfigured.
      * @throws MissingAssetException if asset not found and `createIfMissing` set to `false`.
@@ -570,7 +561,6 @@ class AssetIndexer extends Component
     }
 
     /**
-     * @return Asset
      * @throws AssetDisallowedExtensionException if attempting to index an asset with a disallowed extension
      * @throws VolumeException
      * @throws InvalidConfigException
@@ -596,7 +586,6 @@ class AssetIndexer extends Component
     }
 
     /**
-     * @return VolumeFolder
      * @throws AssetNotIndexableException
      * @throws VolumeException
      * @since 4.0.0
@@ -652,7 +641,6 @@ class AssetIndexer extends Component
      *
      * @param bool $cacheImages Whether remotely-stored images should be downloaded and stored locally, to speed up transform generation.
      * @param bool $createIfMissing Whether the asset record should be created if it doesn't exist yet
-     * @return Asset
      * @throws AssetDisallowedExtensionException If the file being indexed has a disallowed extension
      * @throws InvalidConfigException
      * @throws MissingAssetException
@@ -813,7 +801,6 @@ class AssetIndexer extends Component
      * Indexes a folder by its index entry.
      *
      * @param bool $createIfMissing Whether the asset record should be created if it doesn't exist yet
-     * @return VolumeFolder
      * @throws VolumeException
      * @throws AssetNotIndexableException
      * @since 4.0.0
@@ -843,7 +830,6 @@ class AssetIndexer extends Component
     /**
      * Increment the processed entry count on a session.
      *
-     * @return AssetIndexingSession
      * @throws Exception
      */
     protected function incrementProcessedEntryCount(AssetIndexingSession $session): AssetIndexingSession
@@ -867,9 +853,6 @@ class AssetIndexer extends Component
         return $session;
     }
 
-    /**
-     * @return Query
-     */
     private function _createAssetIndexingSessionQuery(): Query
     {
         return (new Query())

@@ -35,7 +35,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
     /**
      * Return true if a path has been modified over the lifetime of this project config set.
      *
-     * @return bool
      */
     public function getHasPathBeenModified(string $path): bool
     {
@@ -117,7 +116,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
      * Delete a path from the internal data storage.
      *
      * @param string|string[] $path
-     * @return mixed
      */
     protected function delete(string|array $path): mixed
     {
@@ -129,7 +127,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
     /**
      * Get a list of all the project name changes.
      *
-     * @return array
      * @deprecated in 4.4.17
      */
     public function getProjectConfigNameChanges(): array

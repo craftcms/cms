@@ -24,7 +24,6 @@ class ContentBlock extends InputObjectType
     /**
      * Create the type for a Matrix field.
      *
-     * @return mixed
      */
     public static function getType(ContentBlockField $context): mixed
     {
@@ -51,7 +50,6 @@ class ContentBlock extends InputObjectType
     /**
      * Normalize Content Block GraphQL input data to what Craft expects.
      *
-     * @return mixed
      */
     public static function normalizeValue(mixed $value): mixed
     {

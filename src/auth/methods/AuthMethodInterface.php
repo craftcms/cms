@@ -23,8 +23,6 @@ interface AuthMethodInterface extends ComponentInterface
 {
     /**
      * Returns the description of this authentication method.
-     *
-     * @return string
      */
     public static function description(): string;
 
@@ -37,8 +35,6 @@ interface AuthMethodInterface extends ComponentInterface
 
     /**
      * Returns whether the authentication method is active for the user.
-     *
-     * @return bool
      */
     public function isActive(): bool;
 
@@ -60,7 +56,6 @@ interface AuthMethodInterface extends ComponentInterface
      * ```
      *
      * @param string $containerId The ID of the setup slideout’s container element
-     * @return string
      */
     public function getSetupHtml(string $containerId): string;
 
@@ -124,8 +119,6 @@ interface AuthMethodInterface extends ComponentInterface
      *     return $this->asSuccess('Voice verification successful.');
      * }
      * ```
-     *
-     * @return string
      */
     public function getAuthFormHtml(): string;
 
@@ -133,8 +126,6 @@ interface AuthMethodInterface extends ComponentInterface
      * Returns action menu items for the authentication method, when active.
      *
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
-     *
-     * @return array
      */
     public function getActionMenuItems(): array;
 

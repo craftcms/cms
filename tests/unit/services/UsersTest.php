@@ -522,7 +522,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -533,9 +532,6 @@ class UsersTest extends TestCase
             ->execute();
     }
 
-    /**
-     * @return array|null
-     */
     protected function getUserQuery(?int $userId): ?array
     {
         return (new Query())
@@ -545,9 +541,6 @@ class UsersTest extends TestCase
             ->one();
     }
 
-    /**
-     * @return User|null
-     */
     protected function getUser(?int $userId): ?User
     {
         return Craft::$app->getUsers()->getUserById($userId);

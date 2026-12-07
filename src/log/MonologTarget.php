@@ -98,9 +98,6 @@ class MonologTarget extends PsrTarget
         };
     }
 
-    /**
-     * @return Logger
-     */
     public function getLogger(): Logger
     {
         /** @var Logger */
@@ -155,7 +152,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * @phpstan-param LogLevel::* $level
-     * @return array
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
     {
@@ -218,7 +214,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log target’s name.
      *
-     * @return string
      * @since 5.5.0
      */
     public function getName(): string
@@ -239,7 +234,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns whether the log target should allow line breaks.
      *
-     * @return bool
      * @since 5.5.0
      */
     public function getAllowLineBreaks(): bool
@@ -260,7 +254,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log level.
      *
-     * @return string
      * @since 5.5.0
      */
     public function getLevel(): string
@@ -281,7 +274,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the maximum number of log files to store.
      *
-     * @return int
      * @since 5.5.0
      */
     public function getMaxFiles(): int
@@ -302,7 +294,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns whether logs should show microseconds in timestamps.
      *
-     * @return bool
      * @since 5.5.0
      */
     public function getUseMicrosecondTimestamps(): bool
@@ -323,7 +314,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log formatter.
      *
-     * @return FormatterInterface|null
      * @since 5.5.0
      */
     public function getFormatter(): ?FormatterInterface
@@ -344,7 +334,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log processor.
      *
-     * @return ProcessorInterface|null
      * @since 5.5.0
      */
     public function getProcessor(): ?ProcessorInterface

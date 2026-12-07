@@ -191,9 +191,6 @@ class AssetsHelperTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function generateUrlDataProvider(): array
     {
         return [
@@ -202,9 +199,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prepareAssetNameDataProvider(): array
     {
         return [
@@ -223,9 +217,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function filename2TitleDataProvider(): array
     {
         return [
@@ -237,9 +228,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindLabelDataProvider(): array
     {
         return [
@@ -251,9 +239,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseFileLocationDataProvider(): array
     {
         return [
@@ -262,9 +247,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseSrcsetSizeDataProvider(): array
     {
         return [
@@ -277,9 +259,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindByExtensionDataProvider(): array
     {
         return [

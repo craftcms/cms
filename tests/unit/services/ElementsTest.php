@@ -70,9 +70,6 @@ class ElementsTest extends TestCase
     private EntryType $ownerEntryType;
     private Section $section;
 
-    /**
-     * @return void
-     */
     public function testParseRefs(): void
     {
         // Generate a random slug that is unlikely to exist:

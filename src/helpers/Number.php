@@ -131,7 +131,6 @@ class Number
      * If the variable is an object with a __toString() method, the numeric value of its string representation will be
      * returned.
      *
-     * @return float|int|string
      */
     public static function makeNumeric(mixed $var): float|int|string
     {
@@ -149,7 +148,6 @@ class Number
     /**
      * Returns whether the given value is an int or float, or a string that represents an int or float.
      *
-     * @return bool
      * @since 4.0.5
      */
     public static function isIntOrFloat(mixed $value): bool
@@ -164,7 +162,6 @@ class Number
     /**
      * Returns whether the given number lacks decimal points when typecast to a float.
      *
-     * @return bool
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      */
@@ -180,7 +177,6 @@ class Number
     /**
      * Typecasts the given number into an integer or a float.
      *
-     * @return int|float
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      */
