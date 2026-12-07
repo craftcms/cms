@@ -46,6 +46,7 @@
 - Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed a bug where upgrading from Craft 5 could remove Assets and Entries fields’ selection condition rules and settings. ([#21452](https://github.com/craftcms/cms/pull/21452))
+- Fixed an error that occurred when saving a draft with an empty draft name. ([#21476](https://github.com/craftcms/cms/pull/21476))
 - Fixed a bug where element site rows were saved without UUIDs. ([#21449](https://github.com/craftcms/cms/pull/21449))
 - Fixed an error that occurred when sanitizing SVGs with `enshrined/svg-sanitize` 1.1. ([#21444](https://github.com/craftcms/cms/pull/21444))
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
