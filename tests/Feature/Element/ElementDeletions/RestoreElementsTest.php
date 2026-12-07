@@ -211,7 +211,7 @@ it('doesn’t index a content block that was trashed before its owner', function
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
 });
 
-it('indexes the content block each site restores', function () {
+it('indexes the content block each site restores', function (bool $archived) {
     $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true, 'translationMethod' => 'site']);
     Fields::refreshFields();
     $entryType = EntryType::factory()->create();
@@ -239,12 +239,15 @@ it('indexes the content block each site restores', function () {
     $siteOwner = EntryElement::find()->id($result->element->id)->siteId($secondSite->id)->status(null)->one();
     $siteOwner->setFieldValueFromRequest('block', ['fields' => ['blockText' => 'Bravo']]);
 
-    expect(app(Elements::class)->saveElement($siteOwner))->toBeTrue()
-        ->and(app(Elements::class)->deleteElement(EntryElement::find()->id($result->element->id)->one()))->toBeTrue();
+    expect(app(Elements::class)->saveElement($siteOwner))->toBeTrue();
+
+    DB::table(Table::ELEMENTS)->where('id', $result->element->id)->update(['archived' => $archived]);
+
+    expect(app(Elements::class)->deleteElement(EntryElement::find()->id($result->element->id)->archived($archived)->one()))->toBeTrue();
 
     DB::table(Table::SEARCHINDEX)->where('elementId', $result->element->id)->delete();
 
-    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($result->element->id)->trashed()->one()))->toBeTrue()
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($result->element->id)->archived($archived)->trashed()->one()))->toBeTrue()
         ->and(DB::table(Table::SEARCHINDEX)
             ->where('elementId', $result->element->id)
             ->where('fieldId', $blockField->id)
@@ -254,7 +257,10 @@ it('indexes the content block each site restores', function () {
                 $result->element->siteId => ' alpha ',
                 $secondSite->id => ' bravo ',
             ]);
-});
+})->with([
+    'live owner' => false,
+    'archived owner' => true,
+]);
 
 it('indexes a restored element rather than its placeholder', function () {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
@@ -325,6 +331,7 @@ it('throws and rolls back when another supported site fails essential validation
     $query = Mockery::mock(ElementQueryInterface::class);
     $query->shouldReceive('siteId')->once()->andReturnSelf();
     $query->shouldReceive('status')->once()->andReturnSelf();
+    $query->shouldReceive('archived')->once()->andReturnSelf();
     $query->shouldReceive('trashed')->once()->andReturnSelf();
     $query->shouldReceive('ignorePlaceholders')->once()->andReturnSelf();
     $query->shouldReceive('all')->once()->andReturn([$siteElement]);
@@ -384,6 +391,7 @@ it('restores drafts and revisions, reindexes supported sites, and invalidates ca
     $query = Mockery::mock(ElementQueryInterface::class);
     $query->shouldReceive('siteId')->once()->andReturnSelf();
     $query->shouldReceive('status')->once()->andReturnSelf();
+    $query->shouldReceive('archived')->once()->andReturnSelf();
     $query->shouldReceive('trashed')->once()->andReturnSelf();
     $query->shouldReceive('ignorePlaceholders')->once()->andReturnSelf();
     $query->shouldReceive('all')->once()->andReturn([$siteElement]);

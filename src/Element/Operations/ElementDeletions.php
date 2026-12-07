@@ -584,6 +584,7 @@ readonly class ElementDeletions
                     $siteElements = $element->getLocalizedQuery()
                         ->siteId($otherSiteIds)
                         ->status(null)
+                        ->archived($element->archived)
                         ->trashed(null)
                         ->ignorePlaceholders()
                         ->all();
@@ -637,7 +638,7 @@ readonly class ElementDeletions
             $restoredElements = [];
             foreach ($elements as $element) {
                 $restoredElements[] = $element;
-                array_push($restoredElements, ...$otherSiteElements[spl_object_id($element)]);
+                array_push($restoredElements, ...array_values($otherSiteElements[spl_object_id($element)]));
             }
 
             foreach ($this->freshElements($restoredElements) as $element) {
