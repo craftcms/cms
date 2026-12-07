@@ -8,10 +8,12 @@
 namespace crafttests\unit\console\controllers;
 
 use Craft;
+use craft\base\ElementInterface;
 use craft\console\controllers\ElementsController;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Address;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DeleteElementEvent;
 use craft\events\ElementEvent;
@@ -19,11 +21,17 @@ use craft\events\ModelEvent;
 use craft\helpers\Db;
 use craft\services\Elements;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 use yii\base\Event;
 use yii\console\ExitCode;
 
 class ElementsControllerTest extends TestCase
 {
+    public function _fixtures(): array
+    {
+        return ['entries' => ['class' => EntryFixture::class]];
+    }
+
     public function testDeleteAllOfTypeDeletesElementsWithTheirNestedElements(): void
     {
         $elementsService = Craft::$app->getElements();
@@ -55,7 +63,7 @@ class ElementsControllerTest extends TestCase
         Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $afterListener);
 
         try {
-            $exitCode = $this->deleteAllUsers();
+            $exitCode = $this->deleteAllOfType(User::class);
         } finally {
             Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $beforeListener);
             Event::off(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $afterListener);
@@ -96,7 +104,7 @@ class ElementsControllerTest extends TestCase
         Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
 
         try {
-            $exitCode = $this->deleteAllUsers();
+            $exitCode = $this->deleteAllOfType(User::class);
         } finally {
             Event::off(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
         }
@@ -133,7 +141,7 @@ class ElementsControllerTest extends TestCase
         Event::on(User::class, User::EVENT_BEFORE_DELETE, $listener);
 
         try {
-            $exitCode = $this->deleteAllUsers();
+            $exitCode = $this->deleteAllOfType(User::class);
         } finally {
             Event::off(User::class, User::EVENT_BEFORE_DELETE, $listener);
         }
@@ -145,12 +153,65 @@ class ElementsControllerTest extends TestCase
         self::assertFalse($exists($deletedUser->id));
     }
 
-    private function deleteAllUsers(): int
+    public function testDeleteAllOfTypeDeletesDraftsBeforeTheirCanonicalElements(): void
+    {
+        $entry = Entry::find()->title('Theories of life')->one();
+        $draft = Craft::$app->getDrafts()->createDraft($entry, 1, 'Draft');
+
+        $deleted = [];
+        $listener = function(ElementEvent $event) use (&$deleted): void {
+            $deleted[] = $event->element->id;
+        };
+        Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
+
+        try {
+            $exitCode = $this->deleteAllOfType(Entry::class);
+        } finally {
+            Event::off(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
+        }
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+
+        self::assertSame(ExitCode::OK, $exitCode);
+        self::assertFalse($exists($entry->id));
+        self::assertContains($draft->id, $deleted);
+        self::assertContains($entry->id, $deleted);
+    }
+
+    public function testDeleteAllOfTypeKeepsCanonicalElementsWhoseDraftsCouldNotBeDeleted(): void
+    {
+        $entry = Entry::find()->title('Theories of life')->one();
+        $draft = Craft::$app->getDrafts()->createDraft($entry, 1, 'Draft');
+
+        $listener = function(ModelEvent $event) use ($draft): void {
+            if ($event->sender->id === $draft->id) {
+                $event->isValid = false;
+            }
+        };
+        Event::on(Entry::class, Entry::EVENT_BEFORE_DELETE, $listener);
+
+        try {
+            $exitCode = $this->deleteAllOfType(Entry::class);
+        } finally {
+            Event::off(Entry::class, Entry::EVENT_BEFORE_DELETE, $listener);
+        }
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+
+        self::assertSame(ExitCode::UNSPECIFIED_ERROR, $exitCode);
+        self::assertTrue($exists($draft->id));
+        self::assertTrue($exists($entry->id));
+    }
+
+    /**
+     * @param class-string<ElementInterface> $type
+     */
+    private function deleteAllOfType(string $type): int
     {
         $controller = new ElementsController('elements', Craft::$app, ['interactive' => false]);
         ob_start();
         try {
-            return $controller->actionDeleteAllOfType(User::class);
+            return $controller->actionDeleteAllOfType($type);
         } finally {
             ob_end_clean();
         }

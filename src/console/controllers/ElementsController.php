@@ -20,6 +20,7 @@ use craft\models\Section;
 use Throwable;
 use yii\base\Exception;
 use yii\console\ExitCode;
+use yii\db\Expression;
 
 /**
  * Manages elements.
@@ -115,9 +116,15 @@ class ElementsController extends Controller
     {
         // get the elements of that type
         $query = (new Query())
-            ->select(['id', 'archived'])
+            ->select(['id', 'archived', 'canonicalId'])
             ->from(Table::ELEMENTS)
-            ->where(['type' => $type]);
+            ->where(['type' => $type])
+            // delete drafts and revisions before their canonical elements, which would cascade-delete them without
+            // running their deletion hooks
+            ->orderBy([
+                new Expression('CASE WHEN [[draftId]] IS NULL AND [[revisionId]] IS NULL THEN 1 ELSE 0 END'),
+                'id' => SORT_ASC,
+            ]);
 
         // exclude single entries
         if ($type === Entry::class) {
@@ -158,15 +165,21 @@ class ElementsController extends Controller
 
         $elementsService = Craft::$app->getElements();
         $failed = 0;
+        $failedCanonicalIds = [];
 
         foreach (Db::each($query) as $element) {
             $elementId = $element['id'];
             $archived = (bool)$element['archived'];
+            $canonicalId = $element['canonicalId'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
             try {
-                $this->do($message, function() use ($elementId, $archived, $type, $isValid, $elementsService): void {
+                $this->do($message, function() use ($elementId, $archived, $type, $isValid, $elementsService, $failedCanonicalIds): void {
                     if ($this->dryRun) {
                         return;
+                    }
+
+                    if (isset($failedCanonicalIds[$elementId])) {
+                        throw new Exception('One of its drafts or revisions couldn’t be deleted.');
                     }
 
                     $element = $isValid ? $elementsService->getElementById($elementId, $type, '*', [
@@ -194,6 +207,9 @@ class ElementsController extends Controller
                 });
             } catch (Throwable) {
                 $failed++;
+                if ($canonicalId) {
+                    $failedCanonicalIds[$canonicalId] = true;
+                }
             }
         }
 
