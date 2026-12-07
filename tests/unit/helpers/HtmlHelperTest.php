@@ -312,6 +312,11 @@ class HtmlHelperTest extends TestCase
 
         // Stream wrapper URLs aren't allowed
         self::assertSame('', Html::svg("file://$path"));
+
+        // SVGs that can't be sanitized are omitted, unless exceptions are requested
+        self::assertSame('', Html::svg('<svg><g>'));
+        $this->expectException(InvalidArgumentException::class);
+        Html::svg('<svg><g>', throwException: true);
     }
 
     /**
