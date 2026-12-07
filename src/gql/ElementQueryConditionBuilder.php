@@ -560,27 +560,25 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        if (!empty($countedHandles)) {
-            // For each required count
-            foreach ($countedHandles as $countedHandle) {
-                $foundPlan = false;
+        // For each required count
+        foreach ($countedHandles as $countedHandle) {
+            $foundPlan = false;
 
-                // Check if we can just flag an existing plan to load the count as well
-                foreach ($plans as $plan) {
-                    if ($plan->handle === $countedHandle) {
-                        $plan->count = true;
-                        $foundPlan = true;
-                    }
+            // Check if we can just flag an existing plan to load the count as well
+            foreach ($plans as $plan) {
+                if ($plan->handle === $countedHandle) {
+                    $plan->count = true;
+                    $foundPlan = true;
                 }
+            }
 
-                // If not, create a new plan.
-                if (!$foundPlan) {
-                    $plans[] = new EagerLoadPlan([
-                        'handle' => $countedHandle,
-                        'alias' => $countedHandle,
-                        'count' => true,
-                    ]);
-                }
+            // If not, create a new plan.
+            if (!$foundPlan) {
+                $plans[] = new EagerLoadPlan([
+                    'handle' => $countedHandle,
+                    'alias' => $countedHandle,
+                    'count' => true,
+                ]);
             }
         }
 
