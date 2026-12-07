@@ -48,7 +48,8 @@ readonly class IconController
 
         // iconSvg() may return a file path when the icon is already cached on disk
         if (is_file($svg)) {
-            return response()->file($svg, self::HEADERS);
+            // File responses are public by default, which replaces the `private` directive
+            return response()->file($svg, self::HEADERS)->setPrivate();
         }
 
         return response($svg, headers: self::HEADERS);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Assets\IconController;
+use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
@@ -33,11 +35,24 @@ it('returns SVG for unknown extension', function () {
         ->assertHeader('Content-Type', 'image/svg+xml');
 });
 
-it('lets the browser cache icons', function () {
-    get(action(IconController::class, ['extension' => 'pdf']))
-        ->assertOk()
-        ->assertHeader('Cache-Control', 'max-age=31536000, private');
-});
+it('lets the browser cache icons', function (bool $onDisk) {
+    $path = Path::assetsIcons('pdf');
+
+    if ($onDisk) {
+        File::put($path, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    }
+
+    try {
+        get(action(IconController::class, ['extension' => 'pdf']))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=31536000, private');
+    } finally {
+        File::delete($path);
+    }
+})->with([
+    'generated' => false,
+    'on disk' => true,
+]);
 
 it('returns a blank icon for files without an extension', function () {
     $response = get(action(IconController::class))
