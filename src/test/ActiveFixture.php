@@ -28,9 +28,6 @@ use yii\test\BaseActiveFixture;
  */
 class ActiveFixture extends YiiActiveFixture
 {
-    /**
-     * @var array
-     */
     protected array $ids = [];
 
     /**

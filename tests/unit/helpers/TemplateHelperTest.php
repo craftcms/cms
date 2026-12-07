@@ -27,9 +27,6 @@ use yii\base\Event;
  */
 class TemplateHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

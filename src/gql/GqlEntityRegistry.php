@@ -17,14 +17,8 @@ use Craft;
  */
 class GqlEntityRegistry
 {
-    /**
-     * @var array
-     */
     private static array $_entities = [];
 
-    /**
-     * @var string
-     */
     private static string $_prefix;
 
     /**

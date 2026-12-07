@@ -21,9 +21,6 @@ use yii\base\InvalidArgumentException;
  */
 class LocalizationHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

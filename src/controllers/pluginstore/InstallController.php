@@ -27,9 +27,6 @@ class InstallController extends BaseUpdaterController
     public const ACTION_ENABLE = 'enable';
     public const ACTION_MIGRATE = 'migrate';
 
-    /**
-     * @var string|null
-     */
     private ?string $_pluginRedirect = null;
 
     /**

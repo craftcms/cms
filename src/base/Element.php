@@ -2400,7 +2400,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?array $_attributeNames = null;
 
     /**
-     * @var int|null
      * @see getCanonicalId()
      * @see setCanonicalId()
      * @see getIsCanonical()
@@ -2409,55 +2408,42 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?int $_canonicalId = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getCanonical()
      */
     private ElementInterface|false|null $_canonical = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getCanonical()
      */
     private ElementInterface|false|null $_canonicalAnySite = null;
 
     /**
-     * @var string|null
      * @see getCanonicalUid()
      */
     private ?string $_canonicalUid = null;
 
     /**
-     * @var array|null
      * @see _outdatedAttributes()
      */
     private ?array $_outdatedAttributes = null;
 
     /**
-     * @var array|null
      * @see _modifiedAttributes()
      */
     private ?array $_modifiedAttributes = null;
 
     /**
-     * @var array|null
      * @see _outdatedFields()
      */
     private ?array $_outdatedFields = null;
 
     /**
-     * @var array|null
      * @see _modifiedFields()
      */
     private ?array $_modifiedFields = null;
 
-    /**
-     * @var bool
-     */
     private bool $_trackDirtyFields = false;
 
-    /**
-     * @var string|null
-     */
     private ?string $_fieldParamNamePrefix = null;
 
     /**
@@ -2466,7 +2452,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?array $_normalizedFieldValues = null;
 
     /**
-     * @var array
      * @see getGeneratedFieldValues()
      * @see setGeneratedFieldValues()
      */
@@ -2500,14 +2485,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      */
     private array $_dirtyFields = [];
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_nextElement;
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_prevElement;
 
     /**
@@ -2518,26 +2497,22 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private int|false|null $_parentId = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getParent()
      * @see setParent()
      */
     private ElementInterface|false|null $_parent = null;
 
     /**
-     * @var bool|null
      * @see hasNewParent()
      */
     private ?bool $_hasNewParent = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getPrevSibling()
      */
     private ElementInterface|false|null $_prevSibling = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getNextSibling()
      */
     private ElementInterface|false|null $_nextSibling = null;
@@ -2571,7 +2546,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array $_eagerLoadedElementCounts = [];
 
     /**
-     * @var ElementInterface|false|null
      * @see getCurrentRevision()
      */
     private ElementInterface|false|null $_currentRevision = null;
@@ -2584,7 +2558,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array|bool $_enabledForSite = true;
 
     /**
-     * @var string|null
      * @see getUiLabel()
      * @see setUiLabel()
      */
@@ -2598,7 +2571,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array $_uiLabelPath = [];
 
     /**
-     * @var bool|null
      * @see getIsFresh()
      * @see setIsFresh()
      */
@@ -2610,7 +2582,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private $_serializeFields = false;
 
     /**
-     * @var bool
      * @see getIsCrossSiteCopyable()
      */
     private bool $_isCrossSiteCopyable;

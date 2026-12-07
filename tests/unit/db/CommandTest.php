@@ -26,14 +26,8 @@ use yii\db\Exception;
  */
 class CommandTest extends TestCase
 {
-    /**
-     * @var DateTime
-     */
     protected DateTime $sessionDate;
 
-    /**
-     * @var array
-     */
     private array $_sessionData = [
         'userId' => 1,
         'token' => 'test',

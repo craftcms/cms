@@ -20,7 +20,6 @@ use yii\base\Component;
 class User extends Component
 {
     /**
-     * @var UserElement|null
      * @see getIdentity()
      * @see setIdentity()
      */

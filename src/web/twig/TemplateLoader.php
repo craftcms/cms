@@ -20,9 +20,6 @@ use Twig\Source;
  */
 class TemplateLoader implements LoaderInterface
 {
-    /**
-     * @var View|null
-     */
     protected ?View $view = null;
 
     /**

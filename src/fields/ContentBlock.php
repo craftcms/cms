@@ -106,9 +106,6 @@ class ContentBlock extends Field implements
      */
     public string $viewMode = self::VIEW_MODE_GROUPED;
 
-    /**
-     * @var FieldLayout
-     */
     private FieldLayout $_fieldLayout;
 
     /**

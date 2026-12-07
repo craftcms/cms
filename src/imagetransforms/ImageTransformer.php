@@ -68,9 +68,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      */
     protected array $eagerLoadedTransformIndexes = [];
 
-    /**
-     * @var array
-     */
     protected array $imageEditorData = [];
 
     /**

@@ -35,9 +35,6 @@ abstract class FieldLayoutComponent extends Model
      */
     public const EVENT_DEFINE_SHOW_IN_FORM = 'defineShowInForm';
 
-    /**
-     * @var UserCondition
-     */
     private static UserCondition $defaultUserCondition;
 
     /**

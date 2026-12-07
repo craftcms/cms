@@ -23,9 +23,6 @@ use Money\Currency;
  */
 class MoneyTest extends TestCase
 {
-    /**
-     * @var Money
-     */
     public Money $field;
 
     /**

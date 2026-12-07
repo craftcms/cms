@@ -18,9 +18,6 @@ use yii\caching\TagDependency;
  */
 class ElementQueryTagDependency extends TagDependency
 {
-    /**
-     * @var ElementQuery|null
-     */
     public ?ElementQuery $elementQuery = null;
 
     /**

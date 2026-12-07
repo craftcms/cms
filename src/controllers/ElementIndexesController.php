@@ -51,19 +51,10 @@ class ElementIndexesController extends BaseElementsController
      */
     protected string $elementType;
 
-    /**
-     * @var string
-     */
     protected string $context;
 
-    /**
-     * @var string|null
-     */
     protected ?string $sourceKey = null;
 
-    /**
-     * @var array|null
-     */
     protected ?array $source = null;
 
     /**
@@ -73,23 +64,15 @@ class ElementIndexesController extends BaseElementsController
     protected ?array $fieldLayouts = null;
 
     /**
-     * @var ElementConditionInterface|null
      * @since 4.0.0
      */
     protected ?ElementConditionInterface $condition = null;
 
-    /**
-     * @var array|null
-     */
     protected ?array $viewState = null;
 
-    /**
-     * @var ElementQueryInterface|null
-     */
     protected ?ElementQueryInterface $elementQuery = null;
 
     /**
-     * @var ElementQueryInterface|null
      * @since 5.0.0
      */
     protected ?ElementQueryInterface $unfilteredElementQuery = null;

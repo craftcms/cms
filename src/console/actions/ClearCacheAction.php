@@ -29,14 +29,8 @@ class ClearCacheAction extends Action
      */
     public $action;
 
-    /**
-     * @var string
-     */
     public string $label;
 
-    /**
-     * @var array|null
-     */
     public ?array $params = null;
 
     /**

@@ -57,9 +57,6 @@ class Section_SiteSettings extends Model
      */
     public ?string $template = null;
 
-    /**
-     * @var Section|null
-     */
     private ?Section $_section = null;
 
     /**

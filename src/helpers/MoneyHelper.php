@@ -25,9 +25,6 @@ use NumberFormatter;
  */
 class MoneyHelper
 {
-    /**
-     * @var ISOCurrencies
-     */
     private static ISOCurrencies $_isoCurrencies;
 
     /**

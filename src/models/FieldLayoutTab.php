@@ -110,7 +110,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     public ?int $sortOrder = null;
 
     /**
-     * @var FieldLayout
      * @see getLayout()
      * @see setLayout()
      */

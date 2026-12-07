@@ -25,34 +25,16 @@ use UnitTester;
  */
 class EntriesTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Entries
-     */
     protected Entries $entries;
 
-    /**
-     * @var Entry
-     */
     protected Entry $entryA;
 
-    /**
-     * @var Entry
-     */
     protected Entry $entryB;
 
-    /**
-     * @var User
-     */
     protected User $userA;
 
-    /**
-     * @var User
-     */
     protected User $userB;
 
     /**

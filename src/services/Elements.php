@@ -540,13 +540,9 @@ class Elements extends Component
         \}                                      # Tags always close with a `}`
     /x';
 
-    /**
-     * @var array|null
-     */
     private ?array $_placeholderElements = null;
 
     /**
-     * @var array
      * @see setPlaceholderElement()
      * @see getElementByUri()
      */
@@ -638,7 +634,6 @@ class Elements extends Component
     private ?array $_cacheTags = null;
 
     /**
-     * @var array
      * @phpstan-var array<int|null>
      */
     private array $_cacheDurationBuffers = [];

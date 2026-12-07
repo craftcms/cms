@@ -33,14 +33,8 @@ use yii\base\InvalidConfigException;
 
 class GeneralMutationResolverTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var MutationResolver
-     */
     protected MutationResolver $resolver;
 
     protected function _before(): void

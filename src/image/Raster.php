@@ -39,49 +39,22 @@ use Throwable;
  */
 class Raster extends Image
 {
-    /**
-     * @var string|null
-     */
     private ?string $_imageSourcePath = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_extension = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isAnimated = false;
 
-    /**
-     * @var int
-     */
     private int $_quality = 0;
 
-    /**
-     * @var ImageInterface|null
-     */
     private ?ImageInterface $_image = null;
 
-    /**
-     * @var AbstractImagine|null
-     */
     private ?AbstractImagine $_instance = null;
 
-    /**
-     * @var RGB|null
-     */
     private ?RGB $_palette = null;
 
-    /**
-     * @var Font|null
-     */
     private ?Font $_font = null;
 
-    /**
-     * @var ColorInterface|null
-     */
     private ?ColorInterface $_fill = null;
 
     /**

@@ -38,9 +38,6 @@ use yii\web\BadRequestHttpException;
  */
 class AssetPropagationTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Volume $volume;

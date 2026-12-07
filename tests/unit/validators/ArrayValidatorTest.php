@@ -22,14 +22,8 @@ use craft\validators\ArrayValidator;
  */
 class ArrayValidatorTest extends TestCase
 {
-    /**
-     * @var ArrayValidator
-     */
     protected ArrayValidator $arrayValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**

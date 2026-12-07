@@ -259,9 +259,6 @@ trait ApplicationTrait
      */
     public ?array $apiParams = null;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isInstalled = null;
 
     /**
@@ -271,25 +268,17 @@ trait ApplicationTrait
     private bool $_isInitialized = false;
 
     /**
-     * @var bool
      * @see getIsMultiSite()
      */
     private bool $_isMultiSite;
 
     /**
-     * @var bool
      * @see getIsMultiSite()
      */
     private bool $_isMultiSiteWithTrashed;
 
-    /**
-     * @var Info|null
-     */
     private ?Info $_info = null;
 
-    /**
-     * @var bool
-     */
     private bool $_gettingLanguage = false;
 
     /**

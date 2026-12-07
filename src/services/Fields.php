@@ -197,9 +197,6 @@ class Fields extends Component
      */
     private ?MemoizableArray $_layouts = null;
 
-    /**
-     * @var array
-     */
     private array $_savingFields = [];
 
     /**

@@ -29,9 +29,6 @@ use yii\base\InvalidConfigException;
  */
 class AssetsHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

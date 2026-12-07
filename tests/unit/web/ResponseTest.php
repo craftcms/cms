@@ -21,9 +21,6 @@ use craft\web\Response;
  */
 class ResponseTest extends TestCase
 {
-    /**
-     * @var Response
-     */
     public Response $response;
 
     /**

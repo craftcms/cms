@@ -32,24 +32,12 @@ class ElementRelationParamParser extends BaseObject
     public const DIR_FORWARD = 0;
     public const DIR_REVERSE = 1;
 
-    /**
-     * @var int
-     */
     private static int $_relateSourceNestedElementsCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateTargetNestedElementsCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateSourcesCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateTargetsCount = 0;
 
     /**

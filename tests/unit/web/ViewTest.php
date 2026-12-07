@@ -35,14 +35,8 @@ use yii\base\Exception;
  */
 class ViewTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var View
-     */
     protected View $view;
 
     /**

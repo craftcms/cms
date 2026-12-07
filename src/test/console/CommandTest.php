@@ -29,64 +29,28 @@ class CommandTest
     public const SELECT = 'select';
     public const OUTPUT_COMMAND = 'outputCommand';
 
-    /**
-     * @var ConsoleTest
-     */
     protected ConsoleTest $test;
 
-    /**
-     * @var string
-     */
     protected string $command;
 
-    /**
-     * @var array
-     */
     protected array $parameters;
 
-    /**
-     * @var bool
-     */
     protected bool $ignoreStdout = false;
 
-    /**
-     * @var int
-     */
     protected int $expectedExitCode;
 
-    /**
-     * @var bool
-     */
     protected bool $hasExecuted = false;
 
-    /**
-     * @var array|CommandTestItem
-     */
     protected CommandTestItem|array $eventChain = [];
 
-    /**
-     * @var int
-     */
     protected int $currentIndex;
 
-    /**
-     * @var Controller
-     */
     protected Controller $controller;
 
-    /**
-     * @var string
-     */
     protected string $actionId;
 
-    /**
-     * @var int
-     */
     protected int $desiredExitCode;
 
-    /**
-     * @var int
-     */
     protected int $eventChainItemsHandled = 0;
 
     /**

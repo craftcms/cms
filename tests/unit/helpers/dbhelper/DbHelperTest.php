@@ -47,29 +47,14 @@ class DbHelperTest extends TestCase
 
     public const MULTI_PARSEPARAM = ['foo' => ['field_1', 'field_2']];
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $systemTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $utcTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $asiaTokyoTimezone;
 
-    /**
-     * @var bool
-     */
     protected bool $isMysql;
 
     /**

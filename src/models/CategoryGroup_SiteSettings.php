@@ -51,9 +51,6 @@ class CategoryGroup_SiteSettings extends Model
      */
     public ?string $template = null;
 
-    /**
-     * @var CategoryGroup|null
-     */
     private ?CategoryGroup $_group = null;
 
     /**

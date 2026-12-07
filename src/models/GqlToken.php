@@ -69,9 +69,6 @@ class GqlToken extends Model
      */
     public ?DateTime $dateCreated = null;
 
-    /**
-     * @var string|null $uid
-     */
     public ?string $uid = null;
 
     /**

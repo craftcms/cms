@@ -33,9 +33,6 @@ use crafttests\fixtures\UserFixture;
  */
 class SearchTest extends TestCase
 {
-    /**
-     * @var Search
-     */
     protected Search $search;
 
     public function _fixtures(): array

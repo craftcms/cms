@@ -23,19 +23,10 @@ use UnitTester;
  */
 class PasswordValidatorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var UserPasswordValidator
-     */
     protected UserPasswordValidator $passwordValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**

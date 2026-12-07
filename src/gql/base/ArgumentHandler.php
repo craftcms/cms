@@ -17,10 +17,8 @@ use craft\gql\ArgumentManager;
  */
 abstract class ArgumentHandler implements ArgumentHandlerInterface
 {
-    /** @var ArgumentManager */
     protected ArgumentManager $argumentManager;
 
-    /** @var string */
     protected string $argumentName;
 
     /**

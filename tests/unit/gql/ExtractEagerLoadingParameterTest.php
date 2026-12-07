@@ -31,9 +31,6 @@ use UnitTester;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

@@ -486,7 +486,6 @@ class ElementSources extends Component
     }
 
     /**
-     * @var array
      * @see getFieldLayoutsForSource()
      */
     private array $_fieldLayouts;

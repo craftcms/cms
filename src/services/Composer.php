@@ -27,9 +27,6 @@ use yii\base\Exception;
  */
 class Composer extends Component
 {
-    /**
-     * @var string
-     */
     public string $composerRepoUrl = 'https://composer.craftcms.com';
 
     /**

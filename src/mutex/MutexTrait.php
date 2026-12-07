@@ -23,9 +23,6 @@ trait MutexTrait
      */
     public string $namePrefix = '';
 
-    /**
-     * @var Connection
-     */
     private Connection $_db;
 
     /**
