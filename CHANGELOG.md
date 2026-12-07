@@ -25,7 +25,7 @@
 - Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
 - Fixed an error that occurred if the token or preview query params were arrays. ([#21418](https://github.com/craftcms/cms/issues/21418), [#21446](https://github.com/craftcms/cms/pull/21446))
 - Fixed a bug where `elements/delete-all-of-type` didn’t fire element deletion events or delete nested elements. ([#21473](https://github.com/craftcms/cms/pull/21473))
-- Fixed the closing quotation mark in cross-site validation errors.
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 
 ## 5.12.5 - 2026-12-01
 
