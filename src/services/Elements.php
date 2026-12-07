@@ -4900,7 +4900,7 @@ class Elements extends Component
         // get site we're propagating to
         $propagateToSite = Craft::$app->getSites()->getSiteById($siteElement->siteId);
         $user = Craft::$app->getUser()->getIdentity();
-        $message = Craft::t('app', 'Validation errors for site: “{siteName}“', [
+        $message = Craft::t('app', 'Validation errors for site: “{siteName}”', [
             'siteName' => $propagateToSite?->name,
         ]);
 

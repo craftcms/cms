@@ -2122,7 +2122,7 @@ return [
     'Validate custom fields on public registration' => '在公开注册期间验证自定义字段',
     'Validate related {type}' => '验证相关{type}',
     'Validate {type}' => '验证{type}',
-    'Validation errors for site: “{siteName}“' => '站点验证错误：“{siteName}”',
+    'Validation errors for site: “{siteName}”' => '站点验证错误：“{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '在 *{fieldName}* 字段内的 {count, plural, =1{1 个地址} other{{count, spellout} 个地址}}中找到验证错误；请修正。',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '在 *{fieldName}* 字段内的 {count, plural, =1{1 个嵌套条目} other{{count, spellout} 个嵌套条目}}中找到验证错误，请修正。',
     'Value prefixed by “{prefix}”.' => '值以“{prefix}”为前缀。',

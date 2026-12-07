@@ -2122,7 +2122,7 @@ return [
     'Validate custom fields on public registration' => 'Overenie vlastných polí pri verejnej registrácii',
     'Validate related {type}' => 'Overiť súvisiace prvky ({type})',
     'Validate {type}' => 'Overiť prvok ({type})',
-    'Validation errors for site: “{siteName}“' => 'Chyby overovania pre web: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Chyby overovania pre web: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Validačné chyby boli nájdené {count, plural, =1{v adrese} other{{count, spellout} v adresách}} v políčku *{fieldName}*; opravte ich prosím.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Nájdené chyby pri overovaní v {count, plural, =1{jeden vložený záznam} other{{count, spellout} vložených záznamov}} v poli *{fieldName}*; opravte ich.',
     'Value prefixed by “{prefix}”.' => 'Hodnota s predponou „{prefix}“.',
