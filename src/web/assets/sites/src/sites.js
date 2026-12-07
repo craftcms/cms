@@ -257,14 +257,18 @@
 
       this.$deleteSubmitBtn.removeClass('loading');
 
-      Craft.sendActionRequest('POST', this.settings.deleteAction, {data}).then(
-        (response) => {
-          this._deleting = false;
-          this.enable();
+      Craft.sendActionRequest('POST', this.settings.deleteAction, {data})
+        .then((response) => {
           this.confirmDeleteModal.hide();
           this.handleDeleteItemSuccess(response.data, this.$rowToDelete);
-        }
-      );
+        })
+        .catch(({response}) => {
+          this.handleDeleteItemFailure(response?.data, this.$rowToDelete);
+        })
+        .finally(() => {
+          this._deleting = false;
+          this.enable();
+        });
     },
 
     _createConfirmDeleteModal: function ($row) {

@@ -26,14 +26,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -222,9 +216,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
      */
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
@@ -240,7 +231,7 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -277,7 +268,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -291,7 +282,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -301,10 +292,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getUserIpDataProvider
-     * @param string|null $expected
-     * @param string|null $headerName
-     * @param string|null $headerValue
-     * @param int $filterOptions
      */
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
@@ -317,8 +304,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
      */
     public function testGetClientOs(string $expected, string $userAgent): void
     {
@@ -403,10 +388,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
      * @throws ReflectionException
      */
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
@@ -469,6 +450,21 @@ class RequestTest extends TestCase
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
         self::assertNull($this->request->getPreviewParam());
+
+        $this->request->setQueryParams(['x-craft-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+        self::assertFalse($this->request->getIsPreview());
+
+        $this->request->setQueryParams(['x-craft-live-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+    }
+
+    public function testArrayTokenParamIsInvalid(): void
+    {
+        $this->request->setQueryParams([Craft::$app->getConfig()->getGeneral()->tokenParam => ['foobar']]);
+        self::assertTrue($this->request->getHasInvalidToken());
+        self::assertFalse($this->request->getHadToken());
+        self::assertNull($this->request->getToken());
     }
 
     /**
@@ -484,8 +480,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -526,9 +520,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getUserIpDataProvider(): array
     {
         return [
@@ -546,9 +537,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -559,9 +547,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -573,9 +558,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -611,9 +593,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -639,10 +618,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -651,8 +626,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string $token
-     * @return mixed
      * @throws ReflectionException
      */
     private function _isCsrfValidForUser(string $token): mixed
@@ -661,7 +634,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @return mixed
      * @throws ReflectionException
      */
     private function _generateCsrfToken(): mixed

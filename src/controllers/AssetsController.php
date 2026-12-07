@@ -144,7 +144,6 @@ class AssetsController extends Controller
     /**
      * Returns an updated preview image for an asset.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws NotSupportedException
      * @since 3.4.0
@@ -176,7 +175,6 @@ class AssetsController extends Controller
     /**
      * Saves an asset.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws Exception
      * @throws ForbiddenHttpException
@@ -254,7 +252,6 @@ class AssetsController extends Controller
     /**
      * Handles a file upload.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -415,7 +412,6 @@ class AssetsController extends Controller
     /**
      * Replaces a file.
      *
-     * @return Response
      * @throws BadRequestHttpException if incorrect combination of parameters passed.
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -542,7 +538,6 @@ class AssetsController extends Controller
     /**
      * Creates a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the parent folder cannot be found
      * @throws InvalidConfigException
      */
@@ -585,7 +580,6 @@ class AssetsController extends Controller
     /**
      * Delete a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -614,7 +608,6 @@ class AssetsController extends Controller
     /**
      * Deletes an asset.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws Throwable
@@ -658,7 +651,6 @@ class AssetsController extends Controller
     /**
      * Renames a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException|VolumeException
@@ -688,7 +680,6 @@ class AssetsController extends Controller
     /**
      * Move one or more assets.
      *
-     * @return Response
      * @throws BadRequestHttpException if the asset or the target folder cannot be found
      * @throws Exception
      * @throws ForbiddenHttpException
@@ -772,7 +763,6 @@ class AssetsController extends Controller
     /**
      * Moves a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder to move, or the destination parent folder, cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -906,7 +896,6 @@ class AssetsController extends Controller
     /**
      * Returns the Image Editor template.
      *
-     * @return Response
      * @throws BadRequestHttpException if the asset is missing.
      * @throws Exception
      * @throws LoaderError
@@ -939,7 +928,6 @@ class AssetsController extends Controller
     /**
      * Returns the image being edited.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Exception
      */
@@ -973,7 +961,6 @@ class AssetsController extends Controller
     /**
      * Saves an image according to the posted parameters.
      *
-     * @return Response
      * @throws BadRequestHttpException if some parameters are missing.
      * @throws Throwable if something went wrong saving the asset.
      */
@@ -1189,7 +1176,6 @@ class AssetsController extends Controller
     /**
      * Returns a file’s contents.
      *
-     * @return Response
      * @throws AssetException
      * @throws BadRequestHttpException if the file to download cannot be found.
      * @throws Exception
@@ -1255,7 +1241,6 @@ class AssetsController extends Controller
      * Returns a file icon with an extension.
      *
      * @param string $extension The asset’s UID
-     * @return Response
      * @since 4.0.0
      */
     public function actionIcon(string $extension): Response
@@ -1272,8 +1257,6 @@ class AssetsController extends Controller
     /**
      * Generates a transform.
      *
-     * @param int|null $transformId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -1328,7 +1311,6 @@ class AssetsController extends Controller
     /**
      * Returns file preview info for an asset.
      *
-     * @return Response
      * @throws BadRequestHttpException if not a valid request
      */
     public function actionPreviewFile(): Response
@@ -1387,7 +1369,6 @@ class AssetsController extends Controller
     /**
      * Update an asset's focal point position.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -1433,7 +1414,6 @@ class AssetsController extends Controller
      * Sends a broken image response based on a given exception.
      *
      * @param Throwable|null $e The exception that was thrown
-     * @return Response
      * @since 3.4.8
      */
     protected function asBrokenImage(?Throwable $e = null): Response
@@ -1448,8 +1428,6 @@ class AssetsController extends Controller
     }
 
     /**
-     * @param UploadedFile $uploadedFile
-     * @return string
      * @throws UploadFailedException
      */
     private function _getUploadedFileTempPath(UploadedFile $uploadedFile): string
@@ -1482,8 +1460,6 @@ class AssetsController extends Controller
     /**
      * Generates a fallback transform.
      *
-     * @param string $transform
-     * @return Response
      * @since 4.4.0
      */
     public function actionGenerateFallbackTransform(string $transform): Response
@@ -1562,7 +1538,6 @@ class AssetsController extends Controller
      * Show in folder action.
      * Find asset by id and Return source path info for each folder up until the one the asset is in.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws InvalidConfigException
      * @throws \yii\web\MethodNotAllowedHttpException
@@ -1618,7 +1593,6 @@ class AssetsController extends Controller
     /**
      * Returns the total number of assets, and their total file size, based on their IDs and/or folder IDs.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.7.0
      */

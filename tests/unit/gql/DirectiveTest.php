@@ -45,7 +45,6 @@ class DirectiveTest extends TestCase
      *
      * @dataProvider directiveDataProvider
      * @param mixed $in input
-     * @param mixed $directiveClass
      * @param array $directives an array of directive data as expected by GQL
      * @param string $result expected result
      */
@@ -182,10 +181,7 @@ class DirectiveTest extends TestCase
     /**
      * Build the JSON string to be used as a directive object
      *
-     * @param string $className
      * @phpstan-param class-string<Directive> $className
-     * @param array $arguments
-     * @return string
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {
@@ -203,7 +199,6 @@ class DirectiveTest extends TestCase
     /**
      * Register a directive by class name.
      *
-     * @param string $className
      * @phpstan-param class-string<Directive> $className
      */
     private function _registerDirective(string $className)

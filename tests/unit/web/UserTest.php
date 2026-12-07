@@ -27,24 +27,12 @@ use UnitTester;
  */
 class UserTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
-    /**
-     * @var UserElement
-     */
     public UserElement $userElement;
 
-    /**
-     * @var Config
-     */
     public Config $config;
 
-    /**
-     * @var WebUser
-     */
     public WebUser $user;
 
     /**
@@ -145,7 +133,7 @@ class UserTest extends TestCase
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $oldValue = $generalConfig->elevatedSessionDuration;
         $generalConfig->elevatedSessionDuration = 0;
-        self::assertSame(false, $this->user->getElevatedSessionTimeout());
+        self::assertFalse($this->user->getElevatedSessionTimeout());
         $generalConfig->elevatedSessionDuration = $oldValue;
 
         Session::reset();
@@ -246,8 +234,6 @@ class UserTest extends TestCase
 
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     *
-     * @param int|null $returnValue
      */
     private function _sessionGetStub(?int $returnValue)
     {
@@ -259,17 +245,11 @@ class UserTest extends TestCase
         ]);
     }
 
-    /**
-     * @return UserElement|null
-     */
     private function _getUser(): ?UserElement
     {
         return Craft::$app->getUsers()->getUserById(1);
     }
 
-    /**
-     * @return mixed
-     */
     private function _getUsernameCookieName(): mixed
     {
         return Craft::$app->getUser()->usernameCookie['name'];

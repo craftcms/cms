@@ -27,8 +27,6 @@ class FixFieldLayoutUidsController extends Controller
 
     /**
      * Fixes any duplicate UUIDs found within field layout components in the project config.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

@@ -200,7 +200,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
         if (!empty($typeIdMap)) {
             // disable FK checks for all of this
             try {
-                $this->db->transaction(function() {
+                $this->db->transaction(function(): void {
                     $this->db->createCommand()->checkIntegrity(false)->execute();
                 });
                 $disabledFkChecks = true;

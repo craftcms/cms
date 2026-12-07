@@ -21,15 +21,10 @@ use yii\base\InvalidArgumentException;
  */
 class LocalizationHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * @dataProvider normalizeLanguageDataProvider
-     * @param string $expected
-     * @param string $language
      */
     public function testNormalizeLanguage(string $expected, string $language): void
     {
@@ -41,28 +36,22 @@ class LocalizationHelperTest extends TestCase
      */
     public function testLanguageNormalizationExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Localization::normalizeLanguage('dutch');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Localization::normalizeLanguage('notalang');
         });
     }
 
     /**
      * @dataProvider normalizeNumberDataProvider
-     * @param mixed $expected
-     * @param mixed $number
-     * @param string|null $localeId
      */
     public function testNormalizeNumber(mixed $expected, mixed $number, ?string $localeId): void
     {
         self::assertSame($expected, Localization::normalizeNumber($number, $localeId));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeLanguageDataProvider(): array
     {
         return [
@@ -75,9 +64,6 @@ class LocalizationHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeNumberDataProvider(): array
     {
         return [

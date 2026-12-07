@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Επικύρωση προσαρμοσμένων πεδίων κατά τη δημόσια εγγραφή',
     'Validate related {type}' => 'Επικύρωση σχετικού: {type}',
     'Validate {type}' => 'Επικύρωση: {type}',
-    'Validation errors for site: “{siteName}“' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Βρέθηκαν σφάλματα επικύρωσης σε {count, plural, =1{μία διεύθυνση} other{{count, spellout} διευθύνσεις}} στο πεδίο *{fieldName}*· παρακαλούμε διορθώστε τα.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Βρέθηκαν σφάλματα επικύρωσης σε {count, plural, =1{μία ένθετη εγγραφή} other{{count, spellout} ένθετες εγγραφές}} εντός του πεδίου *{fieldName}*. Προβείτε σε διόρθωση.',
     'Value prefixed by “{prefix}”.' => 'Τιμή με πρόθεμα «{prefix}».',

@@ -188,8 +188,6 @@ JS, [
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -199,8 +197,6 @@ JS, [
     /**
      * Returns whether the group has permission to perform a given action.
      *
-     * @param string $permission
-     * @return bool
      */
     public function can(string $permission): bool
     {
@@ -215,7 +211,6 @@ JS, [
      * Returns the user group’s config.
      *
      * @param bool $withPermissions Whether permissions should be included
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(bool $withPermissions = true): array

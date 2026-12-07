@@ -21,16 +21,10 @@ use craft\web\Response;
  */
 class ResponseTest extends TestCase
 {
-    /**
-     * @var Response
-     */
     public Response $response;
 
     /**
      * @dataProvider getContentTypeDataProvider
-     * @param string|null $expected
-     * @param string|null $format
-     * @param string|null $contentType
      */
     public function testGetContentType(?string $expected, ?string $format = null, ?string $contentType = null): void
     {
@@ -75,8 +69,6 @@ class ResponseTest extends TestCase
     }
 
     /**
-     * @param string $expected
-     * @param mixed $url
      * @dataProvider redirectDataProvider
      */
     public function testRedirect(string $expected, mixed $url): void
@@ -84,9 +76,6 @@ class ResponseTest extends TestCase
         self::assertEquals($expected, $this->response->redirect($url)->headers->get('location'));
     }
 
-    /**
-     * @return array
-     */
     public static function getContentTypeDataProvider(): array
     {
         return [
@@ -109,9 +98,6 @@ class ResponseTest extends TestCase
         $this->response = new Response();
     }
 
-    /**
-     * @return array
-     */
     public static function redirectDataProvider(): array
     {
         return [

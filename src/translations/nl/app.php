@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Aangepaste velden verifiëren bij openbare registratie',
     'Validate related {type}' => 'Betreffende {type} valideren',
     'Validate {type}' => '{type} valideren',
-    'Validation errors for site: “{siteName}“' => 'Validatiefouten voor site: “{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'Validatiefouten voor site: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Validatiefouten gevonden in {count, plural, =1{één adres} other{{count, spellout} adressen}} in het veld *{fieldName}*. Los deze op.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Validatiefouten gevonden in {count, plural, =1{één genest item} other{{count, spellout} geneste items}} in het veld *{fieldName}*. Los deze op.',
     'Value prefixed by “{prefix}”.' => 'Waarde met prefix “{prefix}”.',

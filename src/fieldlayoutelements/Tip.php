@@ -165,8 +165,6 @@ JAVASCRIPT;
 
     /**
      * Returns whether this should have a tip style.
-     *
-     * @return bool
      */
     private function _isTip(): bool
     {

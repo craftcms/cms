@@ -45,9 +45,6 @@ class ElementQueryTest extends TestCase
 
     /**
      * @dataProvider relatedToDataProvider
-     * @param array|false $expected
-     * @param mixed $relatedToParam
-     * @param mixed $andRelatedToParam
      */
     public function testAndRelatedTo(array|false $expected, mixed $relatedToParam, mixed $andRelatedToParam): void
     {
@@ -64,9 +61,6 @@ class ElementQueryTest extends TestCase
 
     /**
      * @dataProvider normalizeOrderByDataProvider
-     * @param array $expected
-     * @param mixed $columns
-     * @return void
      */
     public function testNormalizeOrderBy(array $expected, mixed $columns): void
     {
@@ -121,9 +115,6 @@ class ElementQueryTest extends TestCase
         self::assertSame([[$assetA, 1001], [$assetB, 1000]], $sitesById($query()->title(null)->all()));
     }
 
-    /**
-     * @return array
-     */
     public static function relatedToDataProvider(): array
     {
         return [
@@ -133,9 +124,6 @@ class ElementQueryTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeOrderByDataProvider(): array
     {
         return [

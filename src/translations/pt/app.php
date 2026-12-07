@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Validar campos personalizados no registo público',
     'Validate related {type}' => 'Validar elementos relacionados ({type})',
     'Validate {type}' => 'Validar {type}',
-    'Validation errors for site: “{siteName}“' => 'Erros de validação para o site: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Erros de validação para o site: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Foram encontrados erros de validação em {count, plural, =1{um endereço} other{{count, spellout} endereços}} dentro do campo *{fieldName}*; Corrija os mesmos.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Foram encontrados erros de validação em {count, plural, =1{uma entrada aninhada} other{{count, spellout} entradas aninhadas}} dentro do campo *{fieldName}*; Corrija os mesmos.',
     'Value prefixed by “{prefix}”.' => 'Valor com prefixo “{prefix}”.',

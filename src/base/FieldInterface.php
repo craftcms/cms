@@ -37,7 +37,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *
      * System icons can be found in `src/icons/solid/`.
      *
-     * @return string
      * @since 5.0.0
      */
     public static function icon(): string;
@@ -45,7 +44,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field can be included multiple times within a field layout.
      *
-     * @return bool
      * @since 5.0.0
      */
     public static function isMultiInstance(): bool;
@@ -53,7 +51,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field can be marked as required.
      *
-     * @return bool
      * @since 4.0.0
      */
     public static function isRequirable(): bool;
@@ -86,7 +83,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * }
      * ```
      *
-     * @return string
      * @since 5.0.0
      */
     public static function phpType(): string;
@@ -128,7 +124,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * @param static[] $instances The field instances to search
      * @param mixed $value The user-supplied param value
      * @param array $params Additional parameters that should be bound to the query via [[\yii\db\Query::addParams()]]
-     * @return array|string|ExpressionInterface|false|null
      * @since 5.0.0
      */
     public static function queryCondition(
@@ -141,7 +136,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * Returns the orientation the field should use (`ltr` or `rtl`).
      *
      * @param ElementInterface|null $element The element being edited
-     * @return string
      * @since 3.7.5
      */
     public function getOrientation(?ElementInterface $element): string;
@@ -153,7 +147,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * sites when the element is actually getting saved. That is determined by [[getTranslationKey()]].
      *
      * @param ElementInterface|null $element The element being edited
-     * @return bool
      */
     public function getIsTranslatable(?ElementInterface $element): bool;
 
@@ -161,7 +154,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * Returns the description of this field’s translation support.
      *
      * @param ElementInterface|null $element The element being edited
-     * @return string|null
      * @since 3.4.0
      */
     public function getTranslationDescription(?ElementInterface $element): ?string;
@@ -182,7 +174,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field should show a status indicator when modified.
      *
-     * @return bool
      * @since 5.8.0
      */
     public function showStatus(): bool;
@@ -201,7 +192,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * return [AttributeStatus::Modified, 'The field has been modified.');
      * ```
      *
-     * @param ElementInterface $element
      * @return array{0:AttributeStatus|value-of<AttributeStatus>,1:string}|null
      * @since 3.7.0
      */
@@ -210,7 +200,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns the input’s ID, which the `<label>`’s `for` attribute should reference.
      *
-     * @return string
      * @since 3.7.32
      */
     public function getInputId(): string;
@@ -218,7 +207,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns the input’s label ID.
      *
-     * @return string
      * @since 4.1.0
      */
     public function getLabelId(): string;
@@ -226,7 +214,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field should use a `<fieldset>` + `<legend>` instead of a `<div>` + `<label>`.
      *
-     * @return bool
      * @since 3.6.0
      */
     public function useFieldset(): bool;
@@ -359,8 +346,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *     ['string', 'min' => 3, 'max' => 12, 'on' => \craft\base\Element::SCENARIO_LIVE],
      * ]
      * ```
-     *
-     * @return array
      */
     public function getElementValidationRules(): array;
 
@@ -443,9 +428,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *
      * Whatever this returns should be something [[normalizeValue()]] can handle.
      *
-     * @param mixed $value
-     * @param ElementInterface $element
-     * @return mixed
      * @since 5.7.0
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed;
@@ -453,8 +435,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Copies the field’s value from one element to another.
      *
-     * @param ElementInterface $from
-     * @param ElementInterface $to
      * @since 3.7.0
      */
     public function copyValue(ElementInterface $from, ElementInterface $to): void;
@@ -464,7 +444,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *
      * The rule class must be an instance of [[\craft\fields\conditions\FieldConditionRuleInterface]].
      *
-     * @return string|array|null
      * @phpstan-return string|array{class:string}|null
      */
     public function getElementConditionRuleType(): array|string|null;
@@ -477,7 +456,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * > table has been explicitly aliased to `elements_sites`, in case the actual table name has a prefix.
      *
      * @param string|null $key The data key to fetch, if this field stores multiple values
-     * @return string|null
      * @since 5.0.0
      */
     public function getValueSql(?string $key = null): ?string;
@@ -503,8 +481,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Copies the field value from one site to another.
      *
-     * @param ElementInterface $from
-     * @param ElementInterface $to
      * @since 5.9.0
      */
     public function propagateValue(ElementInterface $from, ElementInterface $to): void;
@@ -512,8 +488,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field should be included in the given GraphQL schema.
      *
-     * @param GqlSchema $schema
-     * @return bool
      * @since 3.6.0
      */
     public function includeInGqlSchema(GqlSchema $schema): bool;
@@ -521,7 +495,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns the GraphQL type to be used for this field type.
      *
-     * @return Type|array
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array;
@@ -529,7 +502,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns the GraphQL type to be used as an argument in mutations for this field type.
      *
-     * @return Type|array
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array;
@@ -537,7 +509,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns the GraphQL type to be used as an argument in queries for this field type.
      *
-     * @return Type|array
      * @since 3.5.0
      */
     public function getContentGqlQueryArgumentType(): Type|array;

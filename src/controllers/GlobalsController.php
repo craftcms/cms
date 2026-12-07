@@ -32,7 +32,6 @@ class GlobalsController extends Controller
     /**
      * Index
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user isn't authorized to edit any global sets
      */
     public function actionIndex(): Response
@@ -49,7 +48,6 @@ class GlobalsController extends Controller
     /**
      * Saves a global set.
      *
-     * @return Response|null
      * @throws NotFoundHttpException if the requested global set cannot be found
      * @throws BadRequestHttpException
      */
@@ -101,7 +99,6 @@ class GlobalsController extends Controller
     /**
      * Reorders global sets.
      *
-     * @return Response
      * @since 3.7.0
      */
     public function actionReorderSets(): Response
@@ -118,8 +115,6 @@ class GlobalsController extends Controller
 
     /**
      * Deletes a global set.
-     *
-     * @return Response
      */
     public function actionDeleteSet(): Response
     {
@@ -139,7 +134,6 @@ class GlobalsController extends Controller
      *
      * @param string $globalSetHandle The global set’s handle.
      * @param GlobalSet|null $globalSet The global set being edited, if there were any validation errors.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not permitted to edit the global set
      * @throws NotFoundHttpException if the requested site handle is invalid
      */
@@ -190,7 +184,6 @@ class GlobalsController extends Controller
     /**
      * Saves a global set's content.
      *
-     * @return Response|null
      * @throws NotFoundHttpException if the requested global set cannot be found
      */
     public function actionSaveContent(): ?Response

@@ -79,7 +79,6 @@ class UpdateRelease extends Model
     /**
      * Returns whether the release should be flagged as critical.
      *
-     * @return bool
      * @since 5.7.0
      */
     public function isCritical(Update $update): bool

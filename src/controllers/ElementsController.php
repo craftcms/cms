@@ -163,11 +163,6 @@ class ElementsController extends Controller
         return true;
     }
 
-    /**
-     * @param string $name
-     * @param mixed $default
-     * @return mixed
-     */
     private function _param(string $name, mixed $default = null): mixed
     {
         $value = ArrayHelper::remove($this->_attributes, $name) ?? $this->request->getQueryParam($name);
@@ -180,9 +175,6 @@ class ElementsController extends Controller
     /**
      * Redirects to an element’s edit page.
      *
-     * @param int|null $elementId
-     * @param string|null $elementUid
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -220,7 +212,6 @@ class ElementsController extends Controller
     /**
      * Creates a new element and redirects to its edit page.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -263,9 +254,6 @@ class ElementsController extends Controller
     /**
      * Returns an element edit screen.
      *
-     * @param ElementInterface|null $element
-     * @param int|null $elementId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -470,7 +458,7 @@ class ElementsController extends Controller
                         'cpEditUrl' => $element->getCpEditUrl(),
                         'draftId' => $element->draftId,
                         'draftName' => $isDraft ? $element->draftName : null,
-                        'elementType' => get_class($element),
+                        'elementType' => $element::class,
                         'enablePreview' => $enablePreview,
                         'enabledForSite' => $element->enabled && $enabledForSite,
                         'hashedCpEditUrl' => $security->hashData('{cpEditUrl}'),
@@ -538,7 +526,6 @@ class ElementsController extends Controller
     /**
      * Displays a standalone Live Preview editor for an element.
      *
-     * @param int $elementId
      * @since 5.6.0
      */
     public function actionPreview(int $elementId): Response
@@ -605,7 +592,6 @@ JS, [
     /**
      * Copies field/attribute values on an element from one site to another.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionCopyValuesFromSite(): Response
@@ -677,8 +663,6 @@ JS, [
     /**
      * Returns an element revisions index screen.
      *
-     * @param int $elementId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.4.0
@@ -733,7 +717,6 @@ JS, [
     /**
      * Returns the page title and document title that should be used for Edit Element pages.
      *
-     * @param ElementInterface $element
      * @return string[]
      * @since 3.7.0
      */
@@ -1190,8 +1173,6 @@ JS, [
     /**
      * Return html for errors summary box
      *
-     * @param ElementInterface $element
-     * @return string
      */
     private function _errorSummary(ElementInterface $element): string
     {
@@ -1326,9 +1307,6 @@ JS, [
     /**
      * Returns an array of action menu items for the element.
      *
-     * @param ElementInterface $element
-     * @param array $previewTargets
-     * @return array
      */
     private function _actionMenuItems(ElementInterface $element, array $previewTargets): array
     {
@@ -1360,8 +1338,6 @@ JS, [
 
     /**
      * Returns whether this is for a slideout.
-     *
-     * @return bool
      */
     private function _isSlideout(): bool
     {
@@ -1410,7 +1386,6 @@ JS, [
     /**
      * Saves an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1516,7 +1491,6 @@ JS, [
     /**
      * Saves a nested element for a derivative of its owner.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1654,7 +1628,6 @@ JS, [
     /**
      * Duplicates an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1742,7 +1715,6 @@ JS, [
     /**
      * Duplicates multiple elements with the given new attributes.
      *
-     * @return Response|null
      * @since 5.7.0
      */
     public function actionBulkDuplicate(): ?Response
@@ -1829,7 +1801,6 @@ JS, [
     /**
      * Deletes an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -1873,7 +1844,6 @@ JS, [
     /**
      * Deletes an element for a single site.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -1934,7 +1904,6 @@ JS, [
     /**
      * Validates an element.
      *
-     * @return Response|null
      * @since 5.8.0
      */
     public function actionValidate(): ?Response
@@ -1973,7 +1942,6 @@ JS, [
     /**
      * Saves a draft.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2032,7 +2000,7 @@ JS, [
         $draftElementIds = [];
         $draftElementUids = [];
         $draftsService = Craft::$app->getDrafts();
-        $draftsService->on(Drafts::EVENT_AFTER_CREATE_DRAFT, function(DraftEvent $event) use (&$draftElementIds,  &$draftElementUids) {
+        $draftsService->on(Drafts::EVENT_AFTER_CREATE_DRAFT, function(DraftEvent $event) use (&$draftElementIds,  &$draftElementUids): void {
             $draftElementIds[$event->canonical->id] = $event->draft->id;
             $draftElementUids[$event->canonical->uid] = $event->draft->uid;
         });
@@ -2133,7 +2101,6 @@ JS, [
     /**
      * Ensures that a provisional draft exists for the element, unless it’s already a draft.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionEnsureDraft(): Response
@@ -2191,7 +2158,6 @@ JS, [
     /**
      * Applies a draft to its canonical element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2352,7 +2318,6 @@ JS, [
     /**
      * Deletes a draft.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -2409,7 +2374,6 @@ JS, [
     /**
      * Reverts an element’s content to a revision.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -2447,7 +2411,6 @@ JS, [
     /**
      * Returns an element’s missing field layout components.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2570,7 +2533,6 @@ JS, [
     /**
      * Returns any recent activity for an element, and records that the user is viewing the element.
      *
-     * @return Response
      * @since 4.5.0
      */
     public function actionRecentActivity(): Response
@@ -2632,10 +2594,6 @@ JS, [
     /**
      * Returns the requested element, populated with any posted attributes.
      *
-     * @param array|null $elementInfo
-     * @param bool $checkForProvisionalDraft
-     * @param bool $strictSite
-     * @return ElementInterface|Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */
@@ -2777,16 +2735,7 @@ JS, [
     }
 
     /**
-     * @param int|null $elementId
-     * @param string|null $elementUid
-     * @param int|null $fieldId
-     * @param int|null $ownerId
-     * @param bool $checkForProvisionalDraft
      * @param class-string<ElementInterface> $elementType
-     * @param User $user
-     * @param int|array|null $siteId
-     * @param array|null $preferSites
-     * @return ElementInterface|null
      */
     private function _elementById(
         ?int $elementId,
@@ -2875,9 +2824,6 @@ JS, [
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param int|null $fieldId
-     * @param int|null $ownerId
-     * @return ElementQueryInterface
      */
     private function _elementQuery(string $elementType, ?int $fieldId, ?int $ownerId): ElementQueryInterface
     {
@@ -2942,7 +2888,6 @@ JS, [
     /**
      * Applies the request params to the given element.
      *
-     * @param ElementInterface $element
      * @throws ForbiddenHttpException
      */
     private function _applyParamsToElement(ElementInterface $element): void
@@ -3016,9 +2961,6 @@ JS, [
      *
      * If the element is a provisional draft, the canonical element will be used instead.
      *
-     * @param ElementInterface $element
-     * @param User $user
-     * @return bool
      */
     private function _canSave(ElementInterface $element, User $user): bool
     {

@@ -29,15 +29,10 @@ use yii\base\InvalidConfigException;
  */
 class AssetsHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * @dataProvider generateUrlDataProvider
-     * @param string $expected
-     * @param array $params
      * @throws InvalidConfigException
      */
     public function testGenerateUrl(string $expected, array $params): void
@@ -64,17 +59,13 @@ class AssetsHelperTest extends TestCase
     public function testTempFilePath(): void
     {
         $tempPath = Assets::tempFilePath();
-        self::assertNotFalse(strpos($tempPath, '' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp'));
+        self::assertStringContainsString('' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp', $tempPath);
         $tempPath = Assets::tempFilePath('test');
-        self::assertNotFalse(strpos($tempPath, '.test'));
+        self::assertStringContainsString('.test', $tempPath);
     }
 
     /**
      * @dataProvider prepareAssetNameDataProvider
-     * @param string $expected
-     * @param string $name
-     * @param bool $isFilename
-     * @param bool $preventPluginModifications
      */
     public function testPrepareAssetName(string $expected, string $name, bool $isFilename, bool $preventPluginModifications): void
     {
@@ -104,8 +95,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider filename2TitleDataProvider
-     * @param string $expected
-     * @param string $filename
      */
     public function testFilename2Title(string $expected, string $filename): void
     {
@@ -114,8 +103,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider getFileKindLabelDataProvider
-     * @param string $expected
-     * @param string $kind
      */
     public function testGetFileKindLabel(string $expected, string $kind): void
     {
@@ -124,8 +111,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider getFileKindByExtensionDataProvider
-     * @param string $expected
-     * @param string $file
      */
     public function testGetFileKindByExtension(string $expected, string $file): void
     {
@@ -134,8 +119,6 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider parseFileLocationDataProvider
-     * @param array $expected
-     * @param string $location
      * @throws \Exception
      */
     public function testParseFileLocation(array $expected, string $location): void
@@ -148,13 +131,13 @@ class AssetsHelperTest extends TestCase
      */
     public function testParseFileLocationException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('!@#$%^&*()_');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Assets::parseFileLocation('{folder:string}.');
         });
     }
@@ -196,23 +179,18 @@ class AssetsHelperTest extends TestCase
 
     /**
      * @dataProvider parseSrcsetSizeDataProvider
-     * @param array|false $expected
-     * @param mixed $size
      */
     public function testParseSrcsetSize(array|false $expected, mixed $size): void
     {
         if (is_array($expected)) {
             self::assertSame($expected, Assets::parseSrcsetSize($size));
         } else {
-            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size) {
+            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size): void {
                 Assets::parseSrcsetSize($size);
             });
         }
     }
 
-    /**
-     * @return array
-     */
     public static function generateUrlDataProvider(): array
     {
         return [
@@ -221,9 +199,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prepareAssetNameDataProvider(): array
     {
         return [
@@ -242,9 +217,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function filename2TitleDataProvider(): array
     {
         return [
@@ -256,9 +228,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindLabelDataProvider(): array
     {
         return [
@@ -270,9 +239,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseFileLocationDataProvider(): array
     {
         return [
@@ -281,9 +247,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseSrcsetSizeDataProvider(): array
     {
         return [
@@ -296,9 +259,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindByExtensionDataProvider(): array
     {
         return [

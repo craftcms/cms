@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Genel kayıttaki özel alanları doğrulayın',
     'Validate related {type}' => '{type} ile ilgili doğrulama',
     'Validate {type}' => '{type} Öğesini Doğrula',
-    'Validation errors for site: “{siteName}“' => 'Site için doğrulama hataları: “{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'Site için doğrulama hataları: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* içindeki {count, plural, =1{bir adreste} other{{count, spellout} adreste}} doğrulama hataları bulundu; lütfen bunları düzeltin.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* içindeki {count, plural, =1{bir yerleştirilmiş kayıtta} other{{count, spellout} yerleştirilmiş kayıtta}} doğrulama hataları bulundu; lütfen bunları düzeltin.',
     'Value prefixed by “{prefix}”.' => '“{prefix}” ön ekine sahip değer.',

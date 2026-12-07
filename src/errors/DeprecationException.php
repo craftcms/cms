@@ -20,12 +20,6 @@ class DeprecationException extends Exception
 {
     /**
      * Constructor
-     *
-     * @param string $message
-     * @param string|null $file
-     * @param int|null $line
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(string $message = '', ?string $file = null, ?int $line = null, int $code = 0, ?Throwable $previous = null)
     {

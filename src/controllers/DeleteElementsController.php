@@ -38,9 +38,6 @@ class DeleteElementsController extends Controller
      * @var class-string<ElementInterface>
      */
     protected string $elementType;
-    /**
-     * @var ElementCollection
-     */
     protected ElementCollection $elements;
     protected bool $hardDelete;
 

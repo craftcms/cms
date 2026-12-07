@@ -74,14 +74,8 @@ class ElementQueryConditionBuilder extends Component
 
     public const LOCALIZED_NODENAME = 'localized';
 
-    /**
-     * @var ResolveInfo|null
-     */
     private ?ResolveInfo $_resolveInfo = null;
 
-    /**
-     * @var ArgumentManager
-     */
     private ArgumentManager $_argumentManager;
 
     private array $_fragments;
@@ -116,8 +110,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Set the current ResolveInfo object.
-     *
-     * @param ResolveInfo $resolveInfo
      */
     public function setResolveInfo(ResolveInfo $resolveInfo): void
     {
@@ -128,7 +120,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Set the current ResolveInfo object.
      *
-     * @param ArgumentManager $argumentManager
      * @since 3.6.0
      */
     public function setArgumentManager(ArgumentManager $argumentManager): void
@@ -141,7 +132,6 @@ class ElementQueryConditionBuilder extends Component
      * Returns an array of [methodName => parameters] to be called on the element query.
      *
      * @param FieldInterface|null $startingParentField the starting parent field for the extraction, if any
-     * @return array
      */
     public function extractQueryConditions(?FieldInterface $startingParentField = null): array
     {
@@ -172,7 +162,6 @@ class ElementQueryConditionBuilder extends Component
      * Extract arguments from an array of argument nodes, substituting variables wit the real values.
      *
      * @param ArgumentNode[]|NodeList $argumentNodes
-     * @return array
      */
     private function _extractArguments(NodeList|array $argumentNodes): array
     {
@@ -188,8 +177,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract the value from an argument node, even if it's an array or a GraphQL variable.
      *
-     * @param Node $argumentNode
-     * @return mixed
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
     {
@@ -236,9 +223,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Figure out whether a node in the parentfield is a special eager-loadable field.
      *
-     * @param string $nodeName
-     * @param mixed $parentField
-     * @return bool
      */
     private function _isAdditionalEagerLoadableNode(string $nodeName, mixed $parentField): bool
     {
@@ -267,8 +251,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Return true if the special field can be aliased when eager-loading.
      *
-     * @param string $nodeName
-     * @return bool
      */
     private function _canSpecialFieldBeAliased(string $nodeName): bool
     {
@@ -283,8 +265,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Get a list of all the known special eager load nodes and their allowed locations.
-     *
-     * @return array
      */
     private function _getKnownSpecialEagerLoadNodes(): array
     {
@@ -322,8 +302,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract arguments from the node's directives, if any.
      *
-     * @param Node $node
-     * @return array
      */
     private function _extractTransformDirectiveArguments(Node $node): array
     {
@@ -346,8 +324,6 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Prepare a list of transform arguments for return.
      *
-     * @param array $arguments
-     * @return array
      */
     private function _prepareTransformArguments(array $arguments): array
     {
@@ -360,8 +336,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Return true if the tree parsed is an asset query tree.
-     *
-     * @return bool
      */
     private function _isInsideAssetQuery(): bool
     {
@@ -384,7 +358,6 @@ class ElementQueryConditionBuilder extends Component
      * @param FieldInterface|null $parentField the current parent field, that we are in.
      * @param Node|null $wrappingFragment the wrapping fragment node, if any
      * @param string $context the context in which to search fields
-     * @return array
      */
     private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global'): array
     {
@@ -623,9 +596,7 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * @param string $nodeName
      * @param null $parentField
-     * @return bool
      */
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {

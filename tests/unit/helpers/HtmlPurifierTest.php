@@ -28,8 +28,6 @@ class HtmlPurifierTest extends TestCase
 {
     /**
      * @dataProvider cleanUtf8DataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testCleanUtf8(string $expected, string $string): void
     {
@@ -175,9 +173,6 @@ class HtmlPurifierTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

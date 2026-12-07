@@ -1305,8 +1305,6 @@ class Install extends Migration
 
     /**
      * Generates the initial project config.
-     *
-     * @return array
      */
     private function _generateInitialConfig(): array
     {

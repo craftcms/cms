@@ -947,9 +947,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     private ?int $_typeId = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldTypeId = null;
 
     /**
@@ -1035,7 +1032,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $rules[] = [['typeId'], 'required'];
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 if (!$this->isEntryTypeAllowed()) {
                     if (isset($this->sectionId)) {
                         $this->addError($attribute, Craft::t('app', '{type} entries are no longer allowed in this section. Please choose a different entry type.', [
@@ -1052,7 +1049,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             'when' => fn() => $this->getIsCanonical(),
             'on' => self::SCENARIO_LIVE,
         ];
-        $rules[] = [['fieldId'], function(string $attribute) {
+        $rules[] = [['fieldId'], function(string $attribute): void {
             if (isset($this->sectionId)) {
                 $this->addError($attribute, Craft::t('app', '`sectionId` and `fieldId` cannot both be set on an entry.'));
             }
@@ -1078,7 +1075,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $typeId = $this->getTypeId();
                 foreach ($this->getAvailableEntryTypes() as $entryType) {
                     if ($entryType->id === $typeId) {
@@ -1093,7 +1090,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
         $rules[] = [
             ['authorIds'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $authors = $this->getAuthors();
                 $section = $this->getSection();
                 if (count($authors) > $section->maxAuthors) {
@@ -1564,8 +1561,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     public function getRef(): ?string
     {
@@ -1690,7 +1685,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Sets the entry type ID.
      *
-     * @param int $typeId
      * @since 4.0.0
      */
     public function setTypeId(int $typeId): void
@@ -1703,7 +1697,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the available entry types for the entry.
      *
-     * @param bool $triggerEvent
      * @return EntryType[]
      * @throws InvalidConfigException
      * @since 3.6.0
@@ -1877,8 +1870,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Sets the entry author.
-     *
-     * @param User|null $author
      */
     public function setAuthor(?User $author = null): void
     {
@@ -2528,8 +2519,6 @@ JS, [
     /**
      * Returns whether the given user is authorized to move this entry to a different section.
      *
-     * @param User|null $user
-     * @return bool
      * @since 5.9.14
      */
     public function canMove(?User $user = null): bool
@@ -2766,7 +2755,6 @@ JS, [
      * Checks if the "Apply Draft" and "Revert to a revision" buttons should be disabled and if so
      * applies the tooltip message.
      *
-     * @return void
      * @throws InvalidConfigException
      */
     private function _applyActionBtnEntryTypeCompatibility(): void
@@ -3018,8 +3006,6 @@ JS;
 
     /**
      * Set the default values for attributes if certain conditions are met.
-     *
-     * @return void
      */
     private function maybeSetDefaultAttributes(): void
     {
@@ -3097,8 +3083,8 @@ JS;
                 }
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($record->getDirtyAttributes());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
             $record->save(false);
 
             // save authors
@@ -3106,9 +3092,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (!$isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
@@ -3138,7 +3127,6 @@ JS;
     /**
      * Save authors
      *
-     * @return void
      * @throws Throwable
      * @throws \yii\db\Exception
      */
@@ -3319,8 +3307,6 @@ JS;
 
     /**
      * Returns whether the entry should be saving revisions on save.
-     *
-     * @return bool
      */
     private function _shouldSaveRevision(): bool
     {
@@ -3339,7 +3325,6 @@ JS;
     /**
      * Returns whether the entry’s type is allowed in its section.
      *
-     * @return bool
      * @throws InvalidConfigException
      * @since 5.3.0
      */
@@ -3363,8 +3348,6 @@ JS;
      * Check if current typeId is in the array of passed in entry types.
      * If no entry types are passed, check get all the available ones.
      *
-     * @param array|null $entryTypes
-     * @return bool
      * @throws InvalidConfigException
      */
     private function isEntryTypeAllowed(array|null $entryTypes = null): bool

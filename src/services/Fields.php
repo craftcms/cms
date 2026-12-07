@@ -197,9 +197,6 @@ class Fields extends Component
      */
     private ?MemoizableArray $_layouts = null;
 
-    /**
-     * @var array
-     */
     private array $_savingFields = [];
 
     /**
@@ -312,8 +309,8 @@ class Fields extends Component
 
         // Make sure the current field class is in there if it's supposed to be
         /** @var FieldInterface $field */
-        if ($includeCurrent && !in_array(get_class($field), $types, true)) {
-            $types[] = get_class($field);
+        if ($includeCurrent && !in_array($field::class, $types, true)) {
+            $types[] = $field::class;
         }
 
         // Fire a 'defineCompatibleFieldTypes' event
@@ -334,7 +331,6 @@ class Fields extends Component
      *
      * @param class-string<FieldInterface> $fieldA
      * @param class-string<FieldInterface> $fieldB
-     * @return bool
      * @since 5.3.0
      */
     public function areFieldTypesCompatible(string $fieldA, string $fieldB): bool
@@ -582,8 +578,6 @@ class Fields extends Component
     /**
      * Returns the config for the given field.
      *
-     * @param FieldInterface $field
-     * @return array
      * @since 3.1.0
      */
     public function createFieldConfig(FieldInterface $field): array
@@ -598,7 +592,7 @@ class Fields extends Component
             'searchable' => $field->searchable,
             'translationMethod' => $field->translationMethod,
             'translationKeyFormat' => $field->translationKeyFormat,
-            'type' => get_class($field),
+            'type' => $field::class,
             'settings' => ProjectConfigHelper::packAssociativeArrays($field->getSettings()),
         ];
     }
@@ -663,7 +657,6 @@ class Fields extends Component
     /**
      * Preps a field to be saved.
      *
-     * @param FieldInterface $field
      * @since 3.1.2
      */
     public function prepFieldForSave(FieldInterface $field): void
@@ -691,7 +684,6 @@ class Fields extends Component
     /**
      * Handle field changes.
      *
-     * @param ConfigEvent $event
      * @throws Throwable
      */
     public function handleChangedField(ConfigEvent $event): void
@@ -754,8 +746,6 @@ class Fields extends Component
 
     /**
      * Handle a field getting deleted.
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedField(ConfigEvent $event): void
     {
@@ -766,7 +756,6 @@ class Fields extends Component
     /**
      * Applies a field delete to the database.
      *
-     * @param string $fieldUid
      * @throws Throwable if database error
      * @since 3.1.0
      */
@@ -865,7 +854,6 @@ class Fields extends Component
     /**
      * Returns all the field layouts that contain the given field.
      *
-     * @param FieldInterface $field
      * @return FieldLayout[]
      * @since 5.0.0
      */
@@ -1176,8 +1164,6 @@ class Fields extends Component
     /**
      * Creates a field layout from the given config.
      *
-     * @param array $config
-     * @return FieldLayout
      * @since 4.0.0
      */
     public function createLayout(array $config): FieldLayout
@@ -1190,7 +1176,6 @@ class Fields extends Component
      * Creates a field layout element instance from its config.
      *
      * @template T of FieldLayoutElement
-     * @param array $config
      * @phpstan-param array{type:class-string<T>} $config
      * @return T
      * @throws InvalidArgumentException if `$config['type']` does not implement [[FieldLayoutElement]]
@@ -1490,7 +1475,6 @@ class Fields extends Component
     /**
      * Returns the current field version.
      *
-     * @return string|null
      * @since 3.7.21
      */
     public function getFieldVersion(): ?string
@@ -1524,9 +1508,6 @@ class Fields extends Component
     /**
      * Applies a field save to the database.
      *
-     * @param string $fieldUid
-     * @param array $data
-     * @param string $context
      * @since 3.1.0
      */
     public function applyFieldSave(string $fieldUid, array $data, string $context): void
@@ -1634,12 +1615,6 @@ class Fields extends Component
     /**
      * Returns data for the Fields index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -1721,8 +1696,6 @@ class Fields extends Component
     /**
      * Returns the array of sql "like" params to be used in the 'where' param for the query.
      *
-     * @param string $term
-     * @return array
      */
     private function _getSearchParams(string $term): array
     {
@@ -1741,8 +1714,6 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
-     *
-     * @return Query
      */
     private function _createFieldQuery(): Query
     {
@@ -1782,8 +1753,6 @@ class Fields extends Component
     /**
      * Returns a Query object prepped for retrieving layouts.
      *
-     * @param bool $withTrashed
-     * @return Query
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {
@@ -1810,9 +1779,6 @@ class Fields extends Component
     /**
      * Returns a field record for a given UID
      *
-     * @param string $uid
-     * @param bool $withTrashed
-     * @return FieldRecord
      */
     private function _getFieldRecord(string $uid, bool $withTrashed = false): FieldRecord
     {

@@ -104,8 +104,6 @@ class SetupController extends Controller
      *
      * This is an interactive wrapper for the `setup/app-id`, `setup/security-key`, `setup/db-creds`,
      * and `install` commands, each of which support being run non-interactively.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -134,8 +132,6 @@ class SetupController extends Controller
 
     /**
      * Called from the `post-create-project-cmd` Composer hook.
-     *
-     * @return int
      */
     public function actionWelcome(): int
     {
@@ -177,7 +173,6 @@ EOD;
     /**
      * Generates an application ID and security key (if they don’t exist), and saves them in the `.env` file.
      *
-     * @return int
      * @since 4.2.7
      */
     public function actionKeys(): int
@@ -204,7 +199,6 @@ EOD;
     /**
      * Generates a new application ID and saves it in the `.env` file.
      *
-     * @return int
      * @since 3.4.25
      */
     public function actionAppId(): int
@@ -220,8 +214,6 @@ EOD;
 
     /**
      * Generates a new security key and saves it in the `.env` file.
-     *
-     * @return int
      */
     public function actionSecurityKey(): int
     {
@@ -238,8 +230,6 @@ EOD;
 
     /**
      * Stores new DB connection settings to the `.env` file.
-     *
-     * @return int
      */
     public function actionDbCreds(): int
     {
@@ -487,8 +477,6 @@ EOD;
 
     /**
      * Alias for setup/db-creds.
-     *
-     * @return int
      */
     public function actionDb(): int
     {
@@ -498,7 +486,6 @@ EOD;
     /**
      * Creates a database table for storing PHP session information.
      *
-     * @return int
      * @since 3.4.0
      */
     public function actionPhpSessionTable(): int
@@ -530,7 +517,6 @@ EOD;
     /**
      * Creates database tables for storing message translations. (EXPERIMENTAL!)
      *
-     * @return int
      * @since 4.5.0
      */
     public function actionMessageTables(): int
@@ -561,7 +547,6 @@ EOD;
     /**
      * Creates a database table for storing DB caches.
      *
-     * @return int
      * @since 3.4.14
      */
     public function actionDbCacheTable(): int
@@ -593,7 +578,6 @@ EOD;
     /**
      * Prepares the Craft install to be deployed to Craft Cloud.
      *
-     * @return int
      * @since 4.5.0
      */
     public function actionCloud(): int
@@ -616,7 +600,7 @@ EOD;
 
         Craft::$app->getComposer()->install([
             'craftcms/cloud' => '^3',
-        ], function($type, $buffer) {
+        ], function($type, $buffer): void {
             if ($type === Process::ERR) {
                 $this->stderr($buffer);
             } else {
@@ -653,8 +637,6 @@ EOD;
 
     /**
      * Outputs a terminal command.
-     *
-     * @param string $command
      */
     private function _outputCommand(string $command): void
     {
@@ -677,9 +659,6 @@ EOD;
     /**
      * Sets an environment variable value in the project’s `.env` file.
      *
-     * @param string $name
-     * @param mixed $value
-     * @return bool
      */
     private function _setEnvVar(string $name, mixed $value): bool
     {
@@ -715,8 +694,6 @@ EOD;
     /**
      * Returns an environment variable value, if we are using them for defaults.
      *
-     * @param string $name
-     * @return string|null
      */
     private function _envDefault(string $name): ?string
     {

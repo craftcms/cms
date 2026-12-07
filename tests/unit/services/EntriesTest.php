@@ -25,39 +25,18 @@ use UnitTester;
  */
 class EntriesTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Entries
-     */
     protected Entries $entries;
 
-    /**
-     * @var Entry
-     */
     protected Entry $entryA;
 
-    /**
-     * @var Entry
-     */
     protected Entry $entryB;
 
-    /**
-     * @var User
-     */
     protected User $userA;
 
-    /**
-     * @var User
-     */
     protected User $userB;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -138,6 +117,68 @@ class EntriesTest extends TestCase
 
         self::assertSame([], $commands);
         self::assertSame([], $this->_savedAuthors($authorlessEntryId));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testRevisionsRecordOnlyChangedEntryAttributes(): void
+    {
+        $revisionAttributes = fn(Entry $entry): array => (new Query())
+            ->select(['c.attribute'])
+            ->from(['c' => Table::CHANGEDATTRIBUTES])
+            ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[c.elementId]]')
+            ->where(['e.canonicalId' => $entry->id])
+            ->andWhere(['not', ['e.revisionId' => null]])
+            ->column();
+
+        $entry = new Entry([
+            'sectionId' => 1004,
+            'typeId' => 1004,
+            'title' => 'Revision Changes Test',
+            'authorId' => $this->userA->id,
+        ]);
+        $this->tester->saveElement($entry);
+
+        // A new record’s columns, such as `id`, `sectionId` and `status`, are all dirty, but nobody changed them
+        self::assertSame([], $revisionAttributes($entry));
+
+        // Revisions are only created when the entry’s `dateUpdated` second has changed
+        sleep(1);
+
+        // Moving the post date into the future also changes the stored status, which isn’t an attribute
+        $entry = Entry::find()->id($entry->id)->status(null)->one();
+        $entry->postDate = (new \DateTime())->modify('+1 week');
+        $this->tester->saveElement($entry);
+
+        self::assertSame(['postDate'], $revisionAttributes($entry));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testChangedAuthorsAreOnlyRecordedOnTheSaveThatChangesThem(): void
+    {
+        /** @var Entry $entry */
+        $entry = Entry::find()->id($this->entryA->id)->one();
+        $authorsChanged = fn() => (new Query())
+            ->from(Table::CHANGEDATTRIBUTES)
+            ->where(['elementId' => $entry->id, 'attribute' => 'authorIds'])
+            ->exists();
+
+        $entry->setAuthorIds([$this->userB->id]);
+        $this->tester->saveElement($entry);
+        self::assertTrue($authorsChanged());
+
+        Craft::$app->getDb()->createCommand()
+            ->delete(Table::CHANGEDATTRIBUTES, ['elementId' => $entry->id])
+            ->execute();
+        $this->tester->saveElement($entry);
+        self::assertFalse($authorsChanged());
+
+        $entry->setAuthorIds([$this->userA->id]);
+        $this->tester->saveElement($entry);
+        self::assertTrue($authorsChanged());
     }
 
     /**

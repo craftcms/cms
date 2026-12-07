@@ -21,8 +21,6 @@ class AssetMutationResolverTest extends TestCase
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
-     * @param array $arguments
-     * @param string $exception
      * @throws Throwable
      * @dataProvider variousExceptionsProvider
      */

@@ -2115,7 +2115,7 @@ return [
     'Validate custom fields on public registration' => 'Staðfestu sérsniðna reiti við opinbera skráningu',
     'Validate related {type}' => 'Staðfesta tengda þætti ({type})',
     'Validate {type}' => 'Staðfesta {type}',
-    'Validation errors for site: “{siteName}“' => 'Staðfestingarvillur fyrir vefsvæði: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Staðfestingarvillur fyrir vefsvæði: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Villur fundust í {count, plural, =1{einu heimilisfangi} other{{count, number} heimilisföngum}} innan *{fieldName}* reitsins. Vinsamlegast laga þær.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Villur fundust í {count, plural, =1{einni undir færslu} other{{count, spellout} undir færslum}} innan *{fieldName}* reitsins. Vinsamlegast laga þær.',
     'Value prefixed by “{prefix}”.' => 'Gildi með forskeyti „{prefix}“.',

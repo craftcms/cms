@@ -77,31 +77,26 @@ class Request extends \yii\web\Request
     public int $maxPageNum = 100000;
 
     /**
-     * @var GeneralConfig|array|string
      * @since 3.5.10
      */
     public GeneralConfig|string|array $generalConfig;
 
     /**
-     * @var Sites|array|string|null
      * @since 3.5.10
      */
     public string|array|null|Sites $sites = 'sites';
 
     /**
-     * @var string
      * @see getFullPath()
      */
     private string $_fullPath;
 
     /**
-     * @var string
      * @see getPathInfo()
      */
     private string $_path;
 
     /**
-     * @var string
      * @see getFullUri()
      */
     private string $_fullUri;
@@ -111,30 +106,21 @@ class Request extends \yii\web\Request
      */
     private array $_segments;
 
-    /**
-     * @var int
-     */
     private int $_pageNum = 1;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isCpRequest = null;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isActionRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isLoginRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_checkedRequestType = false;
@@ -145,26 +131,18 @@ class Request extends \yii\web\Request
      */
     private ?array $_actionSegments = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isLivePreview = false;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileBrowser = null;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileOrTabletBrowser = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_ipAddress = null;
 
     /**
@@ -173,19 +151,10 @@ class Request extends \yii\web\Request
      */
     private CookieCollection $_rawCookies;
 
-    /**
-     * @var string|null
-     */
     private ?string $_craftCsrfToken = null;
 
-    /**
-     * @var bool
-     */
     private bool $_encodedQueryParams = false;
 
-    /**
-     * @var bool
-     */
     private bool $_setBodyParams = false;
 
     /**
@@ -201,13 +170,11 @@ class Request extends \yii\web\Request
     private ?bool $_hadToken = null;
 
     /**
-     * @var string|null
      * @see getToken()
      */
     public ?string $_token = null;
 
     /**
-     * @var array|null
      * @see getTokenRoute()
      */
     public ?array $_tokenRoute = null;
@@ -345,8 +312,6 @@ class Request extends \yii\web\Request
      * Returns the full request path, whether that came from the path info or the path query parameter.
      *
      * Leading and trailing slashes will be removed.
-     *
-     * @return string
      */
     public function getFullPath(): string
     {
@@ -396,7 +361,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the full requested URI.
      *
-     * @return string
      * @since 3.5.0
      */
     public function getFullUri(): string
@@ -503,7 +467,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request initially had a token.
      *
-     * @return bool
      * @since 3.6.0
      */
     public function getHadToken(): bool
@@ -545,7 +508,6 @@ class Request extends \yii\web\Request
     /**
      * Sets the token value.
      *
-     * @param string|null $token
      * @since 3.6.0
      */
     public function setToken(?string $token): void
@@ -559,7 +521,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether there is an invalid token on the request.
      *
-     * @return bool
      * @since 5.9.0
      */
     public function getHasInvalidToken(): bool
@@ -586,7 +547,7 @@ class Request extends \yii\web\Request
             return;
         }
 
-        if (!preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
+        if (!is_string($token) || !preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
             $this->_hasInvalidToken = true;
             return;
         }
@@ -623,7 +584,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request has a valid site token.
      *
-     * @return bool
      * @since 4.4.6
      */
     public function hasValidSiteToken(): bool
@@ -651,7 +611,6 @@ class Request extends \yii\web\Request
     /**
      * Sets whether the control panel was requested.
      *
-     * @param bool|null $isCpRequest
      * @since 3.5.0
      */
     public function setIsCpRequest(?bool $isCpRequest = null): void
@@ -691,7 +650,6 @@ class Request extends \yii\web\Request
     /**
      * Overrides whether this request should be treated as an action request.
      *
-     * @param bool $isActionRequest
      * @see checkIfActionRequest()
      * @since 3.7.8
      */
@@ -703,7 +661,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether this was a Login request.
      *
-     * @return bool
      * @since 3.2.0
      */
     public function getIsLoginRequest(): bool
@@ -726,12 +683,12 @@ class Request extends \yii\web\Request
     /**
      * Returns the `x-craft-preview` param value, if passed.
      *
-     * @return string|null
      * @since 5.10.6
      */
     public function getPreviewParam(): ?string
     {
-        return $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        $value = $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        return is_string($value) ? $value : null;
     }
 
     /**
@@ -750,7 +707,6 @@ class Request extends \yii\web\Request
      * {% set isPreviewRequest = craft.app.request.isPreview %}
      * ```
      *
-     * @return bool
      * @since 3.2.1
      */
     public function getIsPreview(): bool
@@ -792,8 +748,6 @@ class Request extends \yii\web\Request
 
     /**
      * Sets whether this is a Live Preview request.
-     *
-     * @param bool $isLivePreview
      */
     public function setIsLivePreview(bool $isLivePreview): void
     {
@@ -803,7 +757,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the MIME type of the request, extracted from the request’s content type.
      *
-     * @return string|null
      * @since 3.5.0
      */
     public function getMimeType(): ?string
@@ -825,7 +778,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request’s MIME type is `application/graphql`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsGraphql(): bool
@@ -836,7 +788,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request’s MIME type is `application/json`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsJson(): bool
@@ -1047,7 +998,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the named GET parameters, without the path parameter.
      *
-     * @return array
      * @since 5.0.0
      */
     public function getQueryParamsWithoutPath(): array
@@ -1331,7 +1281,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the `Bearer` token value from the `X-Craft-Authorization` or `Authorization` header, if present.
      *
-     * @return string|null
      * @since 5.1.0
      */
     public function getBearerToken(): ?string
@@ -1501,7 +1450,6 @@ class Request extends \yii\web\Request
      *
      * @param string $contentType The MIME type. Can include `*` as a wildcard character,
      * to check for a range of MIME types, e.g. `application/*+json`.
-     * @return bool
      */
     public function accepts(string $contentType): bool
     {
@@ -1557,8 +1505,6 @@ class Request extends \yii\web\Request
 
     /**
      * Returns whether the request will accept a JSON response.
-     *
-     * @return bool
      */
     public function getAcceptsJson(): bool
     {
@@ -1568,7 +1514,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request primarily wants a JSON response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsJson(): bool
@@ -1579,7 +1524,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request will accept an image response.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getAcceptsImage(): bool
@@ -1590,7 +1534,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request primarily wants an image response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsImage(): bool
@@ -1601,7 +1544,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the normalized content type.
      *
-     * @return string|null
      * @since 3.3.8
      */
     public function getNormalizedContentType(): ?string
@@ -1681,8 +1623,6 @@ class Request extends \yii\web\Request
     /**
      * Gets whether the CSRF token is valid for the current user or not
      *
-     * @param string $token
-     * @return bool
      */
     protected function csrfTokenValidForCurrentUser(string $token): bool
     {
@@ -1719,7 +1659,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the segments of a given path.
      *
-     * @param string $path
      * @return string[]
      */
     private function _segments(string $path): array
@@ -1730,8 +1669,6 @@ class Request extends \yii\web\Request
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
      *
-     * @param string $path
-     * @return string
      */
     private function _normalizePath(string $path): string
     {
@@ -1741,8 +1678,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the site that most closely matches the requested URL.
      *
-     * @param int|null $siteScore
-     * @return Site
      * @throws BadRequestHttpException if a site token was sent, but the site doesn’t exist
      * @throws SiteNotFoundException if no sites exist
      */
@@ -1787,7 +1722,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @return Site|null
      * @throws BadRequestHttpException
      */
     private function _validateSiteToken(): ?Site
@@ -1814,8 +1748,6 @@ class Request extends \yii\web\Request
     /**
      * Scores a site to determine how close of a match it is for the current request.
      *
-     * @param Site $site
-     * @return int
      */
     private function _scoreSite(Site $site): int
     {
@@ -1836,8 +1768,6 @@ class Request extends \yii\web\Request
     /**
      * Scores a URL to determine how close of a match it is for the current request.
      *
-     * @param string $url
-     * @return int
      */
     private function _scoreUrl(string $url): int
     {
@@ -1897,8 +1827,6 @@ class Request extends \yii\web\Request
 
     /**
      * Returns the query string path.
-     *
-     * @return string
      */
     private function _getQueryStringPath(): string
     {
@@ -2011,10 +1939,6 @@ class Request extends \yii\web\Request
         return false;
     }
 
-    /**
-     * @param array $things
-     * @return array
-     */
     private function _utf8AllTheThings(array $things): array
     {
         foreach ($things as $key => $value) {
@@ -2024,10 +1948,6 @@ class Request extends \yii\web\Request
         return $things;
     }
 
-    /**
-     * @param mixed $value
-     * @return mixed
-     */
     private function _utf8Value(mixed $value): mixed
     {
         if (is_array($value)) {
@@ -2046,10 +1966,6 @@ class Request extends \yii\web\Request
      *
      * The name may include dots, to specify the path to a nested param.
      *
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {
@@ -2061,11 +1977,6 @@ class Request extends \yii\web\Request
         return ArrayHelper::getValue($params, $name, $defaultValue);
     }
 
-    /**
-     * @param string $ip
-     * @param int $filterOptions
-     * @return string|null
-     */
     private function _validateIp(string $ip, int $filterOptions): ?string
     {
         $ip = trim($ip);
