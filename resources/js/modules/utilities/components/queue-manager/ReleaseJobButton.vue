@@ -9,11 +9,6 @@
     job: JobInfo;
   }>();
 
-  const emit = defineEmits<{
-    /** The job was released or retried. */
-    done: [];
-  }>();
-
   const messages = useMessages();
   const form = useForm({});
 
@@ -30,7 +25,6 @@
 
     form.submit(cancel({id: props.job.uid}), {
       preserveScroll: true,
-      onSuccess: () => emit('done'),
       onError: () => {
         messages.error(t('Failed to release job.'));
       },

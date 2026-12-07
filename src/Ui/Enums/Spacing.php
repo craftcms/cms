@@ -18,4 +18,12 @@ enum Spacing: string
     case Large = 'lg';
     case XLarge = 'xl';
     case XXLarge = '2xl';
+
+    /**
+     * The CSS length, which stays a valid length inside `calc()` when it's zero.
+     */
+    public function cssValue(): string
+    {
+        return $this === self::None ? '0px' : "var(--c-spacing-$this->value)";
+    }
 }

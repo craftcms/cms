@@ -889,6 +889,10 @@ craft-card:has(> [data-cover]):has(
   gap: var(--ui-layout-gap);
 }
 
+.ui-layout > craft-field-group {
+  row-gap: var(--ui-layout-gap);
+}
+
 .ui-layout--horizontal {
   flex-direction: row;
 }

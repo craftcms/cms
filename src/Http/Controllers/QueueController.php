@@ -95,7 +95,8 @@ readonly class QueueController
 
         $this->jobProgress->cancel($id);
 
-        return $this->asSuccess(t('Job released.'));
+        // The job's page is gone along with it
+        return $this->asSuccess(t('Job released.'), redirect: route('craft.cp.utilities.show', ['id' => Utilities\QueueManager::id()]));
     }
 
     public function cancelAll(): Response

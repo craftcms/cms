@@ -94,7 +94,7 @@ trait HasLayout
                 ($layout['wrap'] ?? false) ? 'ui-layout--wrap' : null,
                 isset($layout['align']) ? "ui-layout--align-{$layout['align']}" : null,
             ])),
-            'style' => $gap !== null ? sprintf('--ui-layout-gap: %s', $gap === Spacing::None->value ? '0' : "var(--c-spacing-$gap)") : null,
+            'style' => $gap !== null ? '--ui-layout-gap: '.Spacing::from($gap)->cssValue() : null,
         ];
     }
 }

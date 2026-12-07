@@ -25,6 +25,6 @@ export function layoutStyle(
 
   return {
     '--ui-layout-gap':
-      layout.gap === 'none' ? '0' : `var(--c-spacing-${layout.gap})`,
+      layout.gap === 'none' ? '0px' : `var(--c-spacing-${layout.gap})`,
   };
 }

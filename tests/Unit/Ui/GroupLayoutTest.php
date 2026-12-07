@@ -56,8 +56,16 @@ it('renders a group’s layout in HTML', function () {
     ]), new UiContext));
 
     expect($html)
-        ->toContain('<div class="ui-layout ui-layout--horizontal" style="--ui-layout-gap: 0;">')
+        ->toContain('<div class="ui-layout ui-layout--horizontal" style="--ui-layout-gap: 0px;">')
         ->toContain('<div data-ui-node="grid"><craft-field-group');
+});
+
+it('renders the root gap in HTML only when one is set', function () {
+    $render = fn (Ui $ui): string => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext));
+
+    expect($render(Ui::make([Heading::make('a', 'A')])->gap(Spacing::XLarge)))
+        ->toStartWith('<div class="ui-layout" style="--ui-layout-gap: var(--c-spacing-xl);"><')
+        ->and($render(Ui::make([Heading::make('a', 'A')])))->not->toContain('ui-layout');
 });
 
 it('renders a card’s layout in HTML', function () {
