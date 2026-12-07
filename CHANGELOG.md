@@ -125,6 +125,7 @@
 - Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable. ([#21461](https://github.com/craftcms/cms/pull/21461))
 - Fixed a bug where username and password validation errors began with a literal `{attribute}` instead of the field name. ([#21467](https://github.com/craftcms/cms/pull/21467))
 - Fixed a bug where users created with `craft:users:create` without activating them couldn’t be activated. ([#21466](https://github.com/craftcms/cms/pull/21466))
+- Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
