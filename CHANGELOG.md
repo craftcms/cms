@@ -123,6 +123,7 @@
 - Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text. ([#21384](https://github.com/craftcms/cms/pull/21384))
 - Fixed a bug where custom fields in field layouts were saved to the project config with an empty `oldFieldUid` key. ([#21462](https://github.com/craftcms/cms/pull/21462))
 - Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable. ([#21461](https://github.com/craftcms/cms/pull/21461))
+- Fixed a bug where username and password validation errors began with a literal `{attribute}` instead of the field name. ([#21467](https://github.com/craftcms/cms/pull/21467))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
