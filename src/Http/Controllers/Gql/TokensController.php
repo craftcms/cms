@@ -143,7 +143,7 @@ readonly class TokensController extends GqlController
         $token->schemaId = is_numeric($schemaId) ? (int) $schemaId : null;
 
         if ($request->has('expiryDate')) {
-            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate')) ?: null;
+            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate'), assumeSystemTimeZone: true) ?: null;
         }
 
         if (! $this->gql->saveToken($token)) {
