@@ -187,6 +187,18 @@ it('normalizes custom source conditions when rebuilding unless they depend on mi
                 ],
             ],
         ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:scalar-builder-config',
+            'label' => 'Scalar builder config',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'config' => '1',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
     ];
 
     $projectConfig = app(ProjectConfig::class);
