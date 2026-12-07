@@ -117,7 +117,7 @@ it('replaces YAML exports in place, and keeps them when a write fails', function
         ->and(Cache::get(ProjectConfig::FILE_ISSUES_CACHE_KEY))->toBeTrue();
 })->skipOnWindows();
 
-it('only reports project.yaml as missing when its folder can be inspected', function () {
+it('reports project.yaml as missing when it or its folder doesn’t exist', function () {
     $storage = new ConfigStorage;
 
     expect($storage->exists('project'))->toBeFalse();
@@ -125,7 +125,10 @@ it('only reports project.yaml as missing when its folder can be inspected', func
     File::writeToFile($this->directory.'/project/fields/field.yaml', '{}');
 
     expect($storage->exists('project'))->toBeFalse();
+});
 
+it('throws when project.yaml’s folder can’t be searched', function () {
+    $storage = new ConfigStorage;
     File::writeToFile($this->directory.'/project/project.yaml', '{}');
     chmod($this->directory.'/project', 0600);
 
