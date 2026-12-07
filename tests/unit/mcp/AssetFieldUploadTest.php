@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\conditions\assets\AssetCondition;
@@ -227,7 +228,7 @@ class AssetFieldUploadTest extends TestCase
         }
     }
 
-    /** @dataProvider restrictedPaths */
+    #[DataProvider('restrictedPaths')]
     public function testRejectsPathsWhereVolumesCannotLive(string $path): void
     {
         $path = Craft::getAlias($path);

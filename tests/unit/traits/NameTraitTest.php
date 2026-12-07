@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\traits;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\NameTrait;
 use craft\test\TestCase;
@@ -21,9 +22,7 @@ class NameTraitTest extends TestCase
 {
     private mixed $_class;
 
-    /**
-     * @dataProvider namesDataProvider
-     */
+    #[DataProvider('namesDataProvider')]
     public function testNames(array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []): void
     {
         foreach ($config as $attr => $val) {

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -44,9 +45,7 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider searchElementsDataProvider
-     */
+    #[DataProvider('searchElementsDataProvider')]
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
         // Repackage the dataProvider data into something that can be used by the filter function

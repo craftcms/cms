@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ElementsController;
 use craft\db\Query;
@@ -175,9 +176,8 @@ class AssetPropagationTest extends TestCase
     /**
      * Applying volume config saved before the propagation method setting existed shouldn’t change the
      * method set by m261022_000000_volume_propagation_method, or queue any propagation.
-     *
-     * @dataProvider legacyVolumeConfigProvider
      */
+    #[DataProvider('legacyVolumeConfigProvider')]
     public function testLegacyVolumeConfig(bool $multiSite, string $propagationMethod): void
     {
         $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;

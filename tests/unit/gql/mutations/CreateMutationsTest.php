@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\GlobalSet;
 use craft\fields\Number;
 use craft\fields\PlainText;
@@ -94,9 +95,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Asset mutations are created.
      *
-     * @dataProvider assetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('assetMutationDataProvider')]
     public function testCreateAssetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -137,9 +138,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Category mutations are created.
      *
-     * @dataProvider categoryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('categoryMutationDataProvider')]
     public function testCreateCategoryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -180,9 +181,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Tag mutations are created.
      *
-     * @dataProvider tagMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('tagMutationDataProvider')]
     public function testCreateTagMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -222,9 +223,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right global set mutations are created.
      *
-     * @dataProvider globalSetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('globalSetMutationDataProvider')]
     public function testCreateGlobalSetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -265,9 +266,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether getting the right entry and draft mutations are created.
      *
-     * @dataProvider entryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('entryMutationDataProvider')]
     public function testCreateEntryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);

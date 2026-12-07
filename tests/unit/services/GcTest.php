@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -107,9 +108,7 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider gcDataProvider
-     */
+    #[DataProvider('gcDataProvider')]
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
         $this->gc->run(true);

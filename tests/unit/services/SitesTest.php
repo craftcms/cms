@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -41,9 +42,7 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByGroupIdDataProvider
-     */
+    #[DataProvider('getSitesByGroupIdDataProvider')]
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
         $sites = Craft::$app->getSites()->getSitesByGroupId($groupId);
@@ -88,9 +87,7 @@ class SitesTest extends TestCase
         $sitesService->refreshSites();
     }
 
-    /**
-     * @dataProvider getSiteByIdDataProvider
-     */
+    #[DataProvider('getSiteByIdDataProvider')]
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
         $sites = Craft::$app->getSites()->getSiteById($id);
@@ -107,9 +104,7 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSiteByHandleDataProvider
-     */
+    #[DataProvider('getSiteByHandleDataProvider')]
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
         $sites = Craft::$app->getSites()->getSiteByHandle($handle);
@@ -126,9 +121,7 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByLanguageDataProvider
-     */
+    #[DataProvider('getSitesByLanguageDataProvider')]
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {
         $sites = Craft::$app->getSites()->getSitesByLanguage($language);

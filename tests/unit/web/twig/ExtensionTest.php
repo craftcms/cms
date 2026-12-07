@@ -10,6 +10,7 @@ namespace crafttests\unit\web\twig;
 use ArrayAccess;
 use ArrayIterator;
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Model;
 use craft\base\Renderable;
@@ -954,9 +955,8 @@ class ExtensionTest extends TestCase
     /**
      * Array filters that read a key from each element must not let sandboxed templates access anything that they
      * couldn’t access directly, whether via nested key paths or properties the sandbox doesn’t allow.
-     *
-     * @dataProvider sandboxedArrayFilterKeyDataProvider
      */
+    #[DataProvider('sandboxedArrayFilterKeyDataProvider')]
     public function testSandboxedArrayFiltersCheckKeys(string $template, string $templateMode = View::TEMPLATE_MODE_SITE): void
     {
         Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
@@ -1315,8 +1315,8 @@ class ExtensionTest extends TestCase
     /**
      * @throws LoaderError
      * @throws SyntaxError
-     * @dataProvider addressFilterDataProvider
      */
+    #[DataProvider('addressFilterDataProvider')]
     public function testAddressFilter(string $renderString, array $variables, string $expected): void
     {
         $this->testRenderResult($expected, $renderString, $variables);
@@ -1539,9 +1539,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider createFunctionDataProvider
-     */
+    #[DataProvider('createFunctionDataProvider')]
     public function testCreateFunction(bool $allowed, string $class): void
     {
         if (!class_exists($class) && !interface_exists($class)) {
@@ -1599,9 +1597,7 @@ class ExtensionTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider createFunctionInStringTemplateDataProvider
-     */
+    #[DataProvider('createFunctionInStringTemplateDataProvider')]
     public function testCreateFunctionInStringTemplate(callable $render): void
     {
         $this->expectException(RuntimeError::class);
@@ -1950,9 +1946,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider collectFunctionDataProvider
-     */
+    #[DataProvider('collectFunctionDataProvider')]
     public function testCollectFunction(string $expectedClass, array $items): void
     {
         $this->testRenderResult(

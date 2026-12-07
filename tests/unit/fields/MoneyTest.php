@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\base\ElementInterface;
@@ -33,9 +34,7 @@ class MoneyTest extends TestCase
         $this->field = new Money();
     }
 
-    /**
-     * @dataProvider constructorDataProvider
-     */
+    #[DataProvider('constructorDataProvider')]
     public function testConstruct(array $config, array $expected): void
     {
         $moneyField = new Money($config);
@@ -45,9 +44,7 @@ class MoneyTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider normalizeValueDataProvider
-     */
+    #[DataProvider('normalizeValueDataProvider')]
     public function testNormalizeValue(mixed $money, string $value, ?string $defaultValue, ?ElementInterface $element): void
     {
         $this->field->defaultValue = $defaultValue !== null ? (float)$defaultValue : null;
@@ -57,9 +54,7 @@ class MoneyTest extends TestCase
         self::assertEquals($value, $normalized->getAmount());
     }
 
-    /**
-     * @dataProvider getTableAttributeHtmlDataProvider
-     */
+    #[DataProvider('getTableAttributeHtmlDataProvider')]
     public function testGetTableAttributeHtml(mixed $value, string $expected, ?string $locale = null): void
     {
         if ($locale) {
@@ -76,9 +71,7 @@ class MoneyTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider serializeValueDataProvider
-     */
+    #[DataProvider('serializeValueDataProvider')]
     public function testSerializeValue(?\Money\Money $value, ?string $expected): void
     {
         $serialized = $this->field->serializeValue($value);

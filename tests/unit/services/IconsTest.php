@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\fields\data\IconData;
 use craft\fields\Icon;
@@ -46,9 +47,7 @@ class IconsTest extends TestCase
         parent::_after();
     }
 
-    /**
-     * @dataProvider parseDataProvider
-     */
+    #[DataProvider('parseDataProvider')]
     public function testParse(?array $expected, string $value): void
     {
         self::assertSame($expected, Icons::parse($value));

@@ -10,6 +10,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\helpers\Image;
@@ -41,17 +42,15 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider calculateMissingDimensionDataProvider
      * @param int[] $expected
      */
+    #[DataProvider('calculateMissingDimensionDataProvider')]
     public function testCalculateMissingDimension(array $expected, float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): void
     {
         self::assertSame($expected, Image::calculateMissingDimension($targetWidth, $targetHeight, $sourceWidth, $sourceHeight));
     }
 
-    /**
-     * @dataProvider targetDimensionsDataProvider
-     */
+    #[DataProvider('targetDimensionsDataProvider')]
     public function testTargetDimensions(
         int $expectedWidth,
         int $expectedHeight,
@@ -125,9 +124,7 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider canManipulateAsImageDataProvider
-     */
+    #[DataProvider('canManipulateAsImageDataProvider')]
     public function testCanManipulateAsImage(bool $expected, string $extension): void
     {
         self::assertSame($expected, Image::canManipulateAsImage($extension));
@@ -141,25 +138,19 @@ class ImageHelperTest extends TestCase
         self::assertSame(['jpg', 'jpeg', 'gif', 'png', 'svg', 'webp', 'avif'], Image::webSafeFormats());
     }
 
-    /**
-     * @dataProvider pngImageInfoDataProvider
-     */
+    #[DataProvider('pngImageInfoDataProvider')]
     public function testPngImageInfo(array|false $expected, string $file): void
     {
         self::assertSame($expected, Image::pngImageInfo($file));
     }
 
-    /**
-     * @dataProvider canHaveExitDataProvider
-     */
+    #[DataProvider('canHaveExitDataProvider')]
     public function testCanHaveExifData(bool $expected, string $filePath): void
     {
         self::assertSame($expected, Image::canHaveExifData($filePath));
     }
 
-    /**
-     * @dataProvider imageSizeDataProvider
-     */
+    #[DataProvider('imageSizeDataProvider')]
     public function testImageSize(array $expected, string $filePath, bool $skipIfGd): void
     {
         if ($skipIfGd && Craft::$app->getImages()->getIsGd()) {
@@ -169,18 +160,16 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::imageSize($filePath));
     }
 
-    /**
-     * @dataProvider parseSvgSizeProvider
-     */
+    #[DataProvider('parseSvgSizeProvider')]
     public function testParseSvgSize(array $expected, string $svg): void
     {
         self::assertSame($expected, Image::parseSvgSize($svg));
     }
 
     /**
-     * @dataProvider imageSizeByStreamDataProvider
      * @param resource $stream
      */
+    #[DataProvider('imageSizeByStreamDataProvider')]
     public function testImageSizeByStream(array|false $expected, $stream): void
     {
         self::assertSame($expected, Image::imageSizeByStream($stream));
@@ -213,10 +202,10 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider exceptionTriggeringImageByStreamDataProvider
      * @param resource $input
      * @throws Exception
      */
+    #[DataProvider('exceptionTriggeringImageByStreamDataProvider')]
     public function testImageByStreamException(string $errorLogMessage, $input): void
     {
         Craft::setLogger(

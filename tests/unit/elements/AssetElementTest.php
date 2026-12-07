@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Fs;
 use craft\elements\Asset;
@@ -120,8 +121,8 @@ class AssetElementTest extends TestCase
 
     /**
      * @see https://github.com/craftcms/cms/issues/19950
-     * @dataProvider renameKeepsExtensionDataProvider
      */
+    #[DataProvider('renameKeepsExtensionDataProvider')]
     public function testRenameKeepsExtension(string $expected, string $filename, string $newFilename): void
     {
         $this->tester->mockCraftMethods('assets', [
@@ -145,10 +146,10 @@ class AssetElementTest extends TestCase
     }
 
     /**
-     * @dataProvider canSaveDataProvider
      * @param string[] $permissions
      * @param int|false|null $tamperedVolumeId The volume ID to set after the asset is loaded, or `false` to leave it
      */
+    #[DataProvider('canSaveDataProvider')]
     public function testCanSave(
         bool $expected,
         ?int $volumeId,

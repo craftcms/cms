@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use craft\elements\Category;
 use craft\gql\resolvers\mutations\Category as CategoryResolver;
@@ -27,9 +28,8 @@ class StructureOperationMutationTest extends TestCase
 
     /**
      * Test structure operations
-     *
-     * @dataProvider structureOperationDataProvider
      */
+    #[DataProvider('structureOperationDataProvider')]
     public function testStructureOperations(array $elementProperties, array $arguments, ?string $requiredMethod = null, ?string $exception = null): void
     {
         $element = $this->make(Category::class, $elementProperties);

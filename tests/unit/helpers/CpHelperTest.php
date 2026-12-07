@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\elements\User;
 use craft\helpers\Cp;
@@ -166,9 +167,7 @@ class CpHelperTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider fieldMethodsDataProvider
-     */
+    #[DataProvider('fieldMethodsDataProvider')]
     public function testFieldMethods(string $needle, string $method, array $config = []): void
     {
         self::assertStringContainsString($needle, call_user_func([Cp::class, $method], $config));

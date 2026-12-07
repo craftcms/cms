@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services\images;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\FileHelper;
@@ -33,9 +34,7 @@ class ImagesTest extends TestCase
 
     protected string $sandboxPath;
 
-    /**
-     * @dataProvider checkMemoryForImageDataProvider
-     */
+    #[DataProvider('checkMemoryForImageDataProvider')]
     public function testCheckMemoryForImage(bool $expected, string $filePath): void
     {
         self::assertSame($expected, $this->images->checkMemoryForImage($this->path . $filePath));
