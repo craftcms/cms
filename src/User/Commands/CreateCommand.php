@@ -117,6 +117,8 @@ class CreateCommand extends Command
                 : $defaultActivate;
         }
 
+        $user->pending = ! $user->active;
+
         if (! $user->validate(['email', 'username'])) {
             $this->components->error('Failed to save the user.');
             $this->components->error(implode(PHP_EOL, $user->errors()->all()));

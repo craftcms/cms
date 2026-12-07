@@ -122,6 +122,10 @@
 - Fixed a bug where running queue jobs were shown as pending once the default queue connection’s `retry_after` had passed, even when another connection’s was longer. ([#21382](https://github.com/craftcms/cms/pull/21382))
 - Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text. ([#21384](https://github.com/craftcms/cms/pull/21384))
 - Fixed a bug where custom fields in field layouts were saved to the project config with an empty `oldFieldUid` key. ([#21462](https://github.com/craftcms/cms/pull/21462))
+- Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable. ([#21461](https://github.com/craftcms/cms/pull/21461))
+- Fixed a bug where username and password validation errors began with a literal `{attribute}` instead of the field name. ([#21467](https://github.com/craftcms/cms/pull/21467))
+- Fixed a bug where users created with `craft:users:create` without activating them couldn’t be activated. ([#21466](https://github.com/craftcms/cms/pull/21466))
+- Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 - Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
 
