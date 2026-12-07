@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace craft\mcp\enums;
 
 use Craft;
+use craft\elements\Asset;
+use craft\elements\Entry;
 use craft\mcp\capabilities\EntryTypes;
 use craft\mcp\capabilities\Fields;
 use craft\mcp\capabilities\ImageTransforms;
@@ -165,5 +167,32 @@ enum ConfigurationType : string implements ConfigurationTypeInterface
             self::ImageTransforms => 'Removes the named image transform definition.',
             self::Routes => 'Removes the route from project config.',
         }, 'No configuration undo tool is provided.'];
+    }
+
+    /** @since 5.13.0 */
+    public function deletionSubject(array $item): array
+    {
+        return match ($this) {
+            self::Sections => ['type' => 'section', 'id' => $item['id']],
+            self::EntryTypes => ['type' => 'entry-type', 'id' => $item['id']],
+            self::Fields => ['type' => 'field', 'id' => $item['id']],
+            self::Volumes => ['type' => 'volume', 'id' => $item['id']],
+            self::Sites => ['type' => 'site', 'id' => $item['id']],
+            self::SiteGroups => ['type' => 'site-group', 'id' => $item['id']],
+            self::UserGroups => ['type' => 'user-group', 'id' => $item['id']],
+            self::ImageTransforms => ['type' => 'image-transform', 'id' => $item['id']],
+            // Routes are found by their UID, which is their key in project config
+            self::Routes => ['type' => 'route', 'id' => $item['uid']],
+        };
+    }
+
+    /** @since 5.13.0 */
+    public function fieldLayoutElementType(): ?string
+    {
+        return match ($this) {
+            self::EntryTypes => Entry::class,
+            self::Volumes => Asset::class,
+            default => null,
+        };
     }
 }

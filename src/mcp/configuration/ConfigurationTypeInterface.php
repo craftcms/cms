@@ -111,4 +111,27 @@ interface ConfigurationTypeInterface
      * @return list<string>
      */
     public function deletionEffects(): array;
+
+    /**
+     * Returns the deletion blocker subject for a record, or `null` if its deletion has no blockers.
+     *
+     * The type must be registered with {@see \craft\services\DeletionBlockers::EVENT_REGISTER_SUBJECT_TYPES}. Before
+     * `configuration_delete` deletes the record, it returns the subject’s blockers, as the control panel shows them,
+     * and waits for them to be acknowledged.
+     *
+     * @param array<string, mixed> $item The record as {@see capability()} returns it
+     * @return array{type: string, id: int|string}|null
+     */
+    public function deletionSubject(array $item): ?array;
+
+    /**
+     * Returns the element type of the field layout in the record’s `fieldLayout` attribute, or `null` if it has none.
+     *
+     * When an update removes fields from the layout, `configuration_update` warns about conditions that still refer to
+     * them. The record must include its layout’s ID as `fieldLayout.id`, and `update` must take a `fieldLayout` parameter
+     * with the {@see \craft\mcp\schema\FieldLayoutConfig::Schema} schema.
+     *
+     * @return class-string<\craft\base\ElementInterface>|null
+     */
+    public function fieldLayoutElementType(): ?string;
 }
