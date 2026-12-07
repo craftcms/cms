@@ -648,7 +648,6 @@ class Elements extends Component
     /**
      * Returns whether we are currently collecting element cache invalidation info.
      *
-     * @return bool
      * @see startCollectingCacheInfo()
      * @see stopCollectingCacheInfo()
      * @since 4.3.0
@@ -661,7 +660,6 @@ class Elements extends Component
     /**
      * Returns whether we are currently collecting element cache invalidation tags.
      *
-     * @return bool
      * @since 3.5.0
      * @deprecated in 4.3.0. [[getIsCollectingCacheInfo()]] should be used instead.
      */
@@ -773,7 +771,6 @@ class Elements extends Component
      *
      * If no cache tags were registered, `[null, null]` will be returned.
      *
-     * @return array
      * @phpstan-return array{TagDependency|null,int|null}
      * @since 4.3.0
      */
@@ -824,7 +821,6 @@ class Elements extends Component
     /**
      * Stops collecting element cache invalidation tags, and returns a cache dependency object.
      *
-     * @return TagDependency
      * @since 3.5.0
      * @deprecated in 4.3.0. [[stopCollectingCacheInfo()]] should be used instead.
      */
@@ -1337,7 +1333,6 @@ class Elements extends Component
      * callback function.
      *
      * @param callable $callback
-     * @return mixed
      * @since 5.3.0
      */
     public function ensureBulkOp(callable $callback): mixed
@@ -1407,7 +1402,6 @@ class Elements extends Component
      * regardless of whether it’s being resaved
      * @param bool|null $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether all the element’s content should be saved. When false (default) only dirty fields will be saved.
-     * @return bool
      * @throws ElementNotFoundException if $element has an invalid $id
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -3946,7 +3940,6 @@ class Elements extends Component
      * @param bool $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether all the element’s content should be saved. When false (default) only dirty fields will be saved.
      * @param Element_SiteSettingsRecord|null $siteSettingsRecord
-     * @return bool
      * @throws ElementNotFoundException if $element has an invalid $id
      * @throws UnsupportedSiteException if the element is being saved for a site it doesn’t support
      * @throws Throwable if reasons
@@ -4583,7 +4576,6 @@ class Elements extends Component
      * element save completes.
      *
      * @param callable $callback
-     * @return mixed
      */
     private function _ensureSaveScope(callable $callback): mixed
     {
@@ -4666,7 +4658,6 @@ class Elements extends Component
      * states, so it follows this element’s; `trashed(null)` matches either.
      *
      * @param ElementInterface $element
-     * @return ElementQueryInterface
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
     {
@@ -4682,7 +4673,6 @@ class Elements extends Component
      * @param ElementInterface $element
      * @param int $siteId
      * @param bool $archived
-     * @return ElementInterface|null
      * @see _otherSiteElements()
      */
     private function _siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
@@ -4890,7 +4880,6 @@ class Elements extends Component
     /**
      * @param ElementInterface $siteElement
      * @param ElementInterface $element
-     * @return bool
      * @throws Throwable
      */
     private function _crossSiteValidationErrors(
@@ -4976,7 +4965,6 @@ SQL;
      * @param string|null $attribute
      * @param string $fallback
      * @param string $fullMatch
-     * @return string
      * @see parseRefs()
      */
     private function _getRefTokenReplacement(?ElementInterface $element, ?string $attribute, string $fallback, string $fullMatch): string
@@ -5017,7 +5005,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canView(ElementInterface $element, ?User $user = null): bool
@@ -5040,7 +5027,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canSave(ElementInterface $element, ?User $user = null): bool
@@ -5063,7 +5049,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 5.6.0
      */
     public function canSaveCanonical(ElementInterface $element, ?User $user = null): bool
@@ -5084,7 +5069,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDuplicate(ElementInterface $element, ?User $user = null): bool
@@ -5104,7 +5088,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 5.0.0
      */
     public function canDuplicateAsDraft(ElementInterface $element, ?User $user = null): bool
@@ -5127,7 +5110,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 5.7.0
      */
     public function canCopy(ElementInterface $element, ?User $user = null): bool
@@ -5149,7 +5131,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDelete(ElementInterface $element, ?User $user = null): bool
@@ -5171,7 +5152,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDeleteForSite(ElementInterface $element, ?User $user = null): bool
@@ -5193,7 +5173,6 @@ SQL;
      *
      * @param ElementInterface $element
      * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canCreateDrafts(ElementInterface $element, ?User $user = null): bool

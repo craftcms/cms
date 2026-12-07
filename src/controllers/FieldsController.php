@@ -84,7 +84,6 @@ class FieldsController extends Controller
      * @param int|null $fieldId The field’s ID, if editing an existing field
      * @param FieldInterface|null $field The field being edited, if there were any validation errors
      * @param string|null $type The field type to use by default
-     * @return Response
      */
     public function actionEditField(?int $fieldId = null, ?FieldInterface $field = null, ?string $type = null): Response
     {
@@ -346,7 +345,6 @@ JS, [
     /**
      * Renders a field's settings.
      *
-     * @return Response
      * @since 3.4.22
      */
     public function actionRenderSettings(): Response
@@ -398,7 +396,6 @@ JS, [
     /**
      * Saves a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveField(): ?Response
@@ -456,7 +453,6 @@ JS, [
     /**
      * Deletes a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -510,7 +506,6 @@ JS, [
     /**
      * Applies a field layout tab’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -528,7 +523,6 @@ JS, [
     /**
      * Applies a field layout element’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -570,7 +564,6 @@ JS, [
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -624,7 +617,6 @@ JS, [
      * Returns the field layout component being edited, populated with the posted config/settings.
      *
      * @param array|null $settings The `settings` array that might have been posted
-     * @return FieldLayoutComponent
      */
     private function _fldComponent(?array &$settings = null): FieldLayoutComponent
     {

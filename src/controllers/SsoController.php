@@ -53,7 +53,6 @@ class SsoController extends Controller
      * Perform a login request.
      *
      * @param string|null $provider
-     * @return Response|null
      * @throws AuthProviderNotFoundException
      * @throws HttpException
      * @throws \craft\errors\MissingComponentException
@@ -96,7 +95,6 @@ class SsoController extends Controller
 
     /**
      * @param string|null $message
-     * @return Response|null
      */
     protected function handleFailedRequest(?string $message = null): ?Response
     {
@@ -107,8 +105,6 @@ class SsoController extends Controller
 
     /**
      * Handles a successful auth response; If the request accepts JSON, a
-     *
-     * @return Response
      */
     protected function handleSuccessfulResponse(): Response
     {

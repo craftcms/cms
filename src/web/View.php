@@ -393,7 +393,6 @@ class View extends \yii\web\View
      * Returns the Twig environment.
      *
      * @param string|null $templateMode
-     * @return Environment
      */
     public function getTwig(?string $templateMode = null): Environment
     {
@@ -419,8 +418,6 @@ class View extends \yii\web\View
 
     /**
      * Creates a new Twig environment.
-     *
-     * @return Environment
      */
     public function createTwig(): Environment
     {
@@ -637,7 +634,6 @@ class View extends \yii\web\View
      *
      * This will also return `true` for any templates that are included from a string or object template.
      *
-     * @return bool
      * @see renderString()
      * @see renderObjectTemplate()
      * @since 5.11.4
@@ -898,7 +894,6 @@ class View extends \yii\web\View
      * Normalizes an object template for [[renderObjectTemplate()]].
      *
      * @param string $template
-     * @return string
      */
     public function normalizeObjectTemplate(string $template): string
     {
@@ -1144,8 +1139,6 @@ class View extends \yii\web\View
 
     /**
      * Returns any registered control panel template roots.
-     *
-     * @return array
      */
     public function getCpTemplateRoots(): array
     {
@@ -1154,8 +1147,6 @@ class View extends \yii\web\View
 
     /**
      * Returns any registered site template roots.
-     *
-     * @return array
      */
     public function getSiteTemplateRoots(): array
     {
@@ -1803,7 +1794,6 @@ JS;
     /**
      * Returns the initial values of delta inputs.
      *
-     * @return array
      * @see setInitialDeltaValue()
      * @since 3.7.0
      */
@@ -1830,7 +1820,6 @@ JS;
     /**
      * Returns whether delta input name registration is currently active
      *
-     * @return bool
      * @see registerDeltaName()
      * @since 3.4.0
      */
@@ -1932,8 +1921,6 @@ JS;
 
     /**
      * Returns the base path that templates should be found in.
-     *
-     * @return string
      */
     public function getTemplatesPath(): string
     {
@@ -2577,8 +2564,6 @@ JS;
 
     /**
      * Returns the Twig environment options
-     *
-     * @return array
      */
     private function _getTwigOptions(): array
     {
@@ -2611,7 +2596,6 @@ JS;
      * Returns any registered template roots.
      *
      * @param string $which 'cp' or 'site'
-     * @return array
      */
     private function _getTemplateRoots(string $which): array
     {
@@ -2767,7 +2751,6 @@ JS;
      * Renders an element’s chip HTML.
      *
      * @param array $context
-     * @return string|null
      */
     private function _elementChipHtml(array $context): ?string
     {

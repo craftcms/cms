@@ -541,7 +541,6 @@ class Application extends \yii\web\Application
      * Processes install requests.
      *
      * @param Request $request
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -600,7 +599,6 @@ class Application extends \yii\web\Application
      * Processes action requests.
      *
      * @param Request $request
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse
@@ -636,7 +634,6 @@ class Application extends \yii\web\Application
      * meet Craft’s minimum requirements.
      *
      * @param Request $request
-     * @return BaseResponse|null
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
@@ -663,7 +660,6 @@ class Application extends \yii\web\Application
 
     /**
      * @param Request $request
-     * @return BaseResponse|null
      * @throws HttpException
      * @throws ServiceUnavailableHttpException
      */

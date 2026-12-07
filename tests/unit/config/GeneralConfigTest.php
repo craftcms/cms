@@ -35,9 +35,6 @@ class GeneralConfigTest extends Unit
         self::assertEquals($value, $generalConfig->$newProperty);
     }
 
-    /**
-     * @return array
-     */
     public static function renamedSettingsDataProvider(): array
     {
         return [

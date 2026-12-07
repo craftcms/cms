@@ -102,7 +102,6 @@ class CredentialRepository
      * Find user by public key credential id
      *
      * @param string $publicKeyCredentialId
-     * @return WebAuthn|null
      */
     private function _findByCredentialId(string $publicKeyCredentialId): ?WebAuthn
     {

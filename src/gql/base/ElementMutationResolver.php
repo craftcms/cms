@@ -171,7 +171,6 @@ abstract class ElementMutationResolver extends MutationResolver
      * Save an element.
      *
      * @param ElementInterface $element
-     * @return ElementInterface
      * @throws UserError if validation errors.
      */
     protected function saveElement(ElementInterface $element): ElementInterface
@@ -248,7 +247,6 @@ abstract class ElementMutationResolver extends MutationResolver
      *
      * @param ResolveInfo $resolveInfo
      * @param array $mutationArguments
-     * @return array
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -260,7 +258,6 @@ abstract class ElementMutationResolver extends MutationResolver
      *
      * @param array $argumentDefinitions
      * @param array $mutationArguments
-     * @return array
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

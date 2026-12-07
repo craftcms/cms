@@ -157,7 +157,6 @@ class Command extends \yii\db\Command
      *
      * @param bool $updateTimestamp
      * @param string $table
-     * @return bool
      */
     private function _updateTimestamp(bool $updateTimestamp, string $table): bool
     {

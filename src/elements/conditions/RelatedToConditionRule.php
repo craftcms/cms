@@ -105,9 +105,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
             );
     }
 
-    /**
-     * @return array
-     */
     private function _elementTypeOptions(): array
     {
         $options = [];

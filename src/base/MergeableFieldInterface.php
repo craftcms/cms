@@ -22,7 +22,6 @@ interface MergeableFieldInterface extends FieldInterface
      *
      * @param FieldInterface $persistingField
      * @param string|null $reason
-     * @return bool
      */
     public function canMergeInto(FieldInterface $persistingField, ?string &$reason): bool;
 
@@ -31,7 +30,6 @@ interface MergeableFieldInterface extends FieldInterface
      *
      * @param FieldInterface $outgoingField
      * @param string|null $reason
-     * @return bool
      */
     public function canMergeFrom(FieldInterface $outgoingField, ?string &$reason): bool;
 

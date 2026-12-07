@@ -93,9 +93,6 @@ class ErrorHandlerTest extends TestCase
         self::assertSame($expected, $this->errorHandler->isCoreFile(Craft::getAlias($file)));
     }
 
-    /**
-     * @return array
-     */
     public static function exceptionTypeAndNameDataProvider(): array
     {
         return [
@@ -105,9 +102,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTypeUrlDataProvider(): array
     {
         return [
@@ -118,9 +112,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isCoreFileDataProvider(): array
     {
         $path = Craft::getAlias('@crafttestsfolder/storage/runtime/compiled_templates');

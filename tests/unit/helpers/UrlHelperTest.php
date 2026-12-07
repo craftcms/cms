@@ -306,9 +306,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::siteUrl('endpoint'));
     }
 
-    /**
-     * @return void
-     */
     public function testActionUrl(): void
     {
         $expected = Craft::getAlias('@web/index.php?p=actions/endpoint');
@@ -328,9 +325,6 @@ class UrlHelperTest extends TestCase
         });
     }
 
-    /**
-     * @return array
-     */
     public static function buildQueryDataProvider(): array
     {
         return [
@@ -357,9 +351,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAbsoluteUrlDataProvider(): array
     {
         return [
@@ -376,9 +367,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isFulUrlDataProvider(): array
     {
         return [
@@ -396,9 +384,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isRootRelativeUrlDataProvider(): array
     {
         return [
@@ -409,9 +394,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function cpUrlCreationDataProvider(): array
     {
         return [
@@ -456,8 +438,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::stripQueryString() method
-     *
-     * @return array
      */
     public static function stripQueryStringDataProvider(): array
     {
@@ -483,8 +463,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeParam() method
-     *
-     * @return array
      */
     public static function removeParamDataProvider(): array
     {
@@ -519,8 +497,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeParams() method
-     *
-     * @return array
      */
     public static function removeParamsDataProvider(): array
     {
@@ -560,8 +536,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeAllParams() method
-     *
-     * @return array
      */
     public static function removeAllParamsDataProvider(): array
     {
@@ -606,8 +580,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithParams() method
-     *
-     * @return array
      */
     public static function urlWithParametersDataProvider(): array
     {
@@ -702,8 +674,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithToken()
-     *
-     * @return array
      */
     public static function urlWithTokenDataProvider(): array
     {
@@ -741,8 +711,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithScheme()
-     *
-     * @return array
      */
     public static function urlWithSchemeDataProvider(): array
     {
@@ -795,9 +763,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         return [
@@ -811,9 +776,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public function encodeUrlDataProvider(): array
     {
         return [
@@ -826,8 +788,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::absoluteUrl()
-     *
-     * @return array
      */
     public static function absoluteUrlDataProvider(): array
     {
@@ -845,8 +805,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::rootRelativeUrl()
-     *
-     * @return array
      */
     public static function rootRelativeUrlDataProvider(): array
     {
@@ -867,9 +825,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function urlFunctionDataProvider(): array
     {
         return [
@@ -948,7 +903,6 @@ class UrlHelperTest extends TestCase
      *
      * @param string $url
      * @param string $scheme
-     * @return string
      */
     private function _prepExpectedUrl(string $url, string $scheme): string
     {

@@ -69,8 +69,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Forces the update even if Craft is already in Maintenance Mode.
-     *
-     * @return Response
      */
     public function actionForceUpdate(): Response
     {
@@ -79,8 +77,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Backup the database.
-     *
-     * @return Response
      */
     public function actionBackup(): Response
     {
@@ -117,7 +113,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Restores the database.
      *
-     * @return Response
      * @deprecated in 5.8.4
      */
     public function actionRestoreDb(): Response
@@ -127,8 +122,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Reverts the site to its previous Composer package versions.
-     *
-     * @return Response
      */
     public function actionRevert(): Response
     {
@@ -152,8 +145,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Ensures Craft still meets the minimum system requirements
-     *
-     * @return Response
      */
     public function actionServerCheck(): Response
     {
@@ -196,8 +187,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Runs pending migrations.
-     *
-     * @return Response
      */
     public function actionMigrate(): Response
     {
@@ -328,8 +317,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Returns the return URL that should be passed with a finished state.
-     *
-     * @return string
      */
     protected function returnUrl(): string
     {
@@ -366,7 +353,6 @@ class UpdaterController extends BaseUpdaterController
      * Parses the 'install` param and returns handle => version pairs.
      *
      * @param array $installParam
-     * @return array
      * @throws BadRequestHttpException
      */
     private function _parseInstallParam(array $installParam): array
@@ -389,7 +375,6 @@ class UpdaterController extends BaseUpdaterController
      *
      * @param string $handle
      * @param string $toVersion
-     * @return bool
      * @throws BadRequestHttpException if the handle is invalid
      */
     private function _canUpdate(string $handle, string $toVersion): bool

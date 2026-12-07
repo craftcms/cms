@@ -202,7 +202,6 @@ class Config extends Component
      * {% set myCustomSetting = craft.app.config.custom.myCustomSetting %}
      * ```
      *
-     * @return object
      * @since 4.0.0
      */
     public function getCustom(): object
@@ -221,8 +220,6 @@ class Config extends Component
      * ```twig
      * {% set username = craft.app.config.db.username %}
      * ```
-     *
-     * @return DbConfig
      */
     public function getDb(): DbConfig
     {
@@ -258,8 +255,6 @@ class Config extends Component
      *   Logout
      * </a>
      * ```
-     *
-     * @return GeneralConfig
      */
     public function getGeneral(): GeneralConfig
     {
@@ -271,7 +266,6 @@ class Config extends Component
      * Returns the path to a config file.
      *
      * @param string $filename The filename (sans .php extension)
-     * @return string
      */
     public function getConfigFilePath(string $filename): string
     {
@@ -290,7 +284,6 @@ class Config extends Component
      * ```
      *
      * @param string $filename
-     * @return array|callable|BaseConfig
      */
     public function getConfigFromFile(string $filename): array|callable|BaseConfig
     {
@@ -344,7 +337,6 @@ class Config extends Component
     /**
      * Returns the config filename currently being loaded.
      *
-     * @return string|null
      * @since 4.2.0
      */
     public function getLoadingConfigFile(): ?string
@@ -354,8 +346,6 @@ class Config extends Component
 
     /**
      * Returns the path to the .env file (regardless of whether it exists).
-     *
-     * @return string
      */
     public function getDotEnvPath(): string
     {
@@ -366,7 +356,6 @@ class Config extends Component
      * Returns whether an environment variable exists in the project’s `.env` file.
      *
      * @param string $name The environment variable name
-     * @return bool
      * @since 5.11.0
      */
     public function doesEnvVarExist(string $name): bool

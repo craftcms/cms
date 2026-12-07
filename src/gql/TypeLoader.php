@@ -25,7 +25,6 @@ class TypeLoader
 
     /**
      * @param string $type
-     * @return Type
      * @throws GqlException
      */
     public static function loadType(string $type): Type

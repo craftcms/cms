@@ -387,7 +387,6 @@ class OAuth extends Component
      *
      * @param string $endpoint
      * @param string $resource
-     * @return string
      */
     public function url(string $endpoint, string $resource): string
     {

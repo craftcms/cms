@@ -36,7 +36,6 @@ class TestCase extends Unit
      * Returns a callable that checks whether the passed in object is an instance of the $class param
      *
      * @param class-string $class
-     * @return callable
      */
     public function assertObjectIsInstanceOfClassCallback(string $class): callable
     {
@@ -78,7 +77,6 @@ class TestCase extends Unit
      * @param object|string $object
      * @param string $propertyName
      * @param bool $revoke whether to make property inaccessible after getting
-     * @return mixed
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L176
      */
@@ -108,7 +106,6 @@ class TestCase extends Unit
      * @param string $method
      * @param array $args
      * @param bool $revoke whether to make method inaccessible after execution
-     * @return mixed
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L134
      */
@@ -125,7 +122,6 @@ class TestCase extends Unit
      * @param string $method
      * @param array $args
      * @param bool $revoke whether to make method inaccessible after execution
-     * @return mixed
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L134
      */
@@ -140,7 +136,6 @@ class TestCase extends Unit
      * @param object|null $object
      * @param array $args
      * @param bool $revoke
-     * @return mixed
      * @throws ReflectionException
      */
     private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed

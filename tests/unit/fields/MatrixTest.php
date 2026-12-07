@@ -37,7 +37,6 @@ class MatrixTest extends TestCase
      * @dataProvider nestedElementManagerViewModeDataProvider
      * @param string $viewMode
      * @param bool $rendersEntries
-     * @return void
      */
     public function testNestedElementManagerViewModeUsesDefinedEntryTypes(string $viewMode, bool $rendersEntries): void
     {
@@ -109,7 +108,6 @@ class MatrixTest extends TestCase
     /**
      * @dataProvider nestedElementManagerViewModeDataProvider
      * @param string $viewMode
-     * @return void
      */
     public function testNestedElementManagerViewModeUsesAllEntryTypesWithoutHandlers(string $viewMode): void
     {

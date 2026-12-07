@@ -52,7 +52,6 @@ class PreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -111,7 +110,6 @@ class PreviewController extends Controller
      * @param int|null $draftId
      * @param int|null $revisionId
      * @param int|null $userId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable
      */

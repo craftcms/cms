@@ -57,8 +57,6 @@ class FsController extends Controller
 
     /**
      * Shows the filesystem list.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
@@ -74,7 +72,6 @@ class FsController extends Controller
      *
      * @param string|null $handle The filesystem’s handle, if editing an existing filesystem.
      * @param Fs|null $filesystem The filesystem being edited, if there were any validation errors.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not an admin
      * @throws NotFoundHttpException if the requested volume cannot be found
      */

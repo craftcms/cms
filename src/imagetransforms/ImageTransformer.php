@@ -310,7 +310,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformSubfolder(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -329,7 +328,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformFilename(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -342,7 +340,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $transformIndex
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformSubpath(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -355,7 +352,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $index
-     * @return string
      */
     protected function getTransformUri(Asset $asset, ImageTransformIndex $index): string
     {
@@ -495,7 +491,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $index
-     * @return string
      * @throws ImageTransformException If there was an error generating the transform.
      * @deprecated in 4.4.0. [[getTransformUrl()]] should be used instead.
      */
@@ -509,7 +504,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransform|string|array|null $transform
-     * @return ImageTransformIndex
      * @throws ImageTransformException if the transform cannot be found by the handle
      */
     public function getTransformIndex(Asset $asset, mixed $transform): ImageTransformIndex
@@ -624,7 +618,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      * Store a transform index data by it's model.
      *
      * @param ImageTransformIndex $index
-     * @return ImageTransformIndex
      */
     public function storeTransformIndexData(ImageTransformIndex $index): ImageTransformIndex
     {
@@ -659,8 +652,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a list of pending transform index IDs.
-     *
-     * @return array
      */
     public function getPendingTransformIndexIds(): array
     {
@@ -674,7 +665,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      * Get a transform index model by a row id.
      *
      * @param int $transformId
-     * @return ImageTransformIndex|null
      */
     public function getTransformIndexModelById(int $transformId): ?ImageTransformIndex
     {
@@ -792,7 +782,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      * Get the transform base path for a given asset.
      *
      * @param Asset $asset
-     * @return string
      * @throws InvalidConfigException
      */
     protected function getTransformBasePath(Asset $asset): string
@@ -838,7 +827,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param Asset $asset
      * @param ImageTransformIndex $index
-     * @return ImageTransformIndex|null
      * @throws InvalidConfigException
      */
     protected function getSimilarTransformIndex(Asset $asset, ImageTransformIndex $index): ?ImageTransformIndex
@@ -875,8 +863,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a Query object prepped for retrieving transform indexes.
-     *
-     * @return Query
      */
     private function _createTransformIndexQuery(): Query
     {

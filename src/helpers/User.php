@@ -20,7 +20,6 @@ class User
 {
     /**
      * @param UserElement $user
-     * @return string|null
      */
     public static function getAuthStatus(UserElement $user): ?string
     {
@@ -70,7 +69,6 @@ class User
 
     /**
      * @param UserElement|null $user
-     * @return string|null
      */
     public static function getAuthFailureMessage(?UserElement $user): ?string
     {
@@ -124,7 +122,6 @@ class User
     /**
      * @param string|null $authError
      * @param UserElement|null $user
-     * @return string
      * @deprecated in 5.8.10
      */
     public static function getLoginFailureMessage(?string $authError, ?UserElement $user): string

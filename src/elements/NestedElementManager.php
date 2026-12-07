@@ -163,7 +163,6 @@ class NestedElementManager extends Component
      * Returns whether the field or attribute should be shown as translatable in the UI, for the given owner element.
      *
      * @param ElementInterface|null $owner
-     * @return bool
      */
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
@@ -247,7 +246,6 @@ class NestedElementManager extends Component
      * Returns the search keywords for nested elements of the given owner element.
      *
      * @param ElementInterface $owner
-     * @return string
      */
     public function getSearchKeywords(ElementInterface $owner): string
     {
@@ -277,7 +275,6 @@ class NestedElementManager extends Component
      * Returns the description of this field or attribute’s translation support, for the given owner element.
      *
      * @param ElementInterface|null $owner
-     * @return string|null
      */
     public function getTranslationDescription(?ElementInterface $owner = null): ?string
     {
@@ -379,7 +376,6 @@ class NestedElementManager extends Component
      *
      * @param ElementInterface|null $owner
      * @param array $config
-     * @return string
      */
     public function getCardsHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -482,7 +478,6 @@ class NestedElementManager extends Component
      *
      * @param ElementInterface|null $owner
      * @param array $config
-     * @return string
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {

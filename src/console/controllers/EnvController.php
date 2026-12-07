@@ -34,7 +34,6 @@ class EnvController extends Controller
      *     php craft env CRAFT_DEV_MODE=true
      *
      * @param string $name
-     * @return int
      */
     public function actionShow(string $name): int
     {
@@ -56,7 +55,6 @@ class EnvController extends Controller
      *
      * @param string $name
      * @param string $value
-     * @return int
      */
     public function actionSet(string $name, string $value = ''): int
     {
@@ -82,7 +80,6 @@ class EnvController extends Controller
      *     php craft env/remove CRAFT_DEV_MODE
      *
      * @param string $name
-     * @return int
      */
     public function actionRemove(string $name): int
     {

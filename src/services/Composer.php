@@ -41,7 +41,6 @@ class Composer extends Component
     /**
      * Returns the path to composer.json.
      *
-     * @return string
      * @throws Exception if composer.json can't be located
      */
     public function getJsonPath(): string
@@ -63,7 +62,6 @@ class Composer extends Component
     /**
      * Returns the path to composer.lock, if it exists.
      *
-     * @return string|null
      * @throws Exception if composer.json can't be located
      */
     public function getLockPath(): ?string
@@ -79,7 +77,6 @@ class Composer extends Component
     /**
      * Returns the Composer config defined by composer.json.
      *
-     * @return array
      * @since 3.5.15
      */
     public function getConfig(): array

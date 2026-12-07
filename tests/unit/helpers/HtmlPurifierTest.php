@@ -43,9 +43,6 @@ class HtmlPurifierTest extends TestCase
         self::assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

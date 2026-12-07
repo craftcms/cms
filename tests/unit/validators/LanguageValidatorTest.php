@@ -70,9 +70,6 @@ class LanguageValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         $returnArray = [];
@@ -103,9 +100,6 @@ class LanguageValidatorTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [

@@ -213,9 +213,6 @@ class ModelTest extends TestCase
         self::assertSame('alsoAintGood', $model1->getErrors()['-custom-.exampleParam'][0]);
     }
 
-    /**
-     * @return array
-     */
     public static function dateTimeAttributesDataProvider(): array
     {
         return [
@@ -228,9 +225,6 @@ class ModelTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasErrorsDataProvider(): array
     {
         return [

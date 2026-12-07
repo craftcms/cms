@@ -29,7 +29,6 @@ interface McpOutputFieldInterface extends FieldInterface
      * @param mixed $value
      * @param ElementInterface $element
      * @param McpOutputContext $context
-     * @return mixed
      */
     public function getMcpValue(mixed $value, ElementInterface $element, McpOutputContext $context): mixed;
 }

@@ -71,7 +71,6 @@ class Template
      * Returns whether a fallback variable has been defined.
      *
      * @param string $name
-     * @return bool
      * @since 4.4.0
      * @deprecated in 5.9.15
      */
@@ -182,7 +181,6 @@ class Template
      * Paginates a query.
      *
      * @param QueryInterface $query
-     * @return array
      * @deprecated in 3.6.0. Use [[paginateQuery()]] instead.
      */
     public static function paginateCriteria(QueryInterface $query): array
@@ -194,7 +192,6 @@ class Template
      * Paginates a query.
      *
      * @param QueryInterface $query
-     * @return array
      * @since 3.6.0
      */
     public static function paginateQuery(QueryInterface $query): array
@@ -215,7 +212,6 @@ class Template
      * Returns a string wrapped in a \Twig\Markup object
      *
      * @param string $value
-     * @return Markup
      */
     public static function raw(string $value): Markup
     {
@@ -291,7 +287,6 @@ class Template
      * @param string $type
      * @param string $name
      * @param int $count
-     * @return string
      */
     private static function _profileToken(string $type, string $name, int $count): string
     {
@@ -398,7 +393,6 @@ class Template
      *
      * @param TwigTemplate $template
      * @param string $compiledCode
-     * @return string|null
      */
     private static function resolveSourcePath(TwigTemplate $template, string $compiledCode): ?string
     {
@@ -459,7 +453,6 @@ class Template
      * @param array $variables Variables that should be passed to each object’s `render()` method
      * @param array $context Additional variables that should be passed to each object’s `render()` method, such as
      * the current template context. `$variables` will take precedence over them.
-     * @return Markup
      * @throws InvalidArgumentException if any of the objects aren’t renderable
      * @since 5.12.0
      */
@@ -518,7 +511,6 @@ class Template
      * Used by the `dump()` function and `dd` tags.
      *
      * @param array $context
-     * @return array
      * @since 4.4.0
      */
     public static function contextWithoutTemplate(array $context): array

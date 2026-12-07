@@ -47,9 +47,6 @@ class NameTraitTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function namesDataProvider(): array
     {
         return [

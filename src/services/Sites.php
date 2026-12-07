@@ -484,8 +484,6 @@ class Sites extends Component
 
     /**
      * Returns whether the current site has been set yet.
-     *
-     * @return bool
      */
     public function getHasCurrentSite(): bool
     {
@@ -665,8 +663,6 @@ class Sites extends Component
 
     /**
      * Gets the total number of sites.
-     *
-     * @return int
      */
     public function getTotalSites(): int
     {
@@ -675,8 +671,6 @@ class Sites extends Component
 
     /**
      * Gets the total number of sites that are editable by the current user.
-     *
-     * @return int
      */
     public function getTotalEditableSites(): int
     {
@@ -688,7 +682,6 @@ class Sites extends Component
      *
      * @param int $siteId
      * @param bool|null $withDisabled
-     * @return Site|null
      */
     public function getSiteById(int $siteId, ?bool $withDisabled = null): ?Site
     {
@@ -700,7 +693,6 @@ class Sites extends Component
      *
      * @param string $siteHandle
      * @param bool|null $withDisabled
-     * @return Site|null
      */
     public function getSiteByHandle(string $siteHandle, ?bool $withDisabled = null): ?Site
     {
@@ -723,7 +715,6 @@ class Sites extends Component
     /**
      * Returns the number of sites that can be created, based on [[$maxSites]].
      *
-     * @return int
      * @see $maxSites
      * @since 5.0.0
      */
@@ -737,7 +728,6 @@ class Sites extends Component
      *
      * @param Site $site The site to be saved
      * @param bool $runValidation Whether the site should be validated
-     * @return bool
      * @throws SiteNotFoundException if $site->id is invalid
      * @throws Throwable if reasons
      */
@@ -1279,8 +1269,6 @@ class Sites extends Component
 
     /**
      * Returns a Query object prepped for retrieving groups.
-     *
-     * @return Query
      */
     private function _createGroupQuery(): Query
     {
@@ -1300,7 +1288,6 @@ class Sites extends Component
      *
      * @param mixed $criteria ID or UID of the site group.
      * @param bool $withTrashed Whether to include trashed site groups in search
-     * @return SiteGroupRecord
      */
     private function _getGroupRecord(mixed $criteria, bool $withTrashed = false): SiteGroupRecord
     {
@@ -1340,7 +1327,6 @@ class Sites extends Component
      *
      * @param mixed $criteria ID or UID of the site group.
      * @param bool $withTrashed Whether to include trashed sites in search
-     * @return SiteRecord
      */
     private function _getSiteRecord(mixed $criteria, bool $withTrashed = false): SiteRecord
     {

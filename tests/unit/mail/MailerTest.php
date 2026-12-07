@@ -218,9 +218,6 @@ class MailerTest extends TestCase
         self::assertTrue($view->getTwig()->hasExtension(CpExtension::class));
     }
 
-    /**
-     * @return array
-     */
     public static function fromKeyCompositionDataProvider(): array
     {
         return [

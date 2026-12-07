@@ -67,7 +67,6 @@ class FieldLayoutBehavior extends Behavior
     /**
      * Returns the owner's field layout ID.
      *
-     * @return int
      * @throws InvalidConfigException if the field layout ID could not be determined
      */
     public function getFieldLayoutId(): int
@@ -104,7 +103,6 @@ class FieldLayoutBehavior extends Behavior
     /**
      * Returns the owner's field layout.
      *
-     * @return FieldLayout
      * @throws InvalidConfigException if the configured field layout ID is invalid
      */
     public function getFieldLayout(): FieldLayout

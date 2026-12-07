@@ -123,7 +123,6 @@ class CommandTest
 
     /**
      * @param int $value
-     * @return CommandTest
      */
     public function exitCode(int $value): CommandTest
     {
@@ -133,7 +132,6 @@ class CommandTest
 
     /**
      * @param iterable|string $desiredOutput
-     * @return CommandTest
      */
     public function stdout(iterable|string $desiredOutput): CommandTest
     {
@@ -146,7 +144,6 @@ class CommandTest
     /**
      * @param iterable|string $desiredOutput
      * @param bool $withScriptName
-     * @return CommandTest
      */
     public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): CommandTest
     {
@@ -159,7 +156,6 @@ class CommandTest
 
     /**
      * @param iterable|string $desiredOutput
-     * @return CommandTest
      */
     public function stderr(iterable|string $desiredOutput): CommandTest
     {
@@ -173,7 +169,6 @@ class CommandTest
      * @param string $prompt
      * @param mixed $returnValue
      * @param array $options
-     * @return CommandTest
      */
     public function prompt(string $prompt, mixed $returnValue, array $options = []): CommandTest
     {
@@ -189,7 +184,6 @@ class CommandTest
      * @param string $message
      * @param mixed $returnValue
      * @param bool $default
-     * @return CommandTest
      */
     public function confirm(string $message, mixed $returnValue, bool $default = false): CommandTest
     {
@@ -205,7 +199,6 @@ class CommandTest
      * @param string $prompt
      * @param mixed $returnValue
      * @param array $options
-     * @return CommandTest
      */
     public function select(string $prompt, mixed $returnValue, array $options = []): CommandTest
     {
@@ -249,9 +242,6 @@ class CommandTest
         $this->actionId = $actionId;
     }
 
-    /**
-     * @return callable
-     */
     protected function outputCommandHandler(): callable
     {
         return function($out, $withScriptName = true): void {
@@ -265,9 +255,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @return callable
-     */
     protected function stdoutHandler(): callable
     {
         return function($out): void {
@@ -282,9 +269,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @return callable
-     */
     protected function stderrHandler(): callable
     {
         return function($out): void {
@@ -297,9 +281,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @return callable
-     */
     protected function promptHandler(): callable
     {
         return function($text, $options = []) {
@@ -310,9 +291,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @return callable
-     */
     protected function confirmHandler(): callable
     {
         return function($message, $default = false) {
@@ -323,9 +301,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @return callable
-     */
     protected function selectHandler(): callable
     {
         return function($prompt, $options = []) {
@@ -339,7 +314,6 @@ class CommandTest
     /**
      * @param string $out
      * @param string $type
-     * @return CommandTestItem
      */
     protected function runHandlerCheck(string $out, string $type): CommandTestItem
     {
@@ -354,9 +328,6 @@ class CommandTest
         return $nextItem;
     }
 
-    /**
-     * @return CommandTestItem|null
-     */
     protected function getNextItem(): ?CommandTestItem
     {
         if (!isset($this->currentIndex)) {
@@ -374,7 +345,6 @@ class CommandTest
 
     /**
      * @param array $config
-     * @return CommandTest
      */
     protected function addEventChainItem(array $config): CommandTest
     {

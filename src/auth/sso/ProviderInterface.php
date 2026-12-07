@@ -21,8 +21,6 @@ interface ProviderInterface extends ComponentInterface
 {
     /**
      * Get the unique handle for the provider
-     *
-     * @return string
      */
     public function getHandle(): string;
 
@@ -31,7 +29,6 @@ interface ProviderInterface extends ComponentInterface
      *
      * @param Request $request
      * @param Response $response
-     * @return Response
      *
      * @throws SsoFailedException
      */
@@ -42,7 +39,6 @@ interface ProviderInterface extends ComponentInterface
      *
      * @param Request $request
      * @param Response $response
-     * @return bool
      *
      * @throws SsoFailedException
      */

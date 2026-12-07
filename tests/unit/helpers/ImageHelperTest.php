@@ -65,7 +65,6 @@ class ImageHelperTest extends TestCase
      * @param int|null $transformHeight
      * @param string $mode
      * @param bool $upscale
-     * @return void
      * @dataProvider targetDimensionsDataProvider
      */
     public function testTargetDimensions(
@@ -260,9 +259,6 @@ class ImageHelperTest extends TestCase
         self::assertSame([], $result);
     }
 
-    /**
-     * @return array
-     */
     public static function imageSizeByStreamDataProvider(): array
     {
         $dirnameFile3 = dirname(__FILE__, 3);
@@ -335,9 +331,6 @@ class ImageHelperTest extends TestCase
         return pack('N', strlen($content) + 8) . $type . $content;
     }
 
-    /**
-     * @return array
-     */
     public static function exceptionTriggeringImageByStreamDataProvider(): array
     {
         $dirnameFile3 = dirname(__FILE__, 3);
@@ -350,9 +343,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public function parseSvgSizeProvider(): array
     {
         return [
@@ -365,9 +355,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function imageSizeDataProvider(): array
     {
         return [
@@ -378,9 +365,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function canHaveExitDataProvider(): array
     {
         return [
@@ -395,7 +379,6 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Test empty unpack() function and invalid IHDR chunks and INVALID color value. See coverage for more.
      */
     public static function pngImageInfoDataProvider(): array
@@ -421,9 +404,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function calculateMissingDimensionDataProvider(): array
     {
         return [
@@ -440,9 +420,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function canManipulateAsImageDataProvider(): array
     {
         return [

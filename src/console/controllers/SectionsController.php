@@ -134,8 +134,6 @@ class SectionsController extends Controller
 
     /**
      * Creates a section.
-     *
-     * @return int
      */
     public function actionCreate(): int
     {
@@ -342,7 +340,6 @@ class SectionsController extends Controller
      * Deletes a section.
      *
      * @param string $handle The section handle
-     * @return int
      */
     public function actionDelete(string $handle): int
     {

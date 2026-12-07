@@ -192,7 +192,6 @@ class Db
      *
      * @param array $value The value to be stored as JSON
      * @param Connection|null $db The database connection
-     * @return array|string
      * @since 5.0.0
      * @deprecated in 5.2.3
      */
@@ -243,7 +242,6 @@ class Db
      * @param int|null $min
      * @param int|null $max
      * @param int|null $decimals
-     * @return string
      * @throws Exception if no column types can contain this
      */
     public static function getNumericalColumnType(?int $min = null, ?int $max = null, ?int $decimals = null): string
@@ -328,7 +326,6 @@ class Db
      *
      * @param int $contentLength
      * @param Connection|null $db The database connection
-     * @return string
      * @throws Exception if using an unsupported connection type
      */
     public static function getTextualColumnTypeByContentLength(int $contentLength, ?Connection $db = null): string
@@ -361,7 +358,6 @@ class Db
      * Parses a column type definition and returns just the column type, if it can be determined.
      *
      * @param string $columnType
-     * @return string|null
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -376,7 +372,6 @@ class Db
      * Parses a column type definition and returns just the column length/size.
      *
      * @param string $columnType
-     * @return int|null
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -407,7 +402,6 @@ class Db
      * Returns a simplified version of a given column type.
      *
      * @param string $columnType
-     * @return string
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -433,7 +427,6 @@ class Db
      *
      * @param string $typeA
      * @param string $typeB
-     * @return bool
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -444,7 +437,6 @@ class Db
      * Returns whether the given column type is numeric.
      *
      * @param string $columnType
-     * @return bool
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -455,7 +447,6 @@ class Db
      * Returns whether the given column type is textual.
      *
      * @param string $columnType
-     * @return bool
      */
     public static function isTextualColumnType(string $columnType): bool
     {
@@ -474,7 +465,6 @@ class Db
      *   [[ExpressionInterface]] objects
      *
      * @param mixed $orderBy
-     * @return bool
      * @since 5.11.6
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
@@ -605,7 +595,6 @@ class Db
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
      * @param bool $caseInsensitive Whether the resulting condition should be case-insensitive
      * @param string|null $columnType The database column type the param is targeting
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t compatible with the column type.
      */
     public static function parseParam(
@@ -788,7 +777,6 @@ class Db
      * @param string|array|DateTimeInterface $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      */
     public static function parseDateParam(string $column, mixed $value, string $defaultOperator = '='): ?array
     {
@@ -831,7 +819,6 @@ class Db
      * @param string|array|Money $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      * @since 4.0.0
      */
     public static function parseMoneyParam(
@@ -888,7 +875,6 @@ class Db
      * @param string|bool|null|array<string|bool|null> $value The param value
      * @param bool|null $defaultValue How `null` values should be treated
      * @param string $columnType The database column type the param is targeting
-     * @return array
      * @since 3.4.14
      */
     public static function parseBooleanParam(
@@ -954,7 +940,6 @@ class Db
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
      * @param string|null $columnType The database column type the param is targeting
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t numeric
      * @since 4.0.0
      */
@@ -982,7 +967,6 @@ class Db
      * @param string|string[] $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t numeric
      * @since 5.1.0
      */
@@ -1050,7 +1034,6 @@ class Db
      *
      * @param string $type
      * @param Connection|null $db
-     * @return bool
      * @throws NotSupportedException
      */
     public static function isTypeSupported(string $type, ?Connection $db = null): bool
@@ -1431,7 +1414,6 @@ class Db
      * @param string $table
      * @param string $uid
      * @param Connection|null $db The database connection to use
-     * @return int|null
      * @since 3.1.0
      */
     public static function idByUid(string $table, string $uid, ?Connection $db = null): ?int
@@ -1477,7 +1459,6 @@ class Db
      * @param string $table
      * @param int $id
      * @param Connection|null $db The database connection to use
-     * @return string|null
      * @since 3.1.0
      */
     public static function uidById(string $table, int $id, ?Connection $db = null): ?string
@@ -1570,7 +1551,6 @@ class Db
      * https://dev.mysql.com/doc/refman/5.7/en/time-zone-support.html for more info.
      *
      * @param Connection|null $db
-     * @return bool
      * @since 3.6.16
      */
     public static function supportsTimeZones(?Connection $db = null): bool
@@ -1598,7 +1578,6 @@ class Db
      * ```
      *
      * @param string $url
-     * @return array
      * @since 3.4.0
      */
     public static function url2config(string $url): array
@@ -1653,8 +1632,6 @@ class Db
 
     /**
      * Returns the main application's DB connection.
-     *
-     * @return Connection
      */
     private static function db(): Connection
     {
@@ -1759,7 +1736,6 @@ class Db
     /**
      * @param string $column
      * @param array $values
-     * @return array
      */
     private static function _inCondition(string $column, array $values): array
     {
@@ -1833,7 +1809,6 @@ class Db
      * @param QueryInterface $query
      * @param int $batchSize
      * @param bool $each
-     * @return BatchQueryResult
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {
@@ -1957,7 +1932,6 @@ class Db
      * Returns a table name with curly brackets and percent sign removed.
      *
      * @param string $name
-     * @return string
      * @since 4.4.0
      */
     public static function rawTableShortName(string $name): string

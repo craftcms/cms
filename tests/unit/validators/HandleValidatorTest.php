@@ -69,9 +69,6 @@ class HandleValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function handleValidationDataProvider(): array
     {
         return [

@@ -177,7 +177,6 @@ class DirectiveTest extends TestCase
      * @param string $className
      * @phpstan-param class-string<Directive> $className
      * @param array $arguments
-     * @return string
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {

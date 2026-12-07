@@ -452,7 +452,6 @@ abstract class BaseOptionsField extends Field implements
      * @param mixed $value
      * @param array $selectedValues
      * @param bool $selectedBlankOption
-     * @return bool
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
@@ -631,7 +630,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Returns whether the field type supports storing multiple selected options.
      *
-     * @return bool
      * @see multi
      */
     public function getIsMultiOptionsField(): bool
@@ -679,8 +677,6 @@ abstract class BaseOptionsField extends Field implements
 
     /**
      * Returns the label for the Options setting.
-     *
-     * @return string
      */
     protected function optionsSettingLabel(): string
     {
@@ -707,8 +703,6 @@ abstract class BaseOptionsField extends Field implements
      *   ['label' => 'Banana', 'value' => 'banana'],
      * ]
      * ```
-     *
-     * @return array
      */
     protected function options(): array
     {
@@ -722,7 +716,6 @@ abstract class BaseOptionsField extends Field implements
      * @param mixed $value The field’s value. This will either be the [[normalizeValue()|normalized value]],
      * raw POST data (i.e. if there was a validation error), or null
      * @param ElementInterface|null $element The element the field is associated with, if there is one
-     * @return array
      */
     protected function translatedOptions(bool $encode = false, mixed $value = null, ?ElementInterface $element = null): array
     {
@@ -776,7 +769,6 @@ abstract class BaseOptionsField extends Field implements
      * Base64-encodes a value.
      *
      * @param OptionData|MultiOptionsFieldData|string|null $value
-     * @return string|array|null
      * @since 4.0.6
      */
     protected function encodeValue(OptionData|MultiOptionsFieldData|string|null $value): string|array|null

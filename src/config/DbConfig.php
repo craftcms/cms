@@ -364,7 +364,6 @@ class DbConfig extends BaseConfig
      * ])
      * ```
      * @param array $value
-     * @return self
      * @see $attributes
      * @since 4.2.0
      */
@@ -396,7 +395,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string $value
-     * @return self
      * @see $charset
      * @since 4.2.0
      */
@@ -409,7 +407,6 @@ class DbConfig extends BaseConfig
     /**
      * Returns the normalized charset.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getCharset(): string
@@ -448,7 +445,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @see $collation
      * @since 4.2.0
      */
@@ -472,7 +468,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @see $dsn
      * @since 4.2.0
      */
@@ -500,7 +495,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string $value
-     * @return self
      * @see $password
      * @since 4.2.0
      */
@@ -523,7 +517,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @see $schema
      * @see https://www.postgresql.org/docs/8.2/static/ddl-schemas.html
      * @since 4.2.0
@@ -547,7 +540,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param bool $value
-     * @return self
      * @see $setSchemaOnConnect
      * @since 4.2.0
      */
@@ -566,7 +558,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $tablePrefix
      * @since 4.2.0
@@ -592,7 +583,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string $value
-     * @return self
      * @see $user
      * @since 4.2.0
      */
@@ -617,7 +607,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param bool $value
-     * @return self
      * @see $useUnbufferedConnections
      * @since 4.2.0
      */
@@ -637,7 +626,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @see $url
      * @since 4.2.0
      */
@@ -659,7 +647,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $driver
      * @since 4.2.0
@@ -679,7 +666,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $server
      * @since 4.2.0
@@ -699,7 +685,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param int|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $port
      * @since 4.2.0
@@ -720,7 +705,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $unixSocket
      * @since 4.2.0
@@ -740,7 +724,6 @@ class DbConfig extends BaseConfig
      * ```
      *
      * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $database
      * @since 4.2.0

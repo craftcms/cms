@@ -1617,9 +1617,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, StringHelper::unescapeShortcodes($str));
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataDataProvider(): array
     {
         return [
@@ -1636,9 +1633,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataDataProvider(): array
     {
         return [
@@ -1655,9 +1649,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTitleCaseDataProvider(): array
     {
         return [
@@ -1678,9 +1669,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toLowerCaseDataProvider(): array
     {
         return [
@@ -1701,9 +1689,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfDataProvider(): array
     {
         return [
@@ -1730,9 +1715,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelCaseDataProvider(): array
     {
         return [
@@ -1746,9 +1728,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithDataProvider(): array
     {
         return [
@@ -1765,9 +1744,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function uppercaseFirstDataProvider(): array
     {
         return [
@@ -1779,7 +1755,6 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @throws \Exception
      */
     public static function uuidDataProvider(): array
@@ -1801,9 +1776,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripHtmlDataProvider(): array
     {
         return [
@@ -1816,9 +1788,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstDataProvider(): array
     {
         return [
@@ -1831,9 +1800,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toAsciiDataProvider(): array
     {
         return [
@@ -1847,9 +1813,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsAsArrayDataProvider(): array
     {
         return [
@@ -1861,9 +1824,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4DataProvider(): array
     {
         return [
@@ -1879,9 +1839,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeCaseDataProvider(): array
     {
         return [
@@ -1894,9 +1851,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function delimitDataProvider(): array
     {
         return [
@@ -1910,9 +1864,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function splitDataProvider(): array
     {
         return [
@@ -1926,9 +1877,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function whitespaceDataProvider(): array
     {
         return [
@@ -1946,9 +1894,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function collapseWhitespaceDataProvider(): array
     {
         return [
@@ -1962,9 +1907,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringWithCharsDataProvider(): array
     {
         return [
@@ -1978,9 +1920,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4EncodingDataProvider(): array
     {
         return [
@@ -1994,9 +1933,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertToUtf8DataProvider(): array
     {
         return [
@@ -2011,9 +1947,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertLineBreaksDataProvider(): array
     {
         return [
@@ -2024,9 +1957,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encDecDataProvider(): array
     {
         return [
@@ -2036,9 +1966,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterFirstDataProvider(): array
     {
         return [
@@ -2071,9 +1998,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterLastDataProvider(): array
     {
         return [
@@ -2103,9 +2027,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toStringDataProvider(): array
     {
         return [
@@ -2118,9 +2039,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringDataProvider(): array
     {
         return [
@@ -2130,9 +2048,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toPascalCaseDataProvider(): array
     {
         return [
@@ -2149,9 +2064,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toCamelCaseDataProvider(): array
     {
         return [
@@ -2168,9 +2080,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toKebabCaseDataProvider(): array
     {
         return [
@@ -2188,9 +2097,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function linesDataProvider(): array
     {
         return [
@@ -2222,9 +2128,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstLineDataProvider(): array
     {
         return [
@@ -2257,9 +2160,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toUppercaseDataProvider(): array
     {
         return [
@@ -2284,9 +2184,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toHandleDataProvider(): array
     {
         return [
@@ -2302,9 +2199,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimDataProvider(): array
     {
         return [
@@ -2317,9 +2211,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -2328,9 +2219,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function atDataProvider(): array
     {
         return [
@@ -2345,9 +2233,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function betweenDataProvider(): array
     {
         return [
@@ -2370,9 +2255,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelizeDataProvider(): array
     {
         return [
@@ -2398,9 +2280,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsDataProvider(): array
     {
         return [
@@ -2410,9 +2289,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsAllDataProvider(): array
     {
         // One needle
@@ -2453,9 +2329,6 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsAnyDataProvider(): array
     {
         // One needle
@@ -2499,9 +2372,6 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsNewlinesDataProvider(): array
     {
         return [
@@ -2517,9 +2387,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -2547,9 +2414,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function countSubstrDataProvider(): array
     {
         return [
@@ -2571,9 +2435,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function dasherizeDataProvider(): array
     {
         return [
@@ -2599,9 +2460,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithAnyDataProvider(): array
     {
         return [
@@ -2619,9 +2477,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureLeftDataProvider(): array
     {
         return [
@@ -2638,9 +2493,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureRightDataProvider(): array
     {
         return [
@@ -2657,9 +2509,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeDataProvider(): array
     {
         return [
@@ -2672,9 +2521,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasLowerCaseDataProvider(): array
     {
         return [
@@ -2693,9 +2539,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasUpperCaseDataProvider(): array
     {
         return [
@@ -2714,9 +2557,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlDecodeDataProvider(): array
     {
         return [
@@ -2728,9 +2568,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlEncodeDataProvider(): array
     {
         return [
@@ -2742,9 +2579,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeDataProvider(): array
     {
         return [
@@ -2754,9 +2588,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfLastDataProvider(): array
     {
         return [
@@ -2783,9 +2614,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function insertDataProvider(): array
     {
         return [
@@ -2800,9 +2628,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphaDataProvider(): array
     {
         return [
@@ -2819,9 +2644,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphanumericDataProvider(): array
     {
         return [
@@ -2841,9 +2663,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBase64DataProvider(): array
     {
         return [
@@ -2856,9 +2675,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBlankDataProvider(): array
     {
         return [
@@ -2880,9 +2696,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isHexadecimalDataProvider(): array
     {
         return [
@@ -2902,9 +2715,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isJsonDataProvider(): array
     {
         return [
@@ -2931,9 +2741,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isLowerCaseDataProvider(): array
     {
         return [
@@ -2948,9 +2755,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isDataProvider(): array
     {
         return [
@@ -2970,9 +2774,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSerializedDataProvider(): array
     {
         return [
@@ -2986,9 +2787,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isUpperCaseDataProvider(): array
     {
         return [
@@ -3003,9 +2801,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lastDataProvider(): array
     {
         return [
@@ -3024,9 +2819,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lengthDataProvider(): array
     {
         return [
@@ -3037,9 +2829,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonPrefixDataProvider(): array
     {
         return [
@@ -3056,9 +2845,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSubstringDataProvider(): array
     {
         return [
@@ -3075,9 +2861,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSuffixDataProvider(): array
     {
         return [
@@ -3094,9 +2877,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerCaseFirstDataProvider(): array
     {
         return [
@@ -3108,9 +2888,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function offsetExistsDataProvider(): array
     {
         return [
@@ -3123,9 +2900,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padBothDataProvider(): array
     {
         return [
@@ -3143,9 +2917,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padLeftDataProvider(): array
     {
         return [
@@ -3159,9 +2930,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padDataProvider(): array
     {
         return [
@@ -3187,9 +2955,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padRightDataProvider(): array
     {
         return [
@@ -3203,9 +2968,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -3214,9 +2976,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function regexReplaceDataProvider(): array
     {
         return [
@@ -3232,9 +2991,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlBreakDataProvider(): array
     {
         return [
@@ -3251,9 +3007,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlDataProvider(): array
     {
         return [
@@ -3266,9 +3019,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeLeftDataProvider(): array
     {
         return [
@@ -3287,9 +3037,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeRightDataProvider(): array
     {
         return [
@@ -3308,9 +3055,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeXssDataProvider(): array
     {
         return [
@@ -3329,9 +3073,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emptyDataProvider(): array
     {
         return [
@@ -3355,9 +3096,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function repeatDataProvider(): array
     {
         return [
@@ -3371,9 +3109,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceAllDataProvider(): array
     {
         return [
@@ -3405,9 +3140,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceBeginningDataProvider(): array
     {
         return [
@@ -3430,9 +3162,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceFirstDataProvider(): array
     {
         return [
@@ -3455,9 +3184,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceLastDataProvider(): array
     {
         return [
@@ -3479,9 +3205,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceEndingDataProvider(): array
     {
         return [
@@ -3504,9 +3227,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceDataProvider(): array
     {
         return [
@@ -3541,9 +3261,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function reverseDataProvider(): array
     {
         return [
@@ -3555,9 +3272,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function safeTruncateDataProvider(): array
     {
         return [
@@ -3585,9 +3299,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortenAfterWordDataProvider(): array
     {
         return [
@@ -3598,9 +3309,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shuffleDataProvider(): array
     {
         return [
@@ -3610,9 +3318,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sliceDataProvider(): array
     {
         return [
@@ -3635,9 +3340,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function slugifyDataProvider(): array
     {
         return [
@@ -3645,9 +3347,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeizeDataProvider(): array
     {
         return [
@@ -3674,9 +3373,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithDataProvider(): array
     {
         return [
@@ -3694,9 +3390,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithAnyDataProvider(): array
     {
         return [
@@ -3715,9 +3408,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripWhitespaceDataProvider(): array
     {
         return [
@@ -3736,9 +3426,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataProvider(): array
     {
         return [
@@ -3754,9 +3441,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function surroundDataProvider(): array
     {
         return [
@@ -3768,9 +3452,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataProvider(): array
     {
         return [
@@ -3781,9 +3462,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function tidyDataProvider(): array
     {
         return [
@@ -3794,9 +3472,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeDataProvider(): array
     {
         return [
@@ -3807,9 +3482,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTransliterateDataProvider(): array
     {
         return [
@@ -3832,9 +3504,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toBooleanDataProvider(): array
     {
         return [
@@ -3856,9 +3525,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toSpacesDataProvider(): array
     {
         return [
@@ -3871,9 +3537,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTabsDataProvider(): array
     {
         return [
@@ -3885,9 +3548,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimLeftDataProvider(): array
     {
         return [
@@ -3907,9 +3567,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimRightDataProvider(): array
     {
         return [
@@ -3929,9 +3586,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function truncateDataProvider(): array
     {
         return [
@@ -3960,9 +3614,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function underscoredDataProvider(): array
     {
         return [
@@ -3985,9 +3636,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperCamelizeDataProvider(): array
     {
         return [
@@ -4007,9 +3655,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strBeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4036,9 +3681,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strEndsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4065,9 +3707,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIbeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4095,9 +3734,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIendsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4125,9 +3761,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeForHumansDataProvider(): array
     {
         return [
@@ -4242,9 +3875,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function beforeLastDataProvider(): array
     {
         return [
@@ -4276,9 +3906,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idnToUtf8EmailDataProvider(): array
     {
         return [
@@ -4287,9 +3914,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emojiToShortcodesDataProvider(): array
     {
         return [
@@ -4298,9 +3922,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortcodesToEmojiDataProvider(): array
     {
         return [
@@ -4309,9 +3930,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeShortcodesDataProvider(): array
     {
         return [
@@ -4319,9 +3937,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function unescapeShortcodesDataProvider(): array
     {
         return [

@@ -170,8 +170,6 @@ class Cp extends Component
 
     /**
      * Returns the Craft Console account URL.
-     *
-     * @return string
      */
     public function craftIdAccountUrl(): string
     {
@@ -217,7 +215,6 @@ class Cp extends Component
      * {% set selectedSubnavItem = 'orders' %}
      * ```
      *
-     * @return array
      * @throws InvalidConfigException
      */
     public function nav(): array
@@ -417,8 +414,6 @@ class Cp extends Component
 
     /**
      * Returns the list of settings.
-     *
-     * @return array
      */
     public function settings(): array
     {
@@ -529,8 +524,6 @@ class Cp extends Component
 
     /**
      * Returns whether the control panel alerts are cached.
-     *
-     * @return bool
      */
     public function areAlertsCached(): bool
     {
@@ -540,8 +533,6 @@ class Cp extends Component
 
     /**
      * Returns an array of alerts to display in the control panel.
-     *
-     * @return array
      */
     public function getAlerts(): array
     {
@@ -551,7 +542,6 @@ class Cp extends Component
     /**
      * Returns info about the active trials.
      *
-     * @return array|null
      * @internal
      */
     public function trialInfo(): ?array
@@ -685,7 +675,6 @@ class Cp extends Component
      * Returns environment variable options for a select input.
      *
      * @param array|null $allowedValues
-     * @return array
      * @since 3.7.22
      */
     public function getEnvOptions(?array $allowedValues = null): array
@@ -727,7 +716,6 @@ class Cp extends Component
     /**
      * Returns environment variable options for a boolean menu.
      *
-     * @return array
      * @since 3.7.22
      */
     public function getBooleanEnvOptions(): array
@@ -761,7 +749,6 @@ class Cp extends Component
      * Returns environment variable options for a language menu.
      *
      * @param bool $appOnly Whether to limit the env options to those that match available app locales
-     * @return array
      * @since 5.0.0
      */
     public function getLanguageEnvOptions(bool $appOnly = false): array
@@ -803,7 +790,6 @@ class Cp extends Component
 
     /**
      * @param array $options
-     * @return array
      */
     private function _envOptions(array $options): array
     {
@@ -821,7 +807,6 @@ class Cp extends Component
      * Returns all known time zones for a time zone input.
      *
      * @param DateTime|null $offsetDate The [[DateTime]] object that contains the date/time to compute time zone offsets from
-     * @return array
      * @since 3.7.0
      */
     public function getTimeZoneOptions(?DateTime $offsetDate = null): array
@@ -881,7 +866,6 @@ class Cp extends Component
      * @param bool $showLocaleIds Whether to show the hint as locale id; e.g. en, en-GB
      * @param bool $showLocalizedNames Whether to show the hint as localizes names; e.g. English, English (United Kingdom)
      * @param bool $appLocales Whether to limit the returned locales to just app locales (cp translation options) or show them all
-     * @return array
      * @since 5.0.0
      */
     public function getLanguageOptions(
@@ -934,7 +918,6 @@ class Cp extends Component
     /**
      * Returns all options for a filesystem input.
      *
-     * @return array
      * @since 4.0.0
      */
     public function getFsOptions(): array
@@ -952,7 +935,6 @@ class Cp extends Component
     /**
      * Returns all options for a volume input.
      *
-     * @return array
      * @since 4.0.0
      */
     public function getVolumeOptions(): array
@@ -971,7 +953,6 @@ class Cp extends Component
      * Returns ASCII character mappings for the given language, if it differs from the application language.
      *
      * @param string $language
-     * @return array|null
      * @since 3.1.9
      */
     public function getAsciiCharMap(string $language): ?array
@@ -1084,7 +1065,6 @@ class Cp extends Component
      * Prepares form actions
      *
      * @param array|null $formActions
-     * @return array|null
      * @since 3.6.10
      */
     public function prepFormActions(?array $formActions): ?array
@@ -1106,7 +1086,6 @@ class Cp extends Component
      *
      * @param string $input The input HTML or template path. If passing a template path, it must begin with `template:`.
      * @param array $config
-     * @return string
      * @throws TemplateLoaderException if $input begins with `template:` and is followed by an invalid template path
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.24
@@ -1121,7 +1100,6 @@ class Cp extends Component
      *
      * @param FieldLayout $fieldLayout
      * @param array $config
-     * @return string
      * @since 4.0.0
      * @deprecated in 5.5.0. The `fieldLayoutDesigner()` global CP function should be used instead.
      */

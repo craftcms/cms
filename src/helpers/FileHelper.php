@@ -109,7 +109,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $to The target path.
      * @param string|null $from The source location. Defaults to the current working directory.
      * @param string $ds the directory separator to be used in the normalized result. Defaults to `DIRECTORY_SEPARATOR`.
-     * @return string
      * @since 4.3.5
      */
     public static function absolutePath(
@@ -141,7 +140,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $path the path to check
      * @param string $parentPath the parent path that `$path` should be within
-     * @return bool
      */
     public static function isWithin(string $path, string $parentPath): bool
     {
@@ -395,7 +393,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * Returns whether a MIME type can be trusted, or whether we should double-check based on the file extension.
      *
      * @param string $mimeType
-     * @return bool
      * @since 3.1.7
      */
     public static function canTrustMimeType(string $mimeType): bool
@@ -419,7 +416,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      */
     public static function isSvg(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
     {
@@ -436,7 +432,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      * @since 3.0.9
      */
     public static function isGif(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
@@ -693,7 +688,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $dir the source directory to check for changes in
      * @param string $ref the reference directory
-     * @return bool
      * @throws InvalidArgumentException if $dir or $ref isn't a directory
      * @throws ErrorException if we can't get a handle on $src
      */
@@ -731,8 +725,6 @@ class FileHelper extends \yii\helpers\FileHelper
 
     /**
      * Returns whether file locks can be used when writing to files.
-     *
-     * @return bool
      */
     public static function useFileLocks(): bool
     {
@@ -888,7 +880,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $mimeType
      * @param bool $preferShort
      * @param string|null $magicFile
-     * @return string
      * @throws InvalidArgumentException if no known extensions exist for the given MIME type.
      * @since 3.5.15
      */

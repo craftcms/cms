@@ -69,9 +69,6 @@ class PageRenderChecksCest
         }
     }
 
-    /**
-     * @return array
-     */
     protected function pagesDataProvider(): array
     {
         return [

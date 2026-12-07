@@ -546,7 +546,6 @@ class UsersTest extends TestCase
     /**
      * @param array $collumns
      * @param array $conditions
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -559,7 +558,6 @@ class UsersTest extends TestCase
 
     /**
      * @param int|null $userId
-     * @return array|null
      */
     protected function getUserQuery(?int $userId): ?array
     {
@@ -572,7 +570,6 @@ class UsersTest extends TestCase
 
     /**
      * @param int|null $userId
-     * @return User|null
      */
     protected function getUser(?int $userId): ?User
     {

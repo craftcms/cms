@@ -30,9 +30,6 @@ class QueryParamTest extends TestCase
         self::assertEquals($expected, QueryParam::toArray($value));
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $date = new DateTime();
@@ -64,9 +61,6 @@ class QueryParamTest extends TestCase
         self::assertEquals($expectedValues, $values);
     }
 
-    /**
-     * @return array
-     */
     public static function extractOperatorDataProvider(): array
     {
         return [

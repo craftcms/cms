@@ -77,7 +77,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
      *
      * @param string $category
      * @param string $language
-     * @return array
      * @throws Exception
      */
     private function _loadOverrideMessages(string $category, string $language): array

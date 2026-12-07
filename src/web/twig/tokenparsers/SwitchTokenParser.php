@@ -97,7 +97,6 @@ class SwitchTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideIfFork(Token $token): bool
     {
@@ -106,7 +105,6 @@ class SwitchTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideIfEnd(Token $token): bool
     {

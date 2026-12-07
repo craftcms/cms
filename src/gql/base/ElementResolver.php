@@ -34,7 +34,6 @@ abstract class ElementResolver extends Resolver
      * @param array $arguments
      * @param mixed $context
      * @param ResolveInfo $resolveInfo
-     * @return mixed
      */
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -60,7 +59,6 @@ abstract class ElementResolver extends Resolver
      * @param array $arguments
      * @param array|null $context
      * @param ResolveInfo $resolveInfo
-     * @return mixed
      */
     public static function resolveCount(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): mixed
     {
@@ -75,7 +73,6 @@ abstract class ElementResolver extends Resolver
      * @param array $arguments
      * @param array|null $context
      * @param ResolveInfo $resolveInfo
-     * @return ElementQuery|ElementCollection
      */
     protected static function prepareElementQuery(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): ElementQuery|ElementCollection
     {
@@ -148,7 +145,6 @@ abstract class ElementResolver extends Resolver
      * @param mixed $source The source. Null if top-level field being resolved.
      * @param array $arguments Arguments to apply to the query.
      * @param string|null $fieldName Field name to resolve on the source, if not a top-level resolution.
-     * @return mixed
      */
     abstract protected static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed;
 
@@ -161,7 +157,6 @@ abstract class ElementResolver extends Resolver
      * requiring `prepareQuery()` itself to be public.
      *
      * @param array $arguments Arguments to apply to the query.
-     * @return mixed
      */
     public static function prepareRootQuery(array $arguments): mixed
     {

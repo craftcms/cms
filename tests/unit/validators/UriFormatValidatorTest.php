@@ -55,9 +55,6 @@ class UriFormatValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         return [

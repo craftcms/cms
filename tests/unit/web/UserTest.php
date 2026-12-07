@@ -259,17 +259,11 @@ class UserTest extends TestCase
         ]);
     }
 
-    /**
-     * @return UserElement|null
-     */
     private function _getUser(): ?UserElement
     {
         return Craft::$app->getUsers()->getUserById(1);
     }
 
-    /**
-     * @return mixed
-     */
     private function _getUsernameCookieName(): mixed
     {
         return Craft::$app->getUser()->usernameCookie['name'];

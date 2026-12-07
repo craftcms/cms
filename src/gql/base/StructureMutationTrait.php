@@ -54,7 +54,6 @@ trait StructureMutationTrait
      * Get the related element.
      *
      * @param int $elementId
-     * @return ElementInterface
      */
     protected function getRelatedElement(int $elementId): ElementInterface
     {

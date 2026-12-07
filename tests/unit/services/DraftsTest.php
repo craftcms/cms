@@ -49,9 +49,6 @@ class DraftsTest extends TestCase
      */
     protected Revisions $revisions;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -173,7 +170,6 @@ class DraftsTest extends TestCase
     /**
      * @param string $entryTitle
      * @param array $changes
-     * @return array
      * @throws ElementNotFoundException
      * @throws Exception
      * @throws InvalidElementException
@@ -215,7 +211,6 @@ class DraftsTest extends TestCase
 
     /**
      * @param Entry $entry
-     * @return Entry
      * @throws Throwable
      */
     protected function _setupEntryDraft(Entry $entry): Entry

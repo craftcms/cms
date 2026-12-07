@@ -37,9 +37,6 @@ class ColorEnumTest extends TestCase
         self::assertSame($expected, Color::from($color)->cssVar($shade));
     }
 
-    /**
-     * @return array
-     */
     public static function getCssVarDataProvider(): array
     {
         return [

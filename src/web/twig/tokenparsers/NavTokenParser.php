@@ -86,7 +86,6 @@ class NavTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideNavFork(Token $token): bool
     {
@@ -95,7 +94,6 @@ class NavTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideChildrenFork(Token $token): bool
     {
@@ -104,7 +102,6 @@ class NavTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideChildrenEnd(Token $token): bool
     {
@@ -113,7 +110,6 @@ class NavTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideNavEnd(Token $token): bool
     {

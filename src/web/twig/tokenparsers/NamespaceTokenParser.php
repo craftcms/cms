@@ -53,7 +53,6 @@ class NamespaceTokenParser extends AbstractTokenParser
 
     /**
      * @param Token $token
-     * @return bool
      */
     public function decideNamespaceEnd(Token $token): bool
     {

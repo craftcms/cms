@@ -9,7 +9,6 @@ class UrlTest extends TestCase
 {
     /**
      * @dataProvider validateValueDataProvider
-     * @return void
      */
     public function testValidateValue(string $value, bool $expected, array $config = []): void
     {

@@ -80,8 +80,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSetIds = craft.app.globals.allSetIds %}
      * ```
-     *
-     * @return array
      */
     public function getAllSetIds(): array
     {
@@ -99,8 +97,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSetIds = craft.app.globals.editableSetIds %}
      * ```
-     *
-     * @return array
      */
     public function getEditableSetIds(): array
     {
@@ -166,8 +162,6 @@ class Globals extends Component
      * ```twig
      * {% set total = craft.app.globals.totalSets %}
      * ```
-     *
-     * @return int
      */
     public function getTotalSets(): int
     {
@@ -185,8 +179,6 @@ class Globals extends Component
      * ```twig
      * {% set total = craft.app.globals.totalEditableSets %}
      * ```
-     *
-     * @return int
      */
     public function getTotalEditableSets(): int
     {
@@ -207,7 +199,6 @@ class Globals extends Component
      *
      * @param int $globalSetId
      * @param int|null $siteId
-     * @return GlobalSet|null
      */
     public function getSetById(int $globalSetId, ?int $siteId = null): ?GlobalSet
     {
@@ -244,7 +235,6 @@ class Globals extends Component
      * @param string $globalSetHandle
      * @param int|null $siteId
      * @param bool $withTrashed
-     * @return GlobalSet|null
      */
     public function getSetByHandle(string $globalSetHandle, ?int $siteId = null, bool $withTrashed = false): ?GlobalSet
     {
@@ -280,7 +270,6 @@ class Globals extends Component
      *
      * @param GlobalSet $globalSet The global set to be saved
      * @param bool $runValidation Whether the global set should be validated
-     * @return bool
      * @throws GlobalSetNotFoundException if $globalSet->id is invalid
      * @throws Throwable if reasons
      */
@@ -426,7 +415,6 @@ class Globals extends Component
      * Reorders global sets.
      *
      * @param array $setIds
-     * @return bool
      * @throws Throwable
      * @since 3.7.0
      */
@@ -557,7 +545,6 @@ class Globals extends Component
      *
      * @param string $uid
      * @param bool $withTrashed Whether to include trashed sections in search
-     * @return GlobalSetRecord
      */
     private function _getGlobalSetRecord(string $uid, bool $withTrashed = false): GlobalSetRecord
     {

@@ -369,9 +369,6 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::rawTableShortName($name));
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -544,9 +541,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSafeOrderByDataProvider(): array
     {
         return [
@@ -572,9 +566,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeParamDataProvider(): array
     {
         return [
@@ -593,9 +584,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeCommasDataProvider(): array
     {
         return [
@@ -605,9 +593,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeForLikeDataProvider(): array
     {
         return [
@@ -617,9 +602,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseColumnTypeDataProvider(): array
     {
         return [
@@ -629,9 +611,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getNumericalColumnTypeDataProvider(): array
     {
         return [
@@ -650,9 +629,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseColumnLengthDataProvider(): array
     {
         return [
@@ -666,9 +642,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getSimplifiedColumnTypeDataProvider(): array
     {
         return [
@@ -683,9 +656,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function deleteIfExistsDataProvider(): array
     {
         return [
@@ -713,9 +683,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function areColumnTypesCompatibleDataProvider(): array
     {
         return [
@@ -729,9 +696,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isNumericColumnTypeDataProvider(): array
     {
         return [
@@ -746,9 +710,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isTextualColumnTypeDataProvider(): array
     {
         return [
@@ -770,9 +731,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -785,9 +743,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getMaxAllowedValueForNumericColumnDataProvider(): array
     {
         return [
@@ -797,9 +752,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getMinAllowedValueForNumericColumnDataProvider(): array
     {
         return [

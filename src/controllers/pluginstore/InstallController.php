@@ -56,8 +56,6 @@ class InstallController extends BaseUpdaterController
 
     /**
      * Installs the plugin.
-     *
-     * @return YiiResponse
      */
     public function actionCraftInstall(): YiiResponse
     {
@@ -99,8 +97,6 @@ class InstallController extends BaseUpdaterController
     /**
      * Enables the plugin. Called if the plugin was already Craft-installed
      * before being installed from the Plugin Store, but it was disabled.
-     *
-     * @return YiiResponse
      */
     public function actionEnable(): YiiResponse
     {
@@ -111,8 +107,6 @@ class InstallController extends BaseUpdaterController
     /**
      * Updates the plugin. Called if the plugin was already Craft-installed
      * before being installed from the Plugin Store.
-     *
-     * @return YiiResponse
      */
     public function actionMigrate(): YiiResponse
     {

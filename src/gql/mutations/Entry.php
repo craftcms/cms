@@ -175,7 +175,6 @@ class Entry extends Mutation
      * @param Section $section
      * @param EntryTypeModel $entryType
      * @param bool $createSaveDraftMutation
-     * @return array
      * @throws InvalidConfigException
      */
     public static function createSaveMutations(
@@ -247,7 +246,6 @@ class Entry extends Mutation
      * @param ElementContainerFieldInterface $field
      * @param EntryTypeModel $entryType
      * @param bool $createSaveDraftMutation
-     * @return array
      * @throws InvalidConfigException
      */
     public static function createSaveMutationsForField(

@@ -75,7 +75,6 @@ class PluginController extends Controller
     /**
      * Lists all plugins.
      *
-     * @return int
      * @since 3.7.31
      */
     public function actionList(): int
@@ -116,7 +115,6 @@ class PluginController extends Controller
      * Installs a plugin.
      *
      * @param string|null $handle The plugin handle (omitted if --all provided).
-     * @return int
      */
     public function actionInstall(?string $handle = null, ?string $edition = null): int
     {
@@ -202,7 +200,6 @@ class PluginController extends Controller
      * Uninstalls a plugin.
      *
      * @param string|null $handle The plugin handle (omitted if --all provided).
-     * @return int
      */
     public function actionUninstall(?string $handle = null): int
     {
@@ -246,7 +243,6 @@ class PluginController extends Controller
      * Enables a plugin.
      *
      * @param string|null $handle The plugin handle (omitted if --all provided).
-     * @return int
      */
     public function actionEnable(?string $handle = null): int
     {
@@ -278,7 +274,6 @@ class PluginController extends Controller
      * Disables a plugin.
      *
      * @param string|null $handle The plugin handle (omitted if --all provided).
-     * @return int
      */
     public function actionDisable(?string $handle = null): int
     {
@@ -310,7 +305,6 @@ class PluginController extends Controller
      * Process installing plugin by handle
      *
      * @param null|string $handle
-     * @return int
      */
     private function _installPluginByHandle(?string $handle, ?string $edition = null): int
     {
@@ -349,7 +343,6 @@ class PluginController extends Controller
      * Process uninstalling plugin by handle
      *
      * @param string $handle
-     * @return int
      */
     private function _uninstallPluginByHandle(?string $handle = null): int
     {
@@ -392,7 +385,6 @@ class PluginController extends Controller
      * Process enabling plugin by handle
      *
      * @param string $handle
-     * @return int
      */
     private function _enablePluginByHandle(?string $handle = null): int
     {
@@ -431,7 +423,6 @@ class PluginController extends Controller
      * Process disabling plugin by handle
      *
      * @param string|null $handle
-     * @return int
      */
     private function _disablePluginByHandle(?string $handle = null): int
     {
@@ -471,7 +462,6 @@ class PluginController extends Controller
      * @param string $noPlugins
      * @param string $prompt
      * @param callable|null $filterCallback
-     * @return string|int
      */
     private function _pluginPrompt(string $tableMessage, string $noPlugins, string $prompt, ?callable $filterCallback): int|string
     {
@@ -509,7 +499,6 @@ class PluginController extends Controller
 
     /**
      * @param bool $value
-     * @return string
      */
     private function _boolToString(bool $value): string
     {

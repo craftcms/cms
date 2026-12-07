@@ -182,7 +182,6 @@ class Matrix extends Field implements
      * Returns the “Default Table Columns” options for the given entry types.
      *
      * @param EntryType[] $entryTypes
-     * @return array
      * @since 5.0.0
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
@@ -1204,7 +1203,6 @@ JS;
      * @param EntryQuery|ElementCollection|null $value
      * @param ElementInterface|null $owner
      * @param bool $static
-     * @return string
      */
     private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {

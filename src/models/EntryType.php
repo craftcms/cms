@@ -395,8 +395,6 @@ JS, [
 
     /**
      * Use the handle as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -453,7 +451,6 @@ JS, [
     /**
      * Returns the entry type’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
@@ -490,7 +487,6 @@ JS, [
     /**
      * Returns the entry type’s usage info, possibly with name and handle override values.
      *
-     * @return array
      * @since 5.6.0
      */
     public function getUsageConfig(): array

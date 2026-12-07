@@ -171,7 +171,6 @@ class Dashboard extends Component
      * so it can be used to check the user’s existing widgets.
      *
      * @param string $type The widget type
-     * @return bool
      * @since 5.12.2
      */
     public function isWidgetTypeAvailable(string $type): bool
@@ -387,7 +386,6 @@ class Dashboard extends Component
      *
      * @param int $widgetId
      * @param int $colspan
-     * @return bool
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
     {
@@ -438,7 +436,6 @@ class Dashboard extends Component
      * Gets a widget's record.
      *
      * @param int|null $widgetId
-     * @return WidgetRecord
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
     {
@@ -503,9 +500,6 @@ class Dashboard extends Component
         return $widgets;
     }
 
-    /**
-     * @return Query
-     */
     private function _createWidgetsQuery(): Query
     {
         return (new Query())

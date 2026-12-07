@@ -55,8 +55,6 @@ class Updates extends Component
 
     /**
      * Returns whether the update info is cached.
-     *
-     * @return bool
      */
     public function getIsUpdateInfoCached(): bool
     {
@@ -65,7 +63,6 @@ class Updates extends Component
 
     /**
      * @param bool $check Whether to check for updates if they aren't cached already
-     * @return int
      */
     public function getTotalAvailableUpdates(bool $check = false): int
     {
@@ -79,7 +76,6 @@ class Updates extends Component
      * Returns whether a critical update is available.
      *
      * @param bool $check Whether to check for updates if they aren't cached already
-     * @return bool
      */
     public function getIsCriticalUpdateAvailable(bool $check = false): bool
     {
@@ -91,7 +87,6 @@ class Updates extends Component
 
     /**
      * @param bool $refresh
-     * @return UpdatesModel
      */
     public function getUpdates(bool $refresh = false): UpdatesModel
     {
@@ -119,7 +114,6 @@ class Updates extends Component
      * Caches new update info.
      *
      * @param array $updateData
-     * @return UpdatesModel
      * @since 3.3.16
      */
     public function cacheUpdates(array $updateData): UpdatesModel
@@ -134,7 +128,6 @@ class Updates extends Component
 
     /**
      * @param PluginInterface $plugin
-     * @return bool
      * @deprecated in 3.7.13. Use [[\craft\services\Plugins::updatePluginVersionInfo()]] instead.
      */
     public function setNewPluginInfo(PluginInterface $plugin): bool
@@ -154,7 +147,6 @@ class Updates extends Component
      * Returns whether there are any pending migrations.
      *
      * @param bool $includeContent Whether pending content migrations should be considered
-     * @return bool
      * @since 3.5.15
      */
     public function getAreMigrationsPending(bool $includeContent = false): bool
@@ -275,7 +267,6 @@ class Updates extends Component
     /**
      * Returns whether any Craft or plugin updates are pending.
      *
-     * @return bool
      * @since 3.6.15
      */
     public function getIsUpdatePending(): bool
@@ -286,7 +277,6 @@ class Updates extends Component
     /**
      * Returns whether a plugin needs to run a database update.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsPluginUpdatePending(): bool
@@ -304,8 +294,6 @@ class Updates extends Component
 
     /**
      * Returns whether a different Craft version has been uploaded.
-     *
-     * @return bool
      */
     public function getHasCraftVersionChanged(): bool
     {
@@ -315,8 +303,6 @@ class Updates extends Component
     /**
      * Returns true if the version stored in craft_info is less than the minimum required version on the file system.
      * This effectively makes sure that a user cannot manually update past a manual breakpoint.
-     *
-     * @return bool
      */
     public function getWasCraftBreakpointSkipped(): bool
     {
@@ -325,8 +311,6 @@ class Updates extends Component
 
     /**
      * Returns whether the uploaded DB schema is equal to or greater than the installed schema.
-     *
-     * @return bool
      */
     public function getIsCraftSchemaVersionCompatible(): bool
     {
@@ -338,7 +322,6 @@ class Updates extends Component
     /**
      * Returns whether Craft needs to run any database migrations.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsCraftUpdatePending(): bool
@@ -353,8 +336,6 @@ class Updates extends Component
 
     /**
      * Updates the Craft version info in the craft_info table.
-     *
-     * @return bool
      */
     public function updateCraftVersionInfo(): bool
     {

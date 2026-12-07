@@ -45,9 +45,6 @@ class GcTest extends TestCase
      */
     protected Gc $gc;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -360,7 +357,6 @@ class GcTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Other GC tables
      */
     public static function gcDataProvider(): array

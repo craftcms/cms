@@ -116,8 +116,6 @@ class Raster extends Image
 
     /**
      * Return the Imagine Image instance
-     *
-     * @return AbstractImage|null
      */
     public function getImagineImage(): ?AbstractImage
     {
@@ -660,7 +658,6 @@ class Raster extends Image
      * Returns EXIF metadata for a file by its path.
      *
      * @param string $filePath
-     * @return array
      */
     public function getExifMetadata(string $filePath): array
     {
@@ -698,7 +695,6 @@ class Raster extends Image
      *
      * @param string $text
      * @param int $angle
-     * @return BoxInterface
      * @throws ImageException if attempting to create text box with no font properties
      */
     public function getTextBox(string $text, int $angle = 0): BoxInterface
@@ -802,9 +798,6 @@ class Raster extends Image
         return $this->_autoGuessImageQuality($tempFileName, $originalSize, $extension, $midQuality, $maxQuality, $step);
     }
 
-    /**
-     * @return string
-     */
     private function _getResizeFilter(): string
     {
         return (Craft::$app->getImages()->getIsGd() ? ImageInterface::FILTER_UNDEFINED : ImageInterface::FILTER_LANCZOS);
@@ -815,7 +808,6 @@ class Raster extends Image
      *
      * @param int|null $quality
      * @param string|null $extension
-     * @return array
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array
     {

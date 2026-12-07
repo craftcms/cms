@@ -294,7 +294,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns whether full exception details should be shown for the current user.
      *
-     * @return bool
      * @since 4.9.0
      */
     public function showExceptionDetails(): bool

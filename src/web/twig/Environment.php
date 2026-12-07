@@ -56,7 +56,6 @@ class Environment extends TwigEnvironment
      * Returns the default escaper strategy to use based on the template name.
      *
      * @param string $name
-     * @return string|false
      */
     public function getDefaultEscaperStrategy(string $name): string|false
     {

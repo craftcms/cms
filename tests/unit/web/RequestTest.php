@@ -457,8 +457,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -499,9 +497,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getUserIpDataProvider(): array
     {
         return [
@@ -519,9 +514,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -532,9 +524,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -546,9 +535,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -558,9 +544,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -589,7 +572,6 @@ class RequestTest extends TestCase
      * @param string|null $name
      * @param mixed $defaultValue
      * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -599,7 +581,6 @@ class RequestTest extends TestCase
 
     /**
      * @param string $token
-     * @return mixed
      * @throws ReflectionException
      */
     private function _isCsrfValidForUser(string $token): mixed
@@ -608,7 +589,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @return mixed
      * @throws ReflectionException
      */
     private function _generateCsrfToken(): mixed

@@ -1322,7 +1322,6 @@ class ExtensionTest extends TestCase
      * @param string $renderString
      * @param array $variables
      * @param string $expected
-     * @return void
      * @throws LoaderError
      * @throws SyntaxError
      * @dataProvider addressFilterDataProvider
@@ -1570,9 +1569,6 @@ class ExtensionTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public function createFunctionDataProvider(): array
     {
         return [
@@ -1622,9 +1618,6 @@ class ExtensionTest extends TestCase
         $render($this->view);
     }
 
-    /**
-     * @return array
-     */
     public function createFunctionInStringTemplateDataProvider(): array
     {
         $create = '{{ create("stdClass") ? "created" : "not created" }}';

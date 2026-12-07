@@ -78,9 +78,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
         parent::__construct($config);
     }
 
-    /**
-     * @return string|null
-     */
     public function getStartDate(): ?string
     {
         return $this->_startDate;
@@ -94,9 +91,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
         $this->_startDate = ($value ? DateTimeHelper::toIso8601($value) : null);
     }
 
-    /**
-     * @return string|null
-     */
     public function getEndDate(): ?string
     {
         return $this->_endDate;
@@ -258,8 +252,6 @@ JS,
 
     /**
      * Returns the available range type options for the rule.
-     *
-     * @return array
      */
     protected function rangeTypeOptions(): array
     {
@@ -282,8 +274,6 @@ JS,
 
     /**
      * Returns the available period type options for the rule.
-     *
-     * @return array
      */
     protected function periodTypeOptions(): array
     {
@@ -312,8 +302,6 @@ JS,
 
     /**
      * Returns the rule’s value, prepped for [[\craft\helpers\Db::parseDateParam()]].
-     *
-     * @return array|string|null
      */
     protected function queryParamValue(): array|string|null
     {
@@ -357,7 +345,6 @@ JS,
      * Returns whether the condition rule matches the given value.
      *
      * @param DateTime|null $value
-     * @return bool
      * @throws Exception
      */
     protected function matchValue(?DateTime $value): bool

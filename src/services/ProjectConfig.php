@@ -499,7 +499,6 @@ class ProjectConfig extends Component
      *
      * @param callable $callback
      * @param bool $fromExternalConfig whether to find config items in the external config
-     * @return array
      * @since 5.0.0
      */
     public function find(callable $callback, bool $fromExternalConfig = false): array
@@ -681,7 +680,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external changes are currently being applied
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsApplyingExternalChanges(): bool
@@ -692,7 +690,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external project config files appear to exist.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getDoesExternalConfigExist(): bool
@@ -707,7 +704,6 @@ class ProjectConfig extends Component
      * If this is null, then `true` will be returned if there are *any* pending changes in external config.
      * @param bool $force Whether to check for changes even if it doesn’t look like anything has changed since
      * the last time [[ignorePendingChanges()]] has been called.
-     * @return bool
      */
     public function areChangesPending(?string $path = null, bool $force = false): bool
     {
@@ -799,8 +795,6 @@ class ProjectConfig extends Component
 
     /**
      * Updates cached config file modified times immediately.
-     *
-     * @return bool
      */
     public function updateParsedConfigTimes(): bool
     {
@@ -949,7 +943,6 @@ class ProjectConfig extends Component
     /**
      * Returns a summary of all pending config changes.
      *
-     * @return array
      * @deprecated in 5.9.19
      */
     public function getPendingChangeSummary(): array
@@ -975,7 +968,6 @@ class ProjectConfig extends Component
     /**
      * Get the list of applied changes
      *
-     * @return array
      * @since 5.1.0
      */
     public function getAppliedChanges(): array
@@ -990,7 +982,6 @@ class ProjectConfig extends Component
      *
      * @param array $issues Passed by reference and populated with issues on error in
      *                      the following format: `[$pluginName, $existingSchema, $incomingSchema]`
-     * @return bool
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
     {
@@ -1396,8 +1387,6 @@ class ProjectConfig extends Component
 
     /**
      * Retrieve a config file tree with modified times based on the main configuration file.
-     *
-     * @return int
      */
     private function _getConfigFileModifiedTime(): int
     {
@@ -1410,8 +1399,6 @@ class ProjectConfig extends Component
 
     /**
      * Load the config stored in the external storage.
-     *
-     * @return ReadOnlyProjectConfigData
      */
     private function _loadExternalConfig(): ReadOnlyProjectConfigData
     {
@@ -1466,7 +1453,6 @@ class ProjectConfig extends Component
      *
      * @param array|null $configData config data to use. If null, the config is fetched from the project config files.
      * @param bool $existsOnly whether to just return `true` or `false` depending on whether any changes are found.
-     * @return array|bool
      */
     private function _getPendingChanges(?array $configData = null, bool $existsOnly = false): bool|array
     {
@@ -1563,8 +1549,6 @@ class ProjectConfig extends Component
 
     /**
      * Figure out the entire list of yaml config files
-     *
-     * @return array
      */
     private function _getConfigFileList(): array
     {
@@ -1635,8 +1619,6 @@ class ProjectConfig extends Component
 
     /**
      * Create a Query object ready to retrieve internal project config values.
-     *
-     * @return Query
      */
     private function _createProjectConfigQuery(): Query
     {
@@ -1789,7 +1771,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether we have a record of issues writing out files to the project config folder.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getHadFileWriteIssues(): bool
@@ -1844,8 +1825,6 @@ class ProjectConfig extends Component
 
     /**
      * Get the external project config data.
-     *
-     * @return ReadOnlyProjectConfigData
      */
     protected function getExternalConfig(): ReadOnlyProjectConfigData
     {
@@ -1858,8 +1837,6 @@ class ProjectConfig extends Component
 
     /**
      * Get the internal project config data.
-     *
-     * @return ReadOnlyProjectConfigData
      */
     protected function getInternalConfig(): ReadOnlyProjectConfigData
     {
@@ -1872,8 +1849,6 @@ class ProjectConfig extends Component
 
     /**
      * Get the current working project config data.
-     *
-     * @return ProjectConfigData
      */
     protected function getCurrentWorkingConfig(): ProjectConfigData
     {
@@ -1889,8 +1864,6 @@ class ProjectConfig extends Component
 
     /**
      * Load the config stored in the Db
-     *
-     * @return ReadOnlyProjectConfigData
      */
     private function _loadInternalConfig(): ReadOnlyProjectConfigData
     {
@@ -1964,7 +1937,6 @@ class ProjectConfig extends Component
     /**
      * Returns the cache dependency that should be used for project config caches.
      *
-     * @return ExpressionDependency
      * @since 3.5.8
      */
     public function getCacheDependency(): ExpressionDependency
@@ -1978,7 +1950,6 @@ class ProjectConfig extends Component
      * Returns the system config array.
      *
      * @param array $data
-     * @return array
      */
     private function _systemConfig(array $data): array
     {
@@ -1988,8 +1959,6 @@ class ProjectConfig extends Component
 
     /**
      * Return site data config array.
-     *
-     * @return array
      */
     private function _getSiteGroupData(): array
     {
@@ -2002,8 +1971,6 @@ class ProjectConfig extends Component
 
     /**
      * Return site data config array.
-     *
-     * @return array
      */
     private function _getSiteData(): array
     {
@@ -2016,8 +1983,6 @@ class ProjectConfig extends Component
 
     /**
      * Return section data config array.
-     *
-     * @return array
      */
     private function _getSectionData(): array
     {
@@ -2032,7 +1997,6 @@ class ProjectConfig extends Component
      * Returns element source data.
      *
      * @param array $sourceConfigs
-     * @return array
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2053,8 +2017,6 @@ class ProjectConfig extends Component
 
     /**
      * Return entry type data config array.
-     *
-     * @return array
      */
     private function _getEntryTypeData(): array
     {
@@ -2067,8 +2029,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns filesystem config data.
-     *
-     * @return array
      */
     private function _getFsData(): array
     {
@@ -2082,8 +2042,6 @@ class ProjectConfig extends Component
 
     /**
      * Return field data config array.
-     *
-     * @return array
      */
     private function _getFieldData(): array
     {
@@ -2097,8 +2055,6 @@ class ProjectConfig extends Component
 
     /**
      * Return volume data config array.
-     *
-     * @return array
      */
     private function _getVolumeData(): array
     {
@@ -2114,7 +2070,6 @@ class ProjectConfig extends Component
      * Return user data config array.
      *
      * @param array $data
-     * @return array
      */
     private function _getUserData(array $data): array
     {
@@ -2142,8 +2097,6 @@ class ProjectConfig extends Component
 
     /**
      * Return addresses data config array.
-     *
-     * @return array
      */
     private function _getAddressesData(): array
     {
@@ -2162,8 +2115,6 @@ class ProjectConfig extends Component
 
     /**
      * Return category group data config array.
-     *
-     * @return array
      */
     private function _getCategoryGroupData(): array
     {
@@ -2176,8 +2127,6 @@ class ProjectConfig extends Component
 
     /**
      * Return tag group data config array.
-     *
-     * @return array
      */
     private function _getTagGroupData(): array
     {
@@ -2190,8 +2139,6 @@ class ProjectConfig extends Component
 
     /**
      * Return global set data config array.
-     *
-     * @return array
      */
     private function _getGlobalSetData(): array
     {
@@ -2206,7 +2153,6 @@ class ProjectConfig extends Component
      * Return plugin data config array
      *
      * @param array $currentPluginData
-     * @return array
      */
     private function _getPluginData(array $currentPluginData): array
     {
@@ -2234,8 +2180,6 @@ class ProjectConfig extends Component
 
     /**
      * Return asset transform config array
-     *
-     * @return array
      */
     private function _getTransformData(): array
     {
@@ -2248,8 +2192,6 @@ class ProjectConfig extends Component
 
     /**
      * Return GraphQL config array
-     *
-     * @return array
      */
     private function _getGqlData(): array
     {

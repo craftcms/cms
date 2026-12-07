@@ -34,7 +34,6 @@ class TableRow extends ObjectType
      *
      * @param array $columns
      * @param bool $includeHandles Whether columns also should be present by their field handles.
-     * @return array
      */
     public static function prepareRowFieldDefinition(array $columns, bool $includeHandles = true): array
     {

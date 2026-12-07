@@ -21,8 +21,6 @@ class TableSchema extends \yii\db\TableSchema
 
     /**
      * Returns the array of extended foreign keys.
-     *
-     * @return array
      */
     public function getExtendedForeignKeys(): array
     {

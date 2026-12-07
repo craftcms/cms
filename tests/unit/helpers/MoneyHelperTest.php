@@ -36,7 +36,6 @@ class MoneyHelperTest extends TestCase
      * @dataProvider toDecimalDataProvider
      * @param mixed $value
      * @param mixed $expected
-     * @return void
      */
     public function testToDecimal(mixed $value, mixed $expected): void
     {
@@ -48,7 +47,6 @@ class MoneyHelperTest extends TestCase
      * @param mixed $value
      * @param mixed $expected
      * @param string|null $locale
-     * @return void
      */
     public function testToNumber(mixed $value, mixed $expected, ?string $locale = null): void
     {
@@ -69,7 +67,6 @@ class MoneyHelperTest extends TestCase
      * @param mixed $value
      * @param mixed $expected
      * @param string|null $locale
-     * @return void
      */
     public function testToString(mixed $value, mixed $expected, ?string $locale = null): void
     {
@@ -115,9 +112,6 @@ class MoneyHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toMoneyDataProvider(): array
     {
         return [

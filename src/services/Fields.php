@@ -334,7 +334,6 @@ class Fields extends Component
      *
      * @param class-string<FieldInterface> $fieldA
      * @param class-string<FieldInterface> $fieldB
-     * @return bool
      * @since 5.3.0
      */
     public function areFieldTypesCompatible(string $fieldA, string $fieldB): bool
@@ -583,7 +582,6 @@ class Fields extends Component
      * Returns the config for the given field.
      *
      * @param FieldInterface $field
-     * @return array
      * @since 3.1.0
      */
     public function createFieldConfig(FieldInterface $field): array
@@ -1114,7 +1112,6 @@ class Fields extends Component
      * Creates a field layout from the given config.
      *
      * @param array $config
-     * @return FieldLayout
      * @since 4.0.0
      */
     public function createLayout(array $config): FieldLayout
@@ -1427,7 +1424,6 @@ class Fields extends Component
     /**
      * Returns the current field version.
      *
-     * @return string|null
      * @since 3.7.21
      */
     public function getFieldVersion(): ?string
@@ -1576,7 +1572,6 @@ class Fields extends Component
      * @param string|null $searchTerm
      * @param string $orderBy
      * @param int $sortDir
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -1659,7 +1654,6 @@ class Fields extends Component
      * Returns the array of sql "like" params to be used in the 'where' param for the query.
      *
      * @param string $term
-     * @return array
      */
     private function _getSearchParams(string $term): array
     {
@@ -1678,8 +1672,6 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
-     *
-     * @return Query
      */
     private function _createFieldQuery(): Query
     {
@@ -1720,7 +1712,6 @@ class Fields extends Component
      * Returns a Query object prepped for retrieving layouts.
      *
      * @param bool $withTrashed
-     * @return Query
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {
@@ -1749,7 +1740,6 @@ class Fields extends Component
      *
      * @param string $uid
      * @param bool $withTrashed
-     * @return FieldRecord
      */
     private function _getFieldRecord(string $uid, bool $withTrashed = false): FieldRecord
     {

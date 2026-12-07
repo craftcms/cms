@@ -119,7 +119,6 @@ class D3Asset extends AssetBundle
      *
      * @param string $dir
      * @param string $file
-     * @return string|null
      */
     private function _def(string $dir, string $file): ?string
     {

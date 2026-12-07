@@ -162,8 +162,6 @@ class Categories extends Component
 
     /**
      * Gets the total number of category groups.
-     *
-     * @return int
      */
     public function getTotalGroups(): int
     {
@@ -174,7 +172,6 @@ class Categories extends Component
      * Returns a group by its ID.
      *
      * @param int $groupId
-     * @return CategoryGroup|null
      */
     public function getGroupById(int $groupId): ?CategoryGroup
     {
@@ -185,7 +182,6 @@ class Categories extends Component
      * Returns a group by its UID.
      *
      * @param string $uid
-     * @return CategoryGroup|null
      * @since 3.1.0
      */
     public function getGroupByUid(string $uid): ?CategoryGroup
@@ -198,7 +194,6 @@ class Categories extends Component
      *
      * @param string $groupHandle
      * @param bool $withTrashed
-     * @return CategoryGroup|null
      */
     public function getGroupByHandle(string $groupHandle, bool $withTrashed = false): ?CategoryGroup
     {
@@ -546,7 +541,6 @@ class Categories extends Component
      *
      * @param CategoryGroup $group
      * @param int $siteId
-     * @return bool
      */
     public function isGroupTemplateValid(CategoryGroup $group, int $siteId): bool
     {
@@ -692,7 +686,6 @@ SQL)->execute();
      * @param int $categoryId
      * @param int|int[]|string|null $siteId
      * @param array $criteria
-     * @return Category|null
      */
     public function getCategoryById(int $categoryId, mixed $siteId = null, array $criteria = []): ?Category
     {
@@ -745,7 +738,6 @@ SQL)->execute();
      * Creates a CategoryGroup with attributes from a CategoryGroupRecord.
      *
      * @param CategoryGroupRecord|null $groupRecord
-     * @return CategoryGroup|null
      */
     private function _createCategoryGroupFromRecord(?CategoryGroupRecord $groupRecord = null): ?CategoryGroup
     {
@@ -776,7 +768,6 @@ SQL)->execute();
      *
      * @param string $uid
      * @param bool $withTrashed Whether to include trashed category groups in search
-     * @return CategoryGroupRecord
      */
     private function _getCategoryGroupRecord(string $uid, bool $withTrashed = false): CategoryGroupRecord
     {

@@ -112,9 +112,6 @@ class PasswordValidatorTest extends TestCase
         });
     }
 
-    /**
-     * @return array
-     */
     public static function passwordValidationDataProvider(): array
     {
         return [
@@ -125,9 +122,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function customConfigDataProvider(): array
     {
         return [
@@ -141,9 +135,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function forceDiffValidationDataProvider(): array
     {
         return [

@@ -79,7 +79,6 @@ class Html extends \yii\helpers\Html
      * Converts spaces into `%20` entities.
      *
      * @param string $str
-     * @return string
      * @since 4.0.4
      */
     public static function encodeSpaces(string $str): string
@@ -91,7 +90,6 @@ class Html extends \yii\helpers\Html
      * Disables any form inputs in the given HTML.
      *
      * @param callable|string|null $html
-     * @return string|null
      * @since 5.6.0
      */
     public static function disableInputs(callable|string|null $html): ?string
@@ -509,7 +507,6 @@ class Html extends \yii\helpers\Html
      * Normalizes attributes.
      *
      * @param array $attributes
-     * @return array
      * @since 3.3.0
      */
     public static function normalizeTagAttributes(array $attributes): array
@@ -640,7 +637,6 @@ class Html extends \yii\helpers\Html
      * @param string $html
      * @param string $position
      * @param string|null $ifExists
-     * @return string
      */
     private static function _addToTagInternal(string $tag, string $html, string $position, ?string $ifExists = null): string
     {
@@ -726,7 +722,6 @@ class Html extends \yii\helpers\Html
      * Normalizes an element ID into only alphanumeric characters, underscores, and hyphens, or generates one at random.
      *
      * @param string $id
-     * @return string
      * @since 3.5.0
      */
     public static function id(string $id = ''): string
@@ -1040,7 +1035,6 @@ class Html extends \yii\helpers\Html
      * Sanitizes an SVG.
      *
      * @param string $svg
-     * @return string
      * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      * @since 3.5.0
      */
@@ -1122,7 +1116,6 @@ class Html extends \yii\helpers\Html
      * Inserts a non-breaking space between the last two words of a string.
      *
      * @param string $string
-     * @return string
      * @since 3.7.0
      */
     public static function widont(string $string): string
@@ -1136,7 +1129,6 @@ class Html extends \yii\helpers\Html
      * @param string $content
      * @param string|null $for
      * @param array $options
-     * @return string
      * @since 4.0.0
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
@@ -1152,7 +1144,6 @@ class Html extends \yii\helpers\Html
      * Encodes invalid (unclosed) HTML tags so they appear as plain text.
      *
      * @param string $html
-     * @return string
      * @since 3.7.27
      */
     public static function encodeInvalidTags(string $html): string
@@ -1194,7 +1185,6 @@ class Html extends \yii\helpers\Html
      * Decodes any double-encoded entities.
      *
      * @param string $html
-     * @return string
      * @since 5.8.3
      */
     public static function decodeDoubles(string $html): string
@@ -1213,7 +1203,6 @@ class Html extends \yii\helpers\Html
      * should be namespaced to avoid conflicts with other elements in the DOM.
      * By default, the SVG will only be namespaced if an asset or markup is passed in.
      * @param bool $throwException Whether to throw an exception on error
-     * @return string
      * @since 4.3.0
      */
     public static function svg(

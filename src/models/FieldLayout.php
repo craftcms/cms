@@ -174,7 +174,6 @@ class FieldLayout extends Model
      * Creates a new field layout from the given config.
      *
      * @param array $config
-     * @return self
      * @since 3.1.0
      */
     public static function createFromConfig(array $config): self
@@ -472,7 +471,6 @@ class FieldLayout extends Model
     /**
      * Returns the layout’s generated fields.
      *
-     * @return array
      * @since 5.8.0
      */
     public function getGeneratedFields(): array
@@ -483,7 +481,6 @@ class FieldLayout extends Model
     /**
      * Returns a generated field by its UUID.
      *
-     * @return array|null
      * @since 5.8.0
      */
     public function getGeneratedFieldByUid(string $uid): ?array
@@ -687,7 +684,6 @@ class FieldLayout extends Model
      * Returns whether a field is included in the layout by a callback or its attribute
      *
      * @param callable|string $filter
-     * @return bool
      * @since 3.5.0
      */
     public function isFieldIncluded(callable|string $filter): bool
@@ -704,7 +700,6 @@ class FieldLayout extends Model
      * Returns whether UI Element is included in the field layout.
      *
      * @param callable $filter
-     * @return bool
      * @since 5.7.12
      */
     public function isUiElementIncluded(callable $filter): bool
@@ -725,7 +720,6 @@ class FieldLayout extends Model
      * Returns a field that’s included in the layout by a callback or its attribute name.
      *
      * @param callable|string $filter
-     * @return BaseField
      * @throws InvalidArgumentException if the field isn’t included
      * @since 3.5.0
      */
@@ -768,7 +762,6 @@ class FieldLayout extends Model
     /**
      * Returns the field layout’s config.
      *
-     * @return array|null
      * @since 3.1.0
      */
     public function getConfig(): ?array
@@ -830,7 +823,6 @@ class FieldLayout extends Model
      * Returns a layout element by its UID.
      *
      * @param string $uid
-     * @return FieldLayoutElement|null
      * @since 5.0.0
      */
     public function getElementByUid(string $uid): ?FieldLayoutElement
@@ -843,7 +835,6 @@ class FieldLayout extends Model
      * Returns a layout element by its `layoutElement:<UUID>` key.
      *
      * @param string $key
-     * @return FieldLayoutElement|null
      * @since 5.9.0
      */
     public function getElementByKey(string $key): ?FieldLayoutElement
@@ -1089,7 +1080,6 @@ class FieldLayout extends Model
     /**
      * Returns the field layout’s designated thumbnail field.
      *
-     * @return BaseField|null
      * @since 5.0.0
      * @deprecated in 5.9.6. [[hasThumbField()]] or [[getThumbHtmlForElement()]] should be used instead.
      */
@@ -1115,7 +1105,6 @@ class FieldLayout extends Model
     /**
      * Returns whether the field layout has a thumbnail field.
      *
-     * @return bool
      * @since 5.9.6
      */
     public function hasThumbField(): bool
@@ -1134,7 +1123,6 @@ class FieldLayout extends Model
      * @param string $key
      * @param ElementInterface $element
      * @param int $size The maximum width and height the thumbnail should have.
-     * @return string|null
      * @since 5.9.6
      */
     public function getThumbHtmlForElement(string $key, ElementInterface $element, int $size): ?string
@@ -1210,7 +1198,6 @@ class FieldLayout extends Model
     /**
      * Returns the attributes that should be used in element card bodies.
      *
-     * @return array
      * @since 5.5.0
      * @deprecated in 5.9.0
      */
@@ -1414,7 +1401,6 @@ class FieldLayout extends Model
      * Returns a custom field by its ID.
      *
      * @param int $id The field ID.
-     * @return FieldInterface|null
      * @since 5.0.0
      */
     public function getFieldById(int $id): ?FieldInterface
@@ -1432,7 +1418,6 @@ class FieldLayout extends Model
      * Returns a custom field by its UUID.
      *
      * @param string $uid The field UUID.
-     * @return FieldInterface|null
      * @since 5.0.0
      */
     public function getFieldByUid(string $uid): ?FieldInterface
@@ -1450,7 +1435,6 @@ class FieldLayout extends Model
      * Returns a custom field by its handle.
      *
      * @param string $handle The field handle.
-     * @return FieldInterface|null
      */
     public function getFieldByHandle(string $handle): ?FieldInterface
     {
@@ -1471,7 +1455,6 @@ class FieldLayout extends Model
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
      * @param array $config The [[FieldLayoutForm]] config
-     * @return FieldLayoutForm
      * @since 3.5.0
      */
     public function createForm(?ElementInterface $element = null, bool $static = false, array $config = []): FieldLayoutForm
@@ -1593,7 +1576,6 @@ class FieldLayout extends Model
     /**
      * @param callable $filter
      * @param ElementInterface|null $element
-     * @return FieldLayoutElement|null
      */
     private function _element(callable $filter, ?ElementInterface $element = null): ?FieldLayoutElement
     {
@@ -1603,7 +1585,6 @@ class FieldLayout extends Model
     /**
      * @param callable|null $filter
      * @param ElementInterface|null $element
-     * @return Generator
      */
     private function _elements(?callable $filter = null, ?ElementInterface $element = null): Generator
     {

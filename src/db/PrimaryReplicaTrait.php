@@ -64,7 +64,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[enableReplicas]].
      *
-     * @return bool
      * @internal
      */
     public function getEnableReplicas(): bool
@@ -86,7 +85,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[replicas]].
      *
-     * @return array
      * @internal
      */
     public function getReplicas(): array
@@ -108,7 +106,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[replicaConfig]].
      *
-     * @return array
      * @internal
      */
     public function getReplicaConfig(): array
@@ -130,7 +127,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[primaries]].
      *
-     * @return array
      * @internal
      */
     public function getPrimaries(): array
@@ -152,7 +148,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[primaryConfig]].
      *
-     * @return array
      * @internal
      */
     public function getPrimaryConfig(): array
@@ -174,7 +169,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[shufflePrimaries]].
      *
-     * @return bool
      * @internal
      */
     public function getShufflePrimaries(): bool

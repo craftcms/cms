@@ -174,8 +174,6 @@ class Deprecator extends Component
 
     /**
      * Returns the total number of deprecation warnings that have been logged.
-     *
-     * @return int
      */
     public function getTotalLogs(): int
     {
@@ -214,7 +212,6 @@ class Deprecator extends Component
      * Returns a log by its ID.
      *
      * @param int $logId
-     * @return DeprecationError|null
      */
     public function getLogById(int $logId): ?DeprecationError
     {
@@ -229,7 +226,6 @@ class Deprecator extends Component
      * Deletes a log by its ID.
      *
      * @param int $id
-     * @return bool
      */
     public function deleteLogById(int $id): bool
     {
@@ -242,8 +238,6 @@ class Deprecator extends Component
 
     /**
      * Deletes all logs.
-     *
-     * @return bool
      */
     public function deleteAllLogs(): bool
     {
@@ -254,8 +248,6 @@ class Deprecator extends Component
 
     /**
      * Returns a Query object prepped for retrieving deprecation logs.
-     *
-     * @return Query
      */
     private function _createDeprecationErrorQuery(): Query
     {
@@ -349,7 +341,6 @@ class Deprecator extends Component
      *
      * @param array $traces debug_backtrace() results leading up to [[log()]]
      * @param int $index The trace index to check
-     * @return bool
      */
     private function _isTemplateAttributeCall(array $traces, int $index): bool
     {
@@ -368,7 +359,6 @@ class Deprecator extends Component
      * Returns a simplified version of the stack trace.
      *
      * @param array $traces debug_backtrace() results leading up to [[log()]]
-     * @return array
      */
     private function _processStackTrace(array $traces): array
     {
@@ -401,7 +391,6 @@ class Deprecator extends Component
      *
      * @param TwigTemplate $template
      * @param int|null $actualCodeLine
-     * @return int|null
      */
     private function _findTemplateLine(TwigTemplate $template, ?int $actualCodeLine = null): ?int
     {
@@ -425,7 +414,6 @@ class Deprecator extends Component
      * Adapted from [[\yii\web\ErrorHandler::argumentsToString()]], but this one's less destructive
      *
      * @param array $args
-     * @return string
      */
     private function _argsToString(array $args): string
     {

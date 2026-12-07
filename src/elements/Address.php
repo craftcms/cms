@@ -243,7 +243,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      *
      * @param string $attribute
      * @param string $countryCode
-     * @return string|null
      * @deprecated in 4.3.0. [[\craft\services\Addresses::getFieldLabel()]] should be used instead.
      */
     public static function addressAttributeLabel(string $attribute, string $countryCode): ?string
@@ -678,7 +677,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     /**
      * Returns whether the element’s `title` attribute should be validated
-     * @return bool
      */
     protected function shouldValidateTitle(): bool
     {

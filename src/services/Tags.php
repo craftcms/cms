@@ -83,8 +83,6 @@ class Tags extends Component
 
     /**
      * Returns all of the group IDs.
-     *
-     * @return array
      */
     public function getAllTagGroupIds(): array
     {
@@ -136,8 +134,6 @@ class Tags extends Component
 
     /**
      * Gets the total number of tag groups.
-     *
-     * @return int
      */
     public function getTotalTagGroups(): int
     {
@@ -148,7 +144,6 @@ class Tags extends Component
      * Returns a group by its ID.
      *
      * @param int $groupId
-     * @return TagGroup|null
      */
     public function getTagGroupById(int $groupId): ?TagGroup
     {
@@ -159,7 +154,6 @@ class Tags extends Component
      * Returns a group by its UID.
      *
      * @param string $groupUid
-     * @return TagGroup|null
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
     {
@@ -172,7 +166,6 @@ class Tags extends Component
      *
      * @param string $groupHandle
      * @param bool $withTrashed
-     * @return TagGroup|null
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
     {
@@ -463,7 +456,6 @@ SQL)->execute();
      *
      * @param int $tagId
      * @param int|null $siteId
-     * @return Tag|null
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
     {
@@ -475,7 +467,6 @@ SQL)->execute();
      *
      * @param string $uid
      * @param bool $withTrashed Whether to include trashed tag groups in search
-     * @return TagGroupRecord
      */
     private function _getTagGroupRecord(string $uid, bool $withTrashed = false): TagGroupRecord
     {

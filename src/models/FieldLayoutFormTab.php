@@ -51,7 +51,6 @@ class FieldLayoutFormTab extends Model
     /**
      * Returns the tab’s name.
      *
-     * @return string
      * @since 4.0.0
      */
     public function getName(): string
@@ -66,7 +65,6 @@ class FieldLayoutFormTab extends Model
     /**
      * Returns the tab anchor’s HTML ID.
      *
-     * @return string
      * @since 4.0.0
      */
     public function getTabId(): string
@@ -77,7 +75,6 @@ class FieldLayoutFormTab extends Model
     /**
      * Returns the content container’s HTML ID.
      *
-     * @return string
      * @since 4.0.0
      */
     public function getId(): string
@@ -88,7 +85,6 @@ class FieldLayoutFormTab extends Model
     /**
      * Returns the tab’s UUID.
      *
-     * @return string|null
      * @since 4.0.0
      */
     public function getUid(): ?string
@@ -99,7 +95,6 @@ class FieldLayoutFormTab extends Model
     /**
      * Returns the tab’s HTML content.
      *
-     * @return string
      * @since 4.0.0
      */
     public function getContent(): string

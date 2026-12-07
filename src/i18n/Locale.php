@@ -29,7 +29,6 @@ class Locale extends BaseObject
     /**
      * Returns a locale’s language ID.
      *
-     * @return string
      * @since 5.12.0
      */
     public static function languageId(string $locale): string
@@ -294,8 +293,6 @@ class Locale extends BaseObject
 
     /**
      * Use the ID as the string representation of locales.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -695,7 +692,6 @@ class Locale extends BaseObject
     /**
      * Returns the default currency for the locale.
      *
-     * @return string
      * @since 5.9.0
      */
     public function getDefaultCurrency(): string

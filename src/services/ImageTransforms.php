@@ -162,7 +162,6 @@ class ImageTransforms extends Component
      * Returns an asset transform by its handle.
      *
      * @param string $handle
-     * @return ImageTransform|null
      */
     public function getTransformByHandle(string $handle): ?ImageTransform
     {
@@ -173,7 +172,6 @@ class ImageTransforms extends Component
      * Returns an asset transform by its ID.
      *
      * @param int $id
-     * @return ImageTransform|null
      */
     public function getTransformById(int $id): ?ImageTransform
     {
@@ -184,7 +182,6 @@ class ImageTransforms extends Component
      * Returns an asset transform by its UID.
      *
      * @param string $uid
-     * @return ImageTransform|null
      */
     public function getTransformByUid(string $uid): ?ImageTransform
     {
@@ -196,7 +193,6 @@ class ImageTransforms extends Component
      *
      * @param ImageTransform $transform The transform to be saved
      * @param bool $runValidation Whether the transform should be validated
-     * @return bool
      * @throws ImageTransformException If attempting to update a non-existing transform.
      */
     public function saveTransform(ImageTransform $transform, bool $runValidation = true): bool
@@ -579,8 +575,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns a Query object prepped for retrieving transforms.
-     *
-     * @return Query
      */
     private function _createTransformQuery(): Query
     {
@@ -609,7 +603,6 @@ class ImageTransforms extends Component
      * Gets a transform's record by uid.
      *
      * @param string $uid
-     * @return ImageTransformRecord
      */
     private function _getTransformRecord(string $uid): ImageTransformRecord
     {

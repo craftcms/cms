@@ -51,9 +51,6 @@ class UriValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [

@@ -115,8 +115,6 @@ class PluginStore extends Component
 
     /**
      * Returns the OAuth token.
-     *
-     * @return CraftIdToken|null
      */
     public function getToken(): ?CraftIdToken
     {
@@ -169,7 +167,6 @@ class PluginStore extends Component
      * Deletes the token from its user ID.
      *
      * @param int $userId
-     * @return bool
      */
     public function deleteTokenByUserId(int $userId): bool
     {
@@ -190,7 +187,6 @@ class PluginStore extends Component
      * Returns the token by user ID.
      *
      * @param int $userId
-     * @return CraftIdToken|null
      */
     public function getTokenByUserId(int $userId): ?CraftIdToken
     {

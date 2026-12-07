@@ -204,8 +204,6 @@ class Tags extends BaseRelationField
 
     /**
      * Returns the tag group associated with this field.
-     *
-     * @return TagGroup|null
      */
     private function _getTagGroup(): ?TagGroup
     {
@@ -215,8 +213,6 @@ class Tags extends BaseRelationField
 
     /**
      * Returns the tag group ID this field is associated with.
-     *
-     * @return string|null
      */
     private function _getTagGroupUid(): ?string
     {

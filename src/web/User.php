@@ -138,7 +138,6 @@ class User extends \yii\web\User
     /**
      * Returns the default return URL.
      *
-     * @return string
      * @since 5.6.2
      */
     public function getDefaultReturnUrl(): string
@@ -164,7 +163,6 @@ class User extends \yii\web\User
     /**
      * Returns the user token from the session.
      *
-     * @return string|null
      * @since 3.6.11
      */
     public function getToken(): ?string
@@ -193,8 +191,6 @@ class User extends \yii\web\User
      *   <input type="submit" value="Sign in">
      * </form>
      * ```
-     *
-     * @return string|null
      */
     public function getRememberedUsername(): ?string
     {
@@ -269,7 +265,6 @@ class User extends \yii\web\User
     /**
      * Returns the original user, if the current user is being impersonated.
      *
-     * @return UserElement|null
      * @since 5.6.0
      */
     public function getImpersonator(): ?UserElement
@@ -295,7 +290,6 @@ class User extends \yii\web\User
     /**
      * Returns the ID of the original user, if the current user is being impersonated.
      *
-     * @return int|null
      * @since 5.6.0
      */
     public function getImpersonatorId(): ?int
@@ -609,8 +603,6 @@ class User extends \yii\web\User
     /**
      * Validates that the request has a user agent and IP associated with it,
      * if the 'requireUserAgentAndIpForSession' config setting is enabled.
-     *
-     * @return bool
      */
     private function _validateUserAgentAndIp(): bool
     {

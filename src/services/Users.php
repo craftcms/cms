@@ -198,7 +198,6 @@ class Users extends Component
      * Returns a user by an email address, creating one if none already exists.
      *
      * @param string $email
-     * @return User
      * @throws InvalidArgumentException if `$email` is invalid
      * @throws Exception if the user couldn’t be saved for some unexpected reason
      * @since 4.0.0
@@ -499,7 +498,6 @@ class Users extends Component
      * Sets a new verification code on a user, and returns their activation URL.
      *
      * @param User $user
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      */
     public function getActivationUrl(User $user): string
@@ -661,7 +659,6 @@ class Users extends Component
     /**
      * Returns the user photo volume.
      *
-     * @return Volume
      * @throws VolumeException if no user photo volume is set, or it's set to an invalid volume UID
      */
     private function _userPhotoVolume(): Volume
@@ -684,7 +681,6 @@ class Users extends Component
      *
      * @param User $user
      * @param Volume $volume The user photo volume
-     * @return int
      * @throws VolumeException if the user photo volume doesn’t exist
      * @throws InvalidSubpathException if the user photo subpath can’t be resolved
      */
@@ -1552,7 +1548,6 @@ class Users extends Component
      *
      * @param FieldLayout $layout
      * @param bool $runValidation Whether the layout should be validated
-     * @return bool
      */
     public function saveLayout(FieldLayout $layout, bool $runValidation = true): bool
     {
@@ -1573,7 +1568,6 @@ class Users extends Component
      *
      * @param User $impersonator
      * @param User $impersonatee
-     * @return bool
      * @since 3.2.0
      */
     public function canImpersonate(User $impersonator, User $impersonatee): bool
@@ -1612,7 +1606,6 @@ class Users extends Component
      *
      * @param User $suspender
      * @param User $suspendee
-     * @return bool
      * @since 3.7.32
      */
     public function canSuspend(User $suspender, User $suspendee): bool
@@ -1644,7 +1637,6 @@ class Users extends Component
      * Gets a user record by its ID.
      *
      * @param int $userId
-     * @return UserRecord
      * @throws UserNotFoundException if $userId is invalid
      */
     private function _getUserRecordById(int $userId): UserRecord
@@ -1662,7 +1654,6 @@ class Users extends Component
      * Determines if a user is within their invalid login window.
      *
      * @param UserRecord $userRecord
-     * @return bool
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {
@@ -1685,7 +1676,6 @@ class Users extends Component
      * @param User $user The user that should get the new Password Reset URL
      * @param string $fePath The URL or path to use if we end up linking to the front end
      * @param string $cpPath The path to use if we end up linking to the control panel
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      * @see getEmailVerifyUrl()
      * @see getPasswordResetUrl()
@@ -1737,7 +1727,6 @@ class Users extends Component
      * Returns the maximum number of users the system can have, for the given Craft edition.
      *
      * @param CmsEdition $edition
-     * @return int|null
      * @since 5.5.0
      */
     final public function getMaxUsers(CmsEdition $edition): ?int
@@ -1752,7 +1741,6 @@ class Users extends Component
     /**
      * Returns whether new users can be added to the system.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canCreateUsers(): bool

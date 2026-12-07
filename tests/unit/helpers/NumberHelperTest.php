@@ -90,9 +90,6 @@ class NumberHelperTest extends TestCase
         self::assertSame($expected, Number::isIntOrFloat($value));
     }
 
-    /**
-     * @return array
-     */
     public static function makeNumericDataProvider(): array
     {
         $toStringClass = new ToString('50');
@@ -108,9 +105,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerRomanDataProvider(): array
     {
         return [
@@ -121,9 +115,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperRomanDataProvider(): array
     {
         return [
@@ -134,9 +125,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function wordDataProvider(): array
     {
         return [
@@ -148,9 +136,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperAlphaDataProvider(): array
     {
         return [
@@ -163,9 +148,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerAlphaDataProvider(): array
     {
         return [
@@ -178,9 +160,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isIntOrFloatDataProvider(): array
     {
         return [

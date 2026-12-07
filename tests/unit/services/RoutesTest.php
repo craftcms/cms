@@ -44,9 +44,6 @@ class RoutesTest extends TestCase
         self::assertSame($expected, Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $uid));
     }
 
-    /**
-     * @return array
-     */
     public static function saveRouteDataProvider(): array
     {
         return [

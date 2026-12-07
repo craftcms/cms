@@ -142,7 +142,6 @@ class SystemMessages extends Component
      * Returns a default system email messages by its key, without subject/body overrides.
      *
      * @param string $key
-     * @return SystemMessage|null
      */
     public function getDefaultMessage(string $key): ?SystemMessage
     {
@@ -192,7 +191,6 @@ class SystemMessages extends Component
      *
      * @param string $key
      * @param string|null $language
-     * @return SystemMessage|null
      */
     public function getMessage(string $key, ?string $language = null): ?SystemMessage
     {
@@ -243,7 +241,6 @@ class SystemMessages extends Component
      *
      * @param SystemMessage $message
      * @param string|null $language
-     * @return bool
      */
     public function saveMessage(SystemMessage $message, ?string $language = null): bool
     {
@@ -263,8 +260,6 @@ class SystemMessages extends Component
 
     /**
      * Returns a new Query prepped to return system email messages from the DB.
-     *
-     * @return Query
      */
     private function _createMessagesQuery(): Query
     {
@@ -279,7 +274,6 @@ class SystemMessages extends Component
      *
      * @param string $key
      * @param string $language
-     * @return EmailMessageRecord
      */
     private function _getMessageRecord(string $key, string $language): EmailMessageRecord
     {

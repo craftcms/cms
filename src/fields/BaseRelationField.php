@@ -213,7 +213,6 @@ abstract class BaseRelationField extends Field implements
 
     /**
      * @param self[] $instances
-     * @return bool
      */
     private static function isQueryConditionFieldMultiInstance(array $instances): bool
     {
@@ -239,7 +238,6 @@ abstract class BaseRelationField extends Field implements
      * @param self $field The relation field
      * @param bool $enabledOnly Whether to only
      * @param bool $inTargetSiteOnly
-     * @return array
      * @since 5.2.0
      */
     public static function existsQueryCondition(self $field, bool $enabledOnly = true, bool $inTargetSiteOnly = true): array
@@ -713,7 +711,6 @@ JS, [
      *
      * @param ElementInterface $source
      * @param ElementInterface $target
-     * @return bool
      */
     private static function _validateRelatedElement(ElementInterface $source, ElementInterface $target): bool
     {
@@ -1075,7 +1072,6 @@ JS, [
      * Returns the HTML that should be shown for this field in table and card views.
      *
      * @param ElementCollection $elements
-     * @return string
      * @since 5.0.0
      */
     protected function previewHtml(ElementCollection $elements): string
@@ -1184,7 +1180,6 @@ JS, [
     /**
      * Returns the custom field arguments for the selected source(s).
      *
-     * @return array
      * @since 5.6.0
      */
     protected function gqlFieldArguments(): array
@@ -1346,8 +1341,6 @@ JS, [
 
     /**
      * Normalizes the available sources into select input options.
-     *
-     * @return array
      */
     public function getSourceOptions(): array
     {
@@ -1371,8 +1364,6 @@ JS, [
 
     /**
      * Returns the HTML for the Target Site setting.
-     *
-     * @return string|null
      */
     public function getTargetSiteFieldHtml(): ?string
     {
@@ -1433,8 +1424,6 @@ JS, [
 
     /**
      * Returns the HTML for the View Mode setting.
-     *
-     * @return string|null
      */
     public function getViewModeFieldHtml(): ?string
     {
@@ -1504,7 +1493,6 @@ JS, [
     /**
      * Returns an array of variables that should be passed to the settings template.
      *
-     * @return array
      * @since 3.2.10
      */
     protected function settingsTemplateVariables(): array
@@ -1543,7 +1531,6 @@ JS, [
      *
      * @param ElementInterface[]|ElementQueryInterface|null $value
      * @param ElementInterface|null $element
-     * @return array
      */
     protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
     {
@@ -1642,7 +1629,6 @@ JS, [
      * Returns whether the search input should be shown.
      *
      * @param ElementInterface|null $element
-     * @return bool
      * @since 5.8.0
      */
     protected function showSearchInput(?ElementInterface $element): bool
@@ -1667,7 +1653,6 @@ JS, [
      * Returns an array of the source keys the field should be able to select elements from.
      *
      * @param ElementInterface|null $element
-     * @return array|string|null
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
@@ -1682,8 +1667,6 @@ JS, [
 
     /**
      * Returns any additional criteria parameters limiting which elements the field should be able to select.
-     *
-     * @return array
      */
     public function getInputSelectionCriteria(): array
     {
@@ -1700,7 +1683,6 @@ JS, [
     /**
      * Returns the element condition that should be used to determine which elements are selectable by the field.
      *
-     * @return ElementConditionInterface|null
      * @since 4.0.0
      */
     public function getSelectionCondition(): ?ElementConditionInterface
@@ -1740,7 +1722,6 @@ JS, [
      *
      * The condition’s `queryParams` property should be set to any element query params that are already covered by other field settings.
      *
-     * @return ElementConditionInterface|null
      * @since 4.0.0
      */
     protected function createSelectionCondition(): ?ElementConditionInterface
@@ -1751,7 +1732,6 @@ JS, [
     /**
      * Returns whether the field is configured with a selection condition.
      *
-     * @return bool
      * @since 5.8.0
      */
     protected function hasSelectionCondition(): bool
@@ -1763,7 +1743,6 @@ JS, [
      * Returns the site ID that target elements should have.
      *
      * @param ElementInterface|null $element
-     * @return int
      */
     protected function targetSiteId(?ElementInterface $element = null): int
     {
@@ -1794,8 +1773,6 @@ JS, [
 
     /**
      * Returns the field’s supported view modes.
-     *
-     * @return array
      */
     protected function supportedViewModes(): array
     {
@@ -1816,8 +1793,6 @@ JS, [
 
     /**
      * Returns the field’s current view mode.
-     *
-     * @return string
      */
     protected function viewMode(): string
     {
@@ -1833,8 +1808,6 @@ JS, [
 
     /**
      * Returns the sources that should be available to choose from within the field's settings
-     *
-     * @return array
      */
     protected function availableSources(): array
     {
@@ -1849,7 +1822,6 @@ JS, [
      *
      * @param ElementQueryInterface $query
      * @param ElementInterface|null $element
-     * @return ElementQueryInterface
      */
     private function _all(ElementQueryInterface $query, ?ElementInterface $element = null): ElementQueryInterface
     {

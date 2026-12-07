@@ -85,8 +85,6 @@ class UpdateElementSlugsAndUris extends BaseJob
 
     /**
      * Creates an element query for the configured element type.
-     *
-     * @return ElementQueryInterface
      */
     private function _createElementQuery(): ElementQueryInterface
     {

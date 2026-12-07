@@ -127,9 +127,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     * @return Session
-     */
     public function ensureSession(): Session
     {
         $session = new Session();

@@ -56,7 +56,6 @@ class Asset extends ElementMutationResolver
      * @param array $arguments
      * @param mixed $context
      * @param ResolveInfo $resolveInfo
-     * @return AssetElement
      * @throws Throwable if reasons.
      */
     public function saveAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AssetElement
@@ -155,7 +154,6 @@ class Asset extends ElementMutationResolver
      * @param array $arguments
      * @param mixed $context
      * @param ResolveInfo $resolveInfo
-     * @return bool
      * @throws Throwable if reasons.
      */
     public function deleteAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
@@ -215,7 +213,6 @@ class Asset extends ElementMutationResolver
      *
      * @param AssetElement $asset
      * @param array $fileInformation
-     * @return bool
      * @throws Exception
      */
     protected function handleUpload(AssetElement $asset, array $fileInformation): bool
@@ -365,8 +362,6 @@ class Asset extends ElementMutationResolver
 
     /**
      * Create the guzzle client.
-     *
-     * @return Client
      */
     protected function createGuzzleClient(): Client
     {

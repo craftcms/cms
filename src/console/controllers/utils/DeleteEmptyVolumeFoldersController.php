@@ -39,8 +39,6 @@ class DeleteEmptyVolumeFoldersController extends Controller
 
     /**
      * Deletes empty volume folders.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

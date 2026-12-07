@@ -54,8 +54,6 @@ class DashboardController extends Controller
 
     /**
      * Dashboard index.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
@@ -151,8 +149,6 @@ class DashboardController extends Controller
 
     /**
      * Creates a new widget.
-     *
-     * @return Response
      */
     public function actionCreateWidget(): Response
     {
@@ -191,7 +187,6 @@ class DashboardController extends Controller
     /**
      * Saves a widget’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSaveWidgetSettings(): Response
@@ -230,8 +225,6 @@ class DashboardController extends Controller
 
     /**
      * Deletes a widget.
-     *
-     * @return Response
      */
     public function actionDeleteUserWidget(): Response
     {
@@ -246,8 +239,6 @@ class DashboardController extends Controller
 
     /**
      * Changes the colspan of a widget.
-     *
-     * @return Response
      */
     public function actionChangeWidgetColspan(): Response
     {
@@ -264,8 +255,6 @@ class DashboardController extends Controller
 
     /**
      * Reorders widgets.
-     *
-     * @return Response
      */
     public function actionReorderUserWidgets(): Response
     {
@@ -281,7 +270,6 @@ class DashboardController extends Controller
     /**
      * Caches feed data.
      *
-     * @return Response
      * @since 3.4.24
      */
     public function actionCacheFeedData(): Response
@@ -297,7 +285,6 @@ class DashboardController extends Controller
     /**
      * Creates a new support ticket for the CraftSupport widget.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSendSupportRequest(): Response
@@ -474,7 +461,6 @@ class DashboardController extends Controller
      * Returns whether the current user is allowed to use an existing widget.
      *
      * @param WidgetInterface $widget
-     * @return bool
      */
     private function _canUseWidget(WidgetInterface $widget): bool
     {
@@ -489,7 +475,6 @@ class DashboardController extends Controller
      * Returns the info about a widget required to display its body and settings in the Dashboard.
      *
      * @param WidgetInterface $widget
-     * @return array|false
      */
     private function _getWidgetInfo(WidgetInterface $widget): array|false
     {
@@ -532,7 +517,6 @@ class DashboardController extends Controller
      * Returns a widget type’s SVG icon.
      *
      * @param WidgetInterface $widget
-     * @return string
      */
     private function _getWidgetIconSvg(WidgetInterface $widget): string
     {
@@ -545,7 +529,6 @@ class DashboardController extends Controller
      * Attempts to save a widget and responds with JSON.
      *
      * @param WidgetInterface $widget
-     * @return Response
      */
     private function _saveAndReturnWidget(WidgetInterface $widget): Response
     {
@@ -571,7 +554,6 @@ class DashboardController extends Controller
      * Returns whether we should zip the custom support attachment.
      *
      * @param UploadedFile $file
-     * @return bool
      */
     private function _shouldZipAttachment(UploadedFile $file): bool
     {

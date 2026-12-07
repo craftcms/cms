@@ -102,9 +102,6 @@ class ColorValidatorTest extends TestCase
         $this->model->exampleParam = null;
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeColorDataProvider(): array
     {
         return [
@@ -122,9 +119,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function colorValidatorAttributesDataProvider(): array
     {
         return [
@@ -146,9 +140,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function alphaColorValidatorAttributesDataProvider(): array
     {
         return [

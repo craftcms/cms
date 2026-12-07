@@ -39,7 +39,6 @@ class SearchQueryTest extends TestCase
      * @param SearchQueryTerm $token
      * @param array|null $configOptions
      * @param string|null $index
-     * @return SearchQueryTerm
      */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
@@ -51,7 +50,6 @@ class SearchQueryTest extends TestCase
     /**
      * @param string $term
      * @param array $config
-     * @return SearchQueryTerm
      */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {

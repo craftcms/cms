@@ -123,8 +123,6 @@ class ImageTransformIndex extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -134,7 +132,6 @@ class ImageTransformIndex extends Model
     /**
      * Returns the transform associated with this index.
      *
-     * @return ImageTransform
      * @throws InvalidConfigException if [[transformString]] is invalid
      */
     public function getTransform(): ImageTransform

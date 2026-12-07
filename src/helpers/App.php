@@ -91,7 +91,6 @@ class App
     /**
      * Returns whether Dev Mode is enabled.
      *
-     * @return bool
      * @since 4.0.0
      */
     public static function devMode(): bool
@@ -168,7 +167,6 @@ class App
      *
      * @param class-string $class The class name
      * @param string|null $envPrefix The environment variable name prefix
-     * @return array
      * @phpstan-return array<string, mixed>
      * @since 4.0.0
      */
@@ -300,7 +298,6 @@ class App
      * ```
      *
      * @param mixed $value
-     * @return bool|null
      * @since 3.7.29
      */
     public static function parseBooleanEnv(mixed $value): ?bool
@@ -332,7 +329,6 @@ class App
      *
      * @param string $name The option name, beginning with `--` or `-`
      * @param bool $unset Whether the option should be removed from `argv` if found
-     * @return string|float|int|bool|null
      * @since 4.0.0
      */
     public static function cliOption(string $name, bool $unset = false): string|float|int|bool|null
@@ -458,8 +454,6 @@ class App
 
     /**
      * Returns the PHP version, without the distribution info.
-     *
-     * @return string
      */
     public static function phpVersion(): string
     {
@@ -470,7 +464,6 @@ class App
      * Returns a PHP extension version, without the distribution info.
      *
      * @param string $name The extension name
-     * @return string
      */
     public static function extensionVersion(string $name): string
     {
@@ -488,7 +481,6 @@ class App
      * - Numeric string → integer or float
      *
      * @param mixed $value
-     * @return mixed
      * @since 4.0.0
      */
     public static function normalizeValue(mixed $value): mixed
@@ -521,7 +513,6 @@ class App
      * Truthy/falsy values include `on`/`off`, `yes`/`no`, `1`/`0`, and `true`/`false` (case-insensitive).
      *
      * @param mixed $value
-     * @return bool|null
      * @since 5.9.11
      */
     public static function normalizeBooleanValue(mixed $value): ?bool
@@ -545,7 +536,6 @@ class App
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
      *
      * @param string $version
-     * @return string
      */
     public static function normalizeVersion(string $version): string
     {
@@ -683,7 +673,6 @@ class App
      * Returns whether the given path is within PHP’s `open_basedir` setting.
      *
      * @param string $path
-     * @return bool
      * @since 3.7.34
      */
     public static function isPathAllowed(string $path): bool
@@ -740,7 +729,6 @@ class App
     /**
      * Tests whether ini_set() works.
      *
-     * @return bool
      * @since 3.0.40
      */
     public static function testIniSet(): bool
@@ -777,8 +765,6 @@ class App
 
     /**
      * Returns whether the server has a valid version of the iconv extension installed.
-     *
-     * @return bool
      */
     public static function checkForValidIconv(): bool
     {
@@ -790,7 +776,6 @@ class App
     /**
      * Returns whether the server supports IDNA ASCII strings.
      *
-     * @return bool
      * @since 3.7.9
      */
     public static function supportsIdn(): bool
@@ -802,7 +787,6 @@ class App
      * Returns a humanized class name.
      *
      * @param class-string $class
-     * @return string
      */
     public static function humanizeClass(string $class): string
     {
@@ -836,7 +820,6 @@ class App
      *
      * @param Closure|string $callable
      * @param int|null $mask Error levels to suppress, default value NULL indicates all warnings and below.
-     * @return mixed
      * @since 5.0.0
      */
     public static function silence(Closure|string $callable, ?int $mask = null): mixed
@@ -862,9 +845,6 @@ class App
         }
     }
 
-    /**
-     * @return string|null
-     */
     public static function licenseKey(): ?string
     {
         if (defined('CRAFT_LICENSE_KEY')) {
@@ -893,7 +873,6 @@ class App
      * Returns the backtrace as a string (omitting the final frame where this method was called).
      *
      * @param int $limit The max number of stack frames to be included (0 means no limit)
-     * @return string
      * @since 3.0.13
      */
     public static function backtrace(int $limit = 0): string
@@ -918,7 +897,6 @@ class App
     /**
      * Returns whether Craft is running on an environment with ephemeral storage.
      *
-     * @return bool
      * @since 3.4.0
      */
     public static function isEphemeral(): bool
@@ -939,7 +917,6 @@ class App
     /**
      * Returns whether Craft is logging to stdout/stderr.
      *
-     * @return bool
      * @since 4.0.0
      */
     public static function isStreamLog(): bool
@@ -992,7 +969,6 @@ class App
     /**
      * Returns the `assetManager` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function assetManagerConfig(): array
@@ -1012,7 +988,6 @@ class App
     /**
      * Returns the `cache` component config.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function cacheConfig(): array
@@ -1033,7 +1008,6 @@ class App
      * Returns the `db` component config.
      *
      * @param DbConfig|null $dbConfig The database config settings
-     * @return array
      * @since 3.0.18
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
@@ -1089,7 +1063,6 @@ class App
     /**
      * Returns the system email settings.
      *
-     * @return MailSettings
      * @since 3.1.0
      */
     public static function mailSettings(): MailSettings
@@ -1102,7 +1075,6 @@ class App
      * Returns the `mailer` component config.
      *
      * @param MailSettings|null $settings The system mail settings
-     * @return array
      * @phpstan-return array{class:class-string<Mailer>}
      * @since 3.0.18
      */
@@ -1135,7 +1107,6 @@ class App
     /**
      * Returns a database-based mutex driver config.
      *
-     * @return array
      * @since 4.6.0
      */
     public static function dbMutexConfig(): array
@@ -1163,7 +1134,6 @@ class App
      * when Dev Mode is enabled.
      * :::
      *
-     * @return array
      * @since 3.0.18
      * @deprecated in 4.6.0
      */
@@ -1193,7 +1163,6 @@ class App
     /**
      * Returns the `session` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function sessionConfig(): array
@@ -1213,7 +1182,6 @@ class App
     /**
      * Returns the `user` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function userConfig(): array
@@ -1251,7 +1219,6 @@ class App
     /**
      * Returns the `view` component config.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function viewConfig(): array
@@ -1274,7 +1241,6 @@ class App
     /**
      * Returns the `request` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function webRequestConfig(): array
@@ -1313,7 +1279,6 @@ class App
     /**
      * Returns the `response` component config for web requests.
      *
-     * @return array
      * @since 3.3.0
      */
     public static function webResponseConfig(): array
@@ -1337,7 +1302,6 @@ class App
     /**
      * Creates a locale object that should be used for date and number formatting.
      *
-     * @return Locale
      * @since 3.6.0
      */
     public static function createFormattingLocale(): Locale
@@ -1591,7 +1555,6 @@ class App
     /**
      * Returns the license_shun cookie name.
      *
-     * @return string
      * @internal
      */
     public static function licenseShunCookieName(): string
@@ -1603,7 +1566,6 @@ class App
      * Returns a hash of the given licensing issues.
      *
      * @param array $issues
-     * @return string
      * @internal
      */
     public static function licensingIssuesHash(array $issues): string
@@ -1634,7 +1596,6 @@ class App
      * Returns the path for a CP resource by its URI.
      *
      * @param string $uri
-     * @return string
      * @throws InvalidArgumentException
      * @since 5.9.15
      */
@@ -1678,7 +1639,6 @@ class App
      * Returns the source path for a CP resource by its hash.
      *
      * @param string $hash
-     * @return string|false
      * @since 4.17.9
      */
     private static function resourceSourcePathByHash(string $hash, AssetManager $assetManager): string|false

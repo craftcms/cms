@@ -26,9 +26,6 @@ class SitesTest extends TestCase
      */
     protected UnitTester $tester;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -98,9 +95,6 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
     public function getSiteByIdDataProvider(): array
     {
         return [
@@ -122,9 +116,6 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
     public function getSiteByHandleDataProvider(): array
     {
         return [
@@ -146,9 +137,6 @@ class SitesTest extends TestCase
         self::assertCount($expectedCount, $sites);
     }
 
-    /**
-     * @return array
-     */
     public function getSitesByLanguageDataProvider(): array
     {
         return [

@@ -60,9 +60,6 @@ class LocalizationHelperTest extends TestCase
         self::assertSame($expected, Localization::normalizeNumber($number, $localeId));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeLanguageDataProvider(): array
     {
         return [
@@ -75,9 +72,6 @@ class LocalizationHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeNumberDataProvider(): array
     {
         return [

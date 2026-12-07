@@ -134,7 +134,6 @@ class Utilities extends Component
      * Returns whether the current user is authorized to use a given utility.
      *
      * @param class-string<UtilityInterface> $class The utility class
-     * @return bool
      */
     public function checkAuthorization(string $class): bool
     {

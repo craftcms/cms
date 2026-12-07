@@ -91,9 +91,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return array_map(fn(self $globalSet) => $globalSet->getFieldLayout(), self::findAll());
     }
 
-    /**
-     * @return string|null
-     */
     public function getRef(): ?string
     {
         return $this->handle;
@@ -171,8 +168,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
 
     /**
      * Use the global set's name as its string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -339,7 +334,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     /**
      * Returns the global set’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

@@ -181,8 +181,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the route params, or null if we haven't parsed the URL yet.
-     *
-     * @return array|null
      */
     public function getRouteParams(): ?array
     {
@@ -221,8 +219,6 @@ class UrlManager extends \yii\web\UrlManager
      *     $element = Craft::$app->urlManager->getMatchedElement();
      * }
      * ```
-     *
-     * @return ElementInterface|false
      */
     public function getMatchedElement(): ElementInterface|false
     {
@@ -308,8 +304,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the rules that should be used for the current request.
-     *
-     * @return array
      */
     private function _getRules(): array
     {
@@ -358,7 +352,6 @@ class UrlManager extends \yii\web\UrlManager
      * Returns the request's route.
      *
      * @param Request $request
-     * @return mixed
      */
     private function _getRequestRoute(Request $request): mixed
     {
@@ -395,7 +388,6 @@ class UrlManager extends \yii\web\UrlManager
      * Attempts to match a path with an element in the database.
      *
      * @param Request $request
-     * @return mixed
      */
     private function _getMatchedElementRoute(Request $request): mixed
     {
@@ -438,7 +430,6 @@ class UrlManager extends \yii\web\UrlManager
      * Attempts to match a path with the registered URL routes.
      *
      * @param Request $request
-     * @return array|false
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {
@@ -471,7 +462,6 @@ class UrlManager extends \yii\web\UrlManager
      * Attempts to match a path with a “well-known” URL.
      *
      * @param Request $request
-     * @return array|false
      */
     private function _getMatchedDiscoverableUrlRoute(Request $request): array|false
     {
@@ -511,8 +501,6 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/change-password` requests, per
      * https://w3c.github.io/webappsec-change-password-url/.
-     *
-     * @return array|false
      */
     private function _changePasswordRoute(): array|false
     {
@@ -543,8 +531,6 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/passkey-endpoints` requests, per
      * https://www.w3.org/TR/passkey-endpoints/.
-     *
-     * @return array
      */
     private function _passkeyEndpointsRoute(): array
     {
@@ -563,7 +549,6 @@ class UrlManager extends \yii\web\UrlManager
      * Returns whether the current path is "public" (no segments that start with the privateTemplateTrigger).
      *
      * @param Request $request
-     * @return bool
      */
     private function _isPublicTemplatePath(Request $request): bool
     {
@@ -579,7 +564,6 @@ class UrlManager extends \yii\web\UrlManager
      * Checks if the path could be a public template path and if so, returns a route to that template.
      *
      * @param Request $request
-     * @return array|false
      */
     private function _getTemplateRoute(Request $request): array|false
     {
@@ -609,7 +593,6 @@ class UrlManager extends \yii\web\UrlManager
      * Checks if the request has a token in it.
      *
      * @param Request $request
-     * @return array|false
      */
     private function _getTokenRoute(Request $request): array|false
     {

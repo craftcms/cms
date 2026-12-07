@@ -170,7 +170,6 @@ class UpdateController extends Controller
      * @param string|null $handle The update handle (`all`, `craft`, or a plugin handle).
      * You can pass multiple handles separated by spaces, and you can update to a specific
      * version using the syntax `<handle>:<version>`.
-     * @return int
      */
     public function actionUpdate(?string $handle = null): int
     {
@@ -243,8 +242,6 @@ class UpdateController extends Controller
 
     /**
      * Installs dependencies based on the current `composer.json` & `composer.lock`.
-     *
-     * @return int
      */
     public function actionComposerInstall(): int
     {
@@ -270,8 +267,6 @@ class UpdateController extends Controller
 
     /**
      * Returns whether updates are allowed.
-     *
-     * @return bool
      */
     private function _allowUpdates(): bool
     {
@@ -295,7 +290,6 @@ class UpdateController extends Controller
      * Returns the new Composer requirements.
      *
      * @param string ...$handles
-     * @return array
      */
     private function _getRequirements(string ...$handles): array
     {
@@ -473,7 +467,6 @@ class UpdateController extends Controller
      * Installs Composer packages.
      *
      * @param array $requirements
-     * @return bool
      */
     private function _performUpdate(array $requirements): bool
     {
@@ -500,8 +493,6 @@ class UpdateController extends Controller
 
     /**
      * Attempts to run new migrations.
-     *
-     * @return bool
      */
     private function _migrate(): bool
     {
@@ -640,8 +631,6 @@ class UpdateController extends Controller
 
     /**
      * Ensures that there is a valid Craft license.
-     *
-     * @return int|null
      */
     private function _checkCraftLicense(): ?int
     {
@@ -686,7 +675,6 @@ class UpdateController extends Controller
      * Returns the available updates.
      *
      * @param string[] $constraints
-     * @return Updates
      */
     private function _getUpdates(array $constraints = []): Updates
     {

@@ -47,7 +47,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
     /**
      * @param User $user
      * @param mixed $data
-     * @return User
      */
     public function __invoke(User $user, mixed $data): User
     {

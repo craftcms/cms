@@ -204,8 +204,6 @@ class SearchTest extends TestCase
 
     /**
      * Provide an array with input user names
-     *
-     * @return array
      */
     public static function searchElementsDataProvider(): array
     {
@@ -250,7 +248,6 @@ class SearchTest extends TestCase
     /**
      * @param mixed $attributeName
      * @param iterable $searchIndex
-     * @return string
      */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
     {

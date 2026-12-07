@@ -116,9 +116,6 @@ class UsersControllerTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function publicRegistrationDataProvider(): array
     {
         return [
@@ -218,9 +215,6 @@ class UsersControllerTest extends TestCase
         self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
     }
 
-    /**
-     * @return array
-     */
     public static function inactiveUserGroupsDataProvider(): array
     {
         return [
@@ -326,9 +320,6 @@ class UsersControllerTest extends TestCase
         self::assertSame('existing', $record->username);
     }
 
-    /**
-     * @return array
-     */
     public static function suspendedInactiveUserDataProvider(): array
     {
         return [
