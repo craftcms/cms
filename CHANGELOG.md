@@ -127,6 +127,7 @@
 - Fixed a bug where users created with `craft:users:create` without activating them couldn’t be activated. ([#21466](https://github.com/craftcms/cms/pull/21466))
 - Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 - Fixed missing spaces in `craft:users` command output and the wrong description for the `craft:users:activation-url` command. ([#21465](https://github.com/craftcms/cms/pull/21465))
+- Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements.
 
 ## 6.0.0-beta.3 - 2026-12-01
 

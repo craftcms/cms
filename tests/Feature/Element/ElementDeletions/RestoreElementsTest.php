@@ -18,6 +18,10 @@ use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Search;
 use CraftCms\Cms\Site\Models\Site;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +92,35 @@ it('bypasses a restored element’s caches until an enclosing transaction rolls 
     DB::rollBack();
 
     expect($cachedExists())->toBeFalse();
+});
+
+it('indexes the nested entries an owner restores with it', function () {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'searchable' => true,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($matrixField))->createElement();
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => [
+            'new1' => ['type' => $blockType->handle, 'title' => 'Alpha'],
+            'new2' => ['type' => $blockType->handle, 'title' => 'Bravo'],
+        ],
+        'sortOrder' => ['new1', 'new2'],
+    ]);
+
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue()
+        ->and(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    $trashedOwner = EntryElement::find()->id($owner->id)->trashed()->one();
+
+    expect(app(Elements::class)->restoreElement($trashedOwner))->toBeTrue()
+        ->and(DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $owner->id)
+            ->where('fieldId', $matrixField->id)
+            ->value('keywords'))->toBe(' alpha bravo ');
 });
 
 it('returns false when an element vetoes restore in beforeRestore', function () {

@@ -548,6 +548,7 @@ readonly class ElementDeletions
 
         try {
             $recordActivity = [];
+            $otherSiteElements = [];
             $elementStates = DB::table(Table::ELEMENTS)
                 ->whereIn('id', Arr::pluck($elements, 'id'))
                 ->lockForUpdate()
@@ -620,10 +621,7 @@ readonly class ElementDeletions
 
                 $this->setDraftAndRevisionDeletionState($element->id, false);
 
-                $this->search->indexElementAttributes($element);
-                foreach ($siteElements as $siteElement) {
-                    $this->search->indexElementAttributes($siteElement);
-                }
+                $otherSiteElements[spl_object_id($element)] = $siteElements;
 
                 // After commit, so another process can't cache the element as it was before the restore
                 $this->elementCaches->invalidateForElementAfterCommit($element);
@@ -631,6 +629,13 @@ readonly class ElementDeletions
 
             foreach ($elements as $element) {
                 $element->afterRestore();
+
+                // After afterRestore(), so fields that own nested elements index them once they're restored
+                $this->search->indexElementAttributes($element);
+                foreach ($otherSiteElements[spl_object_id($element)] as $siteElement) {
+                    $this->search->indexElementAttributes($siteElement);
+                }
+
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
