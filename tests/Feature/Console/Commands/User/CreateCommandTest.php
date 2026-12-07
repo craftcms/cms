@@ -29,11 +29,11 @@ test('refuses to create a user with a taken username or email', function (array 
 })->with([
     'taken email' => [
         ['--email' => 'jane@example.test', '--username' => 'john', '--password' => 'Secret-12345'],
-        'The email has already been taken.',
+        'The Email has already been taken.',
     ],
     'taken username' => [
         ['--email' => 'john@example.test', '--username' => 'jane', '--password' => 'Secret-12345'],
-        'The username has already been taken.',
+        'The Username has already been taken.',
     ],
     'taken email and username without a password' => [
         ['--email' => 'jane@example.test', '--username' => 'jane', '--password' => ''],
