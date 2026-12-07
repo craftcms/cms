@@ -17,21 +17,21 @@ class MigrateSessionsTableCommand extends Command
     use CraftCommand;
 
     protected $signature = 'craft:migrate:sessions-table
-        {--force : Force the operation to run when in production or when allowAdminChanges is disabled.}
+        {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
     protected $description = 'Migrates the sessions table to the new format';
 
-    public function handle(): void
+    public function handle(): int
     {
         if (Schema::hasColumn(Table::SESSIONS, 'payload')) {
             $this->info('Sessions table already migrated.');
 
-            return;
+            return self::SUCCESS;
         }
 
-        if (!$this->confirmToProceed('Application In Production or allowAdminChanges is disabled.')) {
-            return;
+        if (!$this->confirmToProceed('Admin changes are disallowed for this environment.')) {
+            return self::FAILURE;
         }
 
         $this->components->task(
@@ -52,12 +52,12 @@ class MigrateSessionsTableCommand extends Command
                 });
             },
         );
+
+        return self::SUCCESS;
     }
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return function() {
-            return $this->getLaravel()->environment() === 'production' || !Cms::config()->allowAdminChanges;
-        };
+        return fn() => !Cms::config()->allowAdminChanges;
     }
 }

@@ -7,7 +7,7 @@ import {CraftAuthChallengeForm} from '../auth-challenge-form';
  * @summary Recovery code authentication form.
  * @since 6.0
  *
- * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string }`
+ * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string, message: string }`
  * @fires login-failed   - Verification failed; bubbles to `craft-login-challenge`.   Detail: `{ message: string }`
  */
 export default class CraftRecoveryCodeForm extends CraftAuthChallengeForm {

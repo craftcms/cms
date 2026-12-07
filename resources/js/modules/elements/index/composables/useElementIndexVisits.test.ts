@@ -1,11 +1,47 @@
 import {expect, it, vi} from 'vite-plus/test';
 import {router} from '@inertiajs/vue3';
 import {
+  appendIndexQuery,
   createDetachedIndexVisitor,
   createIndexVisitor,
 } from './useElementIndexVisits';
 
 vi.mock('@inertiajs/vue3', () => ({router: {visit: vi.fn()}}));
+
+it.each([
+  [
+    'columns[]=plainText&columns[]=dropdown&columns[]=number',
+    'columns[0]=plainText&columns[1]=dropdown&columns[2]=number',
+  ],
+  [
+    'columns[0]=plainText&columns[]=dropdown&columns[]=number',
+    'columns[0]=plainText&columns[1]=dropdown&columns[2]=number',
+  ],
+  [
+    'columns[01]=plainText&columns[]=dropdown&columns[1]=number',
+    'columns[01]=plainText&columns[0]=dropdown&columns[1]=number',
+  ],
+  ['constructor[]=a&constructor[]=b', 'constructor[0]=a&constructor[1]=b'],
+])(
+  'keeps every value of a list param in the page URL through a merge: %s',
+  (columns, expected) => {
+    window.history.replaceState(
+      null,
+      '',
+      `/cp/entries?viewMode=table&${columns}`
+    );
+    const visitor = createIndexVisitor({
+      url: (query = {}) => appendIndexQuery('/cp/entries', query),
+    });
+
+    visitor.merge({editable: true});
+    window.history.replaceState(null, '', '/');
+
+    expect(
+      decodeURIComponent(vi.mocked(router).visit.mock.lastCall![0] as string)
+    ).toBe(`/cp/entries?viewMode=table&${expected}&editable=true`);
+  }
+);
 
 it('keeps its query locally rather than in the page URL', () => {
   const load = vi.fn().mockResolvedValue(true);

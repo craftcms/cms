@@ -26,7 +26,7 @@ it('adds actions to the chip’s action menu, destructive ones last', async () =
 
   addActionsToChip(el, [
     {label: 'Remove', destructive: true, onActivate: onRemove},
-    {label: 'Replace', icon: 'arrows-rotate'},
+    {label: 'Replace', icon: 'arrow-right-arrow-left'},
   ]);
   const menu = el.querySelector('craft-action-menu')!;
   await vi.waitFor(() => expect(itemLabels(menu)).toHaveLength(4));
@@ -34,7 +34,7 @@ it('adds actions to the chip’s action menu, destructive ones last', async () =
   expect(itemLabels(menu)).toEqual(['Edit', 'Replace', '---', 'Remove']);
   expect(
     menu.querySelectorAll('craft-action-item')[1]!.getAttribute('icon')
-  ).toBe('arrows-rotate');
+  ).toBe('arrow-right-arrow-left');
 
   const remove = menu.querySelector<HTMLElement>('[variant="danger"]')!;
   const closed = vi.fn();

@@ -120,9 +120,9 @@ Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function () 
     Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout')->allowDuring2faSetup();
     Route::get(CpAuthPath::TwoFactorChallenge->value, [TwoFactorAuthenticationController::class, 'showForm'])->middleware(EnsureTwoFactorChallengeIsRecent::class);
     Route::get(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'show'])->allowDuring2faSetup();
-    Route::post(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'store'])->allowDuring2faSetup();
+    Route::post(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'store'])->name('set-password.store')->allowDuring2faSetup();
     Route::get(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'show'])->allowDuring2faSetup();
-    Route::post(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'store'])->allowDuring2faSetup();
+    Route::post(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'store'])->name('verify-email.store')->allowDuring2faSetup();
 });
 
 /**

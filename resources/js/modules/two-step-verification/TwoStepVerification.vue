@@ -186,7 +186,7 @@
             {
               type: 'button',
               label: t('Remove'),
-              icon: 'remove',
+              icon: 'xmark',
               variant: 'danger',
               onClick: () => removeMethod(method),
             },

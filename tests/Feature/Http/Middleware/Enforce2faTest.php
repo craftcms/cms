@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Http\Controllers\Users\AuthMethodController;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
@@ -81,6 +82,16 @@ test('doesn’t reveal the control panel URL on the 2fa setup screen outside the
         ->assertViewIs('_special.setup-2fa')
         ->assertSee('"actionUrl":', false)
         ->assertDontSee('secret-cp-trigger');
+});
+
+test('lets action requests through so the user can set up a method', function () {
+    $user = UserModel::factory()->createElement(['admin' => true]);
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs($user)
+        ->postJson(action([AuthMethodController::class, 'listingHtml']))
+        ->assertOk()
+        ->assertJsonStructure(['html', 'headHtml', 'bodyHtml']);
 });
 
 test('allows user through when 2fa is required and active', function () {

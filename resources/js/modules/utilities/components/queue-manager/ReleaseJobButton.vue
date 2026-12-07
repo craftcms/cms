@@ -50,7 +50,7 @@
     .loading="form.processing"
     v-bind="$attrs"
   >
-    <craft-icon name="remove" slot="prefix"></craft-icon>
+    <craft-icon name="xmark" slot="prefix"></craft-icon>
     {{ t('Release') }}
   </craft-button>
 </template>

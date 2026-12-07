@@ -187,6 +187,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'password',
         'passwordResetRequired',
         'pending',
+        'photo',
         'photoId',
         'suspended',
         'unverifiedEmail',
@@ -534,11 +535,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),
@@ -1707,7 +1706,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clipboard',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
@@ -1880,7 +1879,7 @@ XML;
 
                     $sessionItems[] = [
                         'id' => sprintf('action-copy-impersonation-url-%s', mt_rand()),
-                        'icon' => 'clipboard',
+                        'icon' => 'clone-dashed',
                         'label' => t('Copy impersonation URL…'),
                         'action' => self::behaviorAction([
                             'type' => 'copyUrl',
@@ -1962,7 +1961,7 @@ XML;
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => $label,
             'action' => self::behaviorAction([
                 'type' => 'copyUrl',
@@ -2118,7 +2117,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $enabled ? Color::Teal : Color::Gray,
                         'label' => t('Two-Step Verification'),
-                        'icon' => $enabled ? 'check' : 'xmark-large',
+                        'icon' => $enabled ? 'check' : 'xmark',
                     ]);
                 }
                 if (! $enabled) {
@@ -2141,7 +2140,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $value ? Color::Teal : Color::Gray,
                         'label' => t('Credentialed'),
-                        'icon' => $value ? 'check' : 'xmark-large',
+                        'icon' => $value ? 'check' : 'xmark',
                     ]);
                 }
         }

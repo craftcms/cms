@@ -6,7 +6,6 @@
  * README for usage.
  */
 
-import {browserSupportsWebAuthn} from '@simplewebauthn/browser';
 import {Base, type GarnishBaseSettings} from '@craftcms/garnish';
 import {AuthMethodSetupSlideout} from './auth-method-setup-slideout';
 import {t} from '@craftcms/ui/utilities/translate';
@@ -17,8 +16,6 @@ import {elevatedSessionManager} from '@/modules/auth/elevated-session/manager';
 import {showError} from '@/modules/messages/messages';
 import {announce} from '@/common/announcer';
 import {initLegacyUi} from '@/common/craft/legacy-ui';
-
-declare const Craft: any;
 
 export interface AuthMethodSetupSettings extends GarnishBaseSettings {
   /** Called after {@link AuthMethodSetup.refresh} re-renders the listing. */
@@ -44,9 +41,6 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
   methodListings: Record<string, HTMLElement> | null = null;
 
   showingSlideout = false;
-
-  /** The listing refresh in progress, if any. */
-  #refreshing: Promise<void> | null = null;
 
   constructor(settings?: Partial<AuthMethodSetupSettings>) {
     super();
@@ -112,7 +106,10 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
    * method is active.
    */
   focusMethod(method: string): void {
-    this.methodListings?.[method]
+    Array.from(
+      document.querySelectorAll<HTMLElement>('#auth-method-setup .auth-method')
+    )
+      .find((listing) => listing.getAttribute('data-method') === method)
       ?.querySelector<HTMLElement>(
         '.auth-method-setup-btn, craft-action-menu > [slot="invoker"]'
       )
@@ -122,19 +119,6 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
   /** @deprecated Use {@link focusMethod}. */
   focusMethodButton(method: string): void {
     this.focusMethod(method);
-  }
-
-  /**
-   * After a completed setup, the refresh replaces the "Set up" button the
-   * slideout would return focus to, so focus moves to the method's Actions
-   * button instead of dropping to the page.
-   */
-  async #restoreFocus(method: string, setupBtn: Element): Promise<void> {
-    // A failed refresh leaves the listing, and the "Set up" button, as it was
-    await this.#refreshing?.catch(() => {});
-    if (!setupBtn.isConnected) {
-      this.focusMethod(method);
-    }
   }
 
   /**
@@ -176,26 +160,25 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           .then(async ({data}: any) => {
             this.showingSlideout = true;
             const slideout = new AuthMethodSetupSlideout(data);
+            slideout.on('beforeClose', () => {
+              slideout.setTriggerElement(null);
+            });
             slideout.on('close', () => {
               this.showingSlideout = false;
-              void this.#restoreFocus(method, button);
+              if (
+                document.activeElement === document.body ||
+                slideout.outerContainer?.contains(document.activeElement)
+              ) {
+                this.focusMethod(method);
+              }
             });
             await appendHeadHtml(data.headHtml);
             await appendBodyHtml(data.bodyHtml);
             this.addListener(
               slideout.container!.querySelector('.auth-method-close-btn'),
               'activate',
-              () => {
-                slideout.close();
-              }
+              () => slideout.close()
             );
-
-            if (
-              data.selectedMethod === 'craft\\auth\\passkeys\\type\\WebAuthn' &&
-              browserSupportsWebAuthn()
-            ) {
-              new Craft.WebAuthnSetup(slideout, this.settings);
-            }
           })
           .catch(({response}: any) => {
             showError(response.data.message);
@@ -208,9 +191,12 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
 
   /** Re-fetch and re-render the method listing, then re-wire it. */
   refresh(): Promise<void> {
-    const refreshing = actionClient
+    return actionClient
       .post('auth/method-listing-html')
       .then(async ({data}: any) => {
+        const focusedMethod = document.activeElement
+          ?.closest('.auth-method')
+          ?.getAttribute('data-method');
         // Release the outgoing listing's button listeners before replacing
         // the markup below.
         for (const container of Object.values(this.methodListings ?? {})) {
@@ -233,16 +219,12 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
         await appendHeadHtml(data.headHtml);
         await appendBodyHtml(data.bodyHtml);
         this.initUi();
+        if (focusedMethod && document.activeElement === document.body) {
+          this.focusMethod(focusedMethod);
+        }
         this.settings!.onRefresh();
         this.trigger('refresh');
-      })
-      .finally(() => {
-        if (this.#refreshing === refreshing) {
-          this.#refreshing = null;
-        }
       });
-    this.#refreshing = refreshing;
-    return refreshing;
   }
 }
 

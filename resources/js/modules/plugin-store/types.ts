@@ -1,3 +1,5 @@
+import type {SecurityAdvisory} from '@/common/types';
+
 export type CmsEditionHandle = 'solo' | 'team' | 'pro' | 'enterprise';
 
 /** What the server tells the store about this install. */
@@ -154,6 +156,7 @@ export interface ChangelogRelease {
   date: string;
   critical: boolean;
   notes: string;
+  securityAdvisories?: SecurityAdvisory[];
 }
 
 export interface PluginReviewComment {

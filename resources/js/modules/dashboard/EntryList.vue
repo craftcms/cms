@@ -110,6 +110,8 @@
     )
     .entry-list__thumb
     :deep(.icon-thumb[data-color]) {
-    color: var(--c-color-neutral-fill-loud);
+    background-color: var(--c-color-neutral-fill-quiet);
+    box-shadow: inset 0 0 0 1px var(--c-color-neutral-border-quiet);
+    color: var(--c-color-neutral-on-quiet);
   }
 </style>

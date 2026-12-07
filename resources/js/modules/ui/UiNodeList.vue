@@ -291,7 +291,7 @@
         {{ tab.props.label }}
         <craft-icon
           v-if="tabHasErrors(tab)"
-          name="circle-exclamation"
+          name="triangle-exclamation"
           :label="t('Errors')"
           slot="suffix"
         />

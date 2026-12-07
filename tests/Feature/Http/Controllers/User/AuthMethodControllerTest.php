@@ -74,6 +74,15 @@ describe('setupHtml', function () {
             ->assertOk()
             ->assertJsonPath('methodName', 'Recovery Codes');
     });
+
+    it('sends the setup scripts in bodyHtml, since the slideout doesn’t run scripts in its html', function () {
+        $data = postJson(action([AuthMethodController::class, 'setupHtml']), [
+            'method' => TOTP::class,
+        ])->assertOk()->json();
+
+        expect($data['html'])->not->toContain('<script')
+            ->and($data['bodyHtml'])->toContain('login-verified');
+    });
 });
 
 describe('listingHtml', function () {

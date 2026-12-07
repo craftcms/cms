@@ -667,6 +667,10 @@ class Fields
                 value: $configData,
                 message: "Save field “{$field->handle}”",
             );
+
+            if (! $appliedConfig) {
+                $configData = ProjectConfigFacade::get($configPath);
+            }
         }
 
         if (! $appliedConfig) {
@@ -1628,7 +1632,7 @@ class Fields
         if (! $isNewField) {
             // Set the old field handle and settings on the model in case the field type needs to do something with it
             $field->oldHandle = $fieldRecord->getOldHandle();
-            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : null;
+            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : $oldSettings;
         }
 
         $field->afterSave($isNewField);

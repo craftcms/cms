@@ -642,7 +642,7 @@ export class Group extends Base {
           },
           {type: 'hr'},
           {
-            icon: 'trash',
+            icon: 'xmark',
             label: t('Remove'),
             variant: 'danger',
             onClick: (ev: Event) => {

@@ -278,7 +278,7 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
                 if ($value === null) {
                     return;
                 }
-                $error = $this->linkResolver()->validate($value, $this->getUiLabel());
+                $error = $this->linkResolver()->validate($value, ':attribute');
 
                 if ($error !== null) {
                     $fail($error);
