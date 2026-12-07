@@ -113,7 +113,7 @@
 - Fixed a bug where one of the jobs queued when merging elements was described with a reference tag, such as `{entry:8}`, instead of “Updating element references”. ([#21443](https://github.com/craftcms/cms/pull/21443))
 - Fixed an error that occurred when updating SQLite installs from Craft 6.0.0-alpha.17 or earlier. ([#21450](https://github.com/craftcms/cms/pull/21450))
 - Fixed a bug where a workflow review stage could show “Changes requested” after review had been requested again more than once. ([#21451](https://github.com/craftcms/cms/pull/21451))
-- Fixed bugs where moving an element in a structure caused an error when the target element wasn’t in the structure, and could add an element from outside the structure to it.
+- Fixed bugs where moving an element in a structure caused an error when the target element wasn’t in the structure, and could add an element from outside the structure to it. ([#21454](https://github.com/craftcms/cms/pull/21454))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
