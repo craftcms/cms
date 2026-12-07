@@ -118,6 +118,7 @@
 - Fixed bugs where moving an element in a structure caused an error when the target element wasn’t in the structure, and could add an element from outside the structure to it. ([#21454](https://github.com/craftcms/cms/pull/21454))
 - Fixed a bug where the Migrations utility listed pending content migrations with a `.php` extension. ([#21453](https://github.com/craftcms/cms/pull/21453))
 - Fixed a bug where the command palette’s user group settings pages linked to the wrong URL. ([#21456](https://github.com/craftcms/cms/pull/21456))
+- Fixed a bug where running queue jobs were shown as pending once the default queue connection’s `retry_after` had passed, even when another connection’s was longer. ([#21382](https://github.com/craftcms/cms/pull/21382))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
