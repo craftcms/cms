@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Podobné otázky na webe Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Skúste problém vyriešiť zadaním príkazu `composer install` z terminálu.',
     'Unlimited video training' => 'Neobmedzené výcvikové videá',
+    'Validation errors for site: “{siteName}”' => 'Chyby overovania pre web: „{siteName}“',
 ];

@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => '堆栈交换上的类似问题',
     'Try running `composer install` from your terminal to resolve.' => '尝试从终端运行`composer install`来解决。',
     'Unlimited video training' => '无限制的视频培训',
+    'Validation errors for site: “{siteName}”' => '站点验证错误：“{siteName}”',
 ];

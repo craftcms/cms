@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Questions similaires sur Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Essayez d’exécuter `composer install` à partir de votre terminal pour résoudre le problème.',
     'Unlimited video training' => 'Formation vidéo illimitée',
+    'Validation errors for site: “{siteName}”' => 'Erreurs de validation pour le site : « {siteName} »',
 ];

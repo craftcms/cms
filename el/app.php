@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Παρόμοιες ερωτήσεις στο Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Δοκιμάστε να εκτελέσετε `composer install` από το τερματικό σας για επίλυση.',
     'Unlimited video training' => 'Απεριόριστη εκπαίδευση μέσω βίντεο',
+    'Validation errors for site: “{siteName}”' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
 ];

@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Hasonló kérdések a Stack Exchange közösségben',
     'Try running `composer install` from your terminal to resolve.' => 'A megoldáshoz próbálja terminálból futtatni a `composer install` parancsot.',
     'Unlimited video training' => 'Korlátlan videós oktatás',
+    'Validation errors for site: “{siteName}”' => 'Hitelesítési hibák a webhelynél: „{siteName}”',
 ];

@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Stack Exchange 上の類似する質問',
     'Try running `composer install` from your terminal to resolve.' => '解決のために端末から `composer install` を実行してみてください。',
     'Unlimited video training' => '無制限のビデオトレーニング',
+    'Validation errors for site: “{siteName}”' => 'サイトの検証エラー: 「{siteName}」',
 ];

@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Svipaðar spurningar um Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Prófaðu að keyra `composer install` frá flugstöðinni þinni til að leysa það.',
     'Unlimited video training' => 'Ótakmarkað myndbandsþjálfun',
+    'Validation errors for site: “{siteName}”' => 'Staðfestingarvillur fyrir vefsvæði: „{siteName}“',
 ];

@@ -3951,4 +3951,5 @@ return [
     'Similar questions on Stack Exchange' => 'Lignende spørsmål på Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Prøv å kjøre `composer install` fra terminalen din for å løse problemet.',
     'Unlimited video training' => 'Ubegrenset videoopplæring',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfeil for nettstedet: «{siteName}»',
 ];
