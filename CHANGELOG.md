@@ -133,6 +133,7 @@
 - Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
 - Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
