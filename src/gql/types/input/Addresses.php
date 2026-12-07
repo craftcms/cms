@@ -172,8 +172,6 @@ class Addresses extends InputObjectType
                     $normalized = [];
 
                     foreach ($nativeFields as $field) {
-                        if (array_key_exists($field, $addressData)) {
-                        }
                         $normalized[$field] = ArrayHelper::remove($addressData, $field);
                     }
 
