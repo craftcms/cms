@@ -24,6 +24,7 @@ use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
 use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
+use Illuminate\Cache\Lock as CacheLock;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
@@ -791,6 +792,10 @@ class ProjectConfig
     {
         // The lock is held until the YAML files are written, so a later save can’t write its files first
         try {
+            if ($this->lock !== null) {
+                $this->acquireLock();
+            }
+
             $this->persistModifiedConfigData();
 
             if ($this->writeYamlAutomatically) {
@@ -819,7 +824,12 @@ class ProjectConfig
     public function acquireLock(): void
     {
         if ($this->lock !== null) {
-            return;
+            // Once the lease runs out, another process can take the lock, so take it again and check for its changes
+            if (! $this->lock instanceof CacheLock || $this->lock->isOwnedByCurrentProcess()) {
+                return;
+            }
+
+            $this->lock = null;
         }
 
         $lock = Cache::lock(self::MUTEX_NAME, 30);

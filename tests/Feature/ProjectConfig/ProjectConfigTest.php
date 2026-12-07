@@ -710,6 +710,25 @@ it('keeps other processes from changing the config while a save writes its YAML 
     expect($otherChange)->toBeInstanceOf(BusyResourceException::class);
 });
 
+it('doesn’t save over another process that took the lock after it expired', function (bool $regenerate) {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'expired-lock/project';
+    $projectConfig->set('expiredLock.value', 'Saved');
+    Date::setTestNow(now()->addSeconds(31));
+    $otherLock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+    expect($otherLock->get())->toBeTrue();
+
+    try {
+        expect(fn () => $regenerate ? $projectConfig->regenerateExternalConfig() : $projectConfig->flush())
+            ->toThrow(BusyResourceException::class);
+        expect(File::exists(config_path('craft/expired-lock/project/project.yaml')))->toBeFalse()
+            ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'expiredLock.value')->exists())->toBeFalse();
+    } finally {
+        $otherLock->release();
+        File::deleteDirectory(config_path('craft/expired-lock'));
+    }
+})->with(['flush' => false, 'regenerate' => true]);
+
 it('keeps a saved change when the YAML files can’t be written', function () {
     $blocker = config_path('craft/flush-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
