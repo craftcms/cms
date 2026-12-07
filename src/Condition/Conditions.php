@@ -67,11 +67,13 @@ readonly class Conditions
         }
 
         // The base config will be JSON-encoded within a `config` key if this came from a condition builder
-        if (isset($config['config']) && Str::isJson($config['config'])) {
-            $config = array_merge(
-                Json::decode(Arr::pull($config, 'config')),
-                $config
-            );
+        if (
+            isset($config['config']) &&
+            Str::isJson($config['config']) &&
+            is_array($baseConfig = Json::decode($config['config']))
+        ) {
+            unset($config['config']);
+            $config = array_merge($baseConfig, $config);
         }
 
         // Set condition rules last, in case any available rules are dependent on the condition config

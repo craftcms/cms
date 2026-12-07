@@ -38,6 +38,27 @@ describe('createCondition', function () {
         expect($condition)->toBeInstanceOf(ElementCondition::class);
     });
 
+    it('merges a condition builder JSON config and ignores one that is not an object', function () {
+        $rules = [['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo']];
+
+        $condition = $this->service->createCondition([
+            'class' => ElementCondition::class,
+            'config' => '{"elementType":"CraftCms\\\\Cms\\\\Entry\\\\Elements\\\\Entry"}',
+            'conditionRules' => $rules,
+        ]);
+
+        expect($condition->elementType)->toBe(Entry::class);
+
+        $condition = $this->service->createCondition([
+            'class' => ElementCondition::class,
+            'config' => '1',
+            'conditionRules' => $rules,
+        ]);
+
+        expect($condition->elementType)->toBeNull()
+            ->and($condition->getConditionRules()->getRules())->toHaveCount(1);
+    });
+
     it('throws InvalidArgumentException for a non-existent class', function () {
         $this->service->createCondition('NotAValidClass');
     })->throws(InvalidArgumentException::class, 'Invalid condition class');
