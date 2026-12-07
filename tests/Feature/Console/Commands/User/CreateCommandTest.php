@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\User\Models\User;
+use Illuminate\Support\Facades\Notification;
 
 test('refuses to create a user with a taken username or email', function (array $options, string $error) {
     $this->artisan('craft:users:create', [
@@ -40,3 +41,17 @@ test('refuses to create a user with a taken username or email', function (array 
         'has already been taken.',
     ],
 ]);
+
+test('does not send an activation email in a non-interactive run unless asked to', function () {
+    Notification::fake();
+
+    $this->artisan('craft:users:create', [
+        '--email' => 'jane@example.test',
+        '--username' => 'jane',
+        '--admin' => '0',
+        '--activate' => '0',
+        '--no-interaction' => true,
+    ]);
+
+    Notification::assertNothingSent();
+});
