@@ -176,6 +176,33 @@ class EntriesTest extends TestCase
     }
 
     /**
+     * @throws \Throwable
+     */
+    public function testChangedAuthorsAreOnlyRecordedOnTheSaveThatChangesThem(): void
+    {
+        /** @var Entry $entry */
+        $entry = Entry::find()->id($this->entryA->id)->one();
+        $authorsChanged = fn() => (new Query())
+            ->from(Table::CHANGEDATTRIBUTES)
+            ->where(['elementId' => $entry->id, 'attribute' => 'authorIds'])
+            ->exists();
+
+        $entry->setAuthorIds([$this->userB->id]);
+        $this->tester->saveElement($entry);
+        self::assertTrue($authorsChanged());
+
+        Craft::$app->getDb()->createCommand()
+            ->delete(Table::CHANGEDATTRIBUTES, ['elementId' => $entry->id])
+            ->execute();
+        $this->tester->saveElement($entry);
+        self::assertFalse($authorsChanged());
+
+        $entry->setAuthorIds([$this->userA->id]);
+        $this->tester->saveElement($entry);
+        self::assertTrue($authorsChanged());
+    }
+
+    /**
      * @param callable(): mixed $callback
      * @return string[]
      */

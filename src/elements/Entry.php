@@ -3104,6 +3104,9 @@ JS;
                 if (!$isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
