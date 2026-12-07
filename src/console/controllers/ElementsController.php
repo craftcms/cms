@@ -17,6 +17,8 @@ use craft\helpers\Component;
 use craft\helpers\Console;
 use craft\helpers\Db;
 use craft\models\Section;
+use Throwable;
+use yii\base\Exception;
 use yii\console\ExitCode;
 
 /**
@@ -154,19 +156,52 @@ class ElementsController extends Controller
             return ExitCode::OK;
         }
 
+        $elementsService = Craft::$app->getElements();
+        $failed = 0;
+
         foreach (Db::each($query) as $element) {
             $elementId = $element['id'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
-            $this->do($message, function() use ($elementId): void {
-                if (!$this->dryRun) {
-                    Db::delete(Table::ELEMENTS, [
-                        'id' => $elementId,
+            try {
+                $this->do($message, function() use ($elementId, $type, $isValid, $elementsService): void {
+                    if ($this->dryRun) {
+                        return;
+                    }
+
+                    // Elements whose class no longer exists (e.g. from an uninstalled plugin) can’t be loaded,
+                    // so their rows are deleted directly.
+                    if (!$isValid) {
+                        Db::delete(Table::ELEMENTS, [
+                            'id' => $elementId,
+                        ]);
+                        Db::delete(Table::SEARCHINDEX, [
+                            'elementId' => $elementId,
+                        ]);
+                        return;
+                    }
+
+                    $element = $elementsService->getElementById($elementId, $type, '*', [
+                        'unique' => true,
+                        'trashed' => null,
                     ]);
-                    Db::delete(Table::SEARCHINDEX, [
-                        'elementId' => $elementId,
-                    ]);
-                }
-            });
+
+                    // Already deleted along with its owner or canonical element
+                    if (!$element) {
+                        return;
+                    }
+
+                    if (!$elementsService->deleteElement($element, true)) {
+                        throw new Exception('Couldn’t delete the element.');
+                    }
+                });
+            } catch (Throwable) {
+                $failed++;
+            }
+        }
+
+        if ($failed) {
+            $this->stderr(sprintf("%s\n", $this->markdownToAnsi("$failed of $total $typeLabel couldn’t be deleted.")), Console::FG_RED);
+            return ExitCode::UNSPECIFIED_ERROR;
         }
 
         $dryRunLabel = $this->dryRun ? '**[DRY RUN]** ' : '';
