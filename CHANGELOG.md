@@ -5,13 +5,13 @@
 - The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
-- Breadcrumb separators are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365))
+- Breadcrumb separators, including the one after the site name in the global header, are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365), [#21481](https://github.com/craftcms/cms/pull/21481))
 - Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - Solid colors are now lighter and more vivid in the light theme, and yellow, amber, and lime solids are pale with dark text. Pale color fills are lighter in both themes, and status dots and colored icons keep 3:1 contrast in every color. Info is now the same blue as the accent color, and code in text is now a chip that takes on the color of what it sits on. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - The Compare screen now shows two image assets’ images and file details side by side, or with a slider between them. ([#21197](https://github.com/craftcms/cms/pull/21197))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
-- The first tab on Settings → CP Navigation now lines up with the start of its tab rail. ([#21367](https://github.com/craftcms/cms/pull/21367))
+- The first tab in a tab rail now lines up with the start of the rail. ([#21367](https://github.com/craftcms/cms/pull/21367), [#21481](https://github.com/craftcms/cms/pull/21481))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
@@ -142,6 +142,7 @@
 - Fixed an error that occurred when a condition’s condition builder `config` was valid JSON but not an object. ([#21478](https://github.com/craftcms/cms/pull/21478))
 - Fixed a bug where project config YAML files could be left with older config when they were written during another project config change. ([#21480](https://github.com/craftcms/cms/pull/21480))
 - Fixed a bug where Craft treated `project.yaml` as missing, and tried to regenerate it, when its folder couldn’t be accessed. ([#21480](https://github.com/craftcms/cms/pull/21480))
+- Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
