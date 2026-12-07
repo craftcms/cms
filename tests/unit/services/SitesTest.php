@@ -17,6 +17,7 @@ use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\Site;
+use craft\queue\QueueInterface;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use UnitTester;
@@ -247,5 +248,13 @@ class SitesTest extends TestCase
             $primarySiteId,
             (int)(new Query())->select('siteId')->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->scalar(),
         );
+
+        $queue = Craft::$app->getQueue();
+        if (!$queue instanceof QueueInterface) {
+            self::fail('The queue doesn’t implement ' . QueueInterface::class);
+        }
+        $queue->run();
+
+        self::assertFalse((new Query())->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->exists());
     }
 }
