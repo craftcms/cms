@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
+- Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
+- The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner. (GHSA-vjqg-4m9p-jjmh)
-- The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request. (GHSA-vjqg-4m9p-jjmh)
 
 ## 5.12.5 - 2026-12-01
 
