@@ -155,6 +155,7 @@
 - Scrollbars throughout the control panel are now thin and slate-colored. ([#21287](https://github.com/craftcms/cms/issues/21287), [#21293](https://github.com/craftcms/cms/pull/21293))
 - Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))
 - The Yii2 Loose Ends utility now lists adapter usage by plugins installed from a local path, such as a Composer `path` repository. ([#21241](https://github.com/craftcms/cms/pull/21241))
+- Craft no longer runs queue jobs from the browser while `queue:work` workers are processing Craft’s queues, even when `queue.runAutomatically` is enabled. ([#21169](https://github.com/craftcms/cms/pull/21169))
 - `{% expires %}` and Craft’s no-cache headers no longer send the legacy `Expires` and `Pragma` headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - `csrfInput()` no longer sets no-cache headers itself. Responses containing the CSRF token get them instead. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Craft now sends an `X-Robots-Tag: none` header for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283))

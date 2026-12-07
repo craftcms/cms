@@ -797,7 +797,7 @@ class GeneralConfig extends BaseConfig
      *
      * Supported settings:
      *
-     * - `runAutomatically` – Whether to run pending queue jobs automatically when someone visits the control panel. If disabled, run a Laravel queue worker, such as `php artisan queue:work`, and include any custom queue names in its `--queue` option. (Default is `true`.)
+     * - `runAutomatically` – Whether to run pending queue jobs from the browser while no queue worker is running. Craft stops once a `queue:work` worker on the default connection polls both of Craft’s queues. (Default is `true`.)
      * - `name` – The name of the queue Craft jobs are sent to. (Default is `'default'`.)
      * - `lowPriorityName` – The name of the queue lower-priority Craft jobs are sent to. (Default is `'default'`.)
      * - `trackedNames` – The names of the queues whose jobs have their progress tracked. (Default is `['default']`.)
