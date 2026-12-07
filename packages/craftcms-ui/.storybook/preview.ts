@@ -10,11 +10,6 @@ import './syntax-highlighting';
 import {setCustomElementsManifest} from '@storybook/web-components';
 import manifest from '../dist/custom-elements.json' with {type: 'json'};
 import {setStorybookHelpersConfig} from '@wc-toolkit/storybook-helpers';
-import {
-  createUrlIconResolver,
-  getIconUrl,
-  setIconResolver,
-} from '../src/utilities/icons.js';
 
 setStorybookHelpersConfig({
   /** hides the `arg ref` label on each control */
@@ -29,18 +24,35 @@ setStorybookHelpersConfig({
 
 setCustomElementsManifest(manifest);
 
-const FONT_AWESOME_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.0.0/svgs';
+/**
+ * Gives an arg named for a property and its attribute's arg (`hideIcon` and
+ * `hide-icon`) one value, the one a story or control set. Otherwise a template
+ * sets one after the other, and the default can undo what the story set.
+ */
+function syncPropertyAndAttributeArgs(
+  args: Record<string, unknown>,
+  argTypes: Record<string, {defaultValue?: unknown}>
+): Record<string, unknown> {
+  const synced = {...args};
+  const isSet = (name: string) =>
+    args[name] !== undefined && args[name] !== argTypes[name]?.defaultValue;
 
-setIconResolver(
-  createUrlIconResolver((name, family, variant) => {
-    if (family === 'custom-icons' || variant === 'custom-icons') {
-      return null;
+  for (const name of Object.keys(args)) {
+    const attribute = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    if (attribute === name || !(attribute in args)) {
+      continue;
     }
 
-    return getIconUrl(name, family, variant, FONT_AWESOME_CDN_URL);
-  })
-);
+    const value =
+      isSet(attribute) || args[name] === undefined
+        ? args[attribute]
+        : args[name];
+    synced[name] = value;
+    synced[attribute] = value;
+  }
+
+  return synced;
+}
 
 const preview: Preview = {
   parameters: {
@@ -98,6 +110,11 @@ const preview: Preview = {
     },
   },
   decorators: [
+    (story, context) =>
+      story({
+        ...context,
+        args: syncPropertyAndAttributeArgs(context.args, context.argTypes),
+      }),
     withThemeByDataAttribute<WebComponentsRenderer>({
       themes: {
         light: 'light',

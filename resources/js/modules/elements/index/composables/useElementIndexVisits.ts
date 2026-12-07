@@ -154,12 +154,39 @@ export function createElementIndexVisitor(
   return {currentQuery, visit, merge, cancel};
 }
 
+/**
+ * The page URL's query. Each value of a key with empty brackets, such as
+ * `columns[]`, gets the index PHP gives it: one past the highest index of
+ * that list so far. Read as they are, the `[]` values would replace each
+ * other, leaving only the last one.
+ */
+function pageQuery(): IndexQueryParams {
+  const nextIndexes = new Map<string, number>();
+
+  return Object.fromEntries(
+    [...new URLSearchParams(window.location.search)].map(([key, value]) => {
+      const listItem = /^(.+)\[(0|[1-9]\d*)?\]$/.exec(key);
+
+      if (!listItem) {
+        return [key, value];
+      }
+
+      const [, name = '', index = ''] = listItem;
+      const nextIndex = nextIndexes.get(name) ?? 0;
+      const position = index === '' ? nextIndex : Number(index);
+      nextIndexes.set(name, Math.max(nextIndex, position + 1));
+
+      return [`${name}[${position}]`, value];
+    })
+  );
+}
+
 /** State- and scroll-preserving Inertia visits for a page index. */
 export function createIndexVisitor(route: ElementIndexRoute): IndexVisitor {
   let inFlight: CancelToken | null = null;
 
   return createElementIndexVisitor(
-    () => Object.fromEntries(new URLSearchParams(window.location.search)),
+    pageQuery,
     (query, options = {}) => {
       let succeeded = false;
       let token: CancelToken | null = null;

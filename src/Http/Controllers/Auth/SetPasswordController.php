@@ -54,7 +54,7 @@ readonly class SetPasswordController extends AuthenticationController
                 'code' => $code,
                 'uid' => $uid,
                 'newUser' => ! $user->password,
-                'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/set-password'),
+                'action' => $request->isCpRequest() ? route('craft.cp.set-password.store') : action_url('users/set-password'),
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
             ],
             data: [

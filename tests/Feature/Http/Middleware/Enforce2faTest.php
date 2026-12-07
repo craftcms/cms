@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Http\Controllers\Users\AuthMethodController;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -53,6 +54,16 @@ test('redirects user to 2fa setup when required but not active', function () {
         // A full document outside the Inertia shell, so its layout writes the `window.Craft` config the setup JS reads
         ->assertSee('window.Craft = {"', false)
         ->assertSee('"asciiCharMap":', false);
+});
+
+test('lets action requests through so the user can set up a method', function () {
+    $user = UserModel::factory()->createElement(['admin' => true]);
+    ProjectConfig::set('users.require2fa', 'all');
+
+    $this->actingAs($user)
+        ->postJson(action([AuthMethodController::class, 'listingHtml']))
+        ->assertOk()
+        ->assertJsonStructure(['html', 'headHtml', 'bodyHtml']);
 });
 
 test('allows user through when 2fa is required and active', function () {

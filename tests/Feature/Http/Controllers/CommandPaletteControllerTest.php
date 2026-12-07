@@ -31,6 +31,7 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -162,6 +163,7 @@ it('leaves out what the navigation hides, and finds what it renames or adds, by 
 it('lists settings edit pages for admins, findable by handle', function () {
     $section = SectionModel::factory()->create(['name' => 'Palette Section', 'handle' => 'paletteSection']);
     Sections::refreshSections();
+    $group = UserGroupModel::factory()->create(['name' => 'Palette Group', 'handle' => 'paletteGroup']);
 
     $page = collect(paletteSearch('pages', 'palette section'))->firstWhere('id', "section-$section->id");
 
@@ -170,6 +172,9 @@ it('lists settings edit pages for admins, findable by handle', function () {
         ->and($page['href'])->toBe(cp_url("settings/sections/$section->id"))
         ->and($page['hint'])->toBe('paletteSection')
         ->and(collect(paletteSearch('pages', 'paletteSection'))->pluck('id'))->toContain("section-$section->id");
+
+    expect(collect(paletteSearch('pages', 'palette group'))->firstWhere('id', "user-group-$group->id")['href'] ?? null)
+        ->toBe(cp_url("settings/users/groups/$group->id"));
 });
 
 it('shows an entry type’s own icon, in its color', function () {

@@ -170,11 +170,10 @@ abstract readonly class AuthenticationController
             return redirect(URL::returnUrl());
         }
 
-        // If the invalidUserTokenPath config setting is set, send them there
         if (! $request->isCpRequest()) {
-            $url = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
+            $path = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
 
-            return redirect(\CraftCms\Cms\Support\Url::siteUrl($url));
+            return redirect(\CraftCms\Cms\Support\Url::siteUrl(is_string($path) ? $path : ''));
         }
 
         return cp_redirect(CpAuthPath::Login->value);

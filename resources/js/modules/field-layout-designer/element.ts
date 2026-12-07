@@ -218,7 +218,7 @@ export class Element extends Base {
         }
         items.push({
           label: t('Remove'),
-          icon: 'xmark-large',
+          icon: 'xmark',
           variant: 'danger',
           onClick: () => {
             this.destroy();

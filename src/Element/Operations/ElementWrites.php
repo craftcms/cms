@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\ElementStatuses;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementPropagated;
 use CraftCms\Cms\Element\Events\ElementPropagating;
@@ -452,6 +453,8 @@ readonly class ElementWrites
         ?bool $inheritedUpdateSearchIndex,
     ): bool {
         $originalScenario = $element->ruleset->getScenario();
+        $saved = false;
+
         try {
             $isNewElement = ! $element->id;
             $trackChanges = ElementHelper::shouldTrackChanges($element);
@@ -826,8 +829,14 @@ readonly class ElementWrites
             if (! $success) {
                 return false;
             }
+
+            $saved = true;
         } finally {
             $element->ruleset->useScenario($originalScenario);
+
+            if (! $saved) {
+                app(ElementStatuses::class)->forgetSave($element);
+            }
         }
 
         $this->elementCaches->flushBeforeFinalEvent();

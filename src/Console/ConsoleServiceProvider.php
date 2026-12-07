@@ -92,6 +92,8 @@ class ConsoleServiceProvider extends ServiceProvider
                 ->call(fn () => $this->app->make(SchedulerHeartbeat::class)->record())
                 ->name('craft:scheduler-heartbeat')
                 ->everyMinute()
+                // The heartbeat is stored in the info table, which may not have its column until the update runs
+                ->when(fn (): bool => Cms::isInstalled() && ! Updates::isCraftUpdatePending())
                 ->evenInMaintenanceMode()
                 ->evenWhenPaused();
 

@@ -77,7 +77,7 @@ class Tip extends BaseUiElement
 
     protected function selectorIcon(): ?string
     {
-        return $this->_isTip() ? 'lightbulb' : 'triangle-exclamation';
+        return $this->_isTip() ? 'lightbulb' : 'circle-exclamation';
     }
 
     #[Override]
@@ -114,6 +114,7 @@ class Tip extends BaseUiElement
 
         return Callout::make($this->uid, t($this->tip, category: 'site'))
             ->variant($this->_isTip() ? 'info' : 'warning')
+            ->icon($this->_isTip() ? 'lightbulb' : null)
             ->dismissible($this->dismissible)
             ->width($this->width);
     }

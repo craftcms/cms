@@ -5,8 +5,14 @@
    */
   import {router} from '@inertiajs/vue3';
   import {ButtonVariant, t} from '@craftcms/ui';
-  import {computed, useTemplateRef} from 'vue';
+  import {computed, shallowRef, useTemplateRef} from 'vue';
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
+  import type {
+    ComparedDetail,
+    ComparedImage,
+    ImageComparisonView,
+  } from '@/common/components/imageComparison';
+  import ImageComparisonViews from '@/common/components/ImageComparisonViews.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import CompareView from '@/modules/elements/components/CompareView.vue';
@@ -39,8 +45,21 @@
     fromElementChip?: string | null;
     /** The same comparison with the two sides swapped. */
     reverseUrl: string | null;
+    /** Both sides' images and their files' details, when both are image assets. */
+    images?: {
+      from: ComparedImage;
+      to: ComparedImage;
+      details: ComparedDetail[];
+    } | null;
     title: string;
   }>();
+
+  const imageView = shallowRef<ImageComparisonView>('sideBySide');
+
+  /** The badge on a changed field: two separate elements differ, rather than one changing the other. */
+  const changedBadge = computed(() =>
+    props.fromElementChip ? t('Different') : t('Changed')
+  );
 
   const root = useTemplateRef<HTMLElement>('root');
   const view = useTemplateRef<InstanceType<typeof CompareView>>('view');
@@ -97,12 +116,17 @@
       <div class="compare-page__title">
         <h1
           v-if="headingHtml"
-          class="compare-page__heading text-xl"
+          class="compare-page__heading cp-h1"
           v-html="headingHtml"
         ></h1>
         <h1 v-else class="compare-page__heading cp-h1">{{ title }}</h1>
 
-        <div v-if="closeUrl" class="compare-page__close text-xl">
+        <ImageComparisonViews
+          v-if="view?.imagesSlidable"
+          v-model="imageView"
+          class="compare-page__image-views"
+        />
+        <div v-if="closeUrl" class="compare-page__close cp-h1">
           <CpButtonLink
             id="compare-close"
             :href="closeUrl"
@@ -126,6 +150,9 @@
       :badged="badged"
       :counterparts="counterparts"
       :reverse-url="reverseUrl"
+      :images="images"
+      :changed-badge="changedBadge"
+      v-model:image-view="imageView"
     />
   </div>
 </template>
@@ -148,6 +175,11 @@
   .compare-page__heading {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  .compare-page__image-views {
+    align-self: center;
+    margin-inline-start: auto;
   }
 
   /* A line of the heading's own type, so the button centers on its first

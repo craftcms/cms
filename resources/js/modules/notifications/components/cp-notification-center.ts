@@ -75,7 +75,7 @@ class CpNotificationCenter extends LitElement {
 
     .notification-heading {
       margin: 0;
-      font-size: var(--c-text-lg);
+      font-size: var(--c-text-md);
       font-weight: var(--font-weight-semibold);
     }
 

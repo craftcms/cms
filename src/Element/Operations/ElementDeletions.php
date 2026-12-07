@@ -197,7 +197,7 @@ readonly class ElementDeletions
                 dispatch(new FindAndReplace(
                     find: $refTagPrefix.$mergedElement->id.'}',
                     replace: $refTagPrefix.$prevailingElement->id.'}',
-                    description: $refTagPrefix.$prevailingElement->id.'}',
+                    description: I18N::prep('Updating element references'),
                 ))->afterCommit();
             }
 

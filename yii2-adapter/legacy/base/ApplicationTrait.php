@@ -662,7 +662,8 @@ trait ApplicationTrait
     {
         $info = \CraftCms\Cms\Shared\Models\Info::fetch($throwException);
 
-        return new Info($info->toArray());
+        // Craft 6 adds columns to the info table that the legacy model doesn't have
+        return new Info(array_intersect_key($info->toArray(), array_flip(new Info()->attributes())));
     }
 
     /**

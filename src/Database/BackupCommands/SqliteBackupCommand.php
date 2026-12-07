@@ -33,9 +33,16 @@ class SqliteBackupCommand extends BackupCommand
         ];
 
         if (! empty($dataTables)) {
-            $parts[] = $this->resolveExecutable('sqlite3').' '.escapeshellarg((string) $config['database']).' '.escapeshellarg(
-                '.dump --data-only --nosys '.implode(' ', array_map($this->sqliteDotCommandArgument(...), $dataTables))
-            ).';';
+            // Run one `.dump` per table, because older sqlite3 shells (such as 3.40) silently drop
+            // dot-command arguments past the 51st. The transaction keeps every dump in one snapshot.
+            $parts[] = $this->resolveExecutable('sqlite3').' '.escapeshellarg((string) $config['database']).' '.implode(' ', array_map(escapeshellarg(...), [
+                'BEGIN;',
+                ...array_map(
+                    fn (string $table): string => '.dump --data-only --nosys '.$this->sqliteDotCommandArgument($this->escapeLikePattern($table)),
+                    $dataTables,
+                ),
+                'COMMIT;',
+            ])).';';
         }
 
         $parts[] = 'printf %s\\\\n '.implode(' ', array_map(escapeshellarg(...), [
@@ -75,7 +82,15 @@ class SqliteBackupCommand extends BackupCommand
 
     private function sqliteDotCommandArgument(string $value): string
     {
-        return '"'.str_replace('"', '\\"', $value).'"';
+        return '"'.str_replace(['\\', '"'], ['\\\\', '\\"'], $value).'"';
+    }
+
+    /**
+     * Escapes a table name for `.dump`, which matches its arguments with `LIKE … ESCAPE '\'`.
+     */
+    private function escapeLikePattern(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     private function ensureFileBackedSqliteDatabase(string $database, string $operation): void
