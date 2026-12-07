@@ -677,7 +677,7 @@ function firstLabelInset(element: HTMLElement): number {
     : label.left - host.left;
 }
 
-it.each([
+it.each<{attrs: Record<string, string>}>([
   {attrs: {}},
   {attrs: {placement: 'block-end'}},
   {attrs: {dir: 'rtl'}},
@@ -694,7 +694,7 @@ it.each([
   }
 );
 
-it.each([{appearance: 'fill'}, {'equal-width': ''}])(
+it.each<Record<string, string>>([{appearance: 'fill'}, {'equal-width': ''}])(
   'keeps the first tab’s padding when the tabs aren’t a plain row ($0)',
   async (attrs) => {
     const {element} = await strip({attrs});
