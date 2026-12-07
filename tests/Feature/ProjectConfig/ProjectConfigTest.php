@@ -107,7 +107,20 @@ test('rebuild ignores readonly', function () {
     $projectConfig->readOnly = $readOnly;
 });
 
-it('keeps custom source conditions that depend on missing classes when rebuilding', function () {
+it('normalizes custom source conditions when rebuilding unless they depend on missing classes', function () {
+    $resolvable = [
+        'type' => 'custom',
+        'key' => 'custom:resolvable',
+        'label' => 'Resolvable',
+        'condition' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+            ],
+        ],
+    ];
+
     $sources = [
         [
             'type' => 'custom',
@@ -177,12 +190,25 @@ it('keeps custom source conditions that depend on missing classes when rebuildin
     ];
 
     $projectConfig = app(ProjectConfig::class);
-    $projectConfig->set(ProjectConfig::PATH_ELEMENT_SOURCES, [Entry::class => $sources]);
+    $projectConfig->set(ProjectConfig::PATH_ELEMENT_SOURCES, [Entry::class => [$resolvable, ...$sources]]);
     $projectConfig->saveModifiedConfigData();
 
     $projectConfig->rebuild();
 
-    expect($projectConfig->get(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class))->toEqual($sources);
+    $resolvable['condition'] = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'fieldContext' => 'global',
+        'forQuery' => false,
+        'conditionRules' => [
+            'operator' => 'and',
+            'rules' => [
+                ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+            ],
+        ],
+    ];
+
+    expect($projectConfig->get(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class))->toEqual([$resolvable, ...$sources]);
 });
 
 test('get value', function (?string $path, bool $useExternal, mixed $expectedValue) {
