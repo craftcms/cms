@@ -43,6 +43,8 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning.
+- Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle.
 - Fixed a bug where upgrading from Craft 5 could remove Assets and Entries fields’ selection condition rules and settings. ([#21452](https://github.com/craftcms/cms/pull/21452))
 - Fixed a bug where element site rows were saved without UUIDs. ([#21449](https://github.com/craftcms/cms/pull/21449))
 - Fixed an error that occurred when sanitizing SVGs with `enshrined/svg-sanitize` 1.1. ([#21444](https://github.com/craftcms/cms/pull/21444))
