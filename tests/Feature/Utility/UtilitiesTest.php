@@ -3,14 +3,19 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AssetIndexes;
 use CraftCms\Cms\Utility\Utilities\DbBackup;
+use CraftCms\Cms\Utility\Utilities\Migrations;
 use CraftCms\Cms\Utility\Utilities\SystemMessages;
 use CraftCms\Cms\Utility\Utility;
 use CraftCms\Cms\Utility\UtilityTypes;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -50,6 +55,24 @@ it('can get authorized utility types', function () {
     actingAs(User::find()->one());
 
     expect($this->utilities->getAuthorizedUtilityTypes())->not()->toBeEmpty();
+});
+
+it('lists pending content migrations under the names they are recorded with', function () {
+    $name = '2026_01_01_000000_utility_content_migration';
+    File::ensureDirectoryExists(database_path('migrations'));
+    $migration = database_path("migrations/$name.php");
+    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
+
+    try {
+        expect(Migrations::contentHtml())->toContain(":newMigrations='[\"$name\"]'");
+
+        app(Migrator::class)->track('content')->run();
+
+        expect(DB::table(Table::MIGRATIONS)->whereNull('track')->pluck('migration'))->toContain($name)
+            ->and(Migrations::contentHtml())->toContain(":newMigrations='[]'");
+    } finally {
+        File::delete($migration);
+    }
 });
 
 class DummyUtility extends Utility
