@@ -142,6 +142,7 @@
 - Fixed an error that occurred when a condition’s condition builder `config` was valid JSON but not an object. ([#21478](https://github.com/craftcms/cms/pull/21478))
 - Fixed a bug where project config YAML files could be left with older config when they were written during another project config change. ([#21480](https://github.com/craftcms/cms/pull/21480))
 - Fixed a bug where Craft treated `project.yaml` as missing, and tried to regenerate it, when its folder couldn’t be accessed. ([#21480](https://github.com/craftcms/cms/pull/21480))
+- Fixed a bug where upload sessions were left behind until they expired when starting an upload failed.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
