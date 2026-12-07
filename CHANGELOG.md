@@ -129,6 +129,8 @@
 - Fixed missing spaces in `craft:users` command output and the wrong description for the `craft:users:activation-url` command. ([#21465](https://github.com/craftcms/cms/pull/21465))
 - Fixed an error that occurred when running `craft:utils:ascii-filenames` on SQLite. ([#21468](https://github.com/craftcms/cms/pull/21468))
 - Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
+- Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
+- Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
