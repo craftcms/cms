@@ -64,7 +64,6 @@ class AddressMutationsTest extends TestCase
     public function testEveryAuthenticatedUserCanReachTheMutations(): void
     {
         $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
-        self::assertContains('addresses.all:edit', $schema->scope);
         self::assertContains('addresses.all:save', $schema->scope);
         self::assertContains('addresses.all:delete', $schema->scope);
 
@@ -104,11 +103,6 @@ class AddressMutationsTest extends TestCase
         // Other fields are left alone
         self::assertSame(['id' => (string)$address->id, 'addressLine1' => '2 Side St', 'locality' => 'Springfield'], $result['data']['save_Address']);
         self::assertEquals(1, Address::find()->primaryOwnerId($this->user->id)->count());
-
-        // The owner can't be changed
-        $result = $this->execute($this->schema(), "mutation { save_Address(id: $address->id, ownerId: {$this->other->id}) { id } }");
-        self::assertSame('An address’s owner can’t be changed.', $result['errors'][0]['message']);
-        self::assertSame($this->user->id, Address::find()->id($address->id)->one()->getPrimaryOwnerId());
     }
 
     public function testExistingAddressesCanBeIdentifiedByUid(): void
@@ -176,7 +170,13 @@ class AddressMutationsTest extends TestCase
     {
         $theirs = $this->createAddress($this->other);
 
+        // Not even when they can edit the other user
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, ['viewUsers', 'editUsers']);
+        self::assertTrue(Craft::$app->getElements()->canSave($this->other, Craft::$app->getUsers()->getUserById($this->user->id)));
+
         $result = $this->execute($this->schema(), "mutation { save_Address(id: $theirs->id, addressLine1: \"Hijacked\") { id } }");
+        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
+        $result = $this->execute($this->schema(), "mutation { save_Address(uid: \"$theirs->uid\", addressLine1: \"Hijacked\") { id } }");
         self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
         self::assertSame('9 Elm St', Address::find()->id($theirs->id)->one()->addressLine1);
 
@@ -184,47 +184,11 @@ class AddressMutationsTest extends TestCase
         self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
         self::assertNotNull(Address::find()->id($theirs->id)->one());
 
-        // Or add addresses for them
-        $result = $this->execute($this->schema(), "mutation { save_Address(ownerId: {$this->other->id}, countryCode: \"US\") { id } }");
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-        self::assertEquals(1, Address::find()->primaryOwnerId($this->other->id)->count());
-
-        // Without revealing whether the user exists, with or without the rest of the address
-        $result = $this->execute($this->schema(), 'mutation { save_Address(ownerId: 999999, countryCode: "US") { id } }');
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-        $result = $this->execute($this->schema(), 'mutation { save_Address(ownerId: 999999) { id } }');
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-        $result = $this->execute($this->schema(), "mutation { save_Address(ownerId: {$this->other->id}) { id } }");
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-
-        // Or who an address belongs to
-        $result = $this->execute($this->schema(), "mutation { save_Address(id: $theirs->id, ownerId: {$this->user->id}) { id } }");
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-        $result = $this->execute($this->schema(), "mutation { save_Address(id: $theirs->id, ownerId: {$this->other->id}) { id } }");
-        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
-    }
-
-    public function testUsersWhoCanEditUsersCanChangeTheirAddresses(): void
-    {
-        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, ['viewUsers', 'editUsers']);
-        $theirs = $this->createAddress($this->other);
-        $editor = Craft::$app->getUsers()->getUserById($this->user->id);
-        self::assertTrue($editor->can('editUsers'), 'editUsers permission');
-        self::assertTrue(Craft::$app->getElements()->canSave($this->other, $editor), 'can save the other user');
-        $theirs = Address::find()->id($theirs->id)->one();
-        self::assertTrue(Craft::$app->getElements()->canSave($theirs, $editor), 'can save their address');
-
-        $result = $this->execute($this->schema(), "mutation { save_Address(id: $theirs->id, addressLine1: \"Updated\") { addressLine1 } }");
-        self::assertArrayNotHasKey('errors', $result, json_encode($result));
-        self::assertSame('Updated', $result['data']['save_Address']['addressLine1']);
-
-        $result = $this->execute($this->schema(), "mutation { save_Address(ownerId: {$this->other->id}, title: \"Toronto\", countryCode: \"CA\", addressLine1: \"1 Queen St\", locality: \"Toronto\", administrativeArea: \"ON\", postalCode: \"M5V 2T6\") { id } }");
-        self::assertArrayNotHasKey('errors', $result);
-        self::assertEquals(2, Address::find()->primaryOwnerId($this->other->id)->count());
-
-        $result = $this->execute($this->schema(), "mutation { deleteAddress(id: $theirs->id) }");
-        self::assertTrue($result['data']['deleteAddress']);
-        self::assertNull(Address::find()->id($theirs->id)->one());
+        // There's no way to add addresses for them
+        $result = $this->execute($this->schema(), "mutation { save_Address(ownerId: {$this->other->id}, title: \"Theirs\", countryCode: \"US\", addressLine1: \"1 Main St\", locality: \"Springfield\", administrativeArea: \"IL\", postalCode: \"62701\") { id } }");
+        self::assertArrayHasKey('errors', $result);
+        self::assertSame([$theirs->id], Address::find()->ownerId($this->other->id)->ids());
+        self::assertEquals(0, Address::find()->ownerId($this->user->id)->count());
     }
 
     public function testAddressesCanBeDeleted(): void
@@ -235,9 +199,9 @@ class AddressMutationsTest extends TestCase
         self::assertTrue($result['data']['deleteAddress']);
         self::assertNull(Address::find()->id($address->id)->one());
 
-        // Already gone
+        // Missing addresses get the same error as other users' addresses
         $result = $this->execute($this->schema(), "mutation { deleteAddress(id: $address->id) }");
-        self::assertFalse($result['data']['deleteAddress']);
+        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
     }
 
     public function testOnlyAddressBookAddressesCanBeChanged(): void
@@ -259,30 +223,32 @@ class AddressMutationsTest extends TestCase
         self::assertSame('5 Order Rd', Address::find()->id($address->id)->one()->addressLine1);
     }
 
-    public function testSchemaTokensMustSayWhoTheAddressIsFor(): void
+    public function testSchemasWithoutAUserCantChangeAddresses(): void
     {
-        $schema = new GqlSchema([
-            'name' => 'Token',
-            'uid' => StringHelper::UUID(),
-            'scope' => ['addresses.all:save', 'addresses.all:delete'],
-        ]);
+        // Schema editor doesn't offer the components
+        self::assertStringNotContainsString('addresses.all', json_encode(Craft::$app->getGql()->getAllSchemaComponents()));
+
+        $address = $this->createAddress($this->other);
         Craft::$app->getUser()->setIdentity(null);
 
-        $result = $this->execute($schema, 'mutation { save_Address(countryCode: "US") { id } }');
-        self::assertSame('`ownerId` is required.', $result['errors'][0]['message']);
+        // Even if a token's or the public schema's scope has them
+        foreach ([false, true] as $isPublic) {
+            $schema = new GqlSchema([
+                'name' => 'Token',
+                'uid' => StringHelper::UUID(),
+                'scope' => ['addresses.all:save', 'addresses.all:delete'],
+                'isPublic' => $isPublic,
+            ]);
 
-        $result = $this->execute($schema, "mutation { save_Address(ownerId: {$this->other->id}, title: \"Token\", countryCode: \"US\", addressLine1: \"3 Token Ln\", locality: \"Springfield\", administrativeArea: \"IL\", postalCode: \"62701\") { id addressLine1 } }");
-        self::assertArrayNotHasKey('errors', $result, json_encode($result));
-        $id = $result['data']['save_Address']['id'];
-        self::assertSame($this->other->id, Address::find()->id($id)->one()->getPrimaryOwnerId());
+            $result = $this->execute($schema, 'mutation { save_Address(title: "Token", countryCode: "US", addressLine1: "3 Token Ln", locality: "Springfield", administrativeArea: "IL", postalCode: "62701") { id } }');
+            self::assertArrayNotHasKey('save_Address', $result['data'] ?? []);
 
-        $result = $this->execute($schema, "mutation { deleteAddress(id: $id) }");
-        self::assertTrue($result['data']['deleteAddress']);
+            $result = $this->execute($schema, "mutation { deleteAddress(id: $address->id) }");
+            self::assertArrayNotHasKey('deleteAddress', $result['data'] ?? []);
+        }
 
-        // Without the components, there are no mutations
-        $schema = new GqlSchema(['name' => 'Token', 'uid' => StringHelper::UUID(), 'scope' => ['addresses.all:delete']]);
-        $result = $this->execute($schema, 'mutation { save_Address(ownerId: 1, countryCode: "US") { id } }');
-        self::assertArrayNotHasKey('save_Address', $result['data'] ?? []);
+        self::assertSame([$address->id], Address::find()->ownerId($this->other->id)->ids());
+        self::assertEquals(1, Address::find()->count());
     }
 
     private function schema(): GqlSchema

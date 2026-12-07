@@ -904,6 +904,10 @@ class Gql extends Component
         array_map($collect, $components['queries']);
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change the addresses in their own address book
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -1738,13 +1742,13 @@ class Gql extends Component
     {
         $mutationList = [
             // Mutations
-            AddressMutation::getMutations(),
             PingMutation::getMutations(),
             EntryMutation::getMutations(),
             TagMutation::getMutations(),
             CategoryMutation::getMutations(),
             GlobalSetMutation::getMutations(),
             AssetMutation::getMutations(),
+            AddressMutation::getMutations(),
         ];
 
         // Flatten them
@@ -2141,29 +2145,7 @@ class Gql extends Component
             }
         }
 
-        // Anyone can reach the address mutations. Who can change which address is up to the address’s owner
-        $mutationComponents = [
-            'addresses.all:edit' => [
-                'label' => Craft::t('app', 'Edit addresses'),
-                'authenticated' => true,
-                'info' => Craft::t('app', 'Adds “{save}” and “{delete}” mutations. Authenticated users can change their own addresses, and addresses of users they can edit.', [
-                    'save' => 'save_Address',
-                    'delete' => 'deleteAddress',
-                ]),
-                'nested' => [
-                    'addresses.all:save' => [
-                        'label' => Craft::t('app', 'Save addresses'),
-                        'authenticated' => true,
-                    ],
-                    'addresses.all:delete' => [
-                        'label' => Craft::t('app', 'Delete addresses'),
-                        'authenticated' => true,
-                    ],
-                ],
-            ],
-        ];
-
-        return [$queryComponents, $mutationComponents];
+        return [$queryComponents, []];
     }
 
     /**

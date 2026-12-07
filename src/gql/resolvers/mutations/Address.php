@@ -11,6 +11,7 @@ use Craft;
 use craft\elements\Address as AddressElement;
 use craft\elements\User;
 use craft\gql\base\ElementMutationResolver;
+use craft\gql\mutations\Address as AddressMutation;
 use craft\helpers\Gql;
 use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
@@ -20,8 +21,7 @@ use Throwable;
 /**
  * Class Address
  *
- * Saves and deletes the addresses in users’ address books. Who can do it is up to the address: users can change
- * their own, and anyone who can edit a user can change that user’s.
+ * Saves and deletes the addresses in the authenticated user’s address book. Users can only change their own addresses.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.13.0
@@ -40,41 +40,23 @@ class Address extends ElementMutationResolver
      */
     public function saveAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AddressElement
     {
-        $this->requireSchemaAction('addresses.all', 'save');
+        $user = $this->requireUser('save');
 
-        $canIdentify = !empty($arguments['id']) || !empty($arguments['uid']);
-        $ownerId = $arguments['ownerId'] ?? null;
-        unset($arguments['ownerId']);
-
-        if ($canIdentify) {
+        if (!empty($arguments['id']) || !empty($arguments['uid'])) {
             $query = AddressElement::find();
             $address = (!empty($arguments['uid']) ? $query->uid($arguments['uid']) : $query->id($arguments['id']))->one();
 
-            // The same error whether the address doesn’t exist, isn’t in an address book, or isn’t the user’s to change
-            if (!$address || !$this->isUserAddress($address)) {
+            if (!$address || !$this->isInAddressBook($address, $user)) {
                 throw new Error('Unable to perform the action.');
             }
-
-            // Authorize before saying anything else about the address, such as who owns it
-            $this->requireUserAuthorization($address, 'save');
-
-            // An address stays with the user it was created for
-            if ($ownerId && (int)$ownerId !== $address->getPrimaryOwnerId()) {
-                throw new UserError('An address’s owner can’t be changed.');
-            }
         } else {
-            $owner = $this->resolveOwner($ownerId);
-
-            $address = new AddressElement();
-            $address->setPrimaryOwner($owner);
-            $address->setOwner($owner);
-
-            // Authorize before validating anything, so the errors can't be used to find out which users exist
-            $this->requireUserAuthorization($address, 'save');
-
             if (empty($arguments['countryCode'])) {
                 throw new UserError('A country code is required.');
             }
+
+            $address = new AddressElement();
+            $address->setPrimaryOwner($user);
+            $address->setOwner($user);
         }
 
         // Updates can leave the country alone, but not blank it (it can't be null)
@@ -108,15 +90,12 @@ class Address extends ElementMutationResolver
      */
     public function deleteAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
-        $this->requireSchemaAction('addresses.all', 'delete');
+        $user = $this->requireUser('delete');
 
         $address = AddressElement::find()->id($arguments['id'])->one();
 
-        if (!$address) {
-            return false;
-        }
-
-        if (!$this->isUserAddress($address)) {
+        // The same error whether the address doesn't exist or isn't the user's, so IDs can't be probed
+        if (!$address || !$this->isInAddressBook($address, $user)) {
             throw new Error('Unable to perform the action.');
         }
 
@@ -126,43 +105,32 @@ class Address extends ElementMutationResolver
     }
 
     /**
-     * Returns the user a new address should belong to.
+     * Returns the authenticated user, if the schema can perform the action.
      *
-     * @param int|string|null $ownerId
+     * @param string $action
      * @return User
      * @throws Error
-     * @throws UserError
      */
-    private function resolveOwner(int|string|null $ownerId): User
+    private function requireUser(string $action): User
     {
-        $authenticatedUser = Gql::getSchemaUser();
-
-        if (!$ownerId) {
-            if (!$authenticatedUser) {
-                throw new UserError('`ownerId` is required.');
-            }
-
-            return $authenticatedUser;
+        if (!AddressMutation::canSchema($action)) {
+            throw new Error('Unable to perform the action.');
         }
 
-        $owner = User::find()->id($ownerId)->status(null)->one();
-
-        if (!$owner) {
-            // Don't reveal which users exist to someone who can't edit them
-            throw $authenticatedUser ? new Error('Unable to perform the action.') : new UserError('No user exists with that `ownerId`.');
-        }
-
-        return $owner;
+        /** @var User */
+        return Gql::getSchemaUser();
     }
 
     /**
-     * Returns whether an address is in a user’s address book, as opposed to belonging to something else, like an order.
+     * Returns whether an address is in a user’s address book, as opposed to someone else’s, or belonging to
+     * something else, like an order or an Addresses field.
      *
      * @param AddressElement $address
+     * @param User $user
      * @return bool
      */
-    private function isUserAddress(AddressElement $address): bool
+    private function isInAddressBook(AddressElement $address, User $user): bool
     {
-        return $address->fieldId === null && $address->getOwner() instanceof User;
+        return $address->fieldId === null && $address->getPrimaryOwnerId() === $user->id;
     }
 }
