@@ -59,9 +59,11 @@ it('can get authorized utility types', function () {
 
 it('lists pending content migrations under the names they are recorded with', function () {
     $name = '2026_01_01_000000_utility_content_migration';
+    $databasePath = app()->databasePath();
+    $temporaryPath = storage_path('runtime/utility-migrations-'.uniqid());
+    app()->useDatabasePath($temporaryPath);
     File::ensureDirectoryExists(database_path('migrations'));
-    $migration = database_path("migrations/$name.php");
-    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
+    File::put(database_path("migrations/$name.php"), '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
 
     try {
         expect(Migrations::contentHtml())->toContain(":newMigrations='[\"$name\"]'");
@@ -71,7 +73,8 @@ it('lists pending content migrations under the names they are recorded with', fu
         expect(DB::table(Table::MIGRATIONS)->whereNull('track')->pluck('migration'))->toContain($name)
             ->and(Migrations::contentHtml())->toContain(":newMigrations='[]'");
     } finally {
-        File::delete($migration);
+        app()->useDatabasePath($databasePath);
+        File::deleteDirectory($temporaryPath);
     }
 });
 
