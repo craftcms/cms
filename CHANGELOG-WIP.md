@@ -20,6 +20,7 @@
 - Asset indexes, Assets fields and the “Replace file” action upload files this way for volumes whose filesystem implements `craft\base\TemporaryUploadUrlInterface`.
 - Front-end forms can upload files the same way by registering the `craft\web\assets\uploads\UploadsAsset` asset bundle and adding a `data-upload-session` attribute to file inputs. Chosen files are uploaded right away and replaced with hidden inputs holding the new asset IDs.
 - Guests can upload assets when a `craft\services\Uploads::EVENT_AUTHORIZE_UPLOAD` event handler allows them. Guests can start 60 uploads per minute per IP address, unless the `defaultRateLimit` config setting is disabled.
+- Volumes now have a “Sites” setting on multi-site installs, which determines which sites they’re available in. Volumes are only shown in the asset index for their sites, and assets are only saved to them. ([#21448](https://github.com/craftcms/cms/pull/21448))
 
 ### Control Panel
 
@@ -60,6 +61,8 @@
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::isDdev()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\ElementHelper::getProvisionalDraftUser()`. ([#20587](https://github.com/craftcms/cms/issues/20587))
+- Added `craft\models\Volume::$sites` and `getSiteIds()`. ([#21448](https://github.com/craftcms/cms/pull/21448))
+- Added `craft\services\Volumes::pruneDeletedSite()`. ([#21448](https://github.com/craftcms/cms/pull/21448))
 - Added `craft\helpers\HtmlPurifier::enableDefinitionCache()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
 - Added `craft\services\Path::getHtmlPurifierCachePath()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
 - Added `craft\elements\deletionblockers\BaseResolvableDeletionBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
