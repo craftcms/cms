@@ -145,7 +145,7 @@
 - Fixed a bug where project config YAML files could be left with older config when they were written during another project config change. ([#21480](https://github.com/craftcms/cms/pull/21480))
 - Fixed a bug where Craft treated `project.yaml` as missing, and tried to regenerate it, when its folder couldn’t be accessed. ([#21480](https://github.com/craftcms/cms/pull/21480))
 - Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
-- Fixed a bug where deleting a site reported success when the site wasn’t deleted.
+- Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21490](https://github.com/craftcms/cms/pull/21490))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
