@@ -260,9 +260,9 @@ class AuthMethods
     /** @param array{password: string|null} $credentials */
     public function authenticate(CraftUser $user, #[SensitiveParameter] array $credentials): bool
     {
-        event($event = new UserAuthenticating($credentials));
-
         $user = $user->asElement();
+
+        event($event = new UserAuthenticating($credentials, user: $user));
 
         $this->authError = $event->authError;
 
@@ -307,9 +307,9 @@ class AuthMethods
 
     public function authenticateWithPasskey(CraftUser $user, string $requestOptions, string $response): bool
     {
-        event($event = new UserAuthenticating);
-
         $user = $user->asElement();
+
+        event($event = new UserAuthenticating(user: $user));
 
         $this->authError = $event->authError;
 

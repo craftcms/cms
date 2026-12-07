@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\AssetIndexer;
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Contracts\AssetTransformDriver;
 use CraftCms\Cms\Asset\Data\AssetTransformDriverDefinition;
@@ -28,6 +29,7 @@ use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -506,7 +508,7 @@ it('fails when the configured Craft driver output disk doesn’t name a disk', f
     'environment variable reference' => '$CRAFT_TEST_TRANSFORM_OUTPUT_DISK',
 ]);
 
-it('cleans the Craft transform index when an Asset is invalidated', function () {
+it('cleans the Craft transform file and index on source replacement unless invalidation is canceled', function (bool $cancel) {
     $asset = ($this->createImageAsset)();
     $disk = $asset->getVolume()->sourceDisk();
     $disk->put(
@@ -518,10 +520,33 @@ it('cleans the Craft transform index when an Asset is invalidated', function () 
     );
     $transformPath = collect($disk->allFiles())->sole(fn (string $path): bool => $path !== $asset->getPath());
 
-    event(new AssetTransformsInvalidating($asset));
+    $indexes = DB::table(Table::IMAGETRANSFORMINDEX)->where('assetId', $asset->id);
+    $indexId = $indexes->sole()->id;
+    if ($cancel) {
+        Event::listen(AssetTransformsInvalidating::class, function (AssetTransformsInvalidating $event): void {
+            $event->isValid = false;
+        });
+    }
 
-    expect($disk->exists($transformPath))->toBeFalse();
-});
+    $replacement = tempnam(sys_get_temp_dir(), 'craft-transform-replacement-');
+    try {
+        copy(dirname(__DIR__, 2).'/_data/assets/files/ign.jpg', $replacement);
+        app(Assets::class)->replaceAssetFile($asset, $replacement, $asset->getFilename());
+    } finally {
+        if (is_file($replacement)) {
+            unlink($replacement);
+        }
+    }
+
+    expect(Asset::find()->id($asset->id)->one()->getWidth())->toBe(100)
+        ->and([
+            'transform file exists' => $disk->exists($transformPath),
+            'transform index IDs' => $indexes->pluck('id')->all(),
+        ])->toBe([
+            'transform file exists' => $cancel,
+            'transform index IDs' => $cancel ? [$indexId] : [],
+        ]);
+})->with(['allowed' => [false], 'canceled' => [true]]);
 
 it('reports Craft cleanup failures with redacted context', function () {
     $asset = ($this->createImageAsset)();

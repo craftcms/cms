@@ -375,6 +375,8 @@ test('values are validated', function (string $attribute, string $value = '') {
     ['handle', 'uid'],
     ['handle', 'title'],
     ['handle', Str::repeat('a', 256)],
+
+    ['color', 'not-a-color'],
 ]);
 
 test('handle needs to be unique', function () {

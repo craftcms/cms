@@ -1190,12 +1190,19 @@ class Html
 
     /**
      * Sanitizes an SVG.
+     *
+     * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      */
     public static function sanitizeSvg(string $svg): string
     {
         $sanitizer = new Sanitizer;
         $sanitizer->setAllowedAttrs(new SvgAllowedAttributes);
         $svg = $sanitizer->sanitize($svg);
+
+        if ($svg === false) {
+            throw new InvalidArgumentException('The SVG could not be sanitized.');
+        }
+
         // Remove comments, title & desc
         $svg = preg_replace('/<!--.*?-->\s*/s', '', $svg);
         $svg = preg_replace(self::TITLE_TAG_RE, '', (string) $svg);
