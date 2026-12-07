@@ -20,6 +20,8 @@ it('moves the outgoing entry type’s entries to the persisting entry type’s f
     $entry = $result->element;
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
     $outgoingType = $entry->getType();
+    $outgoingType->handle = 'outgoing';
+    expect(EntryTypes::saveEntryType($outgoingType))->toBeTrue();
 
     $persistingTypeModel = EntryTypeModel::factory()->withField($result->field('summary'))->create();
     EntryTypes::refreshEntryTypes();
@@ -35,6 +37,10 @@ it('moves the outgoing entry type’s entries to the persisting entry type’s f
     ];
 
     EntryTypes::deleteEntryType($outgoingType);
+
+    expect(DB::table(Table::ENTRYTYPES)->where('id', $outgoingType->id)->whereNull('dateDeleted')->exists())->toBeFalse()
+        ->and(DB::table(Table::FIELDLAYOUTS)->where('id', $outgoingType->fieldLayoutId)->whereNull('dateDeleted')->exists())->toBeFalse();
+
     $migration->silent()->up();
 
     expect(DB::table(Table::ELEMENTS)->whereIn('id', [$entry->id, $draft->id])->pluck('fieldLayoutId')->all())
