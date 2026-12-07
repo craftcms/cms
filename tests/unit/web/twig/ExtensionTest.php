@@ -1113,7 +1113,7 @@ class ExtensionTest extends TestCase
                     return $findLeak((string)$value);
                 }
                 if (!$value instanceof Traversable) {
-                    return $value instanceof DateTimeInterface ? null : get_class($value);
+                    return $value instanceof DateTimeInterface ? null : $value::class;
                 }
             }
             if (is_iterable($value) && $depth < 5) {

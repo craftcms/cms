@@ -500,7 +500,7 @@ class Craft extends Yii2
     {
         $componentInstance = $module->get($component);
 
-        $module->set($component, Stub::construct(get_class($componentInstance), $constructorParams, $params));
+        $module->set($component, Stub::construct($componentInstance::class, $constructorParams, $params));
     }
 
     /**

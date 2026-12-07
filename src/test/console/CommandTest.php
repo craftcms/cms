@@ -236,7 +236,7 @@ class CommandTest
 
         $actionId = $controllerArray[1];
 
-        $stubController = Stub::construct(get_class($controller), [$controller->id, Craft::$app], [
+        $stubController = Stub::construct($controller::class, [$controller->id, Craft::$app], [
             'stdOut' => $this->stdoutHandler(),
             'stderr' => $this->stderrHandler(),
             'prompt' => $this->promptHandler(),
