@@ -223,6 +223,15 @@ class AssetImporter extends ElementImporter
             if ($suggestedFilename !== $attributes['filename'] && (! $element->id || $attributes['filename'] !== $element->getFilename())) {
                 $attributes['filename'] = $suggestedFilename;
             }
+
+            // Asset::setAttributesFromRequest() drops `filename`, so set it here: directly on a new asset, and via `newFilename` to rename an existing one
+            if ($element->id === null) {
+                $element->setFilename($attributes['filename']);
+            } else {
+                $element->newFilename = $attributes['filename'];
+            }
+
+            unset($attributes['filename']);
         }
 
         parent::setAttributesForImport($element, $attributes, $data);
