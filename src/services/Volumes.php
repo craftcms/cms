@@ -15,9 +15,11 @@ use craft\db\Table;
 use craft\elements\Asset;
 use craft\enums\PropagationMethod;
 use craft\events\ConfigEvent;
+use craft\events\DeleteSiteEvent;
 use craft\events\VolumeEvent;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\helpers\Queue;
 use craft\helpers\StringHelper;
@@ -343,6 +345,12 @@ class Volumes extends Component
 
         ProjectConfigHelper::ensureAllFilesystemsProcessed();
         ProjectConfigHelper::ensureAllFieldsProcessed();
+        ProjectConfigHelper::ensureAllSitesProcessed();
+
+        $allSiteIds = Craft::$app->getSites()->getAllSiteIds(true);
+        $resolveSiteIds = fn(mixed $sites) => $sites === null
+            ? $allSiteIds
+            : array_values(array_intersect($allSiteIds, is_string($sites) ? Json::decode($sites) : $sites));
 
         $transaction = Craft::$app->getDb()->beginTransaction();
         try {
@@ -372,13 +380,28 @@ class Volumes extends Component
                 $volumeRecord->propagationMethod = ($isMultiSite ? PropagationMethod::All : PropagationMethod::Custom)->value;
             }
             // Otherwise keep the existing volume's value, which m261022_000000_volume_propagation_method set
+
+            $oldSiteIds = $isNewVolume ? [] : $resolveSiteIds($volumeRecord->sites);
+            $sites = $data['sites'] ?? '*';
+            $volumeRecord->sites = $sites === '*' ? null : array_values(array_filter(array_map(
+                fn(string $siteUid) => Db::idByUid(Table::SITES, $siteUid),
+                (array)$sites,
+            )));
+            $newSiteIds = $resolveSiteIds($volumeRecord->sites);
+            $removedSiteIds = array_values(array_diff($oldSiteIds, $newSiteIds));
+            $addedSiteIds = array_diff($newSiteIds, $oldSiteIds);
+
             $volumeRecord->uid = $volumeUid;
 
-            // If assets are now saved to all sites, existing assets will need to be propagated to any sites they're missing from
+            // If assets are now saved to all sites, or the volume gained sites, existing assets will need to be
+            // propagated to any sites they're missing from
             $propagateAssets = (
                 !$isNewVolume &&
                 $volumeRecord->propagationMethod === PropagationMethod::All->value &&
-                $volumeRecord->propagationMethod !== $volumeRecord->getOldAttribute('propagationMethod')
+                (
+                    $volumeRecord->propagationMethod !== $volumeRecord->getOldAttribute('propagationMethod') ||
+                    !empty($addedSiteIds)
+                )
             );
 
             if (!empty($data['fieldLayouts'])) {
@@ -420,6 +443,10 @@ class Volumes extends Component
             } else {
                 $rootFolder->name = $volumeRecord->name;
                 $assetsService->storeFolderRecord($rootFolder);
+            }
+
+            if (!empty($removedSiteIds)) {
+                $this->_deleteAssetsForSites($volumeRecord->id, $removedSiteIds, $newSiteIds);
             }
 
             $transaction->commit();
@@ -631,6 +658,61 @@ class Volumes extends Component
     }
 
     /**
+     * Prunes a deleted site from volumes’ sites.
+     *
+     * @param DeleteSiteEvent $event
+     * @since 5.13.0
+     */
+    public function pruneDeletedSite(DeleteSiteEvent $event): void
+    {
+        $projectConfig = Craft::$app->getProjectConfig();
+        $volumeConfigs = $projectConfig->get(ProjectConfig::PATH_VOLUMES) ?? [];
+
+        foreach ($volumeConfigs as $volumeUid => $config) {
+            $sites = $config['sites'] ?? '*';
+            if (is_array($sites) && in_array($event->site->uid, $sites, true)) {
+                $projectConfig->set(
+                    sprintf('%s.%s.sites', ProjectConfig::PATH_VOLUMES, $volumeUid),
+                    array_values(array_diff($sites, [$event->site->uid])),
+                    'Remove a site being deleted from a volume’s sites',
+                );
+            }
+        }
+    }
+
+    /**
+     * Deletes a volume’s assets from sites it’s no longer available in.
+     *
+     * Assets that don’t exist in any of the remaining sites are left alone, so they don’t lose all their site rows.
+     *
+     * @param int $volumeId
+     * @param int[] $removedSiteIds
+     * @param int[] $remainingSiteIds
+     */
+    private function _deleteAssetsForSites(int $volumeId, array $removedSiteIds, array $remainingSiteIds): void
+    {
+        $assetIds = (new Query())
+            ->select(['elements_sites.elementId'])
+            ->distinct()
+            ->from(['elements_sites' => Table::ELEMENTS_SITES])
+            ->innerJoin(['assets' => Table::ASSETS], '[[assets.id]] = [[elements_sites.elementId]]')
+            ->where([
+                'assets.volumeId' => $volumeId,
+                'elements_sites.siteId' => $remainingSiteIds,
+            ])
+            ->column();
+
+        foreach (array_chunk($assetIds, 1000) as $chunk) {
+            foreach ([Table::ELEMENTS_SITES, Table::SEARCHINDEX, Table::SEARCHINDEXQUEUE] as $table) {
+                Db::delete($table, ['elementId' => $chunk, 'siteId' => $removedSiteIds]);
+            }
+            Db::delete(Table::ASSETS_SITES, ['assetId' => $chunk, 'siteId' => $removedSiteIds]);
+        }
+
+        Craft::$app->getElements()->invalidateCachesForElementType(Asset::class);
+    }
+
+    /**
      * Returns a DbCommand object prepped for retrieving volumes.
      *
      * @return Query
@@ -668,6 +750,9 @@ class Volumes extends Component
         } else {
             // Volumes propagated to all sites before the setting existed
             $query->addSelect(['propagationMethod' => new Expression(sprintf("'%s'", PropagationMethod::All->value))]);
+        }
+        if ($db->columnExists(Table::VOLUMES, 'sites')) {
+            $query->addSelect(['sites']);
         }
 
         return $query;

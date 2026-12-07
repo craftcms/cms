@@ -840,6 +840,7 @@ class Install extends Migration
             'altTranslationMethod' => $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_SITE),
             'altTranslationKeyFormat' => $this->text(),
             'propagationMethod' => $this->string()->defaultValue(PropagationMethod::Custom->value)->notNull(),
+            'sites' => $this->json(),
             'sortOrder' => $this->smallInteger()->unsigned(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),

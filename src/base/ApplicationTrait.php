@@ -1936,6 +1936,7 @@ trait ApplicationTrait
                 $this->getRoutes()->handleDeletedSite($event);
                 $this->getCategories()->pruneDeletedSite($event);
                 $this->getEntries()->pruneDeletedSite($event);
+                $this->getVolumes()->pruneDeletedSite($event);
             }
         });
     }

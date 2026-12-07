@@ -21,6 +21,7 @@ use craft\enums\PropagationMethod;
 use craft\fs\MissingFs;
 use craft\helpers\App;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
 use craft\records\Volume as VolumeRecord;
@@ -109,6 +110,14 @@ class Volume extends Model implements
     public PropagationMethod $propagationMethod = PropagationMethod::Custom;
 
     /**
+     * @var int[]|string The IDs of the sites this volume is available in, or `'*'` for all sites,
+     * including any sites added later
+     * @see getSiteIds()
+     * @since 5.13.0
+     */
+    public array|string $sites = '*';
+
+    /**
      * @var int|null Sort order
      */
     public ?int $sortOrder = null;
@@ -180,6 +189,17 @@ class Volume extends Model implements
             $config['transformFsHandle'] = ArrayHelper::remove($config, 'transformFs');
         }
 
+        if (array_key_exists('sites', $config)) {
+            $sites = $config['sites'];
+            if ($sites === null) {
+                $sites = '*';
+            } elseif (is_string($sites) && $sites !== '*') {
+                // JSON from the database, or an empty checkbox select
+                $sites = $sites !== '' ? Json::decode($sites) : [];
+            }
+            $config['sites'] = is_array($sites) ? array_map('intval', array_values($sites)) : $sites;
+        }
+
         parent::__construct($config);
     }
 
@@ -247,6 +267,7 @@ class Volume extends Model implements
             'transformFsHandle' => Craft::t('app', 'Transform Filesystem'),
             'transformSubpath' => Craft::t('app', 'Transform Subpath'),
             'propagationMethod' => Craft::t('app', 'Propagation Method'),
+            'sites' => Craft::t('app', 'Sites'),
         ];
     }
 
@@ -275,6 +296,7 @@ class Volume extends Model implements
             ],
         ];
         $rules[] = [['fieldLayout'], 'validateFieldLayout'];
+        $rules[] = [['sites'], fn() => $this->validateSites(), 'skipOnEmpty' => false];
         $rules[] = [['subpath'], fn($attribute) => $this->validateUniqueSubpath($attribute), 'skipOnEmpty' => false];
 
         $tempAssetUploadFs = App::parseEnv(Craft::$app->getConfig()->getGeneral()->tempAssetUploadFs);
@@ -298,6 +320,54 @@ class Volume extends Model implements
         }
 
         return $rules;
+    }
+
+    /**
+     * Validates the sites.
+     */
+    private function validateSites(): void
+    {
+        if ($this->sites === '*') {
+            return;
+        }
+
+        $siteIds = $this->getSiteIds();
+
+        if (empty($siteIds)) {
+            $this->addError('sites', Craft::t('app', 'At least one site must be selected.'));
+            return;
+        }
+
+        // Existing volumes can't be moved to a completely different set of sites in one go
+        if ($this->id) {
+            $oldSites = VolumeRecord::find()
+                ->select(['sites'])
+                ->where(['id' => $this->id])
+                ->scalar();
+            if ($oldSites !== false) {
+                $oldVolume = new self(['sites' => $oldSites]);
+                if (empty(array_intersect($oldVolume->getSiteIds(), $siteIds))) {
+                    $this->addError('sites', Craft::t('app', 'At least one currently-enabled site must remain enabled.'));
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the IDs of the sites this volume is available in.
+     *
+     * @return int[]
+     * @since 5.13.0
+     */
+    public function getSiteIds(): array
+    {
+        $allSiteIds = Craft::$app->getSites()->getAllSiteIds();
+
+        if ($this->sites === '*') {
+            return $allSiteIds;
+        }
+
+        return array_values(array_intersect($allSiteIds, $this->sites));
     }
 
     /**
@@ -519,6 +589,10 @@ class Volume extends Model implements
             'altTranslationMethod' => $this->altTranslationMethod,
             'altTranslationKeyFormat' => $this->altTranslationKeyFormat ?: null,
             'propagationMethod' => $this->propagationMethod->value,
+            'sites' => $this->sites === '*' ? '*' : array_values(array_filter(array_map(
+                fn(int $siteId) => Craft::$app->getSites()->getSiteById($siteId, true)?->uid,
+                $this->sites,
+            ))),
             'sortOrder' => $this->sortOrder,
         ];
 

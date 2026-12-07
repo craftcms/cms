@@ -898,9 +898,10 @@ class Sites extends Component
                 Tag::class,
             ];
 
-            // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
+            // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to,
+            // and volumes that are only available in specific sites)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume) => $volume->propagationMethod === PropagationMethod::Custom)
+                ->filter(fn(Volume $volume) => $volume->propagationMethod === PropagationMethod::Custom || $volume->sites !== '*')
                 ->map(fn(Volume $volume) => $volume->id)
                 ->values()
                 ->all();

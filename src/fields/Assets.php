@@ -778,6 +778,7 @@ class Assets extends BaseRelationField
             $this->allowUploads &&
             $uploadVolume &&
             $uploadFs &&
+            in_array($this->targetSiteId($element), $uploadVolume->getSiteIds()) &&
             Craft::$app->getUser()->checkPermission("saveAssets:$uploadVolume->uid")
         );
         $variables['defaultFieldLayoutId'] = $uploadVolume->fieldLayoutId ?? null;

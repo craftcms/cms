@@ -217,6 +217,50 @@ class AssetPropagationTest extends TestCase
         ];
     }
 
+    public function testVolumeSites(): void
+    {
+        $volumesService = Craft::$app->getVolumes();
+        $sitesService = Craft::$app->getSites();
+        $siteUid = fn(int $siteId) => $sitesService->getSiteById($siteId)->uid;
+        $applyConfig = function(array $sites) use ($volumesService, $siteUid) {
+            $config = $volumesService->getVolumeById($this->volume->id)->getConfig();
+            $config['sites'] = array_map($siteUid, $sites);
+            $volumesService->handleChangedVolume(new ConfigEvent([
+                'tokenMatches' => [$this->volume->uid],
+                'newValue' => $config,
+            ]));
+            return $volumesService->getVolumeById($this->volume->id);
+        };
+
+        // Assets are only saved to the volume's sites, even with “all” propagation
+        $volume = $applyConfig([1000, 1001]);
+        self::assertSame([1000, 1001], $volume->sites);
+        self::assertSame(PropagationMethod::All, $volume->propagationMethod);
+        $asset = $this->createAsset(1000);
+        self::assertEqualsCanonicalizing([1000, 1001], $this->siteIdsForAsset($asset));
+
+        // The volume's source is only shown for its sites
+        $rootFolder = Craft::$app->getAssets()->getRootFolderByVolumeId($volume->id);
+        $source = $this->invokeStaticMethod(Asset::class, '_assembleSourceInfoForFolder', [$rootFolder]);
+        self::assertSame([1000, 1001], $source['sites']);
+
+        // Removing a site deletes the volume's assets from it
+        $volume = $applyConfig([1000]);
+        self::assertSame([1000], $this->siteIdsForAsset($asset));
+        self::assertNull(Craft::$app->getAssets()->getAssetById($asset->id, 1001));
+
+        // Volumes need at least one site, and can't switch to a completely different set of sites
+        $volume->sites = [];
+        self::assertFalse($volume->validate(['sites']));
+        $volume->sites = [1001];
+        self::assertFalse($volume->validate(['sites']));
+        $volume->sites = [1000, 1001];
+        self::assertTrue($volume->validate(['sites']));
+        $volume->sites = '*';
+        self::assertTrue($volume->validate(['sites']));
+        self::assertSame('*', $volume->getConfig()['sites']);
+    }
+
     public function testDeleteForSite(): void
     {
         $this->volume->propagationMethod = PropagationMethod::Custom;
