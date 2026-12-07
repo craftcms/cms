@@ -19,6 +19,7 @@ use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserGroups;
 use CraftCms\Cms\Workflow\Workflows;
@@ -132,6 +133,11 @@ class ConfigRebuilder
      */
     private function isConditionResolvable(array $config): bool
     {
+        // A condition builder's JSON `config` is merged in, as in Conditions::createCondition().
+        if (isset($config['config']) && Str::isJson($config['config'])) {
+            $config = array_merge(Json::decode($config['config']), $config);
+        }
+
         if (isset($config['elementType']) && ! class_exists($config['elementType'])) {
             return false;
         }

@@ -162,6 +162,18 @@ it('keeps custom source conditions that depend on missing classes when rebuildin
                 ],
             ],
         ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-builder-element-type',
+            'label' => 'Missing builder element type',
+            'condition' => [
+                'class' => ElementCondition::class,
+                'config' => '{"elementType":"Plugin\\\\Missing\\\\Element"}',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
     ];
 
     $projectConfig = app(ProjectConfig::class);
