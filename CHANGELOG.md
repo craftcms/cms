@@ -28,6 +28,7 @@
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 - Fixed a bug where entry revisions recorded unchanged attributes as changed. ([#21485](https://github.com/craftcms/cms/pull/21485))
 - Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again. ([#21484](https://github.com/craftcms/cms/pull/21484))
+- Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21489](https://github.com/craftcms/cms/pull/21489))
 
 ## 5.12.5 - 2026-12-01
 
