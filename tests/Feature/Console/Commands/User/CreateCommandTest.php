@@ -4,6 +4,23 @@ declare(strict_types=1);
 
 use CraftCms\Cms\User\Models\User;
 
+test('leaves a user that isn’t activated pending, with an activation URL', function () {
+    $this->artisan('craft:users:create', [
+        '--email' => 'jane@example.test',
+        '--username' => 'jane',
+        '--password' => 'Secret-12345',
+        '--admin' => '0',
+        '--activate' => '0',
+    ])
+        ->expectsConfirmation('Send an activation email now?', 'no')
+        ->expectsOutputToContain('Activation URL for “jane”')
+        ->assertSuccessful();
+
+    expect(User::where('username', 'jane')->first())
+        ->active->toBeFalse()
+        ->pending->toBeTrue();
+});
+
 test('refuses to create a user with a taken username or email', function (array $options, string $error) {
     $this->artisan('craft:users:create', [
         '--email' => 'jane@example.test',
