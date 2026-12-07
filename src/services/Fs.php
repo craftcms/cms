@@ -65,7 +65,6 @@ class Fs extends Component
     /**
      * Returns the config for the given filesystem.
      *
-     * @param FsInterface $fs
      * @return array
      */
     public function createFilesystemConfig(FsInterface $fs): array
@@ -152,7 +151,6 @@ class Fs extends Component
     /**
      * Returns a filesystem by its handle.
      *
-     * @param string $handle
      * @return FsInterface|null
      */
     public function getFilesystemByHandle(string $handle): ?FsInterface

@@ -39,7 +39,6 @@ interface BaseFsInterface
     /**
      * Return the file size.
      *
-     * @param string $uri
      * @return int
      * @throws FsException
      */
@@ -48,7 +47,6 @@ interface BaseFsInterface
     /**
      * Returns the last time the file was modified.
      *
-     * @param string $uri
      * @return int
      * @throws FsException
      */
@@ -122,7 +120,6 @@ interface BaseFsInterface
     /**
      * Gets a stream ready for reading by a file's URI.
      *
-     * @param string $uriPath
      * @return resource
      * @throws FsException if a stream cannot be created
      */

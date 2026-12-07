@@ -22,8 +22,6 @@ class NumberHelperTest extends TestCase
 {
     /**
      * @dataProvider wordDataProvider
-     * @param string $expected
-     * @param int $num
      */
     public function testWord(string $expected, int $num): void
     {
@@ -32,8 +30,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider upperAlphaDataProvider
-     * @param string $expected
-     * @param int $num
      */
     public function testUpperAlpha(string $expected, int $num): void
     {
@@ -42,8 +38,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider lowerAlphaDataProvider
-     * @param string $expected
-     * @param int $num
      */
     public function testLowerAlpha(string $expected, int $num): void
     {
@@ -52,8 +46,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider upperRomanDataProvider
-     * @param string $expected
-     * @param int $num
      */
     public function testUpperRoman(string $expected, int $num): void
     {
@@ -62,8 +54,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider lowerRomanDataProvider
-     * @param string $expected
-     * @param int $num
      */
     public function testLowerRoman(string $expected, int $num): void
     {
@@ -72,8 +62,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider makeNumericDataProvider
-     * @param mixed $expected
-     * @param mixed $var
      */
     public function testMakeNumeric(mixed $expected, mixed $var): void
     {
@@ -82,8 +70,6 @@ class NumberHelperTest extends TestCase
 
     /**
      * @dataProvider isIntOrFloatDataProvider
-     * @param bool $expected
-     * @param mixed $value
      */
     public function testIsIntOrFloat(bool $expected, mixed $value): void
     {

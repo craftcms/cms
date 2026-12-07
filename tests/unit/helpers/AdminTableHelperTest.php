@@ -21,10 +21,6 @@ class AdminTableHelperTest extends TestCase
 {
     /**
      * @dataProvider paginationLinksDataProvider
-     * @param array $expected
-     * @param int $page
-     * @param int $total
-     * @param int $limit
      */
     public function testPaginationLinks(array $expected, int $page, int $total, int $limit): void
     {

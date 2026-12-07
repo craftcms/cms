@@ -28,7 +28,6 @@ interface RelationalFieldInterface extends FieldInterface
     /**
      * Returns whether relations should be updated for the field.
      *
-     * @param ElementInterface $element
      * @return bool
      */
     public function forceUpdateRelations(ElementInterface $element): bool;
@@ -36,7 +35,6 @@ interface RelationalFieldInterface extends FieldInterface
     /**
      * Returns the related element IDs for this field.
      *
-     * @param ElementInterface $element
      * @return int[]
      */
     public function getRelationTargetIds(ElementInterface $element): array;

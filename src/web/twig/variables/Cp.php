@@ -684,7 +684,6 @@ class Cp extends Component
     /**
      * Returns environment variable options for a select input.
      *
-     * @param array|null $allowedValues
      * @return array
      * @since 3.7.22
      */
@@ -802,7 +801,6 @@ class Cp extends Component
     }
 
     /**
-     * @param array $options
      * @return array
      */
     private function _envOptions(array $options): array
@@ -970,7 +968,6 @@ class Cp extends Component
     /**
      * Returns ASCII character mappings for the given language, if it differs from the application language.
      *
-     * @param string $language
      * @return array|null
      * @since 3.1.9
      */
@@ -1083,7 +1080,6 @@ class Cp extends Component
     /**
      * Prepares form actions
      *
-     * @param array|null $formActions
      * @return array|null
      * @since 3.6.10
      */
@@ -1105,7 +1101,6 @@ class Cp extends Component
      * Renders a field’s HTML, for the given input HTML or a template.
      *
      * @param string $input The input HTML or template path. If passing a template path, it must begin with `template:`.
-     * @param array $config
      * @return string
      * @throws TemplateLoaderException if $input begins with `template:` and is followed by an invalid template path
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
@@ -1119,8 +1114,6 @@ class Cp extends Component
     /**
      * Renders a field layout designer’s HTML.
      *
-     * @param FieldLayout $fieldLayout
-     * @param array $config
      * @return string
      * @since 4.0.0
      * @deprecated in 5.5.0. The `fieldLayoutDesigner()` global CP function should be used instead.

@@ -41,7 +41,6 @@ class SubdivisionRepository extends BaseSubdivisionRepository
     /**
      * Get a list of extra subdivision options
      *
-     * @param array $parents
      * @param string|null $lang
      * @return array
      */

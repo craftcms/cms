@@ -78,7 +78,6 @@ class Html extends \yii\helpers\Html
     /**
      * Converts spaces into `%20` entities.
      *
-     * @param string $str
      * @return string
      * @since 4.0.4
      */
@@ -90,7 +89,6 @@ class Html extends \yii\helpers\Html
     /**
      * Disables any form inputs in the given HTML.
      *
-     * @param callable|string|null $html
      * @return string|null
      * @since 5.6.0
      */
@@ -508,7 +506,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes attributes.
      *
-     * @param array $attributes
      * @return array
      * @since 3.3.0
      */
@@ -554,7 +551,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `class` attribute into an array.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -575,7 +571,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `style` attribute into an array of property/value pairs.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -613,8 +608,6 @@ class Html extends \yii\helpers\Html
     /**
      * Finds the first tag defined in some HTML that isn't a comment or DTD.
      *
-     * @param string $html
-     * @param int $offset
      * @return array{non-empty-string, int} The tag type and starting position
      * @throws InvalidHtmlTagException
      */
@@ -636,10 +629,6 @@ class Html extends \yii\helpers\Html
     /**
      * Appends or prepends HTML to the beginning of a string.
      *
-     * @param string $tag
-     * @param string $html
-     * @param string $position
-     * @param string|null $ifExists
      * @return string
      */
     private static function _addToTagInternal(string $tag, string $html, string $position, ?string $ifExists = null): string
@@ -684,7 +673,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and the condition (if there is one).
      * @phpstan-return array{string,string|null}
      * @see wrapIntoCondition()
@@ -705,7 +693,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @phpstan-return array{string,bool}
      * @since 4.0.0
@@ -725,7 +712,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes an element ID into only alphanumeric characters, underscores, and hyphens, or generates one at random.
      *
-     * @param string $id
      * @return string
      * @since 3.5.0
      */
@@ -832,10 +818,6 @@ class Html extends \yii\helpers\Html
         return self::_restoreTextareas($html, $markers);
     }
 
-    /**
-     * @param string $html
-     * @param string $namespace
-     */
     private static function _namespaceInputs(string &$html, string $namespace): void
     {
         $html = preg_replace('/(?<![\w\-])(name=(\'|"))([^\'"\[\]]+)([^\'"]*)\2/i', '${1}' . $namespace . '[$3]$4$2', $html) ?? '';
@@ -876,11 +858,6 @@ class Html extends \yii\helpers\Html
         return self::_restoreTextareas($html, $markers);
     }
 
-    /**
-     * @param string $html
-     * @param string $namespace
-     * @param bool $withClasses
-     */
     private static function _namespaceAttributes(string &$html, string $namespace, bool $withClasses): void
     {
         // normalize the namespace
@@ -970,7 +947,6 @@ class Html extends \yii\helpers\Html
     /**
      * Replaces textareas with markers
      *
-     * @param string $html
      * @return array<string, string>
      */
     private static function _escapeTextareas(string &$html): array
@@ -1013,7 +989,6 @@ class Html extends \yii\helpers\Html
     /**
      * Replaces markers with textareas.
      *
-     * @param string $html
      * @param array<string, string> $markers
      */
     private static function _restoreTextareas(string $html, array $markers): string
@@ -1039,7 +1014,6 @@ class Html extends \yii\helpers\Html
     /**
      * Sanitizes an SVG.
      *
-     * @param string $svg
      * @return string
      * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      * @since 3.5.0
@@ -1121,7 +1095,6 @@ class Html extends \yii\helpers\Html
     /**
      * Inserts a non-breaking space between the last two words of a string.
      *
-     * @param string $string
      * @return string
      * @since 3.7.0
      */
@@ -1133,9 +1106,6 @@ class Html extends \yii\helpers\Html
     /**
      * Returns a visually-hidden input label.
      *
-     * @param string $content
-     * @param string|null $for
-     * @param array $options
      * @return string
      * @since 4.0.0
      */
@@ -1151,7 +1121,6 @@ class Html extends \yii\helpers\Html
     /**
      * Encodes invalid (unclosed) HTML tags so they appear as plain text.
      *
-     * @param string $html
      * @return string
      * @since 3.7.27
      */
@@ -1193,7 +1162,6 @@ class Html extends \yii\helpers\Html
     /**
      * Decodes any double-encoded entities.
      *
-     * @param string $html
      * @return string
      * @since 5.8.3
      */

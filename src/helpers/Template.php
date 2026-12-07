@@ -70,7 +70,6 @@ class Template
     /**
      * Returns whether a fallback variable has been defined.
      *
-     * @param string $name
      * @return bool
      * @since 4.4.0
      * @deprecated in 5.9.15
@@ -83,7 +82,6 @@ class Template
     /**
      * Provides dynamically-defined fallback variable’s value.
      *
-     * @param string $name
      * @throws UnknownPropertyException if `$name` isn’t defined as a fallback variable.
      * @since 4.4.0
      * @deprecated in 5.9.15
@@ -99,8 +97,6 @@ class Template
     /**
      * Returns the attribute value for a given array/object.
      *
-     * @param Environment $env
-     * @param Source $source
      * @param mixed $object The object or array from where to get the item
      * @param mixed $item The item to get from the array or object
      * @param array $arguments An array of arguments to pass if the item is an object method
@@ -181,7 +177,6 @@ class Template
     /**
      * Paginates a query.
      *
-     * @param QueryInterface $query
      * @return array
      * @deprecated in 3.6.0. Use [[paginateQuery()]] instead.
      */
@@ -193,7 +188,6 @@ class Template
     /**
      * Paginates a query.
      *
-     * @param QueryInterface $query
      * @return array
      * @since 3.6.0
      */
@@ -214,7 +208,6 @@ class Template
     /**
      * Returns a string wrapped in a \Twig\Markup object
      *
-     * @param string $value
      * @return Markup
      */
     public static function raw(string $value): Markup
@@ -288,9 +281,6 @@ class Template
     /**
      * Returns the token name that should be used for a template profile.
      *
-     * @param string $type
-     * @param string $name
-     * @param int $count
      * @return string
      */
     private static function _profileToken(string $type, string $name, int $count): string
@@ -396,8 +386,6 @@ class Template
      * rendering, such as the escaping strategy, so when no mode matches it, the path is used if only one mode resolves
      * the name.
      *
-     * @param TwigTemplate $template
-     * @param string $compiledCode
      * @return string|null
      */
     private static function resolveSourcePath(TwigTemplate $template, string $compiledCode): ?string
@@ -517,7 +505,6 @@ class Template
      *
      * Used by the `dump()` function and `dd` tags.
      *
-     * @param array $context
      * @return array
      * @since 4.4.0
      */

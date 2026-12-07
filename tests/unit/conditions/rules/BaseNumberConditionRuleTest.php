@@ -21,8 +21,6 @@ use craft\test\TestCase;
 class BaseNumberConditionRuleTest extends TestCase
 {
     /**
-     * @param array $config
-     * @param array|null $expected
      * @return void
      * @dataProvider setAttributesDataProvider
      */
@@ -57,8 +55,6 @@ class BaseNumberConditionRuleTest extends TestCase
     }
 
     /**
-     * @param array $config
-     * @param string|null $expected
      * @return void
      * @dataProvider paramValueDataProvider
      */

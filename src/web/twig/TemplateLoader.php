@@ -27,8 +27,6 @@ class TemplateLoader implements LoaderInterface
 
     /**
      * Constructor
-     *
-     * @param View $view
      */
     public function __construct(View $view)
     {
@@ -93,7 +91,6 @@ class TemplateLoader implements LoaderInterface
     /**
      * Returns the path to a given template, or throws a TemplateLoaderException.
      *
-     * @param string $name
      * @return string
      * @throws TemplateLoaderException if the template doesn’t exist
      */

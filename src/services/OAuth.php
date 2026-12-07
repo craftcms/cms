@@ -385,8 +385,6 @@ class OAuth extends Component
      * Front-end requests get a site action URL, so the authorization flow can stay on the front end. Discovery
      * metadata and the issuer don’t vary by request; see [[serverUrl()]].
      *
-     * @param string $endpoint
-     * @param string $resource
      * @return string
      */
     public function url(string $endpoint, string $resource): string

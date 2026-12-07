@@ -448,7 +448,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @param int $sectionId
      * @return Section|null
      * @since 5.0.0
      */
@@ -469,7 +468,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @param string $uid
      * @return Section|null
      * @since 5.0.0
      */
@@ -490,7 +488,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @param string $sectionHandle
      * @return Section|null
      * @since 5.0.0
      */
@@ -502,7 +499,6 @@ class Entries extends Component
     /**
      * Returns a section’s site-specific settings.
      *
-     * @param int $sectionId
      * @return Section_SiteSettings[] The section’s site-specific settings.
      * @since 5.0.0
      */
@@ -649,7 +645,6 @@ class Entries extends Component
     /**
      * Handle section change
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleChangedSection(ConfigEvent $event): void
@@ -925,7 +920,6 @@ class Entries extends Component
     /**
      * Adds existing entries to a newly-created structure, if the section type was just converted to Structure.
      *
-     * @param SectionRecord $sectionRecord
      * @throws Exception if reasons
      * @see saveSection()
      */
@@ -953,8 +947,6 @@ class Entries extends Component
     /**
      * Ensures that the given Single section has its one and only entry, and returns it.
      *
-     * @param Section $section
-     * @param array|null $siteSettings
      * @throws Exception if reasons
      * @see saveSection()
      */
@@ -1104,7 +1096,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteSectionById(1);
      * ```
      *
-     * @param int $sectionId
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1129,7 +1120,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteSection($section);
      * ```
      *
-     * @param Section $section
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1151,7 +1141,6 @@ class Entries extends Component
     /**
      * Handle a section getting deleted
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleDeletedSection(ConfigEvent $event): void
@@ -1247,7 +1236,6 @@ SQL)->execute();
     /**
      * Gets a sections's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed sections in search
      * @return SectionRecord
      */
@@ -1263,7 +1251,6 @@ SQL)->execute();
     /**
      * Prune a deleted site from section site settings.
      *
-     * @param DeleteSiteEvent $event
      * @since 5.0.0
      */
     public function pruneDeletedSite(DeleteSiteEvent $event): void
@@ -1291,11 +1278,6 @@ SQL)->execute();
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
      * @return array
      * @since 5.5.0
      */
@@ -1340,12 +1322,6 @@ SQL)->execute();
     /**
      * Returns query results needed for the VueAdminTable accounting for the pagination, search terms and sorting options.
      *
-     * @param Query $query
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
      * @return array
      * @since 5.5.0
      */
@@ -1394,7 +1370,6 @@ SQL)->execute();
      * $entryTypes = Craft::$app->entries->getEntryTypesBySectionId(1);
      * ```
      *
-     * @param int $sectionId
      * @return EntryType[]
      * @since 5.0.0
      */
@@ -1531,8 +1506,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
-     * @param bool $withTrashed
      * @return EntryType|null
      * @since 5.0.0
      */
@@ -1562,7 +1535,6 @@ SQL)->execute();
     /**
      * Returns an entry type by its UID.
      *
-     * @param string $uid
      * @return EntryType|null
      * @since 5.0.0
      */
@@ -1580,7 +1552,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @param string $entryTypeHandle
      * @return EntryType|null
      * @since 5.0.0
      */
@@ -1688,7 +1659,6 @@ SQL)->execute();
     /**
      * Handle entry type change
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleChangedEntryType(ConfigEvent $event): void
@@ -1840,7 +1810,6 @@ SQL)->execute();
      * $success = Craft::$app->entries->deleteEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1865,7 +1834,6 @@ SQL)->execute();
      * $success = Craft::$app->entries->deleteEntryType($entryType);
      * ```
      *
-     * @param EntryType $entryType
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1886,7 +1854,6 @@ SQL)->execute();
     /**
      * Handle an entry type getting deleted
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleDeletedEntryType(ConfigEvent $event): void
@@ -1993,11 +1960,6 @@ SQL)->execute();
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
      * @return array
      * @since 5.0.0
      * @internal
@@ -2082,7 +2044,6 @@ SQL)->execute();
     /**
      * Returns the sql expression to be used in the 'where' param for the query.
      *
-     * @param string $term
      * @return array
      */
     private function _getSearchParams(string $term): array
@@ -2103,7 +2064,6 @@ SQL)->execute();
     /**
      * Gets an entry type's record by uid.
      *
-     * @param int|string $id
      * @param bool $withTrashed Whether to include trashed entry types in search
      * @return EntryTypeRecord
      */
@@ -2133,7 +2093,6 @@ SQL)->execute();
      * @param int $entryId The entry’s ID.
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
     public function getEntryById(int $entryId, array|int|string $siteId = null, array $criteria = []): ?Entry
@@ -2222,8 +2181,6 @@ SQL)->execute();
     /**
      * Move entry to a different section.
      *
-     * @param Entry $entry
-     * @param Section $section
      * @return bool
      * @throws Exception
      * @throws InvalidElementException
@@ -2389,7 +2346,6 @@ SQL)->execute();
      * Reassigns entries to a new author.
      *
      * @param int|int[] $oldUserId
-     * @param int $newUserId
      * @return int The number of affected entries
      * @since 5.10.0
      */

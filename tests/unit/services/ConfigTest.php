@@ -36,7 +36,6 @@ class ConfigTest extends TestCase
 
     /**
      * @dataProvider setDotEnvVarThrowsOnNewlineDataProvider
-     * @param string $value
      */
     public function testSetDotEnvVarThrowsOnNewline(string $value): void
     {

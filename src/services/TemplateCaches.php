@@ -277,7 +277,6 @@ class TemplateCaches extends Component
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
      *
-     * @param array $tags
      * @return array
      */
     private function _parseSelfClosingTags(array $tags): array
@@ -390,9 +389,6 @@ class TemplateCaches extends Component
     /**
      * Defines a data cache key that should be used for a template cache.
      *
-     * @param string $key
-     * @param bool $global
-     * @param int|null $siteId
      * @return string
      * @throws Exception if this is a console request and `false` is passed to `$global`
      */

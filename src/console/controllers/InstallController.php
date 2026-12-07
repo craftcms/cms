@@ -243,7 +243,6 @@ class InstallController extends Controller
     /**
      * DEPRECATED. Use `plugin/install` instead.
      *
-     * @param string $handle
      * @return int
      * @deprecated in 3.5.0. Use `plugin/uninstall` instead.
      */

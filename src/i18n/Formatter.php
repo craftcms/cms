@@ -101,8 +101,6 @@ class Formatter extends \yii\i18n\Formatter
      * Checks if the date should be formatted without the help of intl.
      * This is needed for some "old" dates, like dates from 19th century from Europe/Amsterdam timezone
      *
-     * @param int|string|DateTime $value
-     * @param string|null $format
      * @return string|null
      * @throws Exception
      */
@@ -350,7 +348,6 @@ class Formatter extends \yii\i18n\Formatter
      * Formats a value as a date, using a PHP date format.
      *
      * @param int|string|DateTime $value
-     * @param string $format
      * @param string $type 'date', 'time', or 'datetime'.
      * @return string
      */

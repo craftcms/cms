@@ -354,9 +354,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
 
     /**
      * Adds site-specific errors to the model.
-     *
-     * @param array $errors
-     * @param int $siteId
      */
     public function addSiteSettingsErrors(array $errors, int $siteId): void
     {

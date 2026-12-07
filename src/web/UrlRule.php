@@ -53,8 +53,6 @@ class UrlRule extends \yii\web\UrlRule
 
     /**
      * Constructor.
-     *
-     * @param array $config
      */
     public function __construct(array $config = [])
     {

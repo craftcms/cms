@@ -46,7 +46,6 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * Prefix the string with the dev server host if the dev server is running.
      *
-     * @param array|string $filePath
      * @return string|array
      * @since 3.7.22
      */

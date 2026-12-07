@@ -155,8 +155,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Sets whether the database supports 4+ byte characters.
-     *
-     * @param bool $supportsMb4
      */
     public function setSupportsMb4(bool $supportsMb4): void
     {
@@ -381,7 +379,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @param string $name
      * @return string
      */
     public function quoteDatabaseName(string $name): string
@@ -392,8 +389,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns whether a table exists.
      *
-     * @param string $table
-     * @param bool|null $refresh
      * @return bool
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
@@ -411,9 +406,6 @@ class Connection extends \yii\db\Connection
     /**
      * Checks if a column exists in a table.
      *
-     * @param string $table
-     * @param string $column
-     * @param bool|null $refresh
      * @return bool
      * @throws NotSupportedException if there is no support for the current driver type
      */
@@ -462,7 +454,6 @@ class Connection extends \yii\db\Connection
      *
      * If no transaction is currently active, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.12
      */
     public function onAfterTransaction(callable $callback): void
@@ -507,7 +498,6 @@ class Connection extends \yii\db\Connection
     /**
      * Generates a FK, index, or PK name.
      *
-     * @param string $prefix
      * @return string
      */
     private function _objectName(string $prefix): string
@@ -562,7 +552,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @param ShellCommand $command
      * @throws ShellCommandException
      */
     private function _executeDatabaseShellCommand(ShellCommand $command): void

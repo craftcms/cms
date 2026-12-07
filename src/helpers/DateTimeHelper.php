@@ -239,8 +239,6 @@ class DateTimeHelper
     /**
      * Returns the timezone abbreviation for a given timezone name.
      *
-     * @param string|DateTimeZone $timeZone
-     * @param DateTime|null $date
      * @return string
      */
     public static function timeZoneAbbreviation(
@@ -271,7 +269,6 @@ class DateTimeHelper
     /**
      * Returns a given timezone’s offset from UTC (e.g. '+10:00' or '-06:00').
      *
-     * @param string $timeZone
      * @return string
      * @deprecated in 4.3.7
      */
@@ -565,7 +562,6 @@ class DateTimeHelper
     }
 
     /**
-     * @param mixed $timestamp
      * @return bool
      */
     public static function isValidTimeStamp(mixed $timestamp): bool
@@ -736,7 +732,6 @@ class DateTimeHelper
     /**
      * Creates a DateInterval object based on a given number of seconds.
      *
-     * @param int $seconds
      * @return DateInterval
      * @deprecated in 4.2.1. [[toDateInterval()]] should be used instead.
      */
@@ -748,7 +743,6 @@ class DateTimeHelper
     /**
      * Returns the number of seconds that a given DateInterval object spans.
      *
-     * @param DateInterval $dateInterval
      * @return int
      */
     public static function intervalToSeconds(DateInterval $dateInterval): int
@@ -762,7 +756,6 @@ class DateTimeHelper
     /**
      * Returns true if interval string is a valid interval.
      *
-     * @param string $intervalString
      * @return bool
      */
     public static function isValidIntervalString(string $intervalString): bool
@@ -779,7 +772,6 @@ class DateTimeHelper
     /**
      * Converts a time to an integer (the number of seconds since midnight).
      *
-     * @param int|string|DateTimeInterface|null $time
      * @return int|null
      * @since 5.9.17
      */
@@ -893,8 +885,6 @@ class DateTimeHelper
     /**
      * Returns the interval in a human-friendly string.
      *
-     * @param DateInterval $dateInterval
-     * @param bool $showSeconds
      * @return string
      * @deprecated in 4.2.0. [[humanDuration()]] should be used instead.
      */
@@ -907,8 +897,6 @@ class DateTimeHelper
      * Returns a [relative time statement](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative)
      * based on the given number and unit.
      *
-     * @param int $number
-     * @param string $unit
      * @return string
      * @since 5.2.0
      */
@@ -930,8 +918,6 @@ class DateTimeHelper
     /**
      * Converts a relative time (number and unit) to seconds.
      *
-     * @param int $number
-     * @param string $unit
      * @return int
      * @since 5.2.0
      */
@@ -945,8 +931,6 @@ class DateTimeHelper
     /**
      * Normalizes and returns a date string along with the format it was set in.
      *
-     * @param string $value
-     * @param Locale $locale
      * @return array
      */
     private static function _parseDate(string $value, Locale $locale): array
@@ -995,8 +979,6 @@ class DateTimeHelper
     /**
      * Normalizes and returns a time string along with the format it was set in
      *
-     * @param string $value
-     * @param Locale $locale
      * @return array
      */
     private static function _parseTime(string $value, Locale $locale): array
@@ -1051,8 +1033,6 @@ class DateTimeHelper
     }
 
     /**
-     * @param string $value
-     * @param string $defaultTimeZone
      * @return DateTime|null
      */
     private static function _parseDateTime(string $value, string $defaultTimeZone): ?DateTime

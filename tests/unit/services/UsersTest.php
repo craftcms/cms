@@ -521,10 +521,6 @@ class UsersTest extends TestCase
     }
 
 
-    /**
-     * @param string $desiredKey
-     * @param string $desiredLinkResult
-     */
     protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
     {
         /* @var Message $lastEmail */
@@ -544,8 +540,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param array $collumns
-     * @param array $conditions
      * @return int
      * @throws YiiDbException
      */
@@ -558,7 +552,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param int|null $userId
      * @return array|null
      */
     protected function getUserQuery(?int $userId): ?array
@@ -571,7 +564,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param int|null $userId
      * @return User|null
      */
     protected function getUser(?int $userId): ?User

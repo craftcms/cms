@@ -317,8 +317,6 @@ interface ElementInterface extends
     /**
      * Returns a source definition by a given source key/path and context.
      *
-     * @param string $sourceKey
-     * @param string|null $context
      * @return array|null
      * @since 4.4.0
      */
@@ -327,9 +325,6 @@ interface ElementInterface extends
     /**
      * Returns the source path for a given source key, step key, and context.
      *
-     * @param string $sourceKey
-     * @param string $stepKey
-     * @param string|null $context
      * @return array[]|null
      * @since 4.4.12
      */
@@ -350,7 +345,6 @@ interface ElementInterface extends
     /**
      * Modifies a custom source’s config, before it’s returned by [[craft\services\ElementSources::getSources()]]
      *
-     * @param array $config
      * @return array
      * @since 4.5.0
      */
@@ -431,14 +425,7 @@ interface ElementInterface extends
     /**
      * Returns the element index HTML.
      *
-     * @param ElementQueryInterface $elementQuery
      * @param int[]|null $disabledElementIds
-     * @param array $viewState
-     * @param string|null $sourceKey
-     * @param string|null $context
-     * @param bool $includeContainer
-     * @param bool $selectable
-     * @param bool $sortable
      * @return string The element index HTML
      */
     public static function indexHtml(
@@ -455,8 +442,6 @@ interface ElementInterface extends
     /**
      * Returns the total number of elements that will be shown on an element index, for the given element query.
      *
-     * @param ElementQueryInterface $elementQuery
-     * @param string|null $sourceKey
      * @return int
      * @since 4.4.0
      */
@@ -557,7 +542,6 @@ interface ElementInterface extends
      * This method should return an array whose keys represent element attribute names, and whose values make
      * up the table’s column headers.
      *
-     * @param FieldLayout|null $fieldLayout
      * @since 5.9.0
      * @return array The card attributes.
      *
@@ -579,7 +563,6 @@ interface ElementInterface extends
     /**
      * Return HTML for the attribute in the card preview.
      *
-     * @param array $attribute
      * @return mixed
      * @since 5.5.0
      */
@@ -727,7 +710,6 @@ interface ElementInterface extends
     /**
      * Sets the canonical version of the element.
      *
-     * @param self $element
      * @since 3.7.0
      */
     public function setCanonical(self $element): void;
@@ -746,7 +728,6 @@ interface ElementInterface extends
     /**
      * Sets the element’s canonical ID.
      *
-     * @param int|null $canonicalId
      * @since 3.7.0
      */
     public function setCanonicalId(?int $canonicalId): void;
@@ -832,7 +813,6 @@ interface ElementInterface extends
     /**
      * Returns the search keywords for a given search attribute.
      *
-     * @param string $attribute
      * @return string
      */
     public function getSearchKeywords(string $attribute): string;
@@ -885,7 +865,6 @@ interface ElementInterface extends
     /**
      * Defines what the element should be called within the control panel.
      *
-     * @param string|null $label
      * @since 3.6.3
      */
     public function setUiLabel(?string $label): void;
@@ -1185,15 +1164,11 @@ interface ElementInterface extends
 
     /**
      * Sets the default next element.
-     *
-     * @param self|false $element
      */
     public function setNext(self|false $element): void;
 
     /**
      * Sets the default previous element.
-     *
-     * @param self|false $element
      */
     public function setPrev(self|false $element): void;
 
@@ -1217,8 +1192,6 @@ interface ElementInterface extends
 
     /**
      * Sets the element’s parent.
-     *
-     * @param self|null $parent
      */
     public function setParent(?self $parent): void;
 
@@ -1370,7 +1343,6 @@ interface ElementInterface extends
     /**
      * Returns the status of a given attribute.
      *
-     * @param string $attribute
      * @return array{0:AttributeStatus|value-of<AttributeStatus>,1:string}|null
      * @since 3.4.0
      */
@@ -1388,7 +1360,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute value has fallen behind the canonical element’s value.
      *
-     * @param string $name
      * @return bool
      * @since 3.7.0
      */
@@ -1405,7 +1376,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute value has changed for this element.
      *
-     * @param string $name
      * @return bool
      * @since 3.7.0
      */
@@ -1414,7 +1384,6 @@ interface ElementInterface extends
     /**
      * Returns whether an attribute has changed since the element was first loaded.
      *
-     * @param string $name
      * @return bool
      * @since 3.5.0
      */
@@ -1582,7 +1551,6 @@ interface ElementInterface extends
     /**
      * Enables or disables dirty field tracking.
      *
-     * @param bool $enabled
      * @see getDirtyFields()
      * @since 5.10.0
      */
@@ -1600,7 +1568,6 @@ interface ElementInterface extends
     /**
      * Returns whether a field value has fallen behind the canonical element’s value.
      *
-     * @param string $fieldHandle
      * @return bool
      * @since 3.7.0
      */
@@ -1618,7 +1585,6 @@ interface ElementInterface extends
     /**
      * Returns whether a field value has changed for this element.
      *
-     * @param string $fieldHandle
      * @param bool $anySite Whether to check if the field has changed across any site
      * @return bool
      * @since 3.7.0
@@ -1628,7 +1594,6 @@ interface ElementInterface extends
     /**
      * Returns whether a custom field value has changed since the element was first loaded.
      *
-     * @param string $fieldHandle
      * @return bool
      * @since 3.4.0
      */
@@ -1765,7 +1730,6 @@ interface ElementInterface extends
      * Sets whether the given eager-loaded element handles were eager-loaded lazily.
      *
      * @param string $handle The handle that was used to eager-load the elements
-     * @param bool $value
      */
     public function setLazyEagerLoadedElements(string $handle, bool $value = true): void;
 
@@ -1799,7 +1763,6 @@ interface ElementInterface extends
     /**
      * Sets whether the element is "fresh" (not yet explicitly saved, and without validation errors).
      *
-     * @param bool $isFresh
      * @since 3.7.14
      */
     public function setIsFresh(bool $isFresh = true): void;
@@ -1807,7 +1770,6 @@ interface ElementInterface extends
     /**
      * Sets the revision creator ID to be saved.
      *
-     * @param int|null $creatorId
      * @since 3.2.0
      */
     public function setRevisionCreatorId(?int $creatorId): void;
@@ -1815,7 +1777,6 @@ interface ElementInterface extends
     /**
      * Sets the revision notes to be saved.
      *
-     * @param string|null $notes
      * @since 3.2.0
      */
     public function setRevisionNotes(?string $notes): void;

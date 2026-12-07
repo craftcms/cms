@@ -25,9 +25,6 @@ class ElementQueryTagDependency extends TagDependency
 
     /**
      * Constructor
-     *
-     * @param ElementQuery $elementQuery
-     * @param array $config
      */
     public function __construct(ElementQuery $elementQuery, array $config = [])
     {

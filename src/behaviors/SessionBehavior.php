@@ -260,8 +260,6 @@ JS
 
     /**
      * Authorizes the user to perform an action for the duration of the session.
-     *
-     * @param string $action
      */
     public function authorize(string $action): void
     {
@@ -282,8 +280,6 @@ JS
 
     /**
      * Deauthorizes the user from performing an action.
-     *
-     * @param string $action
      */
     public function deauthorize(string $action): void
     {
@@ -306,7 +302,6 @@ JS
     /**
      * Returns whether the user is authorized to perform an action.
      *
-     * @param string $action
      * @return bool
      */
     public function checkAuthorization(string $action): bool

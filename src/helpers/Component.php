@@ -85,7 +85,6 @@ class Component
     /**
      * Cleanses a component config of any `on X` or `as X` keys.
      *
-     * @param array $config
      * @return array
      * @since 4.4.15
      */
@@ -146,7 +145,6 @@ class Component
     /**
      * Extracts settings from a given component config, and returns a new config array with the settings merged in.
      *
-     * @param array $config
      * @return array
      */
     public static function mergeSettings(array $config): array
@@ -186,7 +184,6 @@ class Component
     /**
      * Return all DateTime attributes for given model.
      *
-     * @param Model|ElementInterface $model
      * @return array
      */
     public static function datetimeAttributes(Model|ElementInterface $model): array

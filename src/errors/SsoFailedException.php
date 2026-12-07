@@ -30,12 +30,6 @@ class SsoFailedException extends Exception
 
     /**
      * Constructor
-     *
-     * @param ProviderInterface $provider
-     * @param User|null $identity
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(ProviderInterface $provider, ?User $identity = null, string $message = '', int $code = 0, ?Throwable $previous = null)
     {

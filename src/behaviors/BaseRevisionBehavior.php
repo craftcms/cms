@@ -61,7 +61,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Sets the draft's creator.
      *
-     * @param User|null $creator
      * @since 3.5.0
      */
     public function setCreator(?User $creator = null): void

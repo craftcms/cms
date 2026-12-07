@@ -196,7 +196,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param mixed $value
      * @return bool
      */
     protected function matchValue(mixed $value): bool
@@ -231,7 +230,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns whether the given value should be considered empty.
      *
-     * @param mixed $value
      * @return bool
      * @since 5.6.11
      */

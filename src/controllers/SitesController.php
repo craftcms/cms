@@ -60,7 +60,6 @@ class SitesController extends Controller
     /**
      * Site settings index.
      *
-     * @param int|null $groupId
      * @return Response
      * @throws NotFoundHttpException if $groupId is invalid
      */

@@ -28,8 +28,6 @@ interface QueueInterface extends ReleasableQueueInterface
 
     /**
      * Re-adds a failed job to the queue.
-     *
-     * @param string $id
      */
     public function retry(string $id): void;
 
@@ -83,7 +81,6 @@ interface QueueInterface extends ReleasableQueueInterface
      * - `description` – the job description (lazy-translated with [[\craft\i18n\Translation::translate()]])
      * - `error` – the error message (if the job failed)
      *
-     * @param int|null $limit
      * @return array
      */
     public function getJobInfo(?int $limit = null): array;
@@ -104,7 +101,6 @@ interface QueueInterface extends ReleasableQueueInterface
      *
      * Any other key/value pairs are allowed and will be displayed on the details page.
      *
-     * @param string $id
      * @return array
      * @throws InvalidArgumentException if $id is an invalid job ID
      * @since 3.4.0

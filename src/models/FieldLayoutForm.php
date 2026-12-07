@@ -92,7 +92,6 @@ class FieldLayoutForm extends Model
     /**
      * Returns a tab’s prefixed HTML ID.
      *
-     * @param string $tabId
      * @return string
      */
     private function _tabId(string $tabId): string

@@ -58,7 +58,6 @@ class SectionsController extends Controller
     /**
      * Sections index.
      *
-     * @param array $variables
      * @return Response The rendering result
      */
     public function actionIndex(array $variables = []): Response

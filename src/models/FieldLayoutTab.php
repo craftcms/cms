@@ -36,7 +36,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Creates a new field layout tab from the given config.
      *
-     * @param array $config
      * @return self
      * @since 3.5.0
      */
@@ -68,7 +67,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Updates a field layout tab’s config to the new format.
      *
-     * @param array $config
      * @since 3.5.0
      */
     public static function updateConfig(array &$config): void
@@ -268,7 +266,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Sets the tab’s layout elements.
      *
-     * @param array $elements
      * @phpstan-param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
      * @since 4.0.0
      */
@@ -329,7 +326,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns whether the given element has any validation errors for the custom fields included in this tab.
      *
-     * @param ElementInterface $element
      * @return bool
      * @since 3.4.0
      */

@@ -40,7 +40,6 @@ class ElementSerializer
     /**
      * Returns a summary of an element.
      *
-     * @param ElementInterface $element
      * @return array<string, mixed>
      */
     public function summarize(ElementInterface $element): array

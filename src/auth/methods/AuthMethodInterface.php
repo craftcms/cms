@@ -32,8 +32,6 @@ interface AuthMethodInterface extends ComponentInterface
      * Sets the user that is being verified.
      *
      * This will be called once during initialization.
-     *
-     * @param User $user
      */
     public function setUser(User $user): void;
 

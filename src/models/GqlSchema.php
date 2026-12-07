@@ -91,7 +91,6 @@ class GqlSchema extends Model
     /**
      * Return whether this schema can perform an action
      *
-     * @param string $name
      * @return bool
      */
     public function has(string $name): bool
@@ -128,7 +127,6 @@ class GqlSchema extends Model
     /**
      * Return all scope pairs.
      *
-     * @param string $action
      * @return array
      * @since 3.3.16
      */

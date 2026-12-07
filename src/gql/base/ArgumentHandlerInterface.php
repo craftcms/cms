@@ -27,8 +27,6 @@ interface ArgumentHandlerInterface
 
     /**
      * Set the current argument manager. Required for recursive argument preparation.
-     *
-     * @param ArgumentManager $argumentManager
      */
     public function setArgumentManager(ArgumentManager $argumentManager): void;
 }

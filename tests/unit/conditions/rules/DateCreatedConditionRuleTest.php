@@ -28,8 +28,6 @@ use DateTimeZone;
 class DateCreatedConditionRuleTest extends TestCase
 {
     /**
-     * @param array $config
-     * @param array|null $expected
      * @return void
      * @dataProvider setAttributesDataProvider
      */
@@ -60,8 +58,6 @@ class DateCreatedConditionRuleTest extends TestCase
     }
 
     /**
-     * @param array $config
-     * @param array $expected
      * @return void
      * @dataProvider queryParamValueDataProvider
      */

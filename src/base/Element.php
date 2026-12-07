@@ -1450,9 +1450,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Prepares an element query for an element index that includes a given table attribute.
-     *
-     * @param ElementQueryInterface $elementQuery
-     * @param string $attribute
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -1484,8 +1481,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the resulting elements for an element index.
      *
-     * @param ElementQueryInterface $elementQuery
-     * @param string|null $sourceKey
      * @return ElementInterface[]
      * @since 4.4.0
      */
@@ -2299,10 +2294,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the orderBy value for element indexes
      *
-     * @param string $sourceKey
-     * @param string $attribute
      * @param string $dir `asc` or `desc`
-     * @param Connection $db
      * @return array|ExpressionInterface|false
      */
     private static function _indexOrderBy(
@@ -2340,10 +2332,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @param string $sourceKey
-     * @param string $attribute
-     * @param int $dir
-     * @param Connection $db
      * @return bool|string|array|ExpressionInterface
      */
     private static function _indexOrderByColumns(
@@ -3152,10 +3140,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Normalizes a field’s validation rule.
      *
-     * @param string $attribute
-     * @param mixed $rule
-     * @param FieldInterface $field
-     * @param callable $isEmpty
      * @return Validator
      * @throws InvalidConfigException
      */
@@ -3218,7 +3202,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      * a closure or the name of a class-level method as the validation type.
      *
      * @param string $attribute The field handle
-     * @param array|null $params
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
@@ -3536,7 +3519,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the search keywords for a given search attribute.
      *
-     * @param string $attribute
      * @return string
      * @since 3.5.0
      */
@@ -5553,7 +5535,6 @@ JS,
     }
 
     /**
-     * @param bool $anySite
      * @return array The field handles that have been modified for this element
      */
     private function _modifiedFields(bool $anySite): array
@@ -6305,7 +6286,6 @@ JS,
      * (Separate from [[_getFieldFromAlternativeLayouts()]], which matches on the raw handle override
      * and so can’t resolve Content Blocks that keep their default handle.)
      *
-     * @param string $layoutElementUid
      * @return ContentBlockField|null
      */
     private function _contentBlockFieldFromLayoutElementUid(string $layoutElementUid): ?ContentBlockField
@@ -6358,7 +6338,6 @@ JS,
     /**
      * Find field instance that matches the instance UID from another layout.
      *
-     * @param $layoutElementUid
      * @return FieldInterface|null
      */
     private function _getFieldFromAlternativeLayouts($layoutElementUid): ?FieldInterface
@@ -7303,7 +7282,6 @@ JS,
     /**
      * Returns the field with a given handle.
      *
-     * @param string $handle
      * @return FieldInterface|null
      */
     protected function fieldByHandle(string $handle): ?FieldInterface
@@ -7384,8 +7362,6 @@ JS,
     /**
      * Returns an element right before/after this one, from a given set of criteria.
      *
-     * @param mixed $criteria
-     * @param int $dir
      * @return ElementInterface|null
      */
     private function _getRelativeElement(mixed $criteria, int $dir): ?ElementInterface
@@ -7424,7 +7400,6 @@ JS,
      *
      * If no partial template exists for the element, its string representation will be output instead.
      *
-     * @param array $variables
      * @return Markup
      * @throws InvalidConfigException
      * @throws NotSupportedException

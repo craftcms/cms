@@ -22,10 +22,6 @@ class GeneralConfigTest extends Unit
      * Test config for renamed settings
      *
      * @dataProvider renamedSettingsDataProvider
-     *
-     * @param string $oldProperty
-     * @param string $newProperty
-     * @param mixed $value
      */
     public function testRenamedSetting(string $oldProperty, string $newProperty, mixed $value): void
     {

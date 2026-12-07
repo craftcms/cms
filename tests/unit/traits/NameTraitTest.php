@@ -22,11 +22,6 @@ class NameTraitTest extends TestCase
     private mixed $_class;
 
     /**
-     * @param array $config
-     * @param array $expected
-     * @param array $suffixes
-     * @param array $salutations
-     * @param array $lastNamePrefixes
      * @dataProvider namesDataProvider
      */
     public function testNames(array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []): void

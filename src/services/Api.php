@@ -113,9 +113,6 @@ class Api extends Component
     }
 
     /**
-     * @param string $method
-     * @param string $uri
-     * @param array $options
      * @return ResponseInterface
      * @throws GuzzleException
      */

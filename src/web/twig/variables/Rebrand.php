@@ -93,7 +93,6 @@ class Rebrand
     /**
      * Get the ImageVariable for type.
      *
-     * @param string $type
      * @return Image|null
      */
     public function getImageVariable(string $type): ?Image

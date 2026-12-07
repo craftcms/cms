@@ -87,7 +87,6 @@ class Paginator extends BaseObject
      * Constructor
      *
      * @param QueryInterface $query The query that should be paginated
-     * @param array $config
      */
     public function __construct(QueryInterface $query, array $config = [])
     {
@@ -170,8 +169,6 @@ class Paginator extends BaseObject
 
     /**
      * Sets the current page
-     *
-     * @param int $currentPage
      */
     public function setCurrentPage(int $currentPage): void
     {
@@ -228,7 +225,6 @@ class Paginator extends BaseObject
     /**
      * Sets the results for the current page.
      *
-     * @param array $pageResults
      * @since 3.1.22
      */
     public function setPageResults(array $pageResults): void

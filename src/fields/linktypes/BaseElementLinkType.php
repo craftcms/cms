@@ -288,7 +288,6 @@ JS, [
     /**
      * Returns an element query that will fetch the element the field is supposed to link to.
      *
-     * @param string|null $value
      * @return ElementQueryInterface|null
      * @since 5.6.0
      */
@@ -325,7 +324,6 @@ JS, [
     /**
      * Returns an Element that the field is supposed to link to.
      *
-     * @param string|null $value
      * @return ElementInterface|null
      * @throws SiteNotFoundException
      */

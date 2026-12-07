@@ -394,7 +394,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Returns whether a MIME type can be trusted, or whether we should double-check based on the file extension.
      *
-     * @param string $mimeType
      * @return bool
      * @since 3.1.7
      */
@@ -532,7 +531,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Creates a `.gitignore` file in the given directory if one doesn’t exist yet.
      *
-     * @param string $path
      * @param array $options options for file write. Valid options are:
      * - `createDirs`: bool, whether to create parent directories if they do
      *   not exist. Defaults to `true`.
@@ -927,7 +925,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Deletes a file after the request ends.
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public static function deleteFileAfterRequest(string $filename): void

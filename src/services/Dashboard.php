@@ -385,8 +385,6 @@ class Dashboard extends Component
     /**
      * Changes the colspan of a widget.
      *
-     * @param int $widgetId
-     * @param int $colspan
      * @return bool
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
@@ -437,7 +435,6 @@ class Dashboard extends Component
     /**
      * Gets a widget's record.
      *
-     * @param int|null $widgetId
      * @return WidgetRecord
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
@@ -464,7 +461,6 @@ class Dashboard extends Component
     /**
      * Throws a "No widget exists" exception.
      *
-     * @param int $widgetId
      * @throws WidgetNotFoundException
      */
     private function _noWidgetExists(int $widgetId): void

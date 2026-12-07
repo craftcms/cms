@@ -74,8 +74,6 @@ trait EditUserTrait
     /**
      * Prepares the response for a user management screen.
      *
-     * @param User $user
-     * @param string $screen
      * @return Response
      * @throws ForbiddenHttpException
      */

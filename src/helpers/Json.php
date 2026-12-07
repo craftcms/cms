@@ -21,7 +21,6 @@ class Json extends \yii\helpers\Json
     /**
      * Returns whether a string value looks like a JSON object or array.
      *
-     * @param string $str
      * @return bool
      * @since 3.5.0
      */
@@ -87,7 +86,6 @@ class Json extends \yii\helpers\Json
     /**
      * Detects and returns the indentation sequence used by the given JSON string.
      *
-     * @param string $json
      * @return string
      * @since 5.0.0
      */
@@ -134,8 +132,6 @@ class Json extends \yii\helpers\Json
     /**
      * Re-indents JSON with the given indentation string.
      *
-     * @param string $json
-     * @param string $indent
      * @return string
      * @since 5.7.0
      */

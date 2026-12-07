@@ -1690,7 +1690,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Sets the entry type ID.
      *
-     * @param int $typeId
      * @since 4.0.0
      */
     public function setTypeId(int $typeId): void
@@ -1703,7 +1702,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the available entry types for the entry.
      *
-     * @param bool $triggerEvent
      * @return EntryType[]
      * @throws InvalidConfigException
      * @since 3.6.0
@@ -1877,8 +1875,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Sets the entry author.
-     *
-     * @param User|null $author
      */
     public function setAuthor(?User $author = null): void
     {
@@ -2528,7 +2524,6 @@ JS, [
     /**
      * Returns whether the given user is authorized to move this entry to a different section.
      *
-     * @param User|null $user
      * @return bool
      * @since 5.9.14
      */
@@ -3363,7 +3358,6 @@ JS;
      * Check if current typeId is in the array of passed in entry types.
      * If no entry types are passed, check get all the available ones.
      *
-     * @param array|null $entryTypes
      * @return bool
      * @throws InvalidConfigException
      */

@@ -114,9 +114,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @param View $view
-     */
     private function _registerTranslations(View $view): void
     {
         $view->registerTranslations('app', [
@@ -711,7 +708,6 @@ JS;
     }
 
     /**
-     * @param GeneralConfig $generalConfig
      * @return array|null
      */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
@@ -734,7 +730,6 @@ JS;
     }
 
     /**
-     * @param GeneralConfig $generalConfig
      * @return array|null|false
      */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false

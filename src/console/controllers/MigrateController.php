@@ -443,7 +443,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a plugin by its handle.
      *
-     * @param string $handle
      * @return PluginInterface
      * @throws InvalidPluginException
      */
@@ -459,7 +458,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a migration manager.
      *
-     * @param string|null $track
      * @return MigrationManager
      * @throws InvalidPluginException
      * @throws InvalidConfigException

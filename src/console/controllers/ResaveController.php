@@ -56,7 +56,6 @@ class ResaveController extends Controller
     /**
      * Returns [[to]] normalized to a callable.
      *
-     * @param string|null $to
      * @return callable
      * @since 4.2.6
      * @internal
@@ -674,7 +673,6 @@ class ResaveController extends Controller
 
     /**
      * Returns whether a field layout has any of the fields specified by [[$withFields]].
-     * @param FieldLayout $fieldLayout
      * @return bool
      * @since 5.5.0
      */
@@ -722,7 +720,6 @@ class ResaveController extends Controller
     }
 
     /**
-     * @param ElementQueryInterface $query
      * @return int
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[resaveElements()]] instead.
@@ -927,8 +924,6 @@ class ResaveController extends Controller
      * Returns whether all options passed to an action are supported.
      * Used by resave/all command.
      *
-     * @param string $actionId
-     * @param array $params
      * @return bool
      */
     private function doesActionSupportsAllOptions(string $actionId, array $params): bool
@@ -946,8 +941,6 @@ class ResaveController extends Controller
     /**
      * Returns an array of options that are not supported by the action.
      *
-     * @param string $actionId
-     * @param array $params
      * @return array
      */
     private function getUnsupportedOptions(string $actionId, array $params): array

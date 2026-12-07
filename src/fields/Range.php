@@ -192,7 +192,6 @@ class Range extends Field implements
     }
 
     /**
-     * @param mixed $value
      * @return int|float|null
      */
     private function _normalizeNumber(mixed $value): int|float|null

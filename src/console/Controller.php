@@ -367,7 +367,6 @@ class Controller extends YiiController
     /**
      * Returns whether the given option is defined by a custom action.
      *
-     * @param string $name
      * @return bool
      */
     private function _isCustomOption(string $name): bool
@@ -458,7 +457,6 @@ class Controller extends YiiController
      *
      * @param string[]|array[] $headers The table headers
      * @param array[] $data The table data
-     * @param array $options
      * @since 3.7.23
      */
     public function table(array $headers, array $data, array $options = []): void

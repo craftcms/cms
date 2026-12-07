@@ -52,7 +52,6 @@ class SsoController extends Controller
     /**
      * Perform a login request.
      *
-     * @param string|null $provider
      * @return Response|null
      * @throws AuthProviderNotFoundException
      * @throws HttpException
@@ -95,7 +94,6 @@ class SsoController extends Controller
     }
 
     /**
-     * @param string|null $message
      * @return Response|null
      */
     protected function handleFailedRequest(?string $message = null): ?Response

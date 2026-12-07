@@ -360,9 +360,6 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param DocumentNode $documentNode
-     * @param array $variables
-     * @param string $returnType
      * @return ResolveInfo
      * @throws Exception
      */

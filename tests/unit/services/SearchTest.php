@@ -49,9 +49,6 @@ class SearchTest extends TestCase
 
     /**
      * @dataProvider searchElementsDataProvider
-     * @param array $usernameOrEmailsForResult
-     * @param array $usernameOrEmailsForQuery
-     * @param string|array $searchQuery
      */
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
@@ -248,8 +245,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param mixed $attributeName
-     * @param iterable $searchIndex
      * @return string
      */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
@@ -264,7 +259,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param array $usernameOrEmails
      * @return string[]
      */
     private function _usernameEmailArrayToScoreKeyList(array $usernameOrEmails): array

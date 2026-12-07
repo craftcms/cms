@@ -266,7 +266,6 @@ class GraphqlController extends Controller
     /**
      * Returns the requested GraphQL schema
      *
-     * @param GqlService $gqlService
      * @return GqlSchema
      * @throws ForbiddenHttpException
      * @throws BadRequestHttpException
@@ -370,7 +369,6 @@ class GraphqlController extends Controller
     /**
      * Returns the public token, if it exists and is valid.
      *
-     * @param GqlService $gqlService
      * @return GqlToken|null
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
@@ -389,7 +387,6 @@ class GraphqlController extends Controller
     /**
      * Enforce site access based on used schema.
      *
-     * @param GqlSchema $schema
      * @return void
      * @throws ForbiddenHttpException
      * @throws \craft\errors\SiteNotFoundException
@@ -514,8 +511,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $tokenId
-     * @param GqlToken|null $token
      * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -655,8 +650,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $schemaId
-     * @param GqlSchema|null $schema
      * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -690,7 +683,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param GqlSchema|null $schema
      * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException

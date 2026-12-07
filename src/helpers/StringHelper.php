@@ -215,7 +215,6 @@ class StringHelper extends \yii\helpers\StringHelper
      *
      * @param string $str The string to search.
      * @param string $separator The separator string.
-     * @param bool $caseSensitive
      * @return string The resulting string.
      * @since 3.3.0
      */
@@ -239,7 +238,6 @@ class StringHelper extends \yii\helpers\StringHelper
      *
      * @param string $str The string to search.
      * @param string $separator The separator string.
-     * @param bool $caseSensitive
      * @return string The resulting string.
      * @since 3.3.0
      */
@@ -314,7 +312,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Returns an array consisting of the characters in the string.
      *
-     * @param string $str
      * @return string[] An array of string chars
      */
     public static function charsAsArray(string $str): array
@@ -376,7 +373,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Returns true if the string contains any newlines.
      *
-     * @param string $str
      * @since 5.11.2
      */
     public static function containsNewlines(string $str): bool
@@ -431,7 +427,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Attempts to convert a string to UTF-8 and clean any non-valid UTF-8 characters.
      *
-     * @param string $str
      * @return string
      */
     public static function convertToUtf8(string $str): string
@@ -451,7 +446,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Converts line breaks to Unix line breaks (LF) within the given string.
      *
-     * @param string $str
      * @return string
      * @since 5.9.0
      */
@@ -1034,7 +1028,6 @@ class StringHelper extends \yii\helpers\StringHelper
      * in that an empty string is not considered valid JSON.
      *
      * @param string $str The string to check.
-     * @param bool $onlyArrayOrObjectResultsAreValid
      * @return bool Whether $str is JSON.
      * @since 3.3.0
      */
@@ -1138,7 +1131,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Returns whether a string appears to be an md5 hash.
      *
-     * @param string $str
      * @return bool
      * @since 5.10.13
      */
@@ -1168,7 +1160,6 @@ class StringHelper extends \yii\helpers\StringHelper
      *
      * @param string $str The string from which to get the substring.
      * @param string $needle The substring to look for.
-     * @param bool $beforeNeedle
      * @param bool $caseSensetive Whether to perform a case sensitive search.
      * @return string The last $number characters.
      * @since 3.3.0
@@ -1232,7 +1223,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Returns the first line of a string.
      *
-     * @param string $str
      * @return string
      * @since 5.5.0
      */
@@ -1647,7 +1637,6 @@ class StringHelper extends \yii\helpers\StringHelper
      * @param string $str The string to truncate.
      * @param int $length The desired length of the truncated string.
      * @param string $substring The substring to append if it can fit.
-     * @param bool $ignoreDoNotSplitWordsForOneWord
      * @return string The resulting string after truncating.
      * @since 3.3.0
      */
@@ -1922,7 +1911,6 @@ class StringHelper extends \yii\helpers\StringHelper
      *
      * @param string $str The string to process.
      * @param string $needle The string to look for.
-     * @param bool $beforeNeedle
      * @param bool $caseSensitive Whether to perform a case-sensitive search or not.
      * @return string The substring of $str.
      * @since 3.3.0
@@ -2487,7 +2475,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Returns a handle-safe version of a string.
      *
-     * @param string $str
      * @return string
      * @since 4.4.0
      */
@@ -2653,7 +2640,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Converts an email from IDNA ASCII to Unicode, if the server supports IDNA ASCII strings.
      *
-     * @param string $email
      * @return string
      * @since 3.5.16
      */
@@ -2687,7 +2673,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Converts emoji to shortcodes.
      *
-     * @param string $str
      * @return string
      * @since 4.4.3
      */
@@ -2708,7 +2693,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Converts shortcodes to emoji.
      *
-     * @param string $str
      * @return string
      * @since 4.4.3
      */
@@ -2720,7 +2704,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Escapes shortcodes.
      *
-     * @param string $str
      * @return string
      * @since 4.5.0
      */
@@ -2736,7 +2719,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Unscapes shortcodes.
      *
-     * @param string $str
      * @return string
      * @since 4.5.0
      */
@@ -2771,7 +2753,6 @@ class StringHelper extends \yii\helpers\StringHelper
     /**
      * Indents each line in the given string.
      *
-     * @param string $str
      * @return string
      * @since 5.2.0
      */
@@ -2833,7 +2814,6 @@ class StringHelper extends \yii\helpers\StringHelper
      * font. Unassigned characters are determined by the Unicode version PCRE was built with, so characters added
      * in newer Unicode versions, such as new emoji, may be removed as well.
      *
-     * @param string $str
      * @return string
      * @since 5.12.0
      */
@@ -2856,8 +2836,6 @@ class StringHelper extends \yii\helpers\StringHelper
      * Only whole strings are compared, so `Craft` and `Craft Companion` aren’t confusable, even when one is spelled
      * with look-alikes.
      *
-     * @param string $a
-     * @param string $b
      * @return bool
      * @since 5.12.0
      */

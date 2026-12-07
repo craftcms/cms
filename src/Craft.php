@@ -57,7 +57,6 @@ class Craft extends Yii
      * @inheritdoc
      * @template T
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T $type
-     * @param array $params
      * @return T
      */
     public static function createObject($type, array $params = [])
@@ -83,7 +82,6 @@ class Craft extends Yii
      * $value2 = Craft::parseEnv('@webroot');
      * ```
      *
-     * @param string|null $str
      * @return string|null|false The parsed value, or the original value if it didn’t
      * reference an environment variable or alias.
      * @since 3.1.0
@@ -104,7 +102,6 @@ class Craft extends Yii
      * $status = Craft::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @param mixed $value
      * @return bool|null
      * @since 3.7.22
      * @deprecated in 3.7.29. [[App::parseBooleanEnv()]] should be used instead.
@@ -285,12 +282,6 @@ class Craft extends Yii
     }
 
     /**
-     * @param array $fieldHandles
-     * @param array $generatedFieldHandles
-     * @param array $fieldTypes
-     * @param string|null $filePath
-     * @param bool $write
-     * @param bool $load
      * @throws \yii\base\ErrorException
      */
     private static function _generateCustomFieldBehavior(

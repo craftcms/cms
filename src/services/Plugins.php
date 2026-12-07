@@ -841,7 +841,6 @@ class Plugins extends Component
     /**
      * Updates a plugin’s stored version & schema version to match what’s Composer-installed.
      *
-     * @param PluginInterface $plugin
      * @since 3.7.13
      */
     public function updatePluginVersionInfo(PluginInterface $plugin): void
@@ -1057,7 +1056,6 @@ class Plugins extends Component
     /**
      * Returns whether a plugin has licensing issues.
      *
-     * @param string $handle
      * @return bool
      */
     public function hasIssues(string $handle): bool
@@ -1078,7 +1076,6 @@ class Plugins extends Component
      * - `required` – if no license key is present but one is required
      * - `invalid` – if a license key is present but it’s invalid
      *
-     * @param string $handle
      * @return string[]
      */
     public function getLicenseIssues(string $handle): array
@@ -1221,7 +1218,6 @@ class Plugins extends Component
     /**
      * Normalizes a plugin license key.
      *
-     * @param string|null $licenseKey
      * @return string|null
      * @throws InvalidLicenseKeyException
      */
@@ -1280,7 +1276,6 @@ class Plugins extends Component
     /**
      * Converts old school camelCase handles to kebab-case.
      *
-     * @param string $handle
      * @return string
      */
     private function _normalizeHandle(string $handle): string
@@ -1336,7 +1331,6 @@ class Plugins extends Component
     /**
      * Load config data for plugin by its handle.
      *
-     * @param string $handle
      * @return array
      * @throws InvalidPluginException if plugin not found
      */

@@ -92,8 +92,6 @@ class RepairController extends Controller
     /**
      * Repairs the structure for elements that match the given element query.
      *
-     * @param int $structureId
-     * @param ElementQuery $query
      * @return int
      */
     protected function repairStructure(int $structureId, ElementQuery $query): int
@@ -301,9 +299,6 @@ class RepairController extends Controller
     /**
      * Repairs a single item within the project config, recursively.
      *
-     * @param ProjectConfig $projectConfigService
-     * @param string $path
-     * @param mixed $value
      * @return mixed
      */
     private function _repairProjectConfigItem(ProjectConfig $projectConfigService, string $path, mixed $value): mixed

@@ -171,8 +171,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param string $entryTitle
-     * @param array $changes
      * @return array
      * @throws ElementNotFoundException
      * @throws Exception
@@ -214,7 +212,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param Entry $entry
      * @return Entry
      * @throws Throwable
      */
