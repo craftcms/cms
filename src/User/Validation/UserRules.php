@@ -166,8 +166,11 @@ class UserRules extends ElementRules
 
         $rules['newPassword'] = [
             Rule::requiredIf(
-                ! Cms::config()->users->deferPublicRegistrationPassword
-                && $this->inScenarios(self::SCENARIO_PASSWORD, self::SCENARIO_REGISTRATION)
+                $this->inScenarios(self::SCENARIO_PASSWORD)
+                || (
+                    $this->inScenarios(self::SCENARIO_REGISTRATION)
+                    && ! Cms::config()->users->deferPublicRegistrationPassword
+                )
             ),
             new UserPasswordRule(
                 forceDifferent: $this->subject->passwordResetRequired,

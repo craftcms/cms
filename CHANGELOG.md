@@ -54,6 +54,7 @@
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
 - Fixed an error that occurred when Craft checked a CSRF token before loading the session. ([#21404](https://github.com/craftcms/cms/pull/21404))
 - Fixed a bug where logging in could replace a user’s password when a `CraftCms\Cms\Auth\Events\UserAuthenticating` listener skipped the password check. ([#21395](https://github.com/craftcms/cms/pull/21395))
+- Fixed a bug where `craft:users:set-password` could set an empty password when `deferPublicRegistrationPassword` was enabled. ([#21494](https://github.com/craftcms/cms/pull/21494))
 - Fixed the Yii adapter’s `craft\elements\User::EVENT_BEFORE_AUTHENTICATE` events so they include the user as `sender` and work with passkeys. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
 - Fixed a bug where `{schema}` in custom database backup and restore commands wasn’t empty for non-PostgreSQL connections. ([#21400](https://github.com/craftcms/cms/pull/21400))
