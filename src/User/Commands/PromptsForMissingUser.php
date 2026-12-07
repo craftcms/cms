@@ -51,7 +51,7 @@ trait PromptsForMissingUser
         }
 
         if (! $user) {
-            $this->components->error('No user found with '.(is_numeric($this->argument('user')) ? 'ID' : 'username or email').$value);
+            $this->components->error('No user found with '.(is_numeric($this->argument('user')) ? 'ID' : 'username or email').' '.$value);
         }
 
         return $user;
