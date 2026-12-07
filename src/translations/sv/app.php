@@ -2122,7 +2122,7 @@ return [
     'Validate custom fields on public registration' => 'Validera anpassade fält vid allmän registrering',
     'Validate related {type}' => 'Validera relaterade {type}',
     'Validate {type}' => 'Validera {type}',
-    'Validation errors for site: “{siteName}“' => 'Valideringsfel för webbplatsen: ”{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfel för webbplatsen: ”{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Valideringsfel hittat i {count, plural, =1{en adress} other{{count, spellout} adresser}} i fältet *{fieldName}*, vänligen åtgärda dem.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Valideringsfel hittat i {count, plural, =1{ett inbäddat inlägg} other{{count, spellout} inbäddade inlägg}} i fältet *{fieldName}*, vänligen åtgärda dem.',
     'Value prefixed by “{prefix}”.' => 'Värde med prefixet ”{prefix}”.',
