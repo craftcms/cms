@@ -310,14 +310,15 @@ class ConfigStorage
         }
 
         // is_file() is also false when the file can’t be inspected, so check that the nearest path that exists can be
-        // searched. A path that exists only as a link can’t be followed.
+        // searched. A path that exists only as a link can’t be followed. On Windows, is_executable() is false for
+        // every folder, so only Unix-like systems check for search permission.
         $path = $file;
 
         while (! File::exists($path) && ! is_link($path) && dirname($path) !== $path) {
             $path = dirname($path);
         }
 
-        if (! File::exists($path) || (File::isDirectory($path) && ! is_executable($path))) {
+        if (! File::exists($path) || (PHP_OS_FAMILY !== 'Windows' && File::isDirectory($path) && ! is_executable($path))) {
             throw new RuntimeException("Unable to inspect project config file {$file}.");
         }
 
