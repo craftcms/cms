@@ -414,6 +414,15 @@ describe('Password validation', function () {
         expect($user->errors()->has('newPassword'))->toBeTrue();
         expect($user->errors()->first('newPassword'))->toContain('must be set to a new password');
     });
+
+    test('errors name newPassword by its attribute label', function () {
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
+    });
 });
 
 describe('URL injection prevention', function () {
