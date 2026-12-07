@@ -127,6 +127,7 @@
 - Fixed a bug where custom fields in field layouts were saved to the project config with an empty `oldFieldUid` key. ([#21462](https://github.com/craftcms/cms/pull/21462))
 - Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable. ([#21461](https://github.com/craftcms/cms/pull/21461))
 - Fixed a bug where username and password validation errors began with a literal `{attribute}` instead of the field name. ([#21467](https://github.com/craftcms/cms/pull/21467))
+- Fixed a bug where user name and username validation errors showed a literal `{value}` instead of the invalid value. ([#21479](https://github.com/craftcms/cms/pull/21479))
 - Fixed a bug where users created with `craft:users:create` without activating them couldn’t be activated. ([#21466](https://github.com/craftcms/cms/pull/21466))
 - Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 - Fixed missing spaces in `craft:users` command output and the wrong description for the `craft:users:activation-url` command. ([#21465](https://github.com/craftcms/cms/pull/21465))
@@ -138,6 +139,7 @@
 - Fixed a bug where `craft:entry-types:merge` could move content within Singles of other entry types. ([#21475](https://github.com/craftcms/cms/pull/21475))
 - Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
+- Fixed an error that occurred when a condition’s condition builder `config` was valid JSON but not an object. ([#21478](https://github.com/craftcms/cms/pull/21478))
 - Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
 
 ## 6.0.0-beta.3 - 2026-12-01

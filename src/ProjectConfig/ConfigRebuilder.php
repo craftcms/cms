@@ -135,7 +135,13 @@ class ConfigRebuilder
     {
         // A condition builder's JSON `config` is merged in, as in Conditions::createCondition().
         if (isset($config['config']) && Str::isJson($config['config'])) {
-            $config = array_merge(Json::decode($config['config']), $config);
+            $baseConfig = Json::decode($config['config']);
+
+            if (! is_array($baseConfig)) {
+                return false;
+            }
+
+            $config = array_merge($baseConfig, $config);
         }
 
         if (isset($config['elementType']) && ! class_exists($config['elementType'])) {
