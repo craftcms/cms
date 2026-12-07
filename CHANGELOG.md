@@ -111,7 +111,7 @@
 - Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where one of the jobs queued when merging elements was described with a reference tag, such as `{entry:8}`, instead of “Updating element references”. ([#21443](https://github.com/craftcms/cms/pull/21443))
 - Fixed an error that occurred when updating SQLite installs from Craft 6.0.0-alpha.17 or earlier. ([#21450](https://github.com/craftcms/cms/pull/21450))
-- Fixed a bug where the Migrations utility listed pending content migrations with a `.php` extension.
+- Fixed a bug where the Migrations utility listed pending content migrations with a `.php` extension. ([#21453](https://github.com/craftcms/cms/pull/21453))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
