@@ -12,6 +12,8 @@
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - The first tab on Settings → CP Navigation now lines up with the start of its tab rail. ([#21367](https://github.com/craftcms/cms/pull/21367))
+- The field layout designer and card view designer now have a sunken background, and their grid dots fade out toward the edges. ([#21378](https://github.com/craftcms/cms/pull/21378))
+- The field layout designer’s field library now resizes to fit its contents, and its “New field” button stays in view while the fields scroll. The library now has an outline in the light theme too, so it stands out where it overlays a light background. ([#21378](https://github.com/craftcms/cms/pull/21378))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
