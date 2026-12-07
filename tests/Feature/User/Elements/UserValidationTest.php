@@ -114,6 +114,18 @@ describe('String max length validation (255 chars)', function () {
     ]);
 });
 
+describe('Protocol validation', function () {
+    test('name fields reject values containing a protocol', function (string $field) {
+        Cms::config()->users->useEmailAsUsername = false;
+        $user = UserModel::factory()->createElement();
+        $user->{$field} = 'http://x';
+
+        $user->validate([$field]);
+
+        expect($user->errors()->first($field))->toBe('Invalid value “http://x”.');
+    })->with(['fullName', 'firstName', 'lastName', 'username']);
+});
+
 describe('Email required validation', function () {
     test('email required validation', function (mixed $email, ?int $draftId, bool $expectError) {
         $user = UserModel::factory()->createElement();
