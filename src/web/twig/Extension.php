@@ -339,9 +339,9 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 return CoreExtension::testEmpty($obj);
             }, [...$typeTest, 'needs_is_sandboxed' => true]),
             new TwigTest('float', fn($obj): bool => is_float($obj), $typeTest),
-            new TwigTest('instance of', fn($obj, $class) => $obj instanceof $class, $typeTest),
+            new TwigTest('instance of', fn($obj, $class): bool => $obj instanceof $class, $typeTest),
             new TwigTest('integer', fn($obj): bool => is_int($obj), $typeTest),
-            new TwigTest('missing', fn($obj) => $obj instanceof MissingComponentInterface, $typeTest),
+            new TwigTest('missing', fn($obj): bool => $obj instanceof MissingComponentInterface, $typeTest),
             new TwigTest('numeric', fn($obj): bool => is_numeric($obj), $typeTest),
             new TwigTest('object', fn($obj): bool => is_object($obj), $typeTest),
             new TwigTest('resource', fn($obj): bool => is_resource($obj), $typeTest),
@@ -1029,7 +1029,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             $oldClasses = Html::parseTagAttributes($tag)['class'] ?? [];
-            $newClasses = array_filter($oldClasses, fn(string $oldClass) => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
+            $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
             if (!empty($newClasses)) {
@@ -1679,7 +1679,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         $collection = Collection::make($this->sandboxItems($isSandboxed, $var));
 
         // If all the items are elements, return an ElementCollection instead
-        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item) => !$item instanceof ElementInterface)) {
+        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item): bool => !$item instanceof ElementInterface)) {
             return ElementCollection::make($collection);
         }
 

@@ -164,7 +164,7 @@ class ImagesTest extends TestCase
         for ($y = 0; $y < $height; $y++) {
             $pixels .= "\0" . pack('n', $y * 65);
         }
-        $chunk = fn(string $type, string $data) => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $chunk = fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
         file_put_contents($path, "\x89PNG\r\n\x1a\n" .
             $chunk('IHDR', pack('NNCCCCC', 1, $height, 16, 0, 0, 0, 0)) .
             $chunk('IDAT', gzcompress($pixels)) .

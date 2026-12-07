@@ -334,11 +334,11 @@ GQL, debugMode: true);
             [AssetGqlType::class, fn(self $test) => $test->make(AssetElement::class, ['getVolume' => $volume]), 'volume', fn() => $volume],
             [CategoryGqlType::class, fn(self $test) => $test->make(CategoryElement::class, ['getGroup' => $categoryGroup]), 'group', fn() => $categoryGroup],
             [TagGqlType::class, fn(self $test) => $test->make(TagElement::class, ['getGroup' => $tagGroup]), 'group', fn() => $tagGroup],
-            [SectionGqlType::class, fn(self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn() => [$entryType]],
-            [SectionGqlType::class, fn() => $section, 'handle', fn() => 'news'],
-            [EntryTypeGqlType::class, fn() => $entryType, 'color', fn() => 'red'],
-            [SiteGqlType::class, fn() => $site, 'baseUrl', fn() => 'https://example.test/'],
-            [SiteGqlType::class, fn() => $site, 'enabled', fn() => true],
+            [SectionGqlType::class, fn(self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn(): array => [$entryType]],
+            [SectionGqlType::class, fn() => $section, 'handle', fn(): string => 'news'],
+            [EntryTypeGqlType::class, fn() => $entryType, 'color', fn(): string => 'red'],
+            [SiteGqlType::class, fn() => $site, 'baseUrl', fn(): string => 'https://example.test/'],
+            [SiteGqlType::class, fn() => $site, 'enabled', fn(): bool => true],
         ];
     }
 }

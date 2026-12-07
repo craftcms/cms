@@ -83,7 +83,7 @@ class TOTP extends BaseAuthMethod
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(TotpAsset::class);
-        $view->registerJsWithVars(fn($totpFormId, $containerId) => <<<JS
+        $view->registerJsWithVars(fn($totpFormId, $containerId): string => <<<JS
 Craft.createAuthFormHandler(Craft.TotpForm.METHOD, $('#' + $totpFormId), () => {
   Craft.Slideout.instances[$containerId].showSuccess();
   Craft.authMethodSetup.refresh();

@@ -24,7 +24,7 @@ class UserRelation extends InputObjectType
     {
         $typeName = 'UserRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => fn() => UserArguments::getArguments() + RelationCriteria::getArguments(),
         ]));

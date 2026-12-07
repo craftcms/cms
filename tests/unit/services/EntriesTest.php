@@ -381,7 +381,7 @@ class EntriesTest extends TestCase
             ->all();
 
         return array_map(
-            fn(array $row) => [(int)$row['authorId'], (int)$row['sortOrder']],
+            fn(array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
             $rows,
         );
     }

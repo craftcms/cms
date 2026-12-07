@@ -205,7 +205,7 @@ class TemplateCaches extends Component
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
             $bufferedAssetBundles = Collection::make($bufferedAssetBundles)
-                ->map(fn(AssetBundle $bundle, string $name) => [$name, $bundle->jsOptions['position'] ?? null])
+                ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
                 ->values()
                 ->all();
 

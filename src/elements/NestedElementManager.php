@@ -657,7 +657,7 @@ class NestedElementManager extends Component
             // render the HTML, and give the render function a chance to modify the JS settings
             $html = $renderHtml($id, $config, $attribute, $settings);
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
 (() => {
   new Craft.NestedElementManager('#' + $id, $elementType, $settings);
 })();
@@ -1083,7 +1083,7 @@ JS, [
         // Ignore any elements that don't have an ID yet
         /** @var ElementCollection<NestedElementInterface> $elements */
         $elements = $elements
-            ->filter(fn(ElementInterface $element) => isset($element->id))
+            ->filter(fn(ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 

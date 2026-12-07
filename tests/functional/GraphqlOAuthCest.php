@@ -163,7 +163,7 @@ class GraphqlOAuthCest
 
         // Plugins can offer their own scopes, as long as an OAuth resource defines them
         $tokens = new PersonalAccessTokens();
-        $tokens->registerScopeGroup('custom', fn() => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
+        $tokens->registerScopeGroup('custom', fn(): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
         $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
 
         // Without GraphQL, nothing offers personal access tokens

@@ -261,7 +261,7 @@ class OAuth extends Component
         }
         $resources = [];
         foreach ($scopes as $scope) {
-            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource) => isset($resource->scopes[$scope]));
+            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource): bool => isset($resource->scopes[$scope]));
             if (!$resource) {
                 throw new InvalidArgumentException("Invalid scope: $scope");
             }

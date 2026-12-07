@@ -92,7 +92,7 @@ class Settings extends Query
     {
         return array_values(array_filter(
             Craft::$app->getSites()->getAllSites(true),
-            fn(SiteModel $site) => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
+            fn(SiteModel $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
         ));
     }
 

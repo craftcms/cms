@@ -507,7 +507,7 @@ class User extends Element implements IdentityInterface
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => Craft::t('app', 'Email'),
-                'placeholder' => fn() => 'test@example.com',
+                'placeholder' => fn(): string => 'test@example.com',
             ],
             'username' => [
                 'label' => Craft::t('app', 'Username'),
@@ -972,7 +972,7 @@ class User extends Element implements IdentityInterface
     {
         $rules = parent::defineRules();
 
-        $treatAsActive = fn() => $this->getIsCredentialed() || in_array($this->getScenario(), [
+        $treatAsActive = fn(): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
             self::SCENARIO_REGISTRATION,
             self::SCENARIO_ACTIVATION,
         ]);
@@ -983,7 +983,7 @@ class User extends Element implements IdentityInterface
         $rules[] = [['email', 'unverifiedEmail'], 'email', 'enableIDN' => App::supportsIdn(), 'enableLocalIDN' => App::supportsIdn()];
         $rules[] = [['email', 'username', 'fullName', 'firstName', 'lastName', 'password', 'unverifiedEmail'], 'string', 'max' => 255];
         $rules[] = [['verificationCode'], 'string', 'max' => 100];
-        $rules[] = [['email'], 'required', 'when' => fn() => !$this->getIsDraft()];
+        $rules[] = [['email'], 'required', 'when' => fn(): bool => !$this->getIsDraft()];
         $rules[] = [['lastLoginAttemptIp'], 'string', 'max' => 45];
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -1511,10 +1511,10 @@ class User extends Element implements IdentityInterface
         }
 
         if (is_numeric($group)) {
-            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g) => $g->id == $group);
+            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->id == $group);
         }
 
-        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g) => $g->handle === $group);
+        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->handle === $group);
     }
 
     /**
@@ -2135,7 +2135,7 @@ XML;
                         'label' => Craft::t('app', 'Copy impersonation URL…'),
                     ];
 
-                    $view->registerJsWithVars(fn($id, $userId, $message) => <<<JS
+                    $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
       Craft.sendActionRequest('POST', 'users/get-impersonation-url', {
@@ -2226,7 +2226,7 @@ JS, [
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $userId, $message) => <<<JS
+        $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
     Craft.sendActionRequest('POST', 'users/get-password-reset-url', {

@@ -31,7 +31,7 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         return array_filter(
             parent::operators(),
             // Remove IN/NOT IN operators as they don't fit with the implementation of money inputs
-            fn(string $operator) => !in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
+            fn(string $operator): bool => !in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
         );
     }
 

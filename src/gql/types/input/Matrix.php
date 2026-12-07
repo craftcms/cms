@@ -33,7 +33,7 @@ class Matrix extends InputObjectType
     {
         $typeName = $context->handle . '_MatrixInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a block within the “%s” Matrix field’s data.', $context->name),
             'fields' => function() use ($context) {

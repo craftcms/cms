@@ -63,7 +63,7 @@ class FieldTest extends TestCase
 
         $persistingField->afterMergeFrom($outgoingField);
 
-        $rows = array_map(fn(array $row) => [
+        $rows = array_map(fn(array $row): array => [
             (int)$row['fieldId'],
             $row['sourceSiteId'] === null ? null : (int)$row['sourceSiteId'],
             (int)$row['targetId'],

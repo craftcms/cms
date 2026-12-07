@@ -44,7 +44,7 @@ class AddressElementTest extends TestCase
                 'postalCode' => '90002',
             ],
         ];
-        $addresses = array_map(fn($data) => new Address($data), $addressData);
+        $addresses = array_map(fn($data): Address => new Address($data), $addressData);
 
         $plan = new EagerLoadPlan(['handle' => 'addresses']);
 

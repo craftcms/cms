@@ -37,7 +37,7 @@ class FormatDateTime extends Directive
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new self([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,

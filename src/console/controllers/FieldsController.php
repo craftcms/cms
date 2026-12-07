@@ -90,7 +90,7 @@ class FieldsController extends Controller
         $layouts = $layoutsByField->values()->flatten(1)->unique();
 
         // Make sure all the layouts either have an ID or UUID; otherwise we wouldn't know what to do with it
-        $unsavableLayouts = $layouts->filter(fn(FieldLayout $layout) => !$layout->id && !$layout->uid);
+        $unsavableLayouts = $layouts->filter(fn(FieldLayout $layout): bool => !$layout->id && !$layout->uid);
         if ($unsavableLayouts->isNotEmpty()) {
             $this->output(<<<EOD
 These fields can’t be merged because they’re used in field layouts that don’t
@@ -104,11 +104,11 @@ EOD, Console::FG_RED);
         }
 
         // If any of them are single-instance fields, make sure there are no layouts that already 2+ of them
-        if ($fields->contains(fn(FieldInterface $field) => !$field::isMultiInstance())) {
+        if ($fields->contains(fn(FieldInterface $field): bool => !$field::isMultiInstance())) {
             foreach ($layouts as $layout) {
                 $includedFieldCount = 0;
                 foreach ($layout->getCustomFields() as $layoutField) {
-                    if ($fields->contains(fn(FieldInterface $field) => $field->id === $layoutField->id)) {
+                    if ($fields->contains(fn(FieldInterface $field): bool => $field->id === $layoutField->id)) {
                         $includedFieldCount++;
                         if ($includedFieldCount > 1) {
                             break;
@@ -117,7 +117,7 @@ EOD, Console::FG_RED);
                 }
                 if ($includedFieldCount > 1) {
                     $singleInstanceFields = $fields
-                        ->filter(fn(FieldInterface $field) => !$field::isMultiInstance())
+                        ->filter(fn(FieldInterface $field): bool => !$field::isMultiInstance())
                         ->map(fn(FieldInterface $field) => sprintf('%s (%s)', $field->name, $field::displayName()))
                         ->all();
                     $this->output($this->markdownToAnsi(sprintf(<<<EOD
@@ -134,7 +134,7 @@ EOD,
         }
 
         /** @var Collection<string,bool> $canMergeByField */
-        $canMergeByField = $fields->map(fn() => true);
+        $canMergeByField = $fields->map(fn(): bool => true);
         $reasons = [];
 
         foreach ($fields as $fieldA) {
@@ -149,13 +149,13 @@ EOD,
         }
 
         /** @var Collection<string,string> $mergeableFields */
-        $mergeableFields = $canMergeByField->filter()->map(fn(bool $value, string $handle) => $handle);
+        $mergeableFields = $canMergeByField->filter()->map(fn(bool $value, string $handle): string => $handle);
 
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
                 !empty($reasons)
-                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason) => " - $reason", $reasons)))
+                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
@@ -181,7 +181,7 @@ EOD,
         }
 
         $persistingField = $this->choosePersistingField($fields, $layoutsByField, $mergeableFields);
-        $outgoingFields = $fields->filter(fn(FieldInterface $field) => $field->handle !== $persistingField->handle);
+        $outgoingFields = $fields->filter(fn(FieldInterface $field): bool => $field->handle !== $persistingField->handle);
 
         $this->output();
 
@@ -222,7 +222,7 @@ MD, $fields->keys()->join(',')));
 
         /** @var Collection<Collection<FieldInterface>> $groups */
         $groups = Collection::make($fieldsService->getAllFields())
-            ->filter(fn($field) => $field instanceof MergeableFieldInterface)
+            ->filter(fn($field): bool => $field instanceof MergeableFieldInterface)
             ->groupBy(fn(FieldInterface $field) => implode(',', [
                 $field::class,
                 (int)$field->searchable,
@@ -239,7 +239,7 @@ MD, $fields->keys()->join(',')));
                 /** @var MergeableFieldInterface $first */
                 $first = $others->shift();
                 $reason = null;
-                return $others->doesntContain(fn(MergeableFieldInterface $other) => (
+                return $others->doesntContain(fn(MergeableFieldInterface $other): bool => (
                     !$other->canMergeInto($first, $reason) ||
                     !$first->canMergeFrom($other, $reason)
                 ));
@@ -509,7 +509,7 @@ MD, $infoByField->join("\n"))));
                     $fieldsService->saveLayout($layout);
                 }
                 if ($layout->uid) {
-                    $projectConfigOccurrences = $projectConfigService->find(fn(array $item) => (
+                    $projectConfigOccurrences = $projectConfigService->find(fn(array $item): bool => (
                         isset($item[$layout->uid]) ||
                         in_array($layout->uid, array_column($item[ProjectConfig::ASSOC_KEY] ?? [], 0), true)
                     ));

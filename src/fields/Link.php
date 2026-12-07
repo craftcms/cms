@@ -370,7 +370,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         $remainingTypes = Collection::make();
         if ($selectedTypes->count() < count(self::types())) {
             $remainingTypes = Collection::make(self::types())
-                ->filter(fn($value, $key) => !isset($selectedTypes[$key]))
+                ->filter(fn($value, $key): bool => !isset($selectedTypes[$key]))
                 // and sort them by label, with URL at the top
                 ->sort(function(string $a, string $b) {
                     /** @var class-string<BaseLinkType> $a */
@@ -388,7 +388,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         // combine both array of types
         $types = $selectedTypes->merge($remainingTypes);
 
-        $linkTypeOptions = $types->map(fn(string $type) => [
+        $linkTypeOptions = $types->map(fn(string $type): array => [
             'label' => $type::displayName(),
             'value' => $type::id(),
         ])->all();
@@ -655,7 +655,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         $id = $this->getInputId();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn($id): string => <<<JS
 new Craft.LinkField($('#' + $id));
 JS, [
             $view->namespaceInputId($id),
@@ -681,7 +681,7 @@ JS;
                 'id' => "$id-type",
                 'describedBy' => $this->describedBy,
                 'name' => $typeInputName,
-                'options' => array_map(fn(BaseLinkType $linkType) => [
+                'options' => array_map(fn(BaseLinkType $linkType): array => [
                     'label' => $linkType::displayName(),
                     'value' => $linkType::id(),
                 ], $linkTypes),
@@ -955,7 +955,7 @@ JS;
         }
 
         $typeName = 'LinkDataInput';
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => [
                 'type' => Type::string(),

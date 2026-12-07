@@ -132,7 +132,7 @@ class FieldsCapabilityTest extends TestCase
         $news = $this->createSection('mcpNews');
         $sections = [$news];
         $fieldsService = Craft::$app->getFields();
-        $entries = fn(array $sources, string $handle = 'mcpRelated') => [
+        $entries = fn(array $sources, string $handle = 'mcpRelated'): array => [
             'type' => 'fields',
             'attributes' => ['type' => Entries::class, 'name' => $handle, 'handle' => $handle, 'settings' => ['sources' => $sources]],
         ];

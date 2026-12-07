@@ -697,7 +697,7 @@ class Addresses extends Field implements
         $view = Craft::$app->getView();
         $id = sprintf('action-copy-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);

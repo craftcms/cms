@@ -352,7 +352,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     {
         $valuesSql = array_filter(
             array_map(fn(self $field) => $field->getValueSql($key), $instances),
-            fn(?string $valueSql) => $valueSql !== null,
+            fn(?string $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -567,7 +567,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {

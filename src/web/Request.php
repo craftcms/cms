@@ -1859,19 +1859,19 @@ class Request extends \yii\web\Request
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->getLogoutPath(),
-                    fn() => ['users', 'logout'],
+                    fn(): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->getSetPasswordPath(),
-                    fn() => ['users', 'set-password'],
+                    fn(): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->getVerifyEmailPath(),
-                    fn() => ['users', 'verify-email'],
+                    fn(): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn() => ['updater', 'index'],
+                    fn(): array => ['updater', 'index'],
                 ],
             ];
 

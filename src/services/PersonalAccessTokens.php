@@ -84,7 +84,7 @@ class PersonalAccessTokens extends Component
                 handle: 'mcp',
                 label: Craft::t('app', 'MCP'),
                 scopes: Craft::$app->getOAuth()->getResource('mcp')->scopes,
-                userScopes: fn() => [],
+                userScopes: fn(): array => [],
             );
         });
     }
@@ -136,7 +136,7 @@ class PersonalAccessTokens extends Component
      */
     public function scopeGroupsFor(User $user): array
     {
-        return array_filter($this->scopeGroups(), fn(ScopeGroup $group) => $group->scopesFor($user) !== []);
+        return array_filter($this->scopeGroups(), fn(ScopeGroup $group): bool => $group->scopesFor($user) !== []);
     }
 
     /**
@@ -273,7 +273,7 @@ class PersonalAccessTokens extends Component
             $condition['id'] = $tokenId;
         }
         $rows = (new Query())->select(['id', 'scopes'])->from(Table::OAUTH_ACCESS_TOKENS)->where($condition)->pairs();
-        $ids = array_keys(array_filter($rows, fn(?string $scopes) => $this->groupScopes($groups, json_decode($scopes ?? '', true) ?: []) !== []));
+        $ids = array_keys(array_filter($rows, fn(?string $scopes): bool => $this->groupScopes($groups, json_decode($scopes ?? '', true) ?: []) !== []));
 
         if (!$ids) {
             return;

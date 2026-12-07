@@ -218,7 +218,7 @@ abstract class BaseRelationField extends Field implements
     {
         foreach ($instances as $instance) {
             // See if this instance is used multiple times within its field layout
-            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn(BaseField $field) => (
+            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn(BaseField $field): bool => (
                 $field instanceof CustomField &&
                 $field->getFieldUid() === $instance->uid
             ));
@@ -588,7 +588,7 @@ abstract class BaseRelationField extends Field implements
         $variables = $this->settingsTemplateVariables();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($args) => <<<JS
+        $view->registerJsWithVars(fn($args): string => <<<JS
 new Craft.ElementFieldSettings(...$args);
 JS, [
                 [
@@ -855,7 +855,7 @@ JS, [
         // Get all the instances of this field
         /** @var Collection<CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
-            ->filter(fn(CustomField $layoutElement) => $layoutElement->getField()->id === $this->id)
+            ->filter(fn(CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
             ->sortBy(fn(CustomField $layoutElement) => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
@@ -1040,7 +1040,7 @@ JS, [
             $rawValue = $element->getBehavior('customFields')->{$this->handle} ?? null;
             if (is_array($rawValue)) {
                 $ids = array_flip($rawValue);
-                $value = $value->filter(fn(ElementInterface $element) => isset($ids[$element->id]));
+                $value = $value->filter(fn(ElementInterface $element): bool => isset($ids[$element->id]));
             }
         }
 
@@ -1333,7 +1333,7 @@ JS, [
      */
     public function getSourceOptions(): array
     {
-        $options = array_map(fn($s) => [
+        $options = array_map(fn($s): array => [
             'label' => $s['label'],
             'value' => $s['key'],
             'data' => [
@@ -1798,7 +1798,7 @@ JS, [
     {
         return ArrayHelper::where(
             Craft::$app->getElementSources()->getSources(static::elementType(), 'modal'),
-            fn($s) => $s['type'] !== ElementSources::TYPE_HEADING
+            fn($s): bool => $s['type'] !== ElementSources::TYPE_HEADING
         );
     }
 

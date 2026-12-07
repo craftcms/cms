@@ -229,7 +229,7 @@ class Sites extends Component
         if (!isset($this->_groups)) {
             $this->_groups = new MemoizableArray(
                 $this->_createGroupQuery()->all(),
-                fn(array $result) => new SiteGroup($result),
+                fn(array $result): SiteGroup => new SiteGroup($result),
             );
         }
 
@@ -644,7 +644,7 @@ class Sites extends Component
     {
         $editableSiteIds = array_flip($this->getEditableSiteIds());
         return Collection::make($this->getSitesByGroupId($groupId, $withDisabled))
-            ->filter(fn(Site $site) => isset($editableSiteIds[$site->id]))
+            ->filter(fn(Site $site): bool => isset($editableSiteIds[$site->id]))
             ->values()
             ->all();
     }
@@ -871,7 +871,7 @@ class Sites extends Component
 
             // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume) => $volume->propagationMethod === PropagationMethod::Custom)
+                ->filter(fn(Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
                 ->map(fn(Volume $volume) => $volume->id)
                 ->values()
                 ->all();

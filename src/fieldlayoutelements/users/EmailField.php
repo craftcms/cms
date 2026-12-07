@@ -123,7 +123,7 @@ class EmailField extends TextField
                 return null;
             }
 
-            Craft::$app->getView()->registerJsWithVars(fn($id) => <<<JS
+            Craft::$app->getView()->registerJsWithVars(fn($id): string => <<<JS
 new Craft.ElevatedSessionForm($('#' + $id).closest('form'), ['#' + $id]);
 JS, [
                 Craft::$app->getView()->namespaceInputId($this->attribute),
