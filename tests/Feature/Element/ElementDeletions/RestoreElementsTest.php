@@ -150,24 +150,7 @@ it('indexes the nested entries an owner restores with it, including ones restore
 });
 
 it('indexes the content blocks owners restore with them', function (int $ownerCount) {
-    $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
-    Fields::refreshFields();
-    $result = Entry::factory()->withField('block', ContentBlock::class, [
-        'fieldLayouts' => [
-            Str::uuid()->toString() => [
-                'tabs' => [[
-                    'name' => 'Content',
-                    'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $innerField->uid]],
-                ]],
-            ],
-        ],
-    ], value: ['fields' => ['blockText' => 'Alpha']])->createElementWithFields();
-    $blockField = $result->field('block');
-    $blockField->update(['searchable' => true]);
-    Fields::invalidateCaches();
-    Fields::refreshFields();
-
-    $owner = EntryElement::find()->id($result->element->id)->one();
+    ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $ownerIds = [$owner->id];
 
     for ($i = 1; $i < $ownerCount; $i++) {
@@ -184,15 +167,44 @@ it('indexes the content blocks owners restore with them', function (int $ownerCo
         expect(app(Elements::class)->restoreElement($element))->toBeTrue();
     }
 
-    expect(DB::table(Table::SEARCHINDEX)
-        ->whereIn('elementId', $ownerIds)
-        ->where('fieldId', $blockField->id)
-        ->pluck('keywords')
-        ->all())->toBe(array_fill(0, $ownerCount, ' alpha '));
+    expect(contentBlockKeywords($ownerIds, $blockField->id))->toBe(array_fill(0, $ownerCount, ' alpha '));
 })->with([
     'one owner' => 1,
     'owners restored from one query' => 2,
 ]);
+
+it('indexes the content block an owner restores alongside live owners', function () {
+    ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
+    $liveOwner = app(Elements::class)->duplicateElement($owner);
+
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
+
+    $owners = EntryElement::find()->id([$liveOwner->id, $owner->id])->trashed(null)->orderBy('elements.id desc')->all();
+    $owners[0]->getFieldValue('block');
+
+    expect($owners[1]->id)->toBe($owner->id)
+        ->and(app(Elements::class)->restoreElement($owners[1]))->toBeTrue()
+        ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' alpha ']);
+});
+
+it('doesn’t index a content block that was trashed before its owner', function () {
+    ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
+
+    expect(app(Elements::class)->deleteElement($owner->getFieldValue('block')))->toBeTrue();
+
+    $owner = EntryElement::find()->id($owner->id)->one();
+    $owner->setFieldValueFromRequest('block', ['fields' => ['blockText' => 'Bravo']]);
+
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue()
+        ->and(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)->delete();
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($owner->id)->trashed()->one()))->toBeTrue()
+        ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
+});
 
 it('returns false when an element vetoes restore in beforeRestore', function () {
     $action = restoreElementsService();
@@ -357,6 +369,48 @@ it('restores drafts and revisions, reindexes supported sites, and invalidates ca
         ])
         ->and($element->afterRestoreCalls)->toBe(1);
 });
+
+/**
+ * @return array{owner: EntryElement, field: Field}
+ */
+function createContentBlockOwner(string $text): array
+{
+    $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
+    Fields::refreshFields();
+    $result = Entry::factory()->withField('block', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $innerField->uid]],
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['blockText' => $text]])->createElementWithFields();
+    $blockField = $result->field('block');
+    $blockField->update(['searchable' => true]);
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    return [
+        'owner' => EntryElement::find()->id($result->element->id)->one(),
+        'field' => $blockField,
+    ];
+}
+
+/**
+ * @param  int[]  $ownerIds
+ * @return string[]
+ */
+function contentBlockKeywords(array $ownerIds, int $fieldId): array
+{
+    return DB::table(Table::SEARCHINDEX)
+        ->whereIn('elementId', $ownerIds)
+        ->where('fieldId', $fieldId)
+        ->orderBy('elementId')
+        ->pluck('keywords')
+        ->all();
+}
 
 function restoreElementsService(): ElementDeletions
 {
