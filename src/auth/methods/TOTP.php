@@ -184,7 +184,6 @@ JS, [
     /**
      * Returns user's 2fa secret from the database.
      *
-     * @param int $userId
      */
     private static function secretFromDb(int $userId): ?string
     {
@@ -199,8 +198,6 @@ JS, [
     /**
      * Stores user's 2fa secret in the database.
      *
-     * @param int $userId
-     * @param string $secret
      * @throws ForbiddenHttpException
      */
     private function storeSecret(int $userId, string $secret): void
@@ -229,7 +226,6 @@ JS, [
     /**
      * Returns the totp's old timestamp.
      *
-     * @param int $userId
      */
     private function lastUsedTimestamp(int $userId): ?int
     {
@@ -250,8 +246,6 @@ JS, [
     /**
      * Saves totp's old timestamp.
      *
-     * @param int $userId
-     * @param int $timestamp
      */
     private function storeLastUsedTimestamp(int $userId, int $timestamp): void
     {
@@ -272,7 +266,6 @@ JS, [
     /**
      * Generates and returns a QR code based on given 2fa secret.
      *
-     * @param string $secret
      */
     private function generateQrCode(string $secret): string
     {

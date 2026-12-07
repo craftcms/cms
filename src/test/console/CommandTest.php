@@ -92,10 +92,6 @@ class CommandTest
     /**
      * CommandTest constructor.
      *
-     * @param ConsoleTest $consoleTest
-     * @param string $command
-     * @param array $parameters
-     * @param bool $ignoreStdOut
      * @throws InvalidConfigException
      */
     public function __construct(ConsoleTest $consoleTest, string $command, array $parameters = [], bool $ignoreStdOut = false)
@@ -121,18 +117,12 @@ class CommandTest
         $this->test::assertCount($this->eventChainItemsHandled, $this->eventChain);
     }
 
-    /**
-     * @param int $value
-     */
     public function exitCode(int $value): CommandTest
     {
         $this->desiredExitCode = $value;
         return $this;
     }
 
-    /**
-     * @param iterable|string $desiredOutput
-     */
     public function stdout(iterable|string $desiredOutput): CommandTest
     {
         return $this->addEventChainItem([
@@ -141,10 +131,6 @@ class CommandTest
         ]);
     }
 
-    /**
-     * @param iterable|string $desiredOutput
-     * @param bool $withScriptName
-     */
     public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): CommandTest
     {
         return $this->addEventChainItem([
@@ -154,9 +140,6 @@ class CommandTest
         ]);
     }
 
-    /**
-     * @param iterable|string $desiredOutput
-     */
     public function stderr(iterable|string $desiredOutput): CommandTest
     {
         return $this->addEventChainItem([
@@ -165,11 +148,6 @@ class CommandTest
         ]);
     }
 
-    /**
-     * @param string $prompt
-     * @param mixed $returnValue
-     * @param array $options
-     */
     public function prompt(string $prompt, mixed $returnValue, array $options = []): CommandTest
     {
         return $this->addEventChainItem([
@@ -180,11 +158,6 @@ class CommandTest
         ]);
     }
 
-    /**
-     * @param string $message
-     * @param mixed $returnValue
-     * @param bool $default
-     */
     public function confirm(string $message, mixed $returnValue, bool $default = false): CommandTest
     {
         return $this->addEventChainItem([
@@ -195,11 +168,6 @@ class CommandTest
         ]);
     }
 
-    /**
-     * @param string $prompt
-     * @param mixed $returnValue
-     * @param array $options
-     */
     public function select(string $prompt, mixed $returnValue, array $options = []): CommandTest
     {
         return $this->addEventChainItem([
@@ -311,10 +279,6 @@ class CommandTest
         };
     }
 
-    /**
-     * @param string $out
-     * @param string $type
-     */
     protected function runHandlerCheck(string $out, string $type): CommandTestItem
     {
         $nextItem = $this->getNextItem();
@@ -343,9 +307,6 @@ class CommandTest
         return $eventChainItem;
     }
 
-    /**
-     * @param array $config
-     */
     protected function addEventChainItem(array $config): CommandTest
     {
         $this->eventChain[] = new CommandTestItem($config);

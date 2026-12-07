@@ -178,8 +178,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Remove field by handle from layout by UUID
      *
-     * @param string $layoutUid
-     * @param string $fieldHandle
      * @throws \yii\base\Exception
      */
     private function _removeFieldFromLayout(string $layoutUid, string $fieldHandle): void
@@ -281,7 +279,6 @@ class EagerLoadingTest extends TestCase
     }
 
     /**
-     * @param array $criteria
      * @return int[]
      */
     private function eagerLoadMatrixIds(array $criteria = []): array

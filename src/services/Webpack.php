@@ -187,8 +187,6 @@ class Webpack extends Component
     /**
      * Returns the running status of the webpack dev server.
      *
-     * @param string $class
-     * @param string $loopback
      * @throws GuzzleException
      */
     private function _isDevServerRunning(string $class, string $loopback): bool
@@ -227,7 +225,6 @@ class Webpack extends Component
     }
 
     /**
-     * @param array $json
      * @param class-string<AssetBundle> $class
      */
     private function _matchAsset(array $json, string $class): bool

@@ -283,7 +283,6 @@ class Config extends Component
      * $settings = Craft::$app->config->getConfigFromFile('foo');
      * ```
      *
-     * @param string $filename
      */
     public function getConfigFromFile(string $filename): array|callable|BaseConfig
     {

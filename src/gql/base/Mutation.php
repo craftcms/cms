@@ -28,7 +28,6 @@ abstract class Mutation
     /**
      * Load content fields and value normalizers on the resolver, based on content fields.
      *
-     * @param MutationResolver $resolver
      * @param FieldInterface[] $contentFields
      */
     protected static function prepareResolver(MutationResolver $resolver, array $contentFields): void

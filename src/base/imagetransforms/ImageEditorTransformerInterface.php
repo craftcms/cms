@@ -19,31 +19,21 @@ interface ImageEditorTransformerInterface
 {
     /**
      * Begins an image editing process.
-     *
-     * @param Asset $asset
      */
     public function startImageEditing(Asset $asset): void;
 
     /**
      * Flips the image.
-     *
-     * @param bool $flipX
-     * @param bool $flipY
      */
     public function flipImage(bool $flipX, bool $flipY): void;
 
     /**
      * Scales the image.
-     *
-     * @param int $width
-     * @param int $height
      */
     public function scaleImage(int $width, int $height): void;
 
     /**
      * Rotates the image.
-     *
-     * @param float $degrees
      */
     public function rotateImage(float $degrees): void;
 
@@ -63,11 +53,6 @@ interface ImageEditorTransformerInterface
 
     /**
      * Crops the image.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $width
-     * @param int $height
      */
     public function crop(int $x, int $y, int $width, int $height): void;
 

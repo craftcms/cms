@@ -240,7 +240,6 @@ class InstallController extends Controller
     /**
      * DEPRECATED. Use `plugin/install` instead.
      *
-     * @param string $handle
      * @deprecated in 3.5.0. Use `plugin/uninstall` instead.
      */
     public function actionPlugin(string $handle): int

@@ -304,7 +304,6 @@ class PluginController extends Controller
     /**
      * Process installing plugin by handle
      *
-     * @param null|string $handle
      */
     private function _installPluginByHandle(?string $handle, ?string $edition = null): int
     {
@@ -422,7 +421,6 @@ class PluginController extends Controller
     /**
      * Process disabling plugin by handle
      *
-     * @param string|null $handle
      */
     private function _disablePluginByHandle(?string $handle = null): int
     {
@@ -457,12 +455,6 @@ class PluginController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     * @param string $tableMessage
-     * @param string $noPlugins
-     * @param string $prompt
-     * @param callable|null $filterCallback
-     */
     private function _pluginPrompt(string $tableMessage, string $noPlugins, string $prompt, ?callable $filterCallback): int|string
     {
         if (!$this->interactive) {
@@ -497,9 +489,6 @@ class PluginController extends Controller
         ]);
     }
 
-    /**
-     * @param bool $value
-     */
     private function _boolToString(bool $value): string
     {
         return $value ? 'Yes' : 'No';

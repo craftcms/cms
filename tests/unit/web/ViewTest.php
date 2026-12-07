@@ -56,8 +56,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider normalizeObjectTemplateDataProvider
-     * @param string $expected
-     * @param string $template
      */
     public function testNormalizeObjectTemplate(string $expected, string $template): void
     {
@@ -80,9 +78,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider resolveTemplateDataProvider
-     * @param string|false $expected
-     * @param string $name
-     * @param string|null $templateMode
      * @throws Exception
      */
     public function testResolveTemplate(string|false $expected, string $name, ?string $templateMode = null): void
@@ -100,9 +95,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider privateResolveTemplateDataProvider
-     * @param string|null $expected
-     * @param string $basePath
-     * @param string $name
      * @param string[]|null $defaultTemplateExtensions
      * @param string[]|null $indexTemplateFilenames
      * @throws ReflectionException
@@ -169,11 +161,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider renderObjectTemplateDataProvider
-     * @param string $expected
-     * @param string $template
-     * @param mixed $object
-     * @param array $variables
-     * @param string|false $escaperStrategy
      * @throws Exception
      * @throws Throwable
      */
@@ -269,10 +256,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider namespaceInputsDataProvider
-     * @param string $expected
-     * @param string $html
-     * @param string|null $namespace
-     * @param bool $otherAttributes
      */
     public function testNamespaceInputs(string $expected, string $html, ?string $namespace = null, bool $otherAttributes = true): void
     {
@@ -281,9 +264,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider namespaceInputNameDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $namespace
      */
     public function testNamespaceInputName(string $expected, string $string, ?string $namespace = null): void
     {
@@ -292,9 +272,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider namespaceInputIdDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $namespace
      */
     public function testNamespaceInputId(string $expected, string $string, ?string $namespace = null): void
     {
@@ -303,9 +280,6 @@ class ViewTest extends TestCase
 
     /**
      * @dataProvider getTemplateRootsDataProvider
-     * @param array $expected
-     * @param string $which
-     * @param array $roots
      * @throws ReflectionException
      */
     public function testGetTemplateRoots(array $expected, string $which, array $roots): void
@@ -594,10 +568,6 @@ TWIG;
         $this->view->setTemplateMode(View::TEMPLATE_MODE_SITE);
     }
 
-    /**
-     * @param mixed $category
-     * @param array $messages
-     */
     private function _generateTranslationJs(mixed $category, array $messages): string
     {
         $category = Json::encode($category);
@@ -612,8 +582,6 @@ TWIG;
     }
 
     /**
-     * @param mixed $desiredJs
-     * @param mixed $desiredPosition
      * @throws \Exception
      */
     private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition)
@@ -631,7 +599,6 @@ TWIG;
     }
 
     /**
-     * @param string $which
      * @throws ReflectionException
      */
     private function _getTemplateRoots(string $which): array
@@ -640,9 +607,6 @@ TWIG;
     }
 
     /**
-     * @param string $basePath
-     * @param string $name
-     * @param bool $publicOnly
      * @throws ReflectionException
      */
     private function _resolveTemplate(string $basePath, string $name, bool $publicOnly = false): ?string

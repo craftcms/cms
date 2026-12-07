@@ -99,7 +99,6 @@ class FsListing extends Model
     /**
      * Adjust the listing's URI by adding or removing provided string to/from the start of the URI
      *
-     * @param string $string
      * @param string $type Either 'sub' or 'add'
      * @since 5.0.0
      */

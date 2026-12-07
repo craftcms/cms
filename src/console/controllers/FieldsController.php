@@ -423,8 +423,6 @@ MD, $infoByField->join("\n"))));
     }
 
     /**
-     * @param FieldInterface $persistingField
-     * @param FieldInterface $outgoingField
      * @param FieldLayout[] $outgoingLayouts
      * @param string[] $migrationPaths
      */
@@ -472,8 +470,6 @@ MD, $infoByField->join("\n"))));
     }
 
     /**
-     * @param FieldInterface $persistingField
-     * @param FieldInterface $outgoingField
      * @param FieldLayout[] $outgoingLayouts
      */
     private function updateFieldUsages(

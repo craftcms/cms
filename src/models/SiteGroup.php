@@ -51,7 +51,6 @@ class SiteGroup extends Model
     /**
      * Sets the site’s name.
      *
-     * @param string $name
      * @since 3.7.0
      */
     public function setName(string $name): void

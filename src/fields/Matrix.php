@@ -468,7 +468,6 @@ class Matrix extends Field implements
      * Returns the available entry types for the given owner element.
      *
      * @param Entry[] $value
-     * @param ElementInterface|null $element
      * @return EntryType[]
      * @since 5.0.0
      */
@@ -1199,11 +1198,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param EntryQuery|ElementCollection|null $value
-     * @param ElementInterface|null $owner
-     * @param bool $static
-     */
     private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {
         if ($this->hasEventHandlers(self::EVENT_DEFINE_ENTRY_TYPES)) {
@@ -1627,7 +1621,6 @@ JS,
     /**
      * Handles nested entry saves.
      *
-     * @param BulkElementsEvent $event
      * @since 5.0.0
      */
     public function afterSaveEntries(BulkElementsEvent $event): void

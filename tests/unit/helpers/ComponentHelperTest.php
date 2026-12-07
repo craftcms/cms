@@ -41,12 +41,8 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider validateComponentClassDataProvider
-     * @param bool $expected
-     * @param string $class
      * @phpstan-param class-string $class
-     * @param string|null $instanceOf
      * @phpstan-param class-string|null $instanceOf
-     * @param string $exceptionClass
      * @phpstan-param class-string $exceptionClass
      */
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
@@ -62,7 +58,6 @@ class ComponentHelperTest extends TestCase
      * Tests whether the $callback will evaluate to an instance of the componentInterface.
      *
      * @dataProvider successfulComponentCreationDataProvider
-     * @param callable $callback
      */
     public function testSuccessfulComponentCreation(callable $callback): void
     {
@@ -74,9 +69,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider failingComponentCreationDataProvider
-     * @param array $settings
-     * @param string|null $desiredParent
-     * @param string $requiredException
      */
     public function testFailedComponentExceptions(array $settings, ?string $desiredParent, string $requiredException): void
     {
@@ -97,8 +89,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider mergeSettingsDataProvider
-     * @param array $expected
-     * @param array $config
      */
     public function testMergeSettings(array $expected, array $config): void
     {
@@ -107,9 +97,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider iconSvgDataProvider
-     * @param string $needle
-     * @param string|null $icon
-     * @param string $label
      */
     public function testIconSvg(string $needle, ?string $icon, string $label): void
     {
@@ -122,8 +109,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider cleanseConfigDataProvider
-     * @param array $expected
-     * @param array $config
      */
     public function testCleanseConfig(array $expected, array $config): void
     {

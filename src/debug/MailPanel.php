@@ -62,9 +62,6 @@ class MailPanel extends \yii\debug\panels\MailPanel
         });
     }
 
-    /**
-     * @param mixed $attr
-     */
     private function convertParams(mixed $attr): string
     {
         if (is_array($attr)) {

@@ -34,8 +34,6 @@ class EntryTypesController extends Controller
     /**
      * Merges two entry types.
      *
-     * @param string $handleA
-     * @param string $handleB
      */
     public function actionMerge(string $handleA, string $handleB): int
     {
@@ -281,8 +279,6 @@ EOD,
 
     /**
      * @param EntryType[] $entryTypes
-     * @param EntryType $persistingEntryType
-     * @param EntryType $outgoingEntryType
      * @return EntryType[]
      */
     private function modifyEntryTypes(array $entryTypes, EntryType $persistingEntryType, EntryType $outgoingEntryType): array

@@ -101,9 +101,6 @@ trait MutexTrait
         return parent::isAcquired($name);
     }
 
-    /**
-     * @param string $name
-     */
     private function _name(string $name): string
     {
         return $this->namePrefix . $name;

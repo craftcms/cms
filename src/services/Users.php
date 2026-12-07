@@ -197,7 +197,6 @@ class Users extends Component
     /**
      * Returns a user by an email address, creating one if none already exists.
      *
-     * @param string $email
      * @throws InvalidArgumentException if `$email` is invalid
      * @throws Exception if the user couldn’t be saved for some unexpected reason
      * @since 4.0.0
@@ -497,7 +496,6 @@ class Users extends Component
     /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
-     * @param User $user
      * @throws InvalidElementException if the user doesn't validate
      */
     public function getActivationUrl(User $user): string
@@ -634,7 +632,6 @@ class Users extends Component
     /**
      * Updates the location of a user’s photo.
      *
-     * @param User $user
      * @since 3.5.14
      */
     public function relocateUserPhoto(User $user): void
@@ -679,7 +676,6 @@ class Users extends Component
     /**
      * Returns the folder that a user’s photo should be stored.
      *
-     * @param User $user
      * @param Volume $volume The user photo volume
      * @throws VolumeException if the user photo volume doesn’t exist
      * @throws InvalidSubpathException if the user photo subpath can’t be resolved
@@ -975,7 +971,6 @@ class Users extends Component
      * If 'unverifiedEmail' is set on the User, then this method will transfer it to the official email property
      * and clear the unverified one.
      *
-     * @param User $user
      * @throws InvalidElementException
      */
     public function verifyEmailForUser(User $user): void
@@ -1441,7 +1436,6 @@ class Users extends Component
     /**
      * Returns the default user groups that the given user should belong to.
      *
-     * @param User $user
      * @return UserGroup[]
      * @since 4.5.4
      */
@@ -1515,8 +1509,6 @@ class Users extends Component
 
     /**
      * Handle user field layout changes.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedUserFieldLayout(ConfigEvent $event): void
     {
@@ -1546,7 +1538,6 @@ class Users extends Component
     /**
      * Save the user field layout
      *
-     * @param FieldLayout $layout
      * @param bool $runValidation Whether the layout should be validated
      */
     public function saveLayout(FieldLayout $layout, bool $runValidation = true): bool
@@ -1566,8 +1557,6 @@ class Users extends Component
     /**
      * Returns whether a user is allowed to impersonate another user.
      *
-     * @param User $impersonator
-     * @param User $impersonatee
      * @since 3.2.0
      */
     public function canImpersonate(User $impersonator, User $impersonatee): bool
@@ -1604,8 +1593,6 @@ class Users extends Component
     /**
      * Returns whether the user can suspend the given user
      *
-     * @param User $suspender
-     * @param User $suspendee
      * @since 3.7.32
      */
     public function canSuspend(User $suspender, User $suspendee): bool
@@ -1636,7 +1623,6 @@ class Users extends Component
     /**
      * Gets a user record by its ID.
      *
-     * @param int $userId
      * @throws UserNotFoundException if $userId is invalid
      */
     private function _getUserRecordById(int $userId): UserRecord
@@ -1653,7 +1639,6 @@ class Users extends Component
     /**
      * Determines if a user is within their invalid login window.
      *
-     * @param UserRecord $userRecord
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {
@@ -1726,7 +1711,6 @@ class Users extends Component
     /**
      * Returns the maximum number of users the system can have, for the given Craft edition.
      *
-     * @param CmsEdition $edition
      * @since 5.5.0
      */
     final public function getMaxUsers(CmsEdition $edition): ?int

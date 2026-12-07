@@ -923,9 +923,6 @@ SQL;
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    /**
-     * @param string|null $tableAlias
-     */
     private function _hardDeleteCondition(?string $tableAlias = null): array
     {
         $tableAlias = $tableAlias ? "$tableAlias." : '';

@@ -79,9 +79,6 @@ class CacheTokenParser extends AbstractTokenParser
         return new CacheNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @param Token $token
-     */
     public function decideCacheEnd(Token $token): bool
     {
         return $token->test('endcache');

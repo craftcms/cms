@@ -441,7 +441,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a plugin by its handle.
      *
-     * @param string $handle
      * @throws InvalidPluginException
      */
     private function _plugin(string $handle): PluginInterface
@@ -456,7 +455,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a migration manager.
      *
-     * @param string|null $track
      * @throws InvalidPluginException
      * @throws InvalidConfigException
      */

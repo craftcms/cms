@@ -122,9 +122,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @param string $attribute
-     * @param array|null $params
-     * @param InlineValidator $validator
      * @since 4.4.6
      */
     public function validatePath(string $attribute, ?array $params, InlineValidator $validator): void
@@ -402,7 +399,6 @@ class Local extends Fs implements LocalFsInterface
     /**
      * Create the recursive iterator for traversing file system.
      *
-     * @param string $targetDir
      */
     protected function getRecursiveIterator(string $targetDir): RecursiveIteratorIterator
     {
@@ -416,7 +412,6 @@ class Local extends Fs implements LocalFsInterface
     /**
      * Prefix the path with the root path.
      *
-     * @param string $path
      * @throws FsException if path is not contained.
      */
     protected function prefixPath(string $path = ''): string
@@ -433,8 +428,6 @@ class Local extends Fs implements LocalFsInterface
     /**
      * Resolve visibility by a config array and type.
      *
-     * @param string $type
-     * @param array $config
      */
     protected function resolveVisibility(string $type, array $config = []): int
     {

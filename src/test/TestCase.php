@@ -47,9 +47,6 @@ class TestCase extends Unit
     /**
      * Sets an inaccessible object property to a designated value.
      *
-     * @param object|string $object
-     * @param string $propertyName
-     * @param mixed $value
      * @param bool $revoke whether to make property inaccessible after setting
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L155
@@ -74,8 +71,6 @@ class TestCase extends Unit
     /**
      * Gets an inaccessible object property.
      *
-     * @param object|string $object
-     * @param string $propertyName
      * @param bool $revoke whether to make property inaccessible after getting
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L176
@@ -102,9 +97,6 @@ class TestCase extends Unit
     /**
      * Invokes an inaccessible method on an object
      *
-     * @param object|string $object
-     * @param string $method
-     * @param array $args
      * @param bool $revoke whether to make method inaccessible after execution
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L134
@@ -118,9 +110,6 @@ class TestCase extends Unit
     /**
      * Invokes an inaccessible static method on a class
      *
-     * @param object|string $className
-     * @param string $method
-     * @param array $args
      * @param bool $revoke whether to make method inaccessible after execution
      * @throws ReflectionException
      * @credit https://github.com/yiisoft/yii2/blob/master/tests/TestCase.php#L134
@@ -132,10 +121,6 @@ class TestCase extends Unit
     }
 
     /**
-     * @param ReflectionMethod $method
-     * @param object|null $object
-     * @param array $args
-     * @param bool $revoke
      * @throws ReflectionException
      */
     private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed

@@ -78,8 +78,6 @@ class TemplatesController extends Controller
     /**
      * Renders a template.
      *
-     * @param string $template
-     * @param array $variables
      * @throws NotFoundHttpException if the requested template cannot be found
      */
     public function actionRender(string $template, array $variables = []): Response

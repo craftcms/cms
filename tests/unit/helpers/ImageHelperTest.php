@@ -46,10 +46,6 @@ class ImageHelperTest extends TestCase
     /**
      * @dataProvider calculateMissingDimensionDataProvider
      * @param int[] $expected
-     * @param int|float|null $targetWidth
-     * @param int|float|null $targetHeight
-     * @param int|float $sourceWidth
-     * @param int|float $sourceHeight
      */
     public function testCalculateMissingDimension(array $expected, float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): void
     {
@@ -57,14 +53,6 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @param int $expectedWidth
-     * @param int $expectedHeight
-     * @param int $sourceWidth
-     * @param int $sourceHeight
-     * @param int|null $transformWidth
-     * @param int|null $transformHeight
-     * @param string $mode
-     * @param bool $upscale
      * @dataProvider targetDimensionsDataProvider
      */
     public function testTargetDimensions(
@@ -142,8 +130,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider canManipulateAsImageDataProvider
-     * @param bool $expected
-     * @param string $extension
      */
     public function testCanManipulateAsImage(bool $expected, string $extension): void
     {
@@ -160,8 +146,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider pngImageInfoDataProvider
-     * @param array|false $expected
-     * @param string $file
      */
     public function testPngImageInfo(array|false $expected, string $file): void
     {
@@ -170,8 +154,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider canHaveExitDataProvider
-     * @param bool $expected
-     * @param string $filePath
      */
     public function testCanHaveExifData(bool $expected, string $filePath): void
     {
@@ -180,9 +162,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider imageSizeDataProvider
-     * @param array $expected
-     * @param string $filePath
-     * @param bool $skipIfGd
      */
     public function testImageSize(array $expected, string $filePath, bool $skipIfGd): void
     {
@@ -195,8 +174,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider parseSvgSizeProvider
-     * @param array $expected
-     * @param string $svg
      */
     public function testParseSvgSize(array $expected, string $svg): void
     {
@@ -205,7 +182,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider imageSizeByStreamDataProvider
-     * @param array|false $expected
      * @param resource $stream
      */
     public function testImageSizeByStream(array|false $expected, $stream): void
@@ -241,7 +217,6 @@ class ImageHelperTest extends TestCase
 
     /**
      * @dataProvider exceptionTriggeringImageByStreamDataProvider
-     * @param string $errorLogMessage
      * @param resource $input
      * @throws Exception
      */

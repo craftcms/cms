@@ -54,7 +54,6 @@ class User extends Component
     /**
      * Returns the current identity object.
      *
-     * @param bool $autoRenew
      */
     public function getIdentity(bool $autoRenew = true): UserElement|null
     {

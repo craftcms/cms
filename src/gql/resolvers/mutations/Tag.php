@@ -31,10 +31,6 @@ class Tag extends ElementMutationResolver
     /**
      * Save a tag using the passed arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
      * @throws Throwable if reasons.
      */
     public function saveTag(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): TagElement
@@ -73,10 +69,6 @@ class Tag extends ElementMutationResolver
     /**
      * Delete a tag identified by the arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
      * @throws Throwable if reasons.
      */
     public function deleteTag(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool

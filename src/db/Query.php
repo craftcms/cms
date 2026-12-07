@@ -70,7 +70,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
      * @since 4.2.0
      */
     public function offsetExists(mixed $offset): bool
@@ -92,7 +91,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
      * @throws UnknownPropertyException
      * @since 4.2.0
      */
@@ -111,8 +109,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
-     * @param mixed $value
      * @throws NotSupportedException
      * @throws UnknownPropertyException
      * @since 4.2.0
@@ -129,7 +125,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
      * @throws NotSupportedException
      * @since 4.2.0
      */
@@ -160,7 +155,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Returns whether a given table has been joined in this query.
      *
-     * @param string $table
      */
     public function isJoined(string $table): bool
     {

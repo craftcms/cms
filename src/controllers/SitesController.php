@@ -60,7 +60,6 @@ class SitesController extends Controller
     /**
      * Site settings index.
      *
-     * @param int|null $groupId
      * @throws NotFoundHttpException if $groupId is invalid
      */
     public function actionSettingsIndex(?int $groupId = null): Response
@@ -356,7 +355,18 @@ class SitesController extends Controller
         $siteId = $this->request->getRequiredBodyParam('id');
         $transferContentTo = $this->request->getBodyParam('transferContentTo');
 
-        Craft::$app->getSites()->deleteSiteById($siteId, $transferContentTo);
+        $sitesService = Craft::$app->getSites();
+        $site = $sitesService->getSiteById($siteId);
+
+        if (!$site) {
+            throw new BadRequestHttpException("Invalid site ID: $siteId");
+        }
+
+        if (!$sitesService->deleteSite($site, $transferContentTo)) {
+            return $this->asFailure(Craft::t('app', 'Couldn’t delete “{name}”.', [
+                'name' => $site->getUiLabel(),
+            ]));
+        }
 
         return $this->asSuccess();
     }

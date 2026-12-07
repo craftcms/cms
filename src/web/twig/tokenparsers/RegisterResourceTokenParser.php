@@ -158,9 +158,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return $this->tag;
     }
 
-    /**
-     * @param Token $token
-     */
     public function decideBlockEnd(Token $token): bool
     {
         return $token->test('end' . strtolower($this->tag));

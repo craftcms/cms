@@ -27,14 +27,12 @@ abstract class BaseLinkType extends ConfigurableComponent
     /**
      * Returns whether the given value is supported by this link type.
      *
-     * @param string $value
      */
     abstract public function supports(string $value): bool;
 
     /**
      * Normalizes a posted link value.
      *
-     * @param string $value
      */
     public function normalizeValue(string $value): string
     {
@@ -44,7 +42,6 @@ abstract class BaseLinkType extends ConfigurableComponent
     /**
      * Renders a value for the front end.
      *
-     * @param string $value
      */
     public function renderValue(string $value): string
     {
@@ -78,15 +75,12 @@ abstract class BaseLinkType extends ConfigurableComponent
     /**
      * Validates the given value.
      *
-     * @param string $value
-     * @param string|null $error
      */
     abstract public function validateValue(string $value, ?string &$error = null): bool;
 
     /**
      * Returns whether given value is empty.
      *
-     * @param string $value
      * @since 5.7.11
      */
     public function isValueEmpty(string $value): bool

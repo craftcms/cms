@@ -191,9 +191,6 @@ class Range extends Field implements
         return $this->_normalizeNumber($value);
     }
 
-    /**
-     * @param mixed $value
-     */
     private function _normalizeNumber(mixed $value): int|float|null
     {
         // Was this submitted with a locale ID?

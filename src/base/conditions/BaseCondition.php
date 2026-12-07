@@ -228,7 +228,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     /**
      * Ensures that a rule can be added to this condition.
      *
-     * @param ConditionRuleInterface $rule
      */
     protected function validateConditionRule(ConditionRuleInterface $rule): bool
     {
@@ -445,9 +444,6 @@ JS,
 
     /**
      * @param ConditionRuleInterface[] $selectableRules
-     * @param ConditionRuleInterface|null $rule
-     * @param string|null $ruleValue
-     * @param array $buttonAttributes
      */
     private function _ruleTypeMenu(
         array $selectableRules,

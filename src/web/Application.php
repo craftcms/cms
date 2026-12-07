@@ -540,7 +540,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -598,7 +597,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse
@@ -633,7 +631,6 @@ class Application extends \yii\web\Application
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
      *
-     * @param Request $request
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
@@ -659,7 +656,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @param Request $request
      * @throws HttpException
      * @throws ServiceUnavailableHttpException
      */

@@ -282,8 +282,6 @@ class ImageTransform extends Model
 
     /**
      * Sets the image transformer.
-     *
-     * @param string $transformer
      */
     public function setTransformer(string $transformer): void
     {

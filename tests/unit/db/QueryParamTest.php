@@ -21,9 +21,6 @@ class QueryParamTest extends TestCase
 {
     /**
      * @dataProvider toArrayDataProvider
-     *
-     * @param array $expected
-     * @param mixed $value
      */
     public function testToArray(array $expected, mixed $value): void
     {
@@ -49,10 +46,6 @@ class QueryParamTest extends TestCase
 
     /**
      * @dataProvider extractOperatorDataProvider
-     *
-     * @param string|null $expectedOperator
-     * @param array $expectedValues
-     * @param array $values
      */
     public function testExtractOperator(?string $expectedOperator, array $expectedValues, array $values): void
     {

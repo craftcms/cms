@@ -1688,7 +1688,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Sets the entry type ID.
      *
-     * @param int $typeId
      * @since 4.0.0
      */
     public function setTypeId(int $typeId): void
@@ -1701,7 +1700,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the available entry types for the entry.
      *
-     * @param bool $triggerEvent
      * @return EntryType[]
      * @throws InvalidConfigException
      * @since 3.6.0
@@ -1875,8 +1873,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Sets the entry author.
-     *
-     * @param User|null $author
      */
     public function setAuthor(?User $author = null): void
     {
@@ -2526,7 +2522,6 @@ JS, [
     /**
      * Returns whether the given user is authorized to move this entry to a different section.
      *
-     * @param User|null $user
      * @since 5.9.14
      */
     public function canMove(?User $user = null): bool
@@ -3091,8 +3086,8 @@ JS;
                 }
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($record->getDirtyAttributes());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
             $record->save(false);
 
             // save authors
@@ -3100,9 +3095,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (!$isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
@@ -3353,7 +3351,6 @@ JS;
      * Check if current typeId is in the array of passed in entry types.
      * If no entry types are passed, check get all the available ones.
      *
-     * @param array|null $entryTypes
      * @throws InvalidConfigException
      */
     private function isEntryTypeAllowed(array|null $entryTypes = null): bool

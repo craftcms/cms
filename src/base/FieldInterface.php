@@ -192,7 +192,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      * return [AttributeStatus::Modified, 'The field has been modified.');
      * ```
      *
-     * @param ElementInterface $element
      * @return array{0:AttributeStatus|value-of<AttributeStatus>,1:string}|null
      * @since 3.7.0
      */
@@ -429,8 +428,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *
      * Whatever this returns should be something [[normalizeValue()]] can handle.
      *
-     * @param mixed $value
-     * @param ElementInterface $element
      * @since 5.7.0
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed;
@@ -438,8 +435,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Copies the field’s value from one element to another.
      *
-     * @param ElementInterface $from
-     * @param ElementInterface $to
      * @since 3.7.0
      */
     public function copyValue(ElementInterface $from, ElementInterface $to): void;
@@ -486,8 +481,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Copies the field value from one site to another.
      *
-     * @param ElementInterface $from
-     * @param ElementInterface $to
      * @since 5.9.0
      */
     public function propagateValue(ElementInterface $from, ElementInterface $to): void;
@@ -495,7 +488,6 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     /**
      * Returns whether the field should be included in the given GraphQL schema.
      *
-     * @param GqlSchema $schema
      * @since 3.6.0
      */
     public function includeInGqlSchema(GqlSchema $schema): bool;

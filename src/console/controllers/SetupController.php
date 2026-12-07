@@ -632,8 +632,6 @@ EOD;
 
     /**
      * Outputs a terminal command.
-     *
-     * @param string $command
      */
     private function _outputCommand(string $command): void
     {
@@ -650,8 +648,6 @@ EOD;
     /**
      * Sets an environment variable value in the project’s `.env` file.
      *
-     * @param string $name
-     * @param mixed $value
      */
     private function _setEnvVar(string $name, mixed $value): bool
     {
@@ -687,7 +683,6 @@ EOD;
     /**
      * Returns an environment variable value, if we are using them for defaults.
      *
-     * @param string $name
      */
     private function _envDefault(string $name): ?string
     {

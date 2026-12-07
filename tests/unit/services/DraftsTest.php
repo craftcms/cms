@@ -168,8 +168,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param string $entryTitle
-     * @param array $changes
      * @throws ElementNotFoundException
      * @throws Exception
      * @throws InvalidElementException
@@ -210,7 +208,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param Entry $entry
      * @throws Throwable
      */
     protected function _setupEntryDraft(Entry $entry): Entry

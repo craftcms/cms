@@ -65,8 +65,6 @@ class PluginStore extends Component
 
     /**
      * Saves the OAuth token.
-     *
-     * @param array $tokenArray
      */
     public function saveToken(array $tokenArray): void
     {
@@ -166,7 +164,6 @@ class PluginStore extends Component
     /**
      * Deletes the token from its user ID.
      *
-     * @param int $userId
      */
     public function deleteTokenByUserId(int $userId): bool
     {
@@ -186,7 +183,6 @@ class PluginStore extends Component
     /**
      * Returns the token by user ID.
      *
-     * @param int $userId
      */
     public function getTokenByUserId(int $userId): ?CraftIdToken
     {

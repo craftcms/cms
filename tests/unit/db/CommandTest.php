@@ -78,7 +78,6 @@ class CommandTest extends TestCase
     /**
      * Updates a session row.
      *
-     * @param array $values
      * @throws Exception
      */
     public function updateSession(array $values): array
@@ -98,7 +97,6 @@ class CommandTest extends TestCase
     /**
      * Gets a session row
      *
-     * @param array $condition
      */
     public function getSession(array $condition): array
     {

@@ -158,9 +158,6 @@ abstract class BaseElementFixture extends DbFixture
 
     /**
      * Populates an element’s attributes.
-     *
-     * @param ElementInterface $element
-     * @param array $attributes
      */
     protected function populateElement(ElementInterface $element, array $attributes): void
     {

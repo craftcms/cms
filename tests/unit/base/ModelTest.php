@@ -29,10 +29,6 @@ class ModelTest extends TestCase
      * Tests a model for errors.
      *
      * @dataProvider hasErrorsDataProvider
-     * @param bool $expected
-     * @param string $attribute
-     * @param string $error
-     * @param string $searchParam
      */
     public function testHasErrors(bool $expected, string $attribute, string $error, string $searchParam): void
     {
@@ -46,8 +42,6 @@ class ModelTest extends TestCase
      * Test the DateTimeAttributes function of the base Model
      *
      * @dataProvider dateTimeAttributesDataProvider
-     * @param string $paramName
-     * @param string $dateForInput
      * @throws Exception
      */
     public function testDateTimeAttributes(string $paramName, string $dateForInput): void

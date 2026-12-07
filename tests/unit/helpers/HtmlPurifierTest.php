@@ -23,8 +23,6 @@ class HtmlPurifierTest extends TestCase
 {
     /**
      * @dataProvider cleanUtf8DataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testCleanUtf8(string $expected, string $string): void
     {

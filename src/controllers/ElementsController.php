@@ -163,10 +163,6 @@ class ElementsController extends Controller
         return true;
     }
 
-    /**
-     * @param string $name
-     * @param mixed $default
-     */
     private function _param(string $name, mixed $default = null): mixed
     {
         $value = ArrayHelper::remove($this->_attributes, $name) ?? $this->request->getQueryParam($name);
@@ -179,8 +175,6 @@ class ElementsController extends Controller
     /**
      * Redirects to an element’s edit page.
      *
-     * @param int|null $elementId
-     * @param string|null $elementUid
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -260,8 +254,6 @@ class ElementsController extends Controller
     /**
      * Returns an element edit screen.
      *
-     * @param ElementInterface|null $element
-     * @param int|null $elementId
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -534,7 +526,6 @@ class ElementsController extends Controller
     /**
      * Displays a standalone Live Preview editor for an element.
      *
-     * @param int $elementId
      * @since 5.6.0
      */
     public function actionPreview(int $elementId): Response
@@ -672,7 +663,6 @@ JS, [
     /**
      * Returns an element revisions index screen.
      *
-     * @param int $elementId
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.4.0
@@ -727,7 +717,6 @@ JS, [
     /**
      * Returns the page title and document title that should be used for Edit Element pages.
      *
-     * @param ElementInterface $element
      * @return string[]
      * @since 3.7.0
      */
@@ -1184,7 +1173,6 @@ JS, [
     /**
      * Return html for errors summary box
      *
-     * @param ElementInterface $element
      */
     private function _errorSummary(ElementInterface $element): string
     {
@@ -1319,8 +1307,6 @@ JS, [
     /**
      * Returns an array of action menu items for the element.
      *
-     * @param ElementInterface $element
-     * @param array $previewTargets
      */
     private function _actionMenuItems(ElementInterface $element, array $previewTargets): array
     {
@@ -2608,9 +2594,6 @@ JS, [
     /**
      * Returns the requested element, populated with any posted attributes.
      *
-     * @param array|null $elementInfo
-     * @param bool $checkForProvisionalDraft
-     * @param bool $strictSite
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */
@@ -2752,15 +2735,7 @@ JS, [
     }
 
     /**
-     * @param int|null $elementId
-     * @param string|null $elementUid
-     * @param int|null $fieldId
-     * @param int|null $ownerId
-     * @param bool $checkForProvisionalDraft
      * @param class-string<ElementInterface> $elementType
-     * @param User $user
-     * @param int|array|null $siteId
-     * @param array|null $preferSites
      */
     private function _elementById(
         ?int $elementId,
@@ -2849,8 +2824,6 @@ JS, [
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param int|null $fieldId
-     * @param int|null $ownerId
      */
     private function _elementQuery(string $elementType, ?int $fieldId, ?int $ownerId): ElementQueryInterface
     {
@@ -2915,7 +2888,6 @@ JS, [
     /**
      * Applies the request params to the given element.
      *
-     * @param ElementInterface $element
      * @throws ForbiddenHttpException
      */
     private function _applyParamsToElement(ElementInterface $element): void
@@ -2989,8 +2961,6 @@ JS, [
      *
      * If the element is a provisional draft, the canonical element will be used instead.
      *
-     * @param ElementInterface $element
-     * @param User $user
      */
     private function _canSave(ElementInterface $element, User $user): bool
     {

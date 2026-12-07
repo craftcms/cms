@@ -1667,7 +1667,6 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
     /**
      * Converts a found row into an element instance.
      *
-     * @param array $row
      * @since 3.6.0
      */
     public function createElement(array $row): ElementInterface;

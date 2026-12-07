@@ -27,8 +27,6 @@ class UsernameValidatorTest extends TestCase
 
     /**
      * @dataProvider validateValueDataProvider
-     * @param array|null $expected
-     * @param string|null $value
      * @throws NotSupportedException
      */
     public function testValidateValue(?array $expected, ?string $value): void

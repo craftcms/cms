@@ -288,7 +288,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param mixed $value
      * @param ElementInterface|null $element
      */
     public function serializeValue(mixed $value, ElementInterface $element = null): ?string
@@ -301,10 +300,6 @@ class Money extends Field implements
         return $value->getAmount();
     }
 
-    /**
-     * @param mixed $value
-     * @param string|null $currency
-     */
     private function _normalizeNumber(mixed $value, ?string $currency = null): ?string
     {
         if ($value === '') {
@@ -384,7 +379,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param Currency|null $currency
      * @since 5.0.0
      */
     public function subunits(?Currency $currency = null): int

@@ -238,7 +238,6 @@ class Images extends Component
     /**
      * Loads an image from a file system path.
      *
-     * @param string $path
      * @param bool $rasterize Whether the image should be rasterized if it's an SVG
      * @param int $svgSize The size SVG should be scaled up to, if rasterized
      */
@@ -325,7 +324,6 @@ class Images extends Component
     /**
      * Cleans an image by its path, clearing embedded potentially malicious embedded code.
      *
-     * @param string $filePath
      * @throws Exception if $filePath is a malformed SVG image
      */
     public function cleanImage(string $filePath): void
@@ -377,7 +375,6 @@ class Images extends Component
     /**
      * Rotate image according to it's EXIF data.
      *
-     * @param string $filePath
      */
     public function rotateImageByExifData(string $filePath): bool
     {
@@ -427,7 +424,6 @@ class Images extends Component
     /**
      * Get EXIF metadata for a file by it's path.
      *
-     * @param string $filePath
      */
     public function getExifData(string $filePath): ?array
     {
@@ -443,7 +439,6 @@ class Images extends Component
     /**
      * Strip orientation from EXIF data for an image at a path.
      *
-     * @param string $filePath
      */
     public function stripOrientationFromExifData(string $filePath): bool
     {

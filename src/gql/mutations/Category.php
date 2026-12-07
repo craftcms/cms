@@ -74,7 +74,6 @@ class Category extends Mutation
     /**
      * Create the per-category-group save mutation.
      *
-     * @param CategoryGroup $categoryGroup
      * @throws InvalidConfigException
      */
     public static function createSaveMutation(CategoryGroup $categoryGroup): array

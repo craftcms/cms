@@ -1183,10 +1183,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Validates the unverifiedEmail value is unique.
-     *
-     * @param string $attribute
-     * @param array|null $params
-     * @param InlineValidator $validator
      */
     public function validateUnverifiedEmail(string $attribute, ?array $params, InlineValidator $validator): void
     {
@@ -1598,7 +1594,6 @@ class User extends Element implements IdentityInterface
     /**
      * Sets the user’s name.
      *
-     * @param string $name
      * @since 3.7.0
      */
     public function setName(string $name): void
@@ -1638,7 +1633,6 @@ class User extends Element implements IdentityInterface
     /**
      * Sets the user’s friendly name.
      *
-     * @param string $friendlyName
      * @since 3.7.0
      */
     public function setFriendlyName(string $friendlyName): void
@@ -1908,7 +1902,6 @@ XML;
     /**
      * Returns whether the user has shunned a given message.
      *
-     * @param string $message
      */
     public function hasShunned(string $message): bool
     {
@@ -2330,7 +2323,6 @@ JS, [
     /**
      * Validates and returns a locale ID.
      *
-     * @param string|null $locale
      * @param bool $checkAllLocales Whether to check all known locale IDs, rather than just the app locales
      */
     private function _validateLocale(?string $locale, bool $checkAllLocales): ?string
@@ -2384,8 +2376,6 @@ JS, [
 
     /**
      * Sets the user’s photo.
-     *
-     * @param Asset|null $photo
      */
     public function setPhoto(?Asset $photo = null): void
     {
@@ -2713,7 +2703,6 @@ JS, [
      * Validates a cookie's stored user agent against the current request's user agent string,
      * if the 'requireMatchingUserAgentForSession' config setting is enabled.
      *
-     * @param string $userAgent
      */
     private function _validateUserAgent(string $userAgent): bool
     {

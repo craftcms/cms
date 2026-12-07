@@ -44,8 +44,6 @@ class CraftConnector extends Yii2
     /**
      * We override to prevent a bug with the matching of user agent and session.
      *
-     * @param mixed $user
-     * @param bool $disableRequiredUserAgent
      * @throws ConfigurationException
      */
     public function findAndLoginUser(mixed $user, bool $disableRequiredUserAgent = true): void
@@ -78,7 +76,6 @@ class CraftConnector extends Yii2
     }
 
     /**
-     * @param Application $app
      * @throws InvalidPluginException
      */
     protected function resetRequest(Application $app): void

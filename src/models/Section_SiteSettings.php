@@ -86,8 +86,6 @@ class Section_SiteSettings extends Model
 
     /**
      * Sets the section.
-     *
-     * @param Section $section
      */
     public function setSection(Section $section): void
     {

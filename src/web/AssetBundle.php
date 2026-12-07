@@ -45,7 +45,6 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * Prefix the string with the dev server host if the dev server is running.
      *
-     * @param array|string $filePath
      * @since 3.7.22
      */
     private function _prependDevServer(array|string $filePath): array|string

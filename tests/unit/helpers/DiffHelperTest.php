@@ -21,10 +21,6 @@ class DiffHelperTest extends TestCase
 {
     /**
      * @dataProvider compareDataProvider
-     * @param bool $expected
-     * @param mixed $a
-     * @param mixed $b
-     * @param bool $strict
      */
     public function testCompare(bool $expected, mixed $a, mixed $b, bool $strict): void
     {
@@ -33,11 +29,6 @@ class DiffHelperTest extends TestCase
 
     /**
      * @dataProvider diffDataProvider
-     * @param string $expected
-     * @param mixed $from
-     * @param mixed $to
-     * @param int $indent
-     * @param int $contextLines
      */
     public function testDiff(string $expected, mixed $from, mixed $to, int $indent = 2, int $contextLines = 3): void
     {

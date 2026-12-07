@@ -100,7 +100,6 @@ class CustomField extends BaseField
 
     /**
      * @inheritdoc
-     * @param FieldInterface|null $field
      */
     public function __construct(?FieldInterface $field = null, $config = [])
     {
@@ -384,8 +383,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the custom field this layout field is based on.
-     *
-     * @param FieldInterface $field
      */
     public function setField(FieldInterface $field): void
     {
@@ -417,8 +414,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the UID of the field this layout field is based on.
-     *
-     * @param string $uid
      */
     public function setFieldUid(string $uid): void
     {
@@ -429,7 +424,6 @@ class CustomField extends BaseField
     /**
      * Sets the ID of the field this layout field is based on.
      *
-     * @param int $id
      * @since 5.10.0
      */
     public function setFieldId(int $id): void
@@ -790,7 +784,6 @@ class CustomField extends BaseField
     /**
      * Returns whether the field can be edited by the current user.
      *
-     * @param ElementInterface|null $element
      * @since 5.7.0
      */
     public function editable(?ElementInterface $element): bool

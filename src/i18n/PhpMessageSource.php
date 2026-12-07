@@ -75,8 +75,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     /**
      * Returns the override methods defined in the site’s translations folder.
      *
-     * @param string $category
-     * @param string $language
      * @throws Exception
      */
     private function _loadOverrideMessages(string $category, string $language): array

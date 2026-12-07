@@ -35,9 +35,6 @@ class EditUserCest
      */
     public ?User $currentUser = null;
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function _before(FunctionalTester $I)
     {
         $this->currentUser = User::find()
@@ -50,9 +47,6 @@ class EditUserCest
         Craft::$app->edition = CmsEdition::Pro;
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testMyAccountPage(FunctionalTester $I): void
     {
         $I->amOnPage('/' . $this->cpTrigger . '/myaccount');

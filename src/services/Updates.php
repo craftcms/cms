@@ -85,9 +85,6 @@ class Updates extends Component
         return $this->getUpdates()->getHasCritical();
     }
 
-    /**
-     * @param bool $refresh
-     */
     public function getUpdates(bool $refresh = false): UpdatesModel
     {
         if (!$refresh) {
@@ -113,7 +110,6 @@ class Updates extends Component
     /**
      * Caches new update info.
      *
-     * @param array $updateData
      * @since 3.3.16
      */
     public function cacheUpdates(array $updateData): UpdatesModel
@@ -127,7 +123,6 @@ class Updates extends Component
     }
 
     /**
-     * @param PluginInterface $plugin
      * @deprecated in 3.7.13. Use [[\craft\services\Plugins::updatePluginVersionInfo()]] instead.
      */
     public function setNewPluginInfo(PluginInterface $plugin): bool

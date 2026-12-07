@@ -32,11 +32,6 @@ class EntryElementTest extends TestCase
 
     /**
      * @dataProvider getUrlDataProvider
-     *
-     * @param string|callable|null $expected
-     * @param string|null $uri
-     * @param callable|null $beforeEvent
-     * @param callable|null $afterEvent
      */
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {

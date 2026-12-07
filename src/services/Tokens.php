@@ -122,7 +122,6 @@ class Tokens extends Component
     /**
      * Searches for a token, and possibly returns a route for the request.
      *
-     * @param string $token
      */
     public function getTokenRoute(string $token): array|false
     {
@@ -173,7 +172,6 @@ class Tokens extends Component
     /**
      * Returns the remaining usage count for a given token, if it has a limit.
      *
-     * @param string $token
      * @since 5.9.12
      */
     public function getRemainingTokenUsages(string $token): ?int
@@ -202,7 +200,6 @@ class Tokens extends Component
     /**
      * Increments a token's usage count.
      *
-     * @param int $tokenId
      */
     public function incrementTokenUsageCountById(int $tokenId): bool
     {
@@ -216,7 +213,6 @@ class Tokens extends Component
     /**
      * Deletes a token by its ID.
      *
-     * @param int $tokenId
      */
     public function deleteTokenById(int $tokenId): bool
     {

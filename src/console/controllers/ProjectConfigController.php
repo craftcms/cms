@@ -390,7 +390,6 @@ class ProjectConfigController extends Controller
     /**
      * Called when a project config item has started getting processed.
      *
-     * @param ConfigEvent $event
      * @since 3.6.10
      */
     public function onStartProcessingItem(ConfigEvent $event): void
@@ -417,7 +416,6 @@ class ProjectConfigController extends Controller
     /**
      * Called when a project config item has finished getting processed.
      *
-     * @param ConfigEvent $event
      * @since 3.6.10
      */
     public function onFinishProcessingItem(ConfigEvent $event): void

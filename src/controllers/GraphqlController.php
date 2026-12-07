@@ -265,7 +265,6 @@ class GraphqlController extends Controller
     /**
      * Returns the requested GraphQL schema
      *
-     * @param GqlService $gqlService
      * @throws ForbiddenHttpException
      * @throws BadRequestHttpException
      */
@@ -368,7 +367,6 @@ class GraphqlController extends Controller
     /**
      * Returns the public token, if it exists and is valid.
      *
-     * @param GqlService $gqlService
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
     {
@@ -386,7 +384,6 @@ class GraphqlController extends Controller
     /**
      * Enforce site access based on used schema.
      *
-     * @param GqlSchema $schema
      * @throws ForbiddenHttpException
      * @throws \craft\errors\SiteNotFoundException
      */
@@ -507,8 +504,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $tokenId
-     * @param GqlToken|null $token
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -644,8 +639,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $schemaId
-     * @param GqlSchema|null $schema
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -678,7 +671,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param GqlSchema|null $schema
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0

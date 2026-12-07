@@ -221,7 +221,6 @@ class App
      * $value2 = App::parseEnv('@webroot');
      * ```
      *
-     * @param string|null $value
      * @return string|bool|null The parsed value, or the original value if it didn’t
      * reference an environment variable and/or alias.
      * @since 3.7.29
@@ -297,7 +296,6 @@ class App
      * $status = App::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @param mixed $value
      * @since 3.7.29
      */
     public static function parseBooleanEnv(mixed $value): ?bool
@@ -480,7 +478,6 @@ class App
      * - `'false'` → `false`
      * - Numeric string → integer or float
      *
-     * @param mixed $value
      * @since 4.0.0
      */
     public static function normalizeValue(mixed $value): mixed
@@ -512,7 +509,6 @@ class App
      *
      * Truthy/falsy values include `on`/`off`, `yes`/`no`, `1`/`0`, and `true`/`false` (case-insensitive).
      *
-     * @param mixed $value
      * @since 5.9.11
      */
     public static function normalizeBooleanValue(mixed $value): ?bool
@@ -535,7 +531,6 @@ class App
     /**
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
      *
-     * @param string $version
      */
     public static function normalizeVersion(string $version): string
     {
@@ -672,7 +667,6 @@ class App
     /**
      * Returns whether the given path is within PHP’s `open_basedir` setting.
      *
-     * @param string $path
      * @since 3.7.34
      */
     public static function isPathAllowed(string $path): bool
@@ -818,7 +812,6 @@ class App
     /**
      * Calls the given closure with all error reporting silenced, and returns its response.
      *
-     * @param Closure|string $callable
      * @param int|null $mask Error levels to suppress, default value NULL indicates all warnings and below.
      * @since 5.0.0
      */
@@ -1344,7 +1337,6 @@ class App
      * Returns all known licensing issues.
      *
      * @param string[]|bool|null $only The issue types to return
-     * @param bool $fetch
      * @return array{0:string,1:string,2:array|null}[]
      * @internal
      */
@@ -1565,7 +1557,6 @@ class App
     /**
      * Returns a hash of the given licensing issues.
      *
-     * @param array $issues
      * @internal
      */
     public static function licensingIssuesHash(array $issues): string
@@ -1595,7 +1586,6 @@ class App
     /**
      * Returns the path for a CP resource by its URI.
      *
-     * @param string $uri
      * @throws InvalidArgumentException
      * @since 5.9.15
      */
@@ -1638,7 +1628,6 @@ class App
     /**
      * Returns the source path for a CP resource by its hash.
      *
-     * @param string $hash
      * @since 4.17.9
      */
     private static function resourceSourcePathByHash(string $hash, AssetManager $assetManager): string|false

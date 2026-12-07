@@ -26,7 +26,6 @@ abstract class Generator
     /**
      * Get content fields for a given context.
      *
-     * @param mixed $context
      */
     protected static function getContentFields(mixed $context): array
     {

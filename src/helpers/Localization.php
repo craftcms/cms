@@ -28,7 +28,6 @@ class Localization
     /**
      * Normalizes a language into the correct format (e.g. `en-US`).
      *
-     * @param string $language
      * @throws InvalidArgumentException if $language is invalid.
      */
     public static function normalizeLanguage(string $language): string
@@ -92,8 +91,6 @@ class Localization
 
     /**
      * Looks for a missing translation string in Yii's core translations.
-     *
-     * @param MissingTranslationEvent $event
      */
     public static function findMissingTranslation(MissingTranslationEvent $event): void
     {

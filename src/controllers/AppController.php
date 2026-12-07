@@ -263,7 +263,6 @@ class AppController extends Controller
      * services (like [DeployBot](https://deploybot.com/) or [DeployPlace](https://deployplace.com/)) to minimize site
      * downtime after a deployment.
      *
-     * @param bool $applyProjectConfigChanges
      * @throws ServerErrorHttpException
      */
     public function actionMigrate(bool $applyProjectConfigChanges = false): Response
@@ -416,8 +415,6 @@ class AppController extends Controller
     /**
      * Displays a licensing issues takeover page.
      *
-     * @param array $issues
-     * @param string $hash
      * @internal
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
@@ -626,7 +623,6 @@ class AppController extends Controller
     /**
      * Returns plugin license info.
      *
-     * @param array|null $pluginLicenses
      */
     private function _pluginLicenseInfo(?array $pluginLicenses = null): array
     {

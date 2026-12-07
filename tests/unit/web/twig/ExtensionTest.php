@@ -1319,9 +1319,6 @@ class ExtensionTest extends TestCase
     }
 
     /**
-     * @param string $renderString
-     * @param array $variables
-     * @param string $expected
      * @throws LoaderError
      * @throws SyntaxError
      * @dataProvider addressFilterDataProvider
@@ -1961,9 +1958,6 @@ class ExtensionTest extends TestCase
 
     /**
      * @dataProvider collectFunctionDataProvider
-     *
-     * @param string $expectedClass
-     * @param array $items
      */
     public function testCollectFunction(string $expectedClass, array $items): void
     {
@@ -2168,10 +2162,6 @@ EOL;
     }
 
     /**
-     * @param string $expectedString
-     * @param string $renderString
-     * @param array $variables
-     * @param string $templateMode
      * @throws LoaderError
      * @throws SyntaxError
      */

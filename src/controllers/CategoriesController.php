@@ -430,8 +430,6 @@ class CategoriesController extends Controller
 
     /**
      * Enforces all Edit Category permissions.
-     *
-     * @param Category $category
      */
     private function _enforceEditCategoryPermissions(Category $category): void
     {
@@ -447,8 +445,6 @@ class CategoriesController extends Controller
 
     /**
      * Populates an Category with post data.
-     *
-     * @param Category $category
      */
     private function _populateCategoryModel(Category $category): void
     {

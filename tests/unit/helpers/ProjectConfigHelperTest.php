@@ -20,8 +20,6 @@ class ProjectConfigHelperTest extends TestCase
 {
     /**
      * @dataProvider packedUnpackedDataProvider
-     * @param array $unpackedData
-     * @param array $packedData
      */
     public function testAssociativeArrayConfigTransforms(array $unpackedData, array $packedData): void
     {
@@ -31,8 +29,6 @@ class ProjectConfigHelperTest extends TestCase
 
     /**
      * @dataProvider cleanupConfigDataProvider
-     * @param array $inputData
-     * @param array $expectedResult
      */
     public function testCleanupConfig(array $inputData, array $expectedResult): void
     {
@@ -41,8 +37,6 @@ class ProjectConfigHelperTest extends TestCase
 
     /**
      * @dataProvider splitIntoComponentsProvider
-     * @param array $inputData
-     * @param array $expectedResult
      */
     public function testSplitIntoComponents(array $inputData, array $expectedResult): void
     {
@@ -51,8 +45,6 @@ class ProjectConfigHelperTest extends TestCase
 
     /**
      * @dataProvider touchDataProvider
-     * @param string $input
-     * @param string $expected
      */
     public function testTouch(string $input, string $expected): void
     {
@@ -81,8 +73,6 @@ class ProjectConfigHelperTest extends TestCase
     }
 
     /**
-     * @param mixed $incomingData
-     * @param string $expectedResult
      * @dataProvider encodeTestDataProvider
      */
     public function testEncodeData(mixed $incomingData, string $expectedResult): void
@@ -94,7 +84,6 @@ class ProjectConfigHelperTest extends TestCase
      * @dataProvider pathSegmentsDataProvider
      *
      * @param string[]|false $expected
-     * @param string $path
      */
     public function testPathSegments(array|false$expected, string $path): void
     {
@@ -108,9 +97,6 @@ class ProjectConfigHelperTest extends TestCase
 
     /**
      * @dataProvider lastPathSegmentDataProvider
-     *
-     * @param string|false $expected
-     * @param string $path
      */
     public function testLastPathSegment(string|false $expected, string $path): void
     {
@@ -124,9 +110,6 @@ class ProjectConfigHelperTest extends TestCase
 
     /**
      * @dataProvider pathWithoutLastSegmentDataProvider
-     *
-     * @param string|null|false $expected
-     * @param string $path
      */
     public function testPathWithoutLastSegment(string|null|false $expected, string $path): void
     {

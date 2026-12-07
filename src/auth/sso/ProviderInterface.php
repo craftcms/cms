@@ -27,8 +27,6 @@ interface ProviderInterface extends ComponentInterface
     /**
      * Handle a request to authenticate against an identity provider
      *
-     * @param Request $request
-     * @param Response $response
      *
      * @throws SsoFailedException
      */
@@ -37,8 +35,6 @@ interface ProviderInterface extends ComponentInterface
     /**
      * Handle the response from an identity provider
      *
-     * @param Request $request
-     * @param Response $response
      *
      * @throws SsoFailedException
      */

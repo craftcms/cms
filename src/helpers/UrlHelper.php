@@ -27,7 +27,6 @@ class UrlHelper
     /**
      * Returns whether a given string appears to be an absolute URL.
      *
-     * @param string $url
      */
     public static function isAbsoluteUrl(string $url): bool
     {
@@ -49,7 +48,6 @@ class UrlHelper
     /**
      * Returns whether a given string appears to be a protocol-relative URL.
      *
-     * @param string $url
      */
     public static function isProtocolRelativeUrl(string $url): bool
     {
@@ -59,7 +57,6 @@ class UrlHelper
     /**
      * Returns whether a given string appears to be a root-relative URL.
      *
-     * @param string $url
      */
     public static function isRootRelativeUrl(string $url): bool
     {
@@ -69,7 +66,6 @@ class UrlHelper
     /**
      * Returns whether a given string appears to be a "full" URL (absolute, root-relative or protocol-relative).
      *
-     * @param string $url
      */
     public static function isFullUrl(string $url): bool
     {
@@ -81,8 +77,6 @@ class UrlHelper
      * would. The base URL defaults to the current site’s base URL. The URL is returned as it is when it’s already
      * absolute, when the base URL isn’t absolute, or when either can’t be parsed.
      *
-     * @param string $url
-     * @param string|null $baseUrl
      * @since 5.12.2
      */
     public static function absoluteUrl(string $url, ?string $baseUrl = null): string
@@ -106,7 +100,6 @@ class UrlHelper
      * Param names and values will be encoded, except for `{` and `}` characters.
      * Path param values will also preserve `/` characters.
      *
-     * @param array $params
      * @since 3.3.0
      */
     public static function buildQuery(array $params): string
@@ -138,8 +131,6 @@ class UrlHelper
     /**
      * Returns a URL with additional query string parameters.
      *
-     * @param string $url
-     * @param array|string $params
      */
     public static function urlWithParams(string $url, array|string $params): string
     {
@@ -170,8 +161,6 @@ class UrlHelper
     /**
      * Removes a query string param from a URL.
      *
-     * @param string $url
-     * @param string $param
      * @since 3.2.2
      */
     public static function removeParam(string $url, string $param): string
@@ -182,7 +171,6 @@ class UrlHelper
     /**
      * Removes query string params from a URL.
      *
-     * @param string $url
      * @param string[] $params
      * @since 5.11.0
      */
@@ -209,7 +197,6 @@ class UrlHelper
     /**
      * Removes all query string params from a URL.
      *
-     * @param string $url
      * @param string[] $except Any params that should be left alone
      * @since 5.11.0
      */
@@ -242,8 +229,6 @@ class UrlHelper
     /**
      * Returns a URL with a 'token' query string param set to a given token.
      *
-     * @param string $url
-     * @param string $token
      * @param bool $cp Whether this is for a control panel URL
      */
     public static function urlWithToken(string $url, string $token, bool $cp = false): string
@@ -284,7 +269,6 @@ class UrlHelper
     /**
      * Encodes a URL’s query string param values, except for `/`, `{`, and `}` characters.
      *
-     * @param string $url
      * @since 3.7.24
      */
     public static function encodeParams(string $url): string
@@ -296,7 +280,6 @@ class UrlHelper
     /**
      * Encodes non-alphanumeric characters in a URL, except reserved characters and already-encoded characters.
      *
-     * @param string $url
      * @since 5.5.0
      */
     public static function encodeUrl(string $url): string
@@ -316,7 +299,6 @@ class UrlHelper
     /**
      * Returns a root-relative URL based on the given URL.
      *
-     * @param string $url
      * @since 3.1.11
      */
     public static function rootRelativeUrl(string $url): string
@@ -336,9 +318,7 @@ class UrlHelper
     /**
      * Returns either a control panel or a site URL, depending on the request type.
      *
-     * @param string $path
      * @param array|string|false|null $params The query params to add to the URL. If `false`, any existing params will be removed.
-     * @param string|null $scheme
      * @param bool|null $showScriptName Whether the script name (index.php) should be included in the URL.
      * By default (null) it will defer to the `omitScriptNameInUrls` config setting.
      */
@@ -381,9 +361,6 @@ class UrlHelper
     /**
      * Returns a control panel URL.
      *
-     * @param string $path
-     * @param array|string|null $params
-     * @param string|null $scheme
      */
     public static function cpUrl(string $path = '', array|string|null $params = null, ?string $scheme = null): string
     {
@@ -401,10 +378,6 @@ class UrlHelper
     /**
      * Returns a site URL.
      *
-     * @param string $path
-     * @param array|string|null $params
-     * @param string|null $scheme
-     * @param int|null $siteId
      * @throws Exception if|null $siteId is invalid
      */
     public static function siteUrl(string $path = '', array|string|null $params = null, ?string $scheme = null, ?int $siteId = null): string
@@ -451,8 +424,6 @@ class UrlHelper
     }
 
     /**
-     * @param string $path
-     * @param array|string|null $params
      * @param string|null $scheme The scheme to use ('http' or 'https'). If empty, the scheme used for the current
      * request will be used.
      * @param bool $showScriptName Whether the script name (index.php) should be included in the URL. Note that
@@ -665,7 +636,6 @@ class UrlHelper
     /**
      * Parses a URL for the host info.
      *
-     * @param string $url
      */
     public static function hostInfo(string $url): string
     {
@@ -692,7 +662,6 @@ class UrlHelper
     /**
      * Prepends the control panel trigger onto the given path.
      *
-     * @param string $path
      * @since 3.5.0
      */
     public static function prependCpTrigger(string $path): string
@@ -703,12 +672,6 @@ class UrlHelper
     /**
      * Returns a URL.
      *
-     * @param string $path
-     * @param array|string|null $params
-     * @param string|null $scheme
-     * @param bool $cpUrl
-     * @param bool|null $showScriptName
-     * @param bool $addToken
      */
     private static function _createUrl(
         string $path,
@@ -823,9 +786,6 @@ class UrlHelper
     /**
      * Rebuilds a URL with params and a fragment.
      *
-     * @param string $url
-     * @param array $params
-     * @param string|null $fragment
      */
     private static function _buildUrl(string $url, array $params, ?string $fragment): string
     {
@@ -843,7 +803,6 @@ class UrlHelper
     /**
      * Normalizes query string params.
      *
-     * @param string|array|null $params
      */
     private static function _normalizeParams(array|string|null $params): array
     {
@@ -874,7 +833,6 @@ class UrlHelper
     /**
      * Extracts the params and fragment from a given URL, and merges those with another set of params.
      *
-     * @param string $url
      */
     private static function _extractParams(string $url): array
     {

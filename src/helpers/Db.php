@@ -203,7 +203,6 @@ class Db
     /**
      * Returns the minimum number allowed for a given column type.
      *
-     * @param string $columnType
      * @return int|false The min allowed number, or false if it can't be determined
      */
     public static function getMinAllowedValueForNumericColumn(string $columnType): int|false
@@ -221,7 +220,6 @@ class Db
     /**
      * Returns the maximum number allowed for a given column type.
      *
-     * @param string $columnType
      * @return int|false The max allowed number, or false if it can't be determined
      */
     public static function getMaxAllowedValueForNumericColumn(string $columnType): int|false
@@ -239,9 +237,6 @@ class Db
     /**
      * Returns a number column type, taking the min, max, and number of decimal points into account.
      *
-     * @param int|null $min
-     * @param int|null $max
-     * @param int|null $decimals
      * @throws Exception if no column types can contain this
      */
     public static function getNumericalColumnType(?int $min = null, ?int $max = null, ?int $decimals = null): string
@@ -324,7 +319,6 @@ class Db
     /**
      * Given a length of a piece of content, returns the underlying database column type to use for saving.
      *
-     * @param int $contentLength
      * @param Connection|null $db The database connection
      * @throws Exception if using an unsupported connection type
      */
@@ -357,7 +351,6 @@ class Db
     /**
      * Parses a column type definition and returns just the column type, if it can be determined.
      *
-     * @param string $columnType
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -371,7 +364,6 @@ class Db
     /**
      * Parses a column type definition and returns just the column length/size.
      *
-     * @param string $columnType
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -385,7 +377,6 @@ class Db
     /**
      * Parses a decimal column type definition and returns just the column precision and scale.
      *
-     * @param string $columnType
      * @return array{0:int,1:int}|null
      * @since 5.2.2
      */
@@ -401,7 +392,6 @@ class Db
     /**
      * Returns a simplified version of a given column type.
      *
-     * @param string $columnType
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -425,8 +415,6 @@ class Db
     /**
      * Returns whether two column type definitions are relatively compatible with each other.
      *
-     * @param string $typeA
-     * @param string $typeB
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -436,7 +424,6 @@ class Db
     /**
      * Returns whether the given column type is numeric.
      *
-     * @param string $columnType
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -446,7 +433,6 @@ class Db
     /**
      * Returns whether the given column type is textual.
      *
-     * @param string $columnType
      */
     public static function isTextualColumnType(string $columnType): bool
     {
@@ -464,7 +450,6 @@ class Db
      * - an array of column names (optionally prefixed with a table name) set to `SORT_ASC` or `SORT_DESC`, and/or
      *   [[ExpressionInterface]] objects
      *
-     * @param mixed $orderBy
      * @since 5.11.6
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
@@ -1032,8 +1017,6 @@ class Db
     /**
      * Returns whether a given DB connection’s schema supports a column type.
      *
-     * @param string $type
-     * @param Connection|null $db
      * @throws NotSupportedException
      */
     public static function isTypeSupported(string $type, ?Connection $db = null): bool
@@ -1411,8 +1394,6 @@ class Db
     /**
      * Returns the `id` of a row in the given table by its `uid`.
      *
-     * @param string $table
-     * @param string $uid
      * @param Connection|null $db The database connection to use
      * @since 3.1.0
      */
@@ -1434,7 +1415,6 @@ class Db
     /**
      * Returns an array `uid`:`id` pairs from a given table, by their `uid`s.
      *
-     * @param string $table
      * @param string[] $uids
      * @param Connection|null $db The database connection to use
      * @return int[]
@@ -1456,8 +1436,6 @@ class Db
     /**
      * Returns the `uid` of a row in the given table by its `id`.
      *
-     * @param string $table
-     * @param int $id
      * @param Connection|null $db The database connection to use
      * @since 3.1.0
      */
@@ -1479,7 +1457,6 @@ class Db
     /**
      * Returns an array `id`:`uid` pairs from a given table, by their `id`s.
      *
-     * @param string $table
      * @param int[] $ids
      * @param Connection|null $db The database connection to use
      * @return string[]
@@ -1501,7 +1478,6 @@ class Db
     /**
      * Parses a DSN string and returns an array with the `driver` and any driver params, or just a single key.
      *
-     * @param string $dsn
      * @param string|null $key The key that is needed from the DSN, if only one param is needed.
      * @return array|string|false The full array, or the specific key value, or `false` if `$key` is a param that
      * doesn’t exist in the DSN string.
@@ -1550,7 +1526,6 @@ class Db
      * This could return `false` if MySQL’s time zone tables haven’t been populated yet. See
      * https://dev.mysql.com/doc/refman/5.7/en/time-zone-support.html for more info.
      *
-     * @param Connection|null $db
      * @since 3.6.16
      */
     public static function supportsTimeZones(?Connection $db = null): bool
@@ -1577,7 +1552,6 @@ class Db
      * return craft\helpers\Db::url2config($url);
      * ```
      *
-     * @param string $url
      * @since 3.4.0
      */
     public static function url2config(string $url): array
@@ -1733,10 +1707,6 @@ class Db
         return $op;
     }
 
-    /**
-     * @param string $column
-     * @param array $values
-     */
     private static function _inCondition(string $column, array $values): array
     {
         return [
@@ -1806,9 +1776,6 @@ class Db
     /**
      * Starts a new batch query for batch() and each().
      *
-     * @param QueryInterface $query
-     * @param int $batchSize
-     * @param bool $each
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {
@@ -1931,7 +1898,6 @@ class Db
     /**
      * Returns a table name with curly brackets and percent sign removed.
      *
-     * @param string $name
      * @since 4.4.0
      */
     public static function rawTableShortName(string $name): string

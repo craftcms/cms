@@ -37,8 +37,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSitesByGroupIdDataProvider
-     * @param int $expectedCount
-     * @param int $groupId
      */
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
@@ -86,8 +84,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSiteByIdDataProvider
-     * @param bool $expectedNotEmpty
-     * @param int $id
      */
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
@@ -107,8 +103,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSiteByHandleDataProvider
-     * @param bool $expectedNotEmpty
-     * @param string $handle
      */
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
@@ -128,8 +122,6 @@ class SitesTest extends TestCase
 
     /**
      * @dataProvider getSitesByLanguageDataProvider
-     * @param int $expectedCount
-     * @param string $language
      */
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {

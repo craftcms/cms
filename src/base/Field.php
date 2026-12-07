@@ -1343,7 +1343,6 @@ JS, [
     /**
      * Returns whether this is the first time the element’s content has been edited.
      *
-     * @param ElementInterface|null $element
      */
     protected function isFresh(?ElementInterface $element = null): bool
     {

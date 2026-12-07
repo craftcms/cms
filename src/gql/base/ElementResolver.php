@@ -30,10 +30,6 @@ abstract class ElementResolver extends Resolver
     /**
      * Resolve an element query to a single result.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
      */
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -55,10 +51,6 @@ abstract class ElementResolver extends Resolver
     /**
      * Resolve an element query to a total count of elements.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param array|null $context
-     * @param ResolveInfo $resolveInfo
      */
     public static function resolveCount(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): mixed
     {
@@ -69,10 +61,6 @@ abstract class ElementResolver extends Resolver
     /**
      * Prepare an element query for given resolution argument set.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param array|null $context
-     * @param ResolveInfo $resolveInfo
      */
     protected static function prepareElementQuery(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): ElementQuery|ElementCollection
     {

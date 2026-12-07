@@ -48,8 +48,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider buildQueryDataProvider
-     * @param string $expected
-     * @param array $params
      */
     public function testBuildQuery(string $expected, array $params): void
     {
@@ -58,8 +56,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider isRootRelativeUrlDataProvider
-     * @param string $url
-     * @param bool $expected
      */
     public function testIsRootRelativeUrl(bool $expected, string $url): void
     {
@@ -68,8 +64,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider isAbsoluteUrlDataProvider
-     * @param bool $expected
-     * @param string $url
      */
     public function testIsAbsoluteUrl(bool $expected, string $url): void
     {
@@ -78,8 +72,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider isFulUrlDataProvider
-     * @param bool $expected
-     * @param string $url
      */
     public function testIsFullUrl(bool $expected, string $url): void
     {
@@ -92,10 +84,6 @@ class UrlHelperTest extends TestCase
      * the cpTrigger variable inst easily accessible in the dataProvider methods.
      *
      * @dataProvider cpUrlCreationDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array $params
-     * @param string $scheme
      */
     public function testCpUrlCreation(string $expected, string $path, array $params, string $scheme = 'https'): void
     {
@@ -116,9 +104,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider urlWithSchemeDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $scheme
      */
     public function testUrlWithScheme(string $expected, string $url, string $scheme): void
     {
@@ -127,9 +112,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider urlWithTokenDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $token
      */
     public function testUrlWithToken(string $expected, string $url, string $token): void
     {
@@ -139,9 +121,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider urlWithParametersDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param array|string $params
      */
     public function testUrlWithParams(string $expected, string $url, array|string $params): void
     {
@@ -150,8 +129,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider stripQueryStringDataProvider
-     * @param string $expected
-     * @param string $url
      */
     public function testStripQueryString(string $expected, string $url): void
     {
@@ -160,9 +137,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider removeParamDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $param
      */
     public function testRemoveParam(string $expected, string $url, string $param): void
     {
@@ -171,8 +145,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider removeParamsDataProvider
-     * @param string $expected
-     * @param string $url
      * @param string[] $params
      */
     public function testRemoveParams(string $expected, string $url, array $params): void
@@ -182,8 +154,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider removeAllParamsDataProvider
-     * @param string $expected
-     * @param string $url
      * @param string[] $except
      */
     public function testRemoveAllParams(string $expected, string $url, array $except = []): void
@@ -211,8 +181,6 @@ class UrlHelperTest extends TestCase
      * Tests the UrlHelper::rootRelativeUrl() method.
      *
      * @dataProvider rootRelativeUrlDataProvider
-     * @param string $url
-     * @param string $expected
      */
     public function testRootRelativeUrl(string $expected, string $url): void
     {
@@ -223,9 +191,6 @@ class UrlHelperTest extends TestCase
      * Tests the UrlHelper::absoluteUrl() method.
      *
      * @dataProvider absoluteUrlDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string|null $baseUrl
      */
     public function testAbsoluteUrl(string $expected, string $url, ?string $baseUrl): void
     {
@@ -236,11 +201,6 @@ class UrlHelperTest extends TestCase
      * Tests the UrlHelper::url() method.
      *
      * @dataProvider urlFunctionDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array|string|false|null $params
-     * @param string|null $scheme
-     * @param bool|null $showScriptName
      */
     public function testUrlFunction(string $expected, string $path = '', array|string|false|null $params = null, ?string $scheme = null, ?bool $showScriptName = null): void
     {
@@ -251,8 +211,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider hostInfoDataProvider
-     * @param string $expected
-     * @param string $url
      */
     public function testHostInfoRetrieval(string $expected, string $url): void
     {
@@ -276,11 +234,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * @dataProvider siteUrlDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array|string|null $params
-     * @param string|null $scheme
-     * @param int|null $siteId
      */
     public function testSiteUrl(string $expected, string $path, array|string|null $params = null, ?string $scheme = null, ?int $siteId = null): void
     {
@@ -901,8 +854,6 @@ class UrlHelperTest extends TestCase
     /**
      * Swaps URL tokens.
      *
-     * @param string $url
-     * @param string $scheme
      */
     private function _prepExpectedUrl(string $url, string $scheme): string
     {

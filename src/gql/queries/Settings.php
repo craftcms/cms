@@ -124,7 +124,6 @@ class Settings extends Query
      * Filters the given models by the query arguments.
      *
      * @param Model[] $models
-     * @param array $arguments
      * @return Model[]
      */
     private static function filter(array $models, array $arguments): array

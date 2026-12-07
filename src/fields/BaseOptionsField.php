@@ -448,10 +448,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Check if given option should be marked as selected.
      *
-     * @param array $option
-     * @param mixed $value
-     * @param array $selectedValues
-     * @param bool $selectedBlankOption
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
@@ -768,7 +764,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Base64-encodes a value.
      *
-     * @param OptionData|MultiOptionsFieldData|string|null $value
      * @since 4.0.6
      */
     protected function encodeValue(OptionData|MultiOptionsFieldData|string|null $value): string|array|null

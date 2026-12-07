@@ -173,7 +173,6 @@ class FieldLayout extends Model
     /**
      * Creates a new field layout from the given config.
      *
-     * @param array $config
      * @since 3.1.0
      */
     public static function createFromConfig(array $config): self
@@ -683,7 +682,6 @@ class FieldLayout extends Model
     /**
      * Returns whether a field is included in the layout by a callback or its attribute
      *
-     * @param callable|string $filter
      * @since 3.5.0
      */
     public function isFieldIncluded(callable|string $filter): bool
@@ -699,7 +697,6 @@ class FieldLayout extends Model
     /**
      * Returns whether UI Element is included in the field layout.
      *
-     * @param callable $filter
      * @since 5.7.12
      */
     public function isUiElementIncluded(callable $filter): bool
@@ -719,7 +716,6 @@ class FieldLayout extends Model
     /**
      * Returns a field that’s included in the layout by a callback or its attribute name.
      *
-     * @param callable|string $filter
      * @throws InvalidArgumentException if the field isn’t included
      * @since 3.5.0
      */
@@ -746,7 +742,6 @@ class FieldLayout extends Model
     /**
      * Returns all fields in the layout that match a given callback.
      *
-     * @param callable $filter
      * @return BaseField[]
      * @throws InvalidArgumentException if the field isn’t included
      * @since 5.8.0
@@ -822,7 +817,6 @@ class FieldLayout extends Model
     /**
      * Returns a layout element by its UID.
      *
-     * @param string $uid
      * @since 5.0.0
      */
     public function getElementByUid(string $uid): ?FieldLayoutElement
@@ -834,7 +828,6 @@ class FieldLayout extends Model
     /**
      * Returns a layout element by its `layoutElement:<UUID>` key.
      *
-     * @param string $key
      * @since 5.9.0
      */
     public function getElementByKey(string $key): ?FieldLayoutElement
@@ -902,7 +895,6 @@ class FieldLayout extends Model
      *
      * @template T
      * @param class-string<T> $class
-     * @param ElementInterface $element
      * @return T[]
      * @since 4.0.0
      */
@@ -931,7 +923,6 @@ class FieldLayout extends Model
      *
      * @template T of FieldLayoutElement
      * @param class-string<T> $class
-     * @param ElementInterface $element
      * @return T|null The layout element, or `null` if none were found
      * @since 4.0.0
      */
@@ -965,7 +956,6 @@ class FieldLayout extends Model
     /**
      * Returns the visible layout elements representing custom fields, taking conditions into account.
      *
-     * @param ElementInterface $element
      * @return CustomField[]
      * @since 4.1.4
      */
@@ -989,7 +979,6 @@ class FieldLayout extends Model
     /**
      * Returns the editable layout elements representing custom fields, taking conditions into account.
      *
-     * @param ElementInterface $element
      * @return CustomField[]
      * @since 5.9.4
      */
@@ -1053,7 +1042,6 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields included in the layout, taking visibility conditions into account.
      *
-     * @param ElementInterface $element
      * @return FieldInterface[]
      * @since 4.0.0
      */
@@ -1065,7 +1053,6 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields included in the layout, taking editability conditions into account.
      *
-     * @param ElementInterface $element
      * @return FieldInterface[]
      * @since 5.7.0
      */
@@ -1120,8 +1107,6 @@ class FieldLayout extends Model
     /**
      * Returns the card body HTML for a given card element key.
      *
-     * @param string $key
-     * @param ElementInterface $element
      * @param int $size The maximum width and height the thumbnail should have.
      * @since 5.9.6
      */
@@ -1179,7 +1164,6 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields that should be used in element card bodies.
      *
-     * @param ElementInterface|null $element
      * @return BaseField[]
      * @since 5.0.0
      * @deprecated in 5.9.0
@@ -1223,7 +1207,6 @@ class FieldLayout extends Model
     /**
      * Returns the fields and attributes that should be used in element card bodies in the correct order.
      *
-     * @param ElementInterface|null $element
      * @param array $cardElements (deprecated)
      * @return array<string,array{html:string}>
      * @since 5.5.0
@@ -1247,8 +1230,6 @@ class FieldLayout extends Model
     /**
      * Returns the card body HTML for a given card element key.
      *
-     * @param string $key
-     * @param ElementInterface|null $element
      * @since 5.9.0
      */
     public function getCardBodyHtmlForElement(string $key, ?ElementInterface $element = null): ?string
@@ -1369,8 +1350,6 @@ class FieldLayout extends Model
     }
 
     /**
-     * @param callable|null $filter
-     * @param ElementInterface|null $element
      * @return FieldInterface[]
      */
     private function _customFields(?callable $filter = null, ?ElementInterface $element = null): array
@@ -1573,19 +1552,11 @@ class FieldLayout extends Model
         return $form;
     }
 
-    /**
-     * @param callable $filter
-     * @param ElementInterface|null $element
-     */
     private function _element(callable $filter, ?ElementInterface $element = null): ?FieldLayoutElement
     {
         return $this->_elements($filter, $element)->current();
     }
 
-    /**
-     * @param callable|null $filter
-     * @param ElementInterface|null $element
-     */
     private function _elements(?callable $filter = null, ?ElementInterface $element = null): Generator
     {
         foreach ($this->getTabs() as $tab) {

@@ -75,7 +75,6 @@ class Asset extends Mutation
     /**
      * Create the per-volume save mutation.
      *
-     * @param Volume $volume
      * @throws InvalidConfigException
      */
     public static function createSaveMutation(Volume $volume): array

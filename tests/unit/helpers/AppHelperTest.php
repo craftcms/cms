@@ -66,11 +66,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider envConfigDataProvider
-     *
-     * @param mixed $expected
-     * @param string $paramName
-     * @param string $overrideName
-     * @param mixed $overrideValue
      */
     public function testEnvConfig(mixed $expected, string $paramName, string $overrideName, mixed $overrideValue): void
     {
@@ -150,8 +145,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider parseBooleanEnvDataProvider
-     * @param bool|null $expected
-     * @param mixed $value
      */
     public function testParseBooleanEnv(?bool $expected, mixed $value, array $values = []): void
     {
@@ -164,8 +157,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider normalizeBooleanValueDataProvider
-     * @param bool|null $expected
-     * @param mixed $value
      */
     public function testNormalizeBooleanEnv(?bool $expected, mixed $value): void
     {
@@ -225,8 +216,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider editionHandleDataProvider
-     * @param string|false $expected
-     * @param int $edition
      */
     public function testEditionHandle(string|false $expected, int $edition): void
     {
@@ -240,8 +229,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider editionNameDataProvider
-     * @param string|false $expected
-     * @param int $edition
      */
     public function testEditionName(string|false $expected, int $edition): void
     {
@@ -255,8 +242,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider editionIdByHandleDataProvider
-     * @param int|false $expected
-     * @param string $handle
      */
     public function testEditionIdByHandle(int|false $expected, string $handle): void
     {
@@ -270,8 +255,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider validEditionsDataProvider
-     * @param bool $expected
-     * @param mixed $edition
      */
     public function testIsValidEdition(bool $expected, mixed $edition): void
     {
@@ -288,8 +271,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider normalizeVersionDataProvider
-     * @param string $expected
-     * @param string $version
      */
     public function testNormalizeVersion(string $expected, string $version): void
     {
@@ -333,8 +314,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider phpSizeToBytesDataProvider
-     * @param int|float $expected
-     * @param string $value
      */
     public function testPhpSizeToBytes(int|float $expected, string $value): void
     {
@@ -343,8 +322,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider humanizeClassDataProvider
-     * @param string $expected
-     * @param string $class
      * @phpstan-param class-string $class
      */
     public function testHumanizeClass(string $expected, string $class): void
@@ -438,8 +415,6 @@ class AppHelperTest extends TestCase
 
     /**
      * @dataProvider configsDataProvider
-     * @param string $method
-     * @param array $desiredConfig
      */
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
@@ -716,10 +691,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

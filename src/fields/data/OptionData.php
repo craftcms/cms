@@ -59,11 +59,6 @@ class OptionData implements Serializable
 
     /**
      * Constructor
-     *
-     * @param string|null $label
-     * @param string|null $value
-     * @param bool $selected
-     * @param bool $valid
      */
     public function __construct(
         ?string $label,

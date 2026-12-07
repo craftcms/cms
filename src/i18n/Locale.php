@@ -387,7 +387,6 @@ class Locale extends BaseObject
     /**
      * Sets the locale’s display name.
      *
-     * @param string|null $displayName
      * @since 5.0.0
      */
     public function setDisplayName(?string $displayName): void

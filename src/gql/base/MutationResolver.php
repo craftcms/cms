@@ -39,7 +39,6 @@ abstract class MutationResolver extends Component
      *
      * @param array $data Resolver data
      * @param array $valueNormalizers Data normalizers
-     * @param array $config
      */
     public function __construct(array $data = [], array $valueNormalizers = [], array $config = [])
     {
@@ -50,9 +49,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Set a piece of data to be used by the resolver when resolving.
-     *
-     * @param string $key
-     * @param mixed $value
      */
     public function setResolutionData(string $key, mixed $value): void
     {
@@ -61,9 +57,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Set a data normalizer for an argument to use for data normalization during resolving.
-     *
-     * @param string $argument
-     * @param callable|null $normalizer
      */
     public function setValueNormalizer(string $argument, ?callable $normalizer = null): void
     {
@@ -77,7 +70,6 @@ abstract class MutationResolver extends Component
     /**
      * Return stored resolution data.
      *
-     * @param string $key
      */
     public function getResolutionData(string $key): mixed
     {
@@ -87,8 +79,6 @@ abstract class MutationResolver extends Component
     /**
      * Normalize a value according to stored normalizers.
      *
-     * @param string $argument
-     * @param mixed $value
      */
     protected function normalizeValue(string $argument, mixed $value): mixed
     {
@@ -104,8 +94,6 @@ abstract class MutationResolver extends Component
     /**
      * Check if schema can perform the action on a scope and throw an Exception if not.
      *
-     * @param string $scope
-     * @param string $action
      * @throws Exception if reasons
      */
     protected function requireSchemaAction(string $scope, string $action): void
@@ -118,7 +106,6 @@ abstract class MutationResolver extends Component
     /**
      * Check if the schema has access to the given site and throw an exception if not.
      *
-     * @param int $siteId
      * @throws Error
      * @since 5.10.11
      */
@@ -137,7 +124,6 @@ abstract class MutationResolver extends Component
      * Check if the schema has access to every site the given element (and its canonical element) exists in,
      * and throw an exception if not.
      *
-     * @param ElementInterface $element
      * @throws Error
      * @since 5.11.6
      */

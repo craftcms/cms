@@ -121,7 +121,6 @@ class Icons extends Component
     /**
      * Returns a custom icon set by its handle.
      *
-     * @param string $handle
      */
     public function getIconSetByHandle(string $handle): ?IconSet
     {

@@ -79,8 +79,6 @@ class Drafts extends Component
     /**
      * Returns drafts for a given element ID that the current user is allowed to edit
      *
-     * @param ElementInterface $element
-     * @param string|null $permission
      * @return ElementInterface[]
      */
     public function getEditableDrafts(ElementInterface $element, ?string $permission = null): array
@@ -239,11 +237,6 @@ SQL,
     /**
      * Saves an element as a draft.
      *
-     * @param ElementInterface $element
-     * @param int|null $creatorId
-     * @param string|null $name
-     * @param string|null $notes
-     * @param bool $markAsSaved
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
@@ -378,7 +371,6 @@ SQL,
     /**
      * Removes draft data from the given draft.
      *
-     * @param ElementInterface $draft
      * @throws InvalidElementException
      * @since 4.0.0
      */
@@ -475,12 +467,6 @@ SQL,
     /**
      * Creates a new row in the `drafts` table.
      *
-     * @param string|null $name
-     * @param string|null $notes
-     * @param int|null $creatorId
-     * @param int|null $canonicalId
-     * @param bool $trackChanges
-     * @param bool $provisional
      * @return int The new draft ID
      * @throws DbException
      * @since 3.6.4

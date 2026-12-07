@@ -32,7 +32,6 @@ abstract class InterfaceType
     /**
      * Resolve an element type name.
      *
-     * @param Element $element
      * @since 3.5.0
      */
     public static function resolveElementTypeName(Element $element): string

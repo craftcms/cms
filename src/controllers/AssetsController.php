@@ -1219,7 +1219,6 @@ class AssetsController extends Controller
     /**
      * Generates a transform.
      *
-     * @param int|null $transformId
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -1391,7 +1390,6 @@ class AssetsController extends Controller
     }
 
     /**
-     * @param UploadedFile $uploadedFile
      * @throws UploadFailedException
      */
     private function _getUploadedFileTempPath(UploadedFile $uploadedFile): string
@@ -1424,7 +1422,6 @@ class AssetsController extends Controller
     /**
      * Generates a fallback transform.
      *
-     * @param string $transform
      * @since 4.4.0
      */
     public function actionGenerateFallbackTransform(string $transform): Response

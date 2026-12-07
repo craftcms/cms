@@ -246,8 +246,6 @@ class UserTest extends TestCase
 
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     *
-     * @param int|null $returnValue
      */
     private function _sessionGetStub(?int $returnValue)
     {

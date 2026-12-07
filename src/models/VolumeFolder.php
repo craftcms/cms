@@ -120,7 +120,6 @@ class VolumeFolder extends Model
     /**
      * Sets the filesystem this folder belongs to.
      *
-     * @param FsInterface $fs
      * @since 5.0.0
      */
     public function setFs(FsInterface $fs): void
@@ -204,7 +203,6 @@ class VolumeFolder extends Model
     /**
      * Sets whether the folder has any child folders.
      *
-     * @param bool $value
      * @since 4.4.0
      */
     public function setHasChildren(bool $value)
@@ -243,8 +241,6 @@ class VolumeFolder extends Model
 
     /**
      * Add a child folder manually.
-     *
-     * @param VolumeFolder $folder
      */
     public function addChild(VolumeFolder $folder): void
     {

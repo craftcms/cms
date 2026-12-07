@@ -162,7 +162,6 @@ class Color extends Field implements
     /**
      * Sets the default color
      *
-     * @param string|null $defaultColor
      * @since 5.6.0
      */
     public function setDefaultValue(?string $defaultColor): void

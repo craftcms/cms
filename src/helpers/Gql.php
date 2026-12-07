@@ -157,7 +157,6 @@ class Gql
      * Element conditions and `showInForm` event handlers are evaluated at resolve time instead, via
      * [[guardContentFieldDefinition()]], since handlers may expect an element.
      *
-     * @param FieldInterface $field
      * @internal
      */
     public static function isFieldVisibleToUser(FieldInterface $field): bool
@@ -178,7 +177,6 @@ class Gql
      * Returns whether the current user meets a field layout component’s user condition, like
      * [[FieldLayoutComponent::showInForm()]] checks.
      *
-     * @param FieldLayoutComponent $component
      */
     private static function _meetsUserCondition(FieldLayoutComponent $component): bool
     {
@@ -197,7 +195,6 @@ class Gql
      *
      * Element conditions are evaluated at resolve time instead, via [[populateFieldValues()]].
      *
-     * @param FieldInterface $field
      * @internal
      */
     public static function isFieldEditableByUser(FieldInterface $field): bool
@@ -241,7 +238,6 @@ class Gql
      *
      * The definition is returned as-is if the field’s visibility can’t vary by element.
      *
-     * @param FieldInterface $field
      * @param mixed $definition The field’s GraphQL type or definition config
      * @internal
      */
@@ -286,7 +282,6 @@ class Gql
      * [[ElementInterface::setFieldValuesFromRequest()]]: only fields that are visible and editable for the element are
      * set, and an error is thrown if values were provided for any other fields in its layout.
      *
-     * @param ElementInterface $element
      * @param array $values The field values, indexed by field handle
      * @throws Error if values were provided for fields the user can’t edit
      * @internal
@@ -306,7 +301,6 @@ class Gql
     /**
      * Returns the tab that contains a layout element, if it can be conditional.
      *
-     * @param FieldLayoutElement $layoutElement
      */
     private static function _layoutElementTab(FieldLayoutElement $layoutElement): ?FieldLayoutTab
     {
@@ -331,7 +325,6 @@ class Gql
     /**
      * Returns whether a custom field’s visibility can vary by element.
      *
-     * @param FieldInterface $field
      */
     private static function _visibilityVariesByElement(FieldInterface $field): bool
     {
@@ -357,8 +350,6 @@ class Gql
     /**
      * Returns whether a custom field is visible for an element.
      *
-     * @param ElementInterface $element
-     * @param string $handle
      */
     private static function _isFieldVisibleForElement(ElementInterface $element, string $handle): bool
     {
@@ -384,7 +375,6 @@ class Gql
     /**
      * Return a list of all the actions the current schema is allowed for a given entity.
      *
-     * @param string $entity
      * @param GqlSchema|null $schema The GraphQL schema. If none is provided, the active schema will be used.
      */
     public static function extractEntityAllowedActions(string $entity, ?GqlSchema $schema = null): array
@@ -559,7 +549,6 @@ class Gql
     /**
      * Wrap a GQL object type in a NonNull type.
      *
-     * @param mixed $type
      */
     public static function wrapInNonNull(mixed $type): mixed
     {
@@ -614,9 +603,6 @@ class Gql
     /**
      * Apply directives (if any) to a resolved value according to source and resolve info.
      *
-     * @param mixed $source
-     * @param ResolveInfo $resolveInfo
-     * @param mixed $value
      */
     public static function applyDirectives(mixed $source, ResolveInfo $resolveInfo, mixed $value): mixed
     {
@@ -651,7 +637,6 @@ class Gql
     /**
      * Prepare arguments intended for asset transforms.
      *
-     * @param array $arguments
      * @since 3.5.3
      */
     public static function prepareTransformArguments(array $arguments): array|string
@@ -705,7 +690,6 @@ class Gql
     /**
      * Get a list of all allowed sites by Schema.
      *
-     * @param GqlSchema|null $schema
      * @return Site[]
      * @since 4.0.0
      */
@@ -719,10 +703,6 @@ class Gql
         return array_filter($sites, static fn(Site $site) => in_array($site->uid, $allowedSiteUids, true));
     }
 
-    /**
-     * @param mixed $value
-     * @param array $variableValues
-     */
     private static function _convertArgumentValue(mixed $value, array $variableValues = []): mixed
     {
         if ($value instanceof VariableNode) {
@@ -739,9 +719,6 @@ class Gql
     /**
      * Looking at the resolve information and the source queried, return the field name or it's alias, if used.
      *
-     * @param ResolveInfo $resolveInfo
-     * @param mixed $source
-     * @param array|null $context
      */
     public static function getFieldNameWithAlias(ResolveInfo $resolveInfo, mixed $source, ?array $context): string
     {
@@ -881,7 +858,6 @@ class Gql
     }
 
     /**
-     * @param GqlSchema|null $schema
      * @throws GqlException
      */
     private static function _schema(?GqlSchema $schema): GqlSchema
@@ -902,7 +878,6 @@ class Gql
     /**
      * Returns whether the given GraphQL query looks like an introspection query.
      *
-     * @param string $query
      * @since 5.1.8
      */
     public static function isIntrospectionQuery(string $query): bool
@@ -923,8 +898,6 @@ class Gql
     /**
      * Returns whether the selected GraphQL operation is a mutation.
      *
-     * @param string $query
-     * @param string|null $operationName
      * @since 5.10.12
      */
     public static function isMutation(string $query, ?string $operationName = null): bool

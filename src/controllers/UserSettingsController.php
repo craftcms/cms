@@ -59,8 +59,6 @@ class UserSettingsController extends Controller
     /**
      * Renders a user group’s edit screen.
      *
-     * @param int|null $groupId
-     * @param UserGroup|null $group
      * @since 5.1.0
      */
     public function actionEditGroup(?int $groupId = null, ?UserGroup $group = null): Response

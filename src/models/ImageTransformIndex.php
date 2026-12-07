@@ -157,8 +157,6 @@ class ImageTransformIndex extends Model
 
     /**
      * Sets the transform associated with this index.
-     *
-     * @param ImageTransform $transform
      */
     public function setTransform(ImageTransform $transform): void
     {

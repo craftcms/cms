@@ -92,8 +92,6 @@ class FieldLayoutBehavior extends Behavior
 
     /**
      * Sets the owner's field layout ID.
-     *
-     * @param callable|int|string $id
      */
     public function setFieldLayoutId(callable|int|string $id): void
     {
@@ -142,8 +140,6 @@ class FieldLayoutBehavior extends Behavior
 
     /**
      * Sets the owner's field layout.
-     *
-     * @param FieldLayout $fieldLayout
      */
     public function setFieldLayout(FieldLayout $fieldLayout): void
     {

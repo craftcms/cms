@@ -423,14 +423,6 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
-     *
-     * @param array $requirements
-     * @param array $info
-     * @param string $handle
-     * @param string $from
-     * @param string|null $to
-     * @param string $oldPackageName
-     * @param Update $update
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {
@@ -466,7 +458,6 @@ class UpdateController extends Controller
     /**
      * Installs Composer packages.
      *
-     * @param array $requirements
      */
     private function _performUpdate(array $requirements): bool
     {
@@ -593,13 +584,6 @@ class UpdateController extends Controller
 
     /**
      * Displays info for an update.
-     *
-     * @param string $handle
-     * @param string $from
-     * @param string $to
-     * @param bool $critical
-     * @param string $status
-     * @param string|null $phpConstraint
      */
     private function _outputUpdate(string $handle, string $from, string $to, bool $critical, string $status, ?string $phpConstraint = null): void
     {

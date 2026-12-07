@@ -668,11 +668,6 @@ EOD;
 
     /**
      * Pushes a new job to the proxy queue.
-     *
-     * @param string $id
-     * @param int|null $priority
-     * @param int|null $delay
-     * @param int|null $ttr
      */
     private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr)
     {
@@ -878,7 +873,6 @@ EOD;
     /**
      * Returns a job's status.
      *
-     * @param array|false $payload
      */
     private function _status(array|false $payload): int
     {
@@ -900,9 +894,6 @@ EOD;
     /**
      * Acquires a lock and then executes the provided callback
      *
-     * @param callable $callback
-     * @param int|null $timeout
-     * @param bool $throwException
      * @throws MutexException
      */
     private function _lock(callable $callback, ?int $timeout = null, bool $throwException = true): void
@@ -935,7 +926,6 @@ EOD;
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
      *
-     * @param string $message
      */
     private function _truncateErrorMessage(string $message): string
     {

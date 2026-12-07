@@ -102,8 +102,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Sets the layout this element belongs to.
-     *
-     * @param FieldLayout $layout
      */
     public function setLayout(FieldLayout $layout): void
     {
@@ -313,7 +311,6 @@ abstract class FieldLayoutComponent extends Model
      *
      * This will only be called if the field layout component has been saved with a [[uid|UUID]] already.
      *
-     * @param ElementInterface|null $element
      * @since 4.0.0
      */
     public function showInForm(?ElementInterface $element = null): bool

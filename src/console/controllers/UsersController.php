@@ -608,8 +608,6 @@ class UsersController extends Controller
     /**
      * Removes auth method for a specific user.
      *
-     * @param AuthMethodInterface $method
-     * @param User $user
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

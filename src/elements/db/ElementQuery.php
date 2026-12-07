@@ -1206,8 +1206,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @param $value
-     * @param $currentValue
      * @throws NotSupportedException
      */
     private function _andRelatedToCriteria($value, $currentValue): mixed
@@ -1903,7 +1901,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @param YiiConnection|null $db
      * @return ElementCollection<TKey,TElement>
      */
     public function collect(?YiiConnection $db = null): ElementCollection
@@ -2212,7 +2209,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Prepares the element query and returns its subquery (which determines what elements will be returned).
      *
-     * @param QueryBuilder|null $builder
      * @since 4.0.3
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
@@ -2718,7 +2714,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Combines the given condition with an alternative condition if there are any relevant placeholder elements.
      *
-     * @param mixed $condition
      */
     private function _placeholderCondition(mixed $condition): mixed
     {
@@ -2927,9 +2922,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Get query conditions for generated fields
      *
-     * @param array $generatedFieldsByHandle
-     * @param CustomFieldBehavior $fieldAttributes
-     * @param array $fieldsByHandle
      * @param bool $checkCustomField whether to check if the custom field with that handle exists
      */
     private function _conditionsForGeneratedFields(
@@ -3544,7 +3536,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Applies the 'fixedOrder' and 'orderBy' params to the query being prepared.
      *
-     * @param YiiConnection $db
      * @throws Exception if the DB connection doesn't support fixed ordering
      * @throws QueryAbortedException
      */
@@ -3735,8 +3726,6 @@ class ElementQuery extends Query implements ElementQueryInterface
 
     /**
      * Applies the 'unique' param to the query being prepared
-     *
-     * @param YiiConnection $db
      */
     private function _applyUniqueParam(YiiConnection $db): void
     {
@@ -3884,7 +3873,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Converts found rows into element instances
      *
-     * @param array $rows
      * @return array|ElementInterface[]
      */
     private function _createElements(array $rows): array

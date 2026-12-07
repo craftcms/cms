@@ -77,7 +77,6 @@ class MockElementQuery extends ElementQuery
     /**
      * Set the return values.
      *
-     * @param array $values
      */
     public function setReturnValues(array $values = []): static
     {

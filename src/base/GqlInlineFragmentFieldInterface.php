@@ -18,7 +18,6 @@ interface GqlInlineFragmentFieldInterface
     /**
      * Returns a GraphQL fragment by its GraphQL fragment name.
      *
-     * @param string $fragmentName
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface;
 }

@@ -38,7 +38,6 @@ interface ElementConditionRuleInterface extends ConditionRuleInterface
     /**
      * Returns whether the given element matches the condition rule.
      *
-     * @param ElementInterface $element
      */
     public function matchElement(ElementInterface $element): bool;
 }

@@ -159,7 +159,6 @@ class Utilities extends Component
     /**
      * Returns a utility class by its ID
      *
-     * @param string $id
      * @return class-string<UtilityInterface>|null
      */
     public function getUtilityTypeById(string $id): ?string

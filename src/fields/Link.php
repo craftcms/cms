@@ -597,8 +597,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     /**
      * Localize the value of the link field when linking to an element.
      *
-     * @param LinkData $value
-     * @param ElementInterface $element
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {

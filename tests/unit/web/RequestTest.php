@@ -222,9 +222,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
      */
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
@@ -301,10 +298,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getUserIpDataProvider
-     * @param string|null $expected
-     * @param string|null $headerName
-     * @param string|null $headerValue
-     * @param int $filterOptions
      */
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
@@ -317,8 +310,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
      */
     public function testGetClientOs(string $expected, string $userAgent): void
     {
@@ -382,10 +373,6 @@ class RequestTest extends TestCase
 
     /**
      * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
      * @throws ReflectionException
      */
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
@@ -569,9 +556,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -580,7 +564,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string $token
      * @throws ReflectionException
      */
     private function _isCsrfValidForUser(string $token): mixed

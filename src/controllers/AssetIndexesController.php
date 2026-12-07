@@ -257,7 +257,6 @@ class AssetIndexesController extends Controller
     /**
      * Prepare session data for transport.
      *
-     * @param AssetIndexingSession $indexingSession
      */
     private function prepareSessionData(AssetIndexingSession $indexingSession): array
     {

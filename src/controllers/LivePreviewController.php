@@ -77,8 +77,6 @@ class LivePreviewController extends Controller
     /**
      * Renders a page for Live Preview.
      *
-     * @param string $previewAction
-     * @param int $userId
      * @throws BadRequestHttpException
      * @throws InvalidRouteException
      * @throws ServerErrorHttpException

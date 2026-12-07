@@ -36,7 +36,6 @@ interface BaseFsInterface
     /**
      * Return the file size.
      *
-     * @param string $uri
      * @throws FsException
      */
     public function getFileSize(string $uri): int;
@@ -44,7 +43,6 @@ interface BaseFsInterface
     /**
      * Returns the last time the file was modified.
      *
-     * @param string $uri
      * @throws FsException
      */
     public function getDateModified(string $uri): int;
@@ -115,7 +113,6 @@ interface BaseFsInterface
     /**
      * Gets a stream ready for reading by a file's URI.
      *
-     * @param string $uriPath
      * @return resource
      * @throws FsException if a stream cannot be created
      */

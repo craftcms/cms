@@ -197,7 +197,6 @@ JS, [
     /**
      * Returns whether the group has permission to perform a given action.
      *
-     * @param string $permission
      */
     public function can(string $permission): bool
     {

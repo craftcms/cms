@@ -170,7 +170,6 @@ class GqlToken extends Model
     /**
      * Sets the schema for this token.
      *
-     * @param GqlSchema $schema
      * @since 3.5.0
      */
     public function setSchema(GqlSchema $schema): void

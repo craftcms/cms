@@ -156,8 +156,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @param array $messages
-     * @param string $level
      * @phpstan-param LogLevel::* $level
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
@@ -211,7 +209,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @param string $name
      * @throws InvalidConfigException
      */
     public function setName(string $name): void
@@ -232,7 +229,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets whether the log target should allow line breaks.
      *
-     * @param bool $allowLineBreaks
      * @throws InvalidConfigException
      */
     public function setAllowLineBreaks(bool $allowLineBreaks): void
@@ -253,7 +249,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log level.
      *
-     * @param string|null $level
      * @throws InvalidConfigException
      */
     public function setLevel(?string $level): void
@@ -274,7 +269,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the maximum number of log files to store.
      *
-     * @param int $maxFiles
      * @throws InvalidConfigException
      */
     public function setMaxFiles(int $maxFiles): void
@@ -295,7 +289,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets whether logs should show microseconds in timestamps.
      *
-     * @param bool $useMicrosecondTimestamps
      * @throws InvalidConfigException
      */
     public function setUseMicrosecondTimestamps(bool $useMicrosecondTimestamps): void
@@ -316,7 +309,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log formatter.
      *
-     * @param FormatterInterface|null $formatter
      * @throws InvalidConfigException
      */
     public function setFormatter(?FormatterInterface $formatter): void
@@ -337,7 +329,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log processor.
      *
-     * @param ProcessorInterface|null $processor
      * @throws InvalidConfigException
      */
     public function setProcessor(?ProcessorInterface $processor): void

@@ -40,7 +40,6 @@ class UserActionCest
     public ?User $currentUser = null;
 
     /**
-     * @param FunctionalTester $I
      * @throws Throwable
      * @throws WrongEditionException
      * @throws Exception

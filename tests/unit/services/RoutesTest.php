@@ -31,11 +31,6 @@ class RoutesTest extends TestCase
 
     /**
      * @dataProvider saveRouteDataProvider
-     * @param array $expected
-     * @param array $uriParts
-     * @param string $template
-     * @param string|null $siteUid
-     * @param string|null $routeUid
      */
     public function testSaveRoute(array $expected, array $uriParts, string $template, ?string $siteUid = null, ?string $routeUid = null): void
     {

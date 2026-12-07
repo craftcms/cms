@@ -282,7 +282,6 @@ JS, [
     /**
      * Returns an element query that will fetch the element the field is supposed to link to.
      *
-     * @param string|null $value
      * @since 5.6.0
      */
     public function elementQuery(?string $value): ?ElementQueryInterface
@@ -318,7 +317,6 @@ JS, [
     /**
      * Returns an Element that the field is supposed to link to.
      *
-     * @param string|null $value
      * @throws SiteNotFoundException
      */
     public function element(?string $value): ?ElementInterface

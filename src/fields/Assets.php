@@ -321,8 +321,6 @@ class Assets extends BaseRelationField
 
     /**
      * Validates the files to make sure they are one of the allowed file kinds.
-     *
-     * @param ElementInterface $element
      */
     public function validateFileType(ElementInterface $element): void
     {
@@ -360,8 +358,6 @@ class Assets extends BaseRelationField
 
     /**
      * Validates the files to make sure they are under the allowed max file size.
-     *
-     * @param ElementInterface $element
      */
     public function validateFileSize(ElementInterface $element): void
     {
@@ -443,7 +439,6 @@ class Assets extends BaseRelationField
     /**
      * Resolve source path for uploading for this field.
      *
-     * @param ElementInterface|null $element
      */
     public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
     {
@@ -849,7 +844,6 @@ class Assets extends BaseRelationField
     /**
      * Returns any files that were uploaded to the field.
      *
-     * @param ElementInterface $element
      */
     private function _getUploadedFiles(ElementInterface $element): array
     {
@@ -924,9 +918,6 @@ class Assets extends BaseRelationField
     /**
      * Finds a volume folder by a source key and (dynamic?) subpath.
      *
-     * @param string $sourceKey
-     * @param string|null $subpath
-     * @param ElementInterface|null $element
      * @param bool $createDynamicFolders whether missing folders should be created in the process
      * @throws InvalidSubpathException if the subpath cannot be parsed in full
      * @throws InvalidFsException if the volume root folder doesn’t exist
@@ -977,7 +968,6 @@ class Assets extends BaseRelationField
     /**
      * Returns the upload folder that should be used for an element.
      *
-     * @param ElementInterface|null $element
      * @param bool $createDynamicFolders whether missing folders should be created in the process
      * @param bool $resolveSubtreeDefaultLocation Whether the folder should resolve to the default upload location for subtree fields.
      * @throws InvalidSubpathException if the folder subpath is not valid

@@ -20,10 +20,6 @@ use GraphQL\Error\Error;
  */
 trait StructureMutationTrait
 {
-    /**
-     * @param ElementInterface $element
-     * @param array $arguments
-     */
     protected function performStructureOperations(ElementInterface $element, array $arguments): void
     {
         /** @var Element $element */
@@ -53,7 +49,6 @@ trait StructureMutationTrait
     /**
      * Get the related element.
      *
-     * @param int $elementId
      */
     protected function getRelatedElement(int $elementId): ElementInterface
     {

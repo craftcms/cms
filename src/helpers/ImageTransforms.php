@@ -47,7 +47,6 @@ class ImageTransforms
     /**
      * Create an AssetImageTransform model from a string.
      *
-     * @param string $transformString
      */
     public static function createTransformFromString(string $transformString): ImageTransform
     {
@@ -87,7 +86,6 @@ class ImageTransforms
     /**
      * Detect the auto web-safe format for the Asset. Returns null, if the Asset is not an image.
      *
-     * @param Asset $asset
      * @throws AssetOperationException If attempting to detect an image format for a non-image.
      */
     public static function detectTransformFormat(Asset $asset): string
@@ -107,8 +105,6 @@ class ImageTransforms
     /**
      * Extend a transform by taking an existing transform and overriding its parameters.
      *
-     * @param ImageTransform $transform
-     * @param array $parameters
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
@@ -143,7 +139,6 @@ class ImageTransforms
     /**
      * Get a local image source to use for transforms.
      *
-     * @param Asset $asset
      * @throws FsObjectNotFoundException If the file cannot be found.
      */
     public static function getLocalImageSource(Asset $asset): string
@@ -224,7 +219,6 @@ class ImageTransforms
      * Stops using the local copy of an asset’s image source that was downloaded earlier in the request, so the next
      * call to [[getLocalImageSource()]] downloads it again. The copy is still deleted after the request.
      *
-     * @param Asset $asset
      * @internal
      */
     public static function forgetLocalImageSource(Asset $asset): void
@@ -235,7 +229,6 @@ class ImageTransforms
     /**
      * Get the transform string for a given asset image transform.
      *
-     * @param ImageTransform $transform
      * @param bool $ignoreHandle whether the transform handle should be ignored
      */
     public static function getTransformString(ImageTransform $transform, bool $ignoreHandle = false): string
@@ -260,7 +253,6 @@ class ImageTransforms
     /**
      * Parses a transform string.
      *
-     * @param string $str
      * @since 4.4.0
      */
     public static function parseTransformString(string $str): array
@@ -285,7 +277,6 @@ class ImageTransforms
     /**
      * Normalize a transform from handle or a set of properties to an ImageTransform.
      *
-     * @param mixed $transform
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public static function normalizeTransform(mixed $transform): ?ImageTransform
@@ -362,8 +353,6 @@ class ImageTransforms
      * The destination is replaced in a single step, so other processes reading it at the same time see either the
      * old file or the new one in full.
      *
-     * @param string $source
-     * @param string $destination
      * @throws ImageException
      * @throws FsException if the stored copy can’t be moved to the destination
      */

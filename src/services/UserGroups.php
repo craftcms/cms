@@ -117,7 +117,6 @@ class UserGroups extends Component
     /**
      * Gets a user group by its ID.
      *
-     * @param int $groupId
      */
     public function getGroupById(int $groupId): ?UserGroup
     {
@@ -131,7 +130,6 @@ class UserGroups extends Component
     /**
      * Gets a user group by its UID.
      *
-     * @param string $uid
      */
     public function getGroupByUid(string $uid): ?UserGroup
     {
@@ -145,7 +143,6 @@ class UserGroups extends Component
     /**
      * Gets a user group by its handle.
      *
-     * @param string $groupHandle
      */
     public function getGroupByHandle(string $groupHandle): ?UserGroup
     {
@@ -201,7 +198,6 @@ class UserGroups extends Component
     /**
      * Gets user groups by a user ID.
      *
-     * @param int $userId
      * @return UserGroup[]
      */
     public function getGroupsByUserId(int $userId): array
@@ -328,8 +324,6 @@ class UserGroups extends Component
 
     /**
      * Handle any changed user groups.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedUserGroup(ConfigEvent $event): void
     {
@@ -362,8 +356,6 @@ class UserGroups extends Component
 
     /**
      * Handle any deleted user groups.
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedUserGroup(ConfigEvent $event): void
     {

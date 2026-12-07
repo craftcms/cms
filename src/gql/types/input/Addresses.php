@@ -140,7 +140,6 @@ class Addresses extends InputObjectType
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
      *
-     * @param mixed $value
      */
     public static function normalizeValue(mixed $value): mixed
     {

@@ -237,7 +237,6 @@ abstract class BaseRelationField extends Field implements
      *
      * @param self $field The relation field
      * @param bool $enabledOnly Whether to only
-     * @param bool $inTargetSiteOnly
      * @since 5.2.0
      */
     public static function existsQueryCondition(self $field, bool $enabledOnly = true, bool $inTargetSiteOnly = true): array
@@ -498,7 +497,6 @@ abstract class BaseRelationField extends Field implements
     /**
      * Ensure only one structured source is selected when maintainHierarchy is true.
      *
-     * @param string $attribute
      * @since 4.4.0
      */
     public function validateSources(string $attribute): void
@@ -627,8 +625,6 @@ JS, [
 
     /**
      * Validates that the number of related elements are within the min/max relation bounds.
-     *
-     * @param ElementInterface $element
      */
     public function validateRelationCount(ElementInterface $element): void
     {
@@ -662,8 +658,6 @@ JS, [
 
     /**
      * Validates the related elements.
-     *
-     * @param ElementInterface $element
      */
     public function validateRelatedElements(ElementInterface $element): void
     {
@@ -709,8 +703,6 @@ JS, [
     /**
      * Returns whether a related element validates.
      *
-     * @param ElementInterface $source
-     * @param ElementInterface $target
      */
     private static function _validateRelatedElement(ElementInterface $source, ElementInterface $target): bool
     {
@@ -984,7 +976,6 @@ JS, [
 
     /**
      * @param ElementQueryInterface|ElementCollection $value
-     * @param ElementInterface|null $element
      * @param array<int|null>|null $initialValue
      * @return ElementInterface[]
      */
@@ -1071,7 +1062,6 @@ JS, [
     /**
      * Returns the HTML that should be shown for this field in table and card views.
      *
-     * @param ElementCollection $elements
      * @since 5.0.0
      */
     protected function previewHtml(ElementCollection $elements): string
@@ -1530,7 +1520,6 @@ JS, [
      * Returns an array of variables that should be passed to the input template.
      *
      * @param ElementInterface[]|ElementQueryInterface|null $value
-     * @param ElementInterface|null $element
      */
     protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
     {
@@ -1628,7 +1617,6 @@ JS, [
     /**
      * Returns whether the search input should be shown.
      *
-     * @param ElementInterface|null $element
      * @since 5.8.0
      */
     protected function showSearchInput(?ElementInterface $element): bool
@@ -1652,7 +1640,6 @@ JS, [
     /**
      * Returns an array of the source keys the field should be able to select elements from.
      *
-     * @param ElementInterface|null $element
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
@@ -1742,7 +1729,6 @@ JS, [
     /**
      * Returns the site ID that target elements should have.
      *
-     * @param ElementInterface|null $element
      */
     protected function targetSiteId(?ElementInterface $element = null): int
     {
@@ -1820,8 +1806,6 @@ JS, [
     /**
      * Returns a clone of the element query value, prepped to include disabled and cross-site elements.
      *
-     * @param ElementQueryInterface $query
-     * @param ElementInterface|null $element
      */
     private function _all(ElementQueryInterface $query, ?ElementInterface $element = null): ElementQueryInterface
     {

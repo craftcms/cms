@@ -102,8 +102,6 @@ class ChartHelper
     /**
      * Returns the interval unit that should be used in a run chart, based on the given start and end dates.
      *
-     * @param DateTime $startDate
-     * @param DateTime $endDate
      * @return string The unit that the chart should use ('hour', 'day', 'month', or 'year')
      */
     public static function getRunChartIntervalUnit(DateTime $startDate, DateTime $endDate): string

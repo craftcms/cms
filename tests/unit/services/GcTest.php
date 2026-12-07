@@ -112,10 +112,6 @@ class GcTest extends TestCase
 
     /**
      * @dataProvider gcDataProvider
-     * @param int $remainingCount
-     * @param string $leftoverId
-     * @param string $table
-     * @param array $ids
      */
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
@@ -383,9 +379,6 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
-     *
-     * @param int $expectedRemoval
-     * @param array $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
     {

@@ -134,7 +134,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @param array|int|string|null $elementIds
      * @phpstan-param array<int|string>|int|string|null $elementIds
      * @since 5.6.0
      */
@@ -159,7 +158,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @param array|int|string|null $elementId
      * @phpstan-param array<int|string>|int|string|null $elementId
      */
     public function setElementId(array|int|string|null $elementId): void

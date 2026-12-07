@@ -75,7 +75,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param string $value
      */
     protected function matchValue(string $value): bool
     {

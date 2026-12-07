@@ -214,10 +214,6 @@ MD
         return true;
     }
 
-    /**
-     * @param string $command
-     * @param bool $withScriptName
-     */
     protected function outputCommand(string $command, bool $withScriptName = true): void
     {
         Console::outputCommand($command, $withScriptName);
@@ -226,8 +222,6 @@ MD
     /**
      * Creates a function for the `validator` option of `Controller::prompt`.
      *
-     * @param Model $model
-     * @param string $attribute
      * @since 3.7.0
      */
     protected function createAttributeValidator(Model $model, string $attribute): callable
@@ -305,7 +299,6 @@ MD
     /**
      * Converts Markdown to be better readable in console environments by applying some ANSI format.
      *
-     * @param string $markdown
      * @since 4.4.0
      */
     public function markdownToAnsi(string $markdown): string

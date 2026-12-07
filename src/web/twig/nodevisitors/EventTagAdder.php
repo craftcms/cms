@@ -93,8 +93,6 @@ class EventTagAdder extends BaseEventTagVisitor
     /**
      * Processes a text node.
      *
-     * @param TextNode $node
-     * @param Environment $env
      */
     private function _processTextNode(TextNode $node, Environment $env): Node
     {
@@ -127,7 +125,6 @@ class EventTagAdder extends BaseEventTagVisitor
     /**
      * Searches the text node for the beginning of the `<body>` tag.
      *
-     * @param TextNode $node
      */
     private function _findBeginBody(TextNode $node): ?Node
     {
@@ -173,9 +170,6 @@ class EventTagAdder extends BaseEventTagVisitor
     /**
      * Inserts a new event function node at a specific point in a given text node’s data.
      *
-     * @param TextNode $node
-     * @param int $pos
-     * @param string $functionName
      */
     private function _insertEventNode(TextNode $node, int $pos, string $functionName): Node
     {

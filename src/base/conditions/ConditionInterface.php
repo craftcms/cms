@@ -74,7 +74,6 @@ interface ConditionInterface
     /**
      * Adds a rule to the condition.
      *
-     * @param ConditionRuleInterface $rule
      * @throws InvalidArgumentException if the rule is not selectable
      */
     public function addConditionRule(ConditionRuleInterface $rule): void;

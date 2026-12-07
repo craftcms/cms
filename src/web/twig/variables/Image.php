@@ -36,9 +36,6 @@ class Image
 
     /**
      * Constructor
-     *
-     * @param string $path
-     * @param string $url
      */
     public function __construct(string $path, string $url = '')
     {

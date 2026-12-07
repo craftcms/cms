@@ -86,9 +86,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider normalizePathDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param string $ds
      */
     public function testNormalizePath(string $expected, string $path, string $ds): void
     {
@@ -97,10 +94,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider absolutePathDataProvider
-     * @param string $expected
-     * @param string $to
-     * @param string|null $from
-     * @param string $ds
      */
     public function testAbsolutePath(string $expected, string $to, ?string $from, string $ds): void
     {
@@ -109,10 +102,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider relativePathDataProvider
-     * @param string $expected
-     * @param string $to
-     * @param string|null $from
-     * @param string $ds
      */
     public function testRelativePath(string $expected, string $to, ?string $from, string $ds): void
     {
@@ -121,9 +110,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider isWithinDataProvider
-     * @param bool $expected
-     * @param string $path
-     * @param string $parentPath
      */
     public function testIsWithin(bool $expected, string $path, string $parentPath): void
     {
@@ -132,8 +118,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider isDirectoryEmptyDataProvider
-     * @param bool $expected
-     * @param string $dir
      * @throws ErrorException
      */
     public function testIsDirectoryEmpty(bool $expected, string $dir): void
@@ -159,10 +143,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider mimeTypeDataProvider
-     * @param string|null $expected
-     * @param string $file
-     * @param string|null $magicFile
-     * @param bool $checkExtension
      * @throws InvalidConfigException
      */
     public function testGetMimeType(?string $expected, string $file, ?string $magicFile, bool $checkExtension): void
@@ -172,9 +152,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider getExtensionByMimeTypeDataProvider
-     *
-     * @param string $expected
-     * @param string $mimeType
      */
     public function testGetExtensionByMimeType(string $expected, string $mimeType): void
     {
@@ -183,9 +160,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider sanitizeFilenameDataProvider
-     * @param string $expected
-     * @param string $filename
-     * @param array $options
      */
     public function testSanitizeFilename(string $expected, string $filename, array $options): void
     {
@@ -194,10 +168,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider isSvgDataProvider
-     * @param bool $expected
-     * @param string $file
-     * @param string|null $magicFile
-     * @param bool $checkExtension
      */
     public function testIsSvg(bool $expected, string $file, ?string $magicFile, bool $checkExtension): void
     {
@@ -206,10 +176,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider isGifDataProvider
-     * @param bool $expected
-     * @param string $input
-     * @param string|null $magicFile
-     * @param bool $checkExtension
      */
     public function testIsGif(bool $expected, string $input, ?string $magicFile, bool $checkExtension): void
     {
@@ -218,12 +184,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider writeToFileDataProvider
-     * @param string|false $content
-     * @param string $file
-     * @param string $contents
-     * @param array $options
-     * @param bool $removeDir
-     * @param string $removeableDir
      * @throws ErrorException
      */
     public function testWriteToFile(string|false $content, string $file, string $contents, array $options, bool $removeDir = false, string $removeableDir = ''): void
@@ -285,9 +245,6 @@ class FileHelperTest extends TestCase
 
     /**
      * @dataProvider uniqueNameDataProvider
-     *
-     * @param string $expectedPattern
-     * @param string $baseName
      */
     public function testUniqueName(string $expectedPattern, string $baseName): void
     {

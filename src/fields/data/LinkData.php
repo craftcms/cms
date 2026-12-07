@@ -206,7 +206,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Sets the link label.
      *
-     * @param string|null $label
      * @since 5.5.0
      */
     public function setLabel(?string $label): void
@@ -230,7 +229,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Sets the download filename.
      *
-     * @param string|null $filename
      * @since 5.7.0
      */
     public function setFilename(?string $filename): void

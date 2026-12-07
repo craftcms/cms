@@ -35,11 +35,6 @@ class SearchQueryTest extends TestCase
         'phrase' => false,
     ];
 
-    /**
-     * @param SearchQueryTerm $token
-     * @param array|null $configOptions
-     * @param string|null $index
-     */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
         // Get whether the data provider gave us custom config options for this term based on the above searchParam
@@ -47,10 +42,6 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
-    /**
-     * @param string $term
-     * @param array $config
-     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         if (!isset($config['term'])) {
@@ -62,9 +53,6 @@ class SearchQueryTest extends TestCase
 
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
-     *
-     * @param SearchQueryTerm $one
-     * @param SearchQueryTerm $two
      */
     public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
     {
@@ -151,8 +139,6 @@ class SearchQueryTest extends TestCase
 
     /**
      * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
      * @param int|null $sizeOfArray
      */
     public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
@@ -174,7 +160,6 @@ class SearchQueryTest extends TestCase
 
     /**
      * @dataProvider searchQueryDataProviders
-     * @param string $query
      * @param array|null $configOptions
      */
     public function testSearchQuerySortOrder(string $query, array $configOptions = null): void

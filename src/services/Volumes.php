@@ -189,7 +189,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its ID.
      *
-     * @param int $volumeId
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -226,7 +225,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its UID.
      *
-     * @param string $volumeUid
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -236,7 +234,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its handle.
      *
-     * @param string $handle
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -246,7 +243,6 @@ class Volumes extends Component
     /**
      * Returns the config for the given volume.
      *
-     * @param Volume $volume
      * @since 3.5.0
      * @deprecated in 4.0.0. Use [[Volume::getConfig()]] instead.
      */
@@ -320,8 +316,6 @@ class Volumes extends Component
 
     /**
      * Handle volume change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedVolume(ConfigEvent $event): void
     {
@@ -463,7 +457,6 @@ class Volumes extends Component
     /**
      * Reorders asset volumes.
      *
-     * @param array $volumeIds
      * @throws Throwable
      */
     public function reorderVolumes(array $volumeIds): bool
@@ -485,7 +478,6 @@ class Volumes extends Component
     /**
      * Ensures a top level folder exists that matches the model.
      *
-     * @param Volume $volume
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
@@ -500,7 +492,6 @@ class Volumes extends Component
     /**
      * Deletes an asset volume by its ID.
      *
-     * @param int $volumeId
      * @throws Throwable
      */
     public function deleteVolumeById(int $volumeId): bool
@@ -535,8 +526,6 @@ class Volumes extends Component
 
     /**
      * Handle volume getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedVolume(ConfigEvent $event): void
     {
@@ -657,7 +646,6 @@ class Volumes extends Component
     /**
      * Gets a volume's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed volumes in search
      */
     private function _getVolumeRecord(string $uid, bool $withTrashed = false): AssetVolumeRecord

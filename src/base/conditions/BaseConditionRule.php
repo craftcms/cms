@@ -159,7 +159,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     /**
      * Returns the option label for a given operator.
      *
-     * @param string $operator
      */
     protected function operatorLabel(string $operator): string
     {

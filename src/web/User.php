@@ -95,7 +95,6 @@ class User extends \yii\web\User
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *
-     * @param UserElement $user
      * @see afterLogin()
      */
     public function sendUsernameCookie(UserElement $user): void
@@ -300,7 +299,6 @@ class User extends \yii\web\User
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
      *
-     * @param int|null $id
      * @since 5.6.0
      */
     public function setImpersonatorId(?int $id): void
@@ -482,7 +480,6 @@ class User extends \yii\web\User
     /**
      * Generates a new user session token.
      *
-     * @param int $userId
      * @since 3.1.1
      */
     public function generateToken(int $userId): void

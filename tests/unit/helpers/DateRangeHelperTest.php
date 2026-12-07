@@ -46,11 +46,8 @@ class DateRangeHelperTest extends TestCase
     protected DateTimeZone $asiaTokyoTimezone;
 
     /**
-     * @param string $rangeType
      * @phpstan-param DateRange::TYPE_* $rangeType
-     * @param callable $expectedStartDate
      * @phpstan-param callable():DateTime $expectedStartDate
-     * @param callable $expectedEndDate
      * @phpstan-param callable():DateTime $expectedEndDate
      * @dataProvider dateRangeByTypeDataProvider
      */
@@ -108,9 +105,6 @@ class DateRangeHelperTest extends TestCase
     }
 
     /**
-     * @param DateInterval $expected
-     * @param float|int $length
-     * @param string $periodType
      * @dataProvider getDateIntervalByTimePeriodDataProvider
      */
     public function testGetDateIntervalByTimePeriod(DateInterval $expected, float|int $length, string $periodType): void

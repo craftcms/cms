@@ -123,7 +123,6 @@ class Schema extends \yii\db\mysql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -538,7 +537,6 @@ SQL;
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
      *
-     * @param string $output
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {
@@ -592,7 +590,6 @@ SQL;
     /**
      * Returns the row format for the given table, if known.
      *
-     * @param string $table
      * @throws Exception
      * @since 5.9.6
      */
@@ -609,8 +606,6 @@ SQL;
     /**
      * Sets the row format for the given table.
      *
-     * @param string $table
-     * @param string $rowFormat
      * @throws Exception
      * @since 5.9.6
      */

@@ -2122,7 +2122,7 @@ return [
     'Validate custom fields on public registration' => 'Convalida campi personalizzati su registrazione pubblica',
     'Validate related {type}' => 'Convalida gli elementi correlati ({type})',
     'Validate {type}' => 'Convalida {type}',
-    'Validation errors for site: “{siteName}“' => 'Errori di convalida per il sito: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Errori di convalida per il sito: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Errori di convalida riscontrati in {count, plural, =1{un indirizzo} other{{count, spellout} indirizzi}} nel campo *{fieldName}*; si prega di risolverli.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Errori di convalida riscontrati in {count, plural, =1{un articolo annidato} other{{count, spellout} articoli annidati}} nel campo *{fieldName}*; si prega di risolverli.',
     'Value prefixed by “{prefix}”.' => 'Valore preceduto da “{prefix}”.',

@@ -143,7 +143,6 @@ class IndexAssetsController extends Controller
      *
      * @param Volume[] $volumes
      * @param string $path the subfolder path
-     * @param int $startAt
      * @throws MissingAssetException
      * @throws FsObjectNotFoundException
      * @throws Exception
@@ -326,7 +325,6 @@ class IndexAssetsController extends Controller
     }
 
     /**
-     * @param string $path
      * @param MissingAssetException[] $missingRecords
      */
     private function _chooseMissingRecord(string $path, array $missingRecords): ?MissingAssetException
