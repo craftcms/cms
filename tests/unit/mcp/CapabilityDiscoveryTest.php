@@ -188,7 +188,7 @@ class CapabilityDiscoveryTest extends TestCase
         $this->app->getConfig()->getMcp()
             ->instructions('Internal editorial notes.')
             ->serverInstructions(' Content is in Norwegian. ');
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event) {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 

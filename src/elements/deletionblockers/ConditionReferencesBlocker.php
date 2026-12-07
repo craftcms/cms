@@ -373,7 +373,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function refersToSubject(array $rule): bool
     {
         $found = false;
-        array_walk_recursive($rule, function($value) use (&$found) {
+        array_walk_recursive($rule, function($value) use (&$found): void {
             $found = $found || $value === $this->uid;
         });
 

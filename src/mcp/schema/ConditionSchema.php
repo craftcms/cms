@@ -117,7 +117,7 @@ class ConditionSchema
         }
 
         return [
-            'conditionClass' => get_class($condition),
+            'conditionClass' => $condition::class,
             'notes' => [
                 'A condition is {conditionRules: [...]}. Copy a rule’s template, which holds every setting the rule saves, set its values from the rule’s operators and options, and add it to conditionRules. Saving a condition replaces all of its rules, so send the existing ones too. null or an empty conditionRules removes the condition.',
                 'Rules match only when all of them match; conditions can’t combine rules with OR. One rule with several values matches any of them.',
@@ -146,8 +146,8 @@ class ConditionSchema
         // Field settings are read in project config’s packed form
         $input = ProjectConfigHelper::unpackAssociativeArray($input);
 
-        if (isset($input['class']) && $input['class'] !== get_class($condition)) {
-            throw new ToolCallException(sprintf('%s.class must be %s, or omitted.', $path, get_class($condition)));
+        if (isset($input['class']) && $input['class'] !== $condition::class) {
+            throw new ToolCallException(sprintf('%s.class must be %s, or omitted.', $path, $condition::class));
         }
 
         $rules = [];
@@ -176,7 +176,7 @@ class ConditionSchema
 
         foreach ($rules as $i => $rule) {
             if (!in_array($rule->uid, $kept, true)) {
-                throw new ToolCallException(sprintf('%s.conditionRules[%s] (%s) isn’t available here, or conflicts with another rule. Use a rule from condition_schema.', $path, $i, get_class($rule)));
+                throw new ToolCallException(sprintf('%s.conditionRules[%s] (%s) isn’t available here, or conflicts with another rule. Use a rule from condition_schema.', $path, $i, $rule::class));
             }
         }
 
@@ -239,7 +239,7 @@ class ConditionSchema
     private function describeRule(ConditionRuleInterface $rule): ?array
     {
         $description = [
-            'class' => get_class($rule),
+            'class' => $rule::class,
             'label' => $rule->getLabel(),
             'group' => $rule->getGroupLabel(),
             'kind' => match (true) {

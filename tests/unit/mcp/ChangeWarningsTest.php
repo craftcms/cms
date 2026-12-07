@@ -261,7 +261,7 @@ class ChangeWarningsTest extends TestCase
     {
         $transform = new ImageTransform(['name' => 'Warning Thumb', 'handle' => 'warningThumb', 'width' => 100]);
         self::assertTrue(Craft::$app->getImageTransforms()->saveTransform($transform), json_encode($transform->getErrors()));
-        $handler = function(DefineDeletionBlockersEvent $event) {
+        $handler = function(DefineDeletionBlockersEvent $event): void {
             if ($event->type === 'image-transform') {
                 $event->blockers[] = new class() extends BaseObject implements DeletionBlockerInterface {
                     public function isActive(): bool

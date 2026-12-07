@@ -153,7 +153,7 @@ PHP, $extension);
 
         $composer = new Composer();
         $output = '';
-        $composer->install(['example/package' => '2.0.0'], function($type, $buffer) use (&$output) {
+        $composer->install(['example/package' => '2.0.0'], function($type, $buffer) use (&$output): void {
             $output .= $buffer;
         });
 

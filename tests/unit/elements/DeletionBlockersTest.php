@@ -527,10 +527,10 @@ class DeletionBlockersTest extends TestCase
         $transform = new ImageTransform(['id' => 99, 'name' => 'Thumb']);
         $thing = (object)['name' => 'Plugin thing'];
 
-        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event) use ($thing) {
+        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event) use ($thing): void {
             $event->types['plugin-thing'] = ['find' => fn($id) => $id === 'abc' ? $thing : null];
         };
-        $defineHandler = function(DefineDeletionBlockersEvent $event) use ($custom) {
+        $defineHandler = function(DefineDeletionBlockersEvent $event) use ($custom): void {
             if ($event->type === 'image-transform' && $event->subject->id === 99) {
                 $event->blockers[] = $custom;
             }
@@ -569,7 +569,7 @@ class DeletionBlockersTest extends TestCase
         $custom = $this->createMock(DeletionBlockerInterface::class);
         $custom->method('isActive')->willReturn(true);
         $seen = [];
-        $handler = function(DefineDeletionBlockersEvent $event) use ($custom, &$seen) {
+        $handler = function(DefineDeletionBlockersEvent $event) use ($custom, &$seen): void {
             if ($event->type === 'element') {
                 $seen[] = [$event->subject->ids()->all(), $event->hardDelete];
                 $event->blockers[] = $custom;

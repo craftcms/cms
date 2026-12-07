@@ -166,7 +166,7 @@ class HtmlPurifierTest extends TestCase
     public function testProcessWithClosureCanEditHtmlDefinition(): void
     {
         for ($i = 0; $i < 2; $i++) {
-            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function(HTMLPurifier_Config $config) {
+            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function(HTMLPurifier_Config $config): void {
                 $config->getHTMLDefinition(true)->addAttribute('p', 'data-foo', 'Text');
             });
             self::assertSame('<p data-foo="bar">Hi</p>', $output);

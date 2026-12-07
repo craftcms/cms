@@ -283,7 +283,7 @@ class UploadsTest extends TestCase
         }
 
         $seen = null;
-        Event::on(Uploads::class, Uploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$seen) {
+        Event::on(Uploads::class, Uploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$seen): void {
             $seen = $event;
             $event->isValid = $event->user === null && $event->params['folderId'] === self::FolderId && $event->size <= 10;
         });

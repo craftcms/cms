@@ -227,7 +227,7 @@ class ClearCaches extends Utility
                 'info' => Craft::t('app', 'Contents of {path}', [
                     'path' => sprintf('`%s/`', FileHelper::relativePath($pathService->getHtmlPurifierCachePath(false), Craft::getAlias('@root'))),
                 ]),
-                'action' => function() use ($pathService) {
+                'action' => function() use ($pathService): void {
                     // Keep the directory itself, which requests that are purifying may be using
                     try {
                         FileHelper::clearDirectory($pathService->getHtmlPurifierCachePath(false));

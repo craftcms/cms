@@ -27,7 +27,7 @@ class ConfigurationTypesTest extends TestCase
         McpTestNotes::$lockedDuringUpdate = null;
         McpTestNotes::$onRelease = null;
         McpTestBags::$created = null;
-        Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event) {
+        Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event): void {
             $event->types[] = new McpTestNotesType();
             $event->types[] = new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []);
         });
