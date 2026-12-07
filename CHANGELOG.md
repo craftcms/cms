@@ -128,6 +128,7 @@
 - Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 - Fixed missing spaces in `craft:users` command output and the wrong description for the `craft:users:activation-url` command. ([#21465](https://github.com/craftcms/cms/pull/21465))
 - Fixed an error that occurred when running `craft:utils:ascii-filenames` on SQLite. ([#21468](https://github.com/craftcms/cms/pull/21468))
+- Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
