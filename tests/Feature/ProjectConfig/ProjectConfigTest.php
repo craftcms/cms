@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\Events\ChangesApplied;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\Events\ItemAdded;
@@ -101,6 +105,44 @@ test('rebuild ignores readonly', function () {
     $projectConfig->rebuild();
 
     $projectConfig->readOnly = $readOnly;
+});
+
+it('keeps custom source conditions that depend on missing classes when rebuilding', function () {
+    $sources = [
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-rule',
+            'label' => 'Missing rule',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                    ['class' => 'Plugin\\Missing\\Rule', 'uid' => 'missing', 'value' => 'bar'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-element-type',
+            'label' => 'Missing element type',
+            'condition' => [
+                'class' => ElementCondition::class,
+                'elementType' => 'Plugin\\Missing\\Element',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
+    ];
+
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_ELEMENT_SOURCES, [Entry::class => $sources]);
+    $projectConfig->saveModifiedConfigData();
+
+    $projectConfig->rebuild();
+
+    expect($projectConfig->get(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class))->toEqual($sources);
 });
 
 test('get value', function (?string $path, bool $useExternal, mixed $expectedValue) {

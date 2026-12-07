@@ -120,6 +120,7 @@
 - Fixed a bug where the command palette’s user group settings pages linked to the wrong URL. ([#21456](https://github.com/craftcms/cms/pull/21456))
 - Fixed a bug where running queue jobs were shown as pending once the default queue connection’s `retry_after` had passed, even when another connection’s was longer. ([#21382](https://github.com/craftcms/cms/pull/21382))
 - Fixed a bug where the Find and Replace utility could run endlessly and replace text more than once when the replacement still contained the search text. ([#21384](https://github.com/craftcms/cms/pull/21384))
+- Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable.
 
 ## 6.0.0-beta.3 - 2026-12-01
 

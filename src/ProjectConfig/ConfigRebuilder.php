@@ -7,6 +7,7 @@ namespace CraftCms\Cms\ProjectConfig;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Condition\Conditions;
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementSources as ElementSourceTypes;
 use CraftCms\Cms\Entry\EntryTypes;
@@ -90,7 +91,11 @@ class ConfigRebuilder
 
         foreach ($config[ProjectConfig::PATH_ELEMENT_SOURCES] as &$sources) {
             foreach ($sources as &$source) {
-                if (($source['type'] ?? null) !== ElementSourceTypes::TYPE_CUSTOM || empty($source['condition'])) {
+                if (
+                    ($source['type'] ?? null) !== ElementSourceTypes::TYPE_CUSTOM ||
+                    empty($source['condition']) ||
+                    (is_array($source['condition']) && ! $this->isConditionResolvable($source['condition']))
+                ) {
                     continue;
                 }
 
@@ -114,6 +119,42 @@ class ConfigRebuilder
     private function components(iterable $components): array
     {
         return collect($components)->mapWithKeys(fn ($component): array => [$component->uid => $component->getConfig()])->all();
+    }
+
+    /**
+     * Returns whether a condition’s element type and rule classes all exist.
+     *
+     * Recreating a condition drops rules whose class is missing and fails on a missing element type, so conditions
+     * that depend on an unavailable plugin are kept as they are.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function isConditionResolvable(array $config): bool
+    {
+        if (isset($config['elementType']) && ! class_exists($config['elementType'])) {
+            return false;
+        }
+
+        return $this->areConditionRulesResolvable($config['conditionRules'] ?? []);
+    }
+
+    /** @param  array<int|string, mixed>  $rules */
+    private function areConditionRulesResolvable(array $rules): bool
+    {
+        foreach ($rules['rules'] ?? (isset($rules['operator']) ? [] : $rules) as $rule) {
+            $resolvable = match (true) {
+                is_string($rule) => is_subclass_of($rule, ConditionRuleInterface::class),
+                isset($rule['class']) => is_subclass_of($rule['class'], ConditionRuleInterface::class),
+                isset($rule['rules']) => $this->areConditionRulesResolvable($rule),
+                default => true,
+            };
+
+            if (! $resolvable) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return array{fieldLayouts?: array<string, mixed>} */
