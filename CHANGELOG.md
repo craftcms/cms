@@ -146,6 +146,7 @@
 - Fixed a bug where Craft treated `project.yaml` as missing, and tried to regenerate it, when its folder couldn’t be accessed. ([#21480](https://github.com/craftcms/cms/pull/21480))
 - Fixed a gap above the color band on Plugin Store plugin pages. ([#21481](https://github.com/craftcms/cms/pull/21481))
 - Fixed a bug where upload sessions were left behind until they expired when starting an upload failed. ([#21487](https://github.com/craftcms/cms/pull/21487))
+- Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21490](https://github.com/craftcms/cms/pull/21490))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
