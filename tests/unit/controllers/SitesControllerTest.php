@@ -39,7 +39,7 @@ class SitesControllerTest extends TestCase
     {
         $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
 
-        Event::on(Sites::class, Sites::EVENT_BEFORE_DELETE_SITE, function(DeleteSiteEvent $event) {
+        Event::on(Sites::class, Sites::EVENT_BEFORE_DELETE_SITE, function(DeleteSiteEvent $event): void {
             $event->isValid = false;
         });
 
