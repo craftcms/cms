@@ -15,6 +15,7 @@ use craft\elements\Address;
 use craft\elements\User;
 use craft\events\DeleteElementEvent;
 use craft\events\ElementEvent;
+use craft\events\ModelEvent;
 use craft\helpers\Db;
 use craft\services\Elements;
 use craft\test\TestCase;
@@ -106,6 +107,42 @@ class ElementsControllerTest extends TestCase
         self::assertFalse($exists($archivedUser->id));
         self::assertContains($archivedUser->id, $deleted);
         self::assertFalse($exists($partialId));
+    }
+
+    public function testDeleteAllOfTypeContinuesPastCanceledDeletions(): void
+    {
+        $elementsService = Craft::$app->getElements();
+
+        $keptUser = new User([
+            'username' => 'kept-user',
+            'email' => 'kept-user@example.com',
+        ]);
+        self::assertTrue($elementsService->saveElement($keptUser, false));
+
+        $deletedUser = new User([
+            'username' => 'deleted-user',
+            'email' => 'deleted-user@example.com',
+        ]);
+        self::assertTrue($elementsService->saveElement($deletedUser, false));
+
+        $listener = function(ModelEvent $event) use ($keptUser): void {
+            if ($event->sender->id === $keptUser->id) {
+                $event->isValid = false;
+            }
+        };
+        Event::on(User::class, User::EVENT_BEFORE_DELETE, $listener);
+
+        try {
+            $exitCode = $this->deleteAllUsers();
+        } finally {
+            Event::off(User::class, User::EVENT_BEFORE_DELETE, $listener);
+        }
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+
+        self::assertSame(ExitCode::UNSPECIFIED_ERROR, $exitCode);
+        self::assertTrue($exists($keptUser->id));
+        self::assertFalse($exists($deletedUser->id));
     }
 
     private function deleteAllUsers(): int
