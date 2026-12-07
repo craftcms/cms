@@ -739,30 +739,35 @@ class ProjectConfig
     public function saveModifiedConfigData(): void
     {
         try {
-            $end = count($this->changes);
-
-            if ($this->persistedChanges < $end) {
-                $start = $this->persistedChanges;
-                $this->storage->save(array_slice($this->changes, $start));
-                $this->persistedChanges = $end;
-
-                if (DB::transactionLevel() > 0) {
-                    $generation = $this->generation;
-                    DB::afterRollBack(function () use ($start, $generation): void {
-                        if ($this->generation === $generation) {
-                            $this->persistedChanges = min($start, $this->persistedChanges);
-                            Cache::forget(self::STORED_CACHE_KEY);
-                        }
-                    });
-                }
-            }
-
-            if ($this->loggedChanges < $end) {
-                $this->storage->writeDelta(array_slice($this->changes, $this->loggedChanges), $this->maxDeltas);
-                $this->loggedChanges = $end;
-            }
+            $this->persistModifiedConfigData();
         } finally {
             $this->releaseLock();
+        }
+    }
+
+    private function persistModifiedConfigData(): void
+    {
+        $end = count($this->changes);
+
+        if ($this->persistedChanges < $end) {
+            $start = $this->persistedChanges;
+            $this->storage->save(array_slice($this->changes, $start));
+            $this->persistedChanges = $end;
+
+            if (DB::transactionLevel() > 0) {
+                $generation = $this->generation;
+                DB::afterRollBack(function () use ($start, $generation): void {
+                    if ($this->generation === $generation) {
+                        $this->persistedChanges = min($start, $this->persistedChanges);
+                        Cache::forget(self::STORED_CACHE_KEY);
+                    }
+                });
+            }
+        }
+
+        if ($this->loggedChanges < $end) {
+            $this->storage->writeDelta(array_slice($this->changes, $this->loggedChanges), $this->maxDeltas);
+            $this->loggedChanges = $end;
         }
     }
 
@@ -784,15 +789,20 @@ class ProjectConfig
      */
     public function flush(): void
     {
-        $this->saveModifiedConfigData();
+        // The lock is held until the YAML files are written, so a later save can’t write its files first
+        try {
+            $this->persistModifiedConfigData();
 
-        if ($this->writeYamlAutomatically) {
-            try {
-                $this->writeYamlFiles();
-            } catch (ProjectConfigWriteException $exception) {
-                // The change is already saved. The failure is cached, so admins get the “folder isn’t writable” alert.
-                report($exception);
+            if ($this->writeYamlAutomatically) {
+                try {
+                    $this->writeYamlFiles();
+                } catch (ProjectConfigWriteException $exception) {
+                    // The change is already saved. The failure is cached, so admins get the “folder isn’t writable” alert.
+                    report($exception);
+                }
             }
+        } finally {
+            $this->releaseLock();
         }
     }
 
@@ -884,13 +894,21 @@ class ProjectConfig
      * Regenerates the external config based on the loaded project config.
      *
      * @throws ProjectConfigWriteException if the YAML files can't be written
+     * @throws BusyResourceException if another process is changing the project config
+     * @throws StaleResourceException if the loaded project config is out-of-date
      */
     public function regenerateExternalConfig(): void
     {
         $this->isApplyingExternalChanges = false;
-        $this->saveModifiedConfigData();
-        $this->updateParsedConfigTimesAfterRequest();
-        $this->writeYamlFiles(true);
+        $this->acquireLock();
+
+        try {
+            $this->persistModifiedConfigData();
+            $this->writeYamlFiles(true);
+            $this->updateParsedConfigTimes();
+        } finally {
+            $this->releaseLock();
+        }
     }
 
     /**
@@ -929,6 +947,8 @@ class ProjectConfig
             } catch (ProjectConfigWriteException $exception) {
                 // The failure is cached, so admins get the “folder isn’t writable” alert instead of an error
                 report($exception);
+            } catch (BusyResourceException|StaleResourceException) {
+                // Another process is changing the project config, and its save writes the YAML files
             }
 
             return false;

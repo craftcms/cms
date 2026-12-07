@@ -668,6 +668,48 @@ it('starts each config application with fresh path claims', function (bool $fail
     expect(new ProjectConfig(Cms::config())->claimPath(ProjectConfig::PATH_FIELDS, true))->toBeTrue();
 })->with([false, true]);
 
+it('doesn’t regenerate the YAML files during or after another process’s change', function (bool $stale) {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'regenerate-race/project';
+    $file = config_path('craft/regenerate-race/project/project.yaml');
+    $projectConfig->get();
+    $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+
+    if ($stale) {
+        DB::table(Table::INFO)->update(['configVersion' => 'changed']);
+    } else {
+        expect($lock->get())->toBeTrue();
+    }
+
+    try {
+        expect($projectConfig->areChangesPending())->toBeFalse();
+        expect(fn () => $projectConfig->regenerateExternalConfig())->toThrow($stale ? StaleResourceException::class : BusyResourceException::class);
+        expect(File::exists($file))->toBeFalse();
+    } finally {
+        $lock->release();
+        File::deleteDirectory(config_path('craft/regenerate-race'));
+    }
+})->with(['while another process saves' => false, 'after another process saved' => true]);
+
+it('keeps other processes from changing the config while a save writes its YAML files', function () {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'flush-race/project';
+    $otherProcess = new ProjectConfig(Cms::config());
+    $otherChange = null;
+    Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
+        $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e) => $e, false);
+    });
+
+    try {
+        $projectConfig->set('flushRace.value', 'Saved');
+        $projectConfig->flush();
+    } finally {
+        File::deleteDirectory(config_path('craft/flush-race'));
+    }
+
+    expect($otherChange)->toBeInstanceOf(BusyResourceException::class);
+});
+
 it('keeps a saved change when the YAML files can’t be written', function () {
     $blocker = config_path('craft/flush-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
