@@ -115,7 +115,7 @@ class ElementsController extends Controller
     {
         // get the elements of that type
         $query = (new Query())
-            ->select('id')
+            ->select(['id', 'archived'])
             ->from(Table::ELEMENTS)
             ->where(['type' => $type]);
 
@@ -161,32 +161,30 @@ class ElementsController extends Controller
 
         foreach (Db::each($query) as $element) {
             $elementId = $element['id'];
+            $archived = (bool)$element['archived'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
             try {
-                $this->do($message, function() use ($elementId, $type, $isValid, $elementsService): void {
+                $this->do($message, function() use ($elementId, $archived, $type, $isValid, $elementsService): void {
                     if ($this->dryRun) {
                         return;
                     }
 
-                    // Elements whose class no longer exists (e.g. from an uninstalled plugin) can’t be loaded,
-                    // so their rows are deleted directly.
-                    if (!$isValid) {
+                    $element = $isValid ? $elementsService->getElementById($elementId, $type, '*', [
+                        'unique' => true,
+                        'trashed' => null,
+                        'archived' => $archived,
+                    ]) : null;
+
+                    // Elements whose class no longer exists (e.g. from an uninstalled plugin) or whose data is incomplete
+                    // can’t be loaded, so their rows are deleted directly. (Rows already deleted along with their owner
+                    // or canonical element are gone, so this does nothing for them.)
+                    if (!$element) {
                         Db::delete(Table::ELEMENTS, [
                             'id' => $elementId,
                         ]);
                         Db::delete(Table::SEARCHINDEX, [
                             'elementId' => $elementId,
                         ]);
-                        return;
-                    }
-
-                    $element = $elementsService->getElementById($elementId, $type, '*', [
-                        'unique' => true,
-                        'trashed' => null,
-                    ]);
-
-                    // Already deleted along with its owner or canonical element
-                    if (!$element) {
                         return;
                     }
 

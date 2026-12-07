@@ -15,6 +15,7 @@ use craft\elements\Address;
 use craft\elements\User;
 use craft\events\DeleteElementEvent;
 use craft\events\ElementEvent;
+use craft\helpers\Db;
 use craft\services\Elements;
 use craft\test\TestCase;
 use yii\base\Event;
@@ -53,13 +54,7 @@ class ElementsControllerTest extends TestCase
         Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $afterListener);
 
         try {
-            $controller = new ElementsController('elements', Craft::$app, ['interactive' => false]);
-            ob_start();
-            try {
-                $exitCode = $controller->actionDeleteAllOfType(User::class);
-            } finally {
-                ob_end_clean();
-            }
+            $exitCode = $this->deleteAllUsers();
         } finally {
             Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $beforeListener);
             Event::off(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $afterListener);
@@ -73,5 +68,54 @@ class ElementsControllerTest extends TestCase
         self::assertContains($user->id, $hardDeleting);
         self::assertContains($user->id, $deleted);
         self::assertContains($address->id, $deleted);
+    }
+
+    public function testDeleteAllOfTypeDeletesArchivedAndPartialElements(): void
+    {
+        $elementsService = Craft::$app->getElements();
+
+        $archivedUser = new User([
+            'username' => 'archived-user',
+            'email' => 'archived-user@example.com',
+        ]);
+        self::assertTrue($elementsService->saveElement($archivedUser, false));
+        Db::update(Table::ELEMENTS, ['archived' => true], ['id' => $archivedUser->id]);
+
+        Db::insert(Table::ELEMENTS, [
+            'type' => User::class,
+            'enabled' => true,
+            'archived' => false,
+        ]);
+        $partialId = (int)Craft::$app->getDb()->getLastInsertID(Table::ELEMENTS);
+
+        $deleted = [];
+        $listener = function(ElementEvent $event) use (&$deleted): void {
+            $deleted[] = $event->element->id;
+        };
+        Event::on(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
+
+        try {
+            $exitCode = $this->deleteAllUsers();
+        } finally {
+            Event::off(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, $listener);
+        }
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+
+        self::assertSame(ExitCode::OK, $exitCode);
+        self::assertFalse($exists($archivedUser->id));
+        self::assertContains($archivedUser->id, $deleted);
+        self::assertFalse($exists($partialId));
+    }
+
+    private function deleteAllUsers(): int
+    {
+        $controller = new ElementsController('elements', Craft::$app, ['interactive' => false]);
+        ob_start();
+        try {
+            return $controller->actionDeleteAllOfType(User::class);
+        } finally {
+            ob_end_clean();
+        }
     }
 }
