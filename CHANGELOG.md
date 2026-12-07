@@ -108,6 +108,7 @@
 - Fixed a bug where `craft:sections:create` and `craft:sections:delete` exited successfully when the section couldn’t be saved or deleted. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where Yii adapter commands that were cancelled at their confirmation prompt exited successfully. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Fixed a bug where one of the jobs queued when merging elements was described with a reference tag, such as `{entry:8}`, instead of “Updating element references”. ([#21443](https://github.com/craftcms/cms/pull/21443))
+- Fixed a bug where a workflow review stage could show “Changes requested” after review had been requested again more than once.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
