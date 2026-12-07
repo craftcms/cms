@@ -93,7 +93,9 @@ class UserRules extends ElementRules
 
         $noProtocol = function ($attribute, $value, $fail) {
             if (str_contains($value, '://')) {
-                $fail(t('Invalid value “{value}”.'));
+                $fail(t('Invalid value “{value}”.', [
+                    'value' => ':input',
+                ]));
             }
         };
 

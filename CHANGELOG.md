@@ -43,7 +43,10 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning. ([#21472](https://github.com/craftcms/cms/pull/21472))
+- Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed a bug where upgrading from Craft 5 could remove Assets and Entries fields’ selection condition rules and settings. ([#21452](https://github.com/craftcms/cms/pull/21452))
+- Fixed an error that occurred when saving a draft with an empty draft name. ([#21476](https://github.com/craftcms/cms/pull/21476))
 - Fixed a bug where element site rows were saved without UUIDs. ([#21449](https://github.com/craftcms/cms/pull/21449))
 - Fixed an error that occurred when sanitizing SVGs with `enshrined/svg-sanitize` 1.1. ([#21444](https://github.com/craftcms/cms/pull/21444))
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
@@ -124,6 +127,7 @@
 - Fixed a bug where custom fields in field layouts were saved to the project config with an empty `oldFieldUid` key. ([#21462](https://github.com/craftcms/cms/pull/21462))
 - Fixed a bug where rebuilding the project config removed custom sources’ condition rules from unavailable plugins, or failed when a custom source’s element type was unavailable. ([#21461](https://github.com/craftcms/cms/pull/21461))
 - Fixed a bug where username and password validation errors began with a literal `{attribute}` instead of the field name. ([#21467](https://github.com/craftcms/cms/pull/21467))
+- Fixed a bug where user name and username validation errors showed a literal `{value}` instead of the invalid value. ([#21479](https://github.com/craftcms/cms/pull/21479))
 - Fixed a bug where users created with `craft:users:create` without activating them couldn’t be activated. ([#21466](https://github.com/craftcms/cms/pull/21466))
 - Fixed an error that occurred when running the `craft:db:repair` command on SQLite. ([#21464](https://github.com/craftcms/cms/pull/21464))
 - Fixed missing spaces in `craft:users` command output and the wrong description for the `craft:users:activation-url` command. ([#21465](https://github.com/craftcms/cms/pull/21465))
@@ -131,6 +135,13 @@
 - Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
 - Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
+- Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
+- Fixed a bug where `craft:entry-types:merge` could move content within Singles of other entry types. ([#21475](https://github.com/craftcms/cms/pull/21475))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
+- Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
+- Fixed an error that occurred when a condition’s condition builder `config` was valid JSON but not an object. ([#21478](https://github.com/craftcms/cms/pull/21478))
+- Fixed a bug where project config YAML files could be left with older config when they were written during another project config change. ([#21480](https://github.com/craftcms/cms/pull/21480))
+- Fixed a bug where Craft treated `project.yaml` as missing, and tried to regenerate it, when its folder couldn’t be accessed. ([#21480](https://github.com/craftcms/cms/pull/21480))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
