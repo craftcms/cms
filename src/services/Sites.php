@@ -14,6 +14,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Category;
+use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
 use craft\enums\PropagationMethod;
@@ -33,6 +34,7 @@ use craft\models\Site;
 use craft\models\SiteGroup;
 use craft\models\Volume;
 use craft\queue\jobs\PropagateElements;
+use craft\queue\jobs\UpdateSearchIndex;
 use craft\records\Site as SiteRecord;
 use craft\records\SiteGroup as SiteGroupRecord;
 use Illuminate\Support\Collection;
@@ -1096,6 +1098,47 @@ class Sites extends Component
                             ['sourceId' => $nestedEntryIds],
                             ['not', ['sourceSiteId' => null]],
                         ]);
+                    }
+
+                    $searchElementIds = array_merge($entryIds, $nestedEntryIds);
+
+                    Db::delete(Table::SEARCHINDEX, [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $transferContentTo,
+                    ]);
+
+                    Db::update(Table::SEARCHINDEX, [
+                        'siteId' => $transferContentTo,
+                    ], [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $site->id,
+                    ], updateTimestamp: false);
+
+                    $queuedElementIds = (new Query())
+                        ->select(['elementId'])
+                        ->from(Table::SEARCHINDEXQUEUE)
+                        ->where([
+                            'elementId' => $searchElementIds,
+                            'siteId' => $site->id,
+                            'reserved' => false,
+                        ])
+                        ->column();
+
+                    Db::update(Table::SEARCHINDEXQUEUE, [
+                        'siteId' => $transferContentTo,
+                    ], [
+                        'elementId' => $searchElementIds,
+                        'siteId' => $site->id,
+                    ], updateTimestamp: false);
+
+                    // The already-pushed jobs look for the deleted site’s queue rows
+                    foreach ($queuedElementIds as $elementId) {
+                        Queue::push(new UpdateSearchIndex([
+                            'elementType' => Entry::class,
+                            'elementId' => (int)$elementId,
+                            'siteId' => $transferContentTo,
+                            'queued' => true,
+                        ]), 2048);
                     }
                 }
             } else {
