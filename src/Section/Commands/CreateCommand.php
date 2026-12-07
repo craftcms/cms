@@ -43,7 +43,7 @@ class CreateCommand extends Command
         {--name= : The section name.}
         {--handle= : The section handle.}
         {--type= : The section type (single, channel, or structure).}
-        {--noVersioning= : Whether to disable versioning for the section.}
+        {--noVersioning : Whether to disable versioning for the section.}
         {--entryTypes=* : Comma-separated list of entry type handles to assign to the section.}
         {--uriFormat= : The entry URI format to set for each site.}
         {--template= : The template to load when an entry’s URL is requested.}
@@ -80,18 +80,19 @@ class CreateCommand extends Command
     {
         $rules = new Section()->ruleset->getValidator()->getRules();
 
-        $entryTypes = collect($this->option('entryTypes'))
-            ->flatMap(fn (string $entryType) => explode(',', $entryType))
-            ->map(function (string $entryTypeHandle) use ($entryTypesService) {
-                $entryType = $entryTypesService->getEntryTypeByHandle($entryTypeHandle);
+        $entryTypes = [];
 
-                if (! $entryType) {
-                    throw new RuntimeException("Invalid entry type handle: {$entryTypeHandle}");
-                }
+        foreach (collect($this->option('entryTypes'))->flatMap(fn (string $entryType) => explode(',', $entryType)) as $entryTypeHandle) {
+            $entryType = $entryTypesService->getEntryTypeByHandle($entryTypeHandle);
 
-                return $entryType;
-            })
-            ->all();
+            if (! $entryType) {
+                $this->components->error("Invalid entry type handle: $entryTypeHandle");
+
+                return self::FAILURE;
+            }
+
+            $entryTypes[] = $entryType;
+        }
 
         $allEntryTypes = $entryTypesService->getAllEntryTypes()->keyBy('handle');
 
