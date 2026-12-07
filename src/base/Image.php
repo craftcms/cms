@@ -23,7 +23,7 @@ abstract class Image extends BaseObject
     /**
      * @var callable|null Heartbeat function to call, if needed.
      */
-    private $_heartBeatCallback = null;
+    private $_heartBeatCallback;
 
     /**
      * Returns the width of the image.
