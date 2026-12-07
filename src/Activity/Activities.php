@@ -56,7 +56,7 @@ class Activities
             }
 
             if (is_string($formatted)) {
-                return $this->htmlSanitizers->sanitize($formatted);
+                return $formatted;
             }
 
             return new HtmlString($this->htmlSanitizers->sanitize($formatted->toHtml()));

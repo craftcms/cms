@@ -150,6 +150,8 @@
 - Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21490](https://github.com/craftcms/cms/pull/21490))
 - Fixed a bug where `craft:setup:db-creds` could write a `DB_URL` that didn’t work when the database username, password, name, or SQLite file path contained special characters. ([#21495](https://github.com/craftcms/cms/pull/21495))
 - Fixed a bug where `craft:setup:db-creds` didn’t save the table prefix or schema when `DB_URL` was set, or an empty table prefix. ([#21495](https://github.com/craftcms/cms/pull/21495))
+- Fixed a bug where activity descriptions could show HTML entities, such as `&amp;`, instead of the characters they stand for. ([#21496](https://github.com/craftcms/cms/pull/21496))
+- Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 - Fixed a bug where browsers didn’t cache file icons. ([#21499](https://github.com/craftcms/cms/pull/21499))
 - Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
 

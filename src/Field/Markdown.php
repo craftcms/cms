@@ -234,6 +234,8 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     #[Override]
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
+        $htmlSanitizerMissing = $this->htmlSanitizer !== null && ! HtmlSanitizers::has($this->htmlSanitizer);
+
         return Ui::make([
             UiField::make(t('Markdown Flavor'))
                 ->instructions(t('The Markdown flavor that should be used when rendering this field.'))
@@ -295,9 +297,12 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
                         ->warning(t('Disable this at your own risk!'))
                         ->control(Lightswitch::make('sanitizeHtml')->value($this->sanitizeHtml)),
                     UiField::make(t('HTML Sanitizer'))
+                        ->warning($htmlSanitizerMissing
+                            ? t('The “{name}” HTML sanitizer isn’t registered anymore, so the default sanitizer is used instead.', ['name' => $this->htmlSanitizer])
+                            : null)
                         ->control(Choice::make('htmlSanitizer')
                             ->options($this->htmlSanitizerOptions()->all())
-                            ->value($this->htmlSanitizer ?? 'default')),
+                            ->value($htmlSanitizerMissing ? 'default' : ($this->htmlSanitizer ?? 'default'))),
                 ), 'markdown-advanced-settings');
     }
 
