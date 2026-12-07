@@ -9,6 +9,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 it('provides a description with find and replace values', function () {
     $job = new FindAndReplace(
@@ -77,6 +78,38 @@ it('leaves content unchanged when the find string is empty', function () {
         ->and(DB::table(Table::ELEMENTS_SITES)
             ->where('elementId', $result->element->id)
             ->first(['title', 'content']))->toEqual($originalRow);
+});
+
+it('replaces every match once across batches when the replacement still matches', function () {
+    Queue::fake();
+
+    $entries = Entry::factory()->count(5)->create();
+    $rowIds = DB::table(Table::ELEMENTS_SITES)
+        ->whereIn('elementId', $entries->pluck('id'))
+        ->orderBy('id')
+        ->pluck('id');
+
+    foreach ($rowIds as $i => $rowId) {
+        DB::table(Table::ELEMENTS_SITES)->where('id', $rowId)->update(['title' => "foo $i"]);
+    }
+
+    $job = new FindAndReplace(
+        find: 'foo',
+        replace: 'foobar',
+    );
+    $job->batchSize = 2;
+    $job->handle();
+
+    $handled = 1;
+
+    while ($handled < 10 && Queue::pushed(FindAndReplace::class)->count() >= $handled) {
+        Queue::pushed(FindAndReplace::class)->get($handled - 1)->handle();
+        $handled++;
+    }
+
+    expect($handled)->toBe(3)
+        ->and(DB::table(Table::ELEMENTS_SITES)->whereIn('id', $rowIds)->orderBy('id')->pluck('title')->all())
+        ->toBe($rowIds->keys()->map(fn (int $i) => "foobar $i")->all());
 });
 
 it('can replace with empty string', function () {
