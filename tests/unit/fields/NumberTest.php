@@ -31,7 +31,8 @@ class NumberTest extends TestCase
             self::assertIsNumeric($sample);
             self::assertGreaterThanOrEqual($config['min'], (float)$sample);
             self::assertLessThanOrEqual($config['max'], (float)$sample);
-            self::assertSame((float)$sample, round((float)$sample, $config['decimals']));
+            // Allow float error, since rounding to 18 decimals can change a value's last bit
+            self::assertEqualsWithDelta(round((float)$sample, $config['decimals']), (float)$sample, 4 * PHP_FLOAT_EPSILON * max(1, abs((float)$sample)));
         }
     }
 
