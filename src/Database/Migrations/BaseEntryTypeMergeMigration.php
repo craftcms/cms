@@ -59,6 +59,7 @@ class BaseEntryTypeMergeMigration extends Migration
             ->select(['es.id', 'es.content'])
             ->join(Table::ENTRIES.' as e', 'e.id', '=', 'es.elementId')
             ->leftJoin(Table::SECTIONS.' as s', 'e.sectionId', '=', 's.id')
+            ->where('e.typeId', $persistingEntryTypeRecord->id)
             ->whereNotNull('es.content')
             ->where('s.type', SectionType::Single->value);
 

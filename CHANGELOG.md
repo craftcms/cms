@@ -135,6 +135,8 @@
 - Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
+- Fixed a bug where `craft:entry-types:merge` could move content within Singles of other entry types. ([#21475](https://github.com/craftcms/cms/pull/21475))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 
 ## 6.0.0-beta.3 - 2026-12-01
