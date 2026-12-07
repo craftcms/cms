@@ -26,7 +26,6 @@
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import {askTabName} from '@/modules/dashboard/askTabName';
-  import CpContainer from '@/common/components/CpContainer.vue';
 
   /** A tab of the user's dashboard. `own` is set for tabs they added. */
   type DashboardTab = {
@@ -49,11 +48,7 @@
     selectedTab: string;
   }>();
 
-  useAppLayout({
-    title: t('Dashboard'),
-    plainDetails: true,
-    fixedDetailsWidth: true,
-  });
+  useAppLayout({title: t('Dashboard')});
 
   const {
     widgets,
@@ -467,7 +462,7 @@
 </script>
 
 <template>
-  <CpContainer>
+  <div class="dashboard" :class="{'dashboard--managing': managing}">
     <LayoutSlot name="content-actions">
       <div class="flex gap-2">
         <ActionMenu :actions="actions" :label="t('New widget')"
@@ -493,113 +488,159 @@
         ></craft-button>
       </div>
     </LayoutSlot>
-    <LayoutSlot v-if="managing" name="content-details">
-      <DashboardSettings
-        id="widget-settings"
-        ref="settings"
-        :anchor="settingsButton"
-        :tabs="settingsTabs"
-        :selected-tab="selectedTab"
-        :columns="columns"
-        :busy="busy"
-        :colors="widgetColors"
-        @close="closeManager"
-        @remove="remove"
-        @reorder="reorderOn"
-        @move="move"
-        @resize="resizeOn"
-        @recolor="recolorOn"
-        @add-tab="addTab"
-        @rename-tab="renameTab"
-        @remove-tab="removeTab"
-        @reorder-tabs="moveTab"
-        @reset="reset"
-        :widget-types="newWidgetTypes"
-        @add-widget="(type, tab) => add(type, tab)"
-        @saved="savedOn"
-        @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
-        @settings-toggled="(widget, open) => settingsToggled(widget.id, open)"
-      />
-    </LayoutSlot>
-    <craft-tabs
-      v-if="dashboardTabs.length > 1"
-      class="dashboard-tabs"
-      :label="t('Dashboard tabs')"
-      sync-location-hash="false"
-      .selectedIndex="selectedIndex"
-      @craft-tab-show="onTabShow"
-    >
-      <craft-tab
-        v-for="tab in dashboardTabs"
-        :key="tab.key"
-        slot="tab"
-        :controls="`dashboard-tab-${tab.key}`"
-        >{{ tab.name }}</craft-tab
+    <div class="dashboard__main">
+      <craft-tabs
+        v-if="dashboardTabs.length > 1"
+        class="dashboard-tabs"
+        :label="t('Dashboard tabs')"
+        sync-location-hash="false"
+        .selectedIndex="selectedIndex"
+        @craft-tab-show="onTabShow"
       >
-    </craft-tabs>
-    <section
-      v-for="tab in dashboardTabs"
-      :id="`dashboard-tab-${tab.key}`"
-      :key="tab.key"
-      :class="{hidden: tab.key !== selectedTab}"
-    >
-      <template v-if="tab.key === selectedTab">
-        <craft-callout v-if="deleted" class="block mb-lg" role="status">
-          <span>{{ t('“{name}” deleted.', {name: widgetName(deleted)}) }}</span>
-          <craft-button
-            slot="action"
-            type="button"
-            .disabled="busy"
-            @click="undo"
-            >{{ t('Undo') }}</craft-button
-          >
-        </craft-callout>
-        <craft-callout v-else-if="wasReset" class="block mb-lg" role="status">
-          <span>{{ t('Dashboard reset.') }}</span>
-          <craft-button
-            slot="action"
-            type="button"
-            .disabled="busy"
-            @click="undoReset"
-            >{{ t('Undo') }}</craft-button
-          >
-        </craft-callout>
-        <craft-empty
-          v-if="!savedWidgets.length"
-          :label="t('You don’t have any widgets yet.')"
-        ></craft-empty>
-        <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
-        <div
-          id="dashboard-grid"
-          :ref="
-            (el) => {
-              // Switching back to an earlier tab mounts its panel before the
-              // later one unmounts, so only the shown tab's panel unsets it.
-              if (el || tab.key === selectedTab) {
-                container = (el as HTMLElement) ?? undefined;
-              }
-            }
-          "
-          class="dashboard-grid"
+        <craft-tab
+          v-for="tab in dashboardTabs"
+          :key="tab.key"
+          slot="tab"
+          :controls="`dashboard-tab-${tab.key}`"
+          >{{ tab.name }}</craft-tab
         >
-          <Widget
-            v-for="widget in savedWidgets"
-            :key="widgetKeys.get(widget.id)"
-            class="item"
-            :data-colspan="widget.colspan"
-            :widget="widget"
-            :ready="ready"
-            @resize="refreshGrid"
-            @open-settings="openWidgetSettings(widget.id)"
-            @close-settings="settings?.closeWidget(widget.id)"
-          />
-        </div>
-      </template>
-    </section>
-  </CpContainer>
+      </craft-tabs>
+      <section
+        v-for="tab in dashboardTabs"
+        :id="`dashboard-tab-${tab.key}`"
+        :key="tab.key"
+        :class="{hidden: tab.key !== selectedTab}"
+      >
+        <template v-if="tab.key === selectedTab">
+          <craft-callout v-if="deleted" class="block mb-lg" role="status">
+            <span>{{
+              t('“{name}” deleted.', {name: widgetName(deleted)})
+            }}</span>
+            <craft-button
+              slot="action"
+              type="button"
+              .disabled="busy"
+              @click="undo"
+              >{{ t('Undo') }}</craft-button
+            >
+          </craft-callout>
+          <craft-callout v-else-if="wasReset" class="block mb-lg" role="status">
+            <span>{{ t('Dashboard reset.') }}</span>
+            <craft-button
+              slot="action"
+              type="button"
+              .disabled="busy"
+              @click="undoReset"
+              >{{ t('Undo') }}</craft-button
+            >
+          </craft-callout>
+          <craft-empty
+            v-if="!savedWidgets.length"
+            :label="t('You don’t have any widgets yet.')"
+          ></craft-empty>
+          <!-- A function ref: in the tabs' v-for, a named one would collect a list. -->
+          <div
+            id="dashboard-grid"
+            :ref="
+              (el) => {
+                // Switching back to an earlier tab mounts its panel before the
+                // later one unmounts, so only the shown tab's panel unsets it.
+                if (el || tab.key === selectedTab) {
+                  container = (el as HTMLElement) ?? undefined;
+                }
+              }
+            "
+            class="dashboard-grid"
+          >
+            <Widget
+              v-for="widget in savedWidgets"
+              :key="widgetKeys.get(widget.id)"
+              class="item"
+              :data-colspan="widget.colspan"
+              :widget="widget"
+              :ready="ready"
+              @resize="refreshGrid"
+              @open-settings="openWidgetSettings(widget.id)"
+              @close-settings="settings?.closeWidget(widget.id)"
+            />
+          </div>
+        </template>
+      </section>
+    </div>
+    <DashboardSettings
+      v-if="managing"
+      id="widget-settings"
+      ref="settings"
+      class="dashboard__settings"
+      :anchor="settingsButton"
+      :tabs="settingsTabs"
+      :selected-tab="selectedTab"
+      :columns="columns"
+      :busy="busy"
+      :colors="widgetColors"
+      @close="closeManager"
+      @remove="remove"
+      @reorder="reorderOn"
+      @move="move"
+      @resize="resizeOn"
+      @recolor="recolorOn"
+      @add-tab="addTab"
+      @rename-tab="renameTab"
+      @remove-tab="removeTab"
+      @reorder-tabs="moveTab"
+      @reset="reset"
+      :widget-types="newWidgetTypes"
+      @add-widget="(type, tab) => add(type, tab)"
+      @saved="savedOn"
+      @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
+      @settings-toggled="(widget, open) => settingsToggled(widget.id, open)"
+    />
+  </div>
 </template>
 
 <style scoped>
+  /* The content's gutters, then the settings, against the end of the pane,
+     which they slide in from. */
+  .dashboard {
+    display: grid;
+    grid-template-columns:
+      var(--cp-container-padding) minmax(0, 1fr)
+      var(--cp-container-padding);
+    overflow-x: clip;
+  }
+
+  .dashboard__main {
+    grid-area: 1 / 2;
+  }
+
+  /* Too narrow for both, the settings cover the widgets, which keep their
+     place, so their grid doesn't lay itself out again. */
+  .dashboard__settings {
+    grid-area: 1 / 1 / auto / -1;
+    background-color: var(--c-surface-default);
+  }
+
+  .dashboard--managing > .dashboard__main {
+    visibility: hidden;
+  }
+
+  @container cp-content-view (width >= 695.5px) {
+    .dashboard--managing {
+      grid-template-columns:
+        var(--cp-container-padding) minmax(0, 1fr)
+        var(--cp-container-padding) var(--dashboard-settings-width);
+    }
+
+    .dashboard__settings {
+      grid-area: 1 / 4;
+      background-color: transparent;
+    }
+
+    .dashboard--managing > .dashboard__main {
+      visibility: visible;
+    }
+  }
+
   .dashboard-tabs {
     margin-block-end: var(--c-spacing-lg);
   }
@@ -649,56 +690,55 @@
   /* The dashboard's settings take the place of a widget column, and are
      about as wide as one: the grid's width without them, split into the
      columns it would have had (one per 320px), rounded down to a whole
-     number of dots. Beside them, the grid keeps one column fewer, and at
-     most four.
+     number of dots, less a pixel so the outlines in them fall on the dots.
+     Beside them, the grid keeps one column fewer, and at most four. The
+     title row ends where the grid does, so the button that opens them is
+     beside them.
 
-     The grid's width is the shell's, less the 8px the page panel is inset
-     on each side and the main column's gutters, which are 4% of its width,
-     between 16px and 48px. Container queries can't read custom properties,
-     so the widths each column count starts at are worked out from those. */
-  .cp-content:has(> .cp-content__details #widget-settings) {
-    --dashboard-grid-width: calc(
-      100cqi - 16px - 2 *
-        clamp(
-          var(--c-spacing-lg),
-          (100cqi - 16px) * 0.04,
-          var(--c-spacing-lg) * 3
-        )
-    );
+     Container queries can't read custom properties, so the widths each
+     column count starts at are worked out from the content's gutters,
+     which are 4% of its width, between 16px and 48px. */
+  .dashboard,
+  #cp-content-header:has(~ .dashboard--managing) {
+    --dashboard-grid-width: calc(100cqi - 2 * var(--cp-container-padding));
   }
 
-  @container cp-shell (width >= 711.5px) {
-    .cp-content:has(> .cp-content__details #widget-settings) {
-      --cp-content-details-width: min(
-        90vw,
-        round(down, var(--dashboard-grid-width) / 2, var(--c-spacing-lg))
+  @container cp-content-view (width >= 695.5px) {
+    .dashboard,
+    #cp-content-header:has(~ .dashboard--managing) {
+      --dashboard-settings-width: calc(
+        round(down, var(--dashboard-grid-width) / 2, var(--c-spacing-lg)) - 1px
+      );
+    }
+
+    #cp-content-header:has(~ .dashboard--managing) {
+      padding-inline-end: var(--dashboard-settings-width);
+    }
+  }
+
+  @container cp-content-view (width >= 1043.5px) {
+    .dashboard,
+    #cp-content-header:has(~ .dashboard--managing) {
+      --dashboard-settings-width: calc(
+        round(down, var(--dashboard-grid-width) / 3, var(--c-spacing-lg)) - 1px
       );
     }
   }
 
-  @container cp-shell (width >= 1059.5px) {
-    .cp-content:has(> .cp-content__details #widget-settings) {
-      --cp-content-details-width: min(
-        90vw,
-        round(down, var(--dashboard-grid-width) / 3, var(--c-spacing-lg))
+  @container cp-content-view (width >= 1376px) {
+    .dashboard,
+    #cp-content-header:has(~ .dashboard--managing) {
+      --dashboard-settings-width: calc(
+        round(down, var(--dashboard-grid-width) / 4, var(--c-spacing-lg)) - 1px
       );
     }
   }
 
-  @container cp-shell (width >= 1392px) {
-    .cp-content:has(> .cp-content__details #widget-settings) {
-      --cp-content-details-width: min(
-        90vw,
-        round(down, var(--dashboard-grid-width) / 4, var(--c-spacing-lg))
-      );
-    }
-  }
-
-  @container cp-shell (width >= 1712px) {
-    .cp-content:has(> .cp-content__details #widget-settings) {
-      --cp-content-details-width: min(
-        90vw,
-        round(down, var(--dashboard-grid-width) / 5, var(--c-spacing-lg))
+  @container cp-content-view (width >= 1696px) {
+    .dashboard,
+    #cp-content-header:has(~ .dashboard--managing) {
+      --dashboard-settings-width: calc(
+        round(down, var(--dashboard-grid-width) / 5, var(--c-spacing-lg)) - 1px
       );
     }
   }

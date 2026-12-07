@@ -3,9 +3,9 @@
    * The dashboard's settings, drawn like a field layout designer's sidebar:
    * each tab with a handle to reorder it, a heading that shows or hides its
    * widgets, and a menu to rename or remove it, then buttons to add a tab and
-   * reset the dashboard. Shown in a page's details column, beside the button
-   * that opens it, or, without an `anchor`, always open beside a dashboard
-   * being built.
+   * reset the dashboard. Shown beside the dashboard, starting level with the
+   * button that opens it, or, without an `anchor`, always open beside a
+   * dashboard being built.
    *
    * Like the designer's, the tabs' outlines fall on the grid of dots behind
    * them, so the gaps between them are a pixel wider than a grid cell, and
@@ -249,31 +249,34 @@
       if (editingId.value === id) back();
     },
     /**
-     * Slides the column the settings are in out of view, resolving with a
-     * function that puts it back once the settings are gone, as the column
-     * stays in the page.
+     * Slides the settings out of view, resolving with a function that puts
+     * them back, for once they're gone.
      */
     async leave(): Promise<() => void> {
-      const column = root.value?.closest<HTMLElement>('.cp-content__details');
+      const animation = slide('out');
+      await animation?.finished.catch(() => {});
 
-      if (!column || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return () => {};
-      }
-
-      const animation = column.animate(
-        {
-          translate: [
-            '0 0',
-            getComputedStyle(column).direction === 'rtl' ? '-100% 0' : '100% 0',
-          ],
-        },
-        {duration: 200, easing: 'ease-in', fill: 'forwards'}
-      );
-      await animation.finished.catch(() => {});
-
-      return () => animation.cancel();
+      return () => animation?.cancel();
     },
   });
+
+  /** Slides the settings in from the end of the page, or out to it. */
+  function slide(direction: 'in' | 'out') {
+    if (!root.value || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return null;
+    }
+
+    const offscreen = isRtl() ? '-100% 0' : '100% 0';
+
+    return root.value.animate(
+      {translate: direction === 'in' ? [offscreen, '0 0'] : ['0 0', offscreen]},
+      {
+        duration: 200,
+        easing: direction === 'in' ? 'ease-out' : 'ease-in',
+        fill: direction === 'in' ? 'none' : 'forwards',
+      }
+    );
+  }
 
   const tabContents = useTemplateRef<HTMLElement[]>('tabContents');
 
@@ -301,38 +304,58 @@
     }
   );
 
-  /** How far below the top of the settings the anchor is. */
+  /**
+   * How far the settings are moved up from where the page puts them, so
+   * they start level with the anchor, which is above them, and, as they
+   * stick there while the page scrolls, how far down its scrolling area
+   * that is and how tall they are, to end a grid cell above its bottom.
+   */
   const top = ref(0);
+  const stickyTop = ref(0);
+  const height = ref(0);
 
   function measureTop() {
-    if (!props.anchor) return;
+    const parent = root.value?.parentElement;
 
-    top.value =
-      props.anchor && root.value
-        ? Math.max(
-            0,
-            props.anchor.getBoundingClientRect().top -
-              root.value.getBoundingClientRect().top
-          )
-        : 0;
+    if (!props.anchor || !parent) return;
+
+    const anchorTop = props.anchor.getBoundingClientRect().top;
+    // Measured from the page rather than the settings, which may be stuck.
+    top.value = anchorTop - parent.getBoundingClientRect().top;
+
+    let scroller: HTMLElement | null = parent;
+    while (
+      scroller &&
+      !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+    ) {
+      scroller = scroller.parentElement;
+    }
+
+    const scrollerTop = scroller
+      ? scroller.getBoundingClientRect().top + scroller.clientTop
+      : 0;
+    stickyTop.value =
+      anchorTop - scrollerTop + (scroller?.scrollTop ?? window.scrollY);
+    height.value =
+      (scroller?.clientHeight ?? window.innerHeight) -
+      stickyTop.value -
+      parseFloat(getComputedStyle(root.value!).paddingInlineEnd);
   }
 
   useEventListener(window, 'resize', measureTop);
 
   // Settings opened from a button come after the dashboard in the page, so
   // focus goes to them rather than leaving keyboard users to Tab past every
-  // widget. The shell only shows the details column once its next render
-  // lands.
+  // widget.
   onMounted(() => {
     if (!props.anchor) return;
 
-    requestAnimationFrame(() => {
-      measureTop();
-      // Unless they opened at a widget's settings, which focused a field.
-      if (!root.value?.contains(document.activeElement)) {
-        heading.value?.focus();
-      }
-    });
+    measureTop();
+    slide('in');
+    // Unless they opened at a widget's settings, which focused a field.
+    if (!root.value?.contains(document.activeElement)) {
+      heading.value?.focus();
+    }
   });
 
   const expanded = ref(new Set([props.selectedTab]));
@@ -488,7 +511,11 @@
     }"
     role="region"
     aria-labelledby="dashboard-settings-heading"
-    :style="{'--dashboard-settings-top': `${top}px`}"
+    :style="{
+      '--dashboard-settings-top': `${top}px`,
+      '--dashboard-settings-sticky-top': `${stickyTop}px`,
+      '--dashboard-settings-height': `${height}px`,
+    }"
   >
     <div class="dashboard-settings__header">
       <div class="flex items-center gap-md min-w-0">
@@ -679,7 +706,8 @@
     isolation: isolate;
     box-sizing: border-box;
     min-block-size: 100%;
-    padding-block: var(--dashboard-settings-top) var(--c-spacing-lg);
+    margin-block-start: var(--dashboard-settings-top);
+    padding-block: 0 var(--c-spacing-lg);
     padding-inline: var(--c-spacing-lg);
   }
 
@@ -688,11 +716,44 @@
     padding-block-start: var(--c-spacing-lg);
   }
 
+  /* Opened from a button, the settings stay in view as the dashboard
+     scrolls, and scroll on their own. The hairline is a shadow and the dots
+     the background, so the hairline stays put and the dots scroll with
+     what's on them. */
+  .dashboard-settings:not(.dashboard-settings--embedded) {
+    position: sticky;
+    inset-block-start: var(--dashboard-settings-sticky-top);
+    align-self: start;
+    min-block-size: 0;
+    block-size: var(--dashboard-settings-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: inset 1px 0 var(--fld-hairline);
+    background-image: var(--fld-dots);
+    background-size: var(--workspace-bg-size);
+    background-position: calc(var(--c-spacing-lg) - 1px) 0;
+    background-attachment: local;
+
+    &:dir(rtl) {
+      box-shadow: inset -1px 0 var(--fld-hairline);
+      background-position: right calc(var(--c-spacing-lg) - 1px) top 0;
+    }
+
+    &.dashboard-settings--view {
+      background-image: none;
+    }
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
   .dashboard-settings::before,
   .dashboard-settings::after {
     content: '';
     position: absolute;
-    inset-block: var(--dashboard-settings-top) var(--c-spacing-lg);
+    inset-block: 0 var(--c-spacing-lg);
     inset-inline-start: 0;
   }
 
@@ -711,9 +772,7 @@
      padding, where the outlines of what's in it fall. */
   .dashboard-settings::after {
     z-index: -1;
-    inset-block-start: calc(
-      var(--dashboard-settings-top) + var(--dashboard-settings-dots-top, 0px)
-    );
+    inset-block-start: var(--dashboard-settings-dots-top, 0px);
     inset-inline-end: 0;
     background-image: var(--fld-dots);
     background-size: var(--workspace-bg-size);
