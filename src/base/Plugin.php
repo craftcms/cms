@@ -232,7 +232,7 @@ class Plugin extends Module implements PluginInterface
     private function settingsResponse(bool $readOnly): Response
     {
         $view = Craft::$app->getView();
-        $settingsHtml = $view->namespaceInputs(function() use ($readOnly) {
+        $settingsHtml = $view->namespaceInputs(function() use ($readOnly): string {
             if ($readOnly) {
                 // Just return the settings HTML with disabled inputs by default
                 return (string)Html::disableInputs(fn() => $this->settingsHtml());

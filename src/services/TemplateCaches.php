@@ -266,7 +266,7 @@ class TemplateCaches extends Component
 
     private function _parseInlineResourceTags(array $tags): array
     {
-        return array_map(function($tag) {
+        return array_map(function($tag): array {
             $tag = Html::parseTag($tag);
             return [$tag['children'][0]['value'], $tag['attributes']];
         }, $tags);
@@ -284,7 +284,7 @@ class TemplateCaches extends Component
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array
     {
-        return array_map(function($tag) use ($urlAttribute) {
+        return array_map(function($tag) use ($urlAttribute): array {
             [$tag, $condition] = Html::unwrapCondition($tag);
             [$tag, $noscript] = Html::unwrapNoscript($tag);
             $tag = Html::parseTag($tag);

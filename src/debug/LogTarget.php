@@ -145,7 +145,7 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->fs->getFileList($this->module->dataPath, false))
-            ->reject(function(FsListing $listing) use ($manifest) {
+            ->reject(function(FsListing $listing) use ($manifest): bool {
                 $basename = $listing->getBasename();
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 

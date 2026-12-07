@@ -365,7 +365,7 @@ JS, [
             $settings = ArrayHelper::getValue($postedOldSettings, $oldNamespace, []);
 
             // Remove any settings that aren't defined by the same class between both types
-            $settings = array_filter($settings, function($attribute) use ($type, $oldType) {
+            $settings = array_filter($settings, function($attribute) use ($type, $oldType): bool {
                 try {
                     $r1 = new ReflectionProperty($type, $attribute);
                     $r2 = new ReflectionProperty($oldType, $attribute);

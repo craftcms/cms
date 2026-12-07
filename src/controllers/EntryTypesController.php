@@ -158,7 +158,7 @@ class EntryTypesController extends Controller
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels) {
+                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();

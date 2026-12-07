@@ -1886,7 +1886,7 @@ class ProjectConfig extends Component
         }
 
         // See if we can get away with using the cached data
-        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function() {
+        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function(): array {
             $data = [];
             // Load the project config data
             // Paths only need parent-before-child ordering, not locale-aware sorting.

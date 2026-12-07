@@ -73,7 +73,7 @@ JS, [
         $usersService = Craft::$app->getUsers();
         $currentUser = Craft::$app->getUser()->getIdentity();
 
-        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser) {
+        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser): bool {
             if (!$usersService->canSuspend($currentUser, $user)) {
                 return false;
             }

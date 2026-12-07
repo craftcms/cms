@@ -318,7 +318,7 @@ class Category extends Element
             'uri' => Craft::t('app', 'URI'),
             [
                 'label' => Craft::t('app', 'Group'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
                         ->sort(fn(CategoryGroup $a, CategoryGroup $b) => $dir === SORT_ASC
                             ? $a->name <=> $b->name

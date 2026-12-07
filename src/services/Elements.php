@@ -4159,7 +4159,7 @@ class Elements extends Component
             $originalDateUpdated,
             $dirtyFields,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
             $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;

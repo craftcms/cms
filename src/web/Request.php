@@ -1852,7 +1852,7 @@ class Request extends \yii\web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->getLoginPath(),
-                    function() {
+                    function(): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },

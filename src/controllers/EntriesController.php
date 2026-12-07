@@ -398,7 +398,7 @@ class EntriesController extends BaseEntriesController
 
         // filter all sections to those that have all the entry types we just got
         $compatibleSections = Collection::make(Craft::$app->getEntries()->getEditableSections())
-            ->filter(function(Section $section) use ($entryTypes, $siteId, $currentSectionUid, $user) {
+            ->filter(function(Section $section) use ($entryTypes, $siteId, $currentSectionUid, $user): bool {
                 // don't allow moving to a single section
                 if ($section->type === Section::TYPE_SINGLE) {
                     return false;
