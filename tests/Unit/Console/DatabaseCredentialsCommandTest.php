@@ -79,7 +79,10 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
         }
     });
 
-    $options = array_map(fn (string $value) => str_replace('{basePath}', $this->basePath, $value), $options);
+    $withBasePath = fn (mixed $value) => is_string($value) && str_contains($value, '{basePath}')
+        ? str_replace(['{basePath}', '/'], [$this->basePath, DIRECTORY_SEPARATOR], $value)
+        : $value;
+    $options = array_map($withBasePath, $options);
 
     $this->artisan('craft:setup:db-creds', [
         ...$options,
@@ -87,7 +90,7 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
     ])->assertExitCode(0);
 
     $env = Dotenv::parse(File::get($this->envPath));
-    $expectedUrlConfig = array_map(fn (mixed $value) => is_string($value) ? str_replace('{basePath}', $this->basePath, $value) : $value, $expectedUrlConfig);
+    $expectedUrlConfig = array_map($withBasePath, $expectedUrlConfig);
 
     expect((new ConfigurationUrlParser)->parseConfiguration($env['DB_URL']))->toBe($expectedUrlConfig)
         ->and(array_diff_key($env, ['DB_URL' => true]))->toBe($expectedEnv);
