@@ -279,7 +279,7 @@ class ChangeWarningsTest extends TestCase
         $replacement = $entry('Warning Other Form Page');
 
         // A plugin stores references to entries in its own table, and other plugin data refers to them too
-        $handler = function(DefineDeletionBlockersEvent $event) use ($target) {
+        $handler = function(DefineDeletionBlockersEvent $event) use ($target): void {
             if ($event->type === 'element' && $event->subject->ids()->all() === [$target->id]) {
                 $event->blockers[] = new McpTestFormReferencesBlocker(['elementIds' => [$target->id]]);
                 $event->blockers[] = new McpTestReportsBlocker();

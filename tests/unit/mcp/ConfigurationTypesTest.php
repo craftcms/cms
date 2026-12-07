@@ -133,10 +133,10 @@ class ConfigurationTypesTest extends TestCase
     public function testPluginTypesReturnTheirSubjectsBlockers(): void
     {
         McpTestNotes::$notes[1]['returns'] = ['uid' => 'returns', 'storeId' => 1, 'name' => 'Returns'];
-        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event) {
+        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event): void {
             $event->types['test-note'] = ['find' => fn(string $uid) => McpTestNotes::$notes[1][$uid] ?? null];
         };
-        $defineHandler = function(DefineDeletionBlockersEvent $event) {
+        $defineHandler = function(DefineDeletionBlockersEvent $event): void {
             if ($event->type === 'test-note' && $event->subject['uid'] === 'returns') {
                 $event->blockers[] = new McpTestNoteBlocker();
             }
