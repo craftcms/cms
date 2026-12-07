@@ -43,7 +43,10 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning. ([#21472](https://github.com/craftcms/cms/pull/21472))
+- Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed a bug where upgrading from Craft 5 could remove Assets and Entries fields’ selection condition rules and settings. ([#21452](https://github.com/craftcms/cms/pull/21452))
+- Fixed an error that occurred when saving a draft with an empty draft name. ([#21476](https://github.com/craftcms/cms/pull/21476))
 - Fixed a bug where element site rows were saved without UUIDs. ([#21449](https://github.com/craftcms/cms/pull/21449))
 - Fixed an error that occurred when sanitizing SVGs with `enshrined/svg-sanitize` 1.1. ([#21444](https://github.com/craftcms/cms/pull/21444))
 - Fixed a bug where a concurrent request could undo a cache invalidation, leaving stale cached values in use. ([#21417](https://github.com/craftcms/cms/pull/21417))
@@ -131,6 +134,7 @@
 - Fixed a bug where element validation errors named native attributes in lowercase rather than by their labels, such as “new password” instead of “New Password”. ([#21470](https://github.com/craftcms/cms/pull/21470))
 - Fixed a bug where `craft:users:create` sent activation emails when run non-interactively without `--send-activation-email`. ([#21469](https://github.com/craftcms/cms/pull/21469))
 - Fixed a bug where `craft:users:create` exited successfully when it couldn’t output an activation URL. ([#21469](https://github.com/craftcms/cms/pull/21469))
+- Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 
 ## 6.0.0-beta.3 - 2026-12-01

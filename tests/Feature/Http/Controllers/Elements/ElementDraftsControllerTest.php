@@ -326,6 +326,26 @@ describe('store', function () {
             ->and($updatedDraft->draftNotes)->toBe('Updated draft notes');
     });
 
+    it('keeps the draft name and clears the notes when they are posted empty', function () {
+        $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
+        /** @var Entry $draft */
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Existing Draft', notes: 'Existing notes');
+
+        postJson(action([ElementDraftsController::class, 'store']), [
+            'elementType' => Entry::class,
+            'draftId' => $draft->draftId,
+            'siteId' => $draft->siteId,
+            'draftName' => '',
+            'notes' => '',
+        ])->assertOk()
+            ->assertJsonPath('draftName', 'Existing Draft')
+            ->assertJsonPath('draftNotes', null);
+
+        expect(DB::table(Table::DRAFTS)->where('id', $draft->draftId)->first(['name', 'notes']))
+            ->name->toBe('Existing Draft')
+            ->notes->toBeNull();
+    });
+
     it('saves field values that aren’t valid yet, and checks them once the draft is applied', function () {
         $field = Field::factory()->create(['handle' => 'contactEmail', 'type' => Email::class]);
         $entry = EntryModel::factory()

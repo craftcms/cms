@@ -68,6 +68,13 @@ class BaseEntryTypeMergeMigration extends Migration
         }
 
         $this->components->task('Reassigning entries', function () use ($persistingEntryTypeRecord, $outgoingEntryTypeRecord) {
+            DB::table(Table::ELEMENTS, 'elements')
+                ->join(Table::ENTRIES.' as entries', 'entries.id', '=', 'elements.id')
+                ->where('entries.typeId', $outgoingEntryTypeRecord->id)
+                ->update([
+                    'elements.fieldLayoutId' => $persistingEntryTypeRecord->fieldLayoutId,
+                ]);
+
             DB::table(Table::ENTRIES)
                 ->where('typeId', $outgoingEntryTypeRecord->id)
                 ->update([
