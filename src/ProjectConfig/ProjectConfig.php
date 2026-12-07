@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use PDOException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -554,7 +555,7 @@ class ProjectConfig
      *
      * @throws \Exception
      * @throws ReadonlyException if the service is set to read-only mode
-     * @throws \RuntimeException
+     * @throws RuntimeException
      * @throws BusyResourceException if a lock could not be acquired
      * @throws StaleResourceException if the loaded project config is out-of-date
      */
@@ -752,15 +753,21 @@ class ProjectConfig
 
         if ($this->persistedChanges < $end) {
             $start = $this->persistedChanges;
+            $version = Info::fetch()->configVersion;
             $this->storage->save(array_slice($this->changes, $start));
             $this->persistedChanges = $end;
 
             if (DB::transactionLevel() > 0) {
                 $generation = $this->generation;
-                DB::afterRollBack(function () use ($start, $generation): void {
+                DB::afterRollBack(function () use ($start, $generation, $version): void {
                     if ($this->generation === $generation) {
                         $this->persistedChanges = min($start, $this->persistedChanges);
                         Cache::forget(self::STORED_CACHE_KEY);
+
+                        // The stored version rolled back too, so lock checks compare against it again
+                        $info = Info::fetch();
+                        $info->configVersion = $version;
+                        $info->syncOriginalAttribute('configVersion');
                     }
                 });
             }
@@ -854,13 +861,27 @@ class ProjectConfig
     }
 
     /**
-     * Takes the lock again with a fresh lease, so it doesn't run out while changes and YAML files are written.
+     * Gives the lock a fresh lease, so it doesn't run out while changes and YAML files are written.
      *
      * @throws BusyResourceException if another process took the lock
      * @throws StaleResourceException if another process changed the project config
      */
     private function renewLock(): void
     {
+        if ($this->lock instanceof CacheLock) {
+            try {
+                if ($this->lock->refresh()) {
+                    return;
+                }
+            } catch (RuntimeException) {
+                // This cache store can't extend locks, so keep the lock while this process still owns it
+                if ($this->lock->isOwnedByCurrentProcess()) {
+                    return;
+                }
+            }
+        }
+
+        // The lease ran out, so take the lock again and check for other processes' changes
         $this->releaseLock();
         $this->acquireLock();
     }

@@ -513,7 +513,7 @@ it('persists changes again after an outer transaction rolls back', function () {
     DB::rollBack();
 
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->exists())->toBeFalse();
-    $pc->saveModifiedConfigData();
+    $pc->writeYamlAutomatically(false)->flushChanges();
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"');
 });
 
