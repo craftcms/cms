@@ -74,7 +74,7 @@ class UserGroup extends Component implements Actionable, Chippable, CpEditable, 
             return null;
         }
 
-        return "settings/users/groups/$this->id";
+        return Url::cpUrl("settings/users/groups/$this->id");
     }
 
     public function getActionMenuItems(): array
