@@ -151,6 +151,7 @@
 - Fixed a bug where `craft:setup:db-creds` could write a `DB_URL` that didn’t work when the database username, password, name, or SQLite file path contained special characters. ([#21495](https://github.com/craftcms/cms/pull/21495))
 - Fixed a bug where `craft:setup:db-creds` didn’t save the table prefix or schema when `DB_URL` was set, or an empty table prefix. ([#21495](https://github.com/craftcms/cms/pull/21495))
 - Fixed a bug where activity descriptions could show HTML entities, such as `&amp;`, instead of the characters they stand for. ([#21496](https://github.com/craftcms/cms/pull/21496))
+- Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
