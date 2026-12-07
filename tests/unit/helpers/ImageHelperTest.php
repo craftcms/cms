@@ -315,7 +315,7 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    public function parseSvgSizeProvider(): array
+    public static function parseSvgSizeProvider(): array
     {
         return [
             [[140, 41], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/craft-logo.svg')],

@@ -127,7 +127,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertEquals($expectedParameters, $extractedConditions);
     }
 
-    public function eagerLoadingParameterExtractionProvider(): array
+    public static function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
 {

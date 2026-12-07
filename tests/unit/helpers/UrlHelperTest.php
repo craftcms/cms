@@ -723,7 +723,7 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    public function encodeUrlDataProvider(): array
+    public static function encodeUrlDataProvider(): array
     {
         return [
             ['https://domain/fr/offices/gen%C3%AAve', 'https://domain/fr/offices/genêve'],

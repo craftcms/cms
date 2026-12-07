@@ -140,7 +140,7 @@ class GqlHelperTest extends TestCase
         self::assertEquals($expected, GqlHelper::wrapInNonNull($input));
     }
 
-    public function wrapInNonNullProvider(): array
+    public static function wrapInNonNullProvider(): array
     {
         $typeDef = [
             'name' => 'mock',
