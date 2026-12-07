@@ -88,11 +88,13 @@ class SetHeaders
     }
 
     /**
-     * Whether only the browser may cache the response, with `private` and `max-age`.
+     * Whether only the browser may cache the response, with `private` and `max-age`. A `private` directive that names
+     * fields, such as `private="Set-Cookie"`, still lets shared caches store the rest of the response.
      */
     private function isPrivatelyCacheable(SymfonyResponse $response): bool
     {
-        return $response->headers->hasCacheControlDirective('private')
+        return $response->headers->getCacheControlDirective('private') === true
+            && ! $response->headers->hasCacheControlDirective('public')
             && $response->headers->hasCacheControlDirective('max-age');
     }
 
