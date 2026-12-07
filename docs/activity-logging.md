@@ -206,7 +206,7 @@ class CampaignSent extends CampaignActivityEventType
 }
 ```
 
-`LABEL` is the short fallback description. Craft translates it using the source's translation category. `format()` may return a string, an `Htmlable`, or `null`. Returning `null` tells Craft to use the translated label. Craft sanitizes strings and HTML before returning them from `Activities::format()`.
+`LABEL` is the short fallback description. Craft translates it using the source's translation category. `format()` may return a string, an `Htmlable`, or `null`. Returning `null` tells Craft to use the translated label. `Activities::format()` returns strings unchanged as plain text, so escape them wherever you output them as HTML. It sanitizes `Htmlable` results and returns them as HTML.
 
 ### Record the event at the action boundary
 
