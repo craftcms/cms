@@ -20,9 +20,6 @@ use UnitTester;
  */
 class NavTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected View $view;
