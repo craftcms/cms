@@ -8,10 +8,35 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
+
+/** @param array<string, mixed> $content */
+function createSingleWithContent(EntryTypeModel $entryType, array $content): EntryModel
+{
+    $entry = EntryModel::factory()
+        ->forSection(Section::factory()->create(['type' => SectionType::Single]))
+        ->forEntryType($entryType)
+        ->create();
+
+    DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $entry->id)
+        ->update(['content' => Json::encode($content)]);
+
+    return $entry;
+}
+
+/** @return array<string, mixed> */
+function singleContent(EntryModel $entry): array
+{
+    return Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->value('content'));
+}
 
 it('moves the outgoing entry type’s entries to the persisting entry type’s field layout', function () {
     $result = EntryModel::factory()
@@ -46,4 +71,25 @@ it('moves the outgoing entry type’s entries to the persisting entry type’s f
     expect(DB::table(Table::ELEMENTS)->whereIn('id', [$entry->id, $draft->id])->pluck('fieldLayoutId')->all())
         ->toBe([$persistingLayout->id, $persistingLayout->id])
         ->and(Fields::countElementsWithValues($persistingLayout, [$persistingField]))->toBe(1);
+});
+
+it('only remaps the content of the persisting entry type’s singles', function () {
+    $persistingEntryType = EntryTypeModel::factory()->create();
+    $outgoingEntryType = EntryTypeModel::factory()->create();
+    $otherEntryType = EntryTypeModel::factory()->create();
+    $outgoingUid = Str::uuid()->toString();
+    $persistingUid = Str::uuid()->toString();
+
+    $persistingSingle = createSingleWithContent($persistingEntryType, [$outgoingUid => 'moved']);
+    $otherSingle = createSingleWithContent($otherEntryType, [$outgoingUid => 'unrelated']);
+
+    $migration = new class extends BaseEntryTypeMergeMigration {};
+    $migration->persistingEntryTypeUid = $persistingEntryType->uid;
+    $migration->outgoingEntryTypeUid = $outgoingEntryType->uid;
+    $migration->layoutElementUidMap = [$outgoingUid => $persistingUid];
+    $migration->silent();
+    $migration->up();
+
+    expect(singleContent($persistingSingle))->toBe([$persistingUid => 'moved'])
+        ->and(singleContent($otherSingle))->toBe([$outgoingUid => 'unrelated']);
 });
