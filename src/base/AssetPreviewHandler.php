@@ -17,9 +17,6 @@ use craft\elements\Asset;
  */
 abstract class AssetPreviewHandler extends Component implements AssetPreviewHandlerInterface
 {
-    /**
-     * @var Asset
-     */
     public Asset $asset;
 
     /**

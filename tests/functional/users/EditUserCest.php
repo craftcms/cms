@@ -25,14 +25,8 @@ use FunctionalTester;
  */
 class EditUserCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
     /**

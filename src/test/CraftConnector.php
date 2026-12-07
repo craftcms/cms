@@ -28,9 +28,6 @@ use yii\web\Application;
  */
 class CraftConnector extends Yii2
 {
-    /**
-     * @var array
-     */
     protected array $emails = [];
 
     /**

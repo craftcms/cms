@@ -75,18 +75,11 @@ class Config extends Component
      */
     public string $appDefaultsDir = '';
 
-    /**
-     * @var array
-     */
     private array $_configSettings = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_dotEnvPath = null;
 
     /**
-     * @var string|null
      * @see getConfigFromFile()
      * @see getLoadingConfigFile()
      */

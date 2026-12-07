@@ -29,24 +29,12 @@ use yii\base\InvalidArgumentException;
  */
 class DateTimeHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $systemTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $utcTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $asiaTokyoTimezone;
 
     /**

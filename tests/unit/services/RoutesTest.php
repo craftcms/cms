@@ -24,9 +24,6 @@ use craft\test\TestCase;
  */
 class RoutesTest extends TestCase
 {
-    /**
-     * @var Routes
-     */
     protected Routes $routes;
 
     /**

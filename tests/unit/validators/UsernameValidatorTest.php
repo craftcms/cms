@@ -20,9 +20,6 @@ use yii\base\NotSupportedException;
  */
 class UsernameValidatorTest extends TestCase
 {
-    /**
-     * @var UsernameValidator
-     */
     protected UsernameValidator $usernameValidator;
 
     /**

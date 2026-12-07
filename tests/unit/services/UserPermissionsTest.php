@@ -38,14 +38,8 @@ use yii\db\Exception as YiiDbException;
  */
 class UserPermissionsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var UserPermissions
-     */
     protected UserPermissions $userPermissions;
 
     public function _fixtures(): array

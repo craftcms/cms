@@ -87,9 +87,6 @@ class Gc extends Component
      */
     public bool $silent = false;
 
-    /**
-     * @var GeneralConfig
-     */
     private GeneralConfig $_generalConfig;
 
     /**

@@ -48,9 +48,6 @@ use UnitTester;
 
 class SettingsComponentsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

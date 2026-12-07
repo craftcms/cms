@@ -55,7 +55,6 @@ class VolumeFolder extends Model
     public ?string $uid = null;
 
     /**
-     * @var FsInterface|null
      * @see getFs()
      * @see setFs()
      */
@@ -66,9 +65,6 @@ class VolumeFolder extends Model
      */
     private ?array $_children = null;
 
-    /**
-     * @var bool
-     */
     private bool $_hasChildren;
 
     /**

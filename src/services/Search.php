@@ -99,13 +99,9 @@ class Search extends Component
      */
     private array $_groups;
 
-    /**
-     * @var bool
-     */
     private bool $_isMysql;
 
     /**
-     * @var array|null
      * @see _isSupportedFullTextWord()
      */
     private ?array $_mysqlStopWords = null;

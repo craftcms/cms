@@ -947,9 +947,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     private ?int $_typeId = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldTypeId = null;
 
     /**

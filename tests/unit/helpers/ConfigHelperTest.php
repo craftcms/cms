@@ -23,9 +23,6 @@ use yii\base\InvalidConfigException;
  */
 class ConfigHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

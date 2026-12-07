@@ -42,9 +42,6 @@ use UnitTester;
 
 class ElementFieldResolverTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

@@ -74,14 +74,8 @@ class ElementQueryConditionBuilder extends Component
 
     public const LOCALIZED_NODENAME = 'localized';
 
-    /**
-     * @var ResolveInfo|null
-     */
     private ?ResolveInfo $_resolveInfo = null;
 
-    /**
-     * @var ArgumentManager
-     */
     private ArgumentManager $_argumentManager;
 
     private array $_fragments;

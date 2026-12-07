@@ -25,9 +25,6 @@ use UnitTester;
  */
 class ElementHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

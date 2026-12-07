@@ -23,9 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UniqueValidatorTest extends TestCase
 {
-    /**
-     * @var UniqueValidator
-     */
     protected UniqueValidator $uniqueValidator;
 
     public function _fixtures(): array

@@ -20,19 +20,10 @@ use yii\base\Exception;
  */
 class MissingVolumeFolderException extends Exception
 {
-    /**
-     * @var AssetIndexData
-     */
     public AssetIndexData $indexEntry;
 
-    /**
-     * @var Volume
-     */
     public Volume $volume;
 
-    /**
-     * @var string
-     */
     public string $folderName;
 
     /**

@@ -19,9 +19,6 @@ use craft\helpers\Json;
  */
 trait SetUserValueTrait
 {
-    /**
-     * @var string
-     */
     public string $craftProperty;
 
     /**

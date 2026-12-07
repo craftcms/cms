@@ -39,9 +39,6 @@ use yii\base\InvalidConfigException;
  */
 class CustomField extends BaseField
 {
-    /**
-     * @var UserCondition
-     */
     private static UserCondition $defaultEditCondition;
 
     /**

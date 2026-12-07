@@ -15,9 +15,6 @@ use UnitTester;
 
 class StructureOperationMutationTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

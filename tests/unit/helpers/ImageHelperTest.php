@@ -28,9 +28,6 @@ use yii\log\Logger;
  */
 class ImageHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

@@ -65,7 +65,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public ?string $addRuleLabel = null;
 
     /**
-     * @var Collection
      * @see getConditionRules()
      * @see setConditionRules()
      */

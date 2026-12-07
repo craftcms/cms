@@ -23,14 +23,8 @@ use yii\base\NotSupportedException;
  */
 class LanguageValidatorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var LanguageValidator
-     */
     protected LanguageValidator $languageValidator;
 
     /**

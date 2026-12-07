@@ -22,19 +22,10 @@ use UnitTester;
  */
 class ColorValidatorTest extends TestCase
 {
-    /**
-     * @var ColorValidator
-     */
     protected ColorValidator $colorValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

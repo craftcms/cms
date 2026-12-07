@@ -75,13 +75,9 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
      */
     protected bool $reloadOnOperatorChange = false;
 
-    /**
-     * @var ConditionInterface
-     */
     private ConditionInterface $_condition;
 
     /**
-     * @var bool
      * @see getAutofocus()
      * @see setAutofocus()
      */

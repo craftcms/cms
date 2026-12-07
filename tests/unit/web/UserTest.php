@@ -27,24 +27,12 @@ use UnitTester;
  */
 class UserTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
-    /**
-     * @var UserElement
-     */
     public UserElement $userElement;
 
-    /**
-     * @var Config
-     */
     public Config $config;
 
-    /**
-     * @var WebUser
-     */
     public WebUser $user;
 
     /**

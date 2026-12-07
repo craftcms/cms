@@ -27,19 +27,10 @@ use yii\base\Exception;
  */
 class ImagesTest extends TestCase
 {
-    /**
-     * @var Images
-     */
     protected Images $images;
 
-    /**
-     * @var string
-     */
     protected string $path;
 
-    /**
-     * @var string
-     */
     protected string $sandboxPath;
 
     /**

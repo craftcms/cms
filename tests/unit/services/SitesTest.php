@@ -21,9 +21,6 @@ use UnitTester;
  */
 class SitesTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

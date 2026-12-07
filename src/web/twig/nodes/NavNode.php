@@ -23,9 +23,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class NavNode extends ForNode
 {
-    /**
-     * @var NavItem_Node|null
-     */
     protected ?NavItem_Node $navItemNode = null;
 
     /**

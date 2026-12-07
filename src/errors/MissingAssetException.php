@@ -21,24 +21,12 @@ use yii\base\Exception;
  */
 class MissingAssetException extends Exception
 {
-    /**
-     * @var AssetIndexData
-     */
     public AssetIndexData $indexEntry;
 
-    /**
-     * @var Volume
-     */
     public Volume $volume;
 
-    /**
-     * @var VolumeFolder
-     */
     public VolumeFolder $folder;
 
-    /**
-     * @var string
-     */
     public string $filename;
 
     /**

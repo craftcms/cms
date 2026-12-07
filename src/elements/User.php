@@ -803,14 +803,12 @@ class User extends Element implements IdentityInterface
     private NestedElementManager $_addressManager;
 
     /**
-     * @var string|null
      * @see getName()
      * @see setName()
      */
     private ?string $_name = null;
 
     /**
-     * @var string|bool|null
      * @see getFriendlyName()
      * @see setFriendlyName()
      */

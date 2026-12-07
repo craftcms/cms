@@ -21,14 +21,8 @@ use UnitTester;
  */
 class UriFormatValidatorTest extends TestCase
 {
-    /**
-     * @var UriFormatValidator
-     */
     protected UriFormatValidator $uriFormatValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
     /*
      * @var UnitTester

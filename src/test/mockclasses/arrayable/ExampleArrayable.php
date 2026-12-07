@@ -21,14 +21,8 @@ class ExampleArrayable implements Arrayable
 {
     use ArrayableTrait;
 
-    /**
-     * @var string
-     */
     public string $exampleArrayableParam;
 
-    /**
-     * @var string
-     */
     public string $extraField;
 
     /**

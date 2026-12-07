@@ -138,28 +138,24 @@ class Volume extends Model implements
     private string $_transformSubpath = '';
 
     /**
-     * @var FsInterface|null
      * @see getFs()
      * @see setFs()
      */
     private ?FsInterface $_fs = null;
 
     /**
-     * @var string|null
      * @see getFsHandle()
      * @see setFsHandle()
      */
     private ?string $_fsHandle = null;
 
     /**
-     * @var FsInterface|null
      * @see getTransformFs()
      * @see setTransformFs()
      */
     private ?FsInterface $_transformFs = null;
 
     /**
-     * @var string|null
      * @see getTransformFsHandle()
      * @see setTransformFsHandle()
      */

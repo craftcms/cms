@@ -32,9 +32,6 @@ use yii\base\Event;
  */
 class CraftCodeceptionModuleTest extends TestCase
 {
-    /**
-     * @var UnitTester $tester
-     */
     protected UnitTester $tester;
 
     /**

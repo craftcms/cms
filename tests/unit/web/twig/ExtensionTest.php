@@ -59,14 +59,8 @@ use yii\web\ServerErrorHttpException;
  */
 class ExtensionTest extends TestCase
 {
-    /**
-     * @var View
-     */
     protected View $view;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

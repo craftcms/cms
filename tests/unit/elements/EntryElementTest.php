@@ -25,9 +25,6 @@ use UnitTester;
  */
 class EntryElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

@@ -36,14 +36,8 @@ class UrlHelperTest extends TestCase
     public const FILE_PATH_1 = 'C:';
     public const FILE_PATH_2 = 'C:\foo\bar.txt';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var string
-     */
     protected string $cpTrigger;
 
     /**

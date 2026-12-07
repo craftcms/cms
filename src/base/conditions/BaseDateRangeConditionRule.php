@@ -24,33 +24,24 @@ use Exception;
 abstract class BaseDateRangeConditionRule extends BaseConditionRule
 {
     /**
-     * @var string
      * @phpstan-var DateRange::TYPE_*
      * @since 4.3.0
      */
     public string $rangeType = DateRange::TYPE_TODAY;
 
     /**
-     * @var string
      * @phpstan-var DateRange::PERIOD_*
      * @since 4.3.0
      */
     public string $periodType = DateRange::PERIOD_DAYS_AGO;
 
     /**
-     * @var float|null
      * @since 4.3.0
      */
     public ?float $periodValue = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_startDate = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_endDate = null;
 
     /**

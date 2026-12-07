@@ -22,14 +22,8 @@ use FunctionalTester;
  */
 class PageRenderChecksCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
     /**

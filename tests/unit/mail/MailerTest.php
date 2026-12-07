@@ -35,14 +35,8 @@ use yii\web\ServerErrorHttpException;
  */
 class MailerTest extends TestCase
 {
-    /**
-     * @var TestMailer
-     */
     public TestMailer $mailer;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array

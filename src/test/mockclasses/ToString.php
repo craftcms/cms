@@ -16,9 +16,6 @@ namespace craft\test\mockclasses;
  */
 class ToString
 {
-    /**
-     * @var string
-     */
     private string $_string;
 
     /**

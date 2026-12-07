@@ -49,9 +49,6 @@ use yii\caching\TagDependency;
 
 class GqlTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void

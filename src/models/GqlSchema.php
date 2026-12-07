@@ -41,9 +41,6 @@ class GqlSchema extends Model
      */
     public bool $isPublic = false;
 
-    /**
-     * @var string|null $uid
-     */
     public ?string $uid = null;
 
     /**

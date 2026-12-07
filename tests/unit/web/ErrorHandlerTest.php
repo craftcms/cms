@@ -28,9 +28,6 @@ use yii\base\ErrorException;
  */
 class ErrorHandlerTest extends TestCase
 {
-    /**
-     * @var ErrorHandler
-     */
     protected ErrorHandler $errorHandler;
 
     /**

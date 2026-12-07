@@ -30,9 +30,6 @@ use yii\base\Component;
  */
 class Api extends Component
 {
-    /**
-     * @var Client
-     */
     public Client $client;
 
     /**

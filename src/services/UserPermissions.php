@@ -60,7 +60,6 @@ class UserPermissions extends Component
     public const EVENT_AFTER_SAVE_GROUP_PERMISSIONS = 'afterSaveGroupPermissions';
 
     /**
-     * @var array|null
      * @see getAllPermissions()
      */
     private array|null $_allPermissions = null;

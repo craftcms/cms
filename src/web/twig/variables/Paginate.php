@@ -43,33 +43,17 @@ class Paginate extends BaseObject
         ]);
     }
 
-    /**
-     * @var int
-     */
     public int $first;
 
-    /**
-     * @var int
-     */
     public int $last;
 
-    /**
-     * @var int
-     */
     public int $total = 0;
 
-    /**
-     * @var int
-     */
     public int $currentPage;
 
-    /**
-     * @var int
-     */
     public int $totalPages = 0;
 
     /**
-     * @var string
      * @since 3.7.64
      */
     public string $pageTrigger;

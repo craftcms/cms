@@ -21,9 +21,6 @@ use UnitTester;
  */
 class RedirectRuleTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

@@ -24,19 +24,10 @@ use yii\db\Exception;
  */
 class UserActionCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $activeUser = null;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
     /**

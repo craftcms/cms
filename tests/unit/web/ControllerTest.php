@@ -31,14 +31,8 @@ use yii\web\ForbiddenHttpException;
  */
 class ControllerTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var TestController
-     */
     private TestController $controller;
 
     /**

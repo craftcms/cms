@@ -18,7 +18,6 @@ use Craft;
 class Install
 {
     /**
-     * @var array|false|null
      * @see _primarySiteConfig()
      */
     private static array|null|false $_primarySiteConfig = null;

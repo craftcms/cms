@@ -24,9 +24,6 @@ use yii\base\InvalidArgumentException;
  */
 class CpHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array

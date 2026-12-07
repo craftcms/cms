@@ -36,9 +36,6 @@ abstract class BaseElementFixture extends DbFixture
     use DbFixtureTrait;
     use ElementFixtureTrait;
 
-    /**
-     * @var array
-     */
     protected array $siteIds = [];
 
     /**

@@ -37,18 +37,11 @@ use yii\base\InvalidArgumentException;
  */
 class Updates extends Component
 {
-    /**
-     * @var string
-     */
     public string $cacheKey = 'updates';
 
-    /**
-     * @var UpdatesModel|null
-     */
     private ?UpdatesModel $_updates = null;
 
     /**
-     * @var bool|null
      * @see getIsCraftUpdatePending()
      */
     private ?bool $_isCraftUpdatePending = null;

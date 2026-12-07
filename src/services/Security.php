@@ -31,9 +31,6 @@ class Security extends \yii\base\Security
      */
     public array $sensitiveKeywords = [];
 
-    /**
-     * @var mixed
-     */
     private mixed $_blowFishHashCost = null;
 
     /**

@@ -392,13 +392,9 @@ class Gql extends Component
      */
     private ?TypeManager $_typeManager = null;
 
-    /**
-     * @var array
-     */
     private array $_typeDefinitions = [];
 
     /**
-     * @var GqlToken|null
      * @see getPublicToken()
      */
     private ?GqlToken $_publicToken = null;
