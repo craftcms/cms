@@ -234,16 +234,17 @@ class SitesTest extends TestCase
         self::assertTrue($sitesService->deleteSite($site, $primarySiteId));
 
         self::assertSame(0, (int)(new Query())->from(Table::SEARCHINDEX)->where(['siteId' => $site->id])->count());
-        self::assertSame([$entry->id], Entry::find()->siteId($primarySiteId)->search('orchard')->ids());
-        self::assertSame(
-            [$primarySiteId => ' pear '],
-            (new Query())
-                ->select(['keywords', 'siteId'])
-                ->from(Table::SEARCHINDEX)
-                ->where(['elementId' => $nestedEntry->id])
-                ->indexBy('siteId')
-                ->column(),
-        );
+        foreach ([[$entry->id, ' orchard '], [$nestedEntry->id, ' pear ']] as [$elementId, $keywords]) {
+            self::assertSame(
+                [$primarySiteId => $keywords],
+                (new Query())
+                    ->select(['keywords', 'siteId'])
+                    ->from(Table::SEARCHINDEX)
+                    ->where(['elementId' => $elementId])
+                    ->indexBy('siteId')
+                    ->column(),
+            );
+        }
         self::assertSame(
             $primarySiteId,
             (int)(new Query())->select('siteId')->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->scalar(),
