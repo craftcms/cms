@@ -697,11 +697,13 @@ it('keeps other processes from changing the config while a save writes its YAML 
     $otherProcess = new ProjectConfig(Cms::config());
     $otherChange = null;
     Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
+        Date::setTestNow(now()->addSeconds(2));
         $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e) => $e, false);
     });
 
     try {
         $projectConfig->set('flushRace.value', 'Saved');
+        Date::setTestNow(now()->addSeconds(29));
         $projectConfig->flush();
     } finally {
         File::deleteDirectory(config_path('craft/flush-race'));
@@ -719,8 +721,9 @@ it('doesn’t save over another process that took the lock after it expired', fu
     expect($otherLock->get())->toBeTrue();
 
     try {
-        expect(fn () => $regenerate ? $projectConfig->regenerateExternalConfig() : $projectConfig->flush())
-            ->toThrow(BusyResourceException::class);
+        $save = fn () => $regenerate ? $projectConfig->regenerateExternalConfig() : $projectConfig->flush();
+        expect($save)->toThrow(BusyResourceException::class);
+        expect($save)->toThrow(BusyResourceException::class);
         expect(File::exists(config_path('craft/expired-lock/project/project.yaml')))->toBeFalse()
             ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'expiredLock.value')->exists())->toBeFalse();
     } finally {

@@ -140,6 +140,7 @@ test('regenerate-yaml reports when the project config files can’t be written',
 });
 
 test('regenerate-yaml offers a retry while another process changes the project config', function () {
+    app(ProjectConfig::class)->saveModifiedConfigData();
     $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
     expect($lock->get())->toBeTrue();
 

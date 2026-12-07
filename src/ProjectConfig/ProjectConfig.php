@@ -792,8 +792,8 @@ class ProjectConfig
     {
         // The lock is held until the YAML files are written, so a later save can’t write its files first
         try {
-            if ($this->lock !== null) {
-                $this->acquireLock();
+            if ($this->lock !== null || $this->persistedChanges < count($this->changes)) {
+                $this->renewLock();
             }
 
             $this->persistModifiedConfigData();
@@ -853,6 +853,18 @@ class ProjectConfig
         }
     }
 
+    /**
+     * Takes the lock again with a fresh lease, so it doesn't run out while changes and YAML files are written.
+     *
+     * @throws BusyResourceException if another process took the lock
+     * @throws StaleResourceException if another process changed the project config
+     */
+    private function renewLock(): void
+    {
+        $this->releaseLock();
+        $this->acquireLock();
+    }
+
     private function releaseLock(): void
     {
         $this->lock?->release();
@@ -910,7 +922,7 @@ class ProjectConfig
     public function regenerateExternalConfig(): void
     {
         $this->isApplyingExternalChanges = false;
-        $this->acquireLock();
+        $this->renewLock();
 
         try {
             $this->persistModifiedConfigData();
