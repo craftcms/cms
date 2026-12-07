@@ -257,9 +257,7 @@ class DatabaseCredentialsCommand extends Command
                 }
             }
 
-            if ($this->prefix) {
-                Env::writeVariable('DB_PREFIX', $this->prefix, $path, true);
-            }
+            Env::writeVariable('DB_PREFIX', $this->prefix, $path, true);
 
             if ($this->driver === 'pgsql' && isset($this->schema)) {
                 Env::writeVariable('DB_SCHEMA', $this->schema, $path, true);

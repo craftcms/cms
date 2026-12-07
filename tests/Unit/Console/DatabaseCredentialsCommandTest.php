@@ -69,7 +69,7 @@ it('stores sqlite credentials without server environment variables', function ()
 
 it('stores a DB_URL that parses back to the given credentials, with the prefix and schema beside it', function (array $options, array $expectedUrlConfig, array $expectedEnv) {
     $_SERVER['DB_URL'] = 'mysql://root:secret@127.0.0.1:3306/old_database';
-    File::put($this->envPath, "DB_URL={$_SERVER['DB_URL']}".PHP_EOL);
+    File::put($this->envPath, "DB_URL={$_SERVER['DB_URL']}".PHP_EOL.'DB_PREFIX=old_'.PHP_EOL);
 
     app()->instance('db.connector.pgsql', new class implements ConnectorInterface
     {
@@ -83,7 +83,6 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
 
     $this->artisan('craft:setup:db-creds', [
         ...$options,
-        '--prefix' => 'craft_',
         '--no-interaction' => true,
     ])->assertExitCode(0);
 
@@ -102,6 +101,7 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
             '--password' => 'p@ss/w:rd #1?%41+',
             '--database' => 'craft db#1?%41',
             '--schema' => 'craft_schema',
+            '--prefix' => 'craft_',
         ],
         [
             'driver' => 'pgsql',
@@ -116,12 +116,13 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
     'sqlite' => [
         [
             '--driver' => 'sqlite',
-            '--database' => '{basePath}/my db #1?%41.sqlite',
+            '--database' => '{basePath}/my db #1 %41.sqlite',
+            '--prefix' => '',
         ],
         [
             'driver' => 'sqlite',
-            'database' => '{basePath}/my db #1?%41.sqlite',
+            'database' => '{basePath}/my db #1 %41.sqlite',
         ],
-        ['DB_PREFIX' => 'craft_'],
+        ['DB_PREFIX' => ''],
     ],
 ]);
