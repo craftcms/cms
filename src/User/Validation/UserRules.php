@@ -108,7 +108,7 @@ class UserRules extends ElementRules
             'invalidLoginCount' => ['nullable', 'integer'],
             'photoId' => ['nullable', 'integer'],
             // Only check a changed affiliation, since users keep theirs when its site is deleted
-            'affiliatedSiteId' => ['nullable', 'integer', Rule::when(
+            'affiliatedSiteId' => ['nullable', 'integer', 'min:1', Rule::when(
                 fn () => $this->subject->affiliatedSiteId !== null && (
                     ! $this->subject->id ||
                     (int) DB::table(Table::USERS)->where('id', $this->subject->id)->value('affiliatedSiteId') !== $this->subject->affiliatedSiteId
