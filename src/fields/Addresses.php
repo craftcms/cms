@@ -824,7 +824,7 @@ JS, [
             $invalidAddressIds = [];
             $scenario = $element->getScenario();
 
-            foreach ($addresses as $i => $address) {
+            foreach ($addresses as $address) {
                 /** @var Address $address */
                 if (
                     $scenario === Element::SCENARIO_ESSENTIALS ||
