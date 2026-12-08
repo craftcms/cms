@@ -737,8 +737,13 @@ class ElementsTest extends TestCase
 
     public function testMergeElementsUpdatesChildUrisWhenPrevailingElementTakesOverStructureNode(): void
     {
+        // Make sure the sites fixture is accounted for
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+
         $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
-        $createSection = function(string $handle, string $type, string $uriFormat) use ($primarySiteId): Section {
+        $otherSiteId = 1000;
+        $createSection = function(string $handle, string $type, array $uriFormats): Section {
             $section = new Section([
                 'name' => $handle,
                 'handle' => $handle,
@@ -747,19 +752,24 @@ class ElementsTest extends TestCase
                 'propagationMethod' => PropagationMethod::All,
             ]);
             $section->setEntryTypes([$this->ownerEntryType]);
-            $section->setSiteSettings([
-                new Section_SiteSettings([
-                    'siteId' => $primarySiteId,
-                    'enabledByDefault' => true,
-                    'hasUrls' => true,
-                    'uriFormat' => $uriFormat,
-                ]),
-            ]);
+            $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+                'siteId' => $siteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => $uriFormats[$siteId],
+            ]), array_keys($uriFormats)));
             self::assertTrue(Craft::$app->getEntries()->saveSection($section));
             return $section;
         };
-        $pagesSection = $createSection('mergePages', Section::TYPE_STRUCTURE, "{parent.uri ?? 'pages'}/{slug}");
-        $newsSection = $createSection('mergeNews', Section::TYPE_CHANNEL, 'news/{slug}');
+        // The merge happens in the primary site, where children's URIs don't depend on their parent
+        $pagesSection = $createSection('mergePages', Section::TYPE_STRUCTURE, [
+            $primarySiteId => 'pages/{slug}',
+            $otherSiteId => "{parent.uri ?? 'pages'}/{slug}",
+        ]);
+        $newsSection = $createSection('mergeNews', Section::TYPE_CHANNEL, [
+            $primarySiteId => 'news/{slug}',
+            $otherSiteId => 'news/{slug}',
+        ]);
 
         $createEntry = function(Section $section, string $slug, ?Entry $parent = null): Entry {
             $entry = new Entry();
@@ -771,10 +781,10 @@ class ElementsTest extends TestCase
             self::assertTrue($this->elements->saveElement($entry));
             return $entry;
         };
-        $uri = fn(Entry $entry) => (new Query())
+        $uri = fn(Entry $entry, int $siteId) => (new Query())
             ->select('uri')
             ->from(Table::ELEMENTS_SITES)
-            ->where(['elementId' => $entry->id])
+            ->where(['elementId' => $entry->id, 'siteId' => $siteId])
             ->scalar();
 
         $queue = Craft::$app->getQueue();
@@ -790,14 +800,15 @@ class ElementsTest extends TestCase
             // Run the URI jobs queued when the entries were placed in the structure
             $queue->run();
 
-            self::assertSame('pages/old-parent/child/grandchild', $uri($grandchild));
+            self::assertSame('pages/old-parent/child/grandchild', $uri($grandchild, $otherSiteId));
 
             self::assertTrue($this->elements->mergeElements($mergedParent, $prevailing));
             $queue->run();
 
             self::assertSame($prevailing->id, Entry::find()->id($child->id)->one()->getParent()?->id);
-            self::assertSame('news/new-parent/child', $uri($child));
-            self::assertSame('news/new-parent/child/grandchild', $uri($grandchild));
+            self::assertSame('pages/child', $uri($child, $primarySiteId));
+            self::assertSame('news/new-parent/child', $uri($child, $otherSiteId));
+            self::assertSame('news/new-parent/child/grandchild', $uri($grandchild, $otherSiteId));
         } finally {
             Craft::$app->getEntries()->deleteSection($pagesSection);
             Craft::$app->getEntries()->deleteSection($newsSection);

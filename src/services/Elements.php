@@ -2538,13 +2538,16 @@ class Elements extends Component
             }
 
             if (!empty($childIds)) {
-                Queue::push(new UpdateElementSlugsAndUris([
-                    'elementId' => $childIds,
-                    'elementType' => $mergedElement::class,
-                    'siteId' => $mergedElement->siteId,
-                    'updateOtherSites' => true,
-                    'updateDescendants' => true,
-                ]));
+                // Update each site separately, so a URI change in any site reaches the children's descendants
+                foreach (Craft::$app->getSites()->getAllSiteIds() as $siteId) {
+                    Queue::push(new UpdateElementSlugsAndUris([
+                        'elementId' => $childIds,
+                        'elementType' => $mergedElement::class,
+                        'siteId' => $siteId,
+                        'updateOtherSites' => false,
+                        'updateDescendants' => true,
+                    ]));
+                }
             }
 
             // Update any reference tags
