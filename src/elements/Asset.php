@@ -1233,7 +1233,7 @@ class Asset extends Element
         if (isset($this->_transform)) {
             $url = $this->getUrl();
             if ($url) {
-                return $url;
+                return (string) $url;
             }
         }
 
