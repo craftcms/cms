@@ -46,8 +46,9 @@ export function announce(
       line.textContent = message;
       region.append(line);
     };
-    whenHeard(layer, write);
+    const cancel = whenHeard(layer, write);
     clear = () => {
+      cancel();
       line.remove();
     };
   } else {
@@ -93,13 +94,21 @@ export function announceEach(
   whenHeard(layer, write);
 }
 
-/** Writes now, or once a region just added to a layer can be heard. */
-function whenHeard(layer: {created: boolean} | null, write: () => void): void {
-  if (layer?.created) {
-    setTimeout(write, NEW_REGION_DELAY);
-  } else {
+/**
+ * Writes now, or once a region just added to a layer can be heard. Returns a
+ * function that cancels a write still waiting.
+ */
+function whenHeard(
+  layer: {created: boolean} | null,
+  write: () => void
+): () => void {
+  if (!layer?.created) {
     write();
+    return () => {};
   }
+
+  const pending = setTimeout(write, NEW_REGION_DELAY);
+  return () => clearTimeout(pending);
 }
 
 /**
@@ -131,6 +140,8 @@ function layerRegion(): {region: Element; created: boolean} | null {
   const added = document.createElement('div');
   added.className = 'sr-only';
   added.setAttribute('role', 'status');
+  // Reads each line as it's added, not every line still in the region
+  added.setAttribute('aria-atomic', 'false');
   added.dataset.liveRegion = '';
   layer.append(added);
 

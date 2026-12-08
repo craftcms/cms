@@ -74,6 +74,8 @@ export {uiLayerManager};
 const sharedLiveRegion = document.createElement('span');
 sharedLiveRegion.className = 'visually-hidden';
 sharedLiveRegion.setAttribute('role', 'status');
+// Reads each line as it's added, not every line still in the region
+sharedLiveRegion.setAttribute('aria-atomic', 'false');
 
 /**
  * Settings accepted by {@link Slideout}. Pass a `Partial<SlideoutSettings>` to

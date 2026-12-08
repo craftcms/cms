@@ -50,11 +50,12 @@ describe('Notification', () => {
       'Couldn’t save.',
       'Saved. 3 entries updated.',
     ]);
-    expect(
-      document
-        .querySelector('cp-messages [data-messages-announcements]')!
-        .getAttribute('role')
-    ).toBe('status');
+    const region = document.querySelector(
+      'cp-messages [data-messages-announcements]'
+    )!;
+    expect(region.getAttribute('role')).toBe('status');
+    // Reads each line as it's added, not every line still in the region
+    expect(region.getAttribute('aria-atomic')).toBe('false');
     expect(document.querySelector('cp-messages [role="alert"]')).toBeNull();
   });
 

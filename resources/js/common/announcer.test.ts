@@ -103,6 +103,20 @@ describe('announce() in a dialog', () => {
     expect(page.textContent).toBe('');
   });
 
+  it('drops a message replaced before the new region spoke it', () => {
+    const dialog = document.createElement('craft-dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+
+    announce('Searching');
+    announce('3 results');
+    vi.advanceTimersByTime(200);
+
+    expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
+      '3 results'
+    );
+  });
+
   it('leaves a non-modal dialog to the page', () => {
     const page = modalLayer('<div id="global-live-region"></div>');
     const dialog = document.createElement('craft-dialog');
@@ -155,6 +169,18 @@ describe('announceEach()', () => {
     expect(lines(region)).toEqual(['Upload complete.']);
     vi.advanceTimersByTime(2000);
     expect(lines(region)).toEqual([]);
+  });
+
+  // `role="status"` reads the whole region on every change unless told not to
+  it('adds a dialog a region that reads each line as it’s added', () => {
+    const dialog = document.createElement('craft-dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+
+    announceEach('Upload complete.', {fallback: fallback()});
+
+    const region = dialog.querySelector('[role="status"]');
+    expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('speaks in the top layer while one is open', () => {

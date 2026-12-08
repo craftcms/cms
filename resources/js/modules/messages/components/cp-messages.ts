@@ -534,6 +534,8 @@ export class CpMessages extends HTMLElement {
     const announcements = document.createElement('div');
     announcements.className = 'sr-only';
     announcements.setAttribute('role', 'status');
+    // Reads each line as it's added, not every line still in the region
+    announcements.setAttribute('aria-atomic', 'false');
     announcements.dataset.messagesAnnouncements = '';
 
     const stack = document.createElement('div');

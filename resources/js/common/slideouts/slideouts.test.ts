@@ -988,6 +988,8 @@ describe('SlideoutPanel', () => {
     );
 
     expect(region?.getAttribute('role')).toBe('status');
+    // Reads each line as it's added, not every line still in the region
+    expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('keeps the page component out of the reactive store', async () => {
