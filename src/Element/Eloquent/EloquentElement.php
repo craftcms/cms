@@ -243,11 +243,14 @@ abstract class EloquentElement extends Element
     /**
      * The model attribute used as the element's label in the control panel.
      *
-     * Defaults to the model's `name` or `title` column, whichever it has first.
+     * Defaults to the model's `name` or `title` column, whichever it has first,
+     * skipping any in the model's `$hidden` property.
      */
     public static function labelAttribute(): ?string
     {
-        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true));
+        $hidden = static::newModel()->getHidden();
+
+        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true) && ! in_array($column, $hidden, true));
     }
 
     /**
@@ -564,7 +567,6 @@ abstract class EloquentElement extends Element
         if (
             $this->ownsModel() &&
             ! static::isSyncing($model) &&
-            static::trashBehavior() === ModelTrashBehavior::SoftDelete &&
             method_exists($model, 'trashed') &&
             $model->trashed()
         ) {

@@ -174,6 +174,12 @@
 - Fixed a bug where existing assets could be saved with titles longer than 255 characters, or with emoji on databases that don’t support them. ([#21531](https://github.com/craftcms/cms/pull/21531))
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
 - Fixed a bug where release screens listed a multi-site draft’s warnings and validation errors once per site. ([#21541](https://github.com/craftcms/cms/pull/21541))
+- Fixed a bug where searching the Releases index was case-sensitive on PostgreSQL. ([#21542](https://github.com/craftcms/cms/pull/21542))
+- Fixed a bug where restoring an Eloquent element with the `Keep` trash behavior didn’t restore its soft-deleted model. ([#21546](https://github.com/craftcms/cms/pull/21546))
+- Fixed a bug where Eloquent elements were labeled and searchable by their model’s `name` or `title` column even when the model hid it. ([#21551](https://github.com/craftcms/cms/pull/21551))
+- Fixed a bug where the command palette didn’t offer to schedule failed releases. ([#21547](https://github.com/craftcms/cms/pull/21547))
+- Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21550](https://github.com/craftcms/cms/pull/21550))
+- Fixed bugs where entry and address “Field” condition rules listed the wrong elements. ([#21539](https://github.com/craftcms/cms/pull/21539))
 - Fixed a bug where Link fields’ entry and asset pickers could get their sources as an object instead of a list. ([#21553](https://github.com/craftcms/cms/pull/21553))
 
 ## 6.0.0-beta.3 - 2026-12-01
