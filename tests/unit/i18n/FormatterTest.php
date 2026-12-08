@@ -44,7 +44,8 @@ class FormatterTest extends TestCase
 
     /**
      * One date is in winter and one in summer, so one of them always has a
-     * different abbreviation than the current date.
+     * different abbreviation than the current date. The winter date is in UTC
+     * but shown in the formatter’s time zone.
      */
     public function testWithTimeZoneAppendsTheDatesAbbreviation(): void
     {
@@ -52,7 +53,7 @@ class FormatterTest extends TestCase
         $formatter->locale = 'en-US';
         $formatter->timeZone = 'America/New_York';
         $timeZone = new DateTimeZone('America/New_York');
-        $winter = new DateTime('2026-01-15 09:15:00', $timeZone);
+        $winter = new DateTime('2026-01-15 14:15:00', new DateTimeZone('UTC'));
         $summer = new DateTime('2026-07-15 10:15:00', $timeZone);
 
         self::assertSame('2026-01-15 09:15 EST', $formatter->asDatetime($winter, 'php:Y-m-d H:i', true));
