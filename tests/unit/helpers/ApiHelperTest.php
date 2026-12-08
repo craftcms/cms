@@ -83,17 +83,22 @@ class ApiHelperTest extends TestCase
     public function testInstallHeaders(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $generalConfig->devMode = !$generalConfig->devMode;
+        $oldDevMode = $generalConfig->devMode;
+        $generalConfig->devMode = !$oldDevMode;
 
-        $headers = Api::headers();
+        try {
+            $headers = Api::headers();
 
-        self::assertSame(Craft::$app->getSystemUid(), $headers['X-Craft-System-Uid']);
-        self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
-        self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
-        self::assertSame(
-            sprintf('devMode:%d,allowAdminChanges:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges),
-            $headers['X-Craft-Health'],
-        );
+            self::assertSame(Craft::$app->getSystemUid(), $headers['X-Craft-System-Uid']);
+            self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
+            self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
+            self::assertSame(
+                sprintf('devMode:%d,allowAdminChanges:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges),
+                $headers['X-Craft-Health'],
+            );
+        } finally {
+            $generalConfig->devMode = $oldDevMode;
+        }
     }
 
     public function testCpUrlOnlySentOverHttps(): void

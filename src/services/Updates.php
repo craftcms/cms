@@ -422,6 +422,12 @@ class Updates extends Component
     public function refreshLicenseInfo(): void
     {
         $this->_isLicenseInfoRefreshPending = false;
+
+        // Tests shouldn’t call the Craft API
+        if (YII_ENV_TEST) {
+            return;
+        }
+
         $this->getUpdates(true);
     }
 
@@ -434,26 +440,45 @@ class Updates extends Component
             return;
         }
 
-        $this->_isLicenseInfoRefreshPending = false;
-
         // Tests shouldn’t call the Craft API
         if (YII_ENV_TEST) {
+            $this->_isLicenseInfoRefreshPending = false;
             return;
+        }
+
+        // Send the response first. Errors from rendering it go to the error handler as usual.
+        $response = Craft::$app->getResponse();
+        if ($response instanceof WebResponse) {
+            if (!$response->isSent && $response->stream !== null) {
+                // Leave streamed responses, such as downloads, to Yii, and refresh on shutdown
+                return;
+            }
+            if (!$response->isSent) {
+                // Match the state Yii sends responses in, so a bare {% exit %} stops rendering instead of sending again
+                $app = Craft::$app;
+                $state = $app->state;
+                $app->state = Application::STATE_SENDING_RESPONSE;
+                try {
+                    $response->sendAndClose();
+                } finally {
+                    $app->state = $state;
+                }
+            } elseif (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+        }
+
+        $this->_isLicenseInfoRefreshPending = false;
+
+        // On shutdown after an error, such as a 404, the request never reached EVENT_AFTER_REQUEST.
+        // Mark it as ending, so project config changes from the refresh, such as plugin license keys, save immediately.
+        if (Craft::$app->state < Application::STATE_AFTER_REQUEST) {
+            Craft::$app->state = Application::STATE_END;
         }
 
         try {
             if (!Craft::$app->getIsInstalled()) {
                 return;
-            }
-
-            // Send the response first
-            $response = Craft::$app->getResponse();
-            if ($response instanceof WebResponse) {
-                if (!$response->isSent && $response->stream === null) {
-                    $response->sendAndClose();
-                } elseif ($response->isSent && function_exists('fastcgi_finish_request')) {
-                    fastcgi_finish_request();
-                }
             }
 
             // Concurrent requests, such as the first few after a deploy, only need to send one
