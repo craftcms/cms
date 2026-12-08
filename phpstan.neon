@@ -1,5 +1,7 @@
 parameters:
     level: 5
+    dynamicConstantNames:
+        - YII_ENV_TEST
     paths:
         - bootstrap
         - src

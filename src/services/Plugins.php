@@ -570,6 +570,7 @@ class Plugins extends Component
 
         $projectConfig->set($configKey, $pluginData, "Install plugin “{$handle}”");
 
+        $info['edition'] = $edition;
         $this->_storedPluginInfo[$handle] = $info;
         $this->_registerPlugin($plugin);
         Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
