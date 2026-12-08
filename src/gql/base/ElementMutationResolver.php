@@ -10,6 +10,8 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
+use craft\elements\Tag;
 use craft\errors\GqlException;
 use craft\events\MutationPopulateElementEvent;
 use craft\helpers\Gql;
@@ -227,6 +229,15 @@ abstract class ElementMutationResolver extends MutationResolver
         $user = Gql::getSchemaUser();
         if (!$user) {
             return;
+        }
+
+        // Tags aren't available to authenticated requests, and anyone can save them,
+        // so they can't authorize changes to their nested elements
+        if (
+            $element instanceof NestedElementInterface &&
+            ($element->getOwner() instanceof Tag || $element->getPrimaryOwner() instanceof Tag)
+        ) {
+            throw new Error('Unable to perform the action.');
         }
 
         $elementsService = Craft::$app->getElements();
