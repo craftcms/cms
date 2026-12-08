@@ -64,6 +64,13 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     {
         if ($this->operator === self::OPERATOR_NOT_EMPTY) {
             $fieldIds = $this->nestedEntryFields()->pluck('id')->all();
+
+            if ($fieldIds === []) {
+                // applyFieldId() treats an empty list as “not in a field”.
+                $query->whereRaw('0 = 1');
+
+                return;
+            }
         } elseif ($this->operator === self::OPERATOR_EMPTY) {
             $fieldIds = false;
         } else {

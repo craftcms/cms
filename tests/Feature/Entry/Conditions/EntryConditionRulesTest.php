@@ -682,6 +682,20 @@ describe('FieldConditionRule', function () {
         expect(collect($results)->pluck('id')->toArray())->toContain($entry->id);
     });
 
+    it('lists no entries with the not_empty operator when there are no nested entry fields', function () {
+        $entry = EntryModel::factory()->create();
+        Sections::refreshSections();
+
+        $condition = new EntryCondition(Entry::class);
+        $rule = $condition->createConditionRule(FieldConditionRule::class);
+        $rule->operator = 'notempty';
+
+        $query = Entry::find()->id($entry->id);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe([]);
+    });
+
     it('lists the entries it matches', function (string $operator, array $expected) {
         $owner = EntryModel::factory()->create();
         [$fieldA, $fieldB] = FieldModel::factory()->count(2)->create(['type' => Matrix::class]);
