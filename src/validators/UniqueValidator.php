@@ -83,7 +83,7 @@ class UniqueValidator extends YiiUniqueValidator
                         $currentFilter = $this->filter;
 
                         // Wrap the closure in another closure that will add the PK filter
-                        $this->filter = function(ActiveQueryInterface $query) use ($currentFilter, $pkFilter) {
+                        $this->filter = function(ActiveQueryInterface $query) use ($currentFilter, $pkFilter): void {
                             $currentFilter($query);
                             $query->andWhere($pkFilter);
                         };

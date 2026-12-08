@@ -25,8 +25,6 @@ class Addresses extends InputObjectType
 {
     /**
      * Create the type for Addresses fields.
-     *
-     * @return mixed
      */
     public static function getType(): mixed
     {
@@ -142,8 +140,6 @@ class Addresses extends InputObjectType
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
      *
-     * @param mixed $value
-     * @return mixed
      */
     public static function normalizeValue(mixed $value): mixed
     {

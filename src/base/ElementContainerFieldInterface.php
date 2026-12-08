@@ -33,15 +33,12 @@ interface ElementContainerFieldInterface extends FieldInterface
     /**
      * Returns the URI format for a nested element.
      *
-     * @param NestedElementInterface $element
-     * @return string|null
      */
     public function getUriFormatForElement(NestedElementInterface $element): ?string;
 
     /**
      * Returns the route that should be used when a nested element’s URI is requested.
      *
-     * @param NestedElementInterface $element
      * @return mixed The route that the request should use, or null if no special action should be taken
      */
     public function getRouteForElement(NestedElementInterface $element): mixed;
@@ -56,8 +53,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      * - `propagate` (boolean) – Whether the element should be propagated to this site on save (`true` by default)
      * - `enabledByDefault` (boolean) – Whether the element should be enabled in this site by default
      *   (`true` by default)
-     *
-     * @return array
      */
     public function getSupportedSitesForElement(NestedElementInterface $element): array;
 
@@ -67,9 +62,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *  If they can view but not [[canSave()|save]], the edit form will either render statically,
      *  or be restricted to only saving changes as a draft, depending on [[canCreateDrafts()]].
      *
-     * @param NestedElementInterface $element
-     * @param User $user
-     * @return bool|null
      */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -78,9 +70,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *
      * This will only be called if the element can be [[canView()|viewed]].
      *
-     * @param NestedElementInterface $element
-     * @param User $user
-     * @return bool|null
      */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -89,9 +78,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param NestedElementInterface $element
-     * @param User $user
-     * @return bool|null
      */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -100,9 +86,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param NestedElementInterface $element
-     * @param User $user
-     * @return bool|null
      */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -111,9 +94,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param NestedElementInterface $element
-     * @param User $user
-     * @return bool|null
      */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool;
 }

@@ -170,7 +170,6 @@ class UpdateController extends Controller
      * @param string|null $handle The update handle (`all`, `craft`, or a plugin handle).
      * You can pass multiple handles separated by spaces, and you can update to a specific
      * version using the syntax `<handle>:<version>`.
-     * @return int
      */
     public function actionUpdate(?string $handle = null): int
     {
@@ -243,8 +242,6 @@ class UpdateController extends Controller
 
     /**
      * Installs dependencies based on the current `composer.json` & `composer.lock`.
-     *
-     * @return int
      */
     public function actionComposerInstall(): int
     {
@@ -252,7 +249,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -270,8 +267,6 @@ class UpdateController extends Controller
 
     /**
      * Returns whether updates are allowed.
-     *
-     * @return bool
      */
     private function _allowUpdates(): bool
     {
@@ -295,7 +290,6 @@ class UpdateController extends Controller
      * Returns the new Composer requirements.
      *
      * @param string ...$handles
-     * @return array
      */
     private function _getRequirements(string ...$handles): array
     {
@@ -429,14 +423,6 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
-     *
-     * @param array $requirements
-     * @param array $info
-     * @param string $handle
-     * @param string $from
-     * @param string|null $to
-     * @param string $oldPackageName
-     * @param Update $update
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {
@@ -472,8 +458,6 @@ class UpdateController extends Controller
     /**
      * Installs Composer packages.
      *
-     * @param array $requirements
-     * @return bool
      */
     private function _performUpdate(array $requirements): bool
     {
@@ -482,7 +466,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            $composerService->install($requirements, function($type, $buffer) use (&$output) {
+            $composerService->install($requirements, function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -500,8 +484,6 @@ class UpdateController extends Controller
 
     /**
      * Attempts to run new migrations.
-     *
-     * @return bool
      */
     private function _migrate(): bool
     {
@@ -602,13 +584,6 @@ class UpdateController extends Controller
 
     /**
      * Displays info for an update.
-     *
-     * @param string $handle
-     * @param string $from
-     * @param string $to
-     * @param bool $critical
-     * @param string $status
-     * @param string|null $phpConstraint
      */
     private function _outputUpdate(string $handle, string $from, string $to, bool $critical, string $status, ?string $phpConstraint = null): void
     {
@@ -640,8 +615,6 @@ class UpdateController extends Controller
 
     /**
      * Ensures that there is a valid Craft license.
-     *
-     * @return int|null
      */
     private function _checkCraftLicense(): ?int
     {
@@ -686,7 +659,6 @@ class UpdateController extends Controller
      * Returns the available updates.
      *
      * @param string[] $constraints
-     * @return Updates
      */
     private function _getUpdates(array $constraints = []): Updates
     {

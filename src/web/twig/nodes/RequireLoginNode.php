@@ -23,8 +23,6 @@ class RequireLoginNode extends Node
 {
     /**
      * Compiles a RequireLoginNode into PHP.
-     *
-     * @param Compiler $compiler
      */
     public function compile(Compiler $compiler): void
     {

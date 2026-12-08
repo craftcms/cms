@@ -45,9 +45,6 @@ use UnitTester;
  */
 class SiteScopedMutationsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Site $siteA;

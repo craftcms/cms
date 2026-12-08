@@ -127,7 +127,6 @@ class ElementSources extends Component
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function sources(string $elementType, string $context): array
@@ -141,7 +140,6 @@ class ElementSources extends Component
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function defineSources(string $elementType, string $context): array
@@ -229,7 +227,6 @@ class ElementSources extends Component
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
      * @param string|null $page The page to fetch sources for
-     * @return bool
      * @since 5.7.11
      */
     public function sourceExists(
@@ -291,7 +288,6 @@ class ElementSources extends Component
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
-     * @return string|null
      * @since 5.9.0
      */
     public function getFirstPage(string $elementType, string $context = self::CONTEXT_INDEX, bool $withDisabled = false): ?string
@@ -310,7 +306,6 @@ class ElementSources extends Component
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
-     * @return bool
      * @since 5.9.0
      */
     public function pageExists(string $elementType, string $page, string $context = self::CONTEXT_INDEX, bool $withDisabled = false): bool
@@ -327,8 +322,6 @@ class ElementSources extends Component
     /**
      * Returns a normalized ID for a given page name.
      *
-     * @param string $page
-     * @return string
      * @since 5.9.0
      */
     public function pageNameId(string $page): string
@@ -339,8 +332,6 @@ class ElementSources extends Component
     /**
      * Returns whether the given custom source should be available for the current user.
      *
-     * @param array $source
-     * @return bool
      */
     private function _showCustomSource(array $source): bool
     {
@@ -376,7 +367,6 @@ class ElementSources extends Component
      * Saves an element’s source configs.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $sources
      * @since 5.9.0
      */
     public function saveSources(string $elementType, array $sources): void
@@ -491,7 +481,6 @@ class ElementSources extends Component
     }
 
     /**
-     * @var array
      * @see getFieldLayoutsForSource()
      */
     private array $_fieldLayouts;
@@ -500,7 +489,6 @@ class ElementSources extends Component
      * Returns all the field layouts available for the given element source.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $sourceKey
      * @return FieldLayout[]
      */
     public function getFieldLayoutsForSource(string $elementType, string $sourceKey): array
@@ -743,7 +731,6 @@ class ElementSources extends Component
      * Returns the native sources for a given element type and context, normalized with `type` keys.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function _nativeSources(string $elementType, string $context): array
@@ -797,8 +784,6 @@ class ElementSources extends Component
      * Returns the source config for a given native source key.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $sourceKey
-     * @return array|null
      */
     private function _sourceConfig(string $elementType, string $sourceKey): ?array
     {
@@ -813,7 +798,6 @@ class ElementSources extends Component
      * Returns the page settings for a given element type.
      *
      * @param class-string<ElementInterface> $elementType
-     * @return array
      * @since 5.9.0
      */
     public function getPageSettings(string $elementType): array
@@ -826,7 +810,6 @@ class ElementSources extends Component
      * Saves the page settings for a given element type.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $pageSettings
      * @since 5.9.0
      */
     public function savePageSettings(string $elementType, array $pageSettings): void

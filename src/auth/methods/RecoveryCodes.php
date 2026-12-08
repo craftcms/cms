@@ -197,8 +197,6 @@ JS, [$containerId]);
 
     /**
      * Mark recovery code as used
-     *
-     * @param string $code
      */
     private function markCodeAsUsed(string $code): void
     {

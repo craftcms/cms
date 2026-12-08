@@ -78,9 +78,6 @@ class TemplatesController extends Controller
     /**
      * Renders a template.
      *
-     * @param string $template
-     * @param array $variables
-     * @return Response
      * @throws NotFoundHttpException if the requested template cannot be found
      */
     public function actionRender(string $template, array $variables = []): Response
@@ -109,8 +106,6 @@ class TemplatesController extends Controller
 
     /**
      * Shows the 'offline' template.
-     *
-     * @return Response
      */
     public function actionOffline(): Response
     {
@@ -125,8 +120,6 @@ class TemplatesController extends Controller
 
     /**
      * Renders the Manual Update notification template.
-     *
-     * @return Response
      */
     public function actionManualUpdateNotification(): Response
     {
@@ -135,7 +128,6 @@ class TemplatesController extends Controller
     }
 
     /**
-     * @return Response|null
      * @throws ServerErrorHttpException if it's an Ajax request and the server doesn’t meet Craft’s requirements
      */
     public function actionRequirementsCheck(): ?Response
@@ -177,8 +169,6 @@ class TemplatesController extends Controller
 
     /**
      * Renders an error template.
-     *
-     * @return Response
      */
     public function actionRenderError(): Response
     {

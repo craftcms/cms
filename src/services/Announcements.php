@@ -56,7 +56,6 @@ class Announcements extends Component
     /**
      * Returns any announcements for the logged-in user.
      *
-     * @return array
      * @since 3.7.0
      */
     public function get(): array

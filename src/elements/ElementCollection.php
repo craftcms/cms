@@ -200,7 +200,6 @@ class ElementCollection extends Collection
     /**
      * Reloads fresh element instances from the database for all the elements.
      *
-     * @return static
      * @since 5.2.0
      */
     public function fresh(): static

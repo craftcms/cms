@@ -116,8 +116,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
 
     /**
      * Use the translated tag group's name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -145,7 +143,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
     /**
      * Returns the tag group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

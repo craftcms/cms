@@ -36,8 +36,6 @@ trait GqlTypeTrait
 
     /**
      * Return conditional fields for this type.
-     *
-     * @return array
      */
     protected static function getConditionalFields(): array
     {

@@ -138,28 +138,24 @@ class Volume extends Model implements
     private string $_transformSubpath = '';
 
     /**
-     * @var FsInterface|null
      * @see getFs()
      * @see setFs()
      */
     private ?FsInterface $_fs = null;
 
     /**
-     * @var string|null
      * @see getFsHandle()
      * @see setFsHandle()
      */
     private ?string $_fsHandle = null;
 
     /**
-     * @var FsInterface|null
      * @see getTransformFs()
      * @see setTransformFs()
      */
     private ?FsInterface $_transformFs = null;
 
     /**
-     * @var string|null
      * @see getTransformFsHandle()
      * @see setTransformFsHandle()
      */
@@ -379,7 +375,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getFs(): FsInterface
@@ -402,8 +397,6 @@ class Volume extends Model implements
 
     /**
      * Set the filesystem.
-     *
-     * @param FsInterface $fs
      */
     public function setFs(FsInterface $fs): void
     {
@@ -415,7 +408,6 @@ class Volume extends Model implements
      * Returns the filesystem handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getFsHandle(bool $parse = true): ?string
     {
@@ -427,8 +419,6 @@ class Volume extends Model implements
 
     /**
      * Sets the filesystem handle.
-     *
-     * @param string $handle
      */
     public function setFsHandle(string $handle): void
     {
@@ -440,7 +430,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s transform filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getTransformFs(): FsInterface
@@ -462,8 +451,6 @@ class Volume extends Model implements
 
     /**
      * Set the transform filesystem.
-     *
-     * @param FsInterface|null $fs
      */
     public function setTransformFs(?FsInterface $fs): void
     {
@@ -479,7 +466,6 @@ class Volume extends Model implements
      * Returns the transform filesystem handle. If none set, will return the current fs handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getTransformFsHandle(bool $parse = true): ?string
     {
@@ -491,8 +477,6 @@ class Volume extends Model implements
 
     /**
      * Sets the transform filesystem handle.
-     *
-     * @param string|null $handle
      */
     public function setTransformFsHandle(?string $handle): void
     {
@@ -502,8 +486,6 @@ class Volume extends Model implements
 
     /**
      * Returns the volume’s config.
-     *
-     * @return array
      */
     public function getConfig(): array
     {
@@ -547,7 +529,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.0.0
      */
     public function getSubpath(bool $ensureTrailing = true, bool $parse = true): string
@@ -563,8 +544,6 @@ class Volume extends Model implements
 
     /**
      * Sets the volume’s subpath, ensuring it's a string.
-     *
-     * @param string|null $subpath
      */
     public function setSubpath(?string $subpath): void
     {
@@ -576,7 +555,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.2.0
      */
     public function getTransformSubpath(bool $ensureTrailing = true, bool $parse = true): string
@@ -593,7 +571,6 @@ class Volume extends Model implements
     /**
      * Sets the volume’s transform subpath, ensuring it's a string.
      *
-     * @param string|null $subpath
      * @since 5.2.0
      */
     public function setTransformSubpath(?string $subpath): void

@@ -25,18 +25,10 @@ use UnitTester;
  */
 class EntryElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * @dataProvider getUrlDataProvider
-     *
-     * @param string|callable|null $expected
-     * @param string|null $uri
-     * @param callable|null $beforeEvent
-     * @param callable|null $afterEvent
      */
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
@@ -105,17 +97,17 @@ class EntryElementTest extends TestCase
             [
                 fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -125,7 +117,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -133,10 +125,10 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = '#';
                 },
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
@@ -144,7 +136,7 @@ class EntryElementTest extends TestCase
                 fn(int $siteId) => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function(DefineUrlEvent $event): void {
                     $event->url = UrlHelper::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],

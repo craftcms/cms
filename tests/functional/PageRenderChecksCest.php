@@ -22,19 +22,10 @@ use FunctionalTester;
  */
 class PageRenderChecksCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function _before(FunctionalTester $I)
     {
         $this->currentUser = User::find()
@@ -48,8 +39,6 @@ class PageRenderChecksCest
     }
 
     /**
-     * @param FunctionalTester $I
-     * @param Example $example
      * @dataProvider pagesDataProvider
      */
     public function test200Page(FunctionalTester $I, Example $example)
@@ -69,9 +58,6 @@ class PageRenderChecksCest
         }
     }
 
-    /**
-     * @return array
-     */
     protected function pagesDataProvider(): array
     {
         return [

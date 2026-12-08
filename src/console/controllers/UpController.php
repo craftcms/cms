@@ -48,8 +48,6 @@ class UpController extends Controller
 
     /**
      * Runs pending migrations and applies pending project config changes.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -110,13 +108,21 @@ class UpController extends Controller
             $projectConfig->writeYamlFiles(true);
         }
 
+        // Send the new Craft and plugin versions, and any plugin changes, to the Craft API
+        $updatesService = Craft::$app->getUpdates();
+        if ($pendingChanges || $updatesService->getIsLicenseInfoRefreshPending()) {
+            $this->stdout('Updating license info ... ');
+            $updatesService->refreshLicenseInfo();
+            $this->stdout("done\n", Console::FG_GREEN);
+        }
+
         return ExitCode::OK;
     }
 
     private function showLicensingIssues(): bool
     {
         $this->stdout('Fetching license info ... ');
-        Craft::$app->getUpdates()->getUpdates(true);
+        Craft::$app->getUpdates()->refreshLicenseInfo();
         $this->stdout("done\n", Console::FG_GREEN);
 
         $issues = App::licensingIssues([LicenseKeyStatus::Astray->value]);

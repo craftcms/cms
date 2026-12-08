@@ -19,9 +19,6 @@ use GraphQL\Type\Definition\InputObjectType;
  */
 class Entry extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'EntryCriteriaInput';
