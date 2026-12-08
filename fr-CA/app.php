@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Téléverser l’icône',
     'Upload logo' => 'Téléverser le logo',
     'Username or email is required.' => 'Le nom d’utilisateur ou courriel est nécessaire.',
+    'Validation errors for site: “{siteName}”' => 'Erreurs de validation pour le site : « {siteName} »',
     'View {plugin} in the Plugin Store' => 'Visualiser {plugin} dans la boutique des plugiciels',
     'What do you want to do with any content that is only available in {language}?' => 'Que voulez-vous faire des contenus qui sont uniquement disponibles en {language}?',
     'What do you want to do?' => 'Que voulez-vous faire?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Questions similaires sur Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Essayez d’exécuter `composer install` à partir de votre terminal pour résoudre le problème.',
     'Unlimited video training' => 'Formation vidéo illimitée',
-    'Validation errors for site: “{siteName}”' => 'Erreurs de validation pour le site : « {siteName} »',
 ];

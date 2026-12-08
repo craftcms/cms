@@ -3907,6 +3907,7 @@ return [
     'Upload icon' => 'Prenesi ikonu',
     'Upload logo' => 'Prenesi logotip',
     'Username or email is required.' => 'Korisničko ime ili e-pošta su obavezni.',
+    'Validation errors for site: “{siteName}”' => 'Pogreške provjere valjanosti za web-mjesto: „{siteName}“',
     'View {plugin} in the Plugin Store' => 'Prikaži {plugin} u Plugin Storeu',
     'What do you want to do with any content that is only available in {language}?' => 'Što želite učiniti sa sadržajem koji je dostupan samo na jeziku {language}?',
     'What do you want to do?' => 'Što želite učiniti?',

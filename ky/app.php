@@ -3907,6 +3907,7 @@ return [
     'Upload icon' => 'Сөлөкөт жүктөө',
     'Upload logo' => 'Логотип жүктөө',
     'Username or email is required.' => 'Колдонуучунун аты же электрондук почта талап кылынат.',
+    'Validation errors for site: “{siteName}”' => 'Сайт үчүн текшерүү каталары: «{siteName}»',
     'View {plugin} in the Plugin Store' => '{plugin} плагинин Plugin Store’до көрүү',
     'What do you want to do with any content that is only available in {language}?' => '{language} тилинде гана жеткиликтүү болгон мазмун менен эмне кылгыңыз келет?',
     'What do you want to do?' => 'Эмне кылгыңыз келет?',

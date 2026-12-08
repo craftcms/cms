@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Nahrať ikonu',
     'Upload logo' => 'Nahrať logo',
     'Username or email is required.' => 'Používateľské meno alebo email je povinný.',
+    'Validation errors for site: “{siteName}”' => 'Chyby overovania pre web: „{siteName}“',
     'View {plugin} in the Plugin Store' => 'Zobraziť {plugin} v obchode Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Čo sa má spraviť s obsahom, ktorý je k dispozícii len v jazyku {language}?',
     'What do you want to do?' => 'Čo chceš robiť?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Podobné otázky na webe Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Skúste problém vyriešiť zadaním príkazu `composer install` z terminálu.',
     'Unlimited video training' => 'Neobmedzené výcvikové videá',
-    'Validation errors for site: “{siteName}”' => 'Chyby overovania pre web: „{siteName}“',
 ];

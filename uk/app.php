@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Завантажити значок',
     'Upload logo' => 'Завантажити логотип',
     'Username or email is required.' => 'Ім’я користувача чи адреса ел. пошти є обов’язковими.',
+    'Validation errors for site: “{siteName}”' => 'Помилки валідації для сайту: “{siteName}”',
     'View {plugin} in the Plugin Store' => 'Переглянути плагін {plugin} у Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Що ви хочете робити з вмістом, який доступний лише наступною мовою: {language}?',
     'What do you want to do?' => 'Що ви хочете зробити?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Подібні питання на Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Щоб розв’язати цю проблему, спробуйте виконати команду `composer install` з термінала.',
     'Unlimited video training' => 'Необмежений доступ до навчальних відео',
-    'Validation errors for site: “{siteName}”' => 'Помилки валідації для сайту: “{siteName}”',
 ];

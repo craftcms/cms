@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => '아이콘 업데이트',
     'Upload logo' => '로고 업로드',
     'Username or email is required.' => '사용자 이름 또는 이메일이 필요합니다.',
+    'Validation errors for site: “{siteName}”' => '사이트 유효성 검사 오류: “{siteName}”',
     'View {plugin} in the Plugin Store' => '플러그인 상점에서 {plugin} 보기',
     'What do you want to do with any content that is only available in {language}?' => '{language}로만 이용 가능한 콘텐츠를 갖고 무엇을 하길 원하십니까?',
     'What do you want to do?' => '무엇을 하고 싶으세요?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Stack Exchange에 대한 유사한 질문',
     'Try running `composer install` from your terminal to resolve.' => '터미널에서 `composer install` 을 실행하여 해결해보십시오.',
     'Unlimited video training' => '무제한 비디오 교육',
-    'Validation errors for site: “{siteName}”' => '사이트 유효성 검사 오류: “{siteName}”',
 ];

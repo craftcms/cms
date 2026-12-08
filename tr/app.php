@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Simge yükle',
     'Upload logo' => 'Logo yükle',
     'Username or email is required.' => 'Kullanıcı adı veya e-posta gereklidir.',
+    'Validation errors for site: “{siteName}”' => 'Site için doğrulama hataları: “{siteName}”',
     'View {plugin} in the Plugin Store' => 'Eklenti Mağazasında {plugin} eklentisini görüntüle',
     'What do you want to do with any content that is only available in {language}?' => '{language} dilinde mevcut olan içerik için ne yapılmasını istersiniz?',
     'What do you want to do?' => 'Ne yapmak istiyorsunuz?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Stack Exchange’deki benzer sorular',
     'Try running `composer install` from your terminal to resolve.' => 'Çözmek için terminalinizden `composer install` çalıştırmayı deneyin.',
     'Unlimited video training' => 'Sınırsız video eğitimi',
-    'Validation errors for site: “{siteName}”' => 'Site için doğrulama hataları: “{siteName}”',
 ];

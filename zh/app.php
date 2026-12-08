@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => '上传图标',
     'Upload logo' => '上传 logo',
     'Username or email is required.' => '必须输入用户名和密码。',
+    'Validation errors for site: “{siteName}”' => '站点验证错误：“{siteName}”',
     'View {plugin} in the Plugin Store' => '在插件商店中查看 {plugin}',
     'What do you want to do with any content that is only available in {language}?' => '您想用只以 {language} 提供的内容做什么？',
     'What do you want to do?' => '您想要做什么？',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => '堆栈交换上的类似问题',
     'Try running `composer install` from your terminal to resolve.' => '尝试从终端运行`composer install`来解决。',
     'Unlimited video training' => '无限制的视频培训',
-    'Validation errors for site: “{siteName}”' => '站点验证错误：“{siteName}”',
 ];

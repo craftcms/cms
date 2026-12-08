@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Μεταφόρτωση εικονιδίου',
     'Upload logo' => 'Μεταφόρτωση λογότυπου',
     'Username or email is required.' => 'Απαιτείται όνομα χρήστη ή email.',
+    'Validation errors for site: “{siteName}”' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
     'View {plugin} in the Plugin Store' => 'Προβολή του {plugin} στο Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Τι θέλετε να κάνετε με το περιεχόμενο που είναι διαθέσιμο μόνο στη γλώσσα {language};',
     'What do you want to do?' => 'Τι θέλετε να κάνετε;',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Παρόμοιες ερωτήσεις στο Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Δοκιμάστε να εκτελέσετε `composer install` από το τερματικό σας για επίλυση.',
     'Unlimited video training' => 'Απεριόριστη εκπαίδευση μέσω βίντεο',
-    'Validation errors for site: “{siteName}”' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
 ];

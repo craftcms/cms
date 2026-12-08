@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Pictogram uploaden',
     'Upload logo' => 'Logo uploaden',
     'Username or email is required.' => 'Gebruikersnaam of e-mail is verplicht.',
+    'Validation errors for site: “{siteName}”' => 'Validatiefouten voor site: “{siteName}”',
     'View {plugin} in the Plugin Store' => '{plugin} bekijken in de Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Wat wilt u doen met inhoud die alleen beschikbaar is in {language}?',
     'What do you want to do?' => 'Wat wilt u doen?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Vergelijkbare vragen op Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Probeer `composer install` vanaf uw terminal uit te voeren om dit op te lossen.',
     'Unlimited video training' => 'Onbeperkte videotraining',
-    'Validation errors for site: “{siteName}”' => 'Validatiefouten voor site: “{siteName}”',
 ];

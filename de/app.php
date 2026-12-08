@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Icon hochladen',
     'Upload logo' => 'Logo hochladen',
     'Username or email is required.' => 'Es wird ein Benutzername oder eine E-Mail-Adresse benötigt.',
+    'Validation errors for site: “{siteName}”' => 'Validierungsfehler für die Website: „{siteName}“',
     'View {plugin} in the Plugin Store' => 'Zeige {plugin} im Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Was möchten Sie mit Inhalten machen, die nur in {language} verfügbar sind?',
     'What do you want to do?' => 'Was möchten Sie tun?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Ähnliche Fragen auf Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Versuchen Sie, `composer install` auf Ihrem Endgerät zu starten, um das Problem zu beheben.',
     'Unlimited video training' => 'Unbegrenztes Video-Training',
-    'Validation errors for site: “{siteName}”' => 'Validierungsfehler für die Website: „{siteName}“',
 ];

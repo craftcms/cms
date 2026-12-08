@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'アイコンをアップロード',
     'Upload logo' => 'ロゴをアップロード',
     'Username or email is required.' => 'ユーザー名もしくはメールアドレスが必要です。',
+    'Validation errors for site: “{siteName}”' => 'サイトの検証エラー: 「{siteName}」',
     'View {plugin} in the Plugin Store' => 'プラグインストアで{plugin}を表示',
     'What do you want to do with any content that is only available in {language}?' => '{language}でのみ利用可能なコンテンツはどうしますか？',
     'What do you want to do?' => '何をしたいですか？',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Stack Exchange 上の類似する質問',
     'Try running `composer install` from your terminal to resolve.' => '解決のために端末から `composer install` を実行してみてください。',
     'Unlimited video training' => '無制限のビデオトレーニング',
-    'Validation errors for site: “{siteName}”' => 'サイトの検証エラー: 「{siteName}」',
 ];

@@ -3907,6 +3907,7 @@ return [
     'Upload icon' => 'Last opp ikon',
     'Upload logo' => 'Last opp logo',
     'Username or email is required.' => 'Brukarnamn eller e-postadresse er påkravd.',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfeil for nettstaden: «{siteName}»',
     'View {plugin} in the Plugin Store' => 'Vis {plugin} i Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Kva vil du gjere med innhald som kun er tilgjengeleg på {language}?',
     'What do you want to do?' => 'Kva ønsker du å gjere?',
@@ -3950,5 +3951,4 @@ return [
     'Similar questions on Stack Exchange' => 'Liknande spørsmål på Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Prøv å køyre `composer install` i terminalen din for å løyse problemet.',
     'Unlimited video training' => 'Ubegrensa videoopplæring',
-    'Validation errors for site: “{siteName}”' => 'Valideringsfeil for nettstaden: «{siteName}»',
 ];

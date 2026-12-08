@@ -3907,6 +3907,7 @@ return [
     'Upload icon' => 'Unggah ikon',
     'Upload logo' => 'Unggah logo',
     'Username or email is required.' => 'Nama pengguna atau email wajib diisi.',
+    'Validation errors for site: “{siteName}”' => 'Kesalahan validasi untuk situs: “{siteName}”',
     'View {plugin} in the Plugin Store' => 'Lihat {plugin} di Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Apa yang ingin Anda lakukan terhadap konten yang hanya tersedia dalam bahasa {language}?',
     'What do you want to do?' => 'Apa yang ingin Anda lakukan?',

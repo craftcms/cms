@@ -3907,6 +3907,7 @@ return [
     'Upload icon' => 'Llwytho eicon i fyny',
     'Upload logo' => 'Llwytho logo i fyny',
     'Username or email is required.' => 'Mae angen enw defnyddiwr neu e-bost.',
+    'Validation errors for site: “{siteName}”' => 'Gwallau dilysu ar gyfer gwefan: “{siteName}”',
     'View {plugin} in the Plugin Store' => 'Gweld {plugin} yn y Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Beth ydych chi am ei wneud ag unrhyw gynnwys sydd ar gael yn {language} yn unig?',
     'What do you want to do?' => 'Beth ydych chi am ei wneud?',

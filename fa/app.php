@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'آپلود آیکن',
     'Upload logo' => 'آپلود لوگو',
     'Username or email is required.' => 'حساب کاربری یا پست الکترونیکی مورد نیاز است.',
+    'Validation errors for site: “{siteName}”' => 'خطاهای اعتبارسنجی برای سایت: «{siteName}»',
     'View {plugin} in the Plugin Store' => 'مشاهده {plugin} در فروشگاه پلاگین',
     'What do you want to do with any content that is only available in {language}?' => 'می خواهید با هر محتوایی که تنها به {language} موجود است چه کار کنید؟',
     'What do you want to do?' => 'چه کاری می خواهید انجام دهید؟',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'سوالات مشابه در Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'اجرای `composer install` را از ترمینال خود برای برطرف کردن مشکل امتحان نمایید.',
     'Unlimited video training' => 'آموزش ویدیویی نامحدود',
-    'Validation errors for site: “{siteName}”' => 'خطاهای اعتبارسنجی برای سایت: «{siteName}»',
 ];

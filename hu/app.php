@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Ikon feltöltése',
     'Upload logo' => 'Logo feltöltése',
     'Username or email is required.' => 'Felhasználónév vagy email megadása kötelező.',
+    'Validation errors for site: “{siteName}”' => 'Hitelesítési hibák a webhelynél: „{siteName}”',
     'View {plugin} in the Plugin Store' => '{plugin} megtekintése a Plugin Store-ban',
     'What do you want to do with any content that is only available in {language}?' => 'Mit szeretne tenni azokkal a tartalmakkal, mely csak {language} nyelven érhető el?',
     'What do you want to do?' => 'Mit szeretnél tenni?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Hasonló kérdések a Stack Exchange közösségben',
     'Try running `composer install` from your terminal to resolve.' => 'A megoldáshoz próbálja terminálból futtatni a `composer install` parancsot.',
     'Unlimited video training' => 'Korlátlan videós oktatás',
-    'Validation errors for site: “{siteName}”' => 'Hitelesítési hibák a webhelynél: „{siteName}”',
 ];

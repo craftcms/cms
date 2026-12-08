@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'העלה אייקון',
     'Upload logo' => 'העלה לוגו',
     'Username or email is required.' => 'שם משתמש או סיסמא דרושים.',
+    'Validation errors for site: “{siteName}”' => 'תיקוף שגיאות לאתר: “{siteName}”',
     'View {plugin} in the Plugin Store' => 'הצג {plugin} בחנות התוספים',
     'What do you want to do with any content that is only available in {language}?' => 'מה ברצונך לעשות בתכנים שקיימים רב ב-{language}?',
     'What do you want to do?' => 'מה ברצונך לעשות?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'שאלות דומות על Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'נסה להפעיל `composer install` מהמסוף שלך כדי לפתור את הבעיה.',
     'Unlimited video training' => 'הדרכות וידיאו ללא הגבלה',
-    'Validation errors for site: “{siteName}”' => 'תיקוף שגיאות לאתר: “{siteName}”',
 ];

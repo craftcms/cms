@@ -3908,6 +3908,7 @@ return [
     'Upload icon' => 'Hlaða upp táknmynd',
     'Upload logo' => 'Hladdu upp lógói',
     'Username or email is required.' => 'Notandanafn eða netfang er krafist.',
+    'Validation errors for site: “{siteName}”' => 'Staðfestingarvillur fyrir vefsvæði: „{siteName}“',
     'View {plugin} in the Plugin Store' => 'Skoðaðu {plugin} í Plugin Store',
     'What do you want to do with any content that is only available in {language}?' => 'Hvað viltu gera við efni sem er aðeins fáanlegt á {language}?',
     'What do you want to do?' => 'Hvað viltu gera?',
@@ -3951,5 +3952,4 @@ return [
     'Similar questions on Stack Exchange' => 'Svipaðar spurningar um Stack Exchange',
     'Try running `composer install` from your terminal to resolve.' => 'Prófaðu að keyra `composer install` frá flugstöðinni þinni til að leysa það.',
     'Unlimited video training' => 'Ótakmarkað myndbandsþjálfun',
-    'Validation errors for site: “{siteName}”' => 'Staðfestingarvillur fyrir vefsvæði: „{siteName}“',
 ];
