@@ -166,7 +166,7 @@ class UserQueryTest extends TestCase
 //        self::assertCount(2, $results);
     }
 
-    protected function userQueryFindTest(array $methodCalls, array $validationParams)
+    protected function userQueryFindTest(array $methodCalls, array $validationParams): void
     {
         $result = User::find();
         foreach ($methodCalls as $methodCall => $value) {
