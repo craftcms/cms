@@ -47,6 +47,7 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))
@@ -230,6 +231,8 @@
 - Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
 - Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
 - Fixed a bug where structure entries propagated to other sites could get URIs based on their parent’s URI in the original site. ([#21566](https://github.com/craftcms/cms/pull/21566))
+- Fixed a bug where the Delete actions in element indexes and nested element fields didn’t show deletion blockers. ([#21493](https://github.com/craftcms/cms/issues/21493))
+- Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
