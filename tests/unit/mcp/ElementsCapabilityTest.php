@@ -17,6 +17,7 @@ use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
 use crafttests\fixtures\UserFixture;
+use crafttests\fixtures\UserGroupsFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -31,6 +32,7 @@ class ElementsCapabilityTest extends TestCase
             'entries' => ['class' => EntryFixture::class],
             'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
             'nemSection' => ['class' => NemSectionFixture::class],
+            'user-groups' => ['class' => UserGroupsFixture::class],
             'users' => ['class' => UserFixture::class],
         ];
     }
@@ -335,6 +337,20 @@ class ElementsCapabilityTest extends TestCase
         self::assertStringContainsString('requires full access', $result['error']);
         Db::update(Table::USERS, ['admin' => false], ['id' => $target->id]);
         self::assertFalse($has('administrateUsers'));
+    }
+
+    public function testAdminWithoutFullAccessCannotCopyGroupPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        Craft::$app->getUserPermissions()->saveGroupPermissions(1000, ['accessCp']);
+        Craft::$app->getUsers()->assignUserToGroups($target->id, [1000]);
+
+        // The user has accessCp through its group, but a client without full access can't make it a direct grant
+        $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertSame([], $this->call('user_permissions_user_get', ['userId' => $target->id])['directPermissions']);
     }
 
     private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array

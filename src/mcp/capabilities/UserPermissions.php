@@ -303,10 +303,14 @@ class UserPermissions
         $actor = $this->actor->user();
         // Admins have every permission, but their clients without full access may only keep what the target has
         $limited = $actor->admin && !$this->actor->hasFullAccess();
-        // An admin target also has every permission, so check what it was actually granted
-        $targetHas = $limited && $target instanceof User
-            ? fn(string $permission): bool => $this->permissions->doesUserHavePermission($target->id, $permission)
-            : fn(string $permission): bool => $target->can($permission);
+        if ($limited && $target instanceof User) {
+            // Only the target's direct grants: an admin target has every permission, and group grants shouldn't
+            // become direct ones that outlast the group
+            $direct = array_map('strtolower', $this->userPermissions($target->id)['directPermissions']);
+            $targetHas = static fn(string $permission): bool => in_array(strtolower($permission), $direct, true);
+        } else {
+            $targetHas = static fn(string $permission): bool => $target->can($permission);
+        }
 
         $unauthorized = array_values(array_filter(
             $permissions,
