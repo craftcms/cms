@@ -119,6 +119,9 @@ class FixFieldLayoutUidsController extends Controller
         }
     }
 
+    /**
+     * @param bool[] $uids
+     */
     private function _checkUid(array &$config, int &$count, array &$uids, bool &$modified, string $path): void
     {
         if (empty($config['uid'])) {
