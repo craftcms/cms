@@ -268,6 +268,11 @@
 
   // ───────────────────────────── reordering ─────────────────────────────
 
+  /**
+   * Moves the element at `startIndex` to `finishIndex`. In cards view, a
+   * selected card brings the rest of the selection, which is dragged with it,
+   * and they land together in the order they were in.
+   */
   function reorder(startIndex: number, finishIndex: number): void {
     const next = [...ids.value];
     const [moved] = next.splice(startIndex, 1);
@@ -276,7 +281,25 @@
       return;
     }
 
-    next.splice(finishIndex, 0, moved);
+    const group =
+      list.isCards.value && selectedIds.value.length > 1 && isSelected(moved)
+        ? ids.value.filter((id) => isSelected(id))
+        : [moved];
+    let index = finishIndex;
+
+    // Each element pulled out from before the landing point moves it back one.
+    for (const id of group) {
+      const at = next.indexOf(id);
+      if (at === -1) {
+        continue;
+      }
+      next.splice(at, 1);
+      if (at < index) {
+        index--;
+      }
+    }
+
+    next.splice(index, 0, ...group);
     updateValue(next);
   }
 
@@ -720,6 +743,7 @@
             :selectable="selectable"
             :select-all="false"
             :sortable="sortable"
+            :drag-selection="list.isCards.value"
             @edit="(element) => openEditor(element.id)"
             @reorder="reorder"
           >

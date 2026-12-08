@@ -2677,6 +2677,30 @@ describe('ElementSelectControl', () => {
       expect(updates.at(-1)).toEqual([6, 5, 7]);
     });
 
+    // Cards drag the selection with them, as Craft 5's did, so a reorder of a
+    // selected card lands the whole selection together, in order.
+    it('moves the whole selection with a selected card', async () => {
+      const root = await mount({
+        props: {viewMode: 'cards'},
+        value: [5, 6, 7, 8],
+      });
+      for (const index of [0, 2]) {
+        const box = root.querySelectorAll<HTMLInputElement>(
+          '.card-grid > li craft-checkbox'
+        )[index]!;
+        box.checked = true;
+        box.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      await nextTick();
+
+      handles(root)[2]!.dispatchEvent(
+        new CustomEvent('craft-reorder', {detail: {direction: 'down'}})
+      );
+      await nextTick();
+
+      expect(updates.at(-1)).toEqual([6, 8, 5, 7]);
+    });
+
     /**
      * A wrapping layout runs in reading order, so its moves read as
      * forward/backward; a single column reads as up/down.

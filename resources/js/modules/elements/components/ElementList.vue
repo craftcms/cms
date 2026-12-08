@@ -28,6 +28,8 @@
       readOnly?: boolean;
       loading?: boolean;
       sortable?: boolean;
+      /** See `ElementCards`' `dragSelection`. Cards only. */
+      dragSelection?: boolean;
     }>(),
     {
       data: () => [],
@@ -36,6 +38,7 @@
       readOnly: false,
       loading: false,
       sortable: false,
+      dragSelection: false,
     }
   );
 
@@ -97,6 +100,7 @@
     :loading="loading"
     :single-column="viewMode === 'cards'"
     :sortable="sortable"
+    :drag-selection="dragSelection"
     @edit="(element) => edit(element.id)"
     @reorder="
       (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
