@@ -885,7 +885,7 @@ class Gql extends Component
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
 
-            // Users can change the addresses in their own address book
+            // Users can change their own addresses, and those of users they can edit
             $scope[] = 'addresses.all:save';
             $scope[] = 'addresses.all:delete';
         }

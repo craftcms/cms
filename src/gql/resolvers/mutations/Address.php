@@ -21,7 +21,8 @@ use Throwable;
 /**
  * Class Address
  *
- * Saves and deletes the addresses in the authenticated user’s address book. Users can only change their own addresses.
+ * Saves and deletes the addresses in users’ address books. Users can change their own addresses, and users who can
+ * edit other users (admins, and users with the “Edit users” permission) can change theirs.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.13.0
@@ -41,22 +42,43 @@ class Address extends ElementMutationResolver
     public function saveAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AddressElement
     {
         $user = $this->requireUser('save');
+        $ownerId = $arguments['ownerId'] ?? null;
+        unset($arguments['ownerId']);
 
         if (!empty($arguments['id']) || !empty($arguments['uid'])) {
             $query = AddressElement::find();
             $address = (!empty($arguments['uid']) ? $query->uid($arguments['uid']) : $query->id($arguments['id']))->one();
 
-            if (!$address || !$this->isInAddressBook($address, $user)) {
+            // The same error whether the address doesn't exist, isn't in an address book, or isn't the user's to change
+            if (!$address || !$this->isInAddressBook($address)) {
                 throw new Error('Unable to perform the action.');
             }
+
+            // Authorize before saying anything else about the address, such as who owns it
+            $this->requireUserAuthorization($address, 'save');
+
+            // An address stays with the user it was created for
+            if ($ownerId && (int)$ownerId !== $address->getPrimaryOwnerId()) {
+                throw new UserError('An address’s owner can’t be changed.');
+            }
         } else {
-            if (empty($arguments['countryCode'])) {
-                throw new UserError('A country code is required.');
+            $owner = $ownerId ? User::find()->id($ownerId)->status(null)->one() : $user;
+
+            // The same error for users that don't exist as for users that can't be edited, so users can't be probed
+            if (!$owner) {
+                throw new Error('Unable to perform the action.');
             }
 
             $address = new AddressElement();
-            $address->setPrimaryOwner($user);
-            $address->setOwner($user);
+            $address->setPrimaryOwner($owner);
+            $address->setOwner($owner);
+
+            // Authorize before validating anything
+            $this->requireUserAuthorization($address, 'save');
+
+            if (empty($arguments['countryCode'])) {
+                throw new UserError('A country code is required.');
+            }
         }
 
         // Updates can leave the country alone, but not blank it (it can't be null)
@@ -90,12 +112,12 @@ class Address extends ElementMutationResolver
      */
     public function deleteAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
-        $user = $this->requireUser('delete');
+        $this->requireUser('delete');
 
         $address = AddressElement::find()->id($arguments['id'])->one();
 
-        // The same error whether the address doesn't exist or isn't the user's, so IDs can't be probed
-        if (!$address || !$this->isInAddressBook($address, $user)) {
+        // The same error whether the address doesn't exist or isn't the user's to delete, so IDs can't be probed
+        if (!$address || !$this->isInAddressBook($address)) {
             throw new Error('Unable to perform the action.');
         }
 
@@ -122,15 +144,14 @@ class Address extends ElementMutationResolver
     }
 
     /**
-     * Returns whether an address is in a user’s address book, as opposed to someone else’s, or belonging to
-     * something else, like an order or an Addresses field.
+     * Returns whether an address is in a user’s address book, as opposed to belonging to something else, like an
+     * order or an Addresses field.
      *
      * @param AddressElement $address
-     * @param User $user
      * @return bool
      */
-    private function isInAddressBook(AddressElement $address, User $user): bool
+    private function isInAddressBook(AddressElement $address): bool
     {
-        return $address->fieldId === null && $address->getPrimaryOwnerId() === $user->id;
+        return $address->fieldId === null && $address->getOwner() instanceof User;
     }
 }

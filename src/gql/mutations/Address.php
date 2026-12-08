@@ -40,7 +40,7 @@ class Address extends Mutation
 
             $mutationList['save_Address'] = [
                 'name' => 'save_Address',
-                'description' => 'Save an address in the authenticated user’s address book.',
+                'description' => 'Save an address in a user’s address book. New addresses belong to the authenticated user unless `ownerId` is set.',
                 'args' => array_merge(
                     MutationArguments::getArguments(),
                     self::attributeArguments(array_map(fn($field) => $field->handle, $customFields)),
@@ -54,7 +54,7 @@ class Address extends Mutation
         if (self::canSchema('delete')) {
             $mutationList['deleteAddress'] = [
                 'name' => 'deleteAddress',
-                'description' => 'Delete an address from the authenticated user’s address book.',
+                'description' => 'Delete an address from a user’s address book.',
                 'args' => [
                     'id' => Type::nonNull(Type::int()),
                 ],
@@ -69,7 +69,7 @@ class Address extends Mutation
     /**
      * Returns whether the active schema can save or delete addresses.
      *
-     * Only schemas authenticated as a user can, since users can only change their own addresses.
+     * Only schemas authenticated as a user can. Which addresses they can change is up to the addresses’ owners.
      *
      * @param string $action `save` or `delete`
      * @return bool
@@ -83,14 +83,20 @@ class Address extends Mutation
     /**
      * Returns the arguments for an address’s own attributes (its custom fields are added separately).
      *
-     * They’re the same as the ones for addresses within a user’s `addresses` input.
+     * They’re the same as the ones for addresses within a user’s `addresses` input, plus the owner.
      *
      * @param string[] $customFieldHandles
      * @return array
      */
     private static function attributeArguments(array $customFieldHandles): array
     {
-        $arguments = [];
+        $arguments = [
+            'ownerId' => [
+                'name' => 'ownerId',
+                'type' => Type::int(),
+                'description' => 'The ID of the user the address belongs to. Defaults to the authenticated user, and can’t be changed for existing addresses.',
+            ],
+        ];
 
         /** @var \GraphQL\Type\Definition\InputObjectType $inputType */
         $inputType = Addresses::getType();
