@@ -15,6 +15,7 @@ class DisableCommand extends Command
 {
     use CraftCommand;
     use PromptsForMissingHandle;
+    use UpdatesLicenseInfo;
 
     #[\Override]
     protected $signature = 'craft:plugin:disable {handle?} {--all}';
@@ -41,6 +42,8 @@ class DisableCommand extends Command
 
         $this->disablePluginByHandle($handle);
 
+        $this->updateLicenseInfo();
+
         return self::SUCCESS;
     }
 
@@ -62,6 +65,8 @@ class DisableCommand extends Command
             $this->disablePluginByHandle($handle);
             $this->newLine();
         }
+
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }

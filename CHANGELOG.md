@@ -22,6 +22,11 @@
 - Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - `craft:install` no longer asks for confirmation in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Craft now updates its license info after running migrations, after plugins are installed, uninstalled, enabled, or disabled, and when it detects a new Craft or plugin version.
+- The updater and Plugin Store installer now show an “Updating license info…” step.
+- Craft API requests now include the system UID, the primary site URL, the control panel URL, and whether Dev Mode and admin changes are enabled.
+- The `craft:plugin:uninstall`, `craft:plugin:enable`, and `craft:plugin:disable` commands now update the license info, and `craft:up` updates it again after running migrations or applying project config changes.
+- License info fetched from the console now detects domain mismatches when the `baseCpUrl` config setting is set.
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
@@ -114,6 +119,7 @@
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
 - Updated password rehashing to run only when Craft verifies the password during login. ([#160](https://github.com/craftcms/cms-internal/pull/160))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
+- Fixed a security vulnerability.
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 - Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Fixed a bug where changing a Matrix field’s propagation method or entry URI format didn’t update its nested entries. ([#21412](https://github.com/craftcms/cms/pull/21412))

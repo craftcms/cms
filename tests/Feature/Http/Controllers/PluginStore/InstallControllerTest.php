@@ -5,12 +5,14 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\PluginStore\InstallController;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -39,6 +41,7 @@ dataset('routes', [
     'composerInstall',
     'composerRemove',
     'finish',
+    'updateLicenseInfo',
 ]);
 
 it('aborts when allow updates is false', function () {
@@ -165,14 +168,39 @@ test('enable', function () {
 
 test('migrate', function () {
     loadTestPlugin();
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     postJson(action([InstallController::class, 'enable']), [
         'data' => $this->hashedData,
     ]);
 
-    postJson(action([InstallController::class, 'migrate']), [
+    $data = postJson(action([InstallController::class, 'migrate']), [
         'data' => $this->hashedData,
+    ])->assertJsonPath('status', 'Updating license info…')
+        ->assertJsonPath('nextUrl', action([InstallController::class, 'updateLicenseInfo']))
+        ->assertJsonMissingPath('finished')
+        ->json('data');
+
+    // The license info step sends the request, so the migrate request doesn't
+    Http::assertNothingSent();
+
+    postJson(action([InstallController::class, 'updateLicenseInfo']), [
+        'data' => $data,
     ])->assertJsonFragment([
+        'finished' => true,
+        'status' => 'All done!',
+    ]);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+});
+
+test('a failed license info update still finishes the install', function () {
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response([], 500)]);
+
+    postJson(action([InstallController::class, 'updateLicenseInfo']), [
+        'data' => $this->hashedData,
+    ])->assertOk()->assertJsonFragment([
         'finished' => true,
         'status' => 'All done!',
     ]);
