@@ -48,9 +48,7 @@ class CapabilityRegistry
 
     public function definitions(): DiscoveryState
     {
-        $classes = $this->types;
-
-        if ($classes === []) {
+        if ($this->types === []) {
             return new DiscoveryState();
         }
 
@@ -63,7 +61,7 @@ class CapabilityRegistry
         ];
         $schemas = new SchemaGenerator(new DocBlockParser());
 
-        foreach ($classes as $class) {
+        foreach ($this->types as $class) {
             $reflection = new ReflectionClass($class);
 
             foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
