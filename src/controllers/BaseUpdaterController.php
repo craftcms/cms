@@ -494,7 +494,6 @@ abstract class BaseUpdaterController extends Controller
             $e = $e->getPrevious();
 
             if ($e instanceof MigrationException) {
-                /** @var Throwable|null $previous */
                 $previous = $e->getPrevious();
                 $migration = $e->migration;
                 $output = $e->output;
@@ -567,7 +566,6 @@ abstract class BaseUpdaterController extends Controller
                 /** @var Throwable $e */
                 $e = $e->getPrevious();
                 if ($e instanceof MigrationException) {
-                    /** @var Throwable|null $previous */
                     $previous = $e->getPrevious();
                     $migration = $e->migration;
                     $output = $e->output;
