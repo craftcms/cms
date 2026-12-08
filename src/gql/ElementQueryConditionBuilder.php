@@ -391,13 +391,16 @@ class ElementQueryConditionBuilder extends Component
                 /** @var FieldInterface|null $craftContentField */
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
-                // Within a fragment, a node named like an element attribute such as `drafts` is only a custom field if
+                // Within a Matrix field, a node named like an element attribute such as `drafts` is only a custom field if
                 // the fragment's own field layout has that field
                 if (
                     $craftContentField &&
-                    $fragmentEntity instanceof FieldLayoutProviderInterface &&
+                    $parentField instanceof Matrix &&
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
-                    $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName)?->id !== $craftContentField->id
+                    (
+                        !$fragmentEntity instanceof FieldLayoutProviderInterface ||
+                        $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName)?->id !== $craftContentField->id
+                    )
                 ) {
                     $craftContentField = null;
                 }
@@ -585,7 +588,7 @@ class ElementQueryConditionBuilder extends Component
                         $plan->nested = array_values($plan->nested);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity);
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {

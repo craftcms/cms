@@ -232,6 +232,28 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                 ],
             ],
+            'aliased custom field in a nested interface fragment' => [
+                '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'drafts attribute in an interface fragment beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on EntryInterface { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
             'field with an overridden handle' => [
                 '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
                 [],
