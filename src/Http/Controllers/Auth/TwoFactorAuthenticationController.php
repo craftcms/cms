@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Auth;
 
+use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Impersonation;
@@ -15,16 +16,20 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Inertia\Response as InertiaResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_redirect;
+use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
 use function CraftCms\Cms\t;
-use function CraftCms\Cms\template;
 
 /**
  * @since 6.0.0
@@ -37,7 +42,7 @@ readonly class TwoFactorAuthenticationController
         private GeneralConfig $generalConfig,
     ) {}
 
-    public function showForm(Request $request, AuthMethods $auth, Impersonation $impersonation, HtmlStack $HtmlStack): Response|string
+    public function showForm(Request $request, AuthMethods $auth, Impersonation $impersonation, HtmlStack $HtmlStack, AuthenticationViews $views): Response|View|InertiaResponse
     {
         $user = $impersonation->getImpersonator()
             ?? User::find()->id($request->session()->get('user.id'))->first();
@@ -108,7 +113,9 @@ readonly class TwoFactorAuthenticationController
                 ->map(fn (AuthMethodInterface $method) => [
                     'name' => $method::displayName(),
                     'handle' => $method::handle(),
-                    'url' => action([TwoFactorAuthenticationController::class, 'showForm'], ['method' => $method::handle()]),
+                    'url' => $request->isCpRequest()
+                        ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => $method::handle()])
+                        : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => $method::handle()]),
                 ])->values(),
             'authForm' => $html,
             'returnUrl' => $returnUrl,
@@ -122,7 +129,10 @@ readonly class TwoFactorAuthenticationController
             ]);
         }
 
-        return template('login', compact('authFormData'), templateMode: TemplateMode::Cp);
+        return $views->render($request, 'auth/Login', [
+            'authFormData' => $authFormData,
+            'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
+        ]);
     }
 
     public function verify(Request $request, AuthMethods $auth): Response

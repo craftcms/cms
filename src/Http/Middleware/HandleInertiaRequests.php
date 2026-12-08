@@ -293,10 +293,11 @@ class HandleInertiaRequests extends Middleware
                 'devMode' => app()->hasDebugModeEnabled(),
                 'allowAdminChanges' => $generalConfig->allowAdminChanges,
                 'orientation' => I18N::getLocale()->getOrientation(),
-                'baseCpUrl' => cp_url(),
+                // Site pages, such as the front-end login fallback, mustn't reveal the `cpTrigger`.
+                'baseCpUrl' => $request->isCpRequest() ? cp_url() : null,
                 'actionUrl' => action_url(),
                 'baseApiUrl' => Api::craftApiEndpoint(),
-                'nav' => $this->navProp($nav, $updatePending),
+                'nav' => $request->isCpRequest() ? $this->navProp($nav, $updatePending) : [],
                 // The site switcher that leads the breadcrumbs. Per-request
                 // rather than `once`, since its links point at whichever page
                 // you're currently on.

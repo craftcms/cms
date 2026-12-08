@@ -172,6 +172,9 @@
 - Fixed a bug where comment mention emails for elements without a control panel edit page failed and were retried. ([#21524](https://github.com/craftcms/cms/pull/21524))
 - Fixed a bug where existing assets could be saved with titles longer than 255 characters, or with emoji on databases that don’t support them. ([#21531](https://github.com/craftcms/cms/pull/21531))
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
+- Fixed an error that occurred when loading the two-step verification page in a browser.
+- Fixed a bug where people weren’t returned to the page they came from after front-end two-step verification.
+- Fixed a bug where front-end sign-in pages without a site template exposed the control panel URL.
 
 ## 6.0.0-beta.3 - 2026-12-01
 

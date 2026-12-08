@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Auth\Methods\TOTP;
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Auth\Models\RecoveryCodes;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\User\Elements\User;
@@ -14,9 +16,11 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia;
 use PragmaRX\Google2FA\Google2FA;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -275,6 +279,47 @@ test('showForm handles JSON requests', function () {
     getJson(action([TwoFactorAuthenticationController::class, 'showForm']))
         ->assertJsonStructure(['authMethod', 'otherMethods', 'authForm', 'returnUrl']);
 });
+
+test('showForm renders the sign-in page with the challenge for browsers', function (bool $cp) {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+    RecoveryCodes::create([
+        'userId' => $user->id,
+        'recoveryCodes' => ['abc123-def456'],
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    $params = ['returnUrl' => 'https://localhost/account'];
+
+    $response = get($cp
+        ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+        : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
+
+    $response->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('authFormData.authMethod', TOTP::class)
+            ->where('authFormData.returnUrl', 'https://localhost/account')
+            ->where('authFormData.otherMethods.0.url', $cp
+                ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes'])
+                : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes'])));
+
+    if (! $cp) {
+        expect(str_replace('\/', '/', $response->getContent()))
+            ->not->toContain('/'.Cms::config()->routing->cpTrigger);
+    }
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
 test('showForm rejects array parameters', function (string $param) {
     $user = User::findOne();
