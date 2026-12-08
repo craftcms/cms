@@ -308,11 +308,30 @@ class RequestTest extends TestCase
      */
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
+        // trustedHosts defaults to ['any'] in Craft
+        $this->request->trustedHosts = ['any'];
+
         if ($headerName !== null) {
             $this->request->getHeaders()->set($headerName, $headerValue);
         }
 
         self::assertSame($expected, $this->request->getUserIP($filterOptions));
+    }
+
+    /**
+     * @dataProvider getUserIpTrustedHostsDataProvider
+     * @param string $expected
+     * @param array $trustedHosts
+     * @param string $headerName
+     * @param string $headerValue
+     */
+    public function testGetUserIpTrustedHosts(string $expected, array $trustedHosts, string $headerName, string $headerValue): void
+    {
+        // The connection comes from 1.1.1.1 (see TestSetup)
+        $this->request->trustedHosts = $trustedHosts;
+        $this->request->getHeaders()->set($headerName, $headerValue);
+
+        self::assertSame($expected, $this->request->getUserIP());
     }
 
     /**
@@ -501,6 +520,38 @@ class RequestTest extends TestCase
             ['1.1.1.1', 'Client-IP', '2001:0db8:85a3:0000:0000:8a2e:0370:7334', FILTER_FLAG_IPV4],
             ['1.1.1.1', 'Client-IP', '172.16.0.0/12', FILTER_FLAG_NO_PRIV_RANGE],
             ['1.1.1.1', 'Client-IP', '0.0.0.0/8', FILTER_FLAG_NO_RES_RANGE],
+        ];
+    }
+
+    /**
+     * @return array
+     */
+    public static function getUserIpTrustedHostsDataProvider(): array
+    {
+        return [
+            // no trusted hosts: headers are ignored
+            ['1.1.1.1', [], 'Client-IP', '123.123.123.123'],
+            ['1.1.1.1', [], 'X-Cluster-Client-IP', '123.123.123.123'],
+            // the connection doesn't come from a trusted host
+            ['1.1.1.1', ['10.0.0.0/8'], 'Client-IP', '123.123.123.123'],
+            ['1.1.1.1', ['10.0.0.0/8'], 'Forwarded-For', '123.123.123.123'],
+            // the connection comes from a trusted host
+            ['123.123.123.123', ['1.1.1.1'], 'Client-IP', '123.123.123.123'],
+            // the trusted host is only trusted for other headers
+            ['1.1.1.1', ['1.1.1.1' => ['X-Forwarded-For']], 'Client-IP', '123.123.123.123'],
+            ['123.123.123.123', ['1.1.1.1' => ['X-Forwarded-For']], 'X-Forwarded-For', '123.123.123.123'],
+            // IPs the client added before the first untrusted IP are ignored
+            ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123, 10.0.0.2'],
+            ['123.123.123.123', ['1.1.1.1'], 'Client-IP', '6.6.6.6, 123.123.123.123'],
+            // an invalid entry stops the walk, so nothing before it is used
+            ['1.1.1.1', ['1.1.1.1'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123:54321'],
+            ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, foo, 123.123.123.123, 10.0.0.2'],
+            // a proxy only trusted for other headers counts as untrusted for this one
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['X-Forwarded-Proto']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => []], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['6.6.6.6', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['x-forwarded-for']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            // when every host is trusted, the first IP is used
+            ['6.6.6.6', ['any'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123'],
         ];
     }
 
