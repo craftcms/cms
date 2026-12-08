@@ -1214,7 +1214,7 @@ class Install extends Migration
     /**
      * Validates the existing project config data, if present.
      */
-    private function _validateProjectConfig(string &$error = null): bool
+    private function _validateProjectConfig(?string &$error = null): bool
     {
         if (!$this->applyProjectConfigYaml) {
             return true;

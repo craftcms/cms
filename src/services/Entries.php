@@ -2062,7 +2062,7 @@ SQL)->execute();
      * Defaults to the current site.
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
-    public function getEntryById(int $entryId, array|int|string $siteId = null, array $criteria = []): ?Entry
+    public function getEntryById(int $entryId, array|int|string|null $siteId = null, array $criteria = []): ?Entry
     {
         if (!$entryId) {
             return null;

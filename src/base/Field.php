@@ -348,7 +348,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      * @param string|null $key The data key to fetch, if this field stores multiple values
      * @since 5.0.0
      */
-    protected static function valueSql(array $instances, string $key = null): ?string
+    protected static function valueSql(array $instances, ?string $key = null): ?string
     {
         $valuesSql = array_filter(
             array_map(fn(self $field) => $field->getValueSql($key), $instances),

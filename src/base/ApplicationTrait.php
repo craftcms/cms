@@ -543,7 +543,7 @@ trait ApplicationTrait
     /**
      * @inheritdoc
      */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && !empty($this->afterRequestCallbacks)) {

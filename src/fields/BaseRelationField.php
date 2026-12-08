@@ -1517,7 +1517,7 @@ JS, [
      *
      * @param ElementInterface[]|ElementQueryInterface|null $value
      */
-    protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
+    protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         if ($value instanceof ElementQueryInterface) {
             $value = $value->eagerly()->all();

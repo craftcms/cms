@@ -2704,7 +2704,7 @@ JS, [
      * @return int|null
      */
     #[AllowedInSandbox]
-    public function getWidth(array|string|ImageTransform $transform = null): ?int
+    public function getWidth(array|string|ImageTransform|null $transform = null): ?int
     {
         return $this->_dimensions($transform)[0];
     }

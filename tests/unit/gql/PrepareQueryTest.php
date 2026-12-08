@@ -115,7 +115,7 @@ class PrepareQueryTest extends TestCase
      * @param callable|null $testLoader The callable that will set up the test conditions
      */
     #[DataProvider('relationalFieldQueryPreparationProvider')]
-    public function testRelationalFieldQueryPreparation(string $resolverClass, array $preparationArguments, callable $testFunction, callable $testLoader = null): void
+    public function testRelationalFieldQueryPreparation(string $resolverClass, array $preparationArguments, callable $testFunction, ?callable $testLoader = null): void
     {
         // Set up the test
         if ($testLoader) {

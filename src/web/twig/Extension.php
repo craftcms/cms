@@ -365,7 +365,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * @param FormatterInterface|null $formatter
      * @since 4.0.0
      */
-    public function addressFilter(?Address $address, array $options = [], FormatterInterface $formatter = null): string
+    public function addressFilter(?Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
         if ($address === null) {
             return '';

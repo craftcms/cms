@@ -260,7 +260,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      *
      * @param FormatterInterface|null $formatter
      */
-    public function formatAddress(Address $address, array $options = [], FormatterInterface $formatter = null): string
+    public function formatAddress(Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
         $options['locale'] ??= Craft::$app->language;
 

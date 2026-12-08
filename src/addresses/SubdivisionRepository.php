@@ -43,7 +43,7 @@ class SubdivisionRepository extends BaseSubdivisionRepository
      *
      * @param string|null $lang
      */
-    private function _getExtraOptions(array $parents, string $lang = null): array
+    private function _getExtraOptions(array $parents, ?string $lang = null): array
     {
         $list = [];
         $fileName = implode('-', $parents);
