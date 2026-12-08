@@ -153,16 +153,13 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      */
     protected function attributeHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'address':
-                return Html::tag('div', Craft::$app->getAddresses()->formatAddress($this), [
-                    'class' => 'no-truncate',
-                ]);
-            case 'country':
-                return $this->getCountry()->getName();
-            default:
-                return parent::attributeHtml($attribute);
-        }
+        return match ($attribute) {
+            'address' => Html::tag('div', Craft::$app->getAddresses()->formatAddress($this), [
+                'class' => 'no-truncate',
+            ]),
+            'country' => $this->getCountry()->getName(),
+            default => parent::attributeHtml($attribute),
+        };
     }
 
     /**
