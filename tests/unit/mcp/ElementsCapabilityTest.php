@@ -305,25 +305,27 @@ class ElementsCapabilityTest extends TestCase
         /** @var User $target */
         $target = User::find()->admin(false)->status(null)->one();
         $fullAccess = [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN];
+        // Nested permissions are only saved with their parents
+        $permissions = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
         // Each MCP request runs in its own process, so drop the permissions this one has cached
         $has = function(string $permission) use ($target): bool {
             Craft::$app->getUserPermissions()->reset();
             return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
         };
 
-        $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp', 'administrateUsers'], 'userId' => $target->id], write: true, error: true);
+        $result = $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], write: true, error: true);
         self::assertStringContainsString('requires full access', $result['error']);
-        $result = $this->call('user_permissions_user_update', ['add' => ['assignUserPermissions'], 'userId' => $target->id], write: true, error: true);
+        $result = $this->call('user_permissions_user_update', ['add' => $permissions, 'userId' => $target->id], write: true, error: true);
         self::assertStringContainsString('requires full access', $result['error']);
         self::assertFalse($has('administrateUsers'));
-        self::assertFalse($has('assignUserPermissions'));
+        self::assertFalse($has('accessCp'));
 
         // With full access the admin can assign them, and without it they can still keep or remove what the user has
-        $this->call('user_permissions_user_set', ['permissions' => ['accessCp', 'administrateUsers'], 'userId' => $target->id], scopes: $fullAccess);
+        $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], scopes: $fullAccess);
         self::assertTrue($has('administrateUsers'));
         $this->call('user_permissions_user_update', ['remove' => ['administrateUsers'], 'userId' => $target->id], write: true);
         self::assertFalse($has('administrateUsers'));
-        self::assertTrue($has('accessCp'));
+        self::assertTrue($has('editUsers'));
     }
 
     private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
