@@ -159,3 +159,19 @@ it('says the addresses are why a preview updates a user they leave unchanged', f
         ->and($previewWithoutAddresses->result)->toBe(ItemPreviewResult::Unchanged)
         ->and($previewWithoutAddresses->alwaysSaved)->toBe([]);
 });
+
+it('leaves out incoming addresses the map doesn’t map', function (array $map) {
+    $importer = (clone $this->importer)->map($map);
+    $data = ($this->userData)([$this->address]);
+
+    $this->import->importItem($importer, $data);
+    $preview = $this->import->previewItem($importer, $data);
+    $user = UserElement::find()->username('importeduser')->one();
+
+    expect(Address::find()->ownerId($user->id)->count())->toBe(0)
+        ->and($preview->result)->toBe(ItemPreviewResult::Unchanged)
+        ->and($preview->alwaysSaved)->toBe([]);
+})->with([
+    'left out of the map' => [['username' => 'username', 'email' => 'email']],
+    'with nothing mapped inside it' => [['username' => 'username', 'email' => 'email', 'addresses' => ['title' => null, 'addressLine1' => null]]],
+]);
