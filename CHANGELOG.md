@@ -15,6 +15,7 @@
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- The `configuration_delete` and `elements_delete` MCP tools’ condition blockers now say which tool and record to update to fix each condition. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Improved the performance of the Releases index, release pages, and release readiness checks for releases with many drafts. ([#21548](https://github.com/craftcms/cms/pull/21548))

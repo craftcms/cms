@@ -116,13 +116,15 @@ readonly class ChangeWarnings
             'key' => $blocker instanceof ResolvableDeletionBlockerInterface ? $blocker->getKey() : null,
             'summary' => $blocker->getSummary(),
             'replaceable' => $blocker instanceof ReplaceableDeletionBlockerInterface ? true : null,
-            'items' => $blocker instanceof ResolvableDeletionBlockerInterface
-                ? array_map(fn (array $item): array => array_filter([
+            'items' => match (true) {
+                $blocker instanceof ConditionReferencesBlocker => $this->conditionItems($blocker),
+                $blocker instanceof ResolvableDeletionBlockerInterface => array_map(fn (array $item): array => array_filter([
                     'label' => $item['label'],
                     'count' => $item['count'],
                     'description' => $item['description'],
-                ], fn (mixed $value): bool => $value !== null), $blocker->getItems())
-                : null,
+                ], fn (mixed $value): bool => $value !== null), $blocker->getItems()),
+                default => null,
+            },
         ], fn (mixed $value): bool => $value !== null), $active));
     }
 
