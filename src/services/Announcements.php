@@ -95,7 +95,7 @@ class Announcements extends Component
             $query->andWhere(['a.pluginId' => null]);
         }
 
-        return array_map(function(array $result) use ($pluginsService) {
+        return array_map(function(array $result) use ($pluginsService): array {
             $plugin = !empty($result['pluginHandle']) ? $pluginsService->getPlugin($result['pluginHandle']) : null;
             if ($plugin) {
                 $icon = $pluginsService->getPluginIconSvg($plugin->getHandle());

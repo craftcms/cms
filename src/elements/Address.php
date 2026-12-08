@@ -752,7 +752,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 $attr,
                 'required',
                 'on' => self::SCENARIO_LIVE,
-                'when' => function(Address $model, string $attribute) use ($addressesService) {
+                'when' => function(Address $model, string $attribute) use ($addressesService): bool {
                     $formatter = $addressesService->getAddressFormatRepository()->get($this->countryCode);
                     return in_array($attribute, $formatter->getRequiredFields());
                 },

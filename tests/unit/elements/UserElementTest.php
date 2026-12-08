@@ -128,7 +128,7 @@ class UserElementTest extends TestCase
 
         $this->tester->mockCraftMethods('session', [
             'getHasSessionId' => fn(): bool => true,
-            'get' => function($tokenParam) {
+            'get' => function($tokenParam): string {
                 self::assertSame(Craft::$app->getUser()->tokenParam, $tokenParam);
 
                 return 'TOKEN';

@@ -581,7 +581,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             'uri' => Craft::t('app', 'URI'),
             [
                 'label' => Craft::t('app', 'Section'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $sectionIds = Collection::make(Craft::$app->getEntries()->getAllSections())
                         ->sort(fn(Section $a, Section $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
@@ -594,7 +594,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             [
                 'label' => Craft::t('app', 'Entry Type'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $entryTypeIds = Collection::make(Craft::$app->getEntries()->getAllEntryTypes())
                         ->sort(fn(EntryType $a, EntryType $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
@@ -607,7 +607,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             [
                 'label' => Craft::t('app', 'Post Date'),
-                'orderBy' => function(int $dir) {
+                'orderBy' => function(int $dir): Expression {
                     if ($dir === SORT_ASC) {
                         if (Craft::$app->getDb()->getIsMysql()) {
                             return new Expression('[[postDate]] IS NOT NULL DESC, [[postDate]] ASC');
@@ -1110,7 +1110,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     }
                 }
             },
-            'when' => function() {
+            'when' => function(): bool {
                 $section = $this->getSection();
                 return (
                     $section &&
@@ -1394,7 +1394,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
             $sources = $elementSourcesService->getSources(Entry::class, page: $page);
             $sourceKeys = array_flip(array_filter(array_map(fn(array $source) => $source['key'] ?? null, $sources)));
-            $sections = $sections->filter(function(Section $s) use ($sourceKeys) {
+            $sections = $sections->filter(function(Section $s) use ($sourceKeys): bool {
                 $key = $s->type === Section::TYPE_SINGLE ? 'singles' : "section:$s->uid";
                 return isset($sourceKeys[$key]);
             });

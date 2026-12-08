@@ -1835,7 +1835,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 // filter out elements, if field is not part of its layout
                 // https://github.com/craftcms/cms/issues/12539
                 $fieldSourceElements = array_values(
-                    array_filter($sourceElements, function($sourceElement) use ($field) {
+                    array_filter($sourceElements, function($sourceElement) use ($field): bool {
                         $layoutField = $sourceElement->getFieldLayout()?->getFieldByHandle($field->handle);
                         return $layoutField && $layoutField->id === $field->id;
                     })

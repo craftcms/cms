@@ -260,7 +260,7 @@ class ProjectConfigTest extends TestCase
             'fields' => [$fieldUid => ['handle' => 'body']],
         ];
         $pc = $this->make(ProjectConfig::class, [
-            'getCurrentWorkingConfig' => function() use (&$config) {
+            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
                 return new ProjectConfigData($config);
             },
         ]);

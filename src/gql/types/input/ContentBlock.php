@@ -32,7 +32,7 @@ class ContentBlock extends InputObjectType
         return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines the content within the “%s” Content Block field’s data.', $context->name),
-            'fields' => function() use ($context) {
+            'fields' => function() use ($context): array {
                 $fields = [];
 
                 // Get the field input types

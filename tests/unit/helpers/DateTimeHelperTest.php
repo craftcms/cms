@@ -702,7 +702,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function toDateTimeWithTzFormatsDataProvider(): array
     {
-        $basicDateTimeCreator = function($timezone) {
+        $basicDateTimeCreator = function($timezone): DateTime {
             $tz = new DateTimezone($timezone);
             return new DateTime('2018-08-09 20:00:00', $tz);
         };

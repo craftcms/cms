@@ -1587,7 +1587,7 @@ trait ApplicationTrait
         });
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', function(array $variables = []) {
+        Collection::macro('render', function(array $variables = []): \Twig\Markup {
             assert($this instanceof Collection);
             return TemplateHelper::render($this, $variables);
         });

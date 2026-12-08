@@ -168,7 +168,7 @@ class PrepareQueryTest extends TestCase
                 EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn($result): bool => $result->sectionId == 2 && $result->typeId == 5,
             ],
             [
-                EntryResolver::class, [null, []], function($result) {
+                EntryResolver::class, [null, []], function($result): bool {
                     $section = Craft::$app->getEntries()->getSectionByUid(self::SECTION_UID);
                     return $result->where === ['or', ['in', 'entries.sectionId', [$section->id]]];
                 },

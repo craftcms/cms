@@ -266,7 +266,7 @@ class ElementSources extends Component
         }
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn(array $sources) => ArrayHelper::contains($sources, function(array $source) {
+        $pages = array_filter($pages, fn(array $sources) => ArrayHelper::contains($sources, function(array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }

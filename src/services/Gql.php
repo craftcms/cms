@@ -920,7 +920,7 @@ class Gql extends Component
                 self::SCOPE_READ => Craft::t('app', 'Read only'),
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
-            'resourceUrl' => function() {
+            'resourceUrl' => function(): string {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;
                 return rtrim($baseUrl, '/') . "/$actionTrigger/graphql/api";
