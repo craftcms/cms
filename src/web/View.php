@@ -1076,16 +1076,14 @@ class View extends \yii\web\View
             $roots = $this->getSiteTemplateRoots();
         }
 
-        if (!empty($roots)) {
-            foreach ($roots as $templateRoot => $basePaths) {
-                /** @var string[] $basePaths */
-                $templateRootLen = strlen($templateRoot);
-                if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
-                    $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
-                    foreach ($basePaths as $basePath) {
-                        if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
-                            return $this->_templatePaths[$key] = $path;
-                        }
+        foreach ($roots as $templateRoot => $basePaths) {
+            /** @var string[] $basePaths */
+            $templateRootLen = strlen($templateRoot);
+            if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
+                $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
+                foreach ($basePaths as $basePath) {
+                    if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
+                        return $this->_templatePaths[$key] = $path;
                     }
                 }
             }
