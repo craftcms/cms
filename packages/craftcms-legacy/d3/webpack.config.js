@@ -3,7 +3,7 @@
 const {getConfig} = require('@craftcms/webpack');
 const path = require('path');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-const pkgDir = require('pkg-dir');
+const {packageDirectorySync} = require('package-directory');
 
 module.exports = getConfig({
   context: __dirname,
@@ -15,12 +15,14 @@ module.exports = getConfig({
       new CopyWebpackPlugin({
         patterns: [
           {
-            context: pkgDir.sync(require.resolve('d3-format')),
+            context: packageDirectorySync({cwd: require.resolve('d3-format')}),
             from: 'locale/*.json',
             to: 'd3-format/',
           },
           {
-            context: pkgDir.sync(require.resolve('d3-time-format')),
+            context: packageDirectorySync({
+              cwd: require.resolve('d3-time-format'),
+            }),
             from: 'locale/*.json',
             to: 'd3-time-format/',
           },
