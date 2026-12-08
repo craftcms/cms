@@ -4753,6 +4753,14 @@ JS,
                         ->one() ?? false;
             } else {
                 $ancestors = $this->getAncestors(1);
+                // A clone propagating to another site keeps the ancestors eager-loaded for the original site
+                if (
+                    $ancestors instanceof ElementCollection &&
+                    $ancestors->isNotEmpty() &&
+                    $ancestors->first()->siteId !== $this->siteId
+                ) {
+                    $ancestors = $this->ancestors()->ancestorDist(1);
+                }
                 // Eager-loaded?
                 if ($ancestors instanceof ElementCollection) {
                     $this->_parent = $ancestors->first();

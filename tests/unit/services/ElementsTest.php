@@ -917,6 +917,72 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testPropagatedStructureEntryUriIgnoresEagerLoadedAncestorsFromAnotherSite(): void
+    {
+        // Make sure the sites fixture is accounted for
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        // Only the other site’s URIs include the parent’s URI
+        $section = new Section([
+            'name' => 'Eager-Loaded Ancestors Test Pages',
+            'handle' => 'eagerLoadedAncestorsTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+            'propagationMethod' => PropagationMethod::Custom,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $primarySiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => '{slug}',
+            ]),
+            new Section_SiteSettings([
+                'siteId' => $otherSiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $parentId = null;
+            // The child starts out in the primary site only
+            foreach (['parent' => [$primarySiteId, $otherSiteId], 'child' => [$primarySiteId]] as $slug => $siteIds) {
+                $entry = new Entry();
+                $entry->siteId = $primarySiteId;
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setEnabledForSite(array_fill_keys($siteIds, true));
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $parentId = $entry->id;
+            }
+
+            $child = Entry::find()
+                ->id($entry->id)
+                ->siteId($primarySiteId)
+                ->with('ancestors')
+                ->one();
+            $child->setEnabledForSite([$primarySiteId => true, $otherSiteId => true]);
+            self::assertTrue($this->elements->saveElement($child));
+
+            self::assertSame('pages/parent/child', (new Query())
+                ->select('uri')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['siteId' => $otherSiteId, 'elementId' => $child->id])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testPlacesStructureEntryUnderParentFromAnotherSite(): void
     {
         // Make sure the sites fixture is accounted for
