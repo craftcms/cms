@@ -32,7 +32,7 @@
 - Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21489](https://github.com/craftcms/cms/pull/21489))
 - Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results. ([#21488](https://github.com/craftcms/cms/pull/21488))
 - Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
-- Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs.
+- Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
 
 ## 5.12.5 - 2026-12-01
 
