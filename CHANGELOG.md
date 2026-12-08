@@ -794,7 +794,6 @@
 - Added `CraftCms\Cms\Section\Sections::resolveSection()`.
 - Added `CraftCms\Cms\Site\Sites::resolveSite()`.
 - `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
-- Removed `CraftCms\Cms\Validation\Rules\SiteIdRule`. `CraftCms\Cms\Site\Validation\Rules\SiteRule` should be used instead.
 - Fixed a bug where two requests could generate the same image transform at once. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms that failed once kept their error after they were generated. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where a late progress update could mark a finished queue job as running again. ([#20792](https://github.com/craftcms/cms/pull/20792))
