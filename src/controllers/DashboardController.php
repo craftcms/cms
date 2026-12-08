@@ -72,7 +72,7 @@ class DashboardController extends Controller
 
             $view->startJsBuffer();
             $widget = $dashboardService->createWidget($widgetType);
-            $settingsHtml = $view->namespaceInputs(fn() => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
+            $settingsHtml = $view->namespaceInputs(fn(): string => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
             $settingsJs = (string)$view->clearJsBuffer(false);
 
             $class = $widget::class;
@@ -137,7 +137,7 @@ class DashboardController extends Controller
         // Include all the JS and CSS stuff
         $view->registerAssetBundle(DashboardAsset::class);
         $view->registerJsWithVars(
-            fn($widgetTypeInfo) => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
+            fn($widgetTypeInfo): string => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
             [$widgetTypeInfo]
         );
         $view->registerJs($allWidgetJs);
@@ -487,7 +487,7 @@ class DashboardController extends Controller
 
         // Get the settings HTML + JS
         $view->startJsBuffer();
-        $settingsHtml = $view->namespaceInputs(fn() => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
+        $settingsHtml = $view->namespaceInputs(fn(): string => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
         $settingsJs = $view->clearJsBuffer(false);
 
         // Get the colspan (limited to the widget type's max allowed colspan)

@@ -539,7 +539,7 @@ class Gql
     {
         $resolveFunction ??= fn(ElementInterface $value) => $value->getGqlTypeName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new UnionType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): UnionType => new UnionType([
             'name' => $typeName,
             'types' => $includedTypes,
             'resolveType' => $resolveFunction,

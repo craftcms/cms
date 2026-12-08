@@ -720,7 +720,7 @@ class Matrix extends Field implements
             'defaultCreateButtonLabel' => $this->defaultCreateButtonLabel(),
             'indexViewModes' => array_filter(
                 Entry::indexViewModes(),
-                fn(array $viewMode) => !($viewMode['structuresOnly'] ?? false),
+                fn(array $viewMode): bool => !($viewMode['structuresOnly'] ?? false),
             ),
             'baseIconsUrl' => "$bundle->baseUrl/images/view-modes",
             'readOnly' => $readOnly,
@@ -940,7 +940,7 @@ class Matrix extends Field implements
                 'type' => Entry::pluralLowerDisplayName(),
             ])),
         ];
-        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId): string => <<<JS
 (() => {
   const field = $('#' + $fieldId);
   const expandBtn = $('#' + $expandAllId);
@@ -1003,7 +1003,7 @@ JS, [
             'fieldId' => $this->id,
         ]);
 
-        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -1115,7 +1115,7 @@ JS, [
         $entryTypes = $this->getEntryTypesForField($value, $element);
 
         // Get the entry types data
-        $entryTypeInfo = array_map(fn(EntryType $entryType) => [
+        $entryTypeInfo = array_map(fn(EntryType $entryType): array => [
             'id' => $entryType->id,
             'handle' => $entryType->handle,
             'name' => Craft::t('site', $entryType->name),
@@ -1247,7 +1247,7 @@ JS;
   return true;
 }
 JS,
-                'createAttributes' => array_map(fn(EntryType $entryType) => [
+                'createAttributes' => array_map(fn(EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1275,7 +1275,7 @@ JS,
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType) => (
+            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1283,7 +1283,7 @@ JS,
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn(string $attribute) => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn(string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
             'fieldLayouts' => array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),

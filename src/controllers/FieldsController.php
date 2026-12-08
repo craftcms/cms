@@ -224,7 +224,7 @@ class FieldsController extends Controller
                 ->prepareScreen(function(): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
-                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace) => <<<JS
+                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace): string => <<<JS
 new Craft.FieldSettingsToggle('#' + $typeId, '#' + $settingsId, $namespace, {
   wrapWithTypeClassDiv: true
 });

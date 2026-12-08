@@ -240,7 +240,7 @@ class UserTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
+            'getHasSessionId' => fn(): bool => true,
             'get' => fn($tokenParam) => $returnValue,
         ]);
     }

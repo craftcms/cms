@@ -102,7 +102,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element) => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }

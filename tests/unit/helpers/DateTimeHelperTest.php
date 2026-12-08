@@ -610,7 +610,7 @@ class DateTimeHelperTest extends TestCase
         return [
             'timestamp' => [new DateTime('@1625575906'), 1625575906],
             'now' => [
-                fn() => new DateTime(),
+                fn(): DateTime => new DateTime(),
                 'now',
             ],
             'no-params' => [false, ['date' => '', 'time' => '']],
@@ -619,16 +619,16 @@ class DateTimeHelperTest extends TestCase
             'empty-string' => [false, ''],
             'empty-array' => [false, []],
             'year' => [
-                fn() => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
+                fn(): DateTime => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
                 '2021',
             ],
             'datetime-with-timezone' => [
-                fn() => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
+                fn(): DateTime => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
                 ['datetime' => '2021-09-01T12:00', 'timezone' => 'Europe/Berlin'],
             ],
             'datetime-immutable' => [
-                fn() => new DateTime('@1625575906'),
-                fn() => new DateTimeImmutable('@1625575906'),
+                fn(): DateTime => new DateTime('@1625575906'),
+                fn(): DateTimeImmutable => new DateTimeImmutable('@1625575906'),
             ],
             'other-locale' => [
                 new DateTime('2023-09-26 00:00:00', new DateTimeZone('UTC')),

@@ -175,7 +175,7 @@ class Search extends Component
             'siteId' => $element->siteId,
         ];
         if (!empty($ignoreFieldIds)) {
-            $ignoreFieldIds = array_map(fn(int $fieldId) => (string)$fieldId, array_keys($ignoreFieldIds));
+            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -282,7 +282,7 @@ class Search extends Component
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle) => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }

@@ -2055,7 +2055,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches) => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
 
@@ -2089,7 +2089,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches) => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
     }
@@ -2193,7 +2193,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches) => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
 
@@ -2227,7 +2227,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches) => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
     }
@@ -2725,8 +2725,8 @@ class StringHelper extends \yii\helpers\StringHelper
             if (file_exists($path)) {
                 $shortcodes = array_keys(require $path);
                 self::$_shortcodeEscapeMap = array_combine(
-                    array_map(fn(string $shortcode) => ":$shortcode:", $shortcodes),
-                    array_map(fn(string $shortcode) => "\\:$shortcode\\:", $shortcodes),
+                    array_map(fn(string $shortcode): string => ":$shortcode:", $shortcodes),
+                    array_map(fn(string $shortcode): string => "\\:$shortcode\\:", $shortcodes),
                 );
             } else {
                 Craft::warning('Unable to escape shortcodes: shortcodes-array.php doesn’t exist at the expected location.');
@@ -2744,7 +2744,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function indent(string $str, string $indent = '    '): string
     {
-        return implode("\n", array_map(fn(string $line) => $indent . $line, static::lines($str)));
+        return implode("\n", array_map(fn(string $line): string => $indent . $line, static::lines($str)));
     }
 
     /**

@@ -308,7 +308,7 @@ class ElementsTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             ...$leadingElements,
-            ...array_map(fn($field) => new CustomField($field), $fields),
+            ...array_map(fn($field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
@@ -993,7 +993,7 @@ class ElementsTest extends TestCase
             'propagationMethod' => $propagationMethod,
         ]);
         $section->setEntryTypes([$this->ownerEntryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,

@@ -320,7 +320,7 @@ class Category extends Element
                 'label' => Craft::t('app', 'Group'),
                 'orderBy' => function(int $dir, Connection $db) {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                        ->sort(fn(CategoryGroup $a, CategoryGroup $b) => $dir === SORT_ASC
+                        ->sort(fn(CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
                         ->map(fn(CategoryGroup $group) => $group->id)

@@ -584,7 +584,7 @@ class EntriesController extends BaseEntriesController
             'slug' => $this->request->getBodyParam('slug'),
             'title' => $this->request->getBodyParam('title'),
             'typeId' => $this->request->getBodyParam('typeId'),
-        ], fn($value) => $value !== null));
+        ], fn($value): bool => $value !== null));
 
         $enabledForSite = $this->enabledForSiteValue();
         if (is_array($enabledForSite)) {
@@ -639,13 +639,13 @@ class EntriesController extends BaseEntriesController
 
         return $this->asCpModal()
             ->action('entries/reassign')
-            ->contentHtml(fn() =>
+            ->contentHtml(fn(): string =>
                 Cp::elementSelectFieldHtml([
                     'label' => Craft::t('app', 'Choose a new author'),
                     'name' => 'newUserId',
                     'elementType' => User::class,
                     'criteria' => [
-                        'id' => array_map(fn($id) => "not $id", $oldUserIds),
+                        'id' => array_map(fn($id): string => "not $id", $oldUserIds),
                     ],
                     'single' => true,
                 ]) .
@@ -663,7 +663,7 @@ class EntriesController extends BaseEntriesController
         $this->requireAcceptsJson();
         $this->requirePermission('deleteUsers');
 
-        $oldUserIds = array_map(fn($id) => (int)$id, $this->request->getRequiredParam('oldUserIds'));
+        $oldUserIds = array_map(fn($id): int => (int)$id, $this->request->getRequiredParam('oldUserIds'));
         $newUserId = (int)$this->request->getRequiredBodyParam('newUserId');
 
         if (!$newUserId) {

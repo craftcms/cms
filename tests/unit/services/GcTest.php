@@ -239,7 +239,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id) => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],

@@ -111,10 +111,10 @@ class VolumesController extends Controller
         $allVolumes = $volumesServices->getAllVolumes();
         /** @var Collection<string> $takenFsHandles */
         $takenFsHandles = Collection::make($allVolumes)
-            ->filter(fn(Volume $volume) => !$volume->getSubpath())
+            ->filter(fn(Volume $volume): bool => !$volume->getSubpath())
             ->map(fn(Volume $volume) => $volume->getFsHandle());
         $fsOptions = Collection::make(Craft::$app->getFs()->getAllFilesystems())
-            ->map(fn(FsInterface $fs) => [
+            ->map(fn(FsInterface $fs): array => [
                 'label' => Craft::t('site', $fs->name),
                 'value' => $fs->handle,
                 'disabled' => Assets::isTempUploadFs($fs) || ($takenFsHandles->contains($fs->handle) && $fs->handle !== $fsHandle),

@@ -296,7 +296,7 @@ class UserPermissions extends Component
                 ->column();
         }
 
-        return array_values(array_filter($permissions, fn(string $permission) => !$this->validatePermission($permission)));
+        return array_values(array_filter($permissions, fn(string $permission): bool => !$this->validatePermission($permission)));
     }
 
     /**
@@ -913,7 +913,7 @@ class UserPermissions extends Component
 
         return array_values(array_unique(array_filter(
             $postedPermissions,
-            fn(string $permission) => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
+            fn(string $permission): bool => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
         )));
     }
 

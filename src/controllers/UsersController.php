@@ -1344,7 +1344,7 @@ class UsersController extends Controller
 
         if (
             !$userLanguage ||
-            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale) => $locale->id === App::parseEnv($userLanguage))
+            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
         ) {
             $userLanguage = Craft::$app->language;
         }
@@ -1354,7 +1354,7 @@ class UsersController extends Controller
 
         if (
             !$userLocale ||
-            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale) => $locale->id === App::parseEnv($userLocale))
+            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
         ) {
             $userLocale = $generalConfig->defaultCpLocale;
         }
@@ -1536,7 +1536,7 @@ JS);
 
         $tokens = Craft::$app->getPersonalAccessTokens();
 
-        $this->getView()->registerJsWithVars(fn($action) => <<<JS
+        $this->getView()->registerJsWithVars(fn($action): string => <<<JS
 $('#new-token-btn').on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(
     () => {
@@ -1585,7 +1585,7 @@ JS, ['users/token-modal']);
         $grant = null;
 
         if ($clientId) {
-            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant) => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
+            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
             if (!$grant) {
                 throw new NotFoundHttpException('Token not found.');
             }
@@ -2337,7 +2337,7 @@ JS, ['users/token-modal']);
         $userId = $this->request->getRequiredBodyParam('userId');
 
         if (is_array($userId)) {
-            $userId = array_map(fn($id) => (int)$id, $userId);
+            $userId = array_map(fn($id): int => (int)$id, $userId);
         } else {
             $userId = (int)$userId;
         }
@@ -2720,12 +2720,12 @@ JS, ['users/token-modal']);
             /** @var AuthMethodInterface|null $method */
             $method = ArrayHelper::firstWhere(
                 $activeMethods,
-                fn(AuthMethodInterface $method) => $method::class === $methodClass,
+                fn(AuthMethodInterface $method): bool => $method::class === $methodClass,
             );
             if (!$method) {
                 throw new BadRequestHttpException("Invalid method class: $methodClass");
             }
-            $activeMethods = array_values(array_filter($activeMethods, fn($m) => $m !== $method));
+            $activeMethods = array_values(array_filter($activeMethods, fn($m): bool => $m !== $method));
         } else {
             if (empty($activeMethods)) {
                 throw new BadRequestHttpException('User has no active two-step verification methods.');
@@ -2763,7 +2763,7 @@ JS, ['users/token-modal']);
 
         $authFormData = [
             'authMethod' => $method::class,
-            'otherMethods' => array_map(fn(AuthMethodInterface $method) => [
+            'otherMethods' => array_map(fn(AuthMethodInterface $method): array => [
                 'name' => $method::displayName(),
                 'class' => $method::class,
             ], $activeMethods),

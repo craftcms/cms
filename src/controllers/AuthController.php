@@ -317,7 +317,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code) => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn(string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

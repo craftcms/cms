@@ -511,7 +511,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
     (() => {
       $('#' + $id).on('activate', function() {
         new Craft.CpScreenSlideout('fields/edit-field', {params: $params});
@@ -697,7 +697,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::_addressAttributes(), $usedFields),
-            fn(string $attribute) => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
+            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
         );
 
         foreach ($nullFields as $field) {

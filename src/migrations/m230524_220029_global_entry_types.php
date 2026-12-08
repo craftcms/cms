@@ -42,7 +42,7 @@ class m230524_220029_global_entry_types extends Migration
         $this->batchInsert(
             Table::SECTIONS_ENTRYTYPES,
             ['sectionId', 'typeId', 'sortOrder'],
-            Collection::make($data)->map(fn(array $row, int $i) => [
+            Collection::make($data)->map(fn(array $row, int $i): array => [
                 $row['sectionId'],
                 $row['id'],
                 $i + 1,
@@ -97,7 +97,7 @@ class m230524_220029_global_entry_types extends Migration
                     $sectionConfigs,
                     fn(array $config) => ArrayHelper::contains(
                         $config['entryTypes'] ?? [],
-                        fn(array $entryType) => $entryType['uid'] === $entryTypeUid,
+                        fn(array $entryType): bool => $entryType['uid'] === $entryTypeUid,
                     ),
                 );
 
@@ -158,7 +158,7 @@ class m230524_220029_global_entry_types extends Migration
                 // unset the section's `read` component initially. We'll add it back if all entry types have it too
                 unset($scope["sections.$sectionUid:read"]);
 
-                $can = array_combine($actions, array_map(fn() => true, $actions));
+                $can = array_combine($actions, array_map(fn(): bool => true, $actions));
                 foreach ($sectionConfig['entryTypes'] as $entryType) {
                     $entryTypeUid = $entryType['uid'];
 

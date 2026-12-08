@@ -939,7 +939,7 @@ class Elements extends Component
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn($id) => (int)$id, $elementIds);
+        $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -1779,7 +1779,7 @@ class Elements extends Component
 
         if ($siteIds !== null) {
             // Typecast to integers
-            $siteIds = array_map(fn($siteId) => (int)$siteId, (array)$siteIds);
+            $siteIds = array_map(fn($siteId): int => (int)$siteId, (array)$siteIds);
         }
 
         $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
@@ -2455,7 +2455,7 @@ class Elements extends Component
                             ) {
                                 // see if the prevailing element is related too
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
-                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v) => $v != $mergedElement->id));
+                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
                                 } else {
                                     $value = array_map(fn($v) => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
@@ -3045,7 +3045,7 @@ class Elements extends Component
                     $newerRecord->type === ElementActivity::TYPE_VIEW &&
                     $result['type'] !== ElementActivity::TYPE_VIEW
                 ) {
-                    $activity = $activity->filter(fn(ElementActivity $record) => $record !== $newerRecord);
+                    $activity = $activity->filter(fn(ElementActivity $record): bool => $record !== $newerRecord);
                     unset($activityByUserId[$result['userId']]);
                 } else {
                     continue;
@@ -4122,7 +4122,7 @@ class Elements extends Component
                 !$element->getCanonical()->getEnabledForSite())
             ) {
                 $names = array_map(
-                    fn(string $handle) => "field:$handle",
+                    fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
             } else {

@@ -164,7 +164,7 @@ class ElementIndexesController extends BaseElementsController
 
         if ($this->sourceKey) {
             $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
-                ->map(fn(array $option) => [
+                ->map(fn(array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -173,7 +173,7 @@ class ElementIndexesController extends BaseElementsController
                 ->all();
 
             $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
-                ->map(fn(array $attribute, string $key) => [
+                ->map(fn(array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
                 ])
@@ -186,7 +186,7 @@ class ElementIndexesController extends BaseElementsController
                 fieldLayouts: $this->fieldLayouts
             ))
                 ->map(fn(array $attribute) => $attribute[0])
-                ->filter(fn(string $attribute) => $attribute !== 'title')
+                ->filter(fn(string $attribute): bool => $attribute !== 'title')
                 ->values()
                 ->all();
         } else {
@@ -553,7 +553,7 @@ class ElementIndexesController extends BaseElementsController
 
         // get all the elements
         $elementIds = array_map(
-            fn(string $key) => (int)StringHelper::removeLeft($key, 'element-'),
+            fn(string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
             array_keys($data),
         );
         $elements = $this->elementType()::find()
@@ -600,7 +600,7 @@ class ElementIndexesController extends BaseElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(fn(string $handle) => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
+                array_map(fn(string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
             );
 
             if (!$element->validate($names)) {

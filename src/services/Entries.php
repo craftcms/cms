@@ -276,7 +276,7 @@ class Entries extends Component
                 $siteSettings = ArrayHelper::remove($siteSettingsBySection, $section->id);
                 if ($siteSettings !== null) {
                     $section->setSiteSettings(
-                        array_map(fn(array $config) => new Section_SiteSettings($config), $siteSettings),
+                        array_map(fn(array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
                     );
                 }
                 return $section;
@@ -729,7 +729,7 @@ class Entries extends Component
                 Collection::make($data['entryTypes'] ?? [])
                     ->map(fn($entryType) => $this->getEntryType($entryType))
                     ->filter()
-                    ->map(fn(EntryType $entryType, int $i) => [
+                    ->map(fn(EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
                         $entryType->id,
                         $i + 1,
@@ -961,7 +961,7 @@ class Entries extends Component
         }
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
-            ->filter(fn(Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
             ->map(fn(Site $site) => $site->id)
             ->values()
             ->all();
@@ -1374,7 +1374,7 @@ SQL)->execute();
                 ])
                 ->orderBy(['sortOrder' => SORT_DESC])
                 ->all();
-            return array_map(fn(array $result) => new EntryType($result), $results);
+            return array_map(fn(array $result): EntryType => new EntryType($result), $results);
         }
 
         // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
@@ -1411,7 +1411,7 @@ SQL)->execute();
         if (!isset($this->_entryTypes)) {
             $this->_entryTypes = new MemoizableArray(
                 $this->_createEntryTypeQuery()->all(),
-                fn(array $result) => new EntryType($result),
+                fn(array $result): EntryType => new EntryType($result),
             );
         }
 

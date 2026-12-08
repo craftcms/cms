@@ -30,7 +30,7 @@ class Addresses extends InputObjectType
     {
         $typeName = 'AddressesInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => function() {
                 $fields = [

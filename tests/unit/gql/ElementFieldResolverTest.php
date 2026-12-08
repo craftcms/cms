@@ -239,11 +239,11 @@ class ElementFieldResolverTest extends TestCase
                     // Assume a content field named 'plainTextField'
                     $property == 'shortBio' ? 'ok' : $this->$property,
                 'username' => 'admin',
-                'getPreferences' => fn() => [
+                'getPreferences' => fn(): array => [
                     'aPreference' => 'value',
                     'timeZone' => 'Fiji',
                 ],
-                'getGroups' => fn() => [
+                'getGroups' => fn(): array => [
                     new UserGroup(['uid' => 'group-1-uid', 'handle' => 'Group 1']),
                     new UserGroup(['uid' => 'group-2-uid', 'handle' => 'Group 2']),
                     new UserGroup(['uid' => 'group-3-uid', 'handle' => 'Group 3']),

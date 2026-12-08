@@ -238,7 +238,7 @@ class ViewTest extends TestCase
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [
             'demoHook' => [
-                fn() => '22',
+                fn(): string => '22',
                 fn($val) => $val[0],
             ],
         ]);

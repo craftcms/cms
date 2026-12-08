@@ -2687,7 +2687,7 @@ JS;
 
         if ($context['isTopLevel']) {
             $context['baseSortOptions'] ??= Collection::make($elementType::sortOptions())
-                ->map(fn($option, $key) => [
+                ->map(fn($option, $key): array => [
                     'label' => $option['label'] ?? $option,
                     'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                     'defaultDir' => $option['defaultDir'] ?? 'asc',

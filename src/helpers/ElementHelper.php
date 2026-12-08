@@ -388,7 +388,7 @@ class ElementHelper
             ->asArray()
             ->select(['elements_sites.siteId', 'elements_sites.enabled']);
 
-        return array_map(fn($enabled) => (bool)$enabled, $siteStatusesQuery->pairs());
+        return array_map(fn($enabled): bool => (bool)$enabled, $siteStatusesQuery->pairs());
     }
 
     /**
@@ -1097,7 +1097,7 @@ class ElementHelper
         // (don't just exclude derivative elements though! see https://github.com/craftcms/cms/issues/16626)
         $canonicalElements = array_filter(
             $elements,
-            fn(ElementInterface $element) => !$element->getIsDraft() && !$element->getIsRevision(),
+            fn(ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
         if (empty($canonicalElements)) {
@@ -1143,7 +1143,7 @@ class ElementHelper
 
         $otherSiteIds = array_values(array_filter(
             array_map(fn($site) => $site['siteId'], $propSites),
-            fn(int $siteId) => $siteId !== $element->siteId,
+            fn(int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return (new Query())
