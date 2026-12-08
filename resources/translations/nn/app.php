@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Valider tilpassa felt ved offentleg registrering',
     'Validate related {type}' => 'Valider relaterte {type}',
     'Validate {type}' => 'Valider {type}',
-    'Validation errors for site: “{siteName}“' => 'Valideringsfeil for nettstaden: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfeil for nettstaden: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Fann valideringsfeil i {count, plural, =1{éi adresse} other{{count, spellout} adresser}} i feltet *{fieldName}*. Ver venleg og rett dei.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Fann valideringsfeil i {count, plural, =1{éin nøsta artikkel} other{{count, spellout} nøsta artiklar}} i feltet *{fieldName}*. Ver venleg og rett dei.',
     'Validation errors' => 'Valideringsfeil',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Berre token kan omsluttast av krøllparentesar.',
     'Invalid controller action.' => 'Ugyldig kontrollarhandling.',
     'Controller action {action} doesn’t exist.' => 'Kontrollarhandlinga {action} finst ikkje.',
+    'Moderate' => 'Moderat',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{tryggleiksretting} other{tryggleiksrettingar}} i {version}',
+    'Affects {versions}' => 'Påverkar {versions}',
 ];

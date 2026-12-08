@@ -664,3 +664,41 @@ it('truncates the selected tab’s label when it alone is too wide for the strip
   );
   expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
 });
+
+/** How far the first tab's label starts from the strip's leading edge. */
+function firstLabelInset(element: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(element.querySelector('craft-tab')!);
+  const label = range.getBoundingClientRect();
+  const host = element.getBoundingClientRect();
+
+  return getComputedStyle(element).direction === 'rtl'
+    ? host.right - label.right
+    : label.left - host.left;
+}
+
+it.each<{attrs: Record<string, string>}>([
+  {attrs: {}},
+  {attrs: {placement: 'block-end'}},
+  {attrs: {dir: 'rtl'}},
+])(
+  'starts the first label at the strip’s leading edge ($attrs)',
+  async ({attrs}) => {
+    const {element, tabs} = await strip({attrs});
+
+    // The tab is padded, so a flush label means the strip took the padding back.
+    expect(
+      parseFloat(getComputedStyle(tabs[0]!).paddingInlineStart)
+    ).toBeGreaterThan(4);
+    expect(firstLabelInset(element)).toBeCloseTo(0, 0);
+  }
+);
+
+it.each<Record<string, string>>([{appearance: 'fill'}, {'equal-width': ''}])(
+  'keeps the first tab’s padding when the tabs aren’t a plain row ($0)',
+  async (attrs) => {
+    const {element} = await strip({attrs});
+
+    expect(firstLabelInset(element)).toBeGreaterThan(4);
+  }
+);

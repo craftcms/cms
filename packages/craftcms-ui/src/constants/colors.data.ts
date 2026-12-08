@@ -58,14 +58,3 @@ export const semanticColors = {
   warning: 'yellow',
   danger: 'red',
 } as const;
-
-/** Status name → palette color. */
-export const statusColors = {
-  pending: 'sky',
-  off: 'red',
-  suspended: 'red',
-  expired: 'red',
-  disabled: 'gray',
-  inactive: 'gray',
-  on: 'teal',
-} as const;

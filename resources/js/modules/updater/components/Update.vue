@@ -6,12 +6,14 @@
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
   import UpdaterController from '@actions/Updates/UpdaterController';
   import {Form} from '@inertiajs/vue3';
+  import type {SecurityAdvisory} from '@/common/types';
 
   interface ReleaseInfo {
     version: string;
     date: string | null;
     critical: boolean;
     notes: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }
 
   const props = withDefaults(
@@ -155,10 +157,16 @@
           </craft-button>
 
           <div slot="content">
-            <craft-action-item icon="clipboard" @click="copyHandle">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyHandle"
+            >
               {{ copyHandleLabel }}
             </craft-action-item>
-            <craft-action-item icon="clipboard" @click="copyPackage">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyPackage"
+            >
               {{ copyPackageLabel }}
             </craft-action-item>
           </div>

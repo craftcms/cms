@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Επικύρωση προσαρμοσμένων πεδίων κατά τη δημόσια εγγραφή',
     'Validate related {type}' => 'Επικύρωση σχετικού: {type}',
     'Validate {type}' => 'Επικύρωση: {type}',
-    'Validation errors for site: “{siteName}“' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Σφάλματα επικύρωσης για τον ιστότοπο: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Βρέθηκαν σφάλματα επικύρωσης σε {count, plural, =1{μία διεύθυνση} other{{count, spellout} διευθύνσεις}} στο πεδίο *{fieldName}*· παρακαλούμε διορθώστε τα.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Βρέθηκαν σφάλματα επικύρωσης σε {count, plural, =1{μία ένθετη εγγραφή} other{{count, spellout} ένθετες εγγραφές}} εντός του πεδίου *{fieldName}*. Προβείτε σε διόρθωση.',
     'Validation errors' => 'Σφάλματα επικύρωσης',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Μόνο τα tokens μπορούν να περικλείονται σε άγκιστρα.',
     'Invalid controller action.' => 'Μη έγκυρη ενέργεια controller.',
     'Controller action {action} doesn’t exist.' => 'Η ενέργεια controller {action} δεν υπάρχει.',
+    'Moderate' => 'Μέτριο',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{διόρθωση ασφαλείας} other{διορθώσεις ασφαλείας}} στην έκδοση {version}',
+    'Affects {versions}' => 'Επηρεάζει τις εκδόσεις {versions}',
 ];

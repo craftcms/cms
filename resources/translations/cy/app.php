@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Dilysu meysydd personol wrth gofrestru’n gyhoeddus',
     'Validate related {type}' => 'Dilysu {type} cysylltiedig',
     'Validate {type}' => 'Dilysu {type}',
-    'Validation errors for site: “{siteName}“' => 'Gwallau dilysu ar gyfer gwefan: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Gwallau dilysu ar gyfer gwefan: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Canfuwyd gwallau dilysu mewn {count, plural, =1{un cyfeiriad} other{{count, spellout} cyfeiriad}} yn y maes *{fieldName}*; trwsiwch nhw.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Canfuwyd gwallau dilysu mewn {count, plural, =1{un cofnod nythog} other{{count, spellout} cofnod nythog}} yn y maes *{fieldName}*; trwsiwch nhw.',
     'Validation errors' => 'Gwallau dilysu',
@@ -3760,4 +3760,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Dim ond tocynnau y gellir eu lapio mewn cromfachau cyrliog.',
     'Invalid controller action.' => 'Gweithred rheolydd annilys.',
     'Controller action {action} doesn’t exist.' => 'Nid yw’r weithred rheolydd {action} yn bodoli.',
+    'Moderate' => 'Cymedrol',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{atgyweiriad diogelwch} other{o atgyweiriadau diogelwch}} yn {version}',
+    'Affects {versions}' => 'Yn effeithio ar {versions}',
 ];

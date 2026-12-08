@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Overenie vlastných polí pri verejnej registrácii',
     'Validate related {type}' => 'Overiť súvisiace prvky ({type})',
     'Validate {type}' => 'Overiť prvok ({type})',
-    'Validation errors for site: “{siteName}“' => 'Chyby overovania pre web: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Chyby overovania pre web: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Validačné chyby boli nájdené {count, plural, =1{v adrese} other{{count, spellout} v adresách}} v políčku *{fieldName}*; opravte ich prosím.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Nájdené chyby pri overovaní v {count, plural, =1{jeden vložený záznam} other{{count, spellout} vložených záznamov}} v poli *{fieldName}*; opravte ich.',
     'Validation errors' => 'Chyby overenia',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Do zložených zátvoriek možno uzavrieť iba tokeny.',
     'Invalid controller action.' => 'Neplatná akcia kontroléra.',
     'Controller action {action} doesn’t exist.' => 'Akcia kontroléra {action} neexistuje.',
+    'Moderate' => 'Mierne',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{bezpečnostná oprava} =2{bezpečnostné opravy} =3{bezpečnostné opravy} =4{bezpečnostné opravy} one{bezpečnostná oprava} few{bezpečnostné opravy} many{bezpečnostnej opravy} other{bezpečnostných opráv}} vo verzii {version}',
+    'Affects {versions}' => 'Týka sa verzií {versions}',
 ];

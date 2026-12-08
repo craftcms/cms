@@ -395,6 +395,40 @@ test('assignUserToGroups', function () {
     expect($user->getGroups())->toHaveCount(1);
 });
 
+test('account changes invalidate cached user index queries', function (Closure $createUser, Closure $isListed, Closure $change) {
+    $user = $createUser();
+    $group = UserGroup::factory()->create();
+
+    // Index queries are cached without specific IDs, so they depend on the user type’s tags
+    expect($isListed($user, $group))->toBeFalse();
+
+    $change($user, $group);
+
+    expect($isListed($user, $group))->toBeTrue();
+})->with([
+    'suspendUser' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_SUSPENDED)->cache()->ids()),
+        fn (User $user) => app(Users::class)->suspendUser($user),
+    ],
+    'activateUser' => [
+        fn () => UserModel::factory()->pending()->createElement(['active' => false]),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_ACTIVE)->cache()->ids()),
+        fn (User $user) => app(Users::class)->activateUser($user),
+    ],
+    'handleValidLogin' => [
+        fn () => UserModel::factory()->active()->createElement(['lastLoginDate' => null]),
+        fn (User $user) => User::find()->status(null)->cache()->collect()
+            ->firstWhere('id', $user->id)?->lastLoginDate !== null,
+        fn (User $user) => app(Users::class)->handleValidLogin($user),
+    ],
+    'assignUserToGroups' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user, UserGroup $group) => in_array($user->id, User::find()->groupId($group->id)->cache()->ids()),
+        fn (User $user, UserGroup $group) => app(Users::class)->assignUserToGroups($user->id, [$group->id]),
+    ],
+]);
+
 test('assignUserToDefaultGroup', function () {
     $user = UserModel::factory()->active()->createElement();
 

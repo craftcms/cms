@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Convalida campi personalizzati su registrazione pubblica',
     'Validate related {type}' => 'Convalida gli elementi correlati ({type})',
     'Validate {type}' => 'Convalida {type}',
-    'Validation errors for site: “{siteName}“' => 'Errori di convalida per il sito: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Errori di convalida per il sito: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Errori di convalida riscontrati in {count, plural, =1{un indirizzo} other{{count, spellout} indirizzi}} nel campo *{fieldName}*; si prega di risolverli.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Errori di convalida riscontrati in {count, plural, =1{un articolo annidato} other{{count, spellout} articoli annidati}} nel campo *{fieldName}*; si prega di risolverli.',
     'Validation errors' => 'Errori di convalida',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Solo i token possono essere racchiusi tra parentesi graffe.',
     'Invalid controller action.' => 'Azione del controller non valida.',
     'Controller action {action} doesn’t exist.' => 'L’azione del controller {action} non esiste.',
+    'Moderate' => 'Moderato',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{correzione di sicurezza} other{correzioni di sicurezza}} in {version}',
+    'Affects {versions}' => 'Versioni interessate: {versions}',
 ];

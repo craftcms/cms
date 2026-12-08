@@ -291,7 +291,7 @@
         {{ tab.props.label }}
         <craft-icon
           v-if="tabHasErrors(tab)"
-          name="circle-exclamation"
+          name="triangle-exclamation"
           :label="t('Errors')"
           slot="suffix"
         />
@@ -373,10 +373,7 @@
     align-items: stretch;
   }
 
-  /* The first label and its indicator start where the fields do; the hover
-     padding hangs outside. */
   .ui-node-list__tabs::part(tab-group) {
-    margin-inline-start: calc(-1 * var(--c-tab-padding-inline, 0px));
     align-items: stretch;
   }
 

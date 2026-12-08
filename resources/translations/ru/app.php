@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Проверить пользовательские поля при публичной регистрации',
     'Validate related {type}' => 'Проверять связанные элементы ({type})',
     'Validate {type}' => 'Проверить элемент ({type})',
-    'Validation errors for site: “{siteName}“' => 'Ошибки проверки для сайта: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Ошибки проверки для сайта: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Обнаружены ошибки валидации в {count, plural, =1{адресе} few{{count, spellout} адресах} many {{count, spellout} адресах} other{{count, spellout} адресах}} в поле *{fieldName}*; пожалуйста, исправьте их.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'В {count, plural, few {{count, spellout} вложенных записях} many {{count, spellout} nested entries}=1{одной вложенной записи} other{{count, spellout} вложенных записях}} в поле *{fieldName}* обнаружены ошибки проверки; исправьте их.',
     'Validation errors' => 'Ошибки валидации',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'В фигурные скобки можно заключать только токены.',
     'Invalid controller action.' => 'Недопустимое действие контроллера.',
     'Controller action {action} doesn’t exist.' => 'Действие контроллера {action} не существует.',
+    'Moderate' => 'Умеренный',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{исправление безопасности} =2{исправления безопасности} =3{исправления безопасности} =4{исправления безопасности} one{исправление безопасности} few{исправления безопасности} many{исправлений безопасности} other{исправлений безопасности}} в версии {version}',
+    'Affects {versions}' => 'Затронутые версии: {versions}',
 ];

@@ -202,6 +202,40 @@ test('saveGroupPermissions saves the Team group’s config with its permissions'
     ]);
 });
 
+test('rebuilding the project config sorts group permissions like saving them does', function () {
+    $group = UserGroup::factory()->create()->refresh();
+    $path = ProjectConfig::PATH_USER_GROUPS.'.'.$group->uid.'.permissions';
+    $now = now();
+
+    foreach (['viewusers', 'editusers', 'accesscp'] as $name) {
+        $permissionId = DB::table(Table::USERPERMISSIONS)->where('name', $name)->value('id')
+            ?? DB::table(Table::USERPERMISSIONS)->insertGetId([
+                'name' => $name,
+                'dateCreated' => $now,
+                'dateUpdated' => $now,
+                'uid' => Str::uuid(),
+            ]);
+
+        DB::table(Table::USERPERMISSIONS_USERGROUPS)->insert([
+            'permissionId' => $permissionId,
+            'groupId' => $group->id,
+            'dateCreated' => $now,
+            'dateUpdated' => $now,
+            'uid' => Str::uuid(),
+        ]);
+    }
+
+    $this->userPermissions->reset();
+    expect($this->userPermissions->getPermissionsByGroupId($group->id)->all())
+        ->toBe(['viewUsers', 'editUsers', 'accessCp']);
+
+    app(ProjectConfig::class)->rebuild();
+    expect(app(ProjectConfig::class)->get($path))->toBe(['accessCp', 'editUsers', 'viewUsers']);
+
+    $this->userPermissions->saveGroupPermissions($group->id, ['viewUsers', 'editUsers', 'accessCp']);
+    expect(app(ProjectConfig::class)->get($path))->toBe(['accessCp', 'editUsers', 'viewUsers']);
+});
+
 test('getPermissionsByUserId & doesUserHavePermission', function () {
     $group = UserGroup::factory()->create();
 

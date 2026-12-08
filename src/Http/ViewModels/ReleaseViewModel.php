@@ -11,7 +11,6 @@ use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\RequestedSite;
-use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Http\ElementPreview;
@@ -40,7 +39,6 @@ use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 
 use function CraftCms\Cms\t;
 
@@ -49,8 +47,8 @@ use function CraftCms\Cms\t;
  */
 class ReleaseViewModel extends ViewModel
 {
-    /** @var array<int, list<ElementInterface>> */
-    private array $itemElements = [];
+    /** @var array<int, list<ElementInterface>>|null indexed by release item ID */
+    private ?array $itemElements = null;
 
     /** @var array<int, array{element: ElementInterface, preview: ElementPreview}|null> */
     private array $itemPreviews = [];
@@ -412,7 +410,7 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $item->publishedAt,
             canDetach: $element !== null
                 && $item->draftId !== null
-                && $this->actor->can('detach', [$this->release, $element]),
+                && $this->actor->can('detach', [$this->release, $element, $elements]),
         );
     }
 
@@ -435,33 +433,9 @@ class ReleaseViewModel extends ViewModel
     /** @return list<ElementInterface> */
     private function itemElements(ReleaseItem $item): array
     {
-        return $this->itemElements[$item->id] ??= $this->queryItemElements($item);
-    }
+        $this->itemElements ??= $this->releases->itemElements($this->itemModels());
 
-    /** @return list<ElementInterface> */
-    private function queryItemElements(ReleaseItem $item): array
-    {
-        $elementQuery = DB::table(Table::ELEMENTS);
-        if ($item->draftId !== null) {
-            $elementQuery->where('draftId', $item->draftId);
-        } else {
-            $elementQuery->where('id', $item->publishedElementId ?? $item->canonicalId);
-        }
-
-        $elementType = $elementQuery->value('type');
-        if (! is_string($elementType) || ! is_a($elementType, ElementInterface::class, true)) {
-            return [];
-        }
-
-        $query = $elementType::find()
-            ->drafts(null)
-            ->revisions(null)
-            ->site('*')
-            ->status(null);
-
-        return $item->draftId !== null
-            ? $query->draftId($item->draftId)->all()
-            : $query->id($item->publishedElementId ?? $item->canonicalId)->all();
+        return $this->itemElements[$item->id] ?? [];
     }
 
     /** Whether the actor can see what would stop a scheduled release from publishing. */

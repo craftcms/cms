@@ -196,12 +196,7 @@
     :aria-labelledby="titleId"
     class="mb-3"
   >
-    <craft-callout
-      variant="danger"
-      rounded="none"
-      appearance="fill"
-      icon="triangle-exclamation"
-    >
+    <craft-callout variant="danger" rounded="none" appearance="fill">
       <div :id="titleId" slot="title" class="font-bold">
         {{ title }}
       </div>

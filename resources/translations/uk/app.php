@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Перевіряти користувацькі поля за умови публічної реєстрації',
     'Validate related {type}' => 'Перевіряти пов’язаний об’єкт ({type})',
     'Validate {type}' => 'Перевірити об’єкт ({type})',
-    'Validation errors for site: “{siteName}“' => 'Помилки валідації для сайту: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Помилки валідації для сайту: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Виявлено помилки валідації в {count, plural, one {{count, spellout} адресі} few {{count, spellout} адресах} many {{count, spellout} адресах}=1{одній адресі} other{{count, spellout} адреси}} у полі *{fieldName}*; виправте помилки.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Виявлено помилки валідації в {count, plural, one {{count, spellout}вкладеному записі} few {{count, spellout} вкладених записах} many {{count, spellout} вкладених записах}=1{одному вкладеному записі} other{{count, spellout} вкладеному записі}} у полі *{fieldName}* field; виправте помилки. ',
     'Validation errors' => 'Помилки валідації',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'У фігурні дужки можна брати лише токени.',
     'Invalid controller action.' => 'Недійсна дія контролера.',
     'Controller action {action} doesn’t exist.' => 'Дія контролера {action} не існує.',
+    'Moderate' => 'Помірна',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{виправлення безпеки} =2{виправлення безпеки} =3{виправлення безпеки} =4{виправлення безпеки} one{виправлення безпеки} few{виправлення безпеки} many{виправлень безпеки} other{виправлень безпеки}} у версії {version}',
+    'Affects {versions}' => 'Уражені версії: {versions}',
 ];

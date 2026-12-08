@@ -81,6 +81,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
      */
     private function conditions(string $now): array
     {
+        // An entry without a post date is pending, whatever its expiry date, as in Entry::getStatus()
         return [
             Entry::STATUS_LIVE => function (Builder $query) use ($now) {
                 $query->where('entries.postDate', '<=', $now)
@@ -90,10 +91,11 @@ final class UpdateStatusesCommand extends Command implements Isolatable
                     });
             },
             Entry::STATUS_PENDING => function (Builder $query) use ($now) {
-                $query->where('entries.postDate', '>', $now);
+                $query->whereNull('entries.postDate')
+                    ->orWhere('entries.postDate', '>', $now);
             },
             Entry::STATUS_EXPIRED => function (Builder $query) use ($now) {
-                $query->whereNotNull('entries.expiryDate')
+                $query->where('entries.postDate', '<=', $now)
                     ->where('entries.expiryDate', '<=', $now);
             },
         ];

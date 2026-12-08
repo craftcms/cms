@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Validar campos personalizados en registro público',
     'Validate related {type}' => 'Validar elementos relacionados ({type})',
     'Validate {type}' => 'Validar {type}',
-    'Validation errors for site: “{siteName}“' => 'Errores de validación del sitio: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Errores de validación del sitio: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Se encontraron errores de validación en {count, plural, =1{una dirección} other{{count, spellout} varias direcciones}} dentro del campo *{fieldName}*; corrígelos.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Se encontraron errores de validación en {count, plural, =1{entrada anidada} other{{count, spellout} entradas anidadas}} dentro del campo *{fieldName}*; corrígelos.',
     'Validation errors' => 'Errores de validación',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Solo los tokens pueden ir entre llaves.',
     'Invalid controller action.' => 'Acción de controlador no válida.',
     'Controller action {action} doesn’t exist.' => 'La acción de controlador {action} no existe.',
+    'Moderate' => 'Moderado',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{corrección de seguridad} other{correcciones de seguridad}} en {version}',
+    'Affects {versions}' => 'Afecta a {versions}',
 ];

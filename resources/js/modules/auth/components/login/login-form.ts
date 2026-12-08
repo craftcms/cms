@@ -69,6 +69,9 @@ export default class CraftLoginForm extends LitElement {
   /** Action to submit the form */
   @property() action = '';
 
+  /** Two-step verification challenge to show instead of the sign-in form */
+  @property({attribute: false}) challenge: TwoFactorData | null = null;
+
   @state() private _view: View = 'login';
   @state() private _error = '';
   @state() private _loginBusy = false;
@@ -86,6 +89,11 @@ export default class CraftLoginForm extends LitElement {
     super.connectedCallback();
 
     if (this.initialError) this._error = this.initialError;
+
+    if (this.challenge) {
+      this._twoFactorData = this.challenge;
+      this._view = 'challenge';
+    }
 
     if (this.showPasskeyBtn && browserSupportsWebAuthn()) {
       this._canUsePasskey = await platformAuthenticatorIsAvailable();

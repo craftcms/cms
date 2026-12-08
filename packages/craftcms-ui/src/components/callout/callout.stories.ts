@@ -130,9 +130,9 @@ export const WithTitle: Story = {
   args: {variant: 'info', label: 'Site-specific content'},
 };
 
-/** Setting `icon` replaces whatever icon the variant would have supplied. */
+/** Setting `icon` replaces whatever icon the variant would have supplied, such as a lightbulb for a tip. */
 export const WithIcon: Story = {
-  args: {variant: 'info', icon: 'circle-info'},
+  args: {variant: 'info', icon: 'lightbulb'},
 };
 
 /**

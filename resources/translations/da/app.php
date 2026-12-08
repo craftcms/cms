@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Valider brugerdefinerede felter ved offentlig registrering',
     'Validate related {type}' => 'Valider pågældende {type}',
     'Validate {type}' => 'Valider {type}',
-    'Validation errors for site: “{siteName}“' => 'Valideringsfejl for site: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfejl for site: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Valideringsfejl fundet i {count, plural, =1{en adresse} other{{count, spellout} adresser}} i feltet *{fieldName}*, ret dem.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Valideringsfejl konstateret i {count, plural, =1{en indlejret post} other{{count, spellout} indlejrede poster}} inden for feltet *{fieldName}*; reparer dem.',
     'Validation errors' => 'Valideringsfejl',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Kun tokens kan omsluttes af krøllede parenteser.',
     'Invalid controller action.' => 'Ugyldig controller-handling.',
     'Controller action {action} doesn’t exist.' => 'Controller-handlingen {action} findes ikke.',
+    'Moderate' => 'Moderat',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sikkerhedsrettelse} other{sikkerhedsrettelser}} i {version}',
+    'Affects {versions}' => 'Påvirker {versions}',
 ];

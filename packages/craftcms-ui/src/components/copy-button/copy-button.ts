@@ -14,7 +14,7 @@ const STATUS_ICONS = {
   rest: 'custom-icons/clone-dashed',
   copying: 'custom-icons/clone-dashed',
   success: 'check',
-  error: 'xmark-large',
+  error: 'xmark',
 } as const;
 
 /**

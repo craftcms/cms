@@ -309,7 +309,7 @@ export default class CraftInputDateTime extends LitElement {
               part="clear"
               class=${this.#hasValue() ? '' : 'invisible'}
               type="button"
-              icon="xmark-large"
+              icon="xmark"
               aria-label=${t('Clear')}
               variant="plain"
               size="small"

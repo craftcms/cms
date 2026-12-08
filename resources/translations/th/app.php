@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'ตรวจสอบข้อมูลที่กำหนดเองในการลงทะเบียนสาธารณะ',
     'Validate related {type}' => 'ตรวจสอบ {type} ที่เกี่ยวข้องแล้ว',
     'Validate {type}' => 'ตรวจสอบ {type}',
-    'Validation errors for site: “{siteName}“' => 'เกิดข้อผิดพลาดในการตรวจสอบยืนยันสำหรับเว็บไซต์: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'เกิดข้อผิดพลาดในการตรวจสอบยืนยันสำหรับเว็บไซต์: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'พบข้อผิดพลาดในการตรวจสอบยืนยันใน {count, plural, =1{1 ที่อยู่} other{{count, spellout} ที่อยู่}} ภายในฟิลด์ *{fieldName}* โปรดดำเนินการแก้ไข',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'พบข้อผิดพลาดในการตรวจสอบในรายการที่ซ้อนกัน {count, plural, =1{หนึ่งรายการ} other{{count, spellout} รายการ}} ภายในฟิลด์ *{fieldName}* โปรดดำเนินการแก้ไข',
     'Validation errors' => 'ข้อผิดพลาดในการตรวจสอบความถูกต้อง',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'ใส่ได้เฉพาะโทเคนในวงเล็บปีกกา',
     'Invalid controller action.' => 'แอ็กชันของคอนโทรลเลอร์ไม่ถูกต้อง',
     'Controller action {action} doesn’t exist.' => 'ไม่มีแอ็กชันของคอนโทรลเลอร์ {action}',
+    'Moderate' => 'ปานกลาง',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{การแก้ไขด้านความปลอดภัย} other{การแก้ไขด้านความปลอดภัย}} {num, number} รายการใน {version}',
+    'Affects {versions}' => 'เวอร์ชันที่ได้รับผลกระทบ: {versions}',
 ];

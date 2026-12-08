@@ -18,6 +18,11 @@ use CraftCms\Cms\Address\Conditions\PostalCodeConditionRule;
 use CraftCms\Cms\Address\Conditions\SortingCodeConditionRule;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Database\Query\Builder;
 
 it('matchElement with text-based rules', function (string $ruleClass, string $property, string $factoryValue, string $ruleValue, bool $expected) {
@@ -223,4 +228,37 @@ describe('FieldConditionRule', function () {
 
         expect($resultIds)->toContain($addressModel->id);
     });
+
+    it('lists the addresses of an owner it matches', function (string $operator, array $expected) {
+        $user = UserModel::factory()->createElement();
+        [$fieldA, $fieldB] = FieldModel::factory()->count(2)->create(['type' => Addresses::class]);
+        Fields::refreshFields();
+
+        // User addresses outside any field get no rows in the elements_owners table.
+        $addressIds = ['user' => AddressModel::factory()->create(['primaryOwnerId' => $user->id])->id];
+        foreach (['A' => $fieldA, 'B' => $fieldB] as $key => $field) {
+            $addressIds[$key] = AddressModel::factory()
+                ->withOwnedElement($user, 1)
+                ->create(['fieldId' => $field->id])
+                ->id;
+        }
+
+        $condition = new AddressCondition(Address::class);
+        $rule = $condition->createConditionRule(FieldConditionRule::class);
+        $rule->operator = $operator;
+        $rule->setValues([$fieldA->uid]);
+
+        $query = Address::find()->owner($user);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        $matches = array_map(fn (int $id) => $rule->matchElement(Address::find()->id($id)->one()), $addressIds);
+
+        expect($query->ids())->toEqualCanonicalizing(array_values(Arr::only($addressIds, $expected)))
+            ->and(array_keys(array_filter($matches)))->toEqualCanonicalizing($expected);
+    })->with([
+        'is one of field A' => ['in', ['A']],
+        'is not one of field A' => ['ni', ['user', 'B']],
+        'has a value' => ['notempty', ['A', 'B']],
+        'is empty' => ['empty', ['user']],
+    ]);
 });

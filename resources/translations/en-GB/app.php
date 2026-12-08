@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Validate custom fields on public registration',
     'Validate related {type}' => 'Validate related {type}',
     'Validate {type}' => 'Validate {type}',
-    'Validation errors for site: “{siteName}“' => 'Validation errors for site: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Validation errors for site: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.',
     'Validation errors' => 'Validation errors',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Only tokens can be wrapped in braces.',
     'Invalid controller action.' => 'Invalid controller action.',
     'Controller action {action} doesn’t exist.' => 'Controller action {action} doesn’t exist.',
+    'Moderate' => 'Moderate',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
+    'Affects {versions}' => 'Affects {versions}',
 ];

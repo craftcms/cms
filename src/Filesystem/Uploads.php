@@ -49,7 +49,7 @@ class Uploads
         $name = $event->uploader ?? $this->uploaders->getDefaultDriver($disk);
         $uploader = $this->uploaders->driver($name);
 
-        $session = UploadSession::create([
+        $session = new UploadSession([
             'id' => (string) Str::uuid(),
             'owner' => $this->owner($request),
             'handler' => $handler,
@@ -65,8 +65,19 @@ class Uploads
         $setup = $uploader->start($session);
         $session->chunkSize = $setup->chunkSize;
         $session->state = $setup->state;
-        abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
-        $session->save();
+
+        try {
+            abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
+            $session->save();
+        } catch (Throwable $exception) {
+            try {
+                $uploader->abort($session);
+            } catch (Throwable $abortException) {
+                report($abortException);
+            }
+
+            throw $exception;
+        }
 
         return UploadSessionData::fromSession($session, $setup);
     }

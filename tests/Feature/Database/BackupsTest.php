@@ -198,6 +198,33 @@ it('runs configured restore command and dispatches restore events', function () 
     expect($afterEvent?->file)->toBe($sourcePath);
 });
 
+it('only substitutes a PostgreSQL schema in custom backup and restore commands', function (string $driver, array $config, string $expected) {
+    $connection = match ($driver) {
+        'mysql' => backupsTestMysqlConnection($config),
+        'sqlite' => backupsTestSqliteConnection($this->tempDir.'/source.sqlite', $config),
+        'pgsql' => backupsTestPgsqlConnection($config),
+    };
+
+    $command = backupsTestPhpCommand(
+        script: 'file_put_contents($argv[1], $argv[2]."\n", FILE_APPEND);',
+        args: ["'{file}'", "'{schema}'"],
+    );
+    Cms::config()->backups->command = $command;
+    Cms::config()->backups->restoreCommand = $command;
+
+    $file = $this->tempDir.'/schema-token.txt';
+    $backups = app(Backups::class);
+    $backups->backupTo($file, $connection);
+    $backups->restore($file, $connection);
+
+    expect(file($file, FILE_IGNORE_NEW_LINES))->toBe([$expected, $expected]);
+})->with([
+    'MySQL without a schema' => ['mysql', [], ''],
+    'SQLite with a schema setting' => ['sqlite', ['schema' => 'unused'], ''],
+    'PostgreSQL with the default schema' => ['pgsql', ['schema' => null], 'public'],
+    'PostgreSQL with a configured schema' => ['pgsql', ['schema' => 'site_content'], 'site_content'],
+]);
+
 it('throws when restore is disabled in config', function () {
     Cms::config()->backups->restoreCommand = false;
 
@@ -349,8 +376,8 @@ it('uses sqlite default backup command generation for closure commands', functio
     expect($capturedDefaultCommand)->toContain('sqlite3');
     expect($capturedDefaultCommand)->toContain('.schema --nosys');
     expect($capturedDefaultCommand)->toContain('.dump --data-only --nosys');
-    expect($capturedDefaultCommand)->toContain('"craft_entries"');
-    expect($capturedDefaultCommand)->not->toContain('"craft_cache"');
+    expect($capturedDefaultCommand)->toContain('"craft\\\\_entries"');
+    expect($capturedDefaultCommand)->not->toContain('craft\\\\_cache');
 });
 
 it('creates sqlite backups without data from ignored tables', function () {
@@ -373,6 +400,40 @@ it('creates sqlite backups without data from ignored tables', function () {
     expect($sql)->toContain('CREATE TABLE craft_entries');
     expect($sql)->toContain('INSERT INTO craft_entries');
     expect($sql)->not->toContain('INSERT INTO craft_cache');
+});
+
+it('includes data from every table in sqlite backups of databases with many tables', function () {
+    $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-many-tables.sqlite');
+    $tables = array_map(fn (int $i) => sprintf('craft_table%02d', $i), range(1, 60));
+
+    foreach ($tables as $table) {
+        $connection->statement("create table $table (id integer primary key)");
+        $connection->insert("insert into $table (id) values (1)");
+    }
+
+    $backupPath = $this->tempDir.'/sqlite-many-tables.sql';
+    app(Backups::class)->backupTo($backupPath, $connection);
+
+    preg_match_all('/^INSERT INTO "?(\w+)/m', file_get_contents($backupPath), $matches);
+
+    expect(array_values(array_unique($matches[1])))->toEqualCanonicalizing($tables);
+});
+
+it('restores sqlite backups of tables whose names match each other as LIKE patterns', function () {
+    $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-source.sqlite');
+    $source->statement('create table craft_foo_bar (id integer primary key)');
+    $source->statement('create table craft_fooXbar (id integer primary key)');
+    $source->insert('insert into craft_foo_bar (id) values (1)');
+    $source->insert('insert into craft_fooXbar (id) values (2)');
+
+    $backupPath = $this->tempDir.'/sqlite-like.sql';
+    app(Backups::class)->backupTo($backupPath, $source);
+
+    $target = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-target.sqlite');
+    app(Backups::class)->restore($backupPath, $target);
+
+    expect(collect($target->select('select id from craft_foo_bar'))->pluck('id')->all())->toBe([1]);
+    expect(collect($target->select('select id from craft_fooXbar'))->pluck('id')->all())->toBe([2]);
 });
 
 it('restores sqlite backups into a file-backed database', function () {

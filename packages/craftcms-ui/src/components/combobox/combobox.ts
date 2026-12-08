@@ -1182,7 +1182,7 @@ export default class CraftCombobox extends FormAssociated(
                   @mousedown=${(e: Event) => e.preventDefault()}
                   @click=${this.#clear}
                 >
-                  <craft-icon name="xmark-large"></craft-icon>
+                  <craft-icon name="xmark"></craft-icon>
                 </craft-button>`
               : nothing
           }

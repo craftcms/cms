@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => '공개 등록에서 사용자 정의 필드의 유효성 검사',
     'Validate related {type}' => '관련 {type} 유효화',
     'Validate {type}' => '{type} 유효성 검사',
-    'Validation errors for site: “{siteName}“' => '사이트 유효성 검사 오류: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => '사이트 유효성 검사 오류: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* 필드 내 {count, plural, =1{1개 주소} other{{count, spellout}개 주소}}에서 유효성 검사 오류가 발견되었습니다. 오류를 수정하십시오.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* 필드 내의 {count, plural, =1{1개 중첩 항목} other{{count, spellout}개 중첩 항목}}에서 유효성 검사 오류가 발견되었습니다. 오류를 수정하십시오.',
     'Validation errors' => '유효성 검사 오류',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => '토큰만 중괄호로 묶을 수 있습니다.',
     'Invalid controller action.' => '잘못된 컨트롤러 액션입니다.',
     'Controller action {action} doesn’t exist.' => '컨트롤러 액션 {action}이(가) 존재하지 않습니다.',
+    'Moderate' => '보통',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version}의 {num, plural, =1{보안 수정} other{보안 수정}} {num, number}건',
+    'Affects {versions}' => '영향을 받는 버전: {versions}',
 ];

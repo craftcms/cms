@@ -194,7 +194,7 @@ class Actions
                     ]);
             }
 
-            if ($schedulerRunning && $release->status === ReleaseStatus::Draft && $user->can('publish', $release)) {
+            if ($schedulerRunning && $user->can('schedule', $release)) {
                 $actions[] = new CommandPaletteItem()
                     ->id("schedule-release-$release->id")
                     ->label(t('Schedule {release}', ['release' => $release->name]))
@@ -259,13 +259,13 @@ class Actions
                     ->id('retry-failed-jobs')
                     ->label(t('Retry all failed jobs'))
                     ->description($description)
-                    ->icon('rotate')
+                    ->icon('arrows-rotate')
                     ->action($this->utilityRequest('utilities/queue-manager/retry-all')),
                 new CommandPaletteItem()
                     ->id('release-all-jobs')
                     ->label(t('Release all jobs'))
                     ->description($description)
-                    ->icon('trash')
+                    ->icon('xmark')
                     ->variant('danger')
                     ->action([
                         ...$this->utilityRequest('utilities/queue-manager/release-all'),
@@ -601,7 +601,7 @@ class Actions
                 $actions[] = $this->pluginAction($handle, 'enable', t('Enable the {plugin} plugin', ['plugin' => $name]), 'circle-play');
             }
 
-            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'trash')
+            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'xmark')
                 ->variant('danger')
                 ->action([
                     'type' => 'http',

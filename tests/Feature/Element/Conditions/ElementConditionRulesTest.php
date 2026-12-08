@@ -24,9 +24,12 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +86,53 @@ function createRelatedEntries(int $count = 3): array
     Elements::saveElement($entry);
 
     return [$entry, $entries];
+}
+
+/**
+ * Relates the first entry to the third one in a second site only.
+ *
+ * @return array{0: Entry, 1: array<int, EntryModel>}
+ */
+function createRelationInOtherSiteOnly(): array
+{
+    [$entry, $entries] = createRelatedEntries();
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+
+    $siteRow = (array) DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $entry->id)
+        ->where('siteId', $entry->siteId)
+        ->first();
+    unset($siteRow['id']);
+    DB::table(Table::ELEMENTS_SITES)->insert([
+        ...$siteRow,
+        'siteId' => $otherSite->id,
+        'uid' => Str::uuid()->toString(),
+    ]);
+
+    DB::table(Table::RELATIONS)->insert([
+        'fieldId' => Fields::getFieldByHandle('entriesField')->id,
+        'sourceId' => $entry->id,
+        'sourceSiteId' => $otherSite->id,
+        'targetId' => $entries[2]->id,
+        'sortOrder' => 1,
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+        'uid' => Str::uuid()->toString(),
+    ]);
+
+    return [$entry, $entries];
+}
+
+/**
+ * @return int[]
+ */
+function idsMatchingRelatedToRule(RelatedToConditionRule $rule, int $siteId): array
+{
+    $query = Entry::find()->siteId($siteId)->status(null);
+    $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+    return $query->ids();
 }
 
 beforeEach(function () {
@@ -485,18 +535,64 @@ describe('LanguageConditionRule', function () {
         expect($query->count())->toBeGreaterThan(0);
     });
 
-    it('modifyQuery throws when a bogus language is used', function () {
-        createEntryWithAttributes();
+    it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values) {
+        Site::factory()->create(['handle' => 'german', 'language' => 'de']);
+        Sites::refreshSites();
 
-        [, $rule] = createElementRule(LanguageConditionRule::class, [
-            'operator' => 'in',
-            'values' => ['not-a-real-language'],
+        $entry = createEntryWithAttributes();
+
+        $condition = Conditions::createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => $values(),
+                ],
+            ],
         ]);
 
-        $query = Entry::find();
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
 
-        expect(fn () => $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query)))->toThrow(InvalidArgumentException::class);
-    });
+        expect(Entry::find()->status(null)->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(0)
+            ->and($condition->matchElement($entry))->toBeFalse();
+    })->with([
+        'unused language' => ['in', fn () => ['xx-XX']],
+        'excluding every site language' => ['ni', fn () => Sites::getAllSites()->pluck('language')->unique()->values()->all()],
+    ]);
+
+    it('filters nothing when no languages are selected', function (string $operator) {
+        Site::factory()->create(['handle' => 'german', 'language' => 'de']);
+        Sites::refreshSites();
+
+        $entry = createEntryWithAttributes();
+
+        $condition = Conditions::createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => [],
+                ],
+            ],
+        ]);
+
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($query->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(Entry::find()->status(null)->count())
+            ->and($condition->matchElement($entry))->toBeTrue();
+    })->with([
+        'in' => ['in'],
+        'not in' => ['ni'],
+    ]);
 });
 
 describe('SiteConditionRule', function () {
@@ -718,6 +814,17 @@ describe('RelatedToConditionRule', function () {
         expect($query->count())->toBe(1)
             ->and($query->one()?->id)->toBe($entry->id);
     });
+
+    it('ignores relations from other sites', function () {
+        [$entry, $entries] = createRelationInOtherSiteOnly();
+
+        [, $rule] = createElementRule(RelatedToConditionRule::class, [
+            'elementIds' => [$entries[2]->id],
+        ]);
+
+        expect(idsMatchingRelatedToRule($rule, $entry->siteId))->not->toContain($entry->id)
+            ->and($rule->matchElement($entry))->toBeFalse();
+    });
 });
 
 describe('NotRelatedToConditionRule', function () {
@@ -755,5 +862,16 @@ describe('NotRelatedToConditionRule', function () {
 
         expect($query->count())->toBe(count($entries) - 1)
             ->and($query->ids())->not->toContain($entry->id);
+    });
+
+    it('ignores relations from other sites', function () {
+        [$entry, $entries] = createRelationInOtherSiteOnly();
+
+        [, $rule] = createElementRule(NotRelatedToConditionRule::class, [
+            'elementIds' => [$entries[2]->id],
+        ]);
+
+        expect(idsMatchingRelatedToRule($rule, $entry->siteId))->toContain($entry->id)
+            ->and($rule->matchElement($entry))->toBeTrue();
     });
 });

@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'اعتبارسنجی فیلدهای سفارشی در هنگام ثبت‌ نام عمومی',
     'Validate related {type}' => 'اعتبارسنجی {type}ی مرتبط',
     'Validate {type}' => 'اعتبارسنجی {type}',
-    'Validation errors for site: “{siteName}“' => 'خطاهای اعتبارسنجی برای سایت: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'خطاهای اعتبارسنجی برای سایت: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'خطاهای اعتبارسنجی در {count, plural, =1{one address} other{{count, spellout} addresses}} در فیلد *{fieldName}* یافت شد؛ لطفا آنها را برطرف کنید.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'خطاهای اعتبارسنجی در {count, plural, =1{one insted entry} other{{count, spellout} insted entry}} در قسمت *{fieldName}* یافت شد. لطفا آنها را تصحیح کنید.',
     'Validation errors' => 'خطاهای اعتبارسنجی',
@@ -3761,4 +3761,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'فقط توکن‌ها را می‌توان داخل آکولاد قرار داد.',
     'Invalid controller action.' => 'اکشن کنترلر نامعتبر است.',
     'Controller action {action} doesn’t exist.' => 'اکشن کنترلر {action} وجود ندارد.',
+    'Moderate' => 'متوسط',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{اصلاحیه امنیتی} other{اصلاحیه امنیتی}} در نسخه {version}',
+    'Affects {versions}' => 'نسخه‌های تحت تأثیر: {versions}',
 ];

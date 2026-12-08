@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Ачык каттоодо ыңгайлаштырылган талааларды текшерүү',
     'Validate related {type}' => 'Байланышкан элементтерди ({type}) текшерүү',
     'Validate {type}' => 'Элементти ({type}) текшерүү',
-    'Validation errors for site: “{siteName}“' => 'Сайт үчүн текшерүү каталары: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Сайт үчүн текшерүү каталары: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* талаасындагы {count, plural, =1{бир даректе} other{{count, spellout} даректе}} текшерүү каталары табылды; аларды оңдоңуз.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* талаасындагы {count, plural, =1{бир кыналган жазууда} other{{count, spellout} кыналган жазууда}} текшерүү каталары табылды; аларды оңдоңуз.',
     'Validation errors' => 'Текшерүү каталары',
@@ -3760,4 +3760,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Тармал кашааларга токендерди гана алууга болот.',
     'Invalid controller action.' => 'Контроллер аракети жараксыз.',
     'Controller action {action} doesn’t exist.' => '{action} контроллер аракети жок.',
+    'Moderate' => 'Орточо',
+    '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} версиясында {num, number} {num, plural, =1{коопсуздук оңдоосу} other{коопсуздук оңдоосу}}',
+    'Affects {versions}' => 'Таасир эткен версиялар: {versions}',
 ];

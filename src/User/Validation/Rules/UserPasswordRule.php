@@ -41,6 +41,7 @@ readonly class UserPasswordRule implements ValidationRule
 
         if ($length < $this->min) {
             $fail($this->tooShort ?? t('{attribute} should contain at least {min, number} {min, plural, =1{character} other{characters}}.', [
+                'attribute' => ':attribute',
                 'min' => $this->min,
             ]));
 
@@ -49,6 +50,7 @@ readonly class UserPasswordRule implements ValidationRule
 
         if ($length > $this->max) {
             $fail($this->tooLong ?? t('{attribute} should contain at most {max, number} {max, plural, =1{character} other{characters}}.', [
+                'attribute' => ':attribute',
                 'max' => $this->max,
             ]));
 
@@ -59,7 +61,9 @@ readonly class UserPasswordRule implements ValidationRule
             && $this->currentPassword !== null
             && Hash::check($value, $this->currentPassword)
         ) {
-            $fail($this->sameAsCurrent ?? t('{attribute} must be set to a new password.'));
+            $fail($this->sameAsCurrent ?? t('{attribute} must be set to a new password.', [
+                'attribute' => ':attribute',
+            ]));
         }
     }
 }
