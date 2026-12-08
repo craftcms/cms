@@ -36,6 +36,7 @@ use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\queue\jobs\PropagateElements;
+use craft\queue\QueueInterface;
 use craft\services\Elements;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -776,18 +777,23 @@ class ElementsTest extends TestCase
             ->where(['elementId' => $entry->id])
             ->scalar();
 
+        $queue = Craft::$app->getQueue();
+        if (!$queue instanceof QueueInterface) {
+            self::fail('The queue doesn’t implement ' . QueueInterface::class);
+        }
+
         try {
             $mergedParent = $createEntry($pagesSection, 'old-parent');
             $child = $createEntry($pagesSection, 'child', $mergedParent);
             $grandchild = $createEntry($pagesSection, 'grandchild', $child);
             $prevailing = $createEntry($newsSection, 'new-parent');
             // Run the URI jobs queued when the entries were placed in the structure
-            Craft::$app->getQueue()->run();
+            $queue->run();
 
             self::assertSame('pages/old-parent/child/grandchild', $uri($grandchild));
 
             self::assertTrue($this->elements->mergeElements($mergedParent, $prevailing));
-            Craft::$app->getQueue()->run();
+            $queue->run();
 
             self::assertSame($prevailing->id, Entry::find()->id($child->id)->one()->getParent()?->id);
             self::assertSame('news/new-parent/child', $uri($child));
