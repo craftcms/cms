@@ -110,13 +110,17 @@ readonly class TwoFactorAuthenticationController
             'authMethod' => $method::class,
             'otherMethods' => $activeMethods
                 ->filter(fn (AuthMethodInterface $authMethod) => $authMethod::handle() !== $method::handle())
-                ->map(fn (AuthMethodInterface $method) => [
-                    'name' => $method::displayName(),
-                    'handle' => $method::handle(),
-                    'url' => $request->isCpRequest()
-                        ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => $method::handle()])
-                        : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => $method::handle()]),
-                ])->values(),
+                ->map(function (AuthMethodInterface $method) use ($request, $returnUrl) {
+                    $params = ['method' => $method::handle(), 'returnUrl' => $returnUrl];
+
+                    return [
+                        'name' => $method::displayName(),
+                        'handle' => $method::handle(),
+                        'url' => $request->isCpRequest()
+                            ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+                            : site_url(CpAuthPath::TwoFactorChallenge->value, $params),
+                    ];
+                })->values(),
             'authForm' => $html,
             'returnUrl' => $returnUrl,
         ];

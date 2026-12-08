@@ -231,7 +231,8 @@ class HandleInertiaRequests extends Middleware
                 return ! $generalConfig->allowAdminChanges && $request->is($settingsPath, "$settingsPath/*");
             },
             'locale' => fn () => app()->getLocale(),
-            ...($currentUser !== null ? [
+            // Alerts link to control panel pages, which site pages mustn't reveal.
+            ...($currentUser !== null && $request->isCpRequest() ? [
                 'alerts' => $this->alertsProp($request),
             ] : []),
             ...($currentUser !== null && $nav->hasSourceBadges() ? [
@@ -278,9 +279,10 @@ class HandleInertiaRequests extends Middleware
                     'elementIndexViewStatesSynced' => app(ElementIndexViewStates::class)->synced(),
                     'showPermissions' => app(EditUserScreens::class)->showPermissionsScreen(),
                     'showTokens' => app(EditUserScreens::class)->showTokensScreen($currentUser),
-                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to.
-                    'personalGuidanceUrl' => Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
-                    ...app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
+                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to. Only on
+                    // control panel requests, since they're control panel URLs.
+                    'personalGuidanceUrl' => $request->isCpRequest() && Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
+                    ...$request->isCpRequest() && app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
                         'aiGuidanceUrl' => Url::cpUrl('utilities/'.AiGuidance::id()),
                         'aiSkillsUrl' => AiGuidance::skillsUrl(),
                     ] : ['aiGuidanceUrl' => null, 'aiSkillsUrl' => null],

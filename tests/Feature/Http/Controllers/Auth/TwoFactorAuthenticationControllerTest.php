@@ -309,8 +309,8 @@ test('showForm renders the sign-in page with the challenge for browsers', functi
             ->where('authFormData.authMethod', TOTP::class)
             ->where('authFormData.returnUrl', 'https://localhost/account')
             ->where('authFormData.otherMethods.0.url', $cp
-                ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes'])
-                : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes'])));
+                ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes', ...$params])
+                : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes', ...$params])));
 
     if (! $cp) {
         expect(str_replace('\/', '/', $response->getContent()))
