@@ -162,6 +162,19 @@ it('increments generated backup path names when a collision exists', function ()
     @unlink($firstPath);
 });
 
+it('increments generated backup path names when a zipped backup has the name', function () {
+    $backups = app(Backups::class);
+
+    $firstPath = $backups->getBackupFilePath();
+    file_put_contents($backups->zipPath($firstPath), 'existing');
+
+    $nextPath = $backups->getBackupFilePath();
+
+    expect($nextPath)->toEndWith('--1.sql');
+
+    @unlink($backups->zipPath($firstPath));
+});
+
 it('throws when backups are disabled in config', function () {
     Cms::config()->backups->command = false;
 

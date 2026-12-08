@@ -50,7 +50,7 @@ readonly class DbBackupController
         }
 
         // Zip it up and delete the SQL file
-        $zipPath = File::zip($backupPath);
+        $zipPath = File::zip($backupPath, $backups->zipPath($backupPath));
 
         File::delete($backupPath);
 

@@ -34,6 +34,7 @@
 - Added `CraftCms\Cms\Auth\Events\UserAuthenticating::$user`. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Added `CraftCms\Cms\Deprecator\Deprecator::logTwigDeprecation()`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
+- Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
@@ -117,6 +118,7 @@
 - Fixed bugs where moving an element in a structure caused an error when the target element wasn’t in the structure, and could add an element from outside the structure to it. ([#21454](https://github.com/craftcms/cms/pull/21454))
 - Fixed a bug where the Migrations utility listed pending content migrations with a `.php` extension. ([#21453](https://github.com/craftcms/cms/pull/21453))
 - Fixed a bug where the command palette’s user group settings pages linked to the wrong URL. ([#21456](https://github.com/craftcms/cms/pull/21456))
+- Fixed a bug where a database backup made in the same second as another one overwrote its zip file. ([#21370](https://github.com/craftcms/cms/pull/21370))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

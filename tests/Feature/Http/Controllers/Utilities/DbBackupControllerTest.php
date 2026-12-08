@@ -89,7 +89,6 @@ test('a JSON request gets a URL to download the backup it created', function () 
 test('overlapping backups each download their own file', function () {
     Cms::config()->backups->command = 'echo backup-1 > {file}';
     $first = postJson(action(DbBackupController::class), ['downloadBackup' => true])->json('downloadUrl');
-    $this->travel(1)->seconds();
     Cms::config()->backups->command = 'echo backup-2 > {file}';
     $second = postJson(action(DbBackupController::class), ['downloadBackup' => true])->json('downloadUrl');
 
