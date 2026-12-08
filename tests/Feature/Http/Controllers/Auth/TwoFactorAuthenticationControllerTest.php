@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Methods\TOTP;
@@ -14,11 +15,14 @@ use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use PragmaRX\Google2FA\Google2FA;
 
+use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
@@ -320,6 +324,34 @@ test('showForm renders the sign-in page with the challenge for browsers', functi
     'site' => false,
     'control panel' => true,
 ]);
+
+test('showForm passes the challenge to a site template', function () {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $templatesDir = sys_get_temp_dir().'/craft-2fa-template-test-'.uniqid();
+    File::ensureDirectoryExists($templatesDir);
+    File::put($templatesDir.'/two-factor-challenge.twig', 'challenge {{ authFormData.returnUrl }} {{ action }}');
+    Aliases::set('@templates', $templatesDir);
+    TemplateMode::set(TemplateMode::Site);
+
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    try {
+        get(site_url(CpAuthPath::TwoFactorChallenge->value, ['returnUrl' => 'https://localhost/account']))
+            ->assertOk()
+            ->assertSeeText('challenge https://localhost/account '.action_url('users/login'));
+    } finally {
+        File::deleteDirectory($templatesDir);
+    }
+});
 
 test('showForm rejects array parameters', function (string $param) {
     $user = User::findOne();

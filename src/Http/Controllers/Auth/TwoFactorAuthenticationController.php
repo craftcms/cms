@@ -133,7 +133,7 @@ readonly class TwoFactorAuthenticationController
             ]);
         }
 
-        return $views->render($request, 'auth/Login', [
+        return $views->render($request, 'auth/Login', templateData: [
             'authFormData' => $authFormData,
             'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
         ]);
