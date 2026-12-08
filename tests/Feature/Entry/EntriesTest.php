@@ -570,3 +570,35 @@ it('updates child URIs in each site when moving an entry out of a structure', fu
         ->and(elementUri($grandchild->id, $siteB))->toBe('pages/child/grandchild')
         ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/site-b-child');
 });
+
+it('builds each site’s URI from that site’s parent when propagating a new structure entry', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA, $siteB], $parent->id);
+    $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$siteA, $siteB], $child->id);
+
+    expect(elementUri($child->id, $siteB))->toBe('pages/parent/child')
+        ->and(elementUri($grandchild->id, $siteB))->toBe('pages/parent/child/grandchild');
+});
+
+it('places an entry under a parent that only exists in another site', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteB], $parent->id);
+
+    expect(EntryElement::find()->id($child->id)->siteId($siteB)->one()->level)->toBe(2);
+});
