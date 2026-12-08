@@ -33,6 +33,8 @@ trait IndexesAssets
 
     private bool $analyzeImages;
 
+    private bool $skippedListings;
+
     private function parseBooleanOption(string|int|bool $value): bool
     {
         return match (strtolower($value)) {
@@ -49,6 +51,8 @@ trait IndexesAssets
         $this->createMissingAssets = $this->parseBooleanOption($this->option('createMissingAssets'));
         $this->analyzeImages = $this->hasOption('analyzeImages') && $this->parseBooleanOption($this->option('analyzeImages'));
 
+        $this->skippedListings = false;
+
         $this->newLine();
 
         $session = AssetIndexer::createIndexingSession(
@@ -61,6 +65,14 @@ trait IndexesAssets
         $missingRecordsByFilename = collect($volumes)
             ->flatMap(fn (Volume $volume) => $this->processVolume($volume, $path, $startAt, $session))
             ->all();
+
+        if ($this->skippedListings) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->warn('Skipped checking for missing assets and folders, because some files weren’t indexed.');
+            AssetIndexer::stopIndexingSession($session);
+
+            return;
+        }
 
         // Manually close the indexing session.
         $session->actionRequired = true;
@@ -151,6 +163,7 @@ trait IndexesAssets
             $description = "#{$count}: <fg=cyan>{$item->getUri()}".($item->getIsDir() ? '/' : '').'</>';
 
             if ($count < $startAt) {
+                $this->skippedListings = true;
                 $this->components->twoColumnDetail($description, '<fg=yellow;options=bold>SKIPPED</>');
 
                 continue;
