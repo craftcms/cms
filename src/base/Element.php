@@ -3622,6 +3622,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     public function getUiLabelPath(): array
     {
