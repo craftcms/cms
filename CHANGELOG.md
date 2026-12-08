@@ -228,7 +228,7 @@
 - Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
 - Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
 - Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
-- Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields.
+- Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
