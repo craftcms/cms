@@ -18,6 +18,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\EntryTypeNotFoundException;
 use craft\errors\InvalidElementException;
+use craft\errors\OperationAbortedException;
 use craft\errors\SectionNotFoundException;
 use craft\errors\UnsupportedSiteException;
 use craft\events\ConfigEvent;
@@ -2318,6 +2319,25 @@ SQL)->execute();
                         } else {
                             $structuresService->appendToRoot($section->structureId, $entry, Structures::MODE_INSERT);
                         }
+                    }
+                }
+
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                // (Load them on this connection, so they see the uncommitted section change.)
+                $localizedEntries = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
+
+                foreach ($localizedEntries as $localized) {
+                    try {
+                        $elementsService->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
                     }
                 }
 
