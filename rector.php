@@ -6,6 +6,13 @@ use Rector\Config\RectorConfig;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
+use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertCompareOnCountableWithMethodToAssertCountRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
+use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
+use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -25,9 +32,25 @@ return RectorConfig::configure()
         ClosureToArrowFunctionRector::class => [
             __DIR__ . '/src/base/ApplicationTrait.php',
         ],
+
+        // the original identity is null on purpose
+        AddInstanceofAssertForNullableArgumentRector::class => [
+            __DIR__ . '/tests/unit/services/SitesTest.php',
+        ],
+
+        // handled in separate pull-requests
+        AssertEqualsToSameRector::class,
+        AssertCompareOnCountableWithMethodToAssertCountRector::class,
+
+        // keep the current test style
+        DeclareStrictTypesTestsRector::class,
+        FinalizeTestCaseClassRector::class,
+        PreferPHPUnitThisCallRector::class,
+        YieldDataProviderRector::class,
     ])
     ->withPhpSets(php74: true)
     ->withTypeCoverageLevel(6)
+    ->withPreparedSets(phpunitCodeQuality: true)
     ->withRules([
         ClassOnObjectRector::class,
     ]);
