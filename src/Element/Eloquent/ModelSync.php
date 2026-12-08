@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Eloquent;
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use RuntimeException;
+use WeakMap;
 
 /**
  * Keeps {@see EloquentElement}s in step with writes the app makes to their models, without the models opting in.
@@ -25,6 +28,14 @@ class ModelSync
 {
     /** @var array<class-string<Model>, class-string<EloquentElement<covariant Model>>> */
     private array $observed = [];
+
+    /** @var WeakMap<Model, int> The highest element ID when each model being inserted started its insert */
+    private WeakMap $lastElementIds;
+
+    public function __construct()
+    {
+        $this->lastElementIds = new WeakMap;
+    }
 
     /** @param class-string<EloquentElement<covariant Model>> $elementType */
     public function observe(string $elementType): void
@@ -45,11 +56,23 @@ class ModelSync
 
         $this->observed[$modelClass] = $elementType;
 
-        // A row that was just inserted can't have an element yet, so a link to its key was left by a deleted row
-        // that fired no events. Its element would otherwise be taken over by this unrelated row. This runs for
-        // rows an element inserts too, which link themselves only after this.
+        // Elements created from here on, such as by the app's own `created` listeners, belong to the new row
+        Event::listen("eloquent.creating: $modelClass", function (Model $model): void {
+            $this->lastElementIds[$model] = (int) DB::table(Table::ELEMENTS)->max('id');
+        });
+
+        // A row that was just inserted can't have an element from before its insert, so a link to its key was left
+        // by a deleted row that fired no events. Its element would otherwise be taken over by this unrelated row.
+        // This runs for rows an element inserts too, which link themselves only after this.
         Event::listen("eloquent.created: $modelClass", function (Model $model) use ($elementType): void {
+            $lastElementId = $this->lastElementIds[$model] ?? null;
+            unset($this->lastElementIds[$model]);
+
             if (! $staleElement = $this->elementFor($elementType, $model)) {
+                return;
+            }
+
+            if ($lastElementId !== null && $staleElement->id > $lastElementId) {
                 return;
             }
 
@@ -65,8 +88,9 @@ class ModelSync
                 return;
             }
 
-            if ($model->wasChanged($model->getKeyName())) {
-                app(ModelLinks::class)->rekey($model, $model->getOriginal($model->getKeyName()));
+            // A save from the model's own `created` event has no original key yet
+            if ($model->wasChanged($model->getKeyName()) && ($originalKey = $model->getOriginal($model->getKeyName())) !== null) {
+                app(ModelLinks::class)->rekey($model, $originalKey);
             }
 
             EloquentElement::syncing($model, fn () => Elements::saveElement($elementType::fromModel($model), runValidation: false));

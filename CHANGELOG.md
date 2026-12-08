@@ -174,6 +174,7 @@
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
 - Fixed a bug where `craft:eloquent-elements:sync` didn’t delete, trash, or restore elements whose model rows had been deleted, soft-deleted, or restored without model events. ([#21549](https://github.com/craftcms/cms/pull/21549))
 - Fixed a bug where a new Eloquent model row that reused a deleted row’s key could take over the deleted row’s element. ([#21549](https://github.com/craftcms/cms/pull/21549))
+- Fixed an error that occurred when an Eloquent element type’s model was saved again from its own `created` event. ([#21549](https://github.com/craftcms/cms/pull/21549))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

@@ -412,6 +412,35 @@ it('replaces an archived element linked to a reused key', function () {
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse();
 });
 
+it('keeps an element created by an earlier creation callback', function () {
+    $nestedElementId = null;
+    TestKeptSoftDeletingCustomer::created(function (TestKeptSoftDeletingCustomer $customer) use (&$nestedElementId) {
+        $customer->update(['company' => 'Acme']);
+        $nestedElementId = TestKeptSoftDeletingCustomerElement::findForModel($customer)?->id;
+    });
+    app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
+
+    $customer = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+
+    expect($nestedElementId)->not->toBeNull()
+        ->and(TestKeptSoftDeletingCustomerElement::findForModel($customer)?->id)->toBe($nestedElementId);
+});
+
+it('gives a new model with default attributes an element of its own when its key was reused', function () {
+    app(EloquentElements::class)->register(TestDefaultedCustomerElement::class);
+    $gone = TestDefaultedCustomer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = TestDefaultedCustomerElement::findForModel($gone)->id;
+    DB::table('customers')->where('id', $gone->id)->delete();
+
+    $new = new TestDefaultedCustomer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
+    $new->id = $gone->id;
+    $element = TestDefaultedCustomerElement::fromModel($new);
+
+    expect(Elements::saveElement($element))->toBeTrue()
+        ->and($element->id)->not->toBe($goneElementId)
+        ->and(TestDefaultedCustomerElement::findForModel($new)?->id)->toBe($element->id);
+});
+
 it('writes control panel edits back to the model', function () {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
@@ -1124,6 +1153,29 @@ class TestKeptSoftDeletingCustomerElement extends EloquentElement
     public static function trashBehavior(): ModelTrashBehavior
     {
         return ModelTrashBehavior::Keep;
+    }
+}
+
+class TestDefaultedCustomer extends Customer
+{
+    #[Override]
+    protected $table = 'customers';
+
+    #[Override]
+    protected $attributes = ['company' => 'Acme'];
+}
+
+/** @extends EloquentElement<TestDefaultedCustomer> */
+class TestDefaultedCustomerElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-defaulted-customer';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestDefaultedCustomer::class;
     }
 }
 

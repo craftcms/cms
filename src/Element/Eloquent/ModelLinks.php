@@ -78,6 +78,7 @@ class ModelLinks
             ->where('modelType', $model->getMorphClass())
             ->chunkById(1000, function (Collection $links) use ($model, &$elementIds): void {
                 $existingKeys = array_flip(array_map(strval(...), $model->newQueryWithoutScopes()
+                    ->useWritePdo()
                     ->whereKey($links->pluck('modelKey')->all())
                     ->pluck($model->getKeyName())
                     ->all()));
@@ -90,6 +91,16 @@ class ModelLinks
             }, 'elementId');
 
         return $elementIds;
+    }
+
+    /**
+     * Whether the row an element is linked to exists, read from the write connections so a lagging read replica can't hide it.
+     */
+    public function linkedRowExists(Model $model, int $elementId): bool
+    {
+        $key = DB::table(Table::ELEMENTS_MODELS)->useWritePdo()->where('elementId', $elementId)->value('modelKey');
+
+        return $key !== null && $model->newQueryWithoutScopes()->useWritePdo()->whereKey($key)->exists();
     }
 
     /**

@@ -125,8 +125,8 @@ class SyncEloquentElementsCommand extends Command
                 foreach ($orphans as $element) {
                     $model = $element->getModel();
 
-                    // The row came back since it was found missing
-                    if ($model->exists) {
+                    // The row came back since it was found missing. Checked on the write connection, which a read replica may lag behind.
+                    if ($model->exists || $links->linkedRowExists($elementType::newModel(), $element->id)) {
                         continue;
                     }
 

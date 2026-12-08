@@ -331,7 +331,7 @@ abstract class EloquentElement extends Element
      */
     public static function findForModel(Model $model): ?static
     {
-        $elementId = $model->exists || $model->getOriginal() !== [] ? app(ModelLinks::class)->elementId($model) : null;
+        $elementId = $model->exists || $model->getOriginal($model->getKeyName()) !== null ? app(ModelLinks::class)->elementId($model) : null;
 
         return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)
             ->id($elementId)
