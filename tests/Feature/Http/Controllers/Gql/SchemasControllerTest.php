@@ -6,7 +6,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Http\Controllers\Gql\SchemasController;
-use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Url;
@@ -198,7 +197,7 @@ it('returns not found when updating an unknown schema id', function () {
 
 it('updates the public schema token settings and scope', function () {
     $expiryDate = '2026-12-31 15:30';
-    $expectedExpiryDate = DateTimeHelper::toDateTime($expiryDate);
+    $expectedExpiryDate = new DateTimeImmutable($expiryDate, new DateTimeZone(Cms::timezone()));
 
     patchJson(action([SchemasController::class, 'update'], ['schemaId' => 'public']), [
         'permissions' => schemaControllerScope(),

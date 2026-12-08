@@ -93,7 +93,9 @@ class UserRules extends ElementRules
 
         $noProtocol = function ($attribute, $value, $fail) {
             if (str_contains($value, '://')) {
-                $fail(t('Invalid value “{value}”.'));
+                $fail(t('Invalid value “{value}”.', [
+                    'value' => ':input',
+                ]));
             }
         };
 
@@ -164,8 +166,11 @@ class UserRules extends ElementRules
 
         $rules['newPassword'] = [
             Rule::requiredIf(
-                ! Cms::config()->users->deferPublicRegistrationPassword
-                && $this->inScenarios(self::SCENARIO_PASSWORD, self::SCENARIO_REGISTRATION)
+                $this->inScenarios(self::SCENARIO_PASSWORD)
+                || (
+                    $this->inScenarios(self::SCENARIO_REGISTRATION)
+                    && ! Cms::config()->users->deferPublicRegistrationPassword
+                )
             ),
             new UserPasswordRule(
                 forceDifferent: $this->subject->passwordResetRequired,

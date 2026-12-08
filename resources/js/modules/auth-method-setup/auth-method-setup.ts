@@ -63,7 +63,16 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           actionType?: string;
         }>;
         if (detail.state === 'success' && detail.actionType === 'http') {
-          this.refresh();
+          const method = (event.target as Element)
+            .closest('.auth-method')
+            ?.getAttribute('data-method');
+          void this.refresh().then(() => {
+            // The refresh replaced the menu's button, so after a removal
+            // focus goes to the method's "Set up" button instead of the page
+            if (method && document.activeElement === document.body) {
+              this.focusMethod(method);
+            }
+          });
         }
       }
     );
@@ -93,13 +102,23 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
   }
 
   /**
-   * Focus the method's button: its Set up button, or its Actions menu button
-   * once the method is active.
+   * Focuses the method's "Set up" button, or its Actions menu button once the
+   * method is active.
    */
+  focusMethod(method: string): void {
+    Array.from(
+      document.querySelectorAll<HTMLElement>('#auth-method-setup .auth-method')
+    )
+      .find((listing) => listing.getAttribute('data-method') === method)
+      ?.querySelector<HTMLElement>(
+        '.auth-method-setup-btn, craft-action-menu > [slot="invoker"]'
+      )
+      ?.focus();
+  }
+
+  /** @deprecated Use {@link focusMethod}. */
   focusMethodButton(method: string): void {
-    this.methodListings![method]!.querySelector<HTMLElement>(
-      'craft-button'
-    )?.focus();
+    this.focusMethod(method);
   }
 
   /**
@@ -141,23 +160,26 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
           .then(async ({data}: any) => {
             this.showingSlideout = true;
             const slideout = new AuthMethodSetupSlideout(data);
-            // Have the slideout return focus to the method's current button.
-            // The one that opened it may not have had focus (Safari doesn't
-            // focus clicked buttons), and after a successful setup the
-            // refreshed listing has replaced it.
             slideout.on('beforeClose', () => {
-              slideout.setTriggerElement(
-                this.methodListings![method]!.querySelector('craft-button')
-              );
+              slideout.setTriggerElement(null);
             });
             slideout.on('close', () => {
               this.showingSlideout = false;
+              if (
+                document.activeElement === document.body ||
+                slideout.outerContainer?.contains(document.activeElement)
+              ) {
+                this.focusMethod(method);
+              }
             });
             await appendHeadHtml(data.headHtml);
             await appendBodyHtml(data.bodyHtml);
+            // On click, which the button fires on keyup, rather than activate,
+            // which fires on keydown: closing moves focus to the Set up button,
+            // and the keyup would press it, reopening the setup.
             this.addListener(
               slideout.container!.querySelector('.auth-method-close-btn'),
-              'activate',
+              'click',
               () => slideout.close()
             );
           })
@@ -171,10 +193,13 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
   }
 
   /** Re-fetch and re-render the method listing, then re-wire it. */
-  refresh(): void {
-    void actionClient
+  refresh(): Promise<void> {
+    return actionClient
       .post('auth/method-listing-html')
       .then(async ({data}: any) => {
+        const focusedMethod = document.activeElement
+          ?.closest('.auth-method')
+          ?.getAttribute('data-method');
         // Release the outgoing listing's button listeners before replacing
         // the markup below.
         for (const container of Object.values(this.methodListings ?? {})) {
@@ -197,6 +222,9 @@ export class AuthMethodSetup extends Base<AuthMethodSetupSettings> {
         await appendHeadHtml(data.headHtml);
         await appendBodyHtml(data.bodyHtml);
         this.initUi();
+        if (focusedMethod && document.activeElement === document.body) {
+          this.focusMethod(focusedMethod);
+        }
         this.settings!.onRefresh();
         this.trigger('refresh');
       });

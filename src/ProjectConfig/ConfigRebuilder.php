@@ -73,12 +73,13 @@ class ConfigRebuilder
         unset($config[ProjectConfig::PATH_USERS]['fieldLayouts']);
         $config[ProjectConfig::PATH_USERS] = array_replace($config[ProjectConfig::PATH_USERS], $this->fieldLayout(User::class));
 
-        $token = $this->gql->getPublicToken();
+        // The public token's settings only live in the project config, so keep them as they are.
+        $publicToken = $config[ProjectConfig::PATH_GRAPHQL]['publicToken'] ?? [];
         $config[ProjectConfig::PATH_GRAPHQL] = [
             'schemas' => $this->components($this->gql->getSchemas()),
             'publicToken' => [
-                'enabled' => $token->enabled ?? false,
-                'expiryDate' => $token?->expiryDate?->getTimestamp(),
+                'enabled' => (bool) ($publicToken['enabled'] ?? false),
+                'expiryDate' => $publicToken['expiryDate'] ?? null,
             ],
         ];
 
@@ -135,7 +136,13 @@ class ConfigRebuilder
     {
         // A condition builder's JSON `config` is merged in, as in Conditions::createCondition().
         if (isset($config['config']) && Str::isJson($config['config'])) {
-            $config = array_merge(Json::decode($config['config']), $config);
+            $baseConfig = Json::decode($config['config']);
+
+            if (! is_array($baseConfig)) {
+                return false;
+            }
+
+            $config = array_merge($baseConfig, $config);
         }
 
         if (isset($config['elementType']) && ! class_exists($config['elementType'])) {
