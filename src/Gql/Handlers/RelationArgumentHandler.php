@@ -30,13 +30,15 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
         foreach ($criteriaList as $criteria) {
             // ArgumentManager parsed orderBy into [column, direction] pairs, which orderBy() can't take as one array
-            $orderBy = Arr::pull($criteria, 'orderBy') ?? [];
+            $orderBy = Arr::pull($criteria, 'orderBy');
 
             /** @var ElementQuery<ElementInterface> $elementQuery */
             $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
 
-            foreach ($orderBy as [$column, $direction]) {
-                $elementQuery->orderBy($column, $direction);
+            if (is_array($orderBy)) {
+                foreach ($orderBy as [$column, $direction]) {
+                    $elementQuery->orderBy($column, $direction);
+                }
             }
 
             $idSets[] = $elementQuery->ids();

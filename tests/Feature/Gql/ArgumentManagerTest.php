@@ -153,6 +153,12 @@ it('applies orderBy inside relation criteria', function () {
     ]);
 
     expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
+
+    $arguments = new ArgumentManager()->prepareArguments([
+        'relatedToEntries' => [['id' => [$charlie->id], 'orderBy' => '']],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
 });
 
 class MultiplyArgumentHandler implements ArgumentHandlerInterface
