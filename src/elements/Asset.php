@@ -1219,6 +1219,12 @@ class Asset extends Element
     private ?int $_oldFolderId = null;
 
     /**
+     * @var bool Whether the file was deleted when the asset was trashed, so deleting the asset again shouldn’t touch
+     * whatever file is at its path now
+     */
+    private bool $_fileDeletedWithTrash = false;
+
+    /**
      * @inheritdoc
      */
     public function __toString(): string
@@ -3593,11 +3599,24 @@ JS;
             return false;
         }
 
+        // Check the stored state, as this instance's could be from a deletion that was rolled back
+        $record = (new Query())
+            ->select(['elements.dateDeleted', 'assets.keptFile'])
+            ->from(['assets' => Table::ASSETS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+            ->where(['assets.id' => $this->id])
+            ->one();
+        $trashed = $record && $record['dateDeleted'] !== null;
+        $this->_fileDeletedWithTrash = $trashed && !$record['keptFile'];
+        $columns = ['deletedWithVolume' => $this->deletedWithVolume];
+
+        // A trashed asset's keptFile says what happened to its file when it was trashed, so leave it as it is
+        if (!$trashed) {
+            $columns['keptFile'] = $this->keptFile = $this->keepFileOnDelete;
+        }
+
         // Update the asset record
-        Db::update(Table::ASSETS, [
-            'deletedWithVolume' => $this->deletedWithVolume,
-            'keptFile' => $this->keepFileOnDelete,
-        ], [
+        Db::update(Table::ASSETS, $columns, [
             'id' => $this->id,
         ], [], false);
 
@@ -3609,7 +3628,7 @@ JS;
      */
     public function afterDelete(): void
     {
-        if (!$this->keepFileOnDelete) {
+        if (!$this->keepFileOnDelete && !$this->_fileDeletedWithTrash) {
             try {
                 $this->getVolume()->deleteFile($this->getPath());
             } catch (InvalidConfigException|NotSupportedException) {
