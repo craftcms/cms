@@ -4,14 +4,11 @@ import {
   dropTargetForElements,
   monitorForElements,
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
-import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
+import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
 import {announce} from '@/common/announcer';
+import {closestSlot} from '@/common/utils/closest-slot';
 import {setDragPreview} from '@/common/utils/drag-preview';
 
 export interface SortableListOptions {
@@ -48,8 +45,6 @@ export interface SortableListOptions {
   /** Called once items have moved to a new place in the list. */
   onSort: () => void;
 }
-
-type Data = Record<string | symbol, unknown>;
 
 /** The index of the end item that closes the list gap `gap` is in. */
 export function listEnd<T>(
@@ -116,16 +111,14 @@ export class SortableList {
     this.#monitorCleanup = monitorForElements({
       canMonitor: ({source}) => source.data.instance === this.#instance,
       onDragStart: ({source}) => this.#lift(source.data.item as HTMLElement),
-      // `onDrag` too, since crossing to the item's other edge doesn't change
-      // the drop target.
+      // `onDrag` too, since the slot follows the pointer within a target.
       onDropTargetChange: ({location}) =>
-        this.#placeShadow(this.#placementFor(location.current.dropTargets[0])),
-      onDrag: ({location}) =>
-        this.#placeShadow(this.#placementFor(location.current.dropTargets[0])),
+        this.#placeShadow(this.#placementFor(location)),
+      onDrag: ({location}) => this.#placeShadow(this.#placementFor(location)),
       onDrop: ({location}) => {
         // Read from where it was let go. A cancelled drag (Escape, say) ends
         // over no target.
-        const placement = this.#placementFor(location.current.dropTargets[0]);
+        const placement = this.#placementFor(location);
         const draggees = this.#draggees;
         this.#reset();
 
@@ -202,7 +195,7 @@ export class SortableList {
         element: item,
         canDrop: ({source}) => source.data.instance === this.#instance,
         getIsSticky: () => true,
-        getData: () => ({item, end: true}),
+        getData: () => ({item}),
       });
     }
 
@@ -230,20 +223,10 @@ export class SortableList {
       dropTargetForElements({
         element: item,
         canDrop: ({source}) => source.data.instance === this.#instance,
-        // Keeps the shadow where it was while the pointer crosses a gap.
+        // Keeps the drag in the list while the pointer leaves the items, so
+        // a drop anywhere near them lands in the closest slot.
         getIsSticky: () => true,
-        getData: ({input}) =>
-          attachClosestEdge(
-            {item},
-            {
-              element: item,
-              input,
-              allowedEdges:
-                this.#options.orientation === 'horizontal'
-                  ? ['left', 'right']
-                  : ['top', 'bottom'],
-            }
-          ),
+        getData: () => ({item}),
       })
     );
   }
@@ -260,31 +243,32 @@ export class SortableList {
     );
   }
 
-  #placementFor(
-    target: {data: Data; element: Element} | undefined
-  ): Placement | null {
-    const item = target?.data.item;
-
-    if (target?.data.end && item instanceof HTMLElement) {
-      return {target: item, before: true};
-    }
-
-    const edge = target ? extractClosestEdge(target.data) : null;
-
-    if (!(item instanceof HTMLElement) || !edge) {
+  /**
+   * Where the dragged items would land: beside the item closest to the
+   * pointer, while the drag is over the list. Never after an end item.
+   */
+  #placementFor(location: DragLocationHistory): Placement | null {
+    if (!location.current.dropTargets[0]?.data.item) {
       return null;
     }
 
-    return {target: item, before: this.#isStart(edge, item)};
-  }
+    const items = this.#options.getItems();
+    const slot = closestSlot(
+      items,
+      location.current.input,
+      this.#options.orientation ?? 'vertical'
+    );
 
-  /** Whether an edge is the item's start: an RTL row starts on the right. */
-  #isStart(edge: Edge, item: HTMLElement): boolean {
-    if (edge === 'top' || edge === 'bottom') {
-      return edge === 'top';
+    if (!slot) {
+      return null;
     }
 
-    return (edge === 'left') !== (getComputedStyle(item).direction === 'rtl');
+    const target = items[slot.index]!;
+
+    return {
+      target,
+      before: !slot.after || !!this.#options.lists?.isEnd(target),
+    };
   }
 
   /** The placement for a gap, counted from 0 (before the first item). */

@@ -17,12 +17,7 @@ import {
   monitorForElements,
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  type Edge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
-import {getReorderDestinationIndex} from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index';
+import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
 import {
   attachInstruction,
   extractInstruction,
@@ -30,6 +25,7 @@ import {
   type ItemMode,
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
 import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
+import {closestSlot} from '@/common/utils/closest-slot';
 import {setDragPreview} from '@/common/utils/drag-preview';
 
 export type Axis = 'vertical' | 'horizontal';
@@ -164,8 +160,6 @@ function createDragEngine(options: UseDragAndDropOptions) {
   const itemDataKey = 'craftDragItem';
 
   const axis = options.axis ?? 'vertical';
-  const allowedEdges: Edge[] =
-    axis === 'vertical' ? ['top', 'bottom'] : ['left', 'right'];
 
   type ItemData = {
     craftDragItem: true;
@@ -249,61 +243,38 @@ function createDragEngine(options: UseDragAndDropOptions) {
     return dropIndex.value;
   }
 
+  // Keyed by stringified id.
+  const itemElements = new Map<string, HTMLElement>();
+
   /**
-   * The target's closest edge, as the list reads it: in a right-to-left
-   * horizontal list, an item's right edge comes before it.
+   * The gap a drag of this list's own item lands in while it's over the
+   * list: beside the item closest to the pointer, so the gaps between items
+   * and the space past them count too. Null in a tree, which places its
+   * drops by instruction, and over another list, where it isn't going
+   * anywhere in this one.
    */
-  function logicalEdge(target: {
-    data: Record<string | symbol, unknown>;
-    element: Element;
-  }): Edge | null {
-    const edge = extractClosestEdge(target.data);
-
-    if (
-      (edge === 'left' || edge === 'right') &&
-      getComputedStyle(target.element).direction === 'rtl'
-    ) {
-      return edge === 'left' ? 'right' : 'left';
-    }
-
-    return edge;
-  }
-
-  /** The gap under the pointer, from the innermost drop target. */
-  function updateDropIndex(
+  function gapAt(
     source: ElementDragPayload,
-    target:
-      | {data: Record<string | symbol, unknown>; element: Element}
-      | undefined
-  ) {
-    const sourceData = source.data;
-    const targetData = target?.data;
+    location: DragLocationHistory
+  ): number | null {
+    const targetData = location.current.dropTargets[0]?.data;
 
-    // A tree places its drops by instruction, not by gap.
-    if (options.tree) {
-      dropIndex.value = null;
-      return;
-    }
-
-    // Over the dragged item itself it would stay where it is, which the item's
-    // own placeholder already shows. Over another list — dropping onto one of
-    // its items — it isn't going anywhere in this one.
     if (
+      options.tree ||
       !targetData ||
-      !isItemData(sourceData) ||
-      !isOwnItem(targetData) ||
-      targetData.id === sourceData.id
+      !isOwnItem(source.data) ||
+      !isOwnItem(targetData)
     ) {
-      dropIndex.value = null;
-      return;
+      return null;
     }
 
-    const edge = logicalEdge(target);
+    const slot = closestSlot(
+      options.getItemIds().map((id) => itemElements.get(String(id))),
+      location.current.input,
+      axis
+    );
 
-    dropIndex.value =
-      edge === 'bottom' || edge === 'right'
-        ? targetData.index + 1
-        : targetData.index;
+    return slot ? slot.index + (slot.after ? 1 : 0) : null;
   }
 
   function setDragState(id: string | number, state: DragState) {
@@ -321,6 +292,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
     index: number
   ): () => void {
     const dragElement = handleElement ?? element;
+    itemElements.set(String(id), element);
 
     // Initialize state for this item so Vue can track it
     const key = String(id);
@@ -329,6 +301,11 @@ function createDragEngine(options: UseDragAndDropOptions) {
     }
 
     return combine(
+      () => {
+        if (itemElements.get(String(id)) === element) {
+          itemElements.delete(String(id));
+        }
+      },
       draggable({
         element: dragElement,
         getInitialData: () =>
@@ -358,9 +335,10 @@ function createDragEngine(options: UseDragAndDropOptions) {
       }),
       dropTargetForElements({
         element,
-        // Sticky keeps the line where it was while the pointer crosses the gap
-        // between rows. A drop onto an item mustn't outlast the pointer leaving
-        // it, or letting go anywhere would still drop it there.
+        // Sticky keeps an own drag in the list while the pointer leaves the
+        // items, so a drop anywhere near them lands in the closest gap. A
+        // drop onto an item mustn't outlast the pointer leaving it, or
+        // letting go anywhere would still drop it there.
         getIsSticky: ({source}) => isOwnItem(source.data),
         canDrop({source}) {
           if (isOwnItem(source.data)) {
@@ -388,14 +366,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
             );
           }
 
-          return attachClosestEdge(
-            getItemData(id, index, element.getBoundingClientRect()),
-            {
-              element,
-              input,
-              allowedEdges,
-            }
-          );
+          return getItemData(id, index, element.getBoundingClientRect());
         },
         onDragEnter({source}) {
           if (!isOwnItem(source.data)) {
@@ -448,12 +419,11 @@ function createDragEngine(options: UseDragAndDropOptions) {
         return isItemData(source.data) && source.data.instanceId === instanceId;
       },
       onDropTargetChange({location, source}) {
-        updateDropIndex(source, location.current.dropTargets[0]);
+        dropIndex.value = gapAt(source, location);
       },
       onDrag({location, source}) {
-        // Moving within a target changes its closest edge without changing
-        // the target.
-        updateDropIndex(source, location.current.dropTargets[0]);
+        // The gap follows the pointer within a target.
+        dropIndex.value = gapAt(source, location);
       },
       onDrop({location, source}) {
         dropIndex.value = null;
@@ -481,16 +451,14 @@ function createDragEngine(options: UseDragAndDropOptions) {
           return;
         }
 
+        // From where it was let go, which `onDrag` may not have caught up
+        // with.
+        const gap = gapAt(source, location);
         const startIndex = sourceData.index;
-        const indexOfTarget = targetData.index;
-        const closestEdgeOfTarget = logicalEdge(target);
 
-        const finishIndex = getReorderDestinationIndex({
-          startIndex,
-          closestEdgeOfTarget,
-          indexOfTarget,
-          axis,
-        });
+        if (gap === null) return;
+
+        const finishIndex = gap > startIndex ? gap - 1 : gap;
 
         if (finishIndex !== startIndex) {
           options.onReorder?.(startIndex, finishIndex);
