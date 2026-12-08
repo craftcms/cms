@@ -97,6 +97,8 @@ class FileSizeConditionRuleTest extends TestCase
             '= 2.007 KB' => ['KB', '=', '2.007', '', [1_506 => false, 1_507 => true, 2_506 => true, 2_507 => false, 'null' => false]],
             '> the largest integer B' => ['B', '>', (string)PHP_INT_MAX, '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
             '<= more GB than an integer holds' => ['GB', '<=', '99999999999999', '', [1 => true, PHP_INT_MAX => true, 'null' => false]],
+            '>= more GB than an integer holds' => ['GB', '>=', '99999999999999', '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
+            '>= 1e19 B' => ['B', '>=', '1e19', '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
             'empty B' => ['B', 'empty', '', '', [0 => false, 1_024 => false, 'null' => true]],
             'not empty B' => ['B', 'notempty', '', '', [0 => true, 1_024 => true, 'null' => false]],
         ];

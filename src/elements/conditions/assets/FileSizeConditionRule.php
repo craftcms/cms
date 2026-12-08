@@ -159,6 +159,16 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     private function _byteRanges(): array
     {
+        return array_map(fn(array $range) => $this->_intRange(...$range), $this->_unboundedByteRanges());
+    }
+
+    /**
+     * Returns the byte ranges before they're limited to integers, so bounds beyond the integer limits keep their meaning.
+     *
+     * @return array{int|float|null,int|float|null}[]
+     */
+    private function _unboundedByteRanges(): array
+    {
         if ($this->operator === self::OPERATOR_BETWEEN) {
             if ($this->value === '' && $this->maxValue === '') {
                 return [];
@@ -189,10 +199,9 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         return [ match ($this->operator) {
             self::OPERATOR_EQ, self::OPERATOR_NE => [$minBytes, $maxBytes],
-            // Strict bounds at the integer limits get a range that no size falls within
-            self::OPERATOR_LT => $minBytes === PHP_INT_MIN ? [1, 0] : [null, $minBytes - 1],
+            self::OPERATOR_LT => [null, $minBytes - 1],
             self::OPERATOR_LTE => [null, $maxBytes],
-            self::OPERATOR_GT => $maxBytes === PHP_INT_MAX ? [1, 0] : [$maxBytes + 1, null],
+            self::OPERATOR_GT => [$maxBytes + 1, null],
             self::OPERATOR_GTE => [$minBytes, null],
             default => throw new InvalidValueException("Invalid file size operator: $this->operator"),
         }];
@@ -223,14 +232,16 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     /**
      * Returns the min and max bytes that a value should actually represent, when the actual value is rounded to [[unit]].
      *
-     * @phpstan-return array{int,int}
+     * Bounds that don't fit in an integer are returned as floats.
+     *
+     * @phpstan-return array{int|float,int|float}
      */
     private function _byteRange(string $value): array
     {
-        $isInteger = (bool)preg_match('/^\s*-?\d+\s*$/', $value);
+        $int = filter_var($value, FILTER_VALIDATE_INT);
 
         if ($this->unit === self::UNIT_B) {
-            return $isInteger ? [(int)$value, (int)$value] : [(int)ceil((float)$value), (int)floor((float)$value)];
+            return $int !== false ? [$int, $int] : [ceil((float)$value), floor((float)$value)];
         }
 
         $multiplier = 1;
@@ -252,31 +263,43 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         // 1 KB == 500 - 1,499 B
         $maxDiff = intdiv($multiplier, 2);
 
-        if ($isInteger && abs((int)$value) < intdiv(PHP_INT_MAX, $multiplier)) {
-            $bytes = (int)$value * $multiplier;
+        if ($int !== false && abs($int) < intdiv(PHP_INT_MAX, $multiplier)) {
+            $bytes = $int * $multiplier;
             return [$bytes - $maxDiff, $bytes + $maxDiff - 1];
         }
 
         // Round off floating-point error, such as 2.007 * 1000 = 2007.0000000000002
         $bytes = round((float)$value * $multiplier, 6);
 
-        return [$this->_clampBytes(ceil($bytes - $maxDiff)), $this->_clampBytes(ceil($bytes + $maxDiff) - 1)];
+        return [ceil($bytes - $maxDiff), ceil($bytes + $maxDiff) - 1];
     }
 
     /**
-     * Converts a byte count to an integer, clamped to the integer limits.
+     * Limits a byte range to integers.
+     *
+     * Bounds beyond the integer limits are clamped to them, or give a range that no size falls within.
+     *
+     * @return array{int|null,int|null}
      */
-    private function _clampBytes(float $bytes): int
+    private function _intRange(int|float|null $minBytes, int|float|null $maxBytes): array
     {
-        if ($bytes >= PHP_INT_MAX) {
-            return PHP_INT_MAX;
+        if (is_float($minBytes)) {
+            if ($minBytes >= (float)PHP_INT_MAX) {
+                return [1, 0];
+            }
+
+            $minBytes = $minBytes <= (float)PHP_INT_MIN ? PHP_INT_MIN : (int)$minBytes;
         }
 
-        if ($bytes <= PHP_INT_MIN) {
-            return PHP_INT_MIN;
+        if (is_float($maxBytes)) {
+            if ($maxBytes <= (float)PHP_INT_MIN) {
+                return [1, 0];
+            }
+
+            $maxBytes = $maxBytes >= (float)PHP_INT_MAX ? PHP_INT_MAX : (int)$maxBytes;
         }
 
-        return (int)$bytes;
+        return [$minBytes, $maxBytes];
     }
 
     /**
