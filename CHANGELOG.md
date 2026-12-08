@@ -37,6 +37,7 @@
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Release\Releases::checkReadinessOfMany()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - Added `CraftCms\Cms\Section\Data\Section::getWorkflow()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
+- `CraftCms\Cms\Element\Queries\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
@@ -213,6 +214,20 @@
 - Fixed an error that occurred when a request’s `token` or preview param was an array.
 - Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a PHP 8.5 deprecation warning that was logged when parsing reference tags that didn’t specify a site. ([#21519](https://github.com/craftcms/cms/pull/21519))
+- Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
+- Fixed a bug where exporting no elements as XLSX produced an empty file rather than a workbook. ([#21522](https://github.com/craftcms/cms/pull/21522))
+- Fixed a bug where entries moved to another section kept their old URIs in other sites. ([#21525](https://github.com/craftcms/cms/pull/21525))
+- Fixed a bug where moving an entry out of a Structure section didn’t update its children’s URIs. ([#21526](https://github.com/craftcms/cms/pull/21526))
+- Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
+- Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
+- Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
+- Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
+- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
+- Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
+- Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
+- Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
+- Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
