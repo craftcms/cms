@@ -375,6 +375,25 @@ class ElementsTest extends TestCase
                 ->one();
             self::assertNotNull($draftOnly);
             self::assertTrue($this->elements->canSaveCanonical($draftOnly, $viewer));
+
+            // Nested entries in the viewer's own unpublished draft don't need permission to save live entries
+            $unpublished = new Entry();
+            $unpublished->sectionId = $this->section->id;
+            $unpublished->typeId = $this->ownerEntryType->id;
+            $unpublished->title = 'Unpublished Owner';
+            if (!Craft::$app->getDrafts()->saveElementAsDraft($unpublished, $viewer->id)) {
+                throw new RuntimeException('Could not save unpublished draft: ' . implode(', ', $unpublished->getFirstErrors()));
+            }
+            self::assertTrue($unpublished->getIsUnpublishedDraft());
+            $nestedInUnpublished = new Entry([
+                'fieldId' => $this->matrixField->id,
+                'typeId' => $this->blockEntryType->id,
+                'siteId' => $owner->siteId,
+                'ownerId' => $unpublished->id,
+                'primaryOwnerId' => $unpublished->id,
+                'draftId' => PHP_INT_MAX,
+            ]);
+            self::assertTrue($this->elements->canSaveCanonical($nestedInUnpublished, $viewer));
         } finally {
             $this->elements->deleteElement($viewer, true);
         }

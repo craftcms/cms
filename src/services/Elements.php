@@ -5130,8 +5130,8 @@ SQL;
             return $element->getPrimaryOwnerId() === null;
         }
 
-        if (!$primaryOwner->getIsCanonical()) {
-            // It belongs to a draft or revision
+        if ($primaryOwner->getIsDraft() || !$primaryOwner->getIsCanonical()) {
+            // It belongs to a draft (including an unpublished one) or revision
             return true;
         }
 
