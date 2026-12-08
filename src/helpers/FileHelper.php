@@ -274,7 +274,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 // Always use the primary site language, so file paths/names are normalized
                 // to ASCII consistently regardless of who is logged in.
                 $language = Craft::$app->getSites()->getPrimarySite()->language;
-            } catch (SiteNotFoundException $e) {
+            } catch (SiteNotFoundException) {
                 $language = Craft::$app->language;
             }
 
@@ -365,7 +365,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         try {
             $mimeType = parent::getMimeType($file, $magicFile, $checkExtension);
-        } catch (ErrorException $e) {
+        } catch (ErrorException) {
             $mimeType = null;
         }
 

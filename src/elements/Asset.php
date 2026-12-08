@@ -858,7 +858,7 @@ class Asset extends Element
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             try {
                 $count += self::_createFolderQueryForIndex($elementQuery, $queryFolder)->count();
-            } catch (QueryAbortedException $e) {
+            } catch (QueryAbortedException) {
                 return 0;
             }
         }
