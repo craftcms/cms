@@ -42,6 +42,7 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
@@ -576,6 +577,22 @@ describe('models that are kept while their element is trashed', function () {
 
         expect(TestKeptCustomer::count())->toBe(0);
     });
+
+    it('restores a soft-deleted model with its element, and the element with the model', function () {
+        app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
+
+        $ada = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+        $ada->delete();
+        Elements::restoreElement(TestKeptSoftDeletingCustomerElement::findForModel($ada));
+
+        $grace = TestKeptSoftDeletingCustomer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
+        $grace->delete();
+        $grace->restore();
+
+        expect(TestKeptSoftDeletingCustomer::withTrashed()->find($ada->id)->trashed())->toBeFalse()
+            ->and(TestKeptSoftDeletingCustomerElement::findForModel($ada)->trashed)->toBeFalse()
+            ->and(TestKeptSoftDeletingCustomerElement::findForModel($grace)->trashed)->toBeFalse();
+    });
 });
 
 it('refuses to register a second element type for the same model', function () {
@@ -952,6 +969,36 @@ class TestKeptCustomerElement extends EloquentElement
     public static function modelClass(): string
     {
         return TestKeptCustomer::class;
+    }
+}
+
+class TestKeptSoftDeletingCustomer extends Model
+{
+    use SoftDeletes;
+
+    #[Override]
+    protected $table = 'customers';
+
+    #[Override]
+    protected $fillable = ['name', 'email', 'company'];
+}
+
+/** @extends EloquentElement<TestKeptSoftDeletingCustomer> */
+class TestKeptSoftDeletingCustomerElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-kept-soft-deleting-customer';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestKeptSoftDeletingCustomer::class;
+    }
+
+    public static function trashBehavior(): ModelTrashBehavior
+    {
+        return ModelTrashBehavior::Keep;
     }
 }
 

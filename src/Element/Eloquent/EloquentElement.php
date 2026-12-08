@@ -564,7 +564,6 @@ abstract class EloquentElement extends Element
         if (
             $this->ownsModel() &&
             ! static::isSyncing($model) &&
-            static::trashBehavior() === ModelTrashBehavior::SoftDelete &&
             method_exists($model, 'trashed') &&
             $model->trashed()
         ) {

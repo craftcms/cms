@@ -159,9 +159,9 @@ What happens to the model when the element is moved to the trash depends on `tra
 | Behavior | Element trashed | Element restored | Element hard-deleted |
 | --- | --- | --- | --- |
 | `ModelTrashBehavior::SoftDelete` | Model soft-deleted | Model restored | Model force-deleted |
-| `ModelTrashBehavior::Keep` | Model left alone | — | Model deleted |
+| `ModelTrashBehavior::Keep` | Model left alone | Model restored, if the app soft-deleted it | Model deleted |
 
-The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted.
+The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted. If the model uses `SoftDeletes` and the app soft-deletes it, the element still moves to the trash, and restoring either one restores the other.
 
 Garbage collection hard-deletes trashed elements once their soft-delete duration is up, and deletes their models with them.
 
