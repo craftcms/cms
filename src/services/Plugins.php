@@ -276,6 +276,7 @@ class Plugins extends Component
         if ($anyVersionsChanged) {
             // Clear the license info cache
             Craft::$app->getCache()->delete(App::CACHE_KEY_LICENSE_INFO);
+            Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
         }
 
         // Sort enabled plugins by their names
@@ -413,6 +414,7 @@ class Plugins extends Component
 
         $this->_storedPluginInfo[$handle]['enabled'] = true;
         $this->_registerPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterEnablePlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_ENABLE_PLUGIN)) {
@@ -458,6 +460,7 @@ class Plugins extends Component
 
         $this->_storedPluginInfo[$handle]['enabled'] = false;
         $this->_unregisterPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterDisablePlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DISABLE_PLUGIN)) {
@@ -569,6 +572,7 @@ class Plugins extends Component
 
         $this->_storedPluginInfo[$handle] = $info;
         $this->_registerPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterInstallPlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_INSTALL_PLUGIN)) {
@@ -667,6 +671,7 @@ class Plugins extends Component
         }
 
         unset($this->_storedPluginInfo[$handle]);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterUninstallPlugin' event
         if ($plugin && $this->hasEventHandlers(self::EVENT_AFTER_UNINSTALL_PLUGIN)) {
@@ -876,6 +881,7 @@ class Plugins extends Component
 
         // Clear the license info cache
         Craft::$app->getCache()->delete(App::CACHE_KEY_LICENSE_INFO);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
     }
 
     /**

@@ -38,6 +38,10 @@ abstract class BaseUpdaterController extends Controller
     public const ACTION_COMPOSER_INSTALL = 'composer-install';
     public const ACTION_COMPOSER_REMOVE = 'composer-remove';
     public const ACTION_FINISH = 'finish';
+    /**
+     * @since 4.18.10
+     */
+    public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
     /**
      * @inheritdoc
@@ -214,6 +218,20 @@ abstract class BaseUpdaterController extends Controller
     }
 
     /**
+     * Sends the new Craft and plugin versions to the Craft API, then finishes.
+     *
+     * A failed API request is logged, and doesn’t keep the update from finishing.
+     *
+     * @return Response
+     * @since 4.18.10
+     */
+    public function actionUpdateLicenseInfo(): Response
+    {
+        Craft::$app->getUpdates()->refreshLicenseInfo();
+        return $this->sendFinished();
+    }
+
+    /**
      * Finishes the update process.
      *
      * @return Response
@@ -379,6 +397,21 @@ abstract class BaseUpdaterController extends Controller
     }
 
     /**
+     * Sends a response that updates the license info as its own step, then finishes.
+     *
+     * Use this instead of [[sendFinished()]] once Craft or plugins have been migrated, installed, or enabled.
+     *
+     * @return Response
+     * @since 4.18.10
+     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The next step refreshes it, so this request doesn't need to
+        Craft::$app->getUpdates()->cancelPendingLicenseInfoRefresh();
+        return $this->sendNextAction(self::ACTION_UPDATE_LICENSE_INFO);
+    }
+
+    /**
      * Sends an "error" state response for a Composer error
      *
      * @param string $error The status message to show
@@ -458,6 +491,7 @@ abstract class BaseUpdaterController extends Controller
                 'command' => '`composer remove`',
             ]),
             self::ACTION_FINISH => Craft::t('app', 'Finishing up…'),
+            self::ACTION_UPDATE_LICENSE_INFO => Craft::t('app', 'Updating license info…'),
             default => throw new Exception('Invalid action: ' . $action),
         };
     }

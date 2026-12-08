@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
+- The web updater and Plugin Store installer now have an “Updating license info…” step.
+- The `up` command now updates the license info after running migrations or applying project config changes.
+- The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
+- Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
+- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
 - Fixed a bug where the PostgreSQL password was included in the error message when a database backup or restore command failed. ([#20503](https://github.com/craftcms/cms/issues/20503))
 
 ## 4.18.9 - 2026-09-17 [CRITICAL]
