@@ -295,6 +295,40 @@ it('creates elements for model rows that don’t have one', function () {
     expect(CustomerElement::findForModel($customer))->not->toBeNull();
 });
 
+it('deletes elements whose model rows were deleted without model events', function () {
+    $kept = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    $trashed = Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
+    $trashed->delete();
+    $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = CustomerElement::findForModel($gone)->id;
+
+    DB::table('customers')->where('id', $gone->id)->delete();
+
+    artisan('craft:eloquent-elements:sync')->assertSuccessful();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse()
+        ->and(DB::table(Table::ELEMENTS_MODELS)->where('elementId', $goneElementId)->exists())->toBeFalse()
+        ->and(CustomerElement::findForModel($kept))->not->toBeNull()
+        ->and(CustomerElement::findForModel($trashed)?->trashed)->toBeTrue();
+});
+
+it('gives a new row that reuses a deleted row’s key an element of its own', function () {
+    $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = CustomerElement::findForModel($gone)->id;
+    DB::table('customers')->where('id', $gone->id)->delete();
+
+    $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
+    $new->id = $gone->id;
+    $new->save();
+    $newElementId = CustomerElement::findForModel($new)->id;
+
+    $new->update(['company' => 'NASA']);
+
+    expect($newElementId)->not->toBe($goneElementId)
+        ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse()
+        ->and(CustomerElement::findForModel($new)->id)->toBe($newElementId);
+});
+
 it('writes control panel edits back to the model', function () {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
@@ -507,6 +541,36 @@ describe('soft-deleting models', function () {
         $customer->restore();
 
         expect(CustomerElement::findForModel($customer)?->trashed)->toBeFalse();
+    });
+
+    it('trashes and restores elements whose models were soft-deleted or restored without model events', function () {
+        $deleted = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+        $restored = Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
+        $restored->delete();
+
+        Customer::whereKey($deleted->id)->delete();
+        Customer::withTrashed()->whereKey($restored->id)->restore();
+
+        expect(CustomerElement::findForModel($deleted)->trashed)->toBeFalse()
+            ->and(CustomerElement::findForModel($restored)->trashed)->toBeTrue();
+
+        artisan('craft:eloquent-elements:sync')->assertSuccessful();
+
+        expect(CustomerElement::findForModel($deleted)->trashed)->toBeTrue()
+            ->and(Customer::withTrashed()->find($deleted->id)?->trashed())->toBeTrue()
+            ->and(CustomerElement::findForModel($restored)->trashed)->toBeFalse()
+            ->and(Customer::find($restored->id))->not->toBeNull();
+    });
+
+    it('leaves a trashed element whose model is kept in the trash', function () {
+        app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
+        $customer = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+        Elements::deleteElement(TestKeptSoftDeletingCustomerElement::findForModel($customer));
+
+        artisan('craft:eloquent-elements:sync', ['type' => 'test-kept-soft-deleting-customer'])->assertSuccessful();
+
+        expect(TestKeptSoftDeletingCustomerElement::findForModel($customer)->trashed)->toBeTrue()
+            ->and($customer->fresh()->trashed())->toBeFalse();
     });
 
     it('hard-deletes the element when the model is force-deleted', function () {
@@ -952,6 +1016,31 @@ class TestKeptCustomerElement extends EloquentElement
     public static function modelClass(): string
     {
         return TestKeptCustomer::class;
+    }
+}
+
+class TestKeptSoftDeletingCustomer extends Customer
+{
+    #[Override]
+    protected $table = 'customers';
+}
+
+/** @extends EloquentElement<TestKeptSoftDeletingCustomer> */
+class TestKeptSoftDeletingCustomerElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-kept-soft-deleting-customer';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestKeptSoftDeletingCustomer::class;
+    }
+
+    public static function trashBehavior(): ModelTrashBehavior
+    {
+        return ModelTrashBehavior::Keep;
     }
 }
 

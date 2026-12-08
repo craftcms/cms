@@ -14,7 +14,8 @@ use InvalidArgumentException;
  * Keeps {@see EloquentElement}s in step with writes the app makes to their models, without the models opting in.
  *
  * Saving a model creates or saves its element, following a change to its key. Soft-deleting or restoring it
- * trashes or restores the element, and deleting it for good hard-deletes the element.
+ * trashes or restores the element, and deleting it for good hard-deletes the element. Creating a row whose key
+ * is still linked to the element of a row deleted without events hard-deletes that element, so the new row gets its own.
  *
  * @since 6.0.0
  */
@@ -42,6 +43,16 @@ class ModelSync
         }
 
         $this->observed[$modelClass] = $elementType;
+
+        // A row that was just inserted can't have an element yet, so a link to its key was left by a deleted row
+        // that fired no events. Its element would otherwise be taken over by this unrelated row.
+        Event::listen("eloquent.created: $modelClass", function (Model $model) use ($elementType): void {
+            if (EloquentElement::isSyncing($model) || ! $staleElement = $this->elementFor($elementType, $model)) {
+                return;
+            }
+
+            EloquentElement::syncing($model, fn () => Elements::deleteElement($staleElement, hardDelete: true));
+        });
 
         // `saved` follows creates, updates, and touches from related models, but not an instance's increment() or decrement()
         Event::listen("eloquent.saved: $modelClass", function (Model $model) use ($elementType): void {
