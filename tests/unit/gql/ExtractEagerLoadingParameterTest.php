@@ -31,9 +31,6 @@ use UnitTester;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -248,21 +245,21 @@ GQL;
             'with' => [
                 new EagerLoadPlan(['handle' => 'neverAllowed', 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []]),
                 new EagerLoadPlan([
-                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function() {
+                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function(): void {
                     }, 'nested' => [
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function() {
+                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function(): void {
                             }, 'nested' => [
                                 new EagerLoadPlan([
-                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function() {
+                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function(): void {
                                     }, 'criteria' => ['id' => 99], 'siteIds' => [],
                                 ]),
                             ], 'siteIds' => [],
@@ -270,11 +267,11 @@ GQL;
                     ], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function() {
+                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function(): void {
                     }, 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function() {
+                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function(): void {
                     }, 'criteria' => ['volumeId' => [5]], 'siteIds' => [],
                 ]),
             ],
@@ -423,10 +420,6 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param DocumentNode $documentNode
-     * @param array $variables
-     * @param string $returnType
-     * @return ResolveInfo
      * @throws Exception
      */
     private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType): ResolveInfo

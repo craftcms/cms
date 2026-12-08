@@ -86,7 +86,6 @@ class GraphqlController extends Controller
     /**
      * Lists all GraphQL schemas.
      *
-     * @return int
      * @since 3.7.15
      */
     public function actionListSchemas(): int
@@ -109,8 +108,6 @@ class GraphqlController extends Controller
 
     /**
      * Prints a given GraphQL schema.
-     *
-     * @return int
      */
     public function actionPrintSchema(): int
     {
@@ -131,8 +128,6 @@ class GraphqlController extends Controller
 
     /**
      * Dumps a given GraphQL schema to a file.
-     *
-     * @return int
      */
     public function actionDumpSchema(): int
     {
@@ -158,7 +153,6 @@ class GraphqlController extends Controller
      * Creates a new authorization token for a schema.
      *
      * @param string $schemaUid The schema UUID
-     * @return int
      * @since 3.7.15
      */
     public function actionCreateToken(string $schemaUid): int
@@ -211,7 +205,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return GqlSchema|null
      * @throws BadRequestHttpException
      * @throws Exception
      */

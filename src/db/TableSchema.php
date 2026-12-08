@@ -21,8 +21,6 @@ class TableSchema extends \yii\db\TableSchema
 
     /**
      * Returns the array of extended foreign keys.
-     *
-     * @return array
      */
     public function getExtendedForeignKeys(): array
     {
@@ -31,9 +29,6 @@ class TableSchema extends \yii\db\TableSchema
 
     /**
      * Adds an extended foreign key to the internal array.
-     *
-     * @param int $key
-     * @param array $extendedForeignKey
      */
     public function addExtendedForeignKey(int $key, array $extendedForeignKey): void
     {

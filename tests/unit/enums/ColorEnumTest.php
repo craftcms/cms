@@ -23,9 +23,6 @@ class ColorEnumTest extends TestCase
 {
     /**
      * @dataProvider getCssVarDataProvider
-     * @param string|false $expected
-     * @param string $color
-     * @param int $shade
      */
     public function testCssVar(string|false $expected, string $color, int $shade): void
     {
@@ -37,9 +34,6 @@ class ColorEnumTest extends TestCase
         self::assertSame($expected, Color::from($color)->cssVar($shade));
     }
 
-    /**
-     * @return array
-     */
     public static function getCssVarDataProvider(): array
     {
         return [

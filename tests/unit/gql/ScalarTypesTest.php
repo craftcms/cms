@@ -36,9 +36,6 @@ class ScalarTypesTest extends TestCase
      * Test the serialization of scalar data types
      *
      * @dataProvider serializationDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
      * @throws Error
      */
     public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
@@ -50,10 +47,6 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingValueDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Error
      */
     public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
@@ -83,10 +76,6 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingLiteralDataProvider
-     * @param ScalarType $type
-     * @param ValueNode $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Exception
      */
     public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void

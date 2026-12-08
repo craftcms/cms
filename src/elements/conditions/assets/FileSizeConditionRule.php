@@ -11,6 +11,7 @@ use craft\elements\db\AssetQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Cp;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use yii\base\InvalidValueException;
 
 /**
@@ -80,39 +81,35 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
-        if ($this->unit === self::UNIT_B) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             $query->size($this->paramValue());
             return;
         }
 
-        if (!$this->value) {
+        $ranges = $this->_byteRanges();
+
+        if (empty($ranges)) {
             return;
         }
 
-        [$minBytes, $maxBytes] = $this->_byteRange();
+        $exclude = $this->_excludesRanges();
+        $size = [$exclude ? 'and' : 'or'];
 
-        switch ($this->operator) {
-            case self::OPERATOR_EQ:
-                $query->size(['and', ">= $minBytes", "<= $maxBytes"]);
-                return;
-            case self::OPERATOR_NE:
-                $query->size(['or', "< $minBytes", "> $maxBytes"]);
-                return;
-            case self::OPERATOR_LT:
-                $query->size("< $minBytes");
-                return;
-            case self::OPERATOR_LTE:
-                $query->size("<= $maxBytes");
-                return;
-            case self::OPERATOR_GT:
-                $query->size("> $maxBytes");
-                return;
-            case self::OPERATOR_GTE:
-                $query->size(">= $minBytes");
-                return;
-            default:
-                throw new InvalidValueException("Invalid file size operator: $this->operator");
+        foreach ($ranges as [$minBytes, $maxBytes]) {
+            $range = [$exclude ? 'or' : 'and'];
+
+            if ($minBytes !== null) {
+                $range[] = ($exclude ? '< ' : '>= ') . $minBytes;
+            }
+
+            if ($maxBytes !== null) {
+                $range[] = ($exclude ? '> ' : '<= ') . $maxBytes;
+            }
+
+            $size[] = $range;
         }
+
+        $query->size($size);
     }
 
     /**
@@ -120,30 +117,99 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     public function matchElement(ElementInterface $element): bool
     {
-        if (!$this->value) {
+        /** @var Asset $element */
+        $size = $element->size;
+
+        if ($this->operator === self::OPERATOR_EMPTY) {
+            return $size === null;
+        }
+
+        if ($this->operator === self::OPERATOR_NOT_EMPTY) {
+            return $size !== null;
+        }
+
+        $ranges = $this->_byteRanges();
+
+        if (empty($ranges)) {
             return true;
         }
 
-        /** @var Asset $element */
-        if (!$element->size) {
+        if ($size === null) {
             return false;
         }
 
-        if ($this->unit === self::UNIT_B) {
-            return $this->matchValue($this->value);
+        $inRange = false;
+
+        foreach ($ranges as [$minBytes, $maxBytes]) {
+            if (($minBytes === null || $size >= $minBytes) && ($maxBytes === null || $size <= $maxBytes)) {
+                $inRange = true;
+                break;
+            }
         }
 
-        [$minBytes, $maxBytes] = $this->_byteRange();
+        return $this->_excludesRanges() ? !$inRange : $inRange;
+    }
 
-        return match ($this->operator) {
-            self::OPERATOR_EQ => $element->size >= $minBytes && $element->size <= $maxBytes,
-            self::OPERATOR_NE => $element->size < $minBytes || $element->size > $maxBytes,
-            self::OPERATOR_LT => $element->size < $minBytes,
-            self::OPERATOR_LTE => $element->size <= $minBytes,
-            self::OPERATOR_GT => $element->size > $maxBytes,
-            self::OPERATOR_GTE => $element->size >= $maxBytes,
+    /**
+     * Returns the inclusive byte ranges that sizes must fall within, or outside of when [[_excludesRanges()]] is true.
+     *
+     * A `null` end leaves that side of the range open.
+     *
+     * @return array{int|null,int|null}[]
+     */
+    private function _byteRanges(): array
+    {
+        return array_map(fn(array $range) => $this->_intRange(...$range), $this->_unboundedByteRanges());
+    }
+
+    /**
+     * Returns the byte ranges before they're limited to integers, so bounds beyond the integer limits keep their meaning.
+     *
+     * @return array{int|float|null,int|float|null}[]
+     */
+    private function _unboundedByteRanges(): array
+    {
+        if ($this->operator === self::OPERATOR_BETWEEN) {
+            if ($this->value === '' && $this->maxValue === '') {
+                return [];
+            }
+
+            return [[
+                $this->value !== '' ? $this->_byteRange($this->value)[0] : null,
+                $this->maxValue !== '' ? $this->_byteRange($this->maxValue)[1] : null,
+            ]];
+        }
+
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
+            $values = Json::decodeIfJson($this->value);
+
+            if (!is_array($values)) {
+                return [];
+            }
+
+            // Nonnumeric values get a range that no size falls within
+            return array_values(array_map(fn(mixed $value) => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
+        }
+
+        if ($this->value === '') {
+            return [];
+        }
+
+        [$minBytes, $maxBytes] = $this->_byteRange($this->value);
+
+        return [ match ($this->operator) {
+            self::OPERATOR_EQ, self::OPERATOR_NE => [$minBytes, $maxBytes],
+            self::OPERATOR_LT => [null, $minBytes - 1],
+            self::OPERATOR_LTE => [null, $maxBytes],
+            self::OPERATOR_GT => [$maxBytes + 1, null],
+            self::OPERATOR_GTE => [$minBytes, null],
             default => throw new InvalidValueException("Invalid file size operator: $this->operator"),
-        };
+        }];
+    }
+
+    private function _excludesRanges(): bool
+    {
+        return in_array($this->operator, [self::OPERATOR_NE, self::OPERATOR_NOT_IN], true);
     }
 
     /**
@@ -164,15 +230,18 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * Returns the min and max bytes that [[value]] should actually represent, when the actual value is rounded to [[unit]].
+     * Returns the min and max bytes that a value should actually represent, when the actual value is rounded to [[unit]].
      *
-     * @return array
-     * @phpstan-return array<int,int>
+     * Bounds that don't fit in an integer are returned as floats.
+     *
+     * @phpstan-return array{int|float,int|float}
      */
-    private function _byteRange(): array
+    private function _byteRange(string $value): array
     {
+        $int = filter_var($value, FILTER_VALIDATE_INT);
+
         if ($this->unit === self::UNIT_B) {
-            return [(int)$this->value, (int)$this->value];
+            return $int !== false ? [$int, $int] : [ceil((float)$value), floor((float)$value)];
         }
 
         $multiplier = 1;
@@ -192,9 +261,43 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         }
 
         // 1 KB == 500 - 1,499 B
-        $maxDiff = $multiplier / 2;
-        $minBytes = (int)$this->value * $multiplier - $maxDiff;
-        $maxBytes = (int)$this->value * $multiplier + $maxDiff - 1;
+        $maxDiff = intdiv($multiplier, 2);
+
+        if ($int !== false && abs($int) < intdiv(PHP_INT_MAX, $multiplier)) {
+            $bytes = $int * $multiplier;
+            return [$bytes - $maxDiff, $bytes + $maxDiff - 1];
+        }
+
+        // Round off floating-point error, such as 2.007 * 1000 = 2007.0000000000002
+        $bytes = round((float)$value * $multiplier, 6);
+
+        return [ceil($bytes - $maxDiff), ceil($bytes + $maxDiff) - 1];
+    }
+
+    /**
+     * Limits a byte range to integers.
+     *
+     * Bounds beyond the integer limits are clamped to them, or give a range that no size falls within.
+     *
+     * @return array{int|null,int|null}
+     */
+    private function _intRange(int|float|null $minBytes, int|float|null $maxBytes): array
+    {
+        if (is_float($minBytes)) {
+            if ($minBytes >= (float)PHP_INT_MAX) {
+                return [1, 0];
+            }
+
+            $minBytes = $minBytes <= (float)PHP_INT_MIN ? PHP_INT_MIN : (int)$minBytes;
+        }
+
+        if (is_float($maxBytes)) {
+            if ($maxBytes <= (float)PHP_INT_MIN) {
+                return [1, 0];
+            }
+
+            $maxBytes = $maxBytes >= (float)PHP_INT_MAX ? PHP_INT_MAX : (int)$maxBytes;
+        }
 
         return [$minBytes, $maxBytes];
     }

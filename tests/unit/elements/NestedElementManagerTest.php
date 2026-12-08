@@ -38,9 +38,6 @@ use UnitTester;
  */
 class NestedElementManagerTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected Elements $elements;

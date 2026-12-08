@@ -30,9 +30,6 @@ use UnitTester;
  */
 class SecurityPolicyTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

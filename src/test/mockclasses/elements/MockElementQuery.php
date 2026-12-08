@@ -25,15 +25,11 @@ class MockElementQuery extends ElementQuery
 
     /**
      * The "elements" to return when invoking `one()` or `all()`
-     *
-     * @var array
      */
     protected array $returnValues = [];
 
     /**
      * The element query properties
-     *
-     * @var array
      */
     protected array $properties = [];
 
@@ -49,7 +45,6 @@ class MockElementQuery extends ElementQuery
      * Generate a more specific query class for the provided element type class.
      *
      * @param class-string<ElementInterface> $elementClass
-     * @return ElementQuery
      */
     public static function generateSpecificQueryClass(string $elementClass): ElementQuery
     {
@@ -78,8 +73,6 @@ class MockElementQuery extends ElementQuery
     /**
      * Set the return values.
      *
-     * @param array $values
-     * @return static
      */
     public function setReturnValues(array $values = []): static
     {
@@ -102,7 +95,6 @@ class MockElementQuery extends ElementQuery
      * Check if a property has been set already.
      *
      * @param string $name
-     * @return bool
      */
     public function __isset($name): bool
     {
@@ -125,7 +117,6 @@ class MockElementQuery extends ElementQuery
      *
      * @param string $name
      * @param array $params
-     * @return static
      */
     public function __call($name, $params): static
     {
@@ -137,7 +128,6 @@ class MockElementQuery extends ElementQuery
      * Return all the return values.
      *
      * @param mixed $db
-     * @return array
      */
     public function all($db = null): array
     {

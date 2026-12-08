@@ -56,8 +56,6 @@ class PruneRevisionsController extends Controller
 
     /**
      * Prunes excess element revisions.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

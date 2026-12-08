@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Rector\Config\RectorConfig;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
+use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -25,4 +26,8 @@ return RectorConfig::configure()
             __DIR__ . '/src/base/ApplicationTrait.php',
         ],
     ])
-    ->withPhpSets(php74: true);
+    ->withPhpSets(php74: true)
+    ->withTypeCoverageLevel(5)
+    ->withRules([
+        ClassOnObjectRector::class,
+    ]);

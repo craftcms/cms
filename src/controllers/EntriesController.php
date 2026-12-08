@@ -58,7 +58,6 @@ class EntriesController extends BaseEntriesController
      * Creates a new unpublished draft and redirects to its edit page.
      *
      * @param string|null $section The section’s handle
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -235,7 +234,6 @@ class EntriesController extends BaseEntriesController
      * Saves an entry.
      *
      * @param bool $duplicate Whether the entry should be duplicated
-     * @return Response|null
      * @throws ServerErrorHttpException if reasons
      * @throws ForbiddenHttpException
      */
@@ -375,7 +373,6 @@ class EntriesController extends BaseEntriesController
     /**
      * Get sections that we can move selected entries to and return the list html for the modal.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.3.0
      */
@@ -451,7 +448,6 @@ class EntriesController extends BaseEntriesController
     /**
      * Move entries to a new section.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.3.0
      */
@@ -534,7 +530,6 @@ class EntriesController extends BaseEntriesController
     /**
      * Fetches or creates an Entry.
      *
-     * @return Entry
      * @throws NotFoundHttpException if the requested entry cannot be found
      */
     private function _getEntryModel(): Entry
@@ -578,8 +573,6 @@ class EntriesController extends BaseEntriesController
 
     /**
      * Populates an Entry with post data.
-     *
-     * @param Entry $entry
      */
     private function _populateEntryModel(Entry $entry): void
     {

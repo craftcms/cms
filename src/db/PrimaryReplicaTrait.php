@@ -64,7 +64,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[enableReplicas]].
      *
-     * @return bool
      * @internal
      */
     public function getEnableReplicas(): bool
@@ -75,7 +74,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[enableReplicas]].
      *
-     * @param bool $value
      * @internal
      */
     public function setEnableReplicas(bool $value): void
@@ -86,7 +84,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[replicas]].
      *
-     * @return array
      * @internal
      */
     public function getReplicas(): array
@@ -97,7 +94,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[replicas]].
      *
-     * @param array $value
      * @internal
      */
     public function setReplicas(array $value): void
@@ -108,7 +104,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[replicaConfig]].
      *
-     * @return array
      * @internal
      */
     public function getReplicaConfig(): array
@@ -119,7 +114,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[replicaConfig]].
      *
-     * @param array $value
      * @internal
      */
     public function setReplicaConfig(array $value): void
@@ -130,7 +124,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[primaries]].
      *
-     * @return array
      * @internal
      */
     public function getPrimaries(): array
@@ -141,7 +134,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[primaries]].
      *
-     * @param array $value
      * @internal
      */
     public function setPrimaries(array $value): void
@@ -152,7 +144,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[primaryConfig]].
      *
-     * @return array
      * @internal
      */
     public function getPrimaryConfig(): array
@@ -163,7 +154,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[primaryConfig]].
      *
-     * @param array $value
      * @internal
      */
     public function setPrimaryConfig(array $value): void
@@ -174,7 +164,6 @@ trait PrimaryReplicaTrait
     /**
      * Returns the value of [[shufflePrimaries]].
      *
-     * @return bool
      * @internal
      */
     public function getShufflePrimaries(): bool
@@ -185,7 +174,6 @@ trait PrimaryReplicaTrait
     /**
      * Sets the value of [[shufflePrimaries]].
      *
-     * @param bool $value
      * @internal
      */
     public function setShufflePrimaries(bool $value): void
