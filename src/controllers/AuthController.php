@@ -18,6 +18,7 @@ use craft\web\Controller;
 use craft\web\View;
 use yii\base\InvalidConfigException;
 use yii\filters\RateLimiter;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
@@ -194,6 +195,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $authService = Craft::$app->getAuth();
         $options = $authService->getPasskeyCreationOptions(static::currentUser());
@@ -239,6 +241,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $credentials = $this->request->getRequiredBodyParam('credentials');
         $credentialName = $this->request->getBodyParam('credentialName');
@@ -272,6 +275,19 @@ class AuthController extends Controller
         return $this->asSuccess(Craft::t('app', 'Passkey deleted.'), [
             'tableHtml' => $this->passkeyTableHtml(),
         ]);
+    }
+
+    /**
+     * Throws a 403 error if the current user is being impersonated, so an impersonator
+     * can’t add a passkey that would let them sign in as the user later.
+     *
+     * @throws ForbiddenHttpException
+     */
+    private function requireNotImpersonating(): void
+    {
+        if (Craft::$app->getUser()->getImpersonator() !== null) {
+            throw new ForbiddenHttpException('Passkeys can’t be added while impersonating another user.');
+        }
     }
 
     private function passkeyTableHtml(): string
