@@ -499,6 +499,47 @@ it('keeps publishing due releases after an earlier one fails', function () {
         ->and(EntryElement::find()->id($laterDraft->getCanonicalId())->status(null)->one()->title)->toBe('Later change');
 });
 
+it('drops the missed publication time when a scheduled release fails, so it can be checked and published again', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+
+    $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
+    $draft->expiryDate = now()->addMinutes(3);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $item = $this->releases->attach($release, $draft, $this->actor);
+    $this->releases->schedule($release, now()->addMinute(), $this->actor);
+
+    Event::listen(DraftApplying::class, function (): void {
+        throw new RuntimeException('The member failed.');
+    });
+
+    Date::setTestNow('2026-10-01 12:05:00');
+    expect($this->releases->publishDue())->toBe(0);
+
+    $failed = $release->fresh();
+    expect($failed->status)->toBe(ReleaseStatus::Failed)
+        ->and($failed->publishedAt)->toBeNull()
+        ->and($this->releases->checkReadiness($failed, $this->actor)->itemWarnings[$item->id] ?? [])
+        ->toContain('This entry will be expired in at least one site at the release time.');
+
+    Date::setTestNow('2026-10-01 12:10:00');
+    expect($this->releases->hasDue())->toBeFalse()
+        ->and($this->releases->publishDue())->toBe(0)
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Failed);
+
+    $rescheduled = $this->releases->schedule($failed, now()->addMinute(), $this->actor);
+    expect($rescheduled->status)->toBe(ReleaseStatus::Scheduled)
+        ->and($rescheduled->publishedAt->equalTo(now()->addMinute()))->toBeTrue();
+
+    Event::forget(DraftApplying::class);
+    Date::setTestNow('2026-10-01 12:15:00');
+
+    expect($this->releases->publishDue())->toBe(1)
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Published)
+        ->and($release->fresh()->publishedAt->equalTo(now()))->toBeTrue()
+        ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Scheduled change');
+});
+
 it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function () {
     Date::setTestNow('2026-10-01 12:00:00');
 
@@ -623,6 +664,67 @@ it('checks readiness for drafts in a workflow section with the same number of qu
     }
 
     expect($queryCount())->toBe($count);
+});
+
+it('reports each readiness issue once for a draft in several sites', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    $sharedField = Field::factory()->create([
+        'handle' => 'sharedSummary',
+        'type' => PlainText::class,
+        'translationMethod' => 'none',
+    ]);
+    $translatedField = Field::factory()->create([
+        'handle' => 'translatedSummary',
+        'type' => PlainText::class,
+        'translationMethod' => 'site',
+    ]);
+    $entryType = EntryType::factory()->create();
+    $requiredFieldType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $sharedField->uid])->required(),
+        new CustomField(config: ['fieldUid' => $translatedField->uid])->required(),
+    ]))->create();
+    $section = Section::factory()->withEntryTypes($entryType, $requiredFieldType)->withSites($secondSite)->create();
+
+    // The shared field is blank in both sites, but the translated one only in the second site.
+    $invalidCanonical = EntryModel::factory()->forSection($section)->forEntryType($requiredFieldType)->createElement(['title' => 'Invalid entry']);
+    $invalidCanonical->setFieldValue('translatedSummary', 'Primary summary');
+    expect(Elements::saveElement($invalidCanonical, runValidation: false))->toBeTrue();
+    $invalidDraft = releaseDraft($invalidCanonical, 'Invalid draft', $this->actor);
+    $invalidDraftForSecondSite = EntryElement::find()->draftId($invalidDraft->draftId)->siteId($secondSite->id)->status(null)->one();
+    $invalidDraftForSecondSite->setFieldValue('translatedSummary', '');
+    expect(Elements::saveElement($invalidDraftForSecondSite, runValidation: false))->toBeTrue();
+
+    $pendingCanonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Pending entry']);
+    $pendingDraft = releaseDraft($pendingCanonical, 'Pending later', $this->actor);
+    $pendingDraft->postDate = now()->addDay();
+    expect(Elements::saveElement($pendingDraft))->toBeTrue();
+
+    $expiredCanonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Expired entry']);
+    $expiredDraft = releaseDraft($expiredCanonical, 'Expired already', $this->actor);
+    $expiredDraft->postDate = now()->subDays(2);
+    $expiredDraft->expiryDate = now()->subDay();
+    expect(Elements::saveElement($expiredDraft))->toBeTrue();
+
+    $release = $this->releases->create('Multi-site release', null, $this->actor);
+    $pendingItem = $this->releases->attach($release, $pendingDraft, $this->actor);
+    $expiredItem = $this->releases->attach($release, $expiredDraft, $this->actor);
+    $invalidItem = $this->releases->attach($release, $invalidDraft, $this->actor);
+
+    expect(EntryElement::find()->draftId($pendingDraft->draftId)->site('*')->status(null)->count())->toBe(2);
+
+    $readiness = $this->releases->checkReadiness($release, $this->actor);
+
+    expect($readiness->itemWarnings[$pendingItem->id])->toBe(['This entry will remain pending in at least one site at the release time.'])
+        ->and($readiness->itemWarnings[$expiredItem->id])->toBe(['This entry will be expired in at least one site at the release time.'])
+        ->and($readiness->itemErrors[$invalidItem->id])->toEqualCanonicalizing([
+            "The {$sharedField->name} field is required.",
+            "The {$sharedField->name} field must be a string.",
+            "The {$translatedField->name} field is required.",
+            "The {$translatedField->name} field must be a string.",
+        ]);
 });
 
 function releaseDraft(EntryElement $canonical, string $title, User $actor): EntryElement

@@ -79,6 +79,7 @@
 - Fixed an error that occurred when saving an entry type with an invalid color. ([#21385](https://github.com/craftcms/cms/pull/21385))
 - Fixed a bug where the Updates utility didn’t mark critical releases. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21366](https://github.com/craftcms/cms/pull/21366))
+- Fixed a bug where scheduled releases kept their missed publication date after failing to publish. ([#21544](https://github.com/craftcms/cms/pull/21544))
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21323](https://github.com/craftcms/cms/pull/21323))
 - Corrected the `backups.restoreCommand` documentation to use `{file}` for the backup file path. ([#21399](https://github.com/craftcms/cms/pull/21399))
@@ -175,6 +176,13 @@
 - Fixed a bug where comment mention emails for elements without a control panel edit page failed and were retried. ([#21524](https://github.com/craftcms/cms/pull/21524))
 - Fixed a bug where existing assets could be saved with titles longer than 255 characters, or with emoji on databases that don’t support them. ([#21531](https://github.com/craftcms/cms/pull/21531))
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
+- Fixed a bug where release screens listed a multi-site draft’s warnings and validation errors once per site. ([#21541](https://github.com/craftcms/cms/pull/21541))
+- Fixed a bug where searching the Releases index was case-sensitive on PostgreSQL. ([#21542](https://github.com/craftcms/cms/pull/21542))
+- Fixed a bug where restoring an Eloquent element with the `Keep` trash behavior didn’t restore its soft-deleted model. ([#21546](https://github.com/craftcms/cms/pull/21546))
+- Fixed a bug where Eloquent elements were labeled and searchable by their model’s `name` or `title` column even when the model hid it. ([#21551](https://github.com/craftcms/cms/pull/21551))
+- Fixed a bug where the command palette didn’t offer to schedule failed releases. ([#21547](https://github.com/craftcms/cms/pull/21547))
+- Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21550](https://github.com/craftcms/cms/pull/21550))
+- Fixed bugs where entry and address “Field” condition rules listed the wrong elements. ([#21539](https://github.com/craftcms/cms/pull/21539))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
@@ -362,7 +370,7 @@
 - Fixed a bug where `craft:users:create` could create users with a username or email that was already taken. ([#21040](https://github.com/craftcms/cms/issues/21040), [#21052](https://github.com/craftcms/cms/pull/21052))
 - Fixed a bug where users who were required to set up two-step verification couldn’t load the setup screen’s methods or log out. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where users without control panel access couldn’t set up two-step verification when required. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
 - Fixed a bug where two-step verification setup slideouts didn’t show their success state or refresh the method list after verifying an authenticator app. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the two-step verification setup screen showed raw HTML instead of the action menu buttons for active methods. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the two-step verification setup screen was unstyled. ([#21225](https://github.com/craftcms/cms/pull/21225))

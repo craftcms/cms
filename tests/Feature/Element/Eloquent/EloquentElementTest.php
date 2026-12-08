@@ -42,6 +42,7 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
@@ -198,6 +199,17 @@ it('labels and searches elements by a title column', function () {
 
     expect(TestArticleElement::findForModel($article)->getUiLabel())->toBe('Notes on the Analytical Engine')
         ->and(TestArticleElement::find()->search('Analytical')->count())->toBe(1);
+});
+
+it('neither labels nor searches elements by a hidden title column', function () {
+    app(EloquentElements::class)->register(TestHiddenTitleArticleElement::class);
+
+    $article = TestHiddenTitleArticle::create(['title' => 'Notes on the Analytical Engine', 'enabled' => true, 'body' => 'Bernoulli numbers']);
+    $element = TestHiddenTitleArticleElement::findForModel($article);
+
+    expect($element->getUiLabel())->not->toContain('Analytical')
+        ->and(TestHiddenTitleArticleElement::find()->search('Analytical')->count())->toBe(0)
+        ->and(TestHiddenTitleArticleElement::find()->search('Bernoulli')->count())->toBe(1);
 });
 
 it('syncs a model touched by a related model', function () {
@@ -575,6 +587,22 @@ describe('models that are kept while their element is trashed', function () {
         app(HardDeleteElements::class)();
 
         expect(TestKeptCustomer::count())->toBe(0);
+    });
+
+    it('restores a soft-deleted model with its element, and the element with the model', function () {
+        app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
+
+        $ada = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+        $ada->delete();
+        Elements::restoreElement(TestKeptSoftDeletingCustomerElement::findForModel($ada));
+
+        $grace = TestKeptSoftDeletingCustomer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
+        $grace->delete();
+        $grace->restore();
+
+        expect(TestKeptSoftDeletingCustomer::withTrashed()->find($ada->id)->trashed())->toBeFalse()
+            ->and(TestKeptSoftDeletingCustomerElement::findForModel($ada)->trashed)->toBeFalse()
+            ->and(TestKeptSoftDeletingCustomerElement::findForModel($grace)->trashed)->toBeFalse();
     });
 });
 
@@ -955,6 +983,36 @@ class TestKeptCustomerElement extends EloquentElement
     }
 }
 
+class TestKeptSoftDeletingCustomer extends Model
+{
+    use SoftDeletes;
+
+    #[Override]
+    protected $table = 'customers';
+
+    #[Override]
+    protected $fillable = ['name', 'email', 'company'];
+}
+
+/** @extends EloquentElement<TestKeptSoftDeletingCustomer> */
+class TestKeptSoftDeletingCustomerElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-kept-soft-deleting-customer';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestKeptSoftDeletingCustomer::class;
+    }
+
+    public static function trashBehavior(): ModelTrashBehavior
+    {
+        return ModelTrashBehavior::Keep;
+    }
+}
+
 enum TestCustomerTier: string
 {
     case Gold = 'gold';
@@ -1158,6 +1216,26 @@ class TestArticleElement extends EloquentElement
     public static function modelClass(): string
     {
         return TestArticle::class;
+    }
+}
+
+class TestHiddenTitleArticle extends TestArticle
+{
+    #[Override]
+    protected $hidden = ['title'];
+}
+
+/** @extends EloquentElement<TestHiddenTitleArticle> */
+class TestHiddenTitleArticleElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-hidden-title-article';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestHiddenTitleArticle::class;
     }
 }
 
