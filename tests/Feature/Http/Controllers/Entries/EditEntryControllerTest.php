@@ -756,7 +756,7 @@ it('reports whether a released draft blocks its release', function () {
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The title field is required.'])->etc());
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The Title field is required.'])->etc());
 });
 
 it('keeps draft actions visible and disables applying until workflow approval', function () {

@@ -59,7 +59,7 @@
       ? [
           {
             label: t('Remove'),
-            icon: 'trash',
+            icon: 'xmark',
             variant: 'danger',
             disabled: mutating.value,
             onClick: deleteComment,

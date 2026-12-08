@@ -223,6 +223,17 @@ class AssetImporter extends ElementImporter
             if ($suggestedFilename !== $attributes['filename'] && (! $element->id || $attributes['filename'] !== $element->getFilename())) {
                 $attributes['filename'] = $suggestedFilename;
             }
+
+            // Asset::setAttributesFromRequest() drops `filename`, so set it here: directly on a new asset, and via `newFilename` to rename an existing one
+            if ($element->id === null) {
+                $element->setFilename($attributes['filename']);
+                // beforeSave() sets the kind from the filename, but a preview validates the asset without saving it
+                $element->kind = AssetsHelper::getFileKindByExtension($attributes['filename']);
+            } else {
+                $element->newFilename = $attributes['filename'];
+            }
+
+            unset($attributes['filename']);
         }
 
         // assets don't take a filename like their other attributes: a new one is given it,
@@ -238,6 +249,11 @@ class AssetImporter extends ElementImporter
         }
 
         parent::setAttributesForImport($element, $attributes, $data);
+
+        // beforeSave() titles a new asset after its filename, but a preview shows the asset without saving it
+        if ($element->id === null && ! $element->title && $element->getFilename() !== '') {
+            $element->title = AssetsHelper::filename2Title(pathinfo($element->getFilename(), PATHINFO_FILENAME));
+        }
     }
 
     /**

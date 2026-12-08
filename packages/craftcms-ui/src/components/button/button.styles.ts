@@ -101,6 +101,10 @@ export default css`
     width: auto;
     min-height: var(--_height);
     min-width: var(--c-button-width, var(--c-size-control-md));
+    /* The min-width above replaces a flex item's automatic minimum, so without
+       this the button would shrink past its nowrap label, like a native button
+       never does. */
+    flex-shrink: 0;
     white-space: nowrap;
     border-width: var(--_border-width);
     border-style: var(--c-button-border-style, solid);

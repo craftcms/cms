@@ -134,6 +134,37 @@ it.each([
   }
 );
 
+describe('in a flex row', () => {
+  it('keeps its padding beside text that could take its space', async () => {
+    const row = document.createElement('div');
+    row.style.cssText = [
+      'display: flex',
+      'width: 200px',
+      'font: 16px/normal sans-serif',
+      '--c-size-control-md: 34px',
+      '--c-form-control-spacing-inline: 12px',
+    ].join(';');
+    const description = document.createElement('p');
+    description.textContent =
+      'Use an authenticator app to verify your identity, then come back here.';
+    const button = document.createElement('craft-button') as CraftButton;
+    button.style.boxSizing = 'border-box';
+    button.textContent = 'Set up';
+    row.append(description, button);
+    document.body.append(row);
+    await button.updateComplete;
+
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const label = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+
+    // 12px of padding inside a 1px border
+    expect(label.left - box.left).toBeCloseTo(13, 0);
+    expect(box.right - label.right).toBeCloseTo(13, 0);
+  });
+});
+
 describe('flush', () => {
   /**
    * A button at the top-left corner of a container, with the tokens and

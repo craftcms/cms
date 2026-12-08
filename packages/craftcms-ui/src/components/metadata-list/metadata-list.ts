@@ -57,7 +57,7 @@ export default class CraftMetadataList extends LitElement {
 
         craft-metadata-list dt {
           font-size: var(--c-text-sm);
-          font-weight: var(--font-weight-bold, 700);
+          font-weight: 600;
         }
 
         craft-metadata-list dd {

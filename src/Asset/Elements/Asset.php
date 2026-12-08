@@ -3222,7 +3222,8 @@ CSS,
                 ->required()
                 ->control(
                     Text::make('newFilename')
-                        ->value($this->_filename)
+                        // a new asset, such as the blank one an import preview compares against, has no filename yet
+                        ->value($this->_filename ?? null)
                         ->mode($static ? ControlMode::Disabled : ControlMode::Editable),
                 ),
             ...parent::metaFieldsNodes($static),

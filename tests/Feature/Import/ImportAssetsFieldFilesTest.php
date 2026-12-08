@@ -257,6 +257,23 @@ it('previews a file once per upload the import would make for it', function (str
     'using the existing file' => ['useExisting', 1],
 ]);
 
+it('previews an imported entry as unchanged when a local file it was given doesn’t exist', function () {
+    $data = [
+        'title' => 'imported entry',
+        'sectionId' => $this->section->handle,
+        'typeId' => $this->entryType->handle,
+        'matchCriteria' => ['title' => 'title'],
+        'myAssets' => ["$this->sourceDir/missing.png"],
+    ];
+    $this->import->importItem($this->importer, $data);
+
+    $preview = $this->import->previewItem($this->importer, $data);
+
+    expect(($this->entry)('imported entry')->getFieldValue('myAssets')->count())->toBe(0)
+        ->and($preview->result)->toBe(ItemPreviewResult::Unchanged)
+        ->and($preview->element->getFieldValue('myAssets')->count())->toBe(0);
+});
+
 it('previews a URL with no extension in a field limited to some kinds of file, whose kind the import finds out', function () {
     $field = Fields::getLayoutById($this->entryType->fieldLayoutId)->getFieldByHandle('myAssets');
     $field->setSelectionCondition([

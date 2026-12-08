@@ -519,17 +519,21 @@ class AssetsHelper
      * radius, outline and shadow are in pixels, so they look the same at any
      * size. The outline's outer corners match the image thumbnails and chips
      * around it, through `--c-thumbnail-image-radius`.
+     *
+     * An empty extension, for files without one, returns the paper without a label.
      */
     public static function iconSvg(string $extension, ?bool $dark = null): string
     {
-        if (! preg_match('/^\w+$/', $extension)) {
-            throw new InvalidArgumentException("$extension isn’t a valid file extension.");
-        }
+        if ($extension !== '') {
+            if (! preg_match('/^\w+$/', $extension)) {
+                throw new InvalidArgumentException("$extension isn’t a valid file extension.");
+            }
 
-        $path = Path::assetsIcons(strtolower($extension));
+            $path = Path::assetsIcons(strtolower($extension));
 
-        if (file_exists($path)) {
-            return $path;
+            if (file_exists($path)) {
+                return $path;
+            }
         }
 
         $dark ??= Theme::resolveFor(currentUserElement()) === Theme::Dark;

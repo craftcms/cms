@@ -512,7 +512,7 @@ Legacy compat styles
     height: calc(var(--c-size-header) + 1px);
     background-color: var(--c-surface-default);
     cursor: default;
-    font-weight: 700;
+    font-weight: 600;
     vertical-align: middle;
     white-space: nowrap;
     width: auto;
@@ -527,7 +527,7 @@ Legacy compat styles
 
   /* A step below the column headers' weight, as in `.cp-table`. */
   table.data tbody th {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
   }
 
   /* Shrink-to-content columns — action buttons, checkboxes. Legacy markup marks
@@ -558,7 +558,7 @@ Legacy compat styles
 
   table.collapsed tbody [data-title]::before {
     content: attr(data-title) ': ';
-    font-weight: 700;
+    font-weight: 600;
     margin-inline-end: 5px;
   }
 
@@ -666,6 +666,10 @@ Message pages
   display: grid;
   place-content: center;
   grid-template-columns: min(100%, 20rem);
+}
+
+.message--wide {
+  grid-template-columns: min(100%, 36rem);
 }
 
 .modal {

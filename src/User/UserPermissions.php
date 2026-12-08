@@ -1004,11 +1004,10 @@ class UserPermissions
         }
 
         return $permissions->map(function (Permission $permission) use ($currentUser, $user) {
-            if ($currentUser !== null && ! Gate::check($permission->key)) {
-                return null;
-            }
-
-            if ($user !== null && ! $user->can($permission->key)) {
+            if (
+                ! ($currentUser !== null && Gate::check($permission->key)) &&
+                ! ($user !== null && $user->can($permission->key))
+            ) {
                 return null;
             }
 

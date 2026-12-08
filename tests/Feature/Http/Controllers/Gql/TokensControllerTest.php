@@ -3,17 +3,19 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Http\Controllers\Gql\TokensController;
-use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Inertia\Testing\AssertableInertia;
 
@@ -234,7 +236,7 @@ it('saves, updates, reveals, generates, and deletes tokens', function () {
         ->and($token?->accessToken)->toBe('api-token-2')
         ->and($token?->enabled)->toBeFalse()
         ->and($token?->schemaId)->toBe($updatedSchema->id)
-        ->and($token?->expiryDate?->getTimestamp())->toBe(DateTimeHelper::toDateTime('2026-12-31 15:30')?->getTimestamp());
+        ->and($token?->expiryDate?->getTimestamp())->toBe(new DateTimeImmutable('2026-12-31 15:30', new DateTimeZone(Cms::timezone()))->getTimestamp());
 
     patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
         'name' => 'Updated API Token',
@@ -259,6 +261,26 @@ it('saves, updates, reveals, generates, and deletes tokens', function () {
     deleteJson(action([TokensController::class, 'destroy'], ['tokenId' => $token->id]))->assertOk();
 
     expect(Gql::getTokenById($token->id))->toBeNull();
+});
+
+it('keeps the expiry date when saving the edit page unchanged in a non-UTC time zone', function () {
+    Users::saveUserPreferences(User::findOne(), ['timeZone' => 'America/New_York']);
+    $token = createTokenForTokensControllerTest(overrides: [
+        'expiryDate' => new DateTimeImmutable('2026-12-31T12:00:00+00:00'),
+    ]);
+
+    $props = get(action([TokensController::class, 'edit'], ['tokenId' => $token->id]))->inertiaProps('token');
+
+    expect($props['expiryDate'])->toBe('2026-12-31T07:00');
+
+    patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
+        'name' => $props['name'],
+        'enabled' => $props['enabled'],
+        'schema' => $props['schemaId'],
+        'expiryDate' => $props['expiryDate'],
+    ])->assertOk();
+
+    expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->value('expiryDate'))->toBe('2026-12-31 12:00:00');
 });
 
 it('redirects to the saved token edit page when saving and continuing', function () {

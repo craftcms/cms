@@ -12,7 +12,6 @@ use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Validation\AssetRules;
-use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
@@ -787,7 +786,6 @@ class Assets extends BaseRelationField
     {
         try {
             $folder = $this->_uploadFolder($element, false, false);
-            SessionAuth::authorize('saveAssets:'.$folder->getVolume()->uid);
         } catch (InvalidFsException|InvalidSubpathException) {
             // An unconfigured or broken location is reported by uiWarning(), and only matters when it's
             // the one place assets can be selected from.

@@ -26,6 +26,8 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields as FieldsService;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
+use CraftCms\Cms\Tests\TestClasses\Route\ProjectConfigRouteController;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
@@ -158,6 +160,23 @@ it('manages workflows, keeping stages that aren’t replaced', function (): void
 
     expect(Section::query()->find($section['id'])->workflowId)->toBeNull()
         ->and(($this->operate)('delete', 'workflows', ['identifier' => ['uid' => $created['uid']]]))->toBe(['type' => 'workflows', 'deleted' => true]);
+});
+
+it('sets and returns section site settings routes', function (): void {
+    $entryType = ($this->operate)('create', 'entry-types', ['attributes' => ['name' => 'Article', 'handle' => 'article']])['item'];
+    $siteId = Sites::getPrimarySite()->id;
+    $section = ($this->operate)('create', 'sections', ['attributes' => [
+        'name' => 'News',
+        'handle' => 'news',
+        'entryTypes' => [$entryType['id']],
+        'siteSettings' => [['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'news/{slug}', 'route' => ConfiguredEntryController::class.'::show']],
+    ]])['item'];
+    $updated = ($this->operate)('update', 'sections', ['identifier' => ['id' => $section['id']], 'attributes' => [
+        'siteSettings' => [['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'news/{slug}', 'template' => 'news/_entry']],
+    ]])['item'];
+
+    expect($section['siteSettings'][0])->toMatchArray(['route' => ConfiguredEntryController::class.'@show', 'template' => null])
+        ->and($updated['siteSettings'][0])->toMatchArray(['route' => null, 'template' => 'news/_entry']);
 });
 
 it('explains that workflows require Craft Pro', function (): void {
@@ -376,6 +395,20 @@ it('accepts route URI lookups and preserves omitted route attributes while clear
         'template' => 'news/_entry',
         'siteUid' => null,
     ])->and($fetched)->toBe($updated);
+
+    $controller = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['route' => ProjectConfigRouteController::class.'@archive'],
+    ])['item'];
+    $template = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['template' => 'news/_entry'],
+    ])['item'];
+
+    expect($controller)->toMatchArray(['route' => ProjectConfigRouteController::class.'@archive', 'uriParts' => ['blog/', ['slug', '[^/]+']]])
+        ->and($controller)->not->toHaveKey('template')
+        ->and($template)->toMatchArray(['template' => 'news/_entry'])
+        ->and($template)->not->toHaveKey('route');
 
     ($this->operate)('delete', 'routes', ['identifier' => ['uri' => 'blog/{slug}']]);
     expect(($this->operate)('list', 'routes')['count'])->toBe(0);

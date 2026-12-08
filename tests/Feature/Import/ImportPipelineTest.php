@@ -331,6 +331,7 @@ it('skips the first chunk of a step whose source is invalid', function () {
 it('doesn’t check the step’s source again in later chunks', function () {
     Storage::fake(Cms::config()->getImportDisk());
     Event::fake([ImportChunkStarted::class]);
+    Event::listen(ItemImporting::class, fn (ItemImporting $event) => $event->isValid = false);
     $this->importPlan->steps[0]->batchSize(1);
 
     [$job, $batch] = new ImportJob($this->importPlan, 'step-1', 'run-id')->withFakeBatch();

@@ -213,6 +213,26 @@ it('keeps OAuth on the control panel’s own domain without a control panel trig
     }
 });
 
+it('renders the endpoint page and consent screen as control panel pages without a control panel trigger', function (): void {
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    Cms::config()->routing->cpTrigger = null;
+
+    try {
+        enableMcp(['route' => '/mcp', 'authorizationRoute' => '/mcp/auth']);
+        $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+        $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+
+        $this->get('/mcp', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+        $this->get(route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId)))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('accessOptions'));
+    } finally {
+        Cms::config()->routing->cpTrigger = $cpTrigger;
+    }
+});
+
 it('challenges requests without access tokens when the OAuth signing keys are missing', function (array $headers): void {
     config()->set('passport.private_key');
     config()->set('passport.public_key');
@@ -483,7 +503,7 @@ it('requires write access for upload sessions', function (array $scopes, int $st
 
     Passport::actingAs($user, $scopes, 'craft-mcp');
 
-    $this->getJson($upload['urls']['status'])->assertStatus($status);
+    $this->getJson(route('craft.mcp.uploads.status', ['upload' => $upload['id']]))->assertStatus($status);
 })->with([
     'read' => [['mcp:read'], 403],
     'write' => [['mcp:write'], 200],

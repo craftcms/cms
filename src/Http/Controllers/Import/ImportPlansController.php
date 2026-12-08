@@ -514,6 +514,7 @@ class ImportPlansController
             'result' => $preview->result->value,
             'title' => ImportPreviews::itemTitle($preview->element),
             'errors' => $preview->errors,
+            'alwaysSaved' => $preview->alwaysSaved,
             'comparison' => null,
         ];
         $element = $preview->element;
@@ -531,7 +532,7 @@ class ImportPlansController
         // the import makes the changes
         $comparison = $comparisons->compareElements($from, $element, ['from' => false, 'to' => true], [
             'to' => ElementImporter::errorsByField($element),
-        ], showRequired: true);
+        ], showRequired: true, info: true);
         $side = fn (string $label, mixed $ui): array => [
             'label' => $label,
             'edited' => false,

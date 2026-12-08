@@ -794,7 +794,7 @@ describe('SlideoutHost', () => {
     expect(slideoutPanels()).toHaveLength(0);
     expect(element.isConnected).toBe(true);
     expect(element.inert).toBe(true);
-    expect(element.style.insetInlineStart).toBe('100vw');
+    expect(element.style.getPropertyValue('--slideout-offset')).toBe('100vw');
 
     finish();
     await finished;
@@ -1436,7 +1436,7 @@ describe('SlideoutPanel', () => {
     });
   });
 
-  it('offers the same Save menu as a full page', async () => {
+  it('offers only "Save and continue editing" in the Save menu', async () => {
     const onSave = vi.fn();
 
     const Page = defineComponent({
@@ -1449,7 +1449,11 @@ describe('SlideoutPanel', () => {
           errors: [],
           globalErrors: [],
         };
-        useAppLayout({form, onSave});
+        useAppLayout({
+          form,
+          onSave,
+          formActions: [{label: 'Save and add another', onClick: vi.fn()}],
+        });
 
         return () => h('div');
       },
@@ -1458,14 +1462,12 @@ describe('SlideoutPanel', () => {
     const {instance} = await mountPanel(Page);
     await nextTick();
 
-    const continueEditing = saveMenu.actions?.find(
-      (action) => action.label === 'Save and continue editing'
-    );
-
-    expect(continueEditing).toBeDefined();
+    expect(saveMenu.actions?.map((action) => action.label)).toEqual([
+      'Save and continue editing',
+    ]);
 
     // Saves without closing: in a slideout, that's what `redirect: false` means.
-    continueEditing!.onClick!();
+    saveMenu.actions?.[0]?.onClick?.();
 
     expect(onSave).toHaveBeenCalledWith({redirect: false});
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);

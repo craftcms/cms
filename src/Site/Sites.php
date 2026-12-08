@@ -831,9 +831,6 @@ class Sites
         // Refresh sites
         $this->refreshSites();
 
-        // Invalidate all element caches
-        $this->elementCaches->invalidateAll();
-
         // Was this the current site?
         if (isset($this->currentSite) && $this->currentSite->id === $site->id) {
             $this->setCurrentSite($this->primarySite);

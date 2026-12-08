@@ -131,6 +131,30 @@ test('getAssignablePermissions includes existing recipient permissions without a
     expect($permissions)->toContain('accessSiteWhenSystemIsOff');
 });
 
+test('getAssignablePermissions includes permissions held by either the current user or the recipient', function () {
+    $currentUser = CraftCms\Cms\User\Models\User::factory()->create();
+    $this->userPermissions->saveUserPermissions($currentUser->id, ['accessCp', 'viewUsers', 'editUsers', 'registerUsers', 'assignUserPermissions']);
+
+    $recipient = CraftCms\Cms\User\Models\User::factory()->create();
+    $this->userPermissions->saveUserPermissions($recipient->id, ['accessSiteWhenSystemIsOff']);
+
+    actingAs($currentUser->asElement());
+
+    $queue = $this->userPermissions
+        ->getAssignablePermissions($recipient->asElement())
+        ->flatMap(fn (PermissionGroup $group) => $group->permissions);
+    $keys = [];
+
+    while ($permission = $queue->shift()) {
+        $keys[] = $permission->key;
+        $queue = $queue->merge($permission->nested);
+    }
+
+    expect($keys)
+        ->toContain('accessCp', 'viewUsers', 'editUsers', 'registerUsers', 'assignUserPermissions', 'accessSiteWhenSystemIsOff')
+        ->not->toContain('deleteUsers', 'moderateUsers');
+});
+
 test('getPermissionsByGroupId & doesGroupHavePermission', function () {
     $group = UserGroup::factory()->create();
 
@@ -176,6 +200,40 @@ test('saveGroupPermissions saves the Team group’s config with its permissions'
         'name' => $group->name,
         'permissions' => ['viewUsers'],
     ]);
+});
+
+test('rebuilding the project config sorts group permissions like saving them does', function () {
+    $group = UserGroup::factory()->create()->refresh();
+    $path = ProjectConfig::PATH_USER_GROUPS.'.'.$group->uid.'.permissions';
+    $now = now();
+
+    foreach (['viewusers', 'editusers', 'accesscp'] as $name) {
+        $permissionId = DB::table(Table::USERPERMISSIONS)->where('name', $name)->value('id')
+            ?? DB::table(Table::USERPERMISSIONS)->insertGetId([
+                'name' => $name,
+                'dateCreated' => $now,
+                'dateUpdated' => $now,
+                'uid' => Str::uuid(),
+            ]);
+
+        DB::table(Table::USERPERMISSIONS_USERGROUPS)->insert([
+            'permissionId' => $permissionId,
+            'groupId' => $group->id,
+            'dateCreated' => $now,
+            'dateUpdated' => $now,
+            'uid' => Str::uuid(),
+        ]);
+    }
+
+    $this->userPermissions->reset();
+    expect($this->userPermissions->getPermissionsByGroupId($group->id)->all())
+        ->toBe(['viewUsers', 'editUsers', 'accessCp']);
+
+    app(ProjectConfig::class)->rebuild();
+    expect(app(ProjectConfig::class)->get($path))->toBe(['accessCp', 'editUsers', 'viewUsers']);
+
+    $this->userPermissions->saveGroupPermissions($group->id, ['viewUsers', 'editUsers', 'accessCp']);
+    expect(app(ProjectConfig::class)->get($path))->toBe(['accessCp', 'editUsers', 'viewUsers']);
 });
 
 test('getPermissionsByUserId & doesUserHavePermission', function () {

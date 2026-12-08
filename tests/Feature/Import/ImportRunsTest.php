@@ -16,6 +16,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
@@ -79,19 +80,21 @@ it('keeps only the latest runs of each plan', function () {
     $other = new ImportPlanData(['editable' => true])->name('Other')->handle('other')
         ->steps([new SystemMessageImporter(['source' => 'tests/Fixtures/Import/system-messages.json'])]);
     app(ImportPlans::class)->saveImportPlan($other);
-    $this->runs->start($other, 'other-run', null, null);
+    $otherRunId = (string) Str::uuid();
+    $this->runs->start($other, $otherRunId, null, null);
+    $runIds = array_map(fn () => (string) Str::uuid(), range(1, ImportRuns::MAX_RUNS_PER_PLAN + 2));
 
-    foreach (range(1, ImportRuns::MAX_RUNS_PER_PLAN + 2) as $i) {
+    foreach ($runIds as $runId) {
         Date::setTestNow(Date::now()->addMinute());
-        $this->runs->start($this->importPlan, "run-$i", null, null);
+        $this->runs->start($this->importPlan, $runId, null, null);
     }
 
     $uids = ImportRun::query()->where('planUid', $this->importPlan->uid)->pluck('uid');
 
     expect($uids)->toHaveCount(ImportRuns::MAX_RUNS_PER_PLAN)
-        ->not->toContain('run-1', 'run-2')
-        ->toContain('run-27')
-        ->and(ImportRun::query()->where('uid', 'other-run')->exists())->toBeTrue();
+        ->not->toContain($runIds[0], $runIds[1])
+        ->toContain(end($runIds))
+        ->and(ImportRun::query()->where('uid', $otherRunId)->exists())->toBeTrue();
 });
 
 it('shows a run that let go of its plan without finishing as failed, and fails it for good once the plan runs again', function () {

@@ -112,7 +112,6 @@ readonly class RemoteFileDownloader
                     },
                     'curl' => [
                         CURLOPT_RESOLVE => $curlResolve,
-                        CURLOPT_MAXFILESIZE_LARGE => $maxBytes,
                     ],
                 ])
                 ->get($url);

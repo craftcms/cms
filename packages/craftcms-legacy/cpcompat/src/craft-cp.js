@@ -983,7 +983,7 @@ Craft.CP = Garnish.Base.extend(
         message,
         Object.assign(
           {
-            icon: 'check',
+            icon: 'circle-check',
             iconLabel: Craft.t('app', 'Success'),
           },
           settings
@@ -1351,7 +1351,9 @@ Craft.CP = Garnish.Base.extend(
 
     _getUpdates: function (includeDetails) {
       return new Promise((resolve, reject) => {
-        Craft.sendApiRequest('GET', 'updates')
+        Craft.sendApiRequest('GET', 'updates', {
+          params: {includeSecurityAdvisories: 1},
+        })
           .then((updates) => {
             this._cacheUpdates(updates, includeDetails)
               .then((data) => {

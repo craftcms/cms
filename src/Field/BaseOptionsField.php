@@ -620,7 +620,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
 
                 if (Collection::make($options)->contains(fn (OptionData $option) => ! $option->valid)) {
                     $fail(t('{attribute} is invalid.', [
-                        'attribute' => t($this->name, category: 'site'),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

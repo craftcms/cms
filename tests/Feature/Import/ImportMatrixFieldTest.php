@@ -111,8 +111,8 @@ it('files a block’s errors under its field, saying which block they’re about
         ['type' => 'thirdEt', 'fields' => ['plainText' => 'bar']],
     ]));
 
-    expect($preview->errors)->toBe(['My Matrix › Third ET 2: The title field is required.'])
-        ->and(ElementImporter::errorsByField($preview->element))->toBe(['myMatrix' => ['Third ET 2: The title field is required.']]);
+    expect($preview->errors)->toBe(['My Matrix › Third ET 2: The Title field is required.'])
+        ->and(ElementImporter::errorsByField($preview->element))->toBe(['myMatrix' => ['Third ET 2: The Title field is required.']]);
 });
 
 it('shows a block’s errors on the block’s own field when its blocks are shown inline', function () {
@@ -129,7 +129,7 @@ it('shows a block’s errors on the block’s own field when its blocks are show
 
     expect($ui->errors)->toBe([[
         'path' => ['to', 'fields', 'myMatrix', 'entries', $block, 'title'],
-        'messages' => ['The title field is required.'],
+        'messages' => ['The Title field is required.'],
     ]]);
 });
 

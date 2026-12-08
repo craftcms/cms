@@ -6,6 +6,7 @@ use CraftCms\Cms\Http\Controllers\Utilities\ProjectConfigController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 use function CraftCms\Cms\t;
@@ -71,6 +72,19 @@ it('reports when the project config files can’t be written', function () {
             ->assertCpMessage('error', t('Project config YAML files can’t be written in this environment.'));
     } finally {
         File::delete($blocker);
+    }
+});
+
+it('reports when another process is changing the project config', function () {
+    $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        post(action([ProjectConfigController::class, 'discard']))
+            ->assertRedirectBack()
+            ->assertCpMessage('error', 'Project config is being modified by another process.');
+    } finally {
+        $lock->release();
     }
 });
 

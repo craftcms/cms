@@ -802,15 +802,17 @@ it('gives a plan’s edit page the runs before its latest, and how many it has',
     ($this->createImportPlan)('Alpha', 'alpha');
     $importPlan = app(ImportPlans::class)->getImportPlanByHandle('alpha');
 
-    foreach (range(1, 5) as $i) {
-        app(ImportRuns::class)->start($importPlan, "run-$i", null, null);
+    $runIds = array_map(fn () => (string) Str::uuid(), range(1, 5));
+
+    foreach ($runIds as $runId) {
+        app(ImportRuns::class)->start($importPlan, $runId, null, null);
     }
 
     get(route('craft.cp.import.edit', ['handle' => 'alpha']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('import/Edit')
-            ->where('runState.id', 'run-5')
-            ->where('earlierRuns', fn ($runs) => collect($runs)->pluck('id')->all() === ['run-4', 'run-3', 'run-2'])
+            ->where('runState.id', $runIds[4])
+            ->where('earlierRuns', fn ($runs) => collect($runs)->pluck('id')->all() === [$runIds[3], $runIds[2], $runIds[1]])
             ->where('runs.count', 5)
             ->where('runs.url', route('craft.cp.import.activity.index', ['plan' => 'alpha'])));
 });
@@ -820,7 +822,8 @@ it('shows a plan registered in code on a read-only page, with its runs and nothi
     $imports->register('registeredImport', fn () => new ImportPlanData()
         ->name('Registered Import')
         ->steps([($this->entryStep)()]));
-    app(ImportRuns::class)->start($imports->getImportPlanByHandle('registeredImport'), 'registered-run', null, null);
+    $runId = (string) Str::uuid();
+    app(ImportRuns::class)->start($imports->getImportPlanByHandle('registeredImport'), $runId, null, null);
 
     get(route('craft.cp.import.edit', ['handle' => 'registeredImport']))
         ->assertOk()
@@ -830,7 +833,7 @@ it('shows a plan registered in code on a read-only page, with its runs and nothi
             ->where('readOnlyNotice', 'This import plan is registered in code, so it can’t be edited here.')
             ->where('canTrigger', true)
             ->where('deleteAction', null)
-            ->where('runState.id', 'registered-run')
+            ->where('runState.id', $runId)
             ->where('runs.count', 1));
 });
 
@@ -858,18 +861,20 @@ it('opens a new plan for editing', function () {
 it('lists every plan’s runs, or narrows them to one plan’s', function () {
     ($this->createImportPlan)('Alpha', 'alpha');
     ($this->createImportPlan)('Bravo', 'bravo');
-    app(ImportRuns::class)->start(app(ImportPlans::class)->getImportPlanByHandle('alpha'), 'alpha-run', null, null);
-    app(ImportRuns::class)->start(app(ImportPlans::class)->getImportPlanByHandle('bravo'), 'bravo-run', null, null);
+    $alphaRunId = (string) Str::uuid();
+    $bravoRunId = (string) Str::uuid();
+    app(ImportRuns::class)->start(app(ImportPlans::class)->getImportPlanByHandle('alpha'), $alphaRunId, null, null);
+    app(ImportRuns::class)->start(app(ImportPlans::class)->getImportPlanByHandle('bravo'), $bravoRunId, null, null);
 
     get(route('craft.cp.import.activity.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('runs', fn ($runs) => collect($runs)->pluck('id')->sort()->values()->all() === ['alpha-run', 'bravo-run'])
+            ->where('runs', fn ($runs) => collect($runs)->pluck('id')->sort()->values()->all() === collect([$alphaRunId, $bravoRunId])->sort()->values()->all())
             ->where('plan', null)
             ->where('plans', fn ($plans) => collect($plans)->pluck('value')->contains('bravo')));
 
     get(route('craft.cp.import.activity.index', ['plan' => 'bravo']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('runs', fn ($runs) => collect($runs)->pluck('id')->all() === ['bravo-run'])
+            ->where('runs', fn ($runs) => collect($runs)->pluck('id')->all() === [$bravoRunId])
             ->where('runs.0.plan.name', 'Bravo')
             ->where('runs.0.started.label', fn (string $label) => str_starts_with($label, 'Today at '))
             ->where('plan', 'bravo'));
@@ -1380,6 +1385,34 @@ describe('previewing a step', function () {
 
         expect($toTitle)->toBeTrue()
             ->and($changedRows)->toHaveCount(1);
+    });
+
+    it('compares the attributes the edit screen’s sidebar shows, in an Info tab', function () {
+        // only the slug changes, which isn't in the field layout
+        $this->existing->title = 'second file entry';
+        $this->existing->slug = 'old-slug';
+        Elements::saveElement($this->existing);
+
+        $response = $this->postJson(action([ImportPlansController::class, 'previewItem']), [
+            'step' => ($this->entryStep)([
+                'map' => ['title' => 'title', 'slug' => 'slug'],
+                'matchCriteria' => ['title' => 1],
+            ]),
+            'index' => 1,
+        ]);
+
+        $response->assertOk();
+        $tabs = fn (string $side) => collect($response->json("comparison.$side.ui.nodes"))->where('component', 'craft:tab');
+        $info = $tabs('to')->firstWhere('uid', 'info');
+
+        expect($response->json('result'))->toBe('update')
+            ->and($info['props'])->toMatchArray(['label' => 'Info', 'sidebar' => true])
+            ->and($tabs('from')->firstWhere('uid', 'info'))->not->toBeNull()
+            // the status is compared too, but not the notes, which are about a save
+            ->and(collect($info['children'])->pluck('uid')->all())->toContain('info:slug', 'info:postDate', 'info:enabled')
+            ->not->toContain('info:notes')
+            ->and(collect($response->json('comparison.rows'))->where('changed', true)->values()->all())
+            ->toBe([['fromUid' => 'info:slug', 'toUid' => 'info:slug', 'changed' => true]]);
     });
 
     it('shows an item’s errors on the fields they’re about', function () {

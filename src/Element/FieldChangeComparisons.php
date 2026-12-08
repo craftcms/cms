@@ -21,7 +21,11 @@ use CraftCms\Cms\Ui\Controls\NestedElements;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\NestedUiPayload;
 use CraftCms\Cms\Ui\NodePayload;
+use CraftCms\Cms\Ui\Nodes\Tab;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiPayload;
+use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Database\Query\Builder;
 
@@ -182,16 +186,34 @@ readonly class FieldChangeComparisons
      *                                                                                               not the versions' own.
      * @param  bool  $showRequired  Whether required fields' labels show they're required, as an editable form's do,
      *                              though the two sides are read-only.
+     * @param  bool  $info  Whether to compare the editor sidebar's fields too, such as the status, post date, and
+     *                      authors, in an Info sidebar tab ahead of the layout's own, as the edit screen shows them.
+     *                      Only for read-only sides: the editor that edits a side doesn't line them up.
      * @return array{from: UiPayload, to: UiPayload, rows: list<FieldComparisonRow>, badged: array{from: bool, to: bool}, counterparts: array{from: array<string, string>, to: array<string, string>}}
      */
-    public function compareElements(ElementInterface $from, ElementInterface $to, ?array $badged = null, array $errors = [], bool $showRequired = false): array
+    public function compareElements(ElementInterface $from, ElementInterface $to, ?array $badged = null, array $errors = [], bool $showRequired = false, bool $info = false): array
     {
         $namespace = 'compare'.Str::random(8);
-        $fromPayload = $this->previews->compile($from, $from, "{$namespace}From", ControlMode::ReadOnly, $errors['from'] ?? $from->uiErrors());
-        $toPayload = $this->previews->compile($to, $to, "{$namespace}To", ControlMode::ReadOnly, $errors['to'] ?? $to->uiErrors());
+        $fromErrors = $errors['from'] ?? $from->uiErrors();
+        $toErrors = $errors['to'] ?? $to->uiErrors();
+        $fromPayload = $this->previews->compile($from, $from, "{$namespace}From", ControlMode::ReadOnly, $fromErrors);
+        $toPayload = $this->previews->compile($to, $to, "{$namespace}To", ControlMode::ReadOnly, $toErrors);
+        [$fromPayload, $fromInfoNodes] = $info ? $this->withInfo($from, $fromPayload, "{$namespace}From", $fromErrors) : [$fromPayload, []];
+        [$toPayload, $toInfoNodes] = $info ? $this->withInfo($to, $toPayload, "{$namespace}To", $toErrors) : [$toPayload, []];
         $fromNodes = $fromPayload ? $this->previews->fieldNodes($fromPayload->nodes) : [];
         $toNodes = $toPayload ? $this->previews->fieldNodes($toPayload->nodes) : [];
-        $pairs = [];
+        // The Info tab's fields come first, so the tab does: the screen moves sidebar tabs after the rest, in order.
+        $pairs = [
+            ...array_map(fn (NodePayload $toNode): array => [
+                null,
+                array_find($fromInfoNodes, fn (NodePayload $node): bool => $node->uid === $toNode->uid),
+                $toNode,
+            ], $toInfoNodes),
+            ...array_map(fn (NodePayload $fromNode): array => [null, $fromNode, null], array_values(array_filter(
+                $fromInfoNodes,
+                fn (NodePayload $fromNode): bool => ! array_any($toInfoNodes, fn (NodePayload $node): bool => $node->uid === $fromNode->uid),
+            ))),
+        ];
 
         foreach ($toNodes as $toNode) {
             $layoutElement = $to->getFieldLayout()?->getElementByUid($this->nodeUid($toNode));
@@ -228,9 +250,19 @@ readonly class FieldChangeComparisons
         $rows = [];
         $paneNodes = ['from' => [], 'to' => []];
         $badged ??= $this->badgedSides($from, $to);
+        // Two separate elements differ, rather than one having changed the other.
+        $badge = $from->getCanonicalId() !== $to->getCanonicalId() ? t('Different') : t('Changed');
 
         foreach ($pairs as [$layoutElement, $fromNode, $toNode]) {
-            $changed = $this->changed($layoutElement, $fromPayload, $fromNode, $from, $toPayload, $toNode, $to);
+            $changed = match (true) {
+                $layoutElement !== null => $this->changed($layoutElement, $fromPayload, $fromNode, $from, $toPayload, $toNode, $to),
+                // An Info field, which each side has at its own path
+                $fromNode === null || $toNode === null => true,
+                default => ! $this->sameValue(
+                    data_get($fromPayload->values, $fromNode->control->path ?? []),
+                    data_get($toPayload->values, $toNode->control->path ?? []),
+                ),
+            };
             $rows[] = new FieldComparisonRow(
                 fromUid: $fromNode ? $this->nodeUid($fromNode) : null,
                 toUid: $toNode ? $this->nodeUid($toNode) : null,
@@ -238,11 +270,11 @@ readonly class FieldChangeComparisons
             );
 
             if ($fromNode) {
-                $paneNodes['from'][] = $this->paneNode($fromNode, $badged['from'] && $changed === true, $showRequired && $this->isRequired($from, $fromNode));
+                $paneNodes['from'][] = $this->paneNode($fromNode, $badged['from'] && $changed === true ? $badge : null, $showRequired && $this->isRequired($from, $fromNode));
             }
 
             if ($toNode) {
-                $paneNodes['to'][] = $this->paneNode($toNode, $badged['to'] && $changed === true, $showRequired && $this->isRequired($to, $toNode));
+                $paneNodes['to'][] = $this->paneNode($toNode, $badged['to'] && $changed === true ? $badge : null, $showRequired && $this->isRequired($to, $toNode));
             }
         }
 
@@ -374,10 +406,11 @@ readonly class FieldChangeComparisons
 
     /**
      * Returns a field’s node as one side of the Compare screen shows it: full width, so it can line up with the other
-     * side’s, without the version’s own status, badged when it’s the newer version’s and changed, and with nothing to
-     * act on. A required field's label shows it's required when `$required` is set, which a read-only form's doesn't.
+     * side’s, without the version’s own status, with the given badge when it’s the newer version’s and changed, and
+     * with nothing to act on. A required field's label shows it's required when `$required` is set, which a read-only
+     * form's doesn't.
      */
-    private function paneNode(NodePayload $node, bool $badged, bool $required = false): NodePayload
+    private function paneNode(NodePayload $node, ?string $badge, bool $required = false): NodePayload
     {
         $node = $this->previews->withoutActionMenus($node);
 
@@ -389,7 +422,7 @@ readonly class FieldChangeComparisons
                 'width' => null,
                 'status' => null,
                 'statusLabel' => null,
-                'labelBadge' => $badged ? t('Changed') : null,
+                'labelBadge' => $badge,
                 ...($required ? ['required' => true] : []),
             ],
             uid: $node->uid,
@@ -446,6 +479,50 @@ readonly class FieldChangeComparisons
             errors: $payload->errors ?? [],
             globalErrors: [],
         );
+    }
+
+    /**
+     * Returns a version's form with the editor sidebar's fields ahead of the rest, read-only, in an Info sidebar tab,
+     * along with those fields. Each field is identified by its control's path within the form, which is the same on
+     * both sides, as sidebar fields aren't in the field layout.
+     *
+     * @param  array<string, string|list<string>>  $errors
+     * @return array{UiPayload|null, list<NodePayload>}
+     */
+    private function withInfo(ElementInterface $element, ?UiPayload $payload, string $namespace, array $errors): array
+    {
+        $context = new UiContext(namespace: $namespace, errors: $errors, mode: ControlMode::ReadOnly, preview: true);
+        $sidebar = $element->sidebarUi($context)?->nodes() ?? [];
+
+        if ($sidebar === []) {
+            return [$payload, []];
+        }
+
+        $info = app(UiResolver::class)->resolve(Ui::make([
+            Tab::make('info', t('Info'), $sidebar)->icon('circle-info')->sidebar(),
+        ]), $context);
+        $tab = $info->nodes[0];
+        $fields = array_map(fn (NodePayload $node): NodePayload => new NodePayload(
+            type: $node->type,
+            component: $node->component,
+            props: $node->props,
+            uid: 'info:'.implode('.', array_slice($node->control->path ?? [], count($info->scope))),
+            control: $node->control,
+            children: $node->children,
+        ), $this->previews->fieldNodes($tab->children ?? []));
+
+        return [new UiPayload(
+            scope: $payload->scope ?? $info->scope,
+            refreshable: false,
+            nodes: [
+                new NodePayload(type: $tab->type, component: $tab->component, props: $tab->props, uid: $tab->uid, children: $fields),
+                ...($payload->nodes ?? []),
+            ],
+            // Both are the element's own values, from the same namespace.
+            values: array_replace_recursive($info->values, $payload->values ?? []),
+            errors: [...($payload->errors ?? []), ...$info->errors],
+            globalErrors: [],
+        ), $fields];
     }
 
     /**

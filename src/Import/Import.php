@@ -586,6 +586,14 @@ class Import
         // if there's no map, the transformer acts as one on its own;
         if ($importer->map) {
             $data = ImportHelper::remapData($importer->map, $data, $importer->templates ?? []);
+
+            // the map passes through incoming keys it doesn't mention, but a container the map leaves unmapped
+            // would still be imported from them, and saves the element whenever it has data
+            foreach (ImportHelper::getImportableContainerProperties($importer) as $prop) {
+                if (! self::mapsAnything($importer->map[$prop['name']] ?? null)) {
+                    unset($data[$prop['name']]);
+                }
+            }
         }
 
         // match criteria come from three places, applied in this order, so for the same key
@@ -614,6 +622,14 @@ class Import
         $this->applyClearableItems($data, $importer->clearableItems ?? []);
 
         return $data;
+    }
+
+    /**
+     * Returns whether a map rule, or any rule nested in it, maps something.
+     */
+    private static function mapsAnything(mixed $rule): bool
+    {
+        return is_array($rule) ? array_any($rule, self::mapsAnything(...)) : $rule !== null;
     }
 
     /**

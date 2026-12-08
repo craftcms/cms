@@ -1378,14 +1378,15 @@ describe('useElementEditor', () => {
     const {editor} = mount(payload({ui: fieldLayout('Original title')}));
     postSpy.mockClear();
 
+    // The fields hear of the saves in one task, as `onElementChanged()` hands
+    // them over, and each asks for a refresh from a microtask of its own.
     const fieldHears = () =>
       new Promise<void>((resolve) =>
-        setTimeout(
+        queueMicrotask(
           () =>
             void editor.nestedOwnerEditor.refresh!({
               changedElsewhere: true,
-            }).then(resolve),
-          50
+            }).then(resolve)
         )
       );
     await Promise.all([fieldHears(), fieldHears()]);
@@ -3462,6 +3463,65 @@ describe('useElementEditor', () => {
         );
       }
     );
+
+    /**
+     * Saving an element under a workflow makes a draft of it. Left on the
+     * element, the panel would make another draft with every save.
+     */
+    it('reloads a kept-open panel as the draft its save made', async () => {
+      stubSaveRequest(() =>
+        Promise.resolve({
+          data: {
+            element: {
+              id: 30,
+              canonicalId: 12,
+              draftId: 9,
+              isProvisionalDraft: false,
+            },
+          },
+        })
+      );
+      const slideout = handledSlideout();
+      const instance = Object.assign(slideout.instance, {
+        href: 'https://example.test/admin/content/entries/news/12?siteId=2',
+      });
+      const {editor} = mount(payload(), slideout);
+
+      editor.save({redirect: false});
+
+      await vi.waitFor(() => expect(slideout.reload).toHaveBeenCalled());
+      expect(Object.fromEntries(new URL(instance.href).searchParams)).toEqual({
+        siteId: '2',
+        elementId: '12',
+        draftId: '9',
+      });
+    });
+
+    it('keeps a panel on the draft it saved without reloading it', async () => {
+      stubSaveRequest(() =>
+        Promise.resolve({
+          data: {
+            element: {
+              id: 30,
+              canonicalId: 12,
+              draftId: 9,
+              isProvisionalDraft: false,
+            },
+          },
+        })
+      );
+      const slideout = handledSlideout();
+      const href =
+        'https://example.test/admin/content/entries/news/12?draftId=9';
+      Object.assign(slideout.instance, {href});
+      const {editor} = mount(payload({elementId: 30, draftId: 9}), slideout);
+
+      editor.save({redirect: false});
+
+      await vi.waitFor(() => expect(slideout.saved).toHaveBeenCalled());
+      expect(slideout.reload).not.toHaveBeenCalled();
+      expect(slideout.instance).toHaveProperty('href', href);
+    });
 
     it('refreshes previews after a finished save', async () => {
       stubSaveRequest(() =>

@@ -107,9 +107,9 @@ A control panel JSON response looks like this:
 {
   "message": "Settings saved.",
   "messages": [
-    {"id": "9b1f…", "type": "success", "message": "Settings saved.", "settings": {"icon": "check", "iconLabel": "Success"}, "target": null}
+    {"id": "9b1f…", "type": "success", "message": "Settings saved.", "settings": {"icon": "circle-check", "iconLabel": "Success"}, "target": null}
   ],
-  "notificationSettings": {"icon": "check", "iconLabel": "Success", "id": "9b1f…"}
+  "notificationSettings": {"icon": "circle-check", "iconLabel": "Success", "id": "9b1f…"}
 }
 ```
 

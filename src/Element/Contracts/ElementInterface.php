@@ -1659,6 +1659,9 @@ interface ElementInterface extends Actionable, ArrayAccess, Chippable, Component
      * submit as ordinary nested inputs rather than scraped DOM values. The
      * legacy editor and slideouts keep using `getSidebarHtml()`.
      *
+     * For a context that previews values (see {@see UiContext::$preview}), such as a comparison of two versions, it
+     * has the element's status, read-only, and nothing that describes a save rather than the element.
+     *
      * Returns `null` when the element has no sidebar fields.
      */
     public function sidebarUi(UiContext $context = new UiContext): ?Ui;

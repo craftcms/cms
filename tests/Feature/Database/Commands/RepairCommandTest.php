@@ -18,6 +18,18 @@ it('warns when repairing an empty database', function () {
     });
 });
 
+it('repairs SQLite tables', function () {
+    withIsolatedSqliteConnectionForRepair(function (string $connectionName) {
+        DB::connection($connectionName)->statement('CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT)');
+
+        $exitCode = artisan('craft:db:repair', ['--no-interaction' => true])
+            ->expectsOutputToContain('Finished repairing all database tables.')
+            ->run();
+
+        expect($exitCode)->toBe(0);
+    });
+});
+
 /**
  * @param  callable(string):void  $callback
  */

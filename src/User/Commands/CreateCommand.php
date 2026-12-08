@@ -117,6 +117,8 @@ class CreateCommand extends Command
                 : $defaultActivate;
         }
 
+        $user->pending = ! $user->active;
+
         if (! $user->validate(['email', 'username'])) {
             $this->components->error('Failed to save the user.');
             $this->components->error(implode(PHP_EOL, $user->errors()->all()));
@@ -159,7 +161,7 @@ class CreateCommand extends Command
         }
 
         if (! $user->active) {
-            if ($this->option('send-activation-email') || confirm('Send an activation email now?')) {
+            if ($this->option('send-activation-email') || ($this->input->isInteractive() && confirm('Send an activation email now?'))) {
                 $this->components->task(
                     'Sending activation email...',
                     function () use ($users, $user) {
@@ -170,7 +172,7 @@ class CreateCommand extends Command
                 return self::SUCCESS;
             }
 
-            $this->call('craft:users:activation-url', ['user' => $user->id]);
+            return $this->call('craft:users:activation-url', ['user' => $user->id]);
         }
 
         return self::SUCCESS;

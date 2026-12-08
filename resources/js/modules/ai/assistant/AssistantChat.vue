@@ -430,7 +430,7 @@
       running: () => t('Reading the element you’re editing…'),
     },
     propose_changes: {
-      icon: 'pen-to-square',
+      icon: 'pencil',
       done: () => t('Proposed changes'),
       running: () => t('Proposing changes…'),
     },

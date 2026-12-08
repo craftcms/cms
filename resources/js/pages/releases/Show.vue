@@ -241,7 +241,6 @@
     <craft-callout
       v-if="blockingSummary"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >
@@ -251,7 +250,6 @@
     <craft-callout
       v-if="schedulerWarning"
       variant="warning"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >
@@ -261,7 +259,6 @@
     <craft-callout
       v-if="release.lastError"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >

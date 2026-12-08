@@ -23,7 +23,7 @@ use CraftCms\Cms\Element\ElementSources;
  * Event::listen(function(FolderActionsResolving $event) {
  *     $event->actions[] = [
  *         'label' => 'Generate image',
- *         'icon' => 'wand-magic-sparkles',
+ *         'icon' => 'sparkles',
  *         'action' => [
  *             'type' => 'event',
  *             'name' => 'my-plugin:generate-image',

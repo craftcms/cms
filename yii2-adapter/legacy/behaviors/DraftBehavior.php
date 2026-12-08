@@ -60,7 +60,6 @@ class DraftBehavior extends BaseRevisionBehavior
     /**
      * Returns the draft’s name.
      *
-     * @return string
      * @since 3.3.17
      */
     public function getDraftName(): string
@@ -72,7 +71,6 @@ class DraftBehavior extends BaseRevisionBehavior
      * Returns whether the source element has been saved since the time this draft was
      * created or last merged.
      *
-     * @return bool
      * @since 3.4.0
      * @deprecated in 3.7.12. Use [[ElementHelper::isOutdated()]] instead.
      */

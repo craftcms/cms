@@ -51,6 +51,7 @@ use CraftCms\Cms\Gql\Types\Input\Matrix as MatrixInputType;
 use CraftCms\Cms\Import\Importers\BaseImporter;
 use CraftCms\Cms\Import\ImportHelper;
 use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -333,7 +334,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                         ];
                     }
                     if (! empty($siteSettings['route'])) {
-                        $siteSettings['route'] = ElementRoute::normalize($siteSettings['route']);
+                        $siteSettings['route'] = RouteDestination::normalize($siteSettings['route']);
                         $siteSettings['template'] = null;
                     }
                 }
@@ -1388,7 +1389,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $items[] = $this->selectionAction('select', 'check', t('Select all {type}', [
             'type' => $type,
         ]), hidden: false);
-        $items[] = $this->selectionAction('deselect', 'xmark-large', t('Deselect all {type}', [
+        $items[] = $this->selectionAction('deselect', 'xmark', t('Deselect all {type}', [
             'type' => $type,
         ]));
         $items[] = ['type' => 'hr'];
@@ -1656,7 +1657,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 string $attribute,
                 EntryQuery|ElementCollection $value,
                 Closure $fail,
-            ) => $this->validateEntries($element, $attribute, $value, $fail),
+                Validator $validator,
+            ) => $this->validateEntries($element, $attribute, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -1674,7 +1676,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     }
 
     /** @param EntryQuery<Entry>|ElementCollection<int,Entry> $value */
-    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail): void
+    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         $new = 0;
 
@@ -1751,11 +1753,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
             $messages = array_filter([
                 "$attribute.min" => $this->minEntries ? t('{attribute} should contain at least {min, number} {min, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minEntries, // Need to pass this in now
                 ]) : null,
                 "$attribute.max" => $this->maxEntries ? t('{attribute} should contain at most {max, number} {max, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxEntries, // Need to pass this in now
                 ]) : null,
             ]);

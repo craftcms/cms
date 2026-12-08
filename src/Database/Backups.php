@@ -360,7 +360,7 @@ final readonly class Backups
             'port' => (string) ($connection->getConfig('port') ?? ''),
             'username' => (string) ($connection->getConfig('username') ?? ''),
             'password' => (string) ($connection->getConfig('password') ?? ''),
-            'schema' => (string) ($connection->getConfig('schema') ?? 'public'),
+            'schema' => $connection->isPgsql() ? (string) ($connection->getConfig('schema') ?? 'public') : '',
         ];
     }
 

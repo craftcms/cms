@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Shared\Models;
 
+use Carbon\CarbonInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\Shared\Concerns\HasUid;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Context;
 use PDOException;
 
 /**
+ * @property CarbonInterface|null $schedulerLastRanAt
+ *
  * @since 6.0.0
  */
 class Info extends BaseModel
@@ -30,6 +33,14 @@ class Info extends BaseModel
         'schemaVersion' => '0',
         'configVersion' => '000000000000',
     ];
+
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'schedulerLastRanAt' => 'datetime',
+        ];
+    }
 
     #[\Override]
     protected static function booted(): void

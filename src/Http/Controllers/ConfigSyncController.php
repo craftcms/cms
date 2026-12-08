@@ -93,6 +93,14 @@ class ConfigSyncController extends BaseUpdaterController
     {
         try {
             $this->projectConfig->regenerateExternalConfig();
+        } catch (BusyResourceException|StaleResourceException $e) {
+            return $this->send([
+                'error' => $e->getMessage(),
+                'options' => [
+                    $this->finishedState(['label' => t('Cancel')]),
+                    $this->actionOption(t('Try again'), self::ACTION_RETRY, ['submit' => true]),
+                ],
+            ]);
         } catch (ProjectConfigWriteException $exception) {
             report($exception);
 

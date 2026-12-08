@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -22,10 +23,12 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -33,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -255,6 +259,21 @@ readonly class SaveUserController
             // keep track of which site they registered from
             // (do this even if it's not a multi-site install, in case it becomes one later.)
             $user->affiliatedSiteId = $this->sites->getCurrentSite()->id;
+        } elseif ($request->has('affiliatedSiteId')) {
+            $affiliatedSiteId = $request->input('affiliatedSiteId');
+            $parsedSiteId = is_string($affiliatedSiteId) || is_int($affiliatedSiteId)
+                ? filter_var($affiliatedSiteId, FILTER_VALIDATE_INT)
+                : false;
+
+            if ($affiliatedSiteId === null || $affiliatedSiteId === '') {
+                $user->affiliatedSiteId = null;
+            } elseif ($parsedSiteId !== false) {
+                $user->affiliatedSiteId = $parsedSiteId;
+            } else {
+                $user->errors()->add('affiliatedSiteId', t('Invalid value “{value}”.', [
+                    'value' => is_string($affiliatedSiteId) ? $affiliatedSiteId : '',
+                ]));
+            }
         }
 
         // If this is Craft Pro, grab any profile content from post
@@ -265,18 +284,9 @@ readonly class SaveUserController
         // ---------------------------------------------------------------------
 
         $selection = $request->input('photo');
-        $selectedPhoto = null;
-
-        if (is_array($selection) && array_is_list($selection)) {
-            $validated = $request->validate([
-                'photo' => ['array', 'max:1'],
-                'photo.*' => ['required', 'integer'],
-            ]);
-
-            if ($validated['photo'] !== []) {
-                $selectedPhoto = $this->validateSelectedPhoto((int) $validated['photo'][0], $user);
-            }
-        }
+        $selectedPhoto = is_array($selection) && array_is_list($selection)
+            ? $this->users->selectedPhoto($user, $selection)
+            : null;
 
         $decodedUserPhoto = $this->validateUploadedPhoto($request, $user);
 
@@ -432,6 +442,22 @@ readonly class SaveUserController
 
         // Did they upload a new one?
         if ($selectedPhoto !== null && $selectedPhoto->id !== $user->photoId) {
+            // The selected asset is already in the user’s photo folder, such as one the Photo field just uploaded, so it
+            // becomes the photo. The photo is deleted when it’s removed, so assets that are used elsewhere, or that the
+            // current user didn’t upload and can’t delete, are copied instead.
+            if (
+                ($selectedPhoto->uploaderId === currentUser()?->getCraftUserId() || Gate::allows('delete', $selectedPhoto)) &&
+                ! $this->isAssetInUse($selectedPhoto, $user)
+            ) {
+                $user->setPhoto($selectedPhoto);
+                $elements->saveElement($user, false);
+                event(new UserPhotoSaved($user, $selectedPhoto->id));
+
+                return;
+            }
+
+            // Save the copy as a new asset, rather than replacing the current photo’s file, which stays selectable
+            $user->setPhoto();
             $fileLocation = $selectedPhoto->getCopyOfFile();
             $filename = $selectedPhoto->getFilename();
             $mimeType = $selectedPhoto->getMimeType();
@@ -481,29 +507,15 @@ readonly class SaveUserController
         }
     }
 
-    private function validateSelectedPhoto(int $photoId, User $user): ?Asset
+    /**
+     * Returns whether an asset is another user’s photo, or is related to or referenced by another element, including
+     * trashed ones, which could be restored.
+     */
+    private function isAssetInUse(Asset $asset, User $user): bool
     {
-        $photo = Asset::findOne($photoId);
-
-        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
-            $user->errors()->add('photo', t('The user photo provided is not an image.'));
-
-            return null;
-        }
-
-        if ($photo->id !== $user->photoId) {
-            Gate::authorize('view', $photo);
-
-            $folder = $this->users->userPhotoFolder($user);
-
-            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
-                $user->errors()->add('photo', t('The user photo provided is not valid.'));
-
-                return null;
-            }
-        }
-
-        return $photo;
+        return DB::table(Table::USERS)->where('photoId', $asset->id)->whereNot('id', $user->id)->exists()
+            || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
+            || DB::table(Table::FIELDREFERENCES)->where('targetId', $asset->id)->exists();
     }
 
     private function validateUploadedPhoto(Request $request, User $user): ?string

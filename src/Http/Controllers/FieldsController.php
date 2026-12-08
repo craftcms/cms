@@ -481,15 +481,17 @@ class FieldsController
             $errors = $field->errors()->getMessages();
 
             if ($request->has('settings')) {
-                $settingAttributes = array_keys($field->getSettings());
-                $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($settingAttributes): array {
+                // Errors on anything other than the field's own attributes belong to its settings, including
+                // settings its form groups under a path, such as Markdown's `linkSettings.types`.
+                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];
                     }
 
-                    return in_array(explode('.', $attribute)[0], $settingAttributes, true)
-                        ? ["settings.{$attribute}" => $messages]
-                        : [$attribute => $messages];
+                    return in_array(explode('.', $attribute)[0], $fieldAttributes, true)
+                        ? [$attribute => $messages]
+                        : ["settings.{$attribute}" => $messages];
                 })->all();
             }
 

@@ -185,9 +185,13 @@
 </template>
 
 <style scoped>
+  /* Pulled up past the header's padding and the content view's top space, so
+     the band meets the top of the content pane. */
   .plugin-hero {
     flex: 0 0 calc(100% + var(--cp-container-padding) * 2);
-    margin-block-start: calc(var(--c-spacing-lg) * -1);
+    margin-block-start: calc(
+      (var(--c-spacing-lg) + var(--cp-content-block-start, 0px)) * -1
+    );
     margin-inline: calc(var(--cp-container-padding) * -1);
   }
 

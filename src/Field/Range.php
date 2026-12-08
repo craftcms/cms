@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\ValidatesNumberSettings;
 use CraftCms\Cms\Field\Conditions\NumberFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -35,6 +36,8 @@ use function CraftCms\Cms\t;
  */
 class Range extends Field implements DefaultableFieldInterface, InlineEditableFieldInterface, MergeableFieldInterface, SortableFieldInterface
 {
+    use ValidatesNumberSettings;
+
     #[Override]
     public static function displayName(): string
     {
@@ -121,6 +124,8 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     {
         unset($config['numberInputSize']);
 
+        $this->extractInvalidNumberSettings($config, ['min', 'max', 'step', 'defaultValue']);
+
         // Config normalization
         foreach (['min', 'max', 'step', 'defaultValue'] as $name) {
             if (isset($config[$name])) {
@@ -136,7 +141,7 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     {
         return array_merge(parent::getRules(), [
             'min' => ['nullable', 'numeric'],
-            'max' => ['nullable', 'numeric', 'gte:min'],
+            'max' => ['nullable', 'numeric', $this->gteNumberSetting('min')],
             'step' => ['nullable', 'numeric'],
             'defaultValue' => ['nullable', 'numeric'],
         ]);
