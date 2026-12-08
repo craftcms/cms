@@ -44,6 +44,7 @@ use craft\models\Site;
 use craft\models\Structure;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
+use craft\queue\jobs\UpdateElementSlugsAndUris;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\records\Section as SectionRecord;
 use craft\records\Section_SiteSettings as Section_SiteSettingsRecord;
@@ -2256,7 +2257,24 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
+                        $childIds = Entry::find()
+                            ->structureId($oldSection->structureId)
+                            ->descendantOf($entry->id)
+                            ->descendantDist(1)
+                            ->siteId($entry->siteId)
+                            ->status(null)
+                            ->ids();
+
                         $structuresService->remove($oldSection->structureId, $entry);
+
+                        // The children move up a level, so their URIs may no longer reference the entry
+                        if (!empty($childIds)) {
+                            Queue::push(new UpdateElementSlugsAndUris([
+                                'elementId' => $childIds,
+                                'elementType' => Entry::class,
+                                'siteId' => $entry->siteId,
+                            ]));
+                        }
 
                         // remove drafts and revisions from the structure, too
                         foreach (Db::each($draftsQuery) as $draft) {

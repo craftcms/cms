@@ -12,10 +12,14 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\models\EntryType;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
 use craft\services\Entries;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\UserFixture;
+use RuntimeException;
 use UnitTester;
 
 /**
@@ -179,6 +183,79 @@ class EntriesTest extends TestCase
         $entry->setAuthorIds([$this->userA->id]);
         $this->tester->saveElement($entry);
         self::assertTrue($authorsChanged());
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testMoveEntryOutOfStructureUpdatesChildUris(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $structureSection = $this->_makeSection('moveStructure', Section::TYPE_STRUCTURE, $entryType, $siteId, "{parent.uri ?? 'pages'}/{slug}");
+        $channel = $this->_makeSection('moveChannel', Section::TYPE_CHANNEL, $entryType, $siteId);
+
+        try {
+            $parent = new Entry([
+                'sectionId' => $structureSection->id,
+                'typeId' => $entryType->id,
+                'title' => 'Parent',
+                'slug' => 'parent',
+            ]);
+            $this->tester->saveElement($parent);
+
+            $child = new Entry([
+                'sectionId' => $structureSection->id,
+                'typeId' => $entryType->id,
+                'title' => 'Child',
+                'slug' => 'child',
+            ]);
+            $child->setParentId($parent->id);
+            $this->tester->saveElement($child);
+
+            $childUri = fn() => (new Query())
+                ->select('uri')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $child->id, 'siteId' => $siteId])
+                ->scalar();
+
+            Craft::$app->getQueue()->run();
+            self::assertSame('pages/parent/child', $childUri());
+
+            $this->entries->moveEntryToSection(Entry::find()->id($parent->id)->one(), $channel);
+            Craft::$app->getQueue()->run();
+
+            /** @var Entry $movedChild */
+            $movedChild = Entry::find()->id($child->id)->one();
+            self::assertSame(1, $movedChild->level);
+            self::assertSame('pages/child', $childUri());
+        } finally {
+            $this->entries->deleteSection($structureSection);
+            $this->entries->deleteSection($channel);
+        }
+    }
+
+    private function _makeSection(string $handle, string $type, EntryType $entryType, int $siteId, ?string $uriFormat = null): Section
+    {
+        $section = new Section([
+            'name' => $handle,
+            'handle' => $handle,
+            'type' => $type,
+        ]);
+        $section->setEntryTypes([$entryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $siteId,
+                'hasUrls' => $uriFormat !== null,
+                'uriFormat' => $uriFormat,
+            ]),
+        ]);
+
+        if (!$this->entries->saveSection($section)) {
+            throw new RuntimeException("Could not save section \"$handle\".");
+        }
+
+        return $section;
     }
 
     /**
