@@ -44,6 +44,7 @@ use craft\models\Site;
 use craft\models\Structure;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
+use craft\queue\jobs\UpdateElementSlugsAndUris;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\records\Section as SectionRecord;
 use craft\records\Section_SiteSettings as Section_SiteSettingsRecord;
@@ -2256,7 +2257,43 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
+                        // Find the entry's children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
+                            ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
+                            ->status(null)
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (!empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
+
                         $structuresService->remove($oldSection->structureId, $entry);
+
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent's URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
+                            Queue::push(new UpdateElementSlugsAndUris([
+                                'elementId' => $childIds,
+                                'elementType' => Entry::class,
+                                'siteId' => $siteId,
+                                'updateOtherSites' => false,
+                            ]));
+                        }
 
                         // remove drafts and revisions from the structure, too
                         foreach (Db::each($draftsQuery) as $draft) {
