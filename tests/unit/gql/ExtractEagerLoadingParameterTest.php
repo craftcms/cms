@@ -173,6 +173,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
             'plain' => [],
+            'generated' => [],
         ];
 
         $this->tester->mockMethods(Craft::$app, 'fields', [
@@ -192,6 +193,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                             'handle' => $handle,
                             'getFieldLayout' => $this->make(FieldLayout::class, [
                                 'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                                'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
                             ]),
                         ]);
                     },
@@ -231,6 +233,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
             ],
             'field with an overridden handle' => [
                 '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
+                [],
+            ],
+            'generated field' => [
+                '{ entry { blocks { ... on generated_Entry { drafts }}}}',
                 [],
             ],
             'drafts attribute beside a custom field elsewhere' => [

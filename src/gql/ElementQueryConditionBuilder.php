@@ -24,6 +24,7 @@ use craft\fields\Entries as EntryField;
 use craft\fields\Matrix;
 use craft\fields\Users as UserField;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
+use craft\helpers\ArrayHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
 use craft\models\Site;
@@ -403,7 +404,15 @@ class ElementQueryConditionBuilder extends Component
 
                 $transformableAssetProperty = ($rootOfAssetQuery || $parentField instanceof AssetField) && in_array($nodeName, $this->_transformableAssetProperties, true);
                 $isAssetField = $craftContentField instanceof AssetField;
-                $isSpecialField = !$craftContentField && $this->_isAdditionalEagerLoadableNode($nodeName, $parentField);
+                $isSpecialField = (
+                    !$craftContentField &&
+                    $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
+                    // Generated fields named like element attributes resolve to their own values
+                    !(
+                        $fragmentEntity instanceof FieldLayoutProviderInterface &&
+                        ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true)
+                    )
+                );
                 $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName);
 
                 $possibleTransforms = $transformableAssetProperty || $isAssetField;
