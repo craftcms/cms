@@ -36,6 +36,12 @@
       selectAll?: boolean;
       /** Offer drag-and-drop and the reorder button. */
       sortable?: boolean;
+      /**
+       * Whether dragging a selected element carries the rest of the
+       * selection, drawn as a stack. `reorder` still reports the grabbed
+       * element, so the consumer moves the rest.
+       */
+      dragSelection?: boolean;
       readOnly?: boolean;
       /**
        * Disables selection, sorting and reordering while a request runs,
@@ -66,6 +72,7 @@
       selectable: false,
       selectAll: true,
       sortable: false,
+      dragSelection: false,
       readOnly: false,
       loading: false,
       thumbSize: 'lg',
@@ -183,6 +190,17 @@
       }
     }
   }
+
+  /** The selected tiles, in order, when `element` is one of several selected. */
+  function selectedThumbs(element: ThumbElement): ThumbElement[] {
+    const selected = props.data.filter((other) =>
+      props.selection.isSelected(other.id)
+    );
+
+    return selected.length > 1 && selected.includes(element)
+      ? selected
+      : [element];
+  }
 </script>
 
 <template>
@@ -239,6 +257,7 @@
       orientation="grid"
       indicator="shadow"
       :enabled="sortable && !interactionsDisabled"
+      :draggees="dragSelection ? selectedThumbs : undefined"
       :item-class="
         (element) => ({
           element: true,

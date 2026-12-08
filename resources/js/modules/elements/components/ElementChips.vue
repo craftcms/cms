@@ -26,6 +26,12 @@
       inline?: boolean;
       /** Offer drag-and-drop and the reorder button. */
       sortable?: boolean;
+      /**
+       * Whether dragging a selected element carries the rest of the
+       * selection, drawn as a stack. `reorder` still reports the grabbed
+       * element, so the consumer moves the rest.
+       */
+      dragSelection?: boolean;
       /** Link each chip's label to its element's edit page. */
       linked?: boolean;
       /** The chips are nested under another, and draw a branch line to it. */
@@ -42,6 +48,7 @@
       readOnly: false,
       inline: false,
       sortable: false,
+      dragSelection: false,
       linked: false,
       nested: false,
     }
@@ -122,6 +129,17 @@
   });
   const activeSelection = computed(() => props.selection ?? ownSelection);
 
+  type Branch = (typeof branches.value)[number];
+
+  /** The selected branches, in order, when `branch`'s chip is one of several selected. */
+  function selectedBranches(branch: Branch): Branch[] {
+    const isSelected = (other: Branch) =>
+      activeSelection.value.isSelected(other.element.id);
+    const selected = branches.value.filter(isSelected);
+
+    return selected.length > 1 && isSelected(branch) ? selected : [branch];
+  }
+
   /** Selection is offered, and not frozen. */
   const canSelect = computed(() => props.selectable && !props.readOnly);
 
@@ -181,6 +199,7 @@
     :orientation="inline ? 'horizontal' : 'vertical'"
     indicator="shadow"
     :enabled="sortable"
+    :draggees="dragSelection ? selectedBranches : undefined"
     @reorder="onReorder"
   >
     <template
