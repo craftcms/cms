@@ -287,6 +287,9 @@ class Settings extends Model
         }
     }
 
+    /**
+     * @return array<int, string>
+     */
     private function scopeAttributes(): array
     {
         return ['publicSiteHandles', 'publicSectionHandles', 'publicNestedEntryFieldHandles', 'publicVolumeHandles', 'publicUserGroupHandles', 'publicElementTypes'];

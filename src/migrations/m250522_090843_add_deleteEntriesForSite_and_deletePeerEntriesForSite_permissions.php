@@ -130,6 +130,9 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         return true;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function allPermissionNames(): array
     {
         return [
