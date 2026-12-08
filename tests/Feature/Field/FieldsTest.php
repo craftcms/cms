@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
 use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
@@ -656,6 +657,54 @@ it('can merge fields', function () {
             @unlink($migrationPath);
         }
     }
+});
+
+it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function () {
+    $createField = function (string $handle): Entries {
+        $field = $this->fields->createField(['type' => Entries::class, 'name' => $handle, 'handle' => $handle]);
+        $this->fields->saveField($field);
+
+        return $field;
+    };
+    $persistingField = $createField('persistingEntries');
+    $outgoingField = $createField('outgoingEntries');
+
+    [$sourceId, $sharedTargetId, $localizedTargetId, $outgoingOnlyTargetId] = EntryModel::factory()->count(4)->create()->pluck('id')->all();
+    $siteId = Sites::getPrimarySite()->id;
+
+    $relate = function (Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId): void {
+        DB::table(Table::RELATIONS)->insert([
+            'fieldId' => $field->id,
+            'sourceId' => $sourceId,
+            'sourceSiteId' => $sourceSiteId,
+            'targetId' => $targetId,
+            'sortOrder' => 1,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => Str::uuid()->toString(),
+        ]);
+    };
+
+    foreach ([$persistingField, $outgoingField] as $field) {
+        $relate($field, $sharedTargetId, null);
+        $relate($field, $localizedTargetId, $siteId);
+    }
+    $relate($outgoingField, $outgoingOnlyTargetId, null);
+
+    $persistingField->afterMergeFrom($outgoingField);
+
+    $rows = DB::table(Table::RELATIONS)
+        ->where('sourceId', $sourceId)
+        ->orderBy('targetId')
+        ->get(['fieldId', 'sourceSiteId', 'targetId'])
+        ->map(fn (object $row) => [(int) $row->fieldId, $row->sourceSiteId === null ? null : (int) $row->sourceSiteId, (int) $row->targetId])
+        ->all();
+
+    expect($rows)->toBe([
+        [$persistingField->id, null, $sharedTargetId],
+        [$persistingField->id, $siteId, $localizedTargetId],
+        [$persistingField->id, null, $outgoingOnlyTargetId],
+    ]);
 });
 
 it('points merged fields’ condition rules and Content Block layouts at the persisting field', function () {

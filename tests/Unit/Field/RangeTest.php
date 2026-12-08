@@ -16,3 +16,33 @@ test('normalizeValue', function (mixed $value, int|float|null $expected) {
     'non-numeric string' => ['abc', null],
     'array without locale' => [['value' => '5'], null],
 ]);
+
+test('previewPlaceholderHtml ignores negative steps', function () {
+    $field = new Range(['min' => 0, 'max' => 3, 'step' => -1]);
+
+    for ($i = 0; $i < 50; $i++) {
+        expect($field->previewPlaceholderHtml(null, null))->toBeIn(['0', '1', '2', '3']);
+    }
+});
+
+test('previewPlaceholderHtml counts steps from min', function () {
+    $field = new Range(['min' => 1, 'max' => 7, 'step' => 3]);
+    $samples = [];
+
+    for ($i = 0; $i < 50; $i++) {
+        $samples[] = $field->previewPlaceholderHtml(null, null);
+    }
+
+    expect(array_values(array_unique($samples)))->toEqualCanonicalizing(['1', '4', '7']);
+});
+
+test('previewPlaceholderHtml handles more steps than PHP_INT_MAX', function () {
+    $field = new Range(['min' => -5, 'max' => 5, 'step' => 1e-18]);
+
+    for ($i = 0; $i < 20; $i++) {
+        $sample = (float) str_replace(',', '', $field->previewPlaceholderHtml(null, null));
+
+        expect($sample)->toBeGreaterThanOrEqual(-5)
+            ->and($sample)->toBeLessThanOrEqual(5);
+    }
+});

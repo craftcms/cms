@@ -366,6 +366,75 @@ it('deletes existing author rows when an entry’s authors change', function () 
         ->all())->toBe([$newAuthor->id]);
 });
 
+it('records only the entry attributes that changed', function () {
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create([
+        'type' => SectionType::Channel,
+        'enableVersioning' => true,
+    ]);
+    $changedAttributes = fn (EntryElement $entry) => DB::table(Table::CHANGEDATTRIBUTES)
+        ->where('elementId', $entry->id)
+        ->pluck('attribute')
+        ->all();
+
+    $entry = new EntryElement([
+        'sectionId' => $section->id,
+        'typeId' => $entryType->id,
+        'title' => 'Changed attributes',
+    ]);
+
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $revisionId = DB::table(Table::ELEMENTS)
+        ->where('canonicalId', $entry->id)
+        ->whereNotNull('revisionId')
+        ->value('id');
+
+    expect($revisionId)->not->toBeNull()
+        ->and(DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $revisionId)->pluck('attribute')->all())->toBe([]);
+
+    DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $entry->id)->delete();
+
+    $entry = EntryElement::find()->id($entry->id)->status(null)->one();
+    $entry->postDate = now()->addWeek();
+
+    expect(Elements::saveElement($entry))->toBeTrue()
+        ->and($changedAttributes($entry))->toBe(['postDate']);
+});
+
+it('records changed authors only on the save that changes them', function () {
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create([
+        'type' => SectionType::Channel,
+    ]);
+    $oldAuthor = User::factory()->create();
+    $newAuthor = User::factory()->create();
+    $entry = Entry::factory()
+        ->forSection($section)
+        ->forEntryType($entryType)
+        ->createElement();
+    $entry->setAuthorIds([$oldAuthor->id]);
+    Elements::saveElement($entry);
+    $entry = EntryElement::find()->id($entry->id)->status(null)->one();
+    $authorsChanged = fn () => DB::table(Table::CHANGEDATTRIBUTES)
+        ->where('elementId', $entry->id)
+        ->where('attribute', 'authorIds')
+        ->exists();
+    DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $entry->id)->delete();
+
+    $entry->setAuthorIds([$newAuthor->id]);
+    Elements::saveElement($entry);
+    expect($authorsChanged())->toBeTrue();
+
+    DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $entry->id)->delete();
+    Elements::saveElement($entry);
+    expect($authorsChanged())->toBeFalse();
+
+    $entry->setAuthorIds([$oldAuthor->id]);
+    Elements::saveElement($entry);
+    expect($authorsChanged())->toBeTrue();
+});
+
 it('formats dates that title formats print in the site’s locale', function () {
     Sites::getPrimarySite()->setLanguage('de');
     $entry = Entry::factory()

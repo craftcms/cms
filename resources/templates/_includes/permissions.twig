@@ -29,3 +29,13 @@
     name: disabled ? null : permissionName,
     disabled: disabled,
 }) }}
+
+{# Keep stored permissions that aren't registered right now, such as a disabled plugin's #}
+{% if not disabled and (subject.id ?? false) %}
+    {% set storedPermissions = subject is instance of('CraftCms\\Cms\\User\\Elements\\User')
+        ? UserPermissions.getPermissionsByUserId(subject.id)
+        : UserPermissions.getPermissionsByGroupId(subject.id) %}
+    {% for permission in storedPermissions|filter(p => not UserPermissions.validatePermission(p)) %}
+        {{ hiddenInput("#{permissionName}[]", permission) }}
+    {% endfor %}
+{% endif %}

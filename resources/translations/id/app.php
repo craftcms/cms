@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Validasi bidang kustom pada pendaftaran publik',
     'Validate related {type}' => 'Validasi {type} terkait',
     'Validate {type}' => 'Validasi {type}',
-    'Validation errors for site: “{siteName}“' => 'Kesalahan validasi untuk situs: “{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'Kesalahan validasi untuk situs: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Ditemukan kesalahan validasi pada {count, plural, =1{satu alamat} other{{count, spellout} alamat}} dalam bidang *{fieldName}*; harap perbaiki.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Ditemukan kesalahan validasi pada {count, plural, =1{satu entri bersarang} other{{count, spellout} entri bersarang}} dalam bidang *{fieldName}*; harap perbaiki.',
     'Validation errors' => 'Kesalahan validasi',

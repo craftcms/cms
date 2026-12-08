@@ -448,6 +448,68 @@ it('finds missing entries with a fixed number of queries', function () {
         ->and($missing['files'])->toHaveKey($asset->id);
 });
 
+it('ignores other open indexing sessions when finding missing entries', function (bool $listEmptyFolders, array $expectedFolders) {
+    $volumeData = resolveIndexerVolumeData(createIndexerTestVolume());
+    $disk = $volumeData->sourceDisk();
+
+    try {
+        $disk->put('kept.txt', 'kept');
+        $disk->put('gone.txt', 'gone');
+        $disk->makeDirectory('empty-gone');
+        $disk->put('full-gone/inside.txt', 'inside');
+        indexWholeIndexerTestVolume($volumeData);
+
+        $disk->delete('gone.txt');
+        $disk->deleteDirectory('empty-gone');
+        $disk->deleteDirectory('full-gone');
+        $this->travel(1)->minute();
+
+        $missing = $this->indexer->getMissingEntriesForSession(indexWholeIndexerTestVolume($volumeData, $listEmptyFolders));
+
+        expect(array_values($missing['folders']))->toEqualCanonicalizing(array_map(fn (string $path) => "$volumeData->name/$path", $expectedFolders))
+            ->and(array_values($missing['files']))->toEqualCanonicalizing(["$volumeData->name/gone.txt", "$volumeData->name/full-gone/inside.txt"]);
+    } finally {
+        File::deleteDirectory(storage_path('framework/testing/asset-indexer-test/test-disk'));
+    }
+})->with([
+    'without listing empty folders' => [false, ['empty-gone/']],
+    'listing empty folders' => [true, ['empty-gone/', 'full-gone/']],
+]);
+
+it('keeps missing entries inside the scanned path', function (string $scanned, string $sibling) {
+    $volumeData = resolveIndexerVolumeData(createIndexerTestVolume());
+    $disk = $volumeData->sourceDisk();
+
+    try {
+        $disk->put("$sibling/b.txt", 'b');
+        $disk->makeDirectory("$sibling-empty");
+        $disk->put("$scanned/c.txt", 'c');
+        $this->indexer->stopIndexingSession(indexWholeIndexerTestVolume($volumeData));
+
+        $disk->delete("$scanned/c.txt");
+        $this->travel(1)->minute();
+
+        $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
+        foreach ($this->indexer->getIndexListOnVolume($volumeData, $scanned) as $listing) {
+            $listing->getIsDir()
+                ? $this->indexer->indexFolderByListing($volumeData, $listing, $session->id)
+                : $this->indexer->indexFileByListing($volumeData, $listing, $session->id);
+        }
+        $session->actionRequired = true;
+
+        $missing = $this->indexer->getMissingEntriesForSession($session, $scanned);
+
+        expect($missing['folders'])->toBe([])
+            ->and(array_values($missing['files']))->toBe(["$volumeData->name/$scanned/c.txt"]);
+    } finally {
+        File::deleteDirectory(storage_path('framework/testing/asset-indexer-test/test-disk'));
+    }
+})->with([
+    ['photos', 'photos-old'],
+    ['100%', '100-old'],
+    ['a_b', 'axb'],
+]);
+
 it('stores session options correctly', function () {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
@@ -595,6 +657,20 @@ function resolveIndexerVolumeData(Volume $volume): VolumeData
     app()->forgetInstance(Volumes::class);
 
     return app(Volumes::class)->getVolumeById($volume->id);
+}
+
+function indexWholeIndexerTestVolume(VolumeData $volume, bool $listEmptyFolders = false): AssetIndexingSession
+{
+    $indexer = app(AssetIndexer::class);
+    $session = $indexer->startIndexingSession([$volume->id], $listEmptyFolders);
+
+    while (! $session->actionRequired && ! $session->forceStop) {
+        $session = $indexer->processIndexSession($session);
+    }
+
+    expect($session->actionRequired)->toBeTrue();
+
+    return $session;
 }
 
 function createIndexerTestListings(): Generator

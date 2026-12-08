@@ -201,6 +201,26 @@
 - Fixed a bug where `craft:eloquent-elements:sync` didn’t delete, trash, or restore elements whose model rows had been deleted, soft-deleted, or restored without model events. ([#21549](https://github.com/craftcms/cms/pull/21549))
 - Fixed a bug where a new Eloquent model row that reused a deleted row’s key could take over the deleted row’s element. ([#21549](https://github.com/craftcms/cms/pull/21549))
 - Fixed an error that occurred when an Eloquent element type’s model was saved again from its own `created` event. ([#21549](https://github.com/craftcms/cms/pull/21549))
+- Fixed a bug where nested `with` params in eager-loading criteria were ignored. ([#21328](https://github.com/craftcms/cms/issues/21328), [#21357](https://github.com/craftcms/cms/pull/21357))
+- Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
+- Fixed a bug where saving user group permissions on Craft Team dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
+- Fixed a bug where entry revisions recorded unchanged attributes as changed.
+- Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again.
+- Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results.
+- Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations.
+- Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first.
+- Fixed a bug where card view designers could show Number and Range fields’ sample values with the wrong decimals or outside their steps, or cause an error.
+- Fixed a bug where image transforms generated after replacing a remote asset’s file in the same request used the old file.
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions.
+- Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones.
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open.
+- Fixed a bug where indexing a volume sub-path could report or delete assets and folders outside it.
+- Fixed a bug where `craft:index-assets:one` could delete assets and folders it had skipped when resuming partway.
+- Fixed a bug where `craft:elements:delete-all-of-type` didn’t fire element deletion events or delete nested elements, drafts, revisions, or archived elements.
+- Fixed a bug where the `craft:update-statuses` command didn’t treat entries without a post date as pending.
+- Fixed an error that occurred when a request’s `token` or preview param was an array.
+- Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

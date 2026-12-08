@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Valider tilpassede felt ved offentlig registrering',
     'Validate related {type}' => 'Valider relaterte {type}',
     'Validate {type}' => 'Valider {type}',
-    'Validation errors for site: “{siteName}“' => 'Valideringsfeil for nettstedet: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Valideringsfeil for nettstedet: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Valideringsfeil funnet i {count, plural, =1{en adresse} other{{count, spellout} adresser}} i feltet *{fieldName}* field. Rett dem opp.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Valideringsfeil funnet i {count, plural, =1{én nestet oppføring} other{{count, spellout} nestede oppføringer}} i *{fieldName}*-feltet – fiks dem.',
     'Validation errors' => 'Valideringsfeil',

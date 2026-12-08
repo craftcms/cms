@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Проверить пользовательские поля при публичной регистрации',
     'Validate related {type}' => 'Проверять связанные элементы ({type})',
     'Validate {type}' => 'Проверить элемент ({type})',
-    'Validation errors for site: “{siteName}“' => 'Ошибки проверки для сайта: «{siteName}»',
+    'Validation errors for site: “{siteName}”' => 'Ошибки проверки для сайта: «{siteName}»',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Обнаружены ошибки валидации в {count, plural, =1{адресе} few{{count, spellout} адресах} many {{count, spellout} адресах} other{{count, spellout} адресах}} в поле *{fieldName}*; пожалуйста, исправьте их.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'В {count, plural, few {{count, spellout} вложенных записях} many {{count, spellout} nested entries}=1{одной вложенной записи} other{{count, spellout} вложенных записях}} в поле *{fieldName}* обнаружены ошибки проверки; исправьте их.',
     'Validation errors' => 'Ошибки валидации',

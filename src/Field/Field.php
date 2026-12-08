@@ -902,7 +902,11 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
                 ->join(Table::RELATIONS.' as persisting', function ($join) {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
-                        ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                        ->where(fn ($join) => $join
+                            ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                            ->orWhere(fn ($join) => $join
+                                ->whereNull('persisting.sourceSiteId')
+                                ->whereNull('outgoing.sourceSiteId')))
                         ->on('persisting.targetId', '=', 'outgoing.targetId');
                 })
                 ->where('outgoing.fieldId', $outgoingField->id)

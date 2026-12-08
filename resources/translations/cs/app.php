@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Ověřovat vlastní pole při veřejné registraci',
     'Validate related {type}' => 'Ověřit související prvky ({type})',
     'Validate {type}' => 'Ověřit prvek ({type})',
-    'Validation errors for site: “{siteName}“' => 'Chyby při ověřování webu: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Chyby při ověřování webu: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '{count, plural, few {Ve {count, spellout} adresách} many {Ve {count, spellout} adresách}=1{V jedné adrese} other{V {count, spellout} adresách}} v poli *{fieldName}* byly nalezeny chyby validace; opravte je prosím.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '{count, plural, few {Ve {count, spellout} vnořených záznamech} many {V {count, spellout} vnořeného záznamu}=1{V jednom vnořeném záznamu} other{V {count, spellout} vnořených záznamech}} v poli *{fieldName}* byly nalezeny chyby ověření. Opravte je prosím.',
     'Validation errors' => 'Chyby ověření',

@@ -4511,5 +4511,7 @@ CSS,
         }
 
         File::delete(Path::assetSources($this->id.'.'.pathinfo($this->getFilename(), PATHINFO_EXTENSION)));
+
+        ImageTransformHelper::forgetLocalImageSource($this);
     }
 }

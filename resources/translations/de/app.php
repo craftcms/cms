@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Benutzerdefinierte Felder bei öffentlicher Registrierung validieren',
     'Validate related {type}' => 'Zugehörige {type} validieren',
     'Validate {type}' => '{type} validieren',
-    'Validation errors for site: “{siteName}“' => 'Validierungsfehler für die Website: „{siteName}“',
+    'Validation errors for site: “{siteName}”' => 'Validierungsfehler für die Website: „{siteName}“',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Validierungsfehler gefunden in {count, plural, =1{einer Adresse} other{{count, spellout} Adressen}} innerhalb des Feldes *{fieldName}*; bitte beheben.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Validierungsfehler gefunden in {count, plural, =1{einem verschachtelten Eintrag} other{{count, spellout} verschachtelten Einträgen}} innerhalb des Feldes *{fieldName}*; bitte beheben.',
     'Validation errors' => 'Validierungsfehler',
