@@ -51,6 +51,14 @@
        * and the items under it. Defaults to 1.
        */
       span?: (index: number) => number;
+      /**
+       * The items a drag of `item` carries along with it, such as the rest of
+       * a selection it's part of. They leave the list with it while it's
+       * dragged in shadow mode, and their copies follow it as a stack.
+       * `reorder` still reports the grabbed item, so the consumer moves the
+       * rest.
+       */
+      draggees?: (item: T) => T[];
       /** The item's name, for keyboard move announcements. */
       itemLabel?: (item: T) => string | undefined;
       /** See `useDragAndDrop()`. */
@@ -70,6 +78,7 @@
       itemClass: undefined,
       itemAttrs: undefined,
       span: undefined,
+      draggees: undefined,
       itemLabel: undefined,
       type: undefined,
       dropInto: undefined,
@@ -113,6 +122,7 @@
     isKeyboardMove,
   } = useDragAndDrop({
     getItemIds: () => keys.value,
+    getDraggeeIds: (key) => draggeeKeys(key),
     // Where a single item would land, as the gap a whole span drops into.
     onReorder: (from, to) => moveTo(from, to > from ? to + 1 : to),
     enabled: () => props.enabled,
@@ -120,6 +130,15 @@
     dropInto: props.dropInto,
     axis: props.orientation === 'vertical' ? 'vertical' : 'horizontal',
   });
+
+  /** The keys of the items a drag of the item `key` carries. */
+  function draggeeKeys(key: Key): Key[] {
+    const item = props.items.find((other) => props.itemKey(other) === key);
+
+    return item === undefined || !props.draggees
+      ? []
+      : props.draggees(item).map(props.itemKey);
+  }
 
   const reorderOrientation = computed(() =>
     props.orientation === 'vertical' ? 'vertical' : 'horizontal'
@@ -265,11 +284,30 @@
     return isStart !== isRtl() ? 'left' : 'right';
   }
 
-  /** Whether the item is being dragged, on its own or with the one above. */
+  /**
+   * The keys a pointer drag carries along with the grabbed item. A keyboard
+   * move takes the item alone.
+   */
+  const carriedKeys = computed(() => {
+    const key = keys.value[draggingIndex.value];
+
+    return key === undefined || isKeyboardMove()
+      ? new Set<Key>()
+      : new Set(draggeeKeys(key));
+  });
+
+  /**
+   * Whether the item is being dragged: on its own, with the one above it
+   * (`span`), or along with the grabbed one (`draggees`).
+   */
   function isDragging(index: number): boolean {
     const from = draggingIndex.value;
 
-    return from !== -1 && index >= from && index < from + spanOf(from);
+    return (
+      from !== -1 &&
+      ((index >= from && index < from + spanOf(from)) ||
+        carriedKeys.value.has(keys.value[index]!))
+    );
   }
 
   /**

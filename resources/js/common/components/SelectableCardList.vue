@@ -54,6 +54,11 @@
       selectLabel?: (id: Id, index: number) => string | undefined;
       /** The item's name, for keyboard move announcements. */
       itemLabel?: (id: Id) => string | undefined;
+      /**
+       * The items a drag of `id` carries along with it. See `DragList`'s
+       * `draggees`; the consumer moves them on `reorder`.
+       */
+      draggees?: (id: Id) => Id[];
     }>(),
     {
       selectable: false,
@@ -69,6 +74,7 @@
       cardAttrs: undefined,
       selectLabel: undefined,
       itemLabel: undefined,
+      draggees: undefined,
     }
   );
 
@@ -188,6 +194,7 @@
     :items="ids"
     :item-key="(id) => id"
     :item-label="itemLabel"
+    :draggees="draggees"
     :orientation="singleColumn ? 'vertical' : 'grid'"
     indicator="shadow"
     :enabled="sortable && !interactionsDisabled"

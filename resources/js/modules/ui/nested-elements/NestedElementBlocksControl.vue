@@ -424,6 +424,7 @@
         :item-attrs="blockAttrs"
         :card-attrs="blockCardAttrs"
         :item-label="(uid) => entryType(uid)?.label ?? uid"
+        :draggees="actionTargets"
         @reorder="move"
         @header-mousedown="preventTitlebarSelection"
         @header-dblclick="toggleFromTitlebar"

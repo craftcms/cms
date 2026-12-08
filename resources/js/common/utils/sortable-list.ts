@@ -210,7 +210,9 @@ export class SortableList {
         element: handle,
         getInitialData: () => ({instance: this.#instance, item}),
         onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-          setDragPreview(item, nativeSetDragImage, location.current.input),
+          setDragPreview(item, nativeSetDragImage, location.current.input, {
+            stack: this.#options.getDraggees?.(item),
+          }),
         onDrop: () => {
           // A drag swallows the handle's `pointerup`, which can leave it
           // stuck in `:hover` until pointer events are briefly turned off.

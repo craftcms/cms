@@ -78,6 +78,12 @@ export interface UseDragAndDropOptions {
   tree?: DragTreeOptions;
   enabled?: () => boolean;
   axis?: Axis;
+  /**
+   * The ids of the items a drag of the item `id` carries along with it, such
+   * as the rest of a selection it's part of. Their copies follow the dragged
+   * one's as a stack. The list moves them itself, from `onReorder`.
+   */
+  getDraggeeIds?: (id: string | number) => Array<string | number>;
   /** Tags this list's drags, so another list's `dropInto` can tell them apart. */
   type?: string;
   /**
@@ -311,7 +317,12 @@ function createDragEngine(options: UseDragAndDropOptions) {
         getInitialData: () =>
           getItemData(id, index, element.getBoundingClientRect()),
         onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-          setDragPreview(element, nativeSetDragImage, location.current.input),
+          setDragPreview(element, nativeSetDragImage, location.current.input, {
+            stack: options
+              .getDraggeeIds?.(id)
+              .map((draggee) => itemElements.get(String(draggee)))
+              .filter((draggee): draggee is HTMLElement => !!draggee),
+          }),
         onDragStart({source}) {
           setDragState(id, {
             type: 'is-dragging',

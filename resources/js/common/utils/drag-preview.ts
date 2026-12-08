@@ -184,37 +184,72 @@ function slotFor(element: HTMLElement): Element | null {
 }
 
 /**
+ * How far each copy after the first sits from the one before it, and how
+ * much more the copies after the first lag in all, as Garnish's
+ * `helperSpacingX`/`Y` and `helperLagIncrementDividend`.
+ */
+const STACK_SPACING = 5;
+const STACK_LAG = 1.5;
+
+/**
  * Drags a copy of `element` that's drawn toward the slot it would land in,
  * as Garnish's helpers were, in place of the browser's drag image, which
  * can't be moved once it's set. It follows the pointer part of the way from
- * the slot ({@link MAGNET_STRENGTH}), easing toward its target each frame, and settles into the
- * item once it's let go.
+ * the slot ({@link MAGNET_STRENGTH}), easing toward its target each frame,
+ * and settles into the item once it's let go.
+ *
+ * The items in `stack`, dragged along with it, follow as a stack of copies
+ * behind it, each a little further down and along, and a little slower.
  */
-function startMagneticHelper(element: HTMLElement, input: Input): void {
+function startMagneticHelper(
+  element: HTMLElement,
+  input: Input,
+  stack: HTMLElement[] = []
+): void {
   const rect = element.getBoundingClientRect();
   const offsetX = input.clientX - rect.left;
   const offsetY = input.clientY - rect.top;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lag = reducedMotion ? 1 : HELPER_LAG;
+  const container = helperContainer(element);
+  const sources = [element, ...stack.filter((item) => item !== element)];
+  const lagIncrement =
+    sources.length > 1 ? STACK_LAG / (sources.length - 1) : 0;
   let pointerX = input.clientX;
   let pointerY = input.clientY;
-  let x = rect.left;
-  let y = rect.top;
   let frame = 0;
 
-  const container = helperContainer(element);
-  const helper = document.createElement('div');
-  helper.className = 'cp-drag-helper';
-  helper.setAttribute('aria-hidden', 'true');
-  helper.inert = true;
-  // In the top layer, above any popover or dialog the item is in.
-  helper.popover = 'manual';
-  helper.append(withAncestors(createHelper(element, rect), element, container));
-  container.append(helper);
-  helper.showPopover();
+  const helpers = sources.map((source, index) => {
+    const sourceRect = source.getBoundingClientRect();
+    const helper = document.createElement('div');
+    helper.className = 'cp-drag-helper';
+    helper.setAttribute('aria-hidden', 'true');
+    helper.inert = true;
+    // In the top layer, above any popover or dialog the item is in.
+    helper.popover = 'manual';
+    helper.append(
+      withAncestors(createHelper(source, sourceRect), source, container)
+    );
+
+    return {
+      source,
+      element: helper,
+      index,
+      x: sourceRect.left,
+      y: sourceRect.top,
+      lag: reducedMotion ? 1 : HELPER_LAG + lagIncrement * index,
+    };
+  });
+
+  // Last first, so the grabbed item's copy is drawn on top.
+  for (const helper of [...helpers].reverse()) {
+    container.append(helper.element);
+    helper.element.showPopover();
+  }
 
   const place = () => {
-    helper.style.transform = `translate(${x}px, ${y}px)`;
+    for (const {element: helper, x, y} of helpers) {
+      helper.style.transform = `translate(${x}px, ${y}px)`;
+    }
   };
 
   const tick = () => {
@@ -227,8 +262,11 @@ function startMagneticHelper(element: HTMLElement, input: Input): void {
       targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
     }
 
-    x += (targetX - x) / lag;
-    y += (targetY - y) / lag;
+    for (const helper of helpers) {
+      const spacing = STACK_SPACING * helper.index;
+      helper.x += (targetX + spacing - helper.x) / helper.lag;
+      helper.y += (targetY + spacing - helper.y) / helper.lag;
+    }
     place();
     frame = requestAnimationFrame(tick);
   };
@@ -237,26 +275,28 @@ function startMagneticHelper(element: HTMLElement, input: Input): void {
     cancelAnimationFrame(frame);
     stopMonitoring();
 
-    // After the list has moved the item, or put it back.
+    // After the list has moved the items, or put them back.
     requestAnimationFrame(() => {
-      const to = element.getClientRects().length
-        ? element.getBoundingClientRect()
-        : null;
+      for (const {source, element: helper, x, y} of helpers) {
+        const to = source.getClientRects().length
+          ? source.getBoundingClientRect()
+          : null;
 
-      if (reducedMotion || !to) {
-        helper.remove();
-        return;
+        if (reducedMotion || !to) {
+          helper.remove();
+          continue;
+        }
+
+        helper
+          .animate(
+            [
+              {transform: `translate(${x}px, ${y}px)`},
+              {transform: `translate(${to.left}px, ${to.top}px)`},
+            ],
+            {duration: RETURN_DURATION, easing: 'ease-out'}
+          )
+          .finished.finally(() => helper.remove());
       }
-
-      helper
-        .animate(
-          [
-            {transform: `translate(${x}px, ${y}px)`},
-            {transform: `translate(${to.left}px, ${to.top}px)`},
-          ],
-          {duration: RETURN_DURATION, easing: 'ease-out'}
-        )
-        .finished.finally(() => helper.remove());
     });
   };
 
@@ -281,17 +321,18 @@ function startMagneticHelper(element: HTMLElement, input: Input): void {
  * By default the preview is a copy drawn toward the slot the item would land
  * in, as Garnish's sorts drew theirs. Pass `magnetic: false` for a drag that
  * drops onto targets rather than into a slot, such as moving assets into a
- * folder, to use the browser's drag image instead.
+ * folder, to use the browser's drag image instead. Pass the other items a
+ * magnetic drag carries, such as the rest of a selection, as `stack`.
  */
 export function setDragPreview(
   element: HTMLElement,
   nativeSetDragImage: DataTransfer['setDragImage'] | null,
   input: Input,
-  {magnetic = true}: {magnetic?: boolean} = {}
+  {magnetic = true, stack}: {magnetic?: boolean; stack?: HTMLElement[]} = {}
 ): void {
   if (magnetic) {
     disableNativeDragPreview({nativeSetDragImage});
-    startMagneticHelper(element, input);
+    startMagneticHelper(element, input, stack);
     return;
   }
 
