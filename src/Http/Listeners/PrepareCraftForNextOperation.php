@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Listeners;
 
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Element;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
@@ -67,7 +67,7 @@ class PrepareCraftForNextOperation
     {
         // Tasks, ticks, and requests to the stdio MCP server don't terminate the app, so cache tags they left pending
         // would otherwise wait for the next flush.
-        $app->make(ElementCaches::class)->invalidatePendingTags();
+        $app->make(Caches::class)->invalidatePendingTags();
 
         // Memoized for a request, and they depend on its user, site, or language, or on content that can change.
         Element::forgetSources();

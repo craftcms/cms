@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -149,7 +150,7 @@ class Elements
         $this->saveDepth++;
 
         try {
-            return $this->elementCaches->deferInvalidations($callback);
+            return app(Caches::class)->deferInvalidations($callback);
         } finally {
             if (--$this->saveDepth === 0) {
                 $this->elementTypesById = [];
@@ -848,7 +849,7 @@ class Elements
 
         if ($updates !== []) {
             // Defer invalidating the owners until the content change is committed
-            $this->elementCaches->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates): void {
+            app(Caches::class)->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates): void {
                 $this->releases->lockElements($owner);
 
                 foreach ($updates as $id => $sortOrder) {
@@ -903,7 +904,7 @@ class Elements
             ->whereIn('id', array_keys($elements))
             ->update(['dateUpdated' => $timestamp]);
 
-        $this->elementCaches->deferInvalidations(function () use ($elements): void {
+        app(Caches::class)->deferInvalidations(function () use ($elements): void {
             foreach ($elements as $element) {
                 $this->elementCaches->invalidateForElement($element);
             }

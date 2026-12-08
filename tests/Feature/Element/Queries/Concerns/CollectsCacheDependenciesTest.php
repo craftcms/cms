@@ -11,7 +11,6 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Search\Events\SearchPerformed;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Structure\Models\StructureElement;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Str;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Support\Facades\Date;
@@ -22,42 +21,42 @@ use Illuminate\Support\Facades\Log;
 use function Pest\Laravel\travelTo;
 
 it('gathers cache tags used after a query was executed', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     $entry = Entry::factory()->create();
 
     entryQuery()->id($entry->id)->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::'.$entry->id);
 });
 
 it('only adds ids when less than 100 ids have been requested', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     entryQuery()->id(range(1, 100))->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::1');
     expect($dependency->tags)->toContain('element::100');
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     entryQuery()->id(range(1, 101))->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->not()->toContain('element::1');
     expect($dependency->tags)->not()->toContain('element::100');
 });
 
 it('can define extra cache tags', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     Event::listen(ElementQueryCacheTagsResolving::class, function (ElementQueryCacheTagsResolving $event) {
         $event->tags[] = 'foo';
@@ -66,7 +65,7 @@ it('can define extra cache tags', function () {
     entryQuery()->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain(sprintf(
         'element::%s::%s',
@@ -78,9 +77,9 @@ it('can define extra cache tags', function () {
 it('gathers cache tags when preparing a query aborts it', function (string $method) {
     $entry = Entry::factory()->create();
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     entryQuery()->sectionId($entry->sectionId)->descendantOf(999999)->$method();
-    [$dependency] = ElementCaches::stopCollectingCacheInfo();
+    [$dependency] = stopCacheCollection();
 
     expect($dependency)->not->toBeNull()
         ->and($dependency->tags)->toContain(sprintf('element::%s::section:%s', EntryElement::class, $entry->sectionId));
@@ -91,9 +90,9 @@ it('gathers cache tags when a query returns its result override', function () {
     $query = entryQuery()->sectionId($entry->sectionId);
     $query->setResultOverride([]);
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $query->all();
-    [$dependency] = ElementCaches::stopCollectingCacheInfo();
+    [$dependency] = stopCacheCollection();
 
     expect($dependency)->not->toBeNull()
         ->and($dependency->tags)->toContain(sprintf('element::%s::section:%s', EntryElement::class, $entry->sectionId));
@@ -112,9 +111,9 @@ it('registers when an entry the query matches expires, whatever the query’s sh
     $root->makeRoot();
     new StructureElement(['structureId' => $structure->id, 'elementId' => $expiring->id])->appendTo($root);
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $query($live->id, $expiring->id, $structure->id);
-    [, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [, $duration] = stopCacheCollection();
 
     expect($duration)->toBe(1800);
 })->with([
@@ -132,9 +131,9 @@ it('leaves the cache to its usual duration when a query depends on a listener’
     Event::listen(ElementQueryPreparing::class, fn (ElementQueryPreparing $event) => $event->query->leftJoin('sites as listenersites', 'listenersites.id', '=', 'elements_sites.siteId'));
     Log::spy();
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $count = entryQuery()->where('listenersites.handle', '!=', 'nonexistent')->count();
-    [$dependency, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [$dependency, $duration] = stopCacheCollection();
 
     expect($count)->toBe(1)
         ->and($duration)->toBeNull()
@@ -147,9 +146,9 @@ it('doesn’t cache a result that’s already stale when the minute changes as t
     Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:00')]);
     Event::listen(ElementQueryPrepared::class, fn () => travelTo(Date::parse('2026-01-01 10:00:00')));
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $count = entryQuery()->count();
-    [, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [, $duration] = stopCacheCollection();
 
     expect($count)->toBe(0)
         ->and($duration)->toBe(0);
@@ -161,9 +160,9 @@ it('doesn’t count a lookup in a transaction as a write', function () {
 
     $modified = DB::transaction(function () {
         DB::connection()->forgetRecordModificationState();
-        ElementCaches::startCollectingCacheInfo();
+        startCacheCollection();
         entryQuery()->count();
-        [, $duration] = ElementCaches::stopCollectingCacheInfo();
+        [, $duration] = stopCacheCollection();
         expect($duration)->toBe(1800);
 
         return DB::connection()->hasModifiedRecords();
@@ -178,14 +177,14 @@ it('looks up when entries go live even when a listener sets the query’s status
     $entry = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
     Event::listen(ElementQueryPreparing::class, fn (ElementQueryPreparing $event) => $event->query->status('live'));
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     entryQuery()->sectionId($entry->sectionId)->count();
-    [, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [, $duration] = stopCacheCollection();
 
     expect($duration)->toBe(1800);
 });
 
-it('keeps nested caches intact when a listener collects cache info while a lookup runs', function () {
+it('keeps nested caches intact when a listener collects cache tags while a lookup runs', function () {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     $entry = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
     $related = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 09:00:00')]);
@@ -200,15 +199,15 @@ it('keeps nested caches intact when a listener collects cache info while a looku
     ]);
     // The relatedTo() subquery is prepared again within each lookup, and dispatches its events
     Event::listen(ElementQueryPreparing::class, function () {
-        ElementCaches::startCollectingCacheInfo();
-        ElementCaches::stopCollectingCacheInfo();
+        startCacheCollection();
+        stopCacheCollection();
     });
 
-    ElementCaches::startCollectingCacheInfo();
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
+    startCacheCollection();
     entryQuery()->sectionId($entry->sectionId)->relatedTo(entryQuery()->id($related->id))->count();
-    [$inner, $innerDuration] = ElementCaches::stopCollectingCacheInfo();
-    [$outer, $outerDuration] = ElementCaches::stopCollectingCacheInfo();
+    [$inner, $innerDuration] = stopCacheCollection();
+    [$outer, $outerDuration] = stopCacheCollection();
 
     expect($innerDuration)->toBe(1800)
         ->and($outerDuration)->toBe(1800)
@@ -223,9 +222,9 @@ it('doesn’t repeat a query’s search to look up when its results change', fun
         $searches++;
     });
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     entryQuery()->sectionId($entry->sectionId)->search('zebra')->orderBy('score')->count();
-    [, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [, $duration] = stopCacheCollection();
 
     expect($searches)->toBe(1)
         ->and($duration)->not->toBeNull();

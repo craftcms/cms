@@ -626,10 +626,10 @@ it('clears caches that depend on a renamed folder’s assets, including ones reb
 
     // Caches the asset’s folder path the way a `{% cache %}` tag would
     $elementCaches = app(ElementCaches::class);
-    $cache = function (int $assetId) use ($elementCaches): void {
-        $elementCaches->startCollectingCacheInfo();
+    $cache = function (int $assetId): void {
+        startCacheCollection();
         $folderPath = Asset::find()->id($assetId)->status(null)->one()->folderPath;
-        [$dependency] = $elementCaches->stopCollectingCacheInfo();
+        [$dependency] = stopCacheCollection();
         DependencyCache::forever("asset-$assetId", $folderPath, $dependency);
     };
     array_map($cache, [...$assetIds, $otherAssetId]);

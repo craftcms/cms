@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
 use Closure;
-use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Json;
 use CraftCms\DependencyAwareCache\Dependency\Dependency;
@@ -94,12 +94,12 @@ trait CachesQueries
     protected function rememberQueryResult(string $key, Closure $callback): mixed
     {
         $dependency = $this->getCacheDependency();
-        $elementCaches = app(ElementCaches::class);
+        $caches = app(Caches::class);
 
         // Other dependencies, such as an AnyDependency, don't expose their tags, so they're bypassed while any are pending
         $bypass = $dependency instanceof TagDependency
-            ? $elementCaches->hasPendingInvalidations($dependency->tags)
-            : $elementCaches->hasAnyPendingInvalidations();
+            ? $caches->hasPendingInvalidations($dependency->tags)
+            : $caches->hasPendingInvalidations();
 
         if ($bypass) {
             return $callback();

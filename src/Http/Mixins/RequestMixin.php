@@ -7,6 +7,8 @@ namespace CraftCms\Cms\Http\Mixins;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Http\Routing\ActionRouteResolver;
 use CraftCms\Cms\Support\Url;
@@ -158,6 +160,19 @@ class RequestMixin
     public function getHadToken(): Closure
     {
         return fn (): bool => Context::getHidden(HandleTokenRequest::HAD_TOKEN_KEY) === true;
+    }
+
+    /**
+     * Returns whether a site token selected the request's site.
+     *
+     * Cache integrations should check {@see ResponseCacheability::isCacheable()} instead, which is `false` for these
+     * responses.
+     *
+     * @internal
+     */
+    public function getHadSiteToken(): Closure
+    {
+        return fn (): bool => Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true;
     }
 
     public function siteToken(): Closure

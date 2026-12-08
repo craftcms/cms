@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Support;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Component\Contracts\Renderable;
 use CraftCms\Cms\Component\Exceptions\UnknownPropertyException;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Entries;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\Twig;
@@ -89,7 +89,7 @@ class Template
         int $lineno = -1,
     ): mixed {
         if ($object instanceof ElementInterface) {
-            ElementCaches::collectCacheInfoForElement($object);
+            app(Caches::class)->addElement($object);
         }
 
         if ($type !== TwigTemplate::METHOD_CALL) {

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Activity\DraftActivity;
 use CraftCms\Cms\Activity\ElementWriteActivity;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\Commands\DeleteAllOfTypeCommand;
@@ -51,17 +52,17 @@ class ElementServiceProvider extends ServiceProvider
 
         // Resolved while the app boots, so every Octane sandbox shares this instance and its pending tags, rather than
         // one sandbox creating its own and losing its pending tags when Octane discards it
-        app(ElementCaches::class);
+        app(Caches::class);
 
         app()->terminating(function () {
-            app(ElementCaches::class)->invalidatePendingTags();
+            app(Caches::class)->invalidatePendingTags();
             app(BulkOpDeferrals::class)->persistPending();
         });
 
         // A queue worker only terminates when it stops, and a bulk op can end in a job on another worker.
         Event::listen([JobProcessed::class, JobExceptionOccurred::class], function (JobProcessed|JobExceptionOccurred $event): void {
             if (! $event->job instanceof SyncJob) {
-                app(ElementCaches::class)->invalidatePendingTags();
+                app(Caches::class)->invalidatePendingTags();
                 app(BulkOpDeferrals::class)->persistPending();
             }
         });

@@ -89,7 +89,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     }
 
     use Concerns\CachesQueries;
-    use Concerns\CollectsCacheInfo;
+    use Concerns\CollectsCacheDependencies;
     use Concerns\FormatsResults;
 
     /** @use Concerns\HydratesElements<TElement> */
@@ -246,7 +246,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     private bool $isNestedCondition = false;
 
     /**
-     * Whether preparing the query skips its events and cache info collection, for a copy made only to look up when
+     * Whether preparing the query skips its events and its cache tag collection, for a copy made only to look up when
      * its statuses change.
      */
     private bool $preparesSilently = false;
@@ -1967,7 +1967,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ($dispatchesEvents) {
-            $this->collectCacheInfo();
+            $this->collectCacheDependencies();
         }
 
         $wheres = $this->query->wheres;

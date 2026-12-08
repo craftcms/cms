@@ -8,7 +8,6 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Site\Models\Site;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -51,13 +50,13 @@ test('nested element query', function () {
     expect(entryQuery()->ownerId($entry->id)->count())->toBe(1);
     expect(entryQuery()->owner(Elements::getElementById($entry->id))->count())->toBe(1);
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     entryQuery()->fieldId($field->id)->count();
     entryQuery()->ownerId($entry->id)->count();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::'.CraftCms\Cms\Entry\Elements\Entry::class.'::field:'.$field->id);
     expect($dependency->tags)->toContain('element::'.$entry->id);
