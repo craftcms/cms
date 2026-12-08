@@ -9,6 +9,8 @@
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-h9qp-rmhh-pq76, GHSA-88vv-m5h7-723r)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
+- MCP clients that weren't granted full access can no longer assign user permissions on behalf of an admin. (GHSA-h9qp-rmhh-pq76)
+- Added `craft\mcp\McpActor::hasFullAccess()`. (GHSA-h9qp-rmhh-pq76)
 
 ## 5.12.5 - 2026-12-01
 
