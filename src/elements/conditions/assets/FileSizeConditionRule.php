@@ -189,9 +189,10 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         return [ match ($this->operator) {
             self::OPERATOR_EQ, self::OPERATOR_NE => [$minBytes, $maxBytes],
-            self::OPERATOR_LT => [null, $minBytes - 1],
+            // Strict bounds at the integer limits get a range that no size falls within
+            self::OPERATOR_LT => $minBytes === PHP_INT_MIN ? [1, 0] : [null, $minBytes - 1],
             self::OPERATOR_LTE => [null, $maxBytes],
-            self::OPERATOR_GT => [$maxBytes + 1, null],
+            self::OPERATOR_GT => $maxBytes === PHP_INT_MAX ? [1, 0] : [$maxBytes + 1, null],
             self::OPERATOR_GTE => [$minBytes, null],
             default => throw new InvalidValueException("Invalid file size operator: $this->operator"),
         }];
@@ -251,7 +252,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         // 1 KB == 500 - 1,499 B
         $maxDiff = intdiv($multiplier, 2);
 
-        if ($isInteger) {
+        if ($isInteger && abs((int)$value) < intdiv(PHP_INT_MAX, $multiplier)) {
             $bytes = (int)$value * $multiplier;
             return [$bytes - $maxDiff, $bytes + $maxDiff - 1];
         }
@@ -259,7 +260,23 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         // Round off floating-point error, such as 2.007 * 1000 = 2007.0000000000002
         $bytes = round((float)$value * $multiplier, 6);
 
-        return [(int)ceil($bytes - $maxDiff), (int)ceil($bytes + $maxDiff) - 1];
+        return [$this->_clampBytes(ceil($bytes - $maxDiff)), $this->_clampBytes(ceil($bytes + $maxDiff) - 1)];
+    }
+
+    /**
+     * Converts a byte count to an integer, clamped to the integer limits.
+     */
+    private function _clampBytes(float $bytes): int
+    {
+        if ($bytes >= PHP_INT_MAX) {
+            return PHP_INT_MAX;
+        }
+
+        if ($bytes <= PHP_INT_MIN) {
+            return PHP_INT_MIN;
+        }
+
+        return (int)$bytes;
     }
 
     /**
