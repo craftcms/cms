@@ -36,6 +36,7 @@
 - Added `CraftCms\Cms\Deprecator\Deprecator::logTwigDeprecation()`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Release\Releases::checkReadinessOfMany()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
+- Added `CraftCms\Cms\Section\Data\Section::getWorkflow()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))

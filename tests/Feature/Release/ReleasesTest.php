@@ -57,6 +57,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Workbench\App\Workflow\AutomaticApprovalStage;
 
 use function Pest\Laravel\actingAs;
 
@@ -582,6 +583,46 @@ it('warns about links to disabled content only when it isn’t in the same relea
 
     expect($warningsFor($release, $sameReleaseLink))->not->toContain($warning)
         ->and($warningsFor($otherRelease, $otherReleaseLink))->toContain($warning);
+});
+
+it('checks readiness for drafts in a workflow section with the same number of queries however many there are', function () {
+    $workflow = Workflow::query()->create([
+        'name' => 'Automatic approval',
+        'uid' => Str::uuid7()->toString(),
+        'stages' => [[
+            'uid' => Str::uuid7()->toString(),
+            'name' => 'Automatic approval',
+            'type' => AutomaticApprovalStage::class,
+            'settings' => [],
+        ]],
+    ]);
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['workflowId' => $workflow->id]);
+    $workflowDraft = fn (): EntryElement => releaseDraft(
+        EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Workflow original']),
+        'Workflow change',
+        $this->actor,
+    );
+    $release = ReleaseQueryFixture::create([$workflowDraft()]);
+    $queryCount = function () use ($release): int {
+        Sections::refreshSections();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $readiness = $this->releases->checkReadiness($release, $this->actor);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($readiness->itemErrors)->each->toContain('The draft must complete its approval workflow before it can be added or published.');
+
+        return $count;
+    };
+    $count = $queryCount();
+
+    foreach (range(1, 3) as $i) {
+        $release->items()->create(['draftId' => ($draft = $workflowDraft())->draftId, 'canonicalId' => $draft->getCanonicalId()]);
+    }
+
+    expect($queryCount())->toBe($count);
 });
 
 function releaseDraft(EntryElement $canonical, string $title, User $actor): EntryElement
