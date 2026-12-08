@@ -801,11 +801,18 @@
    * Keeps fields that focus scrolls to clear of the version menus, while
    * they're stuck to the top of what scrolls them (WCAG 2.4.11).
    */
-  watch(headersHeight, (height) => {
+  watch([headersHeight, stacked], ([height]) => {
     const sticky =
       headers.value && getComputedStyle(headers.value).position === 'sticky';
 
-    paddedScroller ??= scroller();
+    // what scrolls changes with the layout, such as when the sides stack
+    const current = scroller();
+
+    if (paddedScroller !== current) {
+      paddedScroller?.style.removeProperty('scroll-padding-block-start');
+      paddedScroller = current;
+    }
+
     paddedScroller?.style.setProperty(
       'scroll-padding-block-start',
       sticky ? `${height}px` : ''
