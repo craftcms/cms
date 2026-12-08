@@ -588,6 +588,24 @@ it('builds each site’s URI from that site’s parent when propagating a new st
         ->and(elementUri($grandchild->id, $siteB))->toBe('pages/parent/child/grandchild');
 });
 
+it('ignores ancestors eager-loaded for another site when propagating a structure entry', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA], $parent->id);
+
+    $child = EntryElement::find()->id($child->id)->siteId($siteA)->with('ancestors')->one();
+    $child->setEnabledForSite([$siteA => true, $siteB => true]);
+    expect(Elements::saveElement($child))->toBeTrue()
+        ->and(elementUri($child->id, $siteB))->toBe('pages/parent/child');
+});
+
 it('places an entry under a parent that only exists in another site', function () {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
