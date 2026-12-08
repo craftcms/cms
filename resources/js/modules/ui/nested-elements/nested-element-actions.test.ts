@@ -1,9 +1,13 @@
 import {createApp, h, nextTick, ref} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
-import type {NestedElement} from './nested-elements';
+import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import type {NestedElement, NestedElementsManager} from './nested-elements';
+import type {NestedElementOperations} from './useNestedElementOperations';
+import type {Selectable} from '@/common/composables/useSelectable';
 import {
   nestedElementActions,
   useNestedElementActionEvents,
+  useNestedElementActions,
 } from './nested-element-actions';
 import {
   DELETE_ACTION,
@@ -62,6 +66,62 @@ it('disables a row action when any selected entry lacks its capability', () => {
       'disabled' in forbiddenActions[0] &&
       forbiddenActions[0].disabled
   ).toBe(true);
+});
+
+it('shows the deletion blockers before a row’s Delete action, and doesn’t delete when they’re closed', async () => {
+  const post = vi.spyOn(actionClient, 'post').mockResolvedValue({
+    data: {
+      blockers: [
+        {summary: 'This entry is still needed.', details: null, actions: []},
+      ],
+      elementPreview: '<strong>Blocked</strong>',
+      totalElements: 1,
+      headHtml: '',
+      bodyHtml: '',
+    },
+  } as never);
+  const mutate = vi.fn();
+  const {performRow} = useNestedElementActions({
+    elements: [nestedElement(11)],
+    manager: {
+      elementType: 'Entry',
+      ownerId: 31,
+      ownerSiteId: 2,
+    } as NestedElementsManager,
+    selection: {clear: vi.fn()} as unknown as Selectable<number>,
+    operations: {mutate} as unknown as NestedElementOperations,
+    busy: false,
+  });
+
+  const performed = performRow(
+    {
+      ...standardElementAction(DELETE_ACTION, 'Delete', 'deletable', 'http'),
+      deletionBlockers: true,
+    },
+    [11],
+    document.body
+  );
+  await vi.waitFor(() =>
+    expect(document.querySelector('.edm-blocker')).not.toBeNull()
+  );
+
+  expect(post).toHaveBeenCalledWith(
+    'delete-elements/deletion-blockers',
+    expect.objectContaining({
+      elementType: 'Entry',
+      elementIds: [11],
+      siteId: 2,
+      ownerId: 31,
+    })
+  );
+
+  // Close
+  document.querySelector<HTMLElement>('.edm-footer craft-button')!.click();
+  await performed;
+
+  expect(mutate).not.toHaveBeenCalled();
+  document.querySelector('.element-deletion-modal')?.remove();
+  post.mockRestore();
 });
 
 describe('useNestedElementActionEvents', () => {

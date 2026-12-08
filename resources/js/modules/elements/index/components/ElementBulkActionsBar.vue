@@ -3,6 +3,7 @@
   import {t} from '@craftcms/ui';
   import {compareElements} from '@/routes/craft/cp/elements';
   import {
+    checkDeletionBlockers,
     elementActionRequest,
     runElementAction,
   } from '@/modules/elements/index/element-actions';
@@ -95,8 +96,9 @@
    * Whether an action can be performed on the selection. Actions that can't
    * are left out: single-element actions with more than one selected, ones
    * that take another number of elements, too many elements for one that
-   * can't run from a queue job, or a client-side action that needs every
-   * selected row loaded.
+   * can't run from a queue job, or, with every result selected, a
+   * client-side action that needs every selected row loaded or one that
+   * shows the selected elements' deletion blockers, as Delete does.
    */
   function availableForSelection(item: BulkActionItem): boolean {
     if (item.bulk === false && selectedCount.value > 1) return false;
@@ -114,7 +116,10 @@
     )
       return false;
 
-    return !(props.selectsAll && item.action?.type === 'event');
+    return !(
+      props.selectsAll &&
+      (item.action?.type === 'event' || item.deletionBlockers)
+    );
   }
 
   const COMPARE_EVENT = 'craft:compare-elements';
@@ -266,7 +271,7 @@
       }
 
       if (item.action.type === 'http' || item.action.type === 'download') {
-        if (!props.perform) {
+        if (!props.perform && !item.deletionBlockers) {
           return {
             type: 'button',
             label: item.label,
@@ -338,6 +343,17 @@
     if (performing.value) {
       return;
     }
+
+    const checkedItem = await checkDeletionBlockers(item, {
+      elementType: props.elementType,
+      elementIds: props.selectedIds,
+      siteId: props.siteId ?? props.params.ownerSiteId,
+      ownerId: props.params.ownerId,
+    });
+    if (!checkedItem) {
+      return;
+    }
+    item = checkedItem;
 
     const run = (overrides?: BulkActionParams) =>
       execute(item, overrides, sourceEvent);

@@ -15,7 +15,10 @@ import {
 import {withoutStraySeparators} from '@/modules/matrix/selection-menu';
 import type {Selectable} from '@/common/composables/useSelectable';
 import {copyElements} from '@/modules/elements/index/copy-elements';
-import {runElementAction} from '@/modules/elements/index/element-actions';
+import {
+  checkDeletionBlockers,
+  runElementAction,
+} from '@/modules/elements/index/element-actions';
 import {
   nestedIndexParams,
   nestedOwnerParams,
@@ -79,6 +82,7 @@ export function useNestedElementActions(options: {
     if (
       !manager ||
       !item.action ||
+      toValue(options.busy) ||
       !ids.length ||
       elements.length !== ids.length ||
       !selectionAllows(item, elements) ||
@@ -98,9 +102,21 @@ export function useNestedElementActions(options: {
       return;
     }
 
-    await perform(item, async (overrides) => {
+    const checkedItem = item.deletionBlockers
+      ? await checkDeletionBlockers(item, {
+          elementType: manager.elementType,
+          elementIds: ids,
+          siteId: manager.ownerSiteId,
+          ownerId: manager.ownerId,
+        })
+      : item;
+    if (!checkedItem) {
+      return;
+    }
+
+    await perform(checkedItem, async (overrides) => {
       await runElementAction(
-        item,
+        checkedItem,
         {
           ...nestedOwnerParams(manager, manager.ownerId),
           elementType: manager.elementType,

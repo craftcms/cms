@@ -43,6 +43,7 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
 - Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
 - Fixed an error that occurred when opening an MCP endpoint or authorizing an MCP client if `cpTrigger` was empty. ([#21483](https://github.com/craftcms/cms/pull/21483))
@@ -156,6 +157,8 @@
 - Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 - Fixed a bug where browsers didn’t cache file icons. ([#21499](https://github.com/craftcms/cms/pull/21499))
 - Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
+- Fixed a bug where the Delete actions in element indexes and nested element fields didn’t show deletion blockers. ([#21493](https://github.com/craftcms/cms/issues/21493))
+- Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
