@@ -204,7 +204,7 @@ it('returns download responses for each supported formattable format', function 
 it('exports no elements as a valid xlsx workbook and an empty csv file', function () {
     $payload = [
         'type' => Raw::class,
-        'criteria' => ['id' => [PHP_INT_MAX], 'status' => null],
+        'criteria' => ['id' => [999999], 'status' => null],
     ];
 
     $xlsx = ($this->export)([...$payload, 'format' => 'xlsx'])->assertOk()->getContent();
