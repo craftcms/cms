@@ -497,6 +497,47 @@ it('keeps publishing due releases after an earlier one fails', function () {
         ->and(EntryElement::find()->id($laterDraft->getCanonicalId())->status(null)->one()->title)->toBe('Later change');
 });
 
+it('drops the missed publication time when a scheduled release fails, so it can be checked and published again', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+
+    $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
+    $draft->expiryDate = now()->addMinutes(3);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $item = $this->releases->attach($release, $draft, $this->actor);
+    $this->releases->schedule($release, now()->addMinute(), $this->actor);
+
+    Event::listen(DraftApplying::class, function (): void {
+        throw new RuntimeException('The member failed.');
+    });
+
+    Date::setTestNow('2026-10-01 12:05:00');
+    expect($this->releases->publishDue())->toBe(0);
+
+    $failed = $release->fresh();
+    expect($failed->status)->toBe(ReleaseStatus::Failed)
+        ->and($failed->publishedAt)->toBeNull()
+        ->and($this->releases->checkReadiness($failed, $this->actor)->itemWarnings[$item->id] ?? [])
+        ->toContain('This entry will be expired in at least one site at the release time.');
+
+    Date::setTestNow('2026-10-01 12:10:00');
+    expect($this->releases->hasDue())->toBeFalse()
+        ->and($this->releases->publishDue())->toBe(0)
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Failed);
+
+    $rescheduled = $this->releases->schedule($failed, now()->addMinute(), $this->actor);
+    expect($rescheduled->status)->toBe(ReleaseStatus::Scheduled)
+        ->and($rescheduled->publishedAt->equalTo(now()->addMinute()))->toBeTrue();
+
+    Event::forget(DraftApplying::class);
+    Date::setTestNow('2026-10-01 12:15:00');
+
+    expect($this->releases->publishDue())->toBe(1)
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Published)
+        ->and($release->fresh()->publishedAt->equalTo(now()))->toBeTrue()
+        ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Scheduled change');
+});
+
 it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function () {
     Date::setTestNow('2026-10-01 12:00:00');
 

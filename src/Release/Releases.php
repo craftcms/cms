@@ -510,7 +510,9 @@ class Releases
                 }
 
                 $release->refresh();
+                // A failed release isn't scheduled anymore, so it drops the publication time it missed.
                 $release->transitionTo(ReleaseStatus::Failed, [
+                    'publishedAt' => null,
                     'lastError' => $exception->getMessage(),
                     'publishAttempts' => $release->publishAttempts + 1,
                 ]);
@@ -536,7 +538,10 @@ class Releases
         }
 
         try {
-            $release->transitionTo(ReleaseStatus::Failed, ['lastError' => $exception->getMessage()]);
+            $release->transitionTo(ReleaseStatus::Failed, [
+                'publishedAt' => null,
+                'lastError' => $exception->getMessage(),
+            ]);
         } catch (Throwable $transitionException) {
             report($transitionException);
 
