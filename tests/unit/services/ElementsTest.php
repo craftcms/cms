@@ -1093,7 +1093,7 @@ class ElementsTest extends TestCase
                 'propagationMethod' => PropagationMethod::All,
             ]);
             $section->setEntryTypes([$this->ownerEntryType]);
-            $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
                 'siteId' => $siteId,
                 'enabledByDefault' => true,
                 'hasUrls' => true,
