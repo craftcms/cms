@@ -689,6 +689,83 @@ class ElementsTest extends TestCase
         self::assertNotNull(Entry::find()->id($owner->id)->status(null)->one(), 'The canonical entry should be unaffected.');
     }
 
+    public function testDeleteUpdatesUrisOfStructureChildrenItMovesUp(): void
+    {
+        $section = new Section([
+            'name' => 'Delete URIs Test Pages',
+            'handle' => 'deleteUrisTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $entries = [];
+            $parentId = null;
+            foreach (['grandparent', 'parent', 'child', 'grandchild'] as $slug) {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $entries[$slug] = $entry;
+                $parentId = $entry->id;
+            }
+            Craft::$app->getQueue()->run();
+
+            $uris = function() use ($entries): array {
+                Craft::$app->getQueue()->run();
+                return (new Query())
+                    ->select(['uri'])
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => [$entries['parent']->id, $entries['child']->id, $entries['grandchild']->id]])
+                    ->orderBy(['elementId' => SORT_ASC])
+                    ->column();
+            };
+
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/grandparent/parent/child',
+                'pages/grandparent/parent/child/grandchild',
+            ], $uris());
+
+            self::assertTrue($this->elements->deleteElement($entries['parent']));
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/grandparent/child',
+                'pages/grandparent/child/grandchild',
+            ], $uris());
+
+            self::assertTrue($this->elements->deleteElement($entries['grandparent']));
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/child',
+                'pages/child/grandchild',
+            ], $uris());
+
+            // The parent's own parent is still in the trash, so the parent comes back at the top level
+            $trashedParent = Entry::find()->id($entries['parent']->id)->trashed()->status(null)->one();
+            self::assertTrue($this->elements->restoreElement($trashedParent));
+            self::assertSame([
+                'pages/parent',
+                'pages/child',
+                'pages/child/grandchild',
+            ], $uris());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testAuthorizeDeleteForSiteEvent(): void
     {
         $entry = $this->_createOwnerEntry();

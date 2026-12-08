@@ -2639,16 +2639,27 @@ class Elements extends Component
             $transaction = $db->beginTransaction();
             try {
                 // First delete any structure nodes with this element, so NestedSetBehavior can do its thing.
+                $movedChildIds = [];
                 while (($record = StructureElementRecord::findOne(['elementId' => $element->id])) !== null) {
                     // If this element still has any children, move them up before the one getting deleted.
                     while (($child = $record->children(1)->one()) !== null) {
                         /** @var StructureElementRecord $child */
                         $child->insertBefore($record);
+                        $movedChildIds[] = $child->elementId;
                         // Re-fetch the record since its lft and rgt attributes just changed
                         $record = StructureElementRecord::findOne($record->id);
                     }
                     // Delete this element’s node
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed
+                if (!empty($movedChildIds)) {
+                    Queue::push(new UpdateElementSlugsAndUris([
+                        'elementId' => array_values(array_unique($movedChildIds)),
+                        'elementType' => $element::class,
+                        'siteId' => $element->siteId,
+                    ]));
                 }
 
                 // Invalidate any caches involving this element
