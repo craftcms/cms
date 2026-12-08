@@ -5,18 +5,24 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Elements\Asset;
-use CraftCms\Cms\Asset\Exceptions\FileException;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Actions\Restore;
+use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementRestored;
 use CraftCms\Cms\Filesystem\Data\UploadedFile;
+use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     foreach (['asset-trash-source', 'asset-trash-volume', 'asset-trash-trash'] as $disk) {
@@ -50,6 +56,7 @@ beforeEach(function () {
 
         return Asset::findOne($result->asset->id);
     };
+    $this->volume = $volume;
     $this->findTrashed = fn (int $id): Asset => Asset::find()->id($id)->trashed()->one();
 });
 
@@ -106,13 +113,28 @@ it('can’t restore an asset once the trashed asset disk is no longer set', func
 });
 
 it('won’t restore an asset over a file that has taken its place', function () {
+    actingAs(User::findOne());
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset);
     $this->volumeDisk->put('report.pdf', 'newer bytes');
 
-    expect(fn () => Elements::restoreElement(($this->findTrashed)($asset->id)))->toThrow(FileException::class)
-        ->and($this->volumeDisk->get('report.pdf'))->toBe('newer bytes')
+    $elementActions = app(ElementActions::class);
+    $body = $elementActions->serializeActionItems([
+        $elementActions->createAction(Restore::class, Asset::class),
+    ])[0]['action']['body'];
+
+    postJson(action(PerformElementActionController::class), [
+        ...$body,
+        'context' => 'index',
+        'source' => "volume:{$this->volume->uid}",
+        'viewState' => ['mode' => 'table', 'static' => false],
+        'elementType' => Asset::class,
+        'elementIds' => [$asset->id],
+        'criteria' => ['trashed' => true],
+    ])->assertBadRequest()->assertJsonPath('message', 'Assets not restored.');
+
+    expect($this->volumeDisk->get('report.pdf'))->toBe('newer bytes')
         ->and($this->trashDisk->get("$asset->id.pdf"))->toBe('pdf bytes')
         ->and(($this->findTrashed)($asset->id))->not->toBeNull();
 });

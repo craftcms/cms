@@ -79,13 +79,15 @@ class ReleasesController
 
         $formatter = new IntlDateFormatter(I18N::getFormattingLocale()->id, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, Cms::timezone(), IntlDateFormatter::TRADITIONAL);
         $actor = $request->craftUser();
-        $canCheckReadiness = Gate::any(['manageReleases', 'publishReleases']);
-        $rows = $paginator->getCollection()->map(function (Release $release) use ($formatter, $actor, $canCheckReadiness): array {
+        $readiness = Gate::any(['manageReleases', 'publishReleases'])
+            ? $this->releases->checkReadinessOfMany($paginator->getCollection()->filter(
+                fn (Release $release): bool => in_array($release->status, [ReleaseStatus::Draft, ReleaseStatus::Scheduled], true),
+            ), $actor)
+            : [];
+        $rows = $paginator->getCollection()->map(function (Release $release) use ($formatter, $readiness): array {
             $date = $release->publishedAt ?? $release->targetDate;
             $canDelete = $release->status->isMutable() && Gate::allows('manage', $release);
-            $blocked = $canCheckReadiness
-                && in_array($release->status, [ReleaseStatus::Draft, ReleaseStatus::Scheduled], true)
-                && $this->releases->checkReadiness($release, $actor)->itemErrors !== [];
+            $blocked = isset($readiness[$release->id]) && $readiness[$release->id]->itemErrors !== [];
 
             return [
                 'id' => $release->id,

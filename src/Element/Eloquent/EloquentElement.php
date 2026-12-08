@@ -327,13 +327,20 @@ abstract class EloquentElement extends Element
     }
 
     /**
-     * Returns the element linked to a model, including a trashed one.
+     * Returns the element linked to a model, including a trashed or archived one.
+     *
+     * A model that was never saved or loaded has none, even if its key is still linked to the element of a row
+     * deleted without events. A model that was just deleted still finds its element.
      */
     public static function findForModel(Model $model): ?static
     {
-        $elementId = app(ModelLinks::class)->elementId($model);
+        $elementId = $model->exists || $model->getOriginal($model->getKeyName()) !== null ? app(ModelLinks::class)->elementId($model) : null;
 
-        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)->id($elementId)->status(null)->trashed(null)->one();
+        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)
+            ->id($elementId)
+            ->status([static::STATUS_ENABLED, static::STATUS_DISABLED, static::STATUS_ARCHIVED])
+            ->trashed(null)
+            ->one();
     }
 
     /**
@@ -599,7 +606,8 @@ abstract class EloquentElement extends Element
             return;
         }
 
-        $linkedElementId = $links->elementId($model);
+        // A new row's key can only be linked to the element of a row deleted without events, which `created` deletes
+        $linkedElementId = $model->exists ? $links->elementId($model) : null;
 
         // A duplicated element gets a row of its own
         if ($linkedElementId !== null && $linkedElementId !== $this->id) {

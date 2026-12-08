@@ -777,6 +777,31 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
 });
 
+it('loads the releases index and a release page with the same number of queries however many drafts they have', function () {
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+    $queryCounts = (fn (): array => array_map(function (string $url): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        get($url)->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }, [route('craft.cp.releases.index'), route('craft.cp.releases.show', $release)]));
+    $queryCounts();
+    $counts = $queryCounts();
+
+    foreach (range(1, 3) as $i) {
+        $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+        $other = $this->releases->create("Other launch $i", null, $this->actor);
+        $this->releases->attach($other, releaseControllerDraft($this->actor), $this->actor);
+        $this->releases->attach($other, releaseControllerDraft($this->actor), $this->actor);
+    }
+
+    expect($queryCounts())->toBe($counts);
+});
+
 it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function () {
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
