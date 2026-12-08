@@ -359,7 +359,7 @@
 - Fixed a bug where `craft:users:create` could create users with a username or email that was already taken. ([#21040](https://github.com/craftcms/cms/issues/21040), [#21052](https://github.com/craftcms/cms/pull/21052))
 - Fixed a bug where users who were required to set up two-step verification couldn’t load the setup screen’s methods or log out. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where users without control panel access couldn’t set up two-step verification when required. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
 - Fixed a bug where two-step verification setup slideouts didn’t show their success state or refresh the method list after verifying an authenticator app. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the two-step verification setup screen showed raw HTML instead of the action menu buttons for active methods. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the two-step verification setup screen was unstyled. ([#21225](https://github.com/craftcms/cms/pull/21225))
