@@ -53,9 +53,10 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
 /**
  * How strongly a helper is drawn to the slot the item would land in, and how
  * far it lags behind its target each frame, as Garnish's sorts set them
- * (`magnetStrength`, `helperLagBase`).
+ * (`magnetStrength`, `helperLagBase`). The pull is a little weaker than
+ * Garnish's 4.
  */
-const MAGNET_STRENGTH = 4;
+const MAGNET_STRENGTH = 3.6;
 const HELPER_LAG = 1.5;
 /** How long a helper takes to settle into the item once it's let go. */
 const RETURN_DURATION = 100;
@@ -184,8 +185,8 @@ function slotFor(element: HTMLElement): Element | null {
 /**
  * Drags a copy of `element` that's drawn toward the slot it would land in,
  * as Garnish's helpers were, in place of the browser's drag image, which
- * can't be moved once it's set. It follows the pointer a quarter of the way
- * from the slot, easing toward its target each frame, and settles into the
+ * can't be moved once it's set. It follows the pointer part of the way from
+ * the slot ({@link MAGNET_STRENGTH}), easing toward its target each frame, and settles into the
  * item once it's let go.
  */
 function startMagneticHelper(element: HTMLElement, input: Input): void {
