@@ -82,7 +82,6 @@ export function useNestedElementActions(options: {
     if (
       !manager ||
       !item.action ||
-      toValue(options.busy) ||
       !ids.length ||
       elements.length !== ids.length ||
       !selectionAllows(item, elements) ||
@@ -102,31 +101,28 @@ export function useNestedElementActions(options: {
       return;
     }
 
-    const checkedItem = item.deletionBlockers
-      ? await checkDeletionBlockers(item, {
-          elementType: manager.elementType,
-          elementIds: ids,
-          siteId: manager.ownerSiteId,
-          ownerId: manager.ownerId,
-        })
-      : item;
-    if (!checkedItem) {
-      return;
-    }
+    await perform(item, async (overrides) => {
+      const params = {
+        ...nestedOwnerParams(manager, manager.ownerId),
+        elementType: manager.elementType,
+        source: '__IMP__',
+        context: 'embeddedIndex',
+        elementIds: ids,
+        ...overrides,
+      };
+      // Checked against the owner the action is performed on, which may be a
+      // draft prepared for it
+      const checkedItem = await checkDeletionBlockers(item, {
+        elementType: manager.elementType,
+        elementIds: ids,
+        siteId: manager.ownerSiteId,
+        ownerId: params.ownerId,
+      });
+      if (!checkedItem) {
+        return false;
+      }
 
-    await perform(checkedItem, async (overrides) => {
-      await runElementAction(
-        checkedItem,
-        {
-          ...nestedOwnerParams(manager, manager.ownerId),
-          elementType: manager.elementType,
-          source: '__IMP__',
-          context: 'embeddedIndex',
-          elementIds: ids,
-          ...overrides,
-        },
-        {trigger}
-      );
+      await runElementAction(checkedItem, params, {trigger});
       return true;
     });
   }

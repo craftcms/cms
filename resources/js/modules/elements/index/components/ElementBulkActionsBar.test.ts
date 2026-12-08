@@ -1,4 +1,4 @@
-import {createApp, h, nextTick, type App} from 'vue';
+import {createApp, h, nextTick, reactive, type App} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import type {BulkActionItem} from '@/modules/elements/types/actions';
@@ -234,6 +234,38 @@ describe('a Delete action', () => {
       expect(document.querySelector('.element-deletion-modal')).toBeNull()
     );
     expect(actions.run).not.toHaveBeenCalled();
+  });
+
+  it('deletes the elements whose blockers were checked, even if the selection changes meanwhile', async () => {
+    mockBlockers([
+      {
+        summary: 'The entry has authors.',
+        details: null,
+        actions: [{label: 'Reassign', callback: "resolve('Reassigned.')"}],
+      },
+    ]);
+    const props = reactive({selectedIds: [11]});
+    const container = mount(deleteItem, {}, props);
+    await nextTick();
+
+    container.querySelector<HTMLElement>('craft-action-item')!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.edm-actions craft-button')).not.toBeNull()
+    );
+
+    props.selectedIds = [12];
+    await nextTick();
+    document.querySelector<HTMLElement>('.edm-actions craft-button')!.click();
+    const submit = document.querySelector<HTMLElement & {disabled: boolean}>(
+      '.edm-footer craft-button[variant="danger"]'
+    )!;
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+    submit.click();
+
+    await vi.waitFor(() => expect(actions.run).toHaveBeenCalledOnce());
+    expect(actions.run.mock.calls[0]![0]).toMatchObject({
+      body: {elementIds: [11]},
+    });
   });
 
   it('is left out when every result is selected, as the rows that weren’t loaded can’t be checked', async () => {

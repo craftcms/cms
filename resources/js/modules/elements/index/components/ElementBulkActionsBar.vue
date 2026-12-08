@@ -311,7 +311,7 @@
 
   async function execute(
     item: BulkActionItem,
-    overrides: BulkActionParams = {},
+    params: BulkActionParams,
     sourceEvent?: Event
   ): Promise<boolean> {
     performing.value = true;
@@ -322,7 +322,7 @@
           ? sourceEvent.currentTarget
           : undefined;
 
-      await runElementAction(item, requestParams(overrides), {
+      await runElementAction(item, params, {
         trigger,
         sourceEvent,
       });
@@ -344,19 +344,22 @@
       return;
     }
 
-    const checkedItem = await checkDeletionBlockers(item, {
-      elementType: props.elementType,
-      elementIds: props.selectedIds,
-      siteId: props.siteId ?? props.params.ownerSiteId,
-      ownerId: props.params.ownerId,
-    });
-    if (!checkedItem) {
-      return;
-    }
-    item = checkedItem;
+    // The selection can change while the deletion blockers are shown, so the
+    // action is performed on the elements that were checked. An embedded
+    // index's overrides name the owner it prepared, which is checked instead.
+    const params = requestParams();
+    const siteId = props.siteId;
+    const run = async (overrides: BulkActionParams = {}) => {
+      const request = {...params, ...overrides};
+      const checkedItem = await checkDeletionBlockers(item, {
+        elementType: request.elementType as string,
+        elementIds: request.elementIds as ReadonlyArray<string | number>,
+        siteId: siteId ?? request.ownerSiteId,
+        ownerId: request.ownerId,
+      });
 
-    const run = (overrides?: BulkActionParams) =>
-      execute(item, overrides, sourceEvent);
+      return checkedItem ? execute(checkedItem, request, sourceEvent) : false;
+    };
 
     if (props.perform) {
       try {

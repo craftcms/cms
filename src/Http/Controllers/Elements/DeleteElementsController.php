@@ -299,6 +299,8 @@ readonly class DeleteElementsController
             ->siteId($siteId ?? '*')
             ->unique()
             ->status(null)
+            // Elements in the trash can only be deleted permanently
+            ->trashed($this->hardDelete ? null : false)
             ->drafts(null)
             ->provisionalDrafts(null)
             ->savedDraftsOnly(false);

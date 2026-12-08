@@ -10,11 +10,15 @@ import {
   useNestedElementActions,
 } from './nested-element-actions';
 import {
+  COPY_ACTION,
   DELETE_ACTION,
   nestedElementAction,
   nestedElement,
   standardElementAction,
 } from './nested-index.fixture';
+
+const copy = vi.hoisted(() => ({copyElements: vi.fn()}));
+vi.mock('@/modules/elements/index/copy-elements', () => copy);
 
 it('disables a row action when any selected entry lacks its capability', () => {
   const deleteAction = standardElementAction(
@@ -68,7 +72,24 @@ it('disables a row action when any selected entry lacks its capability', () => {
   ).toBe(true);
 });
 
-it('shows the deletion blockers before a row’s Delete action, and doesn’t delete when they’re closed', async () => {
+function rowActions(
+  operations: Partial<NestedElementOperations>,
+  busy = false
+) {
+  return useNestedElementActions({
+    elements: [nestedElement(11)],
+    manager: {
+      elementType: 'Entry',
+      ownerId: 31,
+      ownerSiteId: 2,
+    } as NestedElementsManager,
+    selection: {clear: vi.fn()} as unknown as Selectable<number>,
+    operations: operations as NestedElementOperations,
+    busy,
+  });
+}
+
+it('checks a row’s Delete action against the owner prepared for it, and doesn’t delete when the blockers are closed', async () => {
   const post = vi.spyOn(actionClient, 'post').mockResolvedValue({
     data: {
       blockers: [
@@ -80,20 +101,17 @@ it('shows the deletion blockers before a row’s Delete action, and doesn’t de
       bodyHtml: '',
     },
   } as never);
-  const mutate = vi.fn();
-  const {performRow} = useNestedElementActions({
-    elements: [nestedElement(11)],
-    manager: {
-      elementType: 'Entry',
-      ownerId: 31,
-      ownerSiteId: 2,
-    } as NestedElementsManager,
-    selection: {clear: vi.fn()} as unknown as Selectable<number>,
-    operations: {mutate} as unknown as NestedElementOperations,
-    busy: false,
+  let resolveOperation!: (result: void | false) => void;
+  const operation = new Promise<void | false>((resolve) => {
+    resolveOperation = resolve;
+  });
+  const {performRow} = rowActions({
+    mutate: async (run) => {
+      resolveOperation(await run(77));
+    },
   });
 
-  const performed = performRow(
+  void performRow(
     {
       ...standardElementAction(DELETE_ACTION, 'Delete', 'deletable', 'http'),
       deletionBlockers: true,
@@ -111,17 +129,35 @@ it('shows the deletion blockers before a row’s Delete action, and doesn’t de
       elementType: 'Entry',
       elementIds: [11],
       siteId: 2,
-      ownerId: 31,
+      ownerId: 77,
     })
   );
 
-  // Close
   document.querySelector<HTMLElement>('.edm-footer craft-button')!.click();
-  await performed;
 
-  expect(mutate).not.toHaveBeenCalled();
+  expect(await operation).toBe(false);
+  expect(post).not.toHaveBeenCalledWith(
+    expect.stringContaining('perform-action'),
+    expect.anything()
+  );
   document.querySelector('.element-deletion-modal')?.remove();
   post.mockRestore();
+});
+
+it('copies a row while another change is busy', async () => {
+  const {performRow} = rowActions({mutate: vi.fn()}, true);
+
+  await performRow(
+    standardElementAction(COPY_ACTION, 'Copy', 'copyable', 'event'),
+    [11],
+    document.body
+  );
+
+  expect(copy.copyElements).toHaveBeenCalledWith(
+    'Entry',
+    [11],
+    [expect.objectContaining({id: 11})]
+  );
 });
 
 describe('useNestedElementActionEvents', () => {

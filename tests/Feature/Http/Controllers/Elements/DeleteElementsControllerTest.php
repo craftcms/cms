@@ -89,6 +89,25 @@ describe('deletionBlockers', function () {
             ->assertJsonStructure(['elementPreview', 'headHtml', 'bodyHtml']);
     });
 
+    it('checks trashed elements before they are deleted permanently', function () {
+        $entry = EntryModel::factory()->createElement();
+        Elements::deleteElement($entry);
+        $checkedIds = null;
+
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+            $checkedIds = $event->elements->ids()->all();
+        });
+
+        postJson(action([DeleteElementsController::class, 'deletionBlockers']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$entry->id],
+            'hardDelete' => true,
+        ])->assertOk()
+            ->assertJsonPath('totalElements', 1);
+
+        expect($checkedIds)->toBe([$entry->id]);
+    });
+
     it('excludes nested elements owned by a non-primary owner from blockers', function () {
         $fixture = createDeleteElementsControllerNestedElementFixture();
 
