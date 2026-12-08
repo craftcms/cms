@@ -133,6 +133,12 @@ test('field(false) only returns entries with no field', function () {
     expect(entryQuery()->field(false)->ids())->toEqualCanonicalizing([$topLevelEntry->id, $owner->id]);
 });
 
+test('field() with an unknown handle returns no entries', function () {
+    Entry::factory()->create();
+
+    expect(entryQuery()->field('nonexistentField')->ids())->toBe([]);
+});
+
 test('owner filters preserve shared nested entries and the selected owners sort order', function () {
     $field = Field::factory()->create(['type' => ContentBlock::class]);
     Fields::refreshFields();

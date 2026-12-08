@@ -1849,9 +1849,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
     public function workflow(): ?Workflow
     {
-        $workflowId = $this->getSection()?->workflowId;
-
-        return $workflowId === null ? null : Workflow::find($workflowId);
+        return $this->getSection()?->getWorkflow();
     }
 
     /**

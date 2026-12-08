@@ -1896,15 +1896,15 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
     {
-        $entryTypeHandle = Str::between($fragmentName, $this->handle.'_', '_Entry');
-
-        $entryType = Collection::make($this->_entryTypes)->firstWhere('handle', $entryTypeHandle);
+        $entryType = Collection::make($this->_entryTypes)
+            ->first(fn (EntryType $entryType) => Entry::gqlTypeName($entryType) === $fragmentName);
 
         if (! $entryType) {
             throw new InvalidArgumentException('Invalid fragment name: '.$fragmentName);
         }
 
-        return $entryType;
+        // GraphQL types and eager-loading prefixes use the entry type's own handle, not the field's override
+        return $entryType->original ?? $entryType;
     }
 
     // Events
