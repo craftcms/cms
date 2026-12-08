@@ -107,6 +107,32 @@ class ArgumentHandlerTest extends TestCase
         self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
     }
 
+    /**
+     * Test whether each relation criterion keeps its own `relatedViaField` value.
+     */
+    public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            'relatedToEntries' => [
+                ['id' => 3, 'relatedViaField' => ['fieldA']],
+                ['id' => 4],
+                ['id' => 5, 'relatedViaField' => ['fieldC']],
+            ],
+        ]);
+
+        self::assertSame([
+            'and',
+            ['element' => [3], 'field' => ['fieldA']],
+            ['element' => [4]],
+            ['element' => [5], 'field' => ['fieldC']],
+        ], $arguments['relatedTo']);
+    }
+
     public function relationArgumentHandlerProvider(): array
     {
         $getIds = function(string $elementClass, array $criteria = []) {
