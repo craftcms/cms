@@ -122,7 +122,7 @@ The join applies the model's global scopes, so a tenant scope (for example) limi
 
 Two more helpers work from a model instance:
 
-- `Customer::findForModel($model)` returns the model's element, including a trashed one, or `null`. It ignores the model's global scopes.
+- `Customer::findForModel($model)` returns the model's element, including a trashed or archived one, or `null`. It ignores the model's global scopes.
 - `Customer::fromModel($model)` returns the model's element, or a new unsaved one.
 
 ## Writes from the app
@@ -145,12 +145,14 @@ When the element writes the model, or the model's event updates the element, the
 
 Every model write also saves its element. For bulk imports of many rows, consider how much work that adds.
 
-The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Create the missing elements with:
+The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Likewise, a row deleted without its events, by a query builder `delete()` or in SQL, leaves its element behind, out of element queries. A new row created with the deleted row's key gets an element of its own, and the old one is deleted. A query builder `delete()` or `restore()` on a soft-deleting model doesn't trash or restore the element either. Create the missing elements, trash and restore elements to match their rows, and delete the ones whose rows are gone with:
 
 ```sh
 php artisan craft:eloquent-elements:sync
 php artisan craft:eloquent-elements:sync customer
 ```
+
+The command only restores elements whose `trashBehavior()` is `ModelTrashBehavior::SoftDelete`. With `Keep`, a live row's element can be in the trash on purpose.
 
 ## Deleting and the trash
 
