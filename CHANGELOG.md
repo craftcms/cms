@@ -47,6 +47,7 @@
 - Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
 - Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
+- Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
 
 ## 5.12.5 - 2026-12-01
 

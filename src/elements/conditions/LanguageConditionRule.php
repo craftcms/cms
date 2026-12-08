@@ -51,8 +51,14 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
+        $value = $this->paramValue();
+
+        if ($value === null) {
+            return;
+        }
+
         try {
-            $query->language($this->paramValue());
+            $query->language($value);
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $query->andWhere(['in', 'elements.id', []]);
