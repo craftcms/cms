@@ -20,6 +20,8 @@ use craft\models\VolumeFolder;
 use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
+use Exception;
+use yii\base\Event;
 
 class AssetsTest extends TestCase
 {
@@ -110,6 +112,46 @@ class AssetsTest extends TestCase
 
             self::assertTrue($volume->fileExists($asset->getPath()));
             self::assertSame('new', $volume->read($asset->getPath()));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public function testRetryingFailedHardDeleteOfTrashedAssetDeletesKeptFile(): void
+    {
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $tempPath = Craft::$app->getPath()->getTempPath() . '/report-' . StringHelper::randomString(6) . '.txt';
+        file_put_contents($tempPath, 'old');
+
+        $asset = new Asset();
+        $asset->tempFilePath = $tempPath;
+        $asset->setFilename('report.txt');
+        $asset->newFolderId = 1000;
+        $asset->setVolumeId(1000);
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        $fail = fn() => throw new Exception('Nope');
+
+        try {
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $asset->keepFileOnDelete = true;
+            self::assertTrue($elements->deleteElement($asset));
+
+            Event::on(Elements::class, Elements::EVENT_INVALIDATE_CACHES, $fail);
+            try {
+                $elements->deleteElement(Asset::find()->id($asset->id)->trashed()->one(), true);
+                self::fail('The hard delete should have failed.');
+            } catch (Exception $e) {
+                self::assertSame('Nope', $e->getMessage());
+            } finally {
+                Event::off(Elements::class, Elements::EVENT_INVALIDATE_CACHES, $fail);
+            }
+
+            self::assertTrue($volume->fileExists($asset->getPath()));
+            self::assertTrue($elements->deleteElement(Asset::find()->id($asset->id)->trashed()->one(), true));
+            self::assertFalse($volume->fileExists($asset->getPath()));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }

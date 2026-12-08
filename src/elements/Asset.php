@@ -3600,7 +3600,11 @@ JS;
         }
 
         $this->_fileDeletedWithTrash = $this->dateDeleted !== null && !$this->keptFile;
-        $this->keptFile = $this->keepFileOnDelete;
+
+        // A trashed asset's keptFile says what happened to its file when it was trashed, so leave it as it is
+        if ($this->dateDeleted === null) {
+            $this->keptFile = $this->keepFileOnDelete;
+        }
 
         // Update the asset record
         Db::update(Table::ASSETS, [
