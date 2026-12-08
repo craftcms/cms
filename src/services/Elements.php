@@ -2653,13 +2653,19 @@ class Elements extends Component
                     $record->deleteWithChildren();
                 }
 
-                // The children moved up a level, so their URIs (and their descendants’) may have changed
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
                 if (!empty($movedChildIds)) {
-                    Queue::push(new UpdateElementSlugsAndUris([
-                        'elementId' => array_values(array_unique($movedChildIds)),
-                        'elementType' => $element::class,
-                        'siteId' => $element->siteId,
-                    ]));
+                    $movedChildIds = array_values(array_unique($movedChildIds));
+                    foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                        Queue::push(new UpdateElementSlugsAndUris([
+                            'elementId' => $movedChildIds,
+                            'elementType' => $element::class,
+                            'siteId' => $siteId,
+                            'updateOtherSites' => false,
+                        ]));
+                    }
                 }
 
                 // Invalidate any caches involving this element
