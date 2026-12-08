@@ -233,6 +233,28 @@ it('renders the endpoint page and consent screen as control panel pages without 
     }
 });
 
+it('shows the control panel endpoint page to guests and users without control panel access', function (?array $permissions): void {
+    Edition::set(Edition::Pro);
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    enableMcp(['route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+
+    if ($permissions !== null) {
+        $user = User::query()->firstOrFail();
+        $user->admin = false;
+        $user->save();
+        app(UserPermissions::class)->saveUserPermissions($user->id, $permissions);
+        $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    }
+
+    $this->get("/$cpTrigger/mcp", ['Accept' => 'text/html'])
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+})->with([
+    'guest' => [null],
+    'no permissions' => [[]],
+    'control panel access' => [['accessCp']],
+]);
+
 it('challenges requests without access tokens when the OAuth signing keys are missing', function (array $headers): void {
     config()->set('passport.private_key');
     config()->set('passport.public_key');
