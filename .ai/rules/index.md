@@ -1,6 +1,6 @@
 # Project Rules Index
 
-Before planning or editing, find the row whose globs match the file's path and read that rule file.
+Before planning or editing, check every row for a glob matching the file's path and read every matching rule file. A file may match multiple rows.
 
 | Applies to | Rule file |
 | --- | --- |
@@ -14,6 +14,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/templates/_includes/forms/**, yii2-adapter/resources/templates/_includes/forms/**, src/Cp/FormFields.php, src/Field/BaseRelationField.php | .ai/rules/forms.md |
 | resources/js/** | .ai/rules/js.md |
 | src/Database/Migrations/** | .ai/rules/migrations.md |
+| resources/js/**, resources/css/**, resources/templates/**, packages/craftcms-ui/**, packages/craftcms-legacy/** | .ai/rules/rtl.md |
 | src/** | .ai/rules/src.md |
 | yii2-adapter/tests-laravel/** | .ai/rules/tests-laravel.md |
 | tests/** | .ai/rules/tests.md |

@@ -117,9 +117,8 @@
   const resizer = useResizable({
     target: editor,
     edge: 'inline-start',
-    minWidth: () => Math.min(MIN_PANE_WIDTH, windowWidth.value / 2),
-    maxWidth: () =>
-      Math.max(MIN_PANE_WIDTH, windowWidth.value - MIN_PANE_WIDTH),
+    minSize: () => Math.min(MIN_PANE_WIDTH, windowWidth.value / 2),
+    maxSize: () => Math.max(MIN_PANE_WIDTH, windowWidth.value - MIN_PANE_WIDTH),
     cssVariable: '--lp-editor-width',
     storageKey: 'LivePreview.width',
   });
@@ -723,7 +722,6 @@
             <craft-callout
               v-if="preview.error.value"
               variant="danger"
-              icon="triangle-exclamation"
               class="lp-preview__error"
             >
               {{ preview.error.value }}
@@ -934,7 +932,7 @@
     display: flex;
     align-items: center;
     gap: var(--c-spacing-sm);
-    min-height: var(--cp-header-height, 3rem);
+    min-height: calc(var(--cp-header-height, 3rem) + 1px);
     padding-inline: var(--c-spacing-md);
   }
 

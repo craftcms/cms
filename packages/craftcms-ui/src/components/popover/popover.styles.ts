@@ -22,10 +22,11 @@ export default css`
     border-radius: var(--c-radius-md);
     background-color: var(--c-surface-overlay);
     color: var(--c-text-default);
-    box-shadow: var(--c-shadow-sm);
+    box-shadow: var(--c-shadow-overlay);
     min-width: calc(180rem / 16);
     max-width: calc(320rem / 16);
     overflow: auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     --_fitted-block-size: var(--_popover-available-block-size, 40vh);
     max-height: var(--popover-max-block-size, var(--_fitted-block-size));

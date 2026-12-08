@@ -21,6 +21,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -211,6 +212,25 @@ describe('indexElementAttributes', function () {
         expect($keywords)->toContain('custom keywords');
     });
 
+    test('indexes the element again after a failed index', function () {
+        $entry = createIndexedEntry('Original Title');
+        $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
+        $element = Elements::getElementById($entry->id);
+
+        Event::listen(KeywordsIndexing::class, fn () => throw new RuntimeException('Indexing failed'));
+
+        expect(fn () => Search::indexElementAttributes($element))->toThrow(RuntimeException::class);
+
+        Event::forget(KeywordsIndexing::class);
+        Search::indexElementAttributes($element);
+
+        expect(DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $entry->id)
+            ->where('attribute', 'title')
+            ->value('keywords')
+        )->toContain('updated title');
+    });
+
     test('indexes with specific field handles', function () {
         $entry = createIndexedEntry('Test Entry');
 
@@ -250,6 +270,22 @@ describe('searchElements', function () {
 
         expect(entryQuery()->search('zzzznonexistent')->count())->toBe(0);
     });
+
+    test('ignores terms that are empty after normalization when subLeft is enabled', function (string $query, array $expected) {
+        $entries = [
+            'hello' => createIndexedEntry('Hello World'),
+            'other' => createIndexedEntry('Something Else'),
+        ];
+
+        $ids = entryQuery()->search(['query' => $query, 'subLeft' => true])->ids();
+
+        expect($ids)->toEqualCanonicalizing(array_map(fn (string $key) => $entries[$key]->id, $expected));
+    })->with([
+        'punctuation' => ['&', []],
+        'empty phrase' => ['""', []],
+        'punctuation in an OR group' => ['hello OR &', ['hello']],
+        'explicit attribute wildcard' => ['title:*', ['hello', 'other']],
+    ]);
 
     test('finds elements by slug', function () {
         $entry = createIndexedEntry('My Title', 'my-custom-slug');
@@ -583,7 +619,7 @@ describe('indexElementIfQueued', function () {
         )->toBeFalse();
     });
 
-    test('does not process already reserved jobs', function () {
+    test('processes reserved jobs only once their worker abandoned them', function (?int $reservedSecondsAgo, bool $indexed) {
         $entry = EntryModel::factory()->create();
         $siteId = Sites::getCurrentSite()->id;
 
@@ -591,6 +627,7 @@ describe('indexElementIfQueued', function () {
             'elementId' => $entry->id,
             'siteId' => $siteId,
             'reserved' => true,
+            'dateReserved' => $reservedSecondsAgo === null ? null : Query::prepareDateForDb(now()->subSeconds($reservedSecondsAgo)),
         ]);
 
         Search::indexElementIfQueued($entry->id, $siteId, Entry::class);
@@ -598,8 +635,12 @@ describe('indexElementIfQueued', function () {
         expect(DB::table(Table::SEARCHINDEX)
             ->where('elementId', $entry->id)
             ->exists()
-        )->toBeFalse();
-    });
+        )->toBe($indexed);
+    })->with([
+        'reserved just now' => [10, false],
+        'reserved over 5 minutes ago' => [301, true],
+        'reserved before reservations were dated' => [null, true],
+    ]);
 });
 
 describe('deleteOrphanedIndexes', function () {

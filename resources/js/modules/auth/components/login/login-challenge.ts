@@ -50,12 +50,19 @@ export default class CraftLoginChallenge extends LitElement {
 
   #assetsAppendedFor: TwoFactorData | null = null;
 
+  /** The native form most recently focused, so each one is focused once. */
+  #focusedForm: Element | null = null;
+
   override async updated(changed: Map<string, unknown>) {
     super.updated(changed);
 
     const isNativeMethod = CraftAuthChallengeForm.isNative(
       this.data?.authMethod
     );
+
+    if (isNativeMethod && !this._switching) {
+      await this.#focusNativeForm();
+    }
 
     if (
       !isNativeMethod &&
@@ -66,6 +73,26 @@ export default class CraftLoginChallenge extends LitElement {
       this.#initialized = true;
       await this.#initLegacyForm();
     }
+  }
+
+  /**
+   * Focuses a native form's code input when it's first shown, including after
+   * switching methods: on the login screen it's the only thing to fill in.
+   * Legacy forms are focused the same way in {@link #initLegacyForm}.
+   */
+  async #focusNativeForm(): Promise<void> {
+    const form = this._container?.firstElementChild;
+
+    if (
+      !(form instanceof CraftAuthChallengeForm) ||
+      form === this.#focusedForm
+    ) {
+      return;
+    }
+
+    this.#focusedForm = form;
+    await form.updateComplete;
+    form.focus();
   }
 
   async #initLegacyForm() {
@@ -188,29 +215,31 @@ export default class CraftLoginChallenge extends LitElement {
         <div class="auth-form-container">
           ${isNativeMethod ? unsafeHTML(this.data.authForm) : nothing}
         </div>
-        ${this.data.otherMethods.length
-          ? html`
-              <hr />
-              <craft-action-menu>
-                <craft-button slot="invoker" variant="plain" size="zero">
-                  <craft-icon slot="prefix" name="chevron-down"></craft-icon>
-                  ${t('Try another way')}
-                </craft-button>
+        ${
+          this.data.otherMethods.length
+            ? html`
+                <hr />
+                <craft-action-menu>
+                  <craft-button slot="invoker" variant="plain" size="zero">
+                    <craft-icon slot="prefix" name="chevron-down"></craft-icon>
+                    ${t('Try another way')}
+                  </craft-button>
 
-                <div slot="content">
-                  ${this.data.otherMethods.map(
-                    (method) => html`
-                      <craft-action-item
-                        @click="${() => this.#switchMethod(method)}"
-                      >
-                        ${method.name}
-                      </craft-action-item>
-                    `
-                  )}
-                </div>
-              </craft-action-menu>
-            `
-          : nothing}
+                  <div slot="content">
+                    ${this.data.otherMethods.map(
+                      (method) => html`
+                        <craft-action-item
+                          @click="${() => this.#switchMethod(method)}"
+                        >
+                          ${method.name}
+                        </craft-action-item>
+                      `
+                    )}
+                  </div>
+                </craft-action-menu>
+              `
+            : nothing
+        }
       </craft-pane>
     `;
   }

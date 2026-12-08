@@ -20,6 +20,7 @@ use CraftCms\Cms\Mcp\Enums\McpScope;
 use CraftCms\Cms\Mcp\Http\Controllers\DiscoveryController;
 use CraftCms\Cms\Mcp\Http\Controllers\EndpointPageController;
 use CraftCms\Cms\Mcp\Http\Controllers\McpController;
+use CraftCms\Cms\Mcp\Http\Middleware\AcceptJson;
 use CraftCms\Cms\Mcp\Http\Middleware\AuthenticateStdioUpload;
 use CraftCms\Cms\Mcp\Http\Middleware\ChallengeWithoutOAuthKeys;
 use CraftCms\Cms\Mcp\Http\Middleware\ReorderJsonAccept;
@@ -101,26 +102,31 @@ readonly class RouteRegistrar
             'craft.mcp.public' => $publicRoute,
         ]);
 
+        // Without a control panel trigger, every request is a control panel request
+        $allCp = trim((string) Cms::config()->routing->cpTrigger, '/') === '';
+
         foreach (array_unique($paths) as $name => $path) {
             $authenticated = $path === $route || $path === $authorizationRoute;
-            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $settings->isCpRoute($path));
+            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $allCp || $settings->isCpRoute($path));
         }
 
         if ($route !== null) {
             $this->router->allowDuringMaintenance()
                 ->prefix("$route/uploads")
                 ->name('craft.mcp.uploads.')
-                ->middleware([...self::authenticatedMiddleware(), RequireAnyTokenScope::using(McpScope::Write->satisfyingValues())])
+                ->middleware([AcceptJson::class, ...self::authenticatedMiddleware(), RequireAnyTokenScope::using(McpScope::Write->satisfyingValues())])
                 ->group($this->registerUploadRoutes(...));
         }
 
-        // Stdio clients have no access token, and may run Craft without the HTTP server, so their upload sessions get
-        // action routes that authenticate each session by its own credential. Their last segment differs from the
-        // HTTP server's `uploads`, so the two never overlap, even with an empty action trigger.
+        // Stdio clients have no access token, and may run Craft without the HTTP server, and hosted HTTP clients transfer
+        // files without the token their host holds, so upload sessions get action routes that authenticate each session
+        // by its own credential. Their last segment differs from the HTTP server's `uploads`, so the two never overlap,
+        // even with an empty action trigger.
         $this->router->allowDuringMaintenance()
             ->prefix($this->routes->joinRoutePrefix([$this->routes->actionTriggerRoutePrefix(), 'mcp/upload-sessions']))
             ->name('craft.mcp.stdio.uploads.')
             ->middleware([
+                AcceptJson::class,
                 ForgetTriggerParameters::class,
                 EnsureInstalled::class,
                 AddLogContext::class,

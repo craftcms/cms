@@ -65,14 +65,17 @@ export class AuthMethodSetupSlideout extends Slideout {
       name: this.methodName,
     });
     const container = this.container!;
-    for (const body of container.querySelectorAll('.so-body')) {
+    for (const body of container.querySelectorAll('.slideout__body')) {
       body.classList.add('auth-method-setup-success');
       body.innerHTML = `
-        <craft-icon name="check"></craft-icon>
+        <craft-icon name="circle-check"></craft-icon>
         <h1 class="auth-method-setup-success-message" tabindex="-1">${message}</h1>
       `;
     }
 
+    // The setup screen's heading went with the old body, so the dialog takes
+    // its name from the confirmation instead.
+    this.labelByHeading();
     container
       .querySelector<HTMLElement>('.auth-method-setup-success-message')
       ?.focus();

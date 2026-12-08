@@ -45,6 +45,14 @@ import {useElementActivity} from '@/modules/elements/composables/useElementActiv
 import {useSiteStatuses} from '@/modules/elements/composables/useSiteStatuses';
 import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
 import {provideUiValueGroup} from '@/modules/ui/uiValueGroup';
+import {createUiRefreshOrder} from '@/modules/ui/renderer/uiRefreshOrder';
+import {
+  canReuseUis,
+  reusedScopes,
+  sharePayload,
+  UI_REUSE_HEADER,
+  withReusedUis,
+} from '@/modules/ui/renderer/uiTree';
 import UpdateFieldLayoutController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/UpdateFieldLayoutController';
 import {attach} from '@actions/ReleasesController';
 import {showError, showNotice, showSuccess} from '@/modules/messages/messages';
@@ -415,17 +423,18 @@ export function useElementEditor({
   // address) receives its own UI payload. Until it does, the block has
   // nothing to render but a spinner.
   const savedUi = shallowRef<UiPayload | null>(null);
-  const uiPayload = computed(
-    () => savedUi.value ?? withDeferredTabs(props.ui, props.deferredTabs)
+  const uiPayload = computed<UiPayload | null>((previous) =>
+    sharePayload(
+      previous,
+      savedUi.value ?? withDeferredTabs(props.ui, props.deferredTabs)
+    )
   );
-  const sidebarPayload = computed(() => props.sidebarUi);
+  const sidebarPayload = computed<UiPayload | null>((previous) =>
+    sharePayload(previous, props.sidebarUi)
+  );
   const form = useForm<ElementEditFormData>({});
-  let refreshGeneration = 0;
+  const uiRefreshes = createUiRefreshOrder();
   let nestedElementsReloadPending = false;
-
-  function invalidateUiRefreshes(): void {
-    refreshGeneration++;
-  }
 
   provideUiValueGroup();
 
@@ -434,6 +443,7 @@ export function useElementEditor({
   // mutation — so neither can claim the other's keys.
   const {
     advanceBaseline,
+    errorPath,
     errors,
     onMutation: onLayoutMutation,
     rebase,
@@ -442,14 +452,39 @@ export function useElementEditor({
     values,
   } = useInertiaUiRenderer(form, uiPayload);
 
+  /**
+   * The field layout as the renderer shows it. The renderer's own refreshes
+   * replace nested UIs without `uiPayload` seeing them, so placeholders are
+   * filled from this, and it decides whether a request can ask for them.
+   */
+  function shownUi(): UiPayload | null {
+    return renderer.value?.payload?.() ?? uiPayload.value;
+  }
+
+  /** `ui`, with the placeholders a server sent filled in from the nested UIs shown. */
+  function withShownUis(ui: UiPayload): UiPayload {
+    const shown = shownUi();
+
+    return shown ? withReusedUis(shown, ui) : ui;
+  }
+
   const {
     advanceBaseline: advanceSidebarBaseline,
+    errorPath: sidebarErrorPath,
     errors: sidebarErrors,
     onMutation: onSidebarFormMutation,
     rebase: rebaseSidebar,
     renderer: sidebarRenderer,
     resetValues: resetSidebarValues,
   } = useInertiaUiRenderer(form, sidebarPayload);
+
+  /**
+   * The control paths a server error key could belong to: the layout's, then
+   * the sidebar's, as the error summary links whichever is on the page.
+   */
+  function errorPaths(key: string): (string[] | null)[] {
+    return [errorPath(key), sidebarErrorPath(key)];
+  }
 
   useSiteStatuses(form);
 
@@ -498,6 +533,7 @@ export function useElementEditor({
     isProvisional: props.isProvisionalDraft,
     enabled: () =>
       props.canAutosave && !props.readOnly && !releaseDraftLocked.value,
+    reuseUi: () => canReuseUis(shownUi()),
     transform: (data) =>
       requestValues(
         preparingOwnerGroups.size
@@ -616,15 +652,19 @@ export function useElementEditor({
         return;
       }
 
-      invalidateUiRefreshes();
+      // A refresh of a nested UI the save left as a placeholder still stands,
+      // as the save's answer doesn't show that UI any newer.
+      uiRefreshes.invalidate(form ? reusedScopes(form.nodes) : []);
       applyingSavedPayload = true;
 
       // The renderers measure the form against the values the save wrote, not
       // the ones the page loaded with — otherwise a value edited back to what
       // it was on load would look unchanged, and never be saved.
       if (form) {
-        savedUi.value = form;
-        rebase(form.values);
+        savedUi.value = withShownUis(form);
+        // The nested UIs the save left as placeholders keep their baselines.
+        // The payload's values for them can be unsaved ones a refresh rendered.
+        rebase(form.values, reusedScopes(form.nodes));
       }
 
       if (screen) {
@@ -663,7 +703,7 @@ export function useElementEditor({
         return;
       }
 
-      invalidateUiRefreshes();
+      uiRefreshes.invalidate();
       draftElementIds.clear();
       savedUi.value = null;
       savedScreen.value = null;
@@ -787,19 +827,25 @@ export function useElementEditor({
    * Re-renders the field layout from the server, keeping unsaved values.
    *
    * Resolves with the server's response once it's been applied, or nothing
-   * when a newer refresh superseded it.
+   * when a newer refresh superseded it. Pass `reuseUis: false` when nested UIs
+   * may have changed without their values changing, such as the cards of a
+   * nested element saved from its own editor.
    */
   async function refreshUi(
-    scope: string[] = uiPayload.value?.scope ?? []
+    scope: string[] = uiPayload.value?.scope ?? [],
+    {reuseUis = true}: {reuseUis?: boolean} = {}
   ): Promise<UiValues | undefined> {
-    const generation = ++refreshGeneration;
+    const superseded = uiRefreshes.start(scope);
     const rootScope = uiPayload.value?.scope ?? [];
-    const currentValues = renderer.value?.currentValues() ?? values.value;
+    // Posts only what differs from what the server holds, as autosave does, so
+    // the server can send placeholders for the nested UIs the refresh doesn't
+    // change.
+    const changedValues = renderer.value?.mutation() ?? values.value;
     const {data: response} = await actionClient.post(
       UpdateFieldLayoutController.url(),
       {
         ...saveData?.(),
-        ...currentValues,
+        ...changedValues,
         ...contextParams(),
         elementType: props.elementType,
         elementId: props.elementId,
@@ -811,11 +857,12 @@ export function useElementEditor({
         headers: {
           'X-Craft-Ui-Root-Scope': JSON.stringify(rootScope),
           'X-Craft-Ui-Scope': JSON.stringify(scope),
+          ...(reuseUis && canReuseUis(shownUi()) && {[UI_REUSE_HEADER]: '1'}),
         },
       }
     );
 
-    if (generation !== refreshGeneration) {
+    if (superseded()) {
       return;
     }
 
@@ -825,20 +872,25 @@ export function useElementEditor({
 
     await appendHeadHtml(response.headHtml);
 
-    if (generation !== refreshGeneration) {
+    if (superseded()) {
       return;
     }
 
     // A nested scope's payload is only that form; the renderer that asked for
-    // it reconciles it into the layout.
-    if (JSON.stringify(scope) === JSON.stringify(rootScope)) {
+    // it reconciles it into the layout. So does one that lands during a
+    // submission: it was rendered from unsaved values, and the renderers take
+    // a payload arriving then as what the submission saved.
+    if (
+      JSON.stringify(scope) === JSON.stringify(rootScope) &&
+      !form.processing
+    ) {
       applyingSavedPayload = true;
-      savedUi.value = response.ui;
+      savedUi.value = withShownUis(response.ui);
       await nextTick();
       applyingSavedPayload = false;
     }
 
-    if (generation !== refreshGeneration) {
+    if (superseded()) {
       return;
     }
 
@@ -976,6 +1028,27 @@ export function useElementEditor({
       // Saved into the owner's draft, the nested draft this panel was editing
       // is gone, so there's nothing left to keep editing.
       forceClose: () => nestedOwnerId.value !== null,
+      // Applying a provisional draft deletes it, and replaces the nested
+      // elements created in it with new ones, so the panel is still showing
+      // the draft, with blocks that no longer exist. A save that made a new
+      // draft of this element, as saving one under a workflow does, leaves
+      // the panel on what the draft was made from, and saving that again
+      // would make another draft. The full-page editor goes to the draft.
+      reloadKeptOpen: (data) => {
+        const saved = data?.element;
+        const madeDraft =
+          typeof saved?.draftId === 'number' &&
+          saved.draftId !== props.draftId &&
+          saved.canonicalId === props.canonicalId;
+
+        if (!draftIsProvisional.value && !madeDraft) {
+          return false;
+        }
+
+        showSavedElement(data);
+
+        return true;
+      },
       onError: (data) => {
         pendingRelease.value = null;
 
@@ -1002,7 +1075,7 @@ export function useElementEditor({
       // A submission supersedes any in-flight draft write, and what the last
       // one reported.
       onBeforeSave: () => {
-        invalidateUiRefreshes();
+        uiRefreshes.invalidate();
         autosave.cancel();
         autosave.resetStatus();
       },
@@ -1141,6 +1214,55 @@ export function useElementEditor({
     } else if (!event.shiftKey) {
       save({redirect: false});
     }
+  }
+
+  /**
+   * Points the panel at what a save of its provisional draft wrote: the
+   * element the draft was applied to, or the draft it was saved as. The
+   * provisional draft it was opened for, if it named one, is gone, and a
+   * panel opened for just that draft has nothing else to go on.
+   */
+  function showSavedElement(result: unknown): void {
+    const element = (
+      result as
+        | {
+            element?: {
+              id?: unknown;
+              canonicalId?: unknown;
+              draftId?: unknown;
+              isProvisionalDraft?: unknown;
+            };
+          }
+        | undefined
+    )?.element;
+    const positive = (value: unknown) => {
+      const number = Number(value);
+
+      return Number.isInteger(number) && number > 0 ? number : null;
+    };
+    const id = positive(element?.canonicalId) ?? positive(element?.id);
+    const draftId = positive(element?.draftId);
+
+    if (!slideout?.instance.href || id === null) {
+      return;
+    }
+
+    const url = new URL(slideout.instance.href, window.location.href);
+    url.searchParams.delete('draftId');
+    url.searchParams.delete('provisional');
+    url.searchParams.set('elementId', String(id));
+
+    // A panel opened at the element's own edit URL takes the element from
+    // the URL's path, and only a draft from its query.
+    if (draftId !== null) {
+      url.searchParams.set('draftId', String(draftId));
+
+      if (element?.isProvisionalDraft) {
+        url.searchParams.set('provisional', '1');
+      }
+    }
+
+    slideout.instance.href = url.href;
   }
 
   function savedDraftId(result: unknown): number | null {
@@ -1308,7 +1430,7 @@ export function useElementEditor({
       return refreshForChangesElsewhere();
     }
 
-    const response = await refreshUi();
+    const response = await refreshUi(undefined, {reuseUis: false});
 
     if (!changedElsewhere && response && 'updatedTimestamp' in response) {
       activity.rebase({
@@ -1321,8 +1443,9 @@ export function useElementEditor({
 
   /**
    * The refresh that nested fields asking about the same saves elsewhere
-   * share, until it's sent. Each field hears of a save on its own, a turn
-   * apart, so one turn is waited for.
+   * share, until it's sent. The fields hear of a save in the same task, and
+   * each asks from a microtask of its own, so the end of the turn is waited
+   * for.
    */
   let refreshForElsewhere: Promise<void> | null = null;
 
@@ -1330,7 +1453,7 @@ export function useElementEditor({
     refreshForElsewhere ??= new Promise((resolve) => setTimeout(resolve))
       .then(() => {
         refreshForElsewhere = null;
-        return refreshUi();
+        return refreshUi(undefined, {reuseUis: false});
       })
       .then(() => undefined);
 
@@ -1357,7 +1480,7 @@ export function useElementEditor({
       return;
     }
 
-    invalidateUiRefreshes();
+    uiRefreshes.invalidate();
 
     // Held for the whole discard, so a mutation emitted while the screen is
     // being torn back down can't schedule a save against the deleted draft.
@@ -1365,7 +1488,7 @@ export function useElementEditor({
     autosave.cancel();
 
     try {
-      await actionClient.post(props.discardDraftUrl, {
+      const {data} = await actionClient.post(props.discardDraftUrl, {
         ...contextParams(),
         elementType: props.elementType,
         elementId: draftableElementId(),
@@ -1373,6 +1496,11 @@ export function useElementEditor({
         draftId: autosave.draftId.value,
         provisional: 1,
       });
+
+      // The opener heard about each autosave, so it shows the draft's changes,
+      // such as an index row's “Edited” badge. It refreshes the same way to
+      // show the canonical element again.
+      slideout?.saved({draft: true, data: data as ScreenPageProps});
 
       // The draft is gone, so anything autosave stashed about it now describes
       // something that no longer exists — drop it before the reload rather than
@@ -1396,6 +1524,10 @@ export function useElementEditor({
         element: null,
         canonical: props.updatedTimestamps.canonical,
       });
+      // A provisional draft's preview token names the canonical element, so
+      // the token survives the discard and Live Preview has no other reason to
+      // reload the discarded changes away.
+      refreshPreviews();
 
       // Revert against the payload the page already holds, so the fields go
       // back the moment the draft is deleted rather than a round trip later —
@@ -1489,7 +1621,7 @@ export function useElementEditor({
     onBeforeUnmount(removeNavigationGuard);
   }
 
-  onBeforeUnmount(invalidateUiRefreshes);
+  onBeforeUnmount(() => uiRefreshes.invalidate());
   onBeforeUnmount(autosave.cancel);
 
   return {
@@ -1499,6 +1631,7 @@ export function useElementEditor({
     addToRelease,
     discardDraft,
     submitAction,
+    errorPaths,
     errors,
     form,
     uiPayload,

@@ -106,6 +106,15 @@ it('renders empty string for generatedField when not found', function () {
     expect($this->renderer->render($entry, 'generatedField:nonexistent-uid'))->toBe('');
 });
 
+it('renders numeric generatedField values as strings', function () {
+    Entry::factory()->create();
+    $entry = EntryElement::findOne();
+    $entry->setGeneratedFieldValues(['year-uid' => 2026, 'ratio-uid' => 1.5]);
+
+    expect($this->renderer->render($entry, 'generatedField:year-uid'))->toBe('2026')
+        ->and($this->renderer->render($entry, 'generatedField:ratio-uid'))->toBe('1.5');
+});
+
 it('renders empty string for contentBlock when not found', function () {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
@@ -173,6 +182,29 @@ it('renders direct link helpers', function () {
         ->toContain('class="go"')
         ->toContain('href="https://example.test/path/to/page"');
 });
+
+it('only links to entries the site routes to in the link column', function (bool $linked, Closure $modify) {
+    Sites::getPrimarySite()->setBaseUrl('https://localhost/');
+    Entry::factory()->create();
+    $entry = EntryElement::findOne();
+    $entry->uri = 'foo/bar';
+    $modify($entry);
+
+    $html = (string) $entry->getAttributeHtml('link');
+
+    if ($linked) {
+        expect($html)->toContain('href="https://localhost/foo/bar"');
+    } else {
+        expect($html)->toBe('');
+    }
+})->with([
+    'live' => [true, fn (EntryElement $entry) => null],
+    'pending' => [false, fn (EntryElement $entry) => $entry->postDate = now()->addDay()],
+    'expired' => [false, fn (EntryElement $entry) => $entry->expiryDate = now()->subHour()],
+    'disabled' => [false, fn (EntryElement $entry) => $entry->enabled = false],
+    'disabled for the site' => [false, fn (EntryElement $entry) => $entry->setEnabledForSite(false)],
+    'archived' => [false, fn (EntryElement $entry) => $entry->archived = true],
+]);
 
 it('renders the homepage uri as a labelled home icon', function () {
     Sites::getPrimarySite()->setBaseUrl('https://localhost/');

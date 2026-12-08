@@ -18,6 +18,7 @@
   import '@craftcms/ui/components/text-expander/text-expander';
   import {
     computed,
+    nextTick,
     onBeforeUnmount,
     onMounted,
     shallowRef,
@@ -65,14 +66,24 @@
   } from './element-context';
   import './skill-context';
 
-  const props = defineProps<{
-    /** The conversation’s id, which the server stores it under. */
-    threadId: string;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      /** The conversation’s id, which the server stores it under. */
+      threadId: string;
+      /**
+       * Whether the conversation may have stored messages to load. One that
+       * hasn't shows the empty state and is ready straight away.
+       */
+      stored?: boolean;
+    }>(),
+    {stored: true}
+  );
 
   const emit = defineEmits<{
     /** A reply has finished, and whether it was the conversation’s first. */
     finish: [first: boolean];
+    /** The conversation's stored messages are in, if it has any. */
+    ready: [];
   }>();
 
   const draft = shallowRef('');
@@ -99,6 +110,7 @@
     messages,
     sendMessage,
     isLoading,
+    isHydrating,
     stop,
     error,
     interrupts,
@@ -418,7 +430,7 @@
       running: () => t('Reading the element you’re editing…'),
     },
     propose_changes: {
-      icon: 'pen-to-square',
+      icon: 'pencil',
       done: () => t('Proposed changes'),
       running: () => t('Proposing changes…'),
     },
@@ -623,12 +635,13 @@
       return t('Denied {tool}', {tool});
     }
 
-    if (part.output !== undefined) {
-      return own ? own.done(part.output) : t('Used {tool}', {tool});
-    }
-
+    // Before the output, as failed calls have their error as their output.
     if (part.state === 'error') {
       return t('Didn’t finish using {tool}', {tool});
+    }
+
+    if (part.output !== undefined) {
+      return own ? own.done(part.output) : t('Used {tool}', {tool});
     }
 
     if (
@@ -762,7 +775,41 @@
     focusTarget()?.focus();
   }
 
-  defineExpose({focus, focusTarget});
+  /** Whether to wait for the stored messages before showing anything. */
+  const awaitsMessages = computed(() => props.stored && isHydrating.value);
+
+  // Ready once a stored conversation's messages are in, which starts as it
+  // mounts, or straight away for one with none to load.
+  let readied = false;
+  function ready(): void {
+    if (!readied) {
+      readied = true;
+      emit('ready');
+    }
+  }
+
+  onMounted(async () => {
+    await nextTick();
+
+    if (!awaitsMessages.value) {
+      ready();
+    }
+  });
+  watch(awaitsMessages, (awaits, was) => {
+    if (was && !awaits) {
+      ready();
+    }
+  });
+
+  defineExpose({
+    focus,
+    focusTarget,
+    /** How much taller the conversation is than the room it has, in px. */
+    overflow: (): number =>
+      history.value
+        ? history.value.scrollHeight - history.value.clientHeight
+        : 0,
+  });
 </script>
 
 <template>
@@ -792,13 +839,14 @@
                   <craft-chip
                     :icon="item.status ? undefined : item.icon"
                     :show-status="!!item.status || undefined"
-                    size="auto"
+                    size="xsmall"
+                    rounded
                   >
                     <AssistantChipStatus
                       v-if="item.status"
                       :status="item.status"
                     />
-                    {{ item.label }}
+                    <span>{{ item.label }}</span>
                   </craft-chip>
                 </li>
               </ul>
@@ -942,8 +990,9 @@
           <p class="assistant-chat__activity">{{ t('Thinking…') }}</p>
         </li>
       </ol>
+      <!-- Not while a stored conversation's messages are on their way. -->
       <craft-empty
-        v-else
+        v-else-if="!awaitsMessages"
         class="assistant-chat__empty"
         icon="sparkles"
         :label="t('Ask about this site')"
@@ -987,6 +1036,8 @@
             <craft-chip
               :icon="item.status() ? undefined : item.icon"
               :show-status="!!item.status() || undefined"
+              size="xsmall"
+              rounded
             >
               <AssistantChipStatus
                 v-if="item.status()"
@@ -997,12 +1048,13 @@
                 :editor="elementContextEditor(item)!"
                 :label="item.label"
               />
-              <template v-else>{{ item.label }}</template>
+              <span v-else>{{ item.label }}</span>
               <craft-button
                 slot="suffix"
+                class="assistant-chat__remove-context"
                 type="button"
                 icon
-                size="small"
+                size="xsmall"
                 variant="plain"
                 flush="inline-start"
                 @click="assistantApi.removeContext(item.ref)"
@@ -1211,10 +1263,6 @@
     color: var(--c-text-quiet);
   }
 
-  .assistant-chat__icon craft-icon {
-    font-size: var(--c-text-base);
-  }
-
   .assistant-chat__reply {
     display: flex;
     flex-direction: column;
@@ -1259,8 +1307,12 @@
     padding: var(--c-spacing-lg);
     background: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--c-surface-default) 0%, transparent),
-      var(--c-surface-default) var(--c-spacing-lg)
+      color-mix(
+        in srgb,
+        var(--cp-details-bg, var(--c-surface-default)) 0%,
+        transparent
+      ),
+      var(--cp-details-bg, var(--c-surface-default)) var(--c-spacing-lg)
     );
   }
 
@@ -1274,8 +1326,8 @@
     border: var(--c-form-control-border-width) solid
       var(--c-form-control-border-color);
     border-radius: var(--c-radius-lg);
-    background-color: var(--c-surface-white);
-    box-shadow: var(--c-shadow-md);
+    background-color: var(--c-input-fill, var(--c-form-control-fill));
+    box-shadow: var(--c-input-shadow, 0 0 transparent);
   }
 
   .assistant-chat__card {
@@ -1338,6 +1390,7 @@
     border: 0;
     background: none;
     box-shadow: none !important;
+    outline: none !important;
   }
 
   .assistant-chat__message-box :deep(.comment-field__header) {
@@ -1359,11 +1412,29 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--c-spacing-xs);
+    /* In a prompt's bubble, which sizes it to its content, it'd otherwise be
+       as wide as its longest chip's label. */
+    max-inline-size: 100%;
 
     & > li {
       min-inline-size: 0;
       max-inline-size: 100%;
     }
+  }
+
+  /* Square, and as tall as the context picker beside it (a line of the
+     chip's text, plus a border taken back the same way), and round in the
+     rounded chip. Pulled into the chip's end padding, so its hover fill is
+     as far from the chip's end as from its top and bottom. */
+  .assistant-chat__remove-context {
+    --_size: calc(1lh + 2px);
+
+    font-size: inherit;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    margin-block: -1px;
+    margin-inline-end: -2px;
+    border-radius: var(--c-radius-full);
   }
 
   .assistant-chat__card > .assistant-chat__chips {

@@ -62,6 +62,39 @@ test('invalid scalar field values add element errors', function (string $handle,
     ['colorField', Color::class, ['allowCustomColors' => true, 'allowCustomAlpha' => true], '#ff00008'],
 ]);
 
+test('time range errors name the field', function () {
+    $result = EntryModel::factory()
+        ->withField('timeField', Time::class, ['name' => 'Opening time', 'min' => '09:00', 'max' => '17:00'], value: '18:00')
+        ->createElementWithFields(save: false);
+
+    $result->element->validate();
+
+    expect($result->element->errors()->first('timeField'))->toBe("Opening time must be no later than 5:00\u{202F}PM.");
+});
+
+test('control panel errors emphasize the field label and not matching words in the message', function (
+    string $fieldType, array $settings, mixed $invalidValue, string $expected,
+) {
+    $result = EntryModel::factory()
+        ->withField('testField', $fieldType, $settings, value: $invalidValue)
+        ->createElementWithFields(save: false);
+
+    request()->attributes->set('isCpRequest', true);
+
+    expect($result->element->validate())->toBeFalse()
+        ->and($result->element->errors()->first('testField'))->toBe($expected);
+
+    request()->attributes->set('isCpRequest', false);
+
+    expect($result->element->validate())->toBeFalse()
+        ->and($result->element->errors()->first('testField'))->toBe(str_replace('*', '', $expected));
+})->with([
+    'JSON field rule' => [Json::class, ['name' => 'JSON'], new Json()->normalizeValueFromRequest('{invalid', null), '*JSON* must be valid JSON.'],
+    'Laravel email rule' => [Email::class, ['name' => 'email address'], 'invalid', 'The *email address* field must be a valid email address.'],
+    'Money minimum' => [Money::class, ['name' => 'no less', 'currency' => 'USD', 'min' => 10000], ['currency' => 'USD', 'value' => 50], '*no less* must be no less than $100.00.'],
+    'Money maximum' => [Money::class, ['name' => 'no greater', 'currency' => 'USD', 'max' => 50000], ['currency' => 'USD', 'value' => 501], '*no greater* must be no greater than $500.00.'],
+]);
+
 test('JSON request values preserve user data and reject malformed input', function (string $raw, bool $valid) {
     $result = EntryModel::factory()
         ->withField('jsonField', Json::class, value: new JsonData(['existing' => 'value']))

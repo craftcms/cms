@@ -17,12 +17,14 @@ class RebrandCompatibility
 
         $rebrand = app(Rebrand::class);
 
-        if (!Cms::config()->cpIconUrl && $rebrand->isIconUploaded()) {
-            Cms::config()->cpIconUrl = $rebrand->getIcon()->getUrl();
+        $generalConfig = Cms::config();
+
+        if (!$generalConfig->cp->iconPath && !$generalConfig->cpIconUrl && $rebrand->isIconUploaded()) {
+            $generalConfig->cp->iconPath = $rebrand->getIcon()->getPath();
         }
 
-        if (!Cms::config()->cpLogoUrl && $rebrand->isLogoUploaded()) {
-            Cms::config()->cpLogoUrl = $rebrand->getLogo()->getUrl();
+        if (!$generalConfig->cp->logoPath && !$generalConfig->cpLogoUrl && $rebrand->isLogoUploaded()) {
+            $generalConfig->cp->logoPath = $rebrand->getLogo()->getPath();
         }
     }
 }

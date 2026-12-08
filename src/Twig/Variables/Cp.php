@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Twig\Variables;
 
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Cp\Alerts;
+use CraftCms\Cms\Cp\Cp as CpHelper;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\FormFields;
@@ -14,7 +15,6 @@ use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Http\Responses\BridgedScreen;
 use CraftCms\Cms\License\License;
-use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Str;
@@ -23,8 +23,6 @@ use CraftCms\Cms\View\LegacyReadyShim;
 use CraftCms\Cms\View\LegacyScreenFragments;
 use DateTimeInterface;
 use Deprecated;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Uri;
 use InvalidArgumentException;
 use Stringable;
 
@@ -58,6 +56,14 @@ class Cp extends Component
     public function getTheme(): string
     {
         return Theme::forUser(currentUserElement())->value;
+    }
+
+    /**
+     * Returns the control panel icon’s HTML, or `null` if neither the `cpIconPath` nor the `cpIconUrl` setting is set.
+     */
+    public function iconHtml(): ?string
+    {
+        return CpHelper::iconHtml();
     }
 
     /**
@@ -118,8 +124,7 @@ class Cp extends Component
      */
     public function areAlertsCached(): bool
     {
-        // The license key status gets cached on each Craftnet request
-        return ! is_null(Cache::get(License::CACHE_KEY_LICENSE_INFO));
+        return app(Alerts::class)->areCached();
     }
 
     /**
@@ -139,56 +144,7 @@ class Cp extends Component
     /** @return array<string, mixed>|null */
     public function trialInfo(): ?array
     {
-        $issues = collect(app(License::class)->issues([
-            LicenseKeyStatus::Trial->value,
-            LicenseKeyStatus::Astray->value,
-            'wrong_edition',
-        ]));
-
-        if ($issues->isEmpty()) {
-            return null;
-        }
-
-        $cmsIssues = $issues->filter(fn ($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
-        $pluginEditionIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-edition');
-        $pluginRenewalIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-renewal');
-
-        $names = $cmsIssues->map(fn ($issue) => $issue[0])->all();
-        foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
-            $count = $group->count();
-            if ($count === 1) {
-                $names[] = $group->first()[0];
-            } elseif ($count !== 0) {
-                if ($group->first()[2]['type'] === 'plugin-edition') {
-                    $name = t('{count, spellout} {count, plural, =1{plugin} other{plugins}}', [
-                        'count' => $count,
-                    ]);
-                } else {
-                    $name = t('{count, spellout} plugin {count, plural, =1{update} other{updates}}', [
-                        'count' => $count,
-                    ]);
-                }
-                if (empty($names)) {
-                    $name = ucfirst($name);
-                }
-                $names[] = $name;
-            }
-        }
-
-        $message = t('{names} {total, plural, =1{is installed as a trial} other{are installed as trials}}.', [
-            'names' => collect($names)->sentence(),
-            'total' => $issues->count(),
-        ]);
-
-        $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
-        $cartUrl = Uri::of("$consoleUrl/cart/new")
-            ->withQuery(['items' => $issues->map(fn ($issue) => $issue[2])->all()])
-            ->value();
-
-        return [
-            'message' => $message,
-            'cartUrl' => $cartUrl,
-        ];
+        return app(License::class)->trialInfo();
     }
 
     /**
@@ -327,7 +283,7 @@ class Cp extends Component
     {
         event($event = new FormActionsResolving($formActions ?? []));
 
-        return $event->formActions;
+        return $event->formActions ?: null;
     }
 
     /**
@@ -360,7 +316,7 @@ class Cp extends Component
      */
     public function config(): array
     {
-        return \CraftCms\Cms\Cp\Cp::config()->all();
+        return CpHelper::config()->all();
     }
 
     /**
@@ -375,6 +331,20 @@ class Cp extends Component
     public function screenShell(): string
     {
         return app(LegacyScreenFragments::class)->layout();
+    }
+
+    /**
+     * Whether this render is handing its fragments to the Inertia shell rather
+     * than building a document of its own.
+     *
+     * What the shell draws for itself, the screen leaves out — its save
+     * controls above all, which the shell renders in the content footer.
+     *
+     * @see LegacyScreenFragments
+     */
+    public function collectsScreenFragments(): bool
+    {
+        return app(LegacyScreenFragments::class)->enabled();
     }
 
     /**

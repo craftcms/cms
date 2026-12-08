@@ -36,7 +36,6 @@
     :id="id()"
     :class="{hidden: initiallyHidden}"
     :role="tabButtonId ? 'tabpanel' : undefined"
-    :aria-label="node.props.label"
     :aria-labelledby="tabButtonId"
     :data-id="id()"
     :data-ui-tab="node.uid"
@@ -51,7 +50,11 @@
     <craft-field-group
       v-else-if="!deferred"
       separated
-      style="--c-field-group-separator-spacing: var(--cp-container-padding)"
+      style="
+        --c-field-group-separator-spacing: calc(
+          var(--cp-container-padding) / 2
+        );
+      "
     >
       <UiNodeList
         :nodes="node.children ?? []"

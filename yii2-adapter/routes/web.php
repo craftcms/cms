@@ -6,7 +6,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
-use CraftCms\Yii2Adapter\Http\ExcludeCsrfValidationForLegacyController;
 use CraftCms\Yii2Adapter\Http\FallbackTransformController;
 use CraftCms\Yii2Adapter\Http\LegacyMiddleware;
 use CraftCms\Yii2Adapter\Http\LooseEndsController;
@@ -52,7 +51,6 @@ Route::middleware([
 foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
     Route::middleware([
         'craft',
-        ExcludeCsrfValidationForLegacyController::class,
         ...$middleware,
         LegacyMiddleware::class,
     ])
@@ -72,17 +70,28 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
  * with a `craft.cp.*` route name so HandleTemplateRequest will fall back
  * to rendering CP templates (e.g. plugin nav links pointing at paths the
  * plugin only ships templates for).
+ *
+ * It's a fallback route, so routes registered at runtime, such as MCP
+ * endpoints in the control panel, take precedence over it even when routes
+ * are cached. The site fallback route comes first and matches every path, so
+ * it's kept off control panel paths.
  */
+$cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
 Route::middleware([
     'web',
     'craft',
     'craft.cp',
     'auth',
     'can:accessCp',
-    ExcludeCsrfValidationForLegacyController::class,
     LegacyMiddleware::class,
 ])
     ->name('craft.cp.legacy')
-    ->prefix(Cms::config()->cpTrigger)
+    ->prefix($cpTrigger)
     ->any('{any}', fn() => abort(404))
-    ->where('any', '.*');
+    ->where('any', '.*')
+    ->fallback();
+
+// Without a CP trigger, the legacy CP route takes every path, so the site fallback route matches none.
+Route::getRoutes()->refreshNameLookups();
+Route::getRoutes()->getByName('craft.siteFallback')
+    ?->where('fallbackPlaceholder', '(?!' . ($cpTrigger === '' ? '' : preg_quote($cpTrigger, '#') . '/') . ').*');

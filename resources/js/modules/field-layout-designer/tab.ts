@@ -65,7 +65,7 @@ export class Tab extends Base {
     );
 
     this.addListener($tabContent, 'resize', () => {
-      this.designer.tabGrid?.refreshCols(true);
+      this.designer.tabGrid?.queueRefreshCols(true);
     });
 
     this.$addBtn = $tabContent.querySelector('[command="--add-field"]');
@@ -142,27 +142,29 @@ export class Tab extends Base {
         {type: 'hr'},
       ];
 
-      const hasPrev = !!this.prevSibling;
-      const hasNext = !!this.nextSibling;
+      // Sidebar tabs stack vertically; content tabs run in the reading direction.
+      const [prevMove, nextMove] = this.isSidebar
+        ? [
+            {label: t('Move up'), icon: 'arrow-up'},
+            {label: t('Move down'), icon: 'arrow-down'},
+          ]
+        : [
+            {
+              label: t('Move forward'),
+              icon: isRtl() ? 'arrow-right' : 'arrow-left',
+            },
+            {
+              label: t('Move backward'),
+              icon: isRtl() ? 'arrow-left' : 'arrow-right',
+            },
+          ];
 
-      if (hasPrev) {
-        items.push({
-          label: isRtl() ? t('Move to the right') : t('Move to the left'),
-          icon: isRtl() ? 'arrow-right' : 'arrow-left',
-          onClick: () => {
-            this.moveLeft();
-          },
-        });
+      if (this.prevSibling) {
+        items.push({...prevMove, onClick: () => this.movePrev()});
       }
 
-      if (hasNext) {
-        items.push({
-          label: isRtl() ? t('Move to the left') : t('Move to the right'),
-          icon: isRtl() ? 'arrow-left' : 'arrow-right',
-          onClick: () => {
-            this.moveRight();
-          },
-        });
+      if (this.nextSibling) {
+        items.push({...nextMove, onClick: () => this.moveNext()});
       }
 
       items.push(
@@ -184,7 +186,7 @@ export class Tab extends Base {
         {type: 'hr'},
         {
           label: t('Remove'),
-          icon: 'xmark-large',
+          icon: 'xmark',
           variant: 'danger',
           onClick: () => {
             this.destroy();
@@ -299,7 +301,7 @@ export class Tab extends Base {
       : null;
   }
 
-  moveLeft(): void {
+  movePrev(): void {
     const $prev = this.prevSibling;
     if ($prev) {
       $prev.before(this.$container);
@@ -307,7 +309,7 @@ export class Tab extends Base {
     }
   }
 
-  moveRight(): void {
+  moveNext(): void {
     const $next = this.nextSibling;
     if ($next) {
       $next.after(this.$container);

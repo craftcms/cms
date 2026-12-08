@@ -22,9 +22,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
  */
 abstract class CategoryFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     protected array $groupIds = [];
 
     /**

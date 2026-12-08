@@ -38,17 +38,23 @@
     type UiValueSnapshot,
   } from './valueAccess';
   import {UiFieldOutletsKey, type UiFieldOutlets} from './fieldOutlets';
+  import {createOutletRegistry, UiOutletsKey} from './outlets';
   import {captureControlFocus} from './renderer/controlFocus';
   import {
     cloneRaw,
     disabledNodes,
     isWithin,
     readOnlyNodes,
+    reusedScopes,
+    shareEqual,
+    sharePayload,
+    withReusedUis,
     withControl,
     withNestedUi,
     withUis,
   } from './renderer/uiTree';
   import {useClearedErrors} from './renderer/useClearedErrors';
+  import {stripEmphasis} from '@/common/utils/emphasis';
   import {useUiRefresh} from './renderer/useUiRefresh';
   import {useUiValues} from './renderer/useUiValues';
 
@@ -85,12 +91,16 @@
   }>();
   const slots = useSlots();
   const payload = shallowRef(props.payload);
-  const nodes = computed(() =>
-    props.disabled
-      ? disabledNodes(payload.value.nodes)
-      : props.readOnly
-        ? readOnlyNodes(payload.value.nodes)
-        : payload.value.nodes
+  const nodes = computed<UiNodePayload[]>((previous) =>
+    props.disabled || props.readOnly
+      ? // Copied for each payload, so only sharing keeps what didn't change.
+        shareEqual(
+          previous,
+          props.disabled
+            ? disabledNodes(payload.value.nodes)
+            : readOnlyNodes(payload.value.nodes)
+        )
+      : payload.value.nodes
   );
   /** Whether the form takes no changes for now. */
   const locked = computed(() => Boolean(props.disabled || props.readOnly));
@@ -104,6 +114,17 @@
   const nativeSubmitting = ref(false);
   const submitting = ref(false);
   let submittedValues: UiValues | undefined;
+  /**
+   * The payload that arrived while a submission was out, with the values the
+   * form held just before it did. That's the submission's response, so once it
+   * succeeds the values it rendered are the ones saved.
+   */
+  let submissionResponse: {payload: UiPayload; held: UiValues} | undefined;
+  /**
+   * What a successful submission sent and held, kept while its response still
+   * holds tabs back: their fields are settled as they arrive.
+   */
+  let deferredSettlement: {submitted: UiValues; held: UiValues} | undefined;
 
   const valueState = useUiValues(props.payload);
   const {values, touchedPaths} = valueState;
@@ -126,6 +147,7 @@
   );
   const {effectiveErrors} = errorState;
 
+  provide(UiOutletsKey, createOutletRegistry());
   // A form nested in this one places its own fields, if anything does.
   provide(
     UiFieldOutletsKey,
@@ -170,7 +192,26 @@
 
   watch(
     () => props.payload,
-    (refreshed) => reconcile(refreshed)
+    (refreshed) => {
+      if (submitting.value) {
+        submissionResponse = {
+          payload: refreshed,
+          held: valueState.snapshot(),
+        };
+      }
+
+      reconcile(refreshed);
+
+      // The host's payload was rendered from the values it carries, which
+      // aren't necessarily the ones this form holds.
+      refresher.seed(
+        refreshed.scope,
+        valueState.groupCanonical(
+          valueAt(refreshed.values, refreshed.scope),
+          refreshed.scope
+        )
+      );
+    }
   );
 
   watch(
@@ -186,6 +227,9 @@
       getValue: (path) => cloneRaw(valueAt(currentValues(), [...path])),
     };
     unregisterUiValueSource = registerUiValueSource(uiValueSource);
+    // A host can hand over placeholders nothing could fill, such as ones it
+    // received while it was detached.
+    fillReused();
   });
   onBeforeUnmount(() => {
     unregisterValueSource?.();
@@ -254,9 +298,14 @@
   }
 
   function reconcile(
-    refreshed: UiPayload,
+    received: UiPayload,
     scope: string[] = payload.value.scope
   ): void {
+    // Fills in placeholders before anything reads the payload, so adopting it
+    // keeps the values the server left out with them.
+    const refreshed = withReusedUis(payload.value, received);
+    const unfilled = reusedScopes(payload.value.nodes);
+
     if (!pathsMatch(refreshed.scope, scope)) {
       throw new Error(
         `Refreshed UI scope [${refreshed.scope.join('.')}] does not match [${scope.join('.')}].`
@@ -269,20 +318,57 @@
     renderError.value = undefined;
     const restoreFocus = captureControlFocus();
 
-    valueState.adoptDeferred(
-      filledTabs(payload.value.nodes, refreshed.nodes),
-      refreshed.values
-    );
+    const filled = filledTabs(payload.value.nodes, refreshed.nodes);
+    valueState.adoptDeferred(filled, refreshed.values);
+    // A placeholder's values are what the server holds, like a deferred tab's.
+    for (const reused of unfilled) {
+      if (isWithin(reused, scope)) {
+        valueState.adoptBaseline(reused, refreshed.values);
+      }
+    }
     valueState.adopt(refreshed);
-    payload.value = pathsMatch(scope, payload.value.scope)
+
+    // Settled before the mutation below, which would otherwise report the
+    // replaced identities in the tabs' fields as an edit, and autosave them.
+    if (deferredSettlement && filled.length) {
+      valueState.settle(
+        {...refreshed, nodes: filled},
+        deferredSettlement.submitted,
+        deferredSettlement.held,
+        true
+      );
+    }
+
+    const next = pathsMatch(scope, payload.value.scope)
       ? refreshed
       : withNestedUi(payload.value, scope, refreshed);
+    payload.value = sharePayload(payload.value, next);
+
+    if (
+      deferredSettlement &&
+      !payload.value.nodes.some((node) => node.props.deferred)
+    ) {
+      deferredSettlement = undefined;
+    }
+
     emit('update:payload', payload.value);
     emitMutation();
     resetObservedValues(payload.value.nodes);
+    fillReused();
 
     if (restoreFocus) {
       nextTick(restoreFocus);
+    }
+  }
+
+  /**
+   * Asks for the whole UI again when it has placeholders this form couldn't
+   * fill. The host sends that request without asking for placeholders, as the
+   * payload it's for doesn't pass `canReuseUis()`.
+   */
+  function fillReused(): void {
+    if (reusedScopes(payload.value.nodes).length) {
+      refresher.fill(payload.value.scope);
     }
   }
 
@@ -323,6 +409,8 @@
     nativeSubmitting.value = false;
     submitting.value = false;
     submittedValues = undefined;
+    submissionResponse = undefined;
+    deferredSettlement = undefined;
     errorState.restore();
     valueState.reset(source);
     payload.value = source;
@@ -348,8 +436,29 @@
   }
 
   function advanceBaseline(): void {
-    valueState.rebase(submittedValues ?? valueState.snapshot());
+    const submitted = submittedValues ?? valueState.snapshot();
+
+    if (submissionResponse) {
+      valueState.settle(
+        submissionResponse.payload,
+        submitted,
+        submissionResponse.held
+      );
+      resetObservedValues(payload.value.nodes);
+
+      // A successful save takes over from any earlier one still waiting on
+      // its deferred tabs: its response holds back the same tabs, or none.
+      deferredSettlement = payload.value.nodes.some(
+        (node) => node.props.deferred
+      )
+        ? {submitted, held: submissionResponse.held}
+        : undefined;
+    } else {
+      valueState.rebase(submitted);
+    }
+
     submittedValues = undefined;
+    submissionResponse = undefined;
     emitMutation();
   }
 
@@ -362,8 +471,8 @@
    * it was before that save then still differs from the baseline and goes out
    * with the next one, and edits made while it was in flight stay unsaved.
    */
-  function rebase(source: UiPayload['values']): void {
-    valueState.rebase(source);
+  function rebase(source: UiPayload['values'], kept?: string[][]): void {
+    valueState.rebase(source, kept);
     emitMutation();
   }
 
@@ -501,7 +610,12 @@
   }
 
   function setSubmitting(value: boolean): void {
-    if (value && !submitting.value) submittedValues = valueState.snapshot();
+    // What an earlier save still has to settle stays until a later one
+    // succeeds: this one can fail, or be called off.
+    if (value && !submitting.value) {
+      submittedValues = valueState.snapshot();
+    }
+    if (!value) submissionResponse = undefined;
     submitting.value = value;
   }
 
@@ -527,6 +641,8 @@
   }
 
   defineExpose({
+    /** The payload as the form shows it, with its own refreshes applied. */
+    payload: () => payload.value,
     advanceBaseline,
     rebase,
     setSubmitting,
@@ -562,7 +678,9 @@
   <p v-if="renderError" role="alert">{{ renderError }}</p>
   <template v-else>
     <ul v-if="payload.globalErrors.length" class="error-list" role="alert">
-      <li v-for="error in payload.globalErrors" :key="error">{{ error }}</li>
+      <li v-for="error in payload.globalErrors" :key="error">
+        {{ stripEmphasis(error) }}
+      </li>
     </ul>
     <UiNodeList
       :nodes="nodes"

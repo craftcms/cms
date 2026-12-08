@@ -113,7 +113,8 @@ trait LegacyConstants
 
         Event::listen(UserAuthenticating::class, function(UserAuthenticating $event) {
             if (YiiEvent::hasHandlers(User::class, User::EVENT_BEFORE_AUTHENTICATE)) {
-                $yiiEvent = new AuthenticateUserEvent(['password' => $event->credentials['password']]);
+                $yiiEvent = new AuthenticateUserEvent(['password' => $event->credentials['password'] ?? null]);
+                $yiiEvent->sender = $event->user;
 
                 YiiEvent::trigger(User::class, self::EVENT_BEFORE_AUTHENTICATE, $yiiEvent);
 

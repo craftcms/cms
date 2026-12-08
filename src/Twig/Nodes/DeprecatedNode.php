@@ -33,11 +33,12 @@ class DeprecatedNode extends Node
      * Compiles the node.
      */
     #[Override]
-    public function compile(Compiler $compiler)
+    public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);
 
         $compiler
+            /** @see Deprecator::log() */
             ->write(sprintf('\app(%s::class)->log(\'template:%s\', ', Deprecator::class, Str::random()))
             ->subcompile($this->getNode('expr'))
             ->raw(sprintf(", '%s', %s);\n", $this->getTemplateName() ?: 'template', $this->getTemplateLine() ?: 'null'));

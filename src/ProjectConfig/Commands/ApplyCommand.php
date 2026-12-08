@@ -113,9 +113,11 @@ class ApplyCommand extends Command
             Event::listen(ItemUpdated::class, $this->onFinishProcessingItem(...));
         }
 
-        $projectConfig->applyExternalChanges();
-
-        $projectConfig->forceUpdate = $forceUpdate;
+        try {
+            $projectConfig->applyExternalChanges();
+        } finally {
+            $projectConfig->forceUpdate = $forceUpdate;
+        }
 
         $this->components->success('Finished applying changes');
 
@@ -139,9 +141,9 @@ class ApplyCommand extends Command
         }
 
         $label = match ($event::class) {
-            ItemAdded::class => 'adding',
-            ItemRemoved::class => 'removing',
-            ItemUpdated::class => 'updating',
+            ProjectConfigItemAdding::class => 'adding',
+            ProjectConfigItemRemoved::class => 'removing',
+            ProjectConfigItemUpdated::class => 'updating',
             default => '',
         };
 

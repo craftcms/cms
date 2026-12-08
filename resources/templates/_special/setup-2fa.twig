@@ -1,40 +1,58 @@
-{% extends "_layouts/base" %}
-
-
-{% set bodyClass = 'setup-2fa' %}
+{% extends "_layouts/message" %}
 {% set title = 'Two-Step Verification Setup'|t('app') %}
+{% set ownHeading = true %}
+{% set wide = true %}
+{% set includePane = false %}
 
-{% block body %}
-  <div id="setup-2fa">
-    <div id="setup-2fa-intro" class="readable">
-      <h1>{{ 'Two-Step Verification Setup'|t('app') }}</h1>
-      <p>{{ 'Your account requires two-step verification. Please enable one of these methods before proceeding.'|t('app') }}</p>
+{% block message %}
+  <div id="setup-2fa" class="grid gap-lg">
+    <div id="setup-2fa-intro" class="grid gap-md">
+      <h1 class="cp-h1">{{ 'Two-Step Verification Setup'|t('app') }}</h1>
+      <p class="m-0">{{ 'Your account requires two-step verification. Please enable one of these methods before proceeding.'|t('app') }}</p>
     </div>
-    {% include 'users/_auth-methods.twig' %}
+    <h2 id="setup-2fa-methods-heading" class="sr-only">{{ 'Two-Step Verification'|t('app') }}</h2>
+    <craft-pane appearance="raised" padding="0">
+      {# Scrolls sideways when the table is wider than the screen, as My Account's tables do #}
+      <div id="setup-2fa-methods" class="auth-method-scroll" role="region" aria-labelledby="setup-2fa-methods-heading">
+        {% include 'users/_auth-methods.twig' %}
+      </div>
+    </craft-pane>
     <div id="setup-2fa-btn" class="hidden">
-      {{ ui('button', {
-        type: 'submit',
-        label: 'All done'|t('app'),
-        attributes: {class: ['secondary', 'submit']},
-      }) }}
+      <div class="flex justify-end">
+        {{ create('CraftCms\\Cms\\Cp\\Components\\Button')
+          .type('button')
+          .variant('primary')
+          .label('All done'|t('app'))
+          .toHtml()|raw }}
+      </div>
     </div>
   </div>
 {% endblock %}
 
-{% css %}
-  html {
-    height: 100%;
-  }
-{% endcss %}
-
 {% js %}
   const setupBtn = document.getElementById('setup-2fa-btn');
+  const methods = document.getElementById('setup-2fa-methods');
+
+  // Keyboard users can only scroll the table sideways if it takes focus, so it
+  // does while it's too wide to fit, and isn't an empty Tab stop otherwise
+  const updateScrollable = () => {
+    if (methods.scrollWidth > methods.clientWidth) {
+      methods.setAttribute('tabindex', '0');
+    } else {
+      methods.removeAttribute('tabindex');
+    }
+  };
+  const scrollObserver = new ResizeObserver(updateScrollable);
+  scrollObserver.observe(methods);
+  scrollObserver.observe(document.getElementById('auth-method-setup'));
+
   const setup = Craft.authMethodSetup = new Craft.AuthMethodSetup({
     onRefresh: () => {
       setupBtn.classList.toggle(
         'hidden',
         !Object.values(setup.methodListings).some(c => c.hasAttribute('data-active'))
       );
+      updateScrollable();
     }
   });
 

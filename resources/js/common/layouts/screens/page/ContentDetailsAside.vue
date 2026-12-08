@@ -80,5 +80,22 @@
         var(--cp-debug-bar-height, 0px) - var(--cp-details-offset, 0px) -
         var(--cp-details-end-gap, 0px)
     );
+
+    /* The panel's columns scroll on their own, so the pane just fills its own.
+       Still positioned, so the edge shadow below stays on the pane. */
+    @media (width >= var(--breakpoint-lg)) {
+      position: relative;
+      height: 100%;
+    }
+  }
+
+  /* Over the panels, so a composer's opaque fade can't cover the edge. */
+  .cp-content__details-pane::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    box-shadow: var(--cp-details-edge-shadow, none);
   }
 </style>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
@@ -35,6 +36,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -665,7 +667,7 @@ it('links each draft in the Versions panel to a comparison without looking up th
 function comparedAsset(): Asset
 {
     config()->set('filesystems.disks.compare-test', ['driver' => 'local', 'root' => storage_path('framework/testing/compare')]);
-    $volume = Volume::factory()->create(['fs' => 'compare-test', 'propagationMethod' => PropagationMethod::All->value]);
+    $volume = Volume::factory()->create(['disk' => 'compare-test', 'propagationMethod' => PropagationMethod::All->value]);
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $volume->id,
         'folderId' => VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id,
@@ -681,6 +683,52 @@ function comparedAsset(): Asset
     return $translation;
 
 }
+
+it('compares two image assets as images, with their files’ details, but not other files', function () {
+    // The images have no files to make thumbnails from.
+    Event::listen(fn (ThumbUrlResolving $event) => $event->url = "/thumbs/{$event->asset->filename}");
+    config()->set('filesystems.disks.compare-test', ['driver' => 'local', 'root' => storage_path('framework/testing/compare')]);
+    $volume = Volume::factory()->create(['disk' => 'compare-test']);
+    $folderId = VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id;
+    $image = fn (string $filename, int $width, int $height, int $size) => AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folderId,
+        'filename' => $filename,
+        'kind' => 'image',
+        'width' => $width,
+        'height' => $height,
+        'size' => $size,
+    ]);
+    $a = $image('harbor.jpg', 960, 640, 74_000);
+    $b = $image('harbor-hero.png', 880, 587, 76_800);
+    AssetModel::find($a->id)->sites()->syncWithoutDetaching([$a->siteId => ['alt' => 'Boats moored at dawn']]);
+    $text = comparedAsset();
+
+    get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('images.details', fn (Collection $details) => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
+            ->where('images.from.alt', 'Boats moored at dawn')
+            ->where('images.to.alt', null)
+            ->where('images.from.details.filename', 'harbor.jpg')
+            ->where('images.from.details.dimensions', '960 × 640')
+            ->where('images.from.details.type', 'JPG')
+            ->where('images.to.details.dimensions', '880 × 587')
+            ->where('images.to.details.type', 'PNG')
+            ->where('images.to.src', '/thumbs/harbor-hero.png')
+            ->where('images.to.looksDifferent', null));
+
+    $hash = fn (int $id, string $hash) => AssetModel::query()->whereKey($id)->update(['analysis' => json_encode(['hash' => $hash])]);
+    $hash($a->id, '0000000000000000');
+    $hash($b->id, 'ffffffffffffffff');
+    get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('images.to.looksDifferent', true));
+
+    get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $text->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('images', null));
+});
 
 it('links an asset’s other sites to a comparison from its edit screen', function () {
     $asset = comparedAsset();
@@ -778,6 +826,36 @@ it('edits each side the user can save', function () {
             ->where('to.editor.draftId', $draft->draftId));
 });
 
+it('links each editor’s versions and sites as its edit page does, without the comparison’s query', function () {
+    $entry = comparedEntry(['summary' => 'Opens in March']);
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
+    $revision = Entry::find()->revisionOf($entry)->status(null)->one();
+    $hrefs = fn (array $items): array => collect($items)
+        ->flatMap(fn (array $item) => [$item['href'] ?? null, ...array_column($item['items'] ?? [], 'href')])
+        ->filter()
+        ->values()
+        ->all();
+    $links = fn (array $editor): array => [
+        'versions' => $hrefs($editor['contextMenu']['items']),
+        'crumbs' => collect($editor['crumbs'])->flatMap(fn (array $crumb) => $hrefs($crumb['items'] ?? []))->all(),
+    ];
+
+    $expected = [];
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$expected, $links) {
+            $expected = $links($page->toArray()['props']);
+        });
+    app()->forgetScopedInstances();
+
+    expect($expected['versions'])->not->toBe([])
+        ->and($expected['crumbs'])->not->toBe([]);
+
+    get(compareScreenUrl($entry, ['draftId' => $draft->draftId, 'from' => "revision-$revision->revisionId", 'fromSiteId' => $entry->siteId]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => expect($links($page->toArray()['props']['to']['editor']))->toBe($expected));
+});
+
 it('checks whether the user can save each side on its own', function () {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $user = UserModel::factory()
@@ -841,6 +919,8 @@ it('compares two separate entries, each by its own versions', function () {
             $props = $page->toArray()['props'];
 
             expect(changedFields($page, 'to'))->toMatchArray(['Summary' => true, 'Tagline' => false])
+                ->and(collect(paneFields($page, 'to'))->pluck('props.labelBadge', 'props.label')->filter()->all())
+                ->toBe(['Summary' => 'Different'])
                 ->and(compareMenuLink($props['to']['versionMenu'], 'Extended run')['href'])
                 ->toContain("/compare/$a->id/$b->id?draftId=$draft->draftId")
                 ->and(collect($props['from']['versionMenu'])->flatMap(fn (array $group) => $group['items'])->pluck('label')->all())

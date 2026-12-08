@@ -245,7 +245,10 @@ export default class CraftActionMenu extends CraftPopover {
   private _setupInvoker() {
     const firstInvoker = this.invokerNodes[0];
     if (firstInvoker) {
-      firstInvoker.setAttribute('id', `invoker-${this.uid}`);
+      // Keep an invoker's own ID, which a tooltip may point to.
+      if (!firstInvoker.id) {
+        firstInvoker.id = `invoker-${this.uid}`;
+      }
       firstInvoker.setAttribute('aria-controls', `content-${this.uid}`);
     }
     this._syncInvokerDisabled();
@@ -342,6 +345,18 @@ export default class CraftActionMenu extends CraftPopover {
     if (changed.has('open') && this.open && this.disabled) {
       this.open = false;
       return;
+    }
+
+    // Before the popover's `updated()` shows and positions the pane. Items in
+    // any of its content slots may be waiting; nested menus render their own.
+    if (changed.has('open') && this.open) {
+      this.querySelectorAll<CraftActionItem>('craft-action-item').forEach(
+        (item) => {
+          if (item.closest('craft-action-menu') === this) {
+            item.renderNow?.();
+          }
+        }
+      );
     }
 
     if (this.actions === undefined) {

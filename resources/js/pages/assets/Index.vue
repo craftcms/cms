@@ -14,6 +14,7 @@
   import type {ConflictResolution} from '@/modules/assets/assetMover';
   import '@/modules/assets/asset-conflict-resolution.ce';
   import AssetUploadButton from './AssetUploadButton.vue';
+  import type {ActionItemButton} from '@/common/types';
   import {useAssetUploadRefresh} from '@/modules/uploader/useAssetUploadRefresh';
   import {useAssetFolderActions} from '@/modules/assets/composables/useAssetFolderActions';
   import {useAssetFileActions} from '@/modules/assets/composables/useAssetFileActions';
@@ -54,7 +55,11 @@
     } else {
       url.searchParams.delete('includeSubfolders');
     }
-    router.visit(url.href, {preserveState: true, preserveScroll: true});
+    router.visit(url.href, {
+      only: page.props.filterProps,
+      preserveState: true,
+      preserveScroll: true,
+    });
   }
 
   // Preserve the current view query in each real href while leaving CpLink in
@@ -141,6 +146,7 @@
       :source-href="sourceHref"
       :item-behavior="itemBehavior"
       customizable-sources
+      :menu-actions="page.props.folderActions as ActionItemButton[]"
     >
       <template #search-options>
         <craft-checkbox
@@ -156,10 +162,10 @@
         <div
           class="folder-breadcrumbs -mx-(--cp-container-padding) px-(--cp-container-padding) py-sm border-b border-b-(--c-color-neutral-border-quiet)"
         >
-          <Breadcrumbs :items="breadcrumbs" />
+          <Breadcrumbs :items="breadcrumbs" :label="t('Folder')" />
         </div>
       </template>
-      <template #toolbar-actions>
+      <template #primary-action>
         <AssetUploadButton
           variant="primary"
           v-bind="uploadSource"
@@ -326,12 +332,3 @@
     </craft-dialog>
   </div>
 </template>
-
-<style scoped lang="scss">
-  // Even on both sides of each separator, matching the header's breadcrumbs:
-  // the crumb's own gap already sits before it, so the end margin makes up for
-  // it.
-  .folder-breadcrumbs :deep(craft-breadcrumb-item > [slot='separator']) {
-    margin-inline: var(--c-spacing-sm) var(--c-spacing-md);
-  }
-</style>

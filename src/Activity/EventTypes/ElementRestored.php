@@ -13,5 +13,5 @@ class ElementRestored extends ActivityEventType
 {
     protected const string LABEL = 'Restored';
 
-    protected const string ICON = 'rotate-left';
+    protected const string ICON = 'arrow-rotate-left';
 }

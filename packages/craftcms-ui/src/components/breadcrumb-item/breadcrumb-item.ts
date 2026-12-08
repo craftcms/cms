@@ -54,8 +54,23 @@ export default class CraftBreadcrumbItem extends LitElement {
         text-decoration: none;
       }
 
-      /* The current page, which <craft-breadcrumbs> marks on the last crumb. */
+      /* Important, so a page's own \`display\` for the crumb, such as a utility
+         class, can't show it again. */
+      :host([hidden]) {
+        display: none !important;
+      }
+
+      /* The current page, which <craft-breadcrumbs> marks on the last crumb.
+         It truncates rather than collapsing when the trail runs out of room. */
+      :host([aria-current='page']) {
+        min-width: 0;
+      }
+
       :host([aria-current='page']) .label {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         font-weight: var(--font-weight-light);
       }
 
@@ -70,9 +85,20 @@ export default class CraftBreadcrumbItem extends LitElement {
       /* With the crumb's gap, its margin puts as much space before it as the
          list's gap puts after it (see craft-breadcrumbs), centering it. */
       slot[name='separator']::slotted(*) {
-        color: var(--c-text-quiet);
+        color: var(--color-slate-300);
+        font-size: var(--c-text-base);
+        font-weight: var(--font-weight-light);
         margin-block: 0;
         margin-inline: var(--c-spacing-sm) 0;
+      }
+
+      slot[name='separator']::slotted([data-default]) {
+        font-size: var(--c-size-icon-xs);
+        color: var(--c-color-neutral-border-normal);
+      }
+
+      :host(:dir(rtl)) slot[name='separator']::slotted([data-default]) {
+        scale: -1 1;
       }
     `,
   ];
@@ -86,9 +112,11 @@ export default class CraftBreadcrumbItem extends LitElement {
           href=${this.href}
           target=${target ?? nothing}
           rel=${target ? this.rel : nothing}
-          ><slot></slot>${!this.target && target
-            ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
-            : nothing}</a
+          ><slot></slot>${
+            !this.target && target
+              ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
+              : nothing
+          }</a
         >`
       : html`<span part="label" class="label"><slot></slot></span>`;
 

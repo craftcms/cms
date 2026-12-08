@@ -71,6 +71,13 @@ class I18N
      */
     private array $translations = [];
 
+    /**
+     * @var array<string, array<string, string>> Laravel's JSON translations, by locale
+     *
+     * @see mayHaveLaravelTranslation()
+     */
+    private array $laravelJsonTranslations = [];
+
     public function __construct(
         private readonly Translator $translator,
     ) {}
@@ -117,8 +124,8 @@ class I18N
             }
         }
 
-        if (Cms::config()->defaultCpLocale) {
-            return $this->getLocaleById(Cms::config()->defaultCpLocale);
+        if (Cms::config()->cp->defaultLocale) {
+            return $this->getLocaleById(Cms::config()->cp->defaultLocale);
         }
 
         return $this->getLocale();
@@ -285,8 +292,9 @@ class I18N
     /**
      * Normalizes a user-submitted number for use in code and/or to be saved into the database.
      *
-     * Group symbols are removed (e.g. 1,000,000 => 1000000), and decimals are converted to a periods, if the current
-     * locale uses something else.
+     * Group symbols are removed (e.g. 1,000,000 => 1000000), and the locale’s decimal symbol, minus sign, and digits are
+     * converted to a period, a hyphen, and ASCII digits, such as `−1 234,50` in `sv-SE` => `-1234.50`. Direction marks
+     * are removed.
      *
      * @param  mixed  $number  The number that should be normalized.
      * @param  string|null  $localeId  The locale ID that the number is set in
@@ -303,11 +311,23 @@ class I18N
             default => $this->getLocaleById($localeId),
         };
 
-        $decimalSymbol = $locale->getNumberSymbol(Locale::SYMBOL_DECIMAL_SEPARATOR);
-        $groupSymbol = $locale->getNumberSymbol(Locale::SYMBOL_GROUPING_SEPARATOR);
+        $replacements = [
+            "\u{061C}" => '',
+            "\u{200E}" => '',
+            "\u{200F}" => '',
+            $locale->getNumberSymbol(Locale::SYMBOL_GROUPING_SEPARATOR) => '',
+            $locale->getNumberSymbol(Locale::SYMBOL_DECIMAL_SEPARATOR) => '.',
+            $locale->getNumberSymbol(Locale::SYMBOL_MINUS_SIGN) => '-',
+        ];
 
-        // Remove any group symbols and use a period for the decimal symbol
-        return str_replace([$groupSymbol, $decimalSymbol], ['', '.'], $number);
+        // Locales such as ar-EG write their own digits, which follow their zero in Unicode.
+        $zero = mb_ord($locale->getNumberSymbol(Locale::SYMBOL_ZERO_DIGIT));
+        foreach (range(0, 9) as $digit) {
+            $replacements[mb_chr($zero + $digit)] = (string) $digit;
+        }
+
+        // strtr() replaces the longest matches first, so a minus sign that includes a direction mark wins over the mark.
+        return strtr($number, $replacements);
     }
 
     /**
@@ -409,7 +429,7 @@ class I18N
          * If we don't have a translation for the message.
          * Translate it using Laravel's translations.
          */
-        if ($translation === (string) $message) {
+        if ($translation === (string) $message && $this->mayHaveLaravelTranslation((string) $message, $parameters, $locale)) {
             $result = __($message, $parameters, $locale);
 
             // We're dealing with a message that's equal to a translation file (for example 'site')
@@ -419,6 +439,27 @@ class I18N
         }
 
         return $translation;
+    }
+
+    /**
+     * Returns whether Laravel's translator can return anything other than the message itself.
+     *
+     * It can when the message is a key in the locale's JSON translations, or when it names an item in a group file,
+     * after a dot. It also fills `:placeholder` parameters in a message it has no translation for. Asking it about
+     * any other message would have it look for a group file named after the whole message, once per message, only
+     * to return the message itself.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    private function mayHaveLaravelTranslation(string $message, array $parameters, string $locale): bool
+    {
+        if (preg_match('/\.(?!$)/', $message) || ($parameters !== [] && str_contains($message, ':'))) {
+            return true;
+        }
+
+        $this->laravelJsonTranslations[$locale] ??= app(\Illuminate\Contracts\Translation\Translator::class)->getLoader()->load($locale, '*', '*');
+
+        return isset($this->laravelJsonTranslations[$locale][$message]);
     }
 
     public function addCategorySources(CategorySource ...$categories): void
@@ -512,6 +553,7 @@ class I18N
             'en-US' => true,
             'ar' => true,
             'cs' => true,
+            'cy' => true,
             'da' => true,
             'de' => true,
             'de-CH' => true,
@@ -523,11 +565,14 @@ class I18N
             'fr' => true,
             'fr-CA' => true,
             'he' => true,
+            'hr' => true,
             'hu' => true,
+            'id' => true,
             'is' => true,
             'it' => true,
             'ja' => true,
             'ko' => true,
+            'ky' => true,
             'nb' => true,
             'nl' => true,
             'nn' => true,
@@ -547,8 +592,8 @@ class I18N
             $this->appLocaleIds->put($localeId, true);
         }
 
-        if (Cms::config()->defaultCpLanguage) {
-            $this->appLocaleIds->put(Cms::config()->defaultCpLanguage, true);
+        if (Cms::config()->cp->defaultLanguage) {
+            $this->appLocaleIds->put(Cms::config()->cp->defaultLanguage, true);
         }
     }
 }

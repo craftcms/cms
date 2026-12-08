@@ -4,6 +4,7 @@ import {cdp} from 'vite-plus/test/browser';
 import type CraftButton from './button.js';
 import './button.js';
 import {contrast, loadTokens} from '../../../test/contrast';
+import {whenIdle} from '@src/utilities/idle';
 
 interface FrameTree {
   frame: {id: string};
@@ -22,6 +23,11 @@ beforeEach(() => {
 
 function isFlagged(button: CraftButton): boolean {
   return !!button.shadowRoot?.querySelector('.a11y-error');
+}
+
+/** Resolves after the name checks the buttons queued for when the browser is idle. */
+function idle(): Promise<void> {
+  return new Promise((resolve) => whenIdle(() => resolve()));
 }
 
 /** The name the button last computed for itself, which it keeps internal. */
@@ -53,9 +59,9 @@ async function mountHidden(label: string | null): Promise<{
   document.body.append(container);
   await button.updateComplete;
 
-  // The name is computed asynchronously after the first render. An empty
-  // string rather than undefined proves the check ran while still hidden.
-  await vi.waitFor(() => expect(computedName(button)).toBe(''));
+  // The name is checked once the browser is idle after the first render.
+  await idle();
+  expect(computedName(button)).toBe('');
 
   return {button, container};
 }
@@ -89,8 +95,9 @@ it('flags an unnamed button that is visible from the start', async () => {
   button.setAttribute('icon', 'image-landscape');
   document.body.append(button);
   await button.updateComplete;
+  await idle();
 
-  await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
+  expect(isFlagged(button)).toBe(true);
 });
 
 it.each([
@@ -115,14 +122,48 @@ it.each([
     button.setAttribute('icon', 'image-landscape');
     document.body.append(button);
     await button.updateComplete;
-    await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
+    await idle();
+    expect(isFlagged(button)).toBe(true);
 
     name(button);
+    await button.updateComplete;
+    await idle();
 
-    await vi.waitFor(() => expect(isFlagged(button)).toBe(false));
+    expect(isFlagged(button)).toBe(false);
     expect(computedName(button)).toBe('Search');
   }
 );
+
+describe('in a flex row', () => {
+  it('keeps its padding beside text that could take its space', async () => {
+    const row = document.createElement('div');
+    row.style.cssText = [
+      'display: flex',
+      'width: 200px',
+      'font: 16px/normal sans-serif',
+      '--c-size-control-md: 34px',
+      '--c-form-control-spacing-inline: 12px',
+    ].join(';');
+    const description = document.createElement('p');
+    description.textContent =
+      'Use an authenticator app to verify your identity, then come back here.';
+    const button = document.createElement('craft-button') as CraftButton;
+    button.style.boxSizing = 'border-box';
+    button.textContent = 'Set up';
+    row.append(description, button);
+    document.body.append(row);
+    await button.updateComplete;
+
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const label = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+
+    // 12px of padding inside a 1px border
+    expect(label.left - box.left).toBeCloseTo(13, 0);
+    expect(box.right - label.right).toBeCloseTo(13, 0);
+  });
+});
 
 describe('flush', () => {
   /**
@@ -345,6 +386,149 @@ describe('[inherit]', () => {
     const button = await mountOnColoredSurface('');
 
     expect(getComputedStyle(button).color).toBe('rgb(0, 0, 255)');
+  });
+});
+
+describe('plain', () => {
+  async function mountPlain(attributes = ''): Promise<CraftButton> {
+    document.body.innerHTML = `<craft-button variant="plain" icon="code" aria-label="Dev Mode" style="--c-color-neutral-on-quiet: rgb(200, 100, 0)" ${attributes}></craft-button>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+    return button;
+  }
+
+  function tint(alpha: number): string {
+    return `color(srgb 0.784314 0.392157 0 / ${alpha})`;
+  }
+
+  it('has no fill at rest', async () => {
+    const button = await mountPlain();
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('is tinted with its own color while pressed, keeping its color, with no border', async () => {
+    const button = await mountPlain();
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('stays tinted while pressed under the pointer', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountPlain();
+    await userEvent.hover(button);
+    button.active = true;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).backgroundColor).toBe(tint(0.12));
+    await userEvent.unhover(button);
+  });
+
+  it('is tinted as much while its popover is open', async () => {
+    const button = await mountPlain('slot="invoker" aria-expanded="true"');
+
+    expect(getComputedStyle(button).backgroundColor).toBe(tint(0.12));
+  });
+
+  it('isn’t tinted while expanded by something other than a popover', async () => {
+    const button = await mountPlain('aria-expanded="true"');
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('keeps the surrounding text color while pressed, with inherit', async () => {
+    document.body.innerHTML = `<div style="color: rgb(0, 128, 0)"><craft-button variant="plain" icon="code" aria-label="Actions" inherit></craft-button></div>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    button.active = true;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).color).toBe('rgb(0, 128, 0)');
+  });
+
+  it('keeps the loud fill while selected, as in a button group', async () => {
+    document.body.innerHTML = `<craft-button variant="plain" icon="code" aria-label="Dev Mode" style="--c-color-neutral-fill-loud: rgb(10, 20, 30)" aria-pressed="true" active></craft-button>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgb(10, 20, 30)');
+  });
+});
+
+describe('link', () => {
+  async function mountLink(decoration = ''): Promise<CraftButton> {
+    document.body.innerHTML = `<div class="frame" style="display: flex; align-items: flex-start; font: 16px/normal sans-serif; --c-size-control-sm: 24px; --c-spacing-sm: 6px; --c-text-link: rgb(200, 100, 0); ${decoration}"><craft-button variant="link" size="small" style="box-sizing: border-box">Mark as read</craft-button></div>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+    return button;
+  }
+
+  function tint(alpha: number): string {
+    return `color(srgb 0.784314 0.392157 0 / ${alpha})`;
+  }
+
+  it('takes the link color, with no fill or underline at rest', async () => {
+    const style = getComputedStyle(await mountLink());
+
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(style.textDecorationLine).toBe('none');
+  });
+
+  it('is underlined when the link decoration asks for it', async () => {
+    const button = await mountLink('--c-link-decoration: underline');
+
+    expect(getComputedStyle(button).textDecorationLine).toBe('underline');
+  });
+
+  it('keeps the link color while pressed, behind a tint of it', async () => {
+    const button = await mountLink();
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+  });
+
+  it('keeps the link color and its tint while pressed under the pointer', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountLink();
+    await userEvent.hover(button);
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    await userEvent.unhover(button);
+  });
+
+  it('keeps the link color while hovered, behind a lighter tint of it', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountLink();
+    await userEvent.hover(button);
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.05));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    await userEvent.unhover(button);
+  });
+
+  it('is flush, so its text starts where its container’s does', async () => {
+    const button = await mountLink();
+    const frame = document.querySelector('.frame')!;
+    const text = document.createRange();
+    text.selectNodeContents(button);
+
+    expect(text.getBoundingClientRect().left).toBeCloseTo(
+      frame.getBoundingClientRect().left,
+      1
+    );
   });
 });
 

@@ -1,94 +1,97 @@
 <script setup lang="ts">
-  /** The header button that opens and folds the AI assistant’s panel. */
+  /**
+   * The button that opens Ask AI's popover: labelled in the global footer, and
+   * icon-only in the header bar below `lg`, where there's no footer. Only one
+   * is rendered at a time, and the popover opens from whichever it is.
+   */
   import {ButtonVariant, t} from '@craftcms/ui';
-  import {useShortcut} from '@/common/shortcuts';
-  import {nextTick, onBeforeUnmount} from 'vue';
-  import {registerActions} from '@/modules/command-palette/registry';
-  import {screenPanels} from '@/common/composables/screenPanels';
-  import {firstFocusableWithin} from '@/common/utils/dom';
+  import {onBeforeUnmount} from 'vue';
   import {commandShortcut} from '@/common/utils/keyShortcuts';
-  import {
-    ASSISTANT_PANEL_ID,
-    ASSISTANT_TOGGLE_ID,
-    useAssistantPanel,
-  } from './assistant';
+  import {ASSISTANT_TOGGLE_ID, useAssistantPopover} from './assistant';
 
-  const panel = useAssistantPanel();
+  defineProps<{
+    /** Shows “Ask AI” beside the icon, rather than in a tooltip. */
+    labelled?: boolean;
+  }>();
+
+  const popover = useAssistantPopover();
   const shortcut = commandShortcut('I');
 
-  // The palette's way in, wherever the button is. The panel itself is left
-  // out of the palette's panels, since this focuses its message box.
-  onBeforeUnmount(
-    registerActions(() => [
-      {
-        id: 'ask-ai',
-        label: t('Ask AI'),
-        icon: 'sparkles',
-        keywords: 'assistant chat',
-        run: panel.show,
-      },
-    ]).unregister
-  );
-
-  /** The panel's message box, while the panel is in the column. */
-  function messageBox(): HTMLElement | null {
-    return (
-      screenPanels.sections
-        .get(ASSISTANT_PANEL_ID)
-        ?.querySelector<HTMLElement>('.assistant-chat__message-box') ?? null
-    );
+  function register(element: unknown): void {
+    if (element instanceof HTMLElement) {
+      popover.anchor.value = element;
+    }
   }
 
   /**
-   * Cmd+I (Ctrl+I elsewhere) shows the panel and moves focus to its message
-   * box, or folds the panel when focus is already there, sending it back to
-   * the button. A focused editor that has a use for the keys — a rich text
-   * field's italic command — handles them first and cancels them, so they're
-   * left alone then.
+   * Starts loading the chat's code as the pointer or focus reaches the
+   * button, so a conversation with nothing to load shows as soon as it opens.
    */
-  useShortcut(
-    'Mod+I',
-    () => {
-      if (
-        panel.isOpen.value &&
-        messageBox()?.contains(document.activeElement)
-      ) {
-        screenPanels.close(ASSISTANT_PANEL_ID);
-        return;
-      }
+  function preload(): void {
+    void import('./AssistantChat.vue');
+  }
 
-      panel.show();
-      // An open panel doesn't move focus again when it's shown.
-      void nextTick(() => {
-        const box = messageBox();
-        if (box && !box.contains(document.activeElement)) {
-          firstFocusableWithin(box)?.focus();
-        }
-      });
-    },
-    {description: () => t('Ask AI'), ignoreInputs: false}
-  );
+  onBeforeUnmount(() => {
+    if (popover.anchor.value?.isConnected === false) {
+      popover.anchor.value = null;
+    }
+  });
 </script>
 
 <template>
+  <!-- The popover toggles itself when its anchor is clicked. -->
   <craft-button
     :id="ASSISTANT_TOGGLE_ID"
-    icon
+    :ref="register"
+    class="assistant-toggle"
+    :class="{'assistant-toggle--labelled': labelled}"
+    :icon="labelled ? undefined : ''"
     :variant="ButtonVariant.Plain"
     type="button"
     size="small"
-    :aria-expanded="panel.isOpen.value ? 'true' : 'false'"
     :aria-keyshortcuts="shortcut"
-    @click="panel.toggle"
+    @pointerenter.once="preload"
+    @focusin.once="preload"
   >
-    <craft-icon name="sparkles"></craft-icon>
+    <craft-icon
+      name="sparkles"
+      class="assistant-toggle__icon"
+      :slot="labelled ? 'prefix' : undefined"
+    ></craft-icon>
+    <span v-if="labelled" class="assistant-toggle__label">{{
+      t('Ask AI')
+    }}</span>
   </craft-button>
-  <!-- Labels the icon-only button, as the Search button's tooltip does. The
-    keys are left out of the name; `aria-keyshortcuts` announces them. -->
-  <craft-tooltip :for="ASSISTANT_TOGGLE_ID" invoker-relation="label">
+  <!-- Labels the icon-only button, as the Search button's tooltip does. A
+    labelled one's shows just the keys. The keys are left out of the name;
+    `aria-keyshortcuts` announces them. -->
+  <craft-tooltip
+    :for="ASSISTANT_TOGGLE_ID"
+    :invoker-relation="labelled ? 'description' : 'label'"
+  >
     <div class="flex gap-md items-center">
-      {{ t('Ask AI') }}
+      <template v-if="!labelled">{{ t('Ask AI') }}</template>
       <craft-shortcut aria-hidden="true">I</craft-shortcut>
     </div>
   </craft-tooltip>
 </template>
+
+<style scoped>
+  /* Matches the other icons around the content (see cp.css). */
+  .assistant-toggle:not(.assistant-toggle--labelled) {
+    margin-inline: -5.75px;
+  }
+
+  .assistant-toggle__icon {
+    --c-icon-size: var(--cp-chrome-icon-size, 1em);
+  }
+
+  /* As quiet as Craft's version, across the footer. */
+  .assistant-toggle--labelled {
+    --c-color-neutral-on-quiet: var(--c-text-quiet);
+  }
+
+  .assistant-toggle__label {
+    font-size: var(--c-text-sm);
+  }
+</style>

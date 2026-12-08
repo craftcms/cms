@@ -6,8 +6,10 @@ import {pathsMatch, visitControls} from './runtime';
 import {cloneRaw} from './renderer/uiTree';
 
 export interface UiRendererInstance {
+  /** The payload as the form shows it, with its own refreshes applied. */
+  payload?(): UiPayload;
   advanceBaseline(): void;
-  rebase?(values: UiPayload['values']): void;
+  rebase?(values: UiPayload['values'], kept?: string[][]): void;
   setSubmitting?(submitting: boolean): void;
   currentValues(): UiPayload['values'];
   mutation(includeGroups?: string[][]): UiPayload['values'];
@@ -60,11 +62,16 @@ export function useInertiaUiRenderer<
     {flush: 'sync', immediate: true}
   );
 
+  /** The path of the control a server error key belongs to. */
+  function errorPath(key: string): string[] | null {
+    return mapErrorPath
+      ? mapErrorPath(key)
+      : defaultErrorPath(key, toValue(payload));
+  }
+
   const errors = computed(() =>
     Object.entries(form.errors).flatMap(([path, message]) => {
-      const mappedPath = mapErrorPath
-        ? mapErrorPath(path)
-        : defaultErrorPath(path, toValue(payload));
+      const mappedPath = errorPath(path);
 
       return mappedPath
         ? [{path: mappedPath, messages: [String(message)]}]
@@ -72,21 +79,29 @@ export function useInertiaUiRenderer<
     })
   );
 
+  /** The mutation last applied to the form, serialized. */
+  let appliedMutation = '{}';
+
   /**
    * Applies the renderer's mutation to the Inertia form, and reports whether it
-   * carried anything.
+   * carried a change.
    *
    * The mutation *is* the difference against the values the server sent, so an
    * empty one means the screen matches the server — a control announcing itself
-   * as it's populated, say, rather than an edit. Callers that act on changes
-   * (autosave) read that from here rather than deciding for themselves, and
-   * `form.isDirty` says the same thing a tick later for callers that can wait.
+   * as it's populated, say, rather than an edit. One identical to the last is
+   * no edit either: a layout refresh re-emits the unsaved values it was asked
+   * to render. Callers that act on changes (autosave) read that from here
+   * rather than deciding for themselves, and `form.isDirty` says the same thing
+   * a tick later for callers that can wait.
    */
   function onMutation(mutation: UiPayload['values']): boolean {
+    const serialized = JSON.stringify(mutation);
+    const repeated = serialized === appliedMutation;
+    appliedMutation = serialized;
     replaceMutation(mutation);
     values.value = renderer.value?.currentValues() ?? values.value;
 
-    return Object.keys(mutation).length > 0;
+    return !repeated && Object.keys(mutation).length > 0;
   }
 
   function replaceMutation(mutation: UiPayload['values']): void {
@@ -137,8 +152,8 @@ export function useInertiaUiRenderer<
    * form holds only what differs from them. The renderer reports the new
    * mutation itself.
    */
-  function rebase(savedValues: UiPayload['values']): void {
-    renderer.value?.rebase?.(savedValues);
+  function rebase(savedValues: UiPayload['values'], kept?: string[][]): void {
+    renderer.value?.rebase?.(savedValues, kept);
   }
 
   /**
@@ -153,12 +168,14 @@ export function useInertiaUiRenderer<
     // The renderer's reset emits an empty mutation of its own, but the bridge
     // has to hold up on its own when nothing is mounted to emit one.
     replaceMutation({});
+    appliedMutation = '{}';
     values.value = clone(toValue(payload)?.values ?? {});
     form.defaults();
   }
 
   return {
     advanceBaseline,
+    errorPath,
     errors,
     onMutation,
     rebase,

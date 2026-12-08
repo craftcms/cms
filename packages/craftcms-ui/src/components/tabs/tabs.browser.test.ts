@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
+import {expectReadableOnHover} from '../../../test/hover-contrast';
 import {sizes} from '@src/constants/size';
 import './tabs.js';
 import '../tab/tab.js';
@@ -327,6 +328,24 @@ describe.each(themes)('in the %s theme', (theme) => {
     expect(contrast(selected.borderTopColor, track)).toBeGreaterThanOrEqual(3);
     expect(getComputedStyle(tabs[1]!).borderTopColor).toBe('rgba(0, 0, 0, 0)');
   });
+
+  it.each<{appearance: string; attrs: Record<string, string>}>([
+    {appearance: 'default', attrs: {}},
+    {appearance: 'fill', attrs: {appearance: 'fill'}},
+  ])(
+    'keeps a hovered tab’s label at 4.5:1 on its fill ($appearance appearance)',
+    async ({attrs}) => {
+      await expectReadableOnHover(
+        async (parent) => {
+          const {tabs} = await strip({parent, attrs});
+          await expect.poll(() => tabs[0]!.hasAttribute('selected')).toBe(true);
+
+          return tabs[1]!;
+        },
+        {theme, surfaces: ['default', 'raised', 'sunken', 'overlay']}
+      );
+    }
+  );
 });
 
 /** Whether a 24px circle centered on `rect` stays clear of every other target. */
@@ -393,6 +412,25 @@ async function externalStrip(): Promise<{
 
   return {element, tabs, sections};
 }
+
+it('leaves no gap below the strip when its panels are elsewhere', async () => {
+  const {element} = await externalStrip();
+  const strip = element.shadowRoot!.querySelector('[part="strip"]')!;
+
+  expect(element.getBoundingClientRect().height).toBe(
+    strip.getBoundingClientRect().height
+  );
+});
+
+it('keeps the gap between the strip and panels it holds', async () => {
+  const tabs = await fixture('display: block;');
+  const strip = tabs.shadowRoot!.querySelector('[part="strip"]')!;
+
+  expect(
+    panels(tabs).getBoundingClientRect().top -
+      strip.getBoundingClientRect().bottom
+  ).toBeGreaterThan(0);
+});
 
 it('moves the selection to the first tab when the selected slotted tab is removed', async () => {
   const {element, tabs, slottedPanels} = await strip();
@@ -626,3 +664,41 @@ it('truncates the selected tab’s label when it alone is too wide for the strip
   );
   expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
 });
+
+/** How far the first tab's label starts from the strip's leading edge. */
+function firstLabelInset(element: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(element.querySelector('craft-tab')!);
+  const label = range.getBoundingClientRect();
+  const host = element.getBoundingClientRect();
+
+  return getComputedStyle(element).direction === 'rtl'
+    ? host.right - label.right
+    : label.left - host.left;
+}
+
+it.each<{attrs: Record<string, string>}>([
+  {attrs: {}},
+  {attrs: {placement: 'block-end'}},
+  {attrs: {dir: 'rtl'}},
+])(
+  'starts the first label at the strip’s leading edge ($attrs)',
+  async ({attrs}) => {
+    const {element, tabs} = await strip({attrs});
+
+    // The tab is padded, so a flush label means the strip took the padding back.
+    expect(
+      parseFloat(getComputedStyle(tabs[0]!).paddingInlineStart)
+    ).toBeGreaterThan(4);
+    expect(firstLabelInset(element)).toBeCloseTo(0, 0);
+  }
+);
+
+it.each<Record<string, string>>([{appearance: 'fill'}, {'equal-width': ''}])(
+  'keeps the first tab’s padding when the tabs aren’t a plain row ($0)',
+  async (attrs) => {
+    const {element} = await strip({attrs});
+
+    expect(firstLabelInset(element)).toBeGreaterThan(4);
+  }
+);

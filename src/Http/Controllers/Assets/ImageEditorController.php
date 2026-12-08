@@ -64,7 +64,7 @@ readonly class ImageEditorController
 
         $asset = $this->assets->getAssetById($assetId);
 
-        abort_if(! $asset, 400, "Invalid asset ID: $asset");
+        abort_if(! $asset, 400, "Invalid asset ID: $assetId");
 
         Gate::authorize('editImage', $asset);
 
@@ -168,14 +168,14 @@ readonly class ImageEditorController
             $transformer->flipImage(! empty($flipData['x']), ! empty($flipData['y']));
         }
 
-        $upscale = Cms::config()->upscaleImages;
-        Cms::config()->upscaleImages = true;
+        $upscale = Cms::config()->images->upscale;
+        Cms::config()->images->upscale = true;
 
         if ($zoom !== 1.0) {
             $transformer->scaleImage((int) ($originalImageWidth * $zoom), (int) ($originalImageHeight * $zoom));
         }
 
-        Cms::config()->upscaleImages = $upscale;
+        Cms::config()->images->upscale = $upscale;
 
         if ($imageRotated) {
             $transformer->rotateImage($imageRotation + $viewportRotation);
@@ -189,6 +189,15 @@ readonly class ImageEditorController
         $height = $cropData['height'] * $zoom * $adjustmentRatio;
         $x = $imageCenterX + ($cropData['offsetX'] * $zoom * $adjustmentRatio) - $width / 2;
         $y = $imageCenterY + ($cropData['offsetY'] * $zoom * $adjustmentRatio) - $height / 2;
+
+        // Keep the crop within the image, since the crop box can sit slightly past its edges in the editor
+        // (see https://github.com/craftcms/cms/issues/20601)
+        $x2 = min($x + $width, $transformer->getEditedImageWidth());
+        $y2 = min($y + $height, $transformer->getEditedImageHeight());
+        $x = max($x, 0);
+        $y = max($y, 0);
+        $width = $x2 - $x;
+        $height = $y2 - $y;
 
         $focal = null;
 

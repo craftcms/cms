@@ -13,15 +13,18 @@
   } from '@actions/PluginsController';
   import RemoveController from '@actions/PluginStore/RemoveController';
   import {router} from '@inertiajs/vue3';
+  import useCraftData from '@/common/composables/useCraftData';
 
   const props = defineProps<{
     plugin: PluginInfo;
   }>();
 
+  const {general} = useCraftData();
+
   const actions = computed(() => {
     const items: Array<ActionItem> = [
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy plugin handle'),
         action: {
           type: 'clipboard',
@@ -34,7 +37,7 @@
         },
       },
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy package name'),
         action: {
           type: 'clipboard',
@@ -61,9 +64,10 @@
       });
 
       items.push({
-        icon: 'minus',
+        icon: 'xmark',
         label: t('Remove'),
         variant: 'danger',
+        disabled: !general.value.allowUpdates,
         action: {
           type: 'event',
           name: 'action:remove-plugin',
@@ -87,7 +91,7 @@
         });
 
         items.push({
-          icon: 'xmark-large',
+          icon: 'xmark',
           label: t('Uninstall'),
           variant: 'danger',
           action: {

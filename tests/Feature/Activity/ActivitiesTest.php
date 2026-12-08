@@ -267,12 +267,12 @@ it('formats plugin events in the application locale as text or safe HTML', funct
     app()->setLocale('nl');
 
     $textEvent = ActivitiesFacade::record(new TestPluginEntryPublished(
-        reason: 'Klaar<script>alert(1)</script>',
+        reason: 'Klaar & "goed" <script>alert(1)</script>',
     ));
     $htmlEvent = ActivitiesFacade::record(new TestPluginEntryFeatured);
     $translatedEvent = ActivitiesFacade::record(new TestPluginEntryTranslated);
 
-    expect(ActivitiesFacade::format($textEvent))->toBe('Klaar')
+    expect(ActivitiesFacade::format($textEvent))->toBe('Klaar & "goed" <script>alert(1)</script>')
         ->and(ActivitiesFacade::icon($textEvent))->toBe('bullhorn')
         ->and(ActivitiesFacade::format($htmlEvent))->toBeInstanceOf(Htmlable::class)
         ->and(ActivitiesFacade::format($htmlEvent)->toHtml())->toBe('<strong>Entry featured</strong>')

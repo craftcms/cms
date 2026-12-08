@@ -39,6 +39,7 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Enums\UserAccountTransition;
 use CraftCms\Cms\User\Events\DefaultUserGroupsResolving;
 use CraftCms\Cms\User\Events\UserActivated;
 use CraftCms\Cms\User\Events\UserActivating;
@@ -62,15 +63,18 @@ use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Exception;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Throwable;
 use Tpetry\QueryExpressions\Function\String\Lower;
@@ -132,7 +136,7 @@ class Users
      * Returns a user by their ID.
      *
      * ```php
-     * $user = Craft::$app->users->getUserById($userId);
+     * $user = \CraftCms\Cms\Support\Facades\Users::getUserById($userId);
      * ```
      *
      * @param  int  $userId  The user’s ID.
@@ -147,7 +151,7 @@ class Users
      * Returns a user by their username or email.
      *
      * ```php
-     * $user = Craft::$app->users->getUserByUsernameOrEmail($loginName);
+     * $user = \CraftCms\Cms\Support\Facades\Users::getUserByUsernameOrEmail($loginName);
      * ```
      *
      * @param  string  $usernameOrEmail  The user’s username or email.
@@ -172,7 +176,7 @@ class Users
      * Returns a user by their UID.
      *
      * ```php
-     * $user = Craft::$app->users->getUserByUid($userUid);
+     * $user = \CraftCms\Cms\Support\Facades\Users::getUserByUid($userUid);
      * ```
      *
      * @param  string  $uid  The user’s UID.
@@ -264,7 +268,7 @@ class Users
      */
     public function sendPasswordResetEmail(User $user): bool
     {
-        return Password::broker(Cms::config()->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
+        return Password::broker(Cms::config()->security->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
     }
 
     /**
@@ -274,7 +278,7 @@ class Users
      */
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
-        $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $recipient));
+        $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $user, $recipient));
 
         return true;
     }
@@ -318,7 +322,7 @@ class Users
      */
     public function getEmailVerifyUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getVerifyEmailPath();
+        $fePath = Cms::config()->routing->getVerifyEmailPath();
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::VerifyEmail->value, $token);
     }
@@ -334,7 +338,7 @@ class Users
      */
     public function getPasswordResetUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getSetPasswordPath();
+        $fePath = Cms::config()->routing->getSetPasswordPath();
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::SetPassword->value, $token);
     }
@@ -349,9 +353,8 @@ class Users
     public function removeCredentials(User $user): void
     {
         $userModel = UserModel::findOrFail($user->id);
-        $userModel->active = false;
-        $userModel->pending = false;
-        $userModel->password = null;
+        $changes = UserAccountTransition::RemoveCredentials->changes($userModel);
+        $userModel->forceFill($changes);
 
         $indexAttributesChanged = $userModel->haveIndexAttributesChanged();
 
@@ -359,12 +362,10 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $user->active = false;
-        $user->pending = false;
-        $user->password = null;
+        $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -476,6 +477,52 @@ class Users
     }
 
     /**
+     * Returns the asset picked in a user’s Photo field, which posts a list of at most one asset ID.
+     *
+     * Adds an error to the user and returns `null` if the asset can’t become their photo.
+     *
+     * @param  list<mixed>  $selection
+     *
+     * @internal
+     *
+     * @throws ValidationException if the selection isn’t a list of at most one asset ID
+     * @throws AuthorizationException if the current user can’t view the asset
+     */
+    public function selectedPhoto(User $user, array $selection): ?Asset
+    {
+        $photoId = Validator::validate(['photo' => $selection], [
+            'photo' => ['array', 'max:1'],
+            'photo.*' => ['required', 'integer'],
+        ])['photo'][0] ?? null;
+
+        if ($photoId === null) {
+            return null;
+        }
+
+        $photo = Asset::findOne((int) $photoId);
+
+        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+            return null;
+        }
+
+        if ($photo->id !== $user->photoId) {
+            Gate::authorize('view', $photo);
+
+            $folder = $this->userPhotoFolder($user);
+
+            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
+                $user->errors()->add('photo', t('The user photo provided is not valid.'));
+
+                return null;
+            }
+        }
+
+        return $photo;
+    }
+
+    /**
      * Returns the folder that a user’s photo should be stored.
      *
      * @throws VolumeException if the user photo volume doesn’t exist
@@ -531,13 +578,15 @@ class Users
      */
     public function handleValidLogin(User $user): void
     {
+        $this->unlockIfCooldownEnded($user);
+
         $changes = [
             'lastLoginDate' => now('UTC')->toDateTime(),
             'invalidLoginWindowStart' => null,
             'invalidLoginCount' => null,
         ];
 
-        if (Cms::config()->storeUserIps) {
+        if (Cms::config()->security->storeUserIps) {
             $changes['lastLoginAttemptIp'] = request()->ip();
         }
 
@@ -545,7 +594,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -556,36 +605,38 @@ class Users
      */
     public function handleInvalidLogin(User $user): void
     {
-        $userModel = UserModel::findOrFail($user->id);
-        $now = now('UTC');
-        $changes = ['lastInvalidLoginDate' => $now];
+        // Clear an expired lockout first, so failed logins count from zero again
+        $this->unlockIfCooldownEnded($user);
 
-        if (Cms::config()->storeUserIps) {
-            $changes['lastLoginAttemptIp'] = request()->ip();
-        }
+        // Lock the row while counting, so parallel failed attempts can't each read the same count
+        [$changes, $alreadyLocked, $indexAttributesChanged] = DB::transaction(function () use ($user): array {
+            $userModel = UserModel::query()->lockForUpdate()->findOrFail($user->id);
+            $now = now('UTC');
+            $changes = ['lastInvalidLoginDate' => $now];
 
-        $maxInvalidLogins = Cms::config()->maxInvalidLogins;
-        $alreadyLocked = $user->locked;
-
-        if ($maxInvalidLogins) {
-            if ($this->isUserInsideInvalidLoginWindow($userModel)) {
-                $changes['invalidLoginCount'] = $userModel->invalidLoginCount + 1;
-
-                if ($changes['invalidLoginCount'] >= $maxInvalidLogins) {
-                    $changes += [
-                        'locked' => true,
-                        'invalidLoginWindowStart' => null,
-                        'lockoutDate' => $now,
-                    ];
-                    $changes['invalidLoginCount'] = null;
-                }
-            } else {
-                $changes['invalidLoginWindowStart'] = $now;
-                $changes['invalidLoginCount'] = 1;
+            if (Cms::config()->security->storeUserIps) {
+                $changes['lastLoginAttemptIp'] = request()->ip();
             }
-        }
 
-        $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
+            $maxInvalidLogins = Cms::config()->security->maxInvalidLogins;
+            $alreadyLocked = (bool) $userModel->locked;
+
+            if ($maxInvalidLogins) {
+                if ($this->isUserInsideInvalidLoginWindow($userModel)) {
+                    $changes['invalidLoginCount'] = $userModel->invalidLoginCount + 1;
+
+                    if ($changes['invalidLoginCount'] >= $maxInvalidLogins) {
+                        $changes = UserAccountTransition::Lock->changes($userModel, $now) + $changes;
+                    }
+                } else {
+                    $changes['invalidLoginWindowStart'] = $now;
+                    $changes['invalidLoginCount'] = 1;
+                }
+            }
+
+            return [$changes, $alreadyLocked, $this->saveUserChanges($user, $userModel, $changes)];
+        });
+
         $this->applyUserChanges($user, $changes);
 
         if (! $alreadyLocked && $user->locked) {
@@ -593,7 +644,7 @@ class Users
         }
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -612,26 +663,18 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $changes = [
-            'active' => true,
-            'pending' => false,
-            'locked' => false,
-            'suspended' => false,
-            'invalidLoginWindowStart' => null,
-            'invalidLoginCount' => null,
-            'lastInvalidLoginDate' => null,
-            'lockoutDate' => null,
-        ];
+        $userModel = UserModel::findOrFail($user->id);
+        $changes = UserAccountTransition::Activate->changes($userModel);
         $this->validateUserChanges($user, $changes);
         $changes += $this->emailVerificationChanges($user);
 
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, UserModel::findOrFail($user->id), $changes));
+        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -651,23 +694,12 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $changes = [
-            'active' => false,
-            'pending' => false,
-            'locked' => false,
-            'suspended' => false,
-            'invalidLoginWindowStart' => null,
-            'invalidLoginCount' => null,
-            'lastInvalidLoginDate' => null,
-            'lockoutDate' => null,
-        ];
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, UserModel::findOrFail($user->id), $changes));
-        $this->applyUserChanges($user, $changes);
+        $indexAttributesChanged = $this->transitionUser($user, UserAccountTransition::Deactivate);
 
         event(new UserDeactivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -682,6 +714,7 @@ class Users
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = $this->emailVerificationChanges($user);
+        $this->ensureCredentialsAvailable($user, $changes);
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
@@ -689,7 +722,7 @@ class Users
         if ($userModel->pending) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -719,19 +752,12 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $changes = [
-            'locked' => false,
-            'invalidLoginCount' => null,
-            'invalidLoginWindowStart' => null,
-            'lockoutDate' => null,
-        ];
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, UserModel::findOrFail($user->id), $changes));
-        $this->applyUserChanges($user, $changes);
+        $indexAttributesChanged = $this->transitionUser($user, UserAccountTransition::Unlock);
 
         event(new UserUnlocked($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -750,9 +776,7 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $changes = ['suspended' => true];
-        $indexAttributesChanged = $this->saveUserChanges($user, UserModel::findOrFail($user->id), $changes);
-        $this->applyUserChanges($user, $changes);
+        $indexAttributesChanged = $this->transitionUser($user, UserAccountTransition::Suspend);
 
         // Destroy all sessions for this user
         DB::table(Table::SESSIONS)
@@ -762,8 +786,33 @@ class Users
         event(new UserSuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
+    }
+
+    /**
+     * Clears a lockout whose cooldown has ended. `unlockUser()` fires the unlock events.
+     */
+    private function unlockIfCooldownEnded(User $user): void
+    {
+        if ($user->locked && ! $user->isLocked()) {
+            $this->unlockUser($user);
+        }
+    }
+
+    /**
+     * Saves a transition's changes to the user's row and element.
+     *
+     * @return bool whether any attributes shown in element indexes changed
+     */
+    private function transitionUser(User $user, UserAccountTransition $transition): bool
+    {
+        $userModel = UserModel::findOrFail($user->id);
+        $changes = $transition->changes($userModel);
+        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $this->applyUserChanges($user, $changes);
+
+        return $indexAttributesChanged;
     }
 
     /** @param array<string, mixed> $changes */
@@ -793,7 +842,7 @@ class Users
         $indexAttributesChanged = $model->haveIndexAttributesChanged();
 
         if (! $model->save()) {
-            $user->errors()->add('user', t('Couldn’t save user.'));
+            $user->errors()->add('user', mb_ucfirst(t('Couldn’t save {type}.', ['type' => User::lowerDisplayName()])));
             throw new InvalidElementException($user);
         }
 
@@ -808,6 +857,31 @@ class Users
         }
     }
 
+    /**
+     * Throws if another account took the user's new email or username since they requested it.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws InvalidElementException
+     */
+    private function ensureCredentialsAvailable(User $user, array $changes): void
+    {
+        $credentials = Arr::only($changes, ['email', 'username']);
+        $rules = [];
+
+        foreach (array_keys($credentials) as $column) {
+            $rules[$column] = [UserRules::unique($column, $user->id)];
+        }
+
+        $validator = Validator::make($credentials, $rules);
+
+        if ($validator->fails()) {
+            $user->errors()->merge($validator->errors());
+
+            throw new InvalidElementException($user);
+        }
+    }
+
     /** @return array<string, mixed> */
     private function emailVerificationChanges(User $user): array
     {
@@ -816,7 +890,7 @@ class Users
         }
 
         $changes = ['email' => $user->unverifiedEmail, 'unverifiedEmail' => null];
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             $changes['username'] = $user->unverifiedEmail;
         }
 
@@ -878,14 +952,12 @@ class Users
             throw new InvalidElementException($user);
         }
 
-        $changes = ['suspended' => false];
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, UserModel::findOrFail($user->id), $changes));
-        $this->applyUserChanges($user, $changes);
+        $indexAttributesChanged = $this->transitionUser($user, UserAccountTransition::Unsuspend);
 
         event(new UserUnsuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -953,18 +1025,18 @@ class Users
     public function setVerificationCodeOnUser(User $user): string
     {
         $userModel = UserModel::findOrFail($user->id);
-        $changes = ['pending' => $userModel->active ? $userModel->pending : true];
+        $changes = UserAccountTransition::SendVerification->changes($userModel);
         $this->validateUserChanges($user, $changes);
 
         /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->getAuthPasswordBroker());
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
         $token = $broker->createToken($user);
 
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
 
         return $token;
@@ -981,7 +1053,7 @@ class Users
      */
     public function purgeExpiredPendingUsers(): void
     {
-        if (Cms::config()->purgePendingUsersDuration === 0) {
+        if (Cms::config()->garbageCollection->purgePendingUsersDuration === 0) {
             return;
         }
 
@@ -991,7 +1063,7 @@ class Users
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
                     ->whereColumn('password_reset_tokens.email', 'users.email')
                     // Laravel's password broker writes this table, in the system time zone
-                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->purgePendingUsersDuration)->toDateTimeString());
+                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
             ->cursor()
             ->each(function (User $user) {
@@ -1094,7 +1166,9 @@ class Users
             newGroupIds: $newGroupIds,
         ));
 
-        $this->invalidateIndexCaches();
+        if ($user = $this->getUserById($userId)) {
+            $this->invalidateIndexCaches($user);
+        }
 
         return true;
     }
@@ -1230,7 +1304,7 @@ class Users
         }
 
         return $userModel->invalidLoginWindowStart
-            ->addSeconds(Cms::config()->invalidLoginWindowDuration)
+            ->addSeconds(Cms::config()->security->invalidLoginWindowDuration)
             ->isFuture();
     }
 
@@ -1272,7 +1346,7 @@ class Users
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if (Cms::config()->baseCpUrl || $isCpRequest) {
+        if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
             $url = Url::cpUrl($cpPath, $params, $scheme);
         } else {
             $path = Url::prependCpTrigger($cpPath);
@@ -1308,8 +1382,12 @@ class Users
         return ! $maxUsers || $maxUsers > User::find()->status(null)->count();
     }
 
-    private function invalidateIndexCaches(): void
+    /**
+     * Invalidates the user’s element caches, including cached element index queries, after a change that doesn’t
+     * save the user element.
+     */
+    private function invalidateIndexCaches(User $user): void
     {
-        TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+        $this->elementCaches->invalidateForElement($user);
     }
 }

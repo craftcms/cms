@@ -12,7 +12,6 @@ use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Validation\AssetRules;
-use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
@@ -113,7 +112,7 @@ class Assets extends BaseRelationField
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', AssetQuery::class, ElementCollection::class, Asset::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', AssetQuery::class, ElementCollection::class, Asset::class);
     }
 
     /**
@@ -387,8 +386,8 @@ class Assets extends BaseRelationField
     public function getElementRules(ElementInterface $element): array
     {
         $rules = parent::getElementRules($element);
-        $rules[] = fn ($attribute, ElementQuery $value, Closure $fail, Validator $validator) => $this->validateFileType($element, $value, $attribute, $validator);
-        $rules[] = fn ($attribute, ElementQuery $value, Closure $fail, Validator $validator) => $this->validateFileSize($element, $attribute, $validator);
+        $rules[] = fn ($attribute, ElementQueryInterface|ElementCollection $value, Closure $fail, Validator $validator) => $this->validateFileType($element, $value, $attribute, $validator);
+        $rules[] = fn ($attribute, ElementQueryInterface|ElementCollection $value, Closure $fail, Validator $validator) => $this->validateFileSize($element, $attribute, $validator);
 
         return $rules;
     }
@@ -396,9 +395,9 @@ class Assets extends BaseRelationField
     /**
      * Validates the files to make sure they are one of the allowed file kinds.
      *
-     * @param  ElementQuery<Asset>  $value
+     * @param  ElementQueryInterface<Asset>|ElementCollection<int, Asset>  $value
      */
-    public function validateFileType(ElementInterface $element, ElementQuery $value, string $attribute, Validator $validator): void
+    public function validateFileType(ElementInterface $element, ElementQueryInterface|ElementCollection $value, string $attribute, Validator $validator): void
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
@@ -769,7 +768,6 @@ class Assets extends BaseRelationField
     {
         try {
             $folder = $this->_uploadFolder($element, false, false);
-            SessionAuth::authorize('saveAssets:'.$folder->getVolume()->uid);
         } catch (InvalidFsException|InvalidSubpathException) {
             // An unconfigured or broken location is reported by uiWarning(), and only matters when it's
             // the one place assets can be selected from.
@@ -865,7 +863,7 @@ class Assets extends BaseRelationField
             // Reported by uiWarning(); the modal opens on its first source instead
         }
 
-        $uploadVolume = $this->_uploadVolume();
+        $uploadVolume = $this->getUploadVolume();
 
         $canUpload = (
             $this->allowUploads &&
@@ -938,7 +936,7 @@ class Assets extends BaseRelationField
     {
         $variables = parent::inputTemplateVariables($value, $element);
 
-        $uploadVolume = $this->_uploadVolume();
+        $uploadVolume = $this->getUploadVolume();
         $variables['showFolders'] = ! $this->restrictLocation || $this->allowSubfolders;
         $variables['canUpload'] = (
             $this->allowUploads &&
@@ -957,12 +955,21 @@ class Assets extends BaseRelationField
             $variables['defaultSourcePath'] = $defaultSourcePath;
         }
 
-        if (isset($variables['searchCriteria'])) {
-            // Include subfolders in the inline search results
-            $variables['searchCriteria']['includeSubfolders'] = true;
+        return $variables;
+    }
+
+    /** @return array<string, mixed>|null */
+    #[Override]
+    protected function searchCriteria(?ElementInterface $element): ?array
+    {
+        $criteria = parent::searchCriteria($element);
+
+        // Include subfolders in the inline search results, if the field allows them
+        if ($criteria === null || ($this->restrictLocation && ! $this->allowSubfolders)) {
+            return $criteria;
         }
 
-        return $variables;
+        return [...$criteria, 'includeSubfolders' => true];
     }
 
     /**
@@ -1105,10 +1112,12 @@ class Assets extends BaseRelationField
                     continue;
                 }
 
+                // Don’t read the file here: beforeElementSave() moves it before the element is validated,
+                // and validation locates the uploaded files again.
                 $files[] = [
                     'filename' => $uploadedFile->getClientOriginalName(),
-                    'mimeType' => $uploadedFile->getMimeType(),
-                    'path' => $uploadedFile->path(),
+                    'mimeType' => $uploadedFile->getClientMimeType(),
+                    'path' => $uploadedFile->getPathname(),
                     'type' => 'upload',
                 ];
             }
@@ -1284,9 +1293,10 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * Returns the target upload volume for the field.
+     * Returns the volume the field uploads to, including uploads kept in the user’s temporary folder until their
+     * element is saved.
      */
-    private function _uploadVolume(): ?Volume
+    public function getUploadVolume(): ?Volume
     {
         if ($this->restrictLocation) {
             return $this->_volumeBySourceKey($this->restrictedLocationSource);

@@ -36,9 +36,6 @@ class ScalarTypesTest extends TestCase
      * Test the serialization of scalar data types
      *
      * @dataProvider serializationDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
      * @throws Error
      */
     public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
@@ -50,10 +47,6 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingValueDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Error
      */
     public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
@@ -83,10 +76,6 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingLiteralDataProvider
-     * @param ScalarType $type
-     * @param ValueNode $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Exception
      */
     public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
@@ -125,20 +114,20 @@ class ScalarTypesTest extends TestCase
             'getFieldValue' => fn() => clone $dateTime,
         ]);
 
-        $settingValue = Cms::config()->setGraphqlDatesToSystemTimeZone;
+        $settingValue = Cms::config()->gql->setDatesToSystemTimeZone;
         $currentTimezone = Cms::timezone();
 
         // Make sure we don't use UTC
         $newTimezone = 'America/New_York';
 
         Cms::config()->timezone = $newTimezone;
-        Cms::config()->setGraphqlDatesToSystemTimeZone = true;
+        Cms::config()->gql->setDatesToSystemTimeZone = true;
         $value1 = $resolver($element, [], null, $resolveInfo);
 
-        Cms::config()->setGraphqlDatesToSystemTimeZone = false;
+        Cms::config()->gql->setDatesToSystemTimeZone = false;
         $value2 = $resolver($element, [], null, $resolveInfo);
 
-        Cms::config()->setGraphqlDatesToSystemTimeZone = $settingValue;
+        Cms::config()->gql->setDatesToSystemTimeZone = $settingValue;
 
         self::assertNotEquals($value1->getTimeZone(), $value2->getTimeZone());
         Cms::config()->timezone = $currentTimezone;

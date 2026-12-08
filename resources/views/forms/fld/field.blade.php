@@ -17,6 +17,7 @@
      * @var array $config
      * @var bool $withGeneratedFields
      * @var bool $withCardViewDesigner
+     * @var string|null $cardViewDesignerOutlet
      * @var bool $disabled
      */
 @endphp
@@ -52,13 +53,22 @@
                 : null;
         @endphp
 
-        @if ($withCardViewDesigner)
+        @if ($withCardViewDesigner && $cardViewDesignerOutlet)
+            {{-- The form gives the content and the card appearance tabs of their
+                 own, and the card view designer moves to its outlet (see
+                 FieldLayoutDesignerControl.vue). --}}
+            <craft-field-group class="fld-content-panel">
+                {!! $designerHtml !!}
+                {!! $generatedFieldsHtml !!}
+            </craft-field-group>
+            {!! $cardDesigner->html($fieldLayout, ['disabled' => $disabled]) !!}
+        @elseif ($withCardViewDesigner)
             @php
                 $errorKeys = $fieldLayout->errors->keys();
                 $hasErrors = fn (array $prefixes) => collect($errorKeys)->contains(
                     fn (string $key) => \Illuminate\Support\Str::startsWith($key, $prefixes),
                 );
-                $errorIcon = '<craft-icon name="circle-exclamation" slot="suffix" data-fld-tab-error label="'.e(\CraftCms\Cms\t('Errors')).'"></craft-icon>';
+                $errorIcon = '<craft-icon name="triangle-exclamation" slot="suffix" data-fld-tab-error label="'.e(\CraftCms\Cms\t('Errors')).'"></craft-icon>';
             @endphp
             <craft-tabs class="fld-view-tabs" label="{{ \CraftCms\Cms\t('Field Layout') }}">
                 <craft-tab slot="tab" data-fld-tab="content">

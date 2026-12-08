@@ -98,7 +98,7 @@ readonly class SettingsUi
             Tab::make('mcp-authenticated', t('Authenticated'), [
                 ...($this->tokens->hasKeys() ? [] : [
                     Callout::make('mcp-oauth-keys-warning', t('MCP clients can’t sign in until Craft has OAuth signing keys.').' '.t('Run {command}, or set the {privateKey} and {publicKey} environment variables to PEM-encoded keys.', [
-                        'command' => '`'.$this->terminalCommands->craft('passport:keys').'`',
+                        'command' => '`'.$this->terminalCommands->artisan('passport:keys').'`',
                         'privateKey' => '`PASSPORT_PRIVATE_KEY`',
                         'publicKey' => '`PASSPORT_PUBLIC_KEY`',
                     ]))->variant('warning'),
@@ -107,10 +107,8 @@ readonly class SettingsUi
                 Field::make(t('Enable the Authenticated MCP Server'), Lightswitch::make('enabled')->reactive()),
                 Field::make(t('Endpoint'), Text::make('route')->monospace()->reactive())
                     ->instructions(t('The app-relative path MCP clients connect to, such as `/mcp`.'))
+                    ->warning($settings->isCpRoute($route) ? t('This endpoint is in the control panel, so only users with control panel access can use it.') : null)
                     ->required(),
-                ...($settings->isCpRoute($route) ? [
-                    Callout::make('mcp-route-cp-notice', t('This endpoint is in the control panel, so only users with control panel access can use it.')),
-                ] : []),
                 Field::make(t('Authorization Endpoint'), Text::make('authorizationRoute')->monospace())
                     ->instructions(t('The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in.'))
                     ->required(),

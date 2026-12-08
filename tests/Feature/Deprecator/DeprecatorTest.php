@@ -10,6 +10,9 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Deprecator as DeprecatorFacade;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -27,6 +30,18 @@ it('has a working facade', function () {
     expect(DeprecatorFacade::getTotalLogs())->toBe(0);
 });
 
+it('stores logs when a queued job finishes, but not a sync one', function () {
+    $this->deprecator->log('foo', 'A deprecation message');
+
+    event(new JobProcessed('sync', new SyncJob(app(), '{}', 'sync', 'default')));
+
+    expect(DeprecationError::count())->toBe(0);
+
+    event(new JobProcessed('database', Mockery::mock(Job::class, ['getQueue' => 'default', 'payload' => []])));
+
+    expect(DeprecationError::count())->toBe(1);
+});
+
 it('can log deprecations to the log', function () {
     Deprecator::$logTarget = 'logs';
 
@@ -42,6 +57,22 @@ it('can log deprecations to the log', function () {
 
     expect(DeprecationError::count())->toBe(0);
     expect($logged)->toContain('A deprecation message');
+});
+
+it('stores deprecations logged from anonymous classes', function () {
+    // Anonymous class names contain a NUL byte, which PostgreSQL can't store
+    $logger = new class
+    {
+        public function log(Deprecator $deprecator): void
+        {
+            $deprecator->log('anonymous', 'A deprecation message', 'file.php', 1);
+        }
+    };
+
+    $logger->log($this->deprecator);
+    $this->deprecator->storeLogs();
+
+    expect(DeprecationError::query()->where('key', 'anonymous')->exists())->toBeTrue();
 });
 
 it('can log deprecations to the database', function () {

@@ -59,7 +59,7 @@ class QueueComponent extends Queue
     public function run(bool $repeat = false, int $timeout = 0): ?int
     {
         Artisan::call('queue:work', Arr::whereNotNull([
-            '--queue' => implode(',', array_unique([Cms::config()->queueName, Cms::config()->lowPriorityQueueName])),
+            '--queue' => implode(',', array_unique([Cms::config()->queue->name, Cms::config()->queue->lowPriorityName])),
             '--stop-when-empty' => !$repeat,
             '--rest' => $timeout,
         ]));
@@ -208,6 +208,27 @@ class QueueComponent extends Queue
             'description' => t($job->description),
             'error' => $job->error,
         ])->values()->toArray();
+    }
+
+    /**
+     * Returns a job's status from its progress entry, or from the failed jobs once the entry is gone.
+     *
+     * @param string $id The job ID.
+     */
+    public function status($id): int
+    {
+        $progress = app(JobProgress::class)->getProgress($id);
+
+        if ($progress === null) {
+            return app(FailedJobProviderInterface::class)->find($id) !== null ? self::STATUS_FAILED : self::STATUS_DONE;
+        }
+
+        return match ($progress->status) {
+            JobStatus::Pending, JobStatus::Delayed => self::STATUS_WAITING,
+            JobStatus::Reserved => self::STATUS_RESERVED,
+            JobStatus::Failed => self::STATUS_FAILED,
+            JobStatus::Done, JobStatus::Cancelled => self::STATUS_DONE,
+        };
     }
 
     /**

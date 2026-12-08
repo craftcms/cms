@@ -101,6 +101,10 @@ export default css`
     width: auto;
     min-height: var(--_height);
     min-width: var(--c-button-width, var(--c-size-control-md));
+    /* The min-width above replaces a flex item's automatic minimum, so without
+       this the button would shrink past its nowrap label, like a native button
+       never does. */
+    flex-shrink: 0;
     white-space: nowrap;
     border-width: var(--_border-width);
     border-style: var(--c-button-border-style, solid);
@@ -238,6 +242,7 @@ export default css`
   :host([size~='small']) {
     --_padding-inline: var(--c-spacing-sm);
     --_height: var(--c-size-control-sm);
+    --c-icon-size: var(--c-size-icon-xs, calc(10rem / 16));
     min-width: var(--c-size-control-sm);
     font-size: 0.9em;
   }
@@ -325,10 +330,14 @@ export default css`
   Icon
    */
   :host([icon]:empty) {
-    /* A square around a 1em × 0.8em icon (see craft-icon). */
+    /* A square around the icon, which is 1.25 times as wide as it is tall (see craft-icon). */
+    --_icon-size: var(--c-icon-size, var(--c-size-icon-sm, calc(12rem / 16)));
     --_padding-inline: 0px;
-    --_flush-inline: max(0px, calc((var(--_height) - 1em) / 2));
-    --_flush-block: max(0px, calc((var(--_height) - 0.8em) / 2));
+    --_flush-inline: max(
+      0px,
+      calc((var(--_height) - var(--_icon-size) * 1.25) / 2)
+    );
+    --_flush-block: max(0px, calc((var(--_height) - var(--_icon-size)) / 2));
     aspect-ratio: 1;
     padding-block: 0;
     display: inline-flex;
@@ -338,11 +347,11 @@ export default css`
     line-height: 1;
   }
 
-  /* An xsmall button's own icon is half its height rather than 0.8em, so it
-     sits a whole number of pixels inside the borders (3px in a 16px button).
-     0.8em would put it a fraction of a pixel in, which 1x screens round off
-     center. Keyed on the content rather than \`[icon]\`, which isn't there
-     when \`icon\` is set as a property. */
+  /* An xsmall button's own icon is half its height rather than an icon size
+     token, so it sits a whole number of pixels inside the borders (3px in a
+     16px button), which 1x screens would otherwise round off center. Keyed on
+     the content rather than \`[icon]\`, which isn't there when \`icon\` is
+     set as a property. */
   :host([size~='xsmall']) .button-content--icon-only craft-icon {
     --c-icon-size: calc(var(--_height) / 2);
   }
@@ -371,7 +380,10 @@ export default css`
 
   :host([variant~='primary']:hover),
   :host([variant~='danger']:hover),
-  :host([variant~='solid']:hover) {
+  :host([variant~='solid']:hover),
+  :host([variant~='primary'][slot='invoker'][aria-expanded='true']),
+  :host([variant~='danger'][slot='invoker'][aria-expanded='true']),
+  :host([variant~='solid'][slot='invoker'][aria-expanded='true']) {
     background-color: hsl(
       from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
         calc(l - 5)
@@ -402,7 +414,8 @@ export default css`
     color: var(--c-color-on-normal, var(--c-color-neutral-on-normal));
   }
 
-  :host([variant~='fill']:hover) {
+  :host([variant~='fill']:hover),
+  :host([variant~='fill'][slot='invoker'][aria-expanded='true']) {
     background-color: hsl(
       from var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)) h s
         calc(l - 5)
@@ -430,11 +443,20 @@ export default css`
   :host([variant~='outline']:not(:disabled):not(.loading):hover),
   :host([variant~='dashed']:not(:disabled):not(.loading):hover),
   :host([variant~='danger-plain']:not(:disabled):not(.loading):hover),
-  :host([variant~='plain']:not(:disabled):not(.loading):hover) {
+  :host([variant~='plain']:not(:disabled):not(.loading):hover),
+  /* A menu or popover's button keeps its hover state while it's open. */
+  :host(
+    :is(
+        [variant~='outline'],
+        [variant~='dashed'],
+        [variant~='danger-plain'],
+        [variant~='plain']
+      )[slot='invoker'][aria-expanded='true']
+  ) {
     background-color: color-mix(
       in oklab,
-      var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)),
-      var(--c-color-mix-hover)
+      var(--c-color-mix-hover),
+      transparent
     );
     color: var(--c-color-on-quiet);
   }
@@ -459,13 +481,13 @@ export default css`
 
   :host(
     [variant~='outline']:not([variant~='primary']):not([variant~='danger']):not(
-      [inherit]
-    ):not([active]):not(.is-active)
+        [inherit]
+      ):not([active]):not(.is-active)
   ),
   :host(
     [variant~='dashed']:not([variant~='primary']):not([variant~='danger']):not(
-      [inherit]
-    ):not([active]):not(.is-active)
+        [inherit]
+      ):not([active]):not(.is-active)
   ) {
     border-color: var(--c-form-control-border-color);
     border-inline-start-color: var(
@@ -492,40 +514,61 @@ export default css`
     }
   }
 
-  /* Link — renders as a text hyperlink: no fill or border, underlined. */
   :host([variant~='link']) {
-    display: inline-flex;
-    appearance: none;
+    --_link-color: var(--c-text-link);
+    --_link-tint: var(--_link-color);
+    font: inherit;
+    min-width: auto;
+    color: var(--_link-color);
     background-color: transparent;
     border-color: transparent;
-    color: var(--c-color-fill-loud, var(--c-color-neutral-fill-loud));
-    font: inherit;
-    padding: 0;
-    min-height: auto;
-    min-width: auto;
-    text-decoration: underline;
+    text-decoration-line: var(--c-link-decoration, none);
+    margin-inline: calc(var(--_flush-inline) * -1);
+    margin-block: calc(var(--_flush-block) * -1);
 
     &::before {
       /* No minimum-target sizer around a text link. */
       display: none;
     }
+  }
 
-    .button-content {
-      padding: 0;
+  :host([variant~='link']:not([inherit])),
+  :host([variant~='link'][inherit]) {
+    --c-color-mix-hover: var(--_link-tint) 5%;
+    --c-color-mix-active: var(--_link-tint) 12%;
+    --c-color-fill-loud: color-mix(
+      in srgb,
+      var(--c-color-mix-active),
+      transparent
+    );
+    --c-color-on-loud: var(--_link-color);
+    --c-color-border-loud: transparent;
+  }
+
+  @media (hover: hover) {
+    :host([variant~='link']:not(:disabled):not(.loading):hover) {
+      color: var(--_link-color);
+      background-color: color-mix(
+        in srgb,
+        var(--c-color-mix-hover),
+        transparent
+      );
     }
   }
 
-  :host([variant~='link']:not(:disabled):not(.loading):hover) {
-    background-color: transparent;
-    color: hsl(
-      from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
-        calc(l - 10)
+  :host([variant~='link']:not(:disabled):not(.loading):active),
+  :host([variant~='link'][active]:not(:disabled):not(.loading)),
+  :host([variant~='link'].is-active:not(:disabled):not(.loading)),
+  :host(
+    [variant~='link'][slot='invoker'][aria-expanded='true']:not(:disabled)
+  ) {
+    color: var(--_link-color);
+    background-color: color-mix(
+      in srgb,
+      var(--c-color-mix-active),
+      transparent
     );
-    text-decoration: none;
-  }
-
-  :host([variant~='link']:not(:disabled):not(.loading):active) {
-    background-color: transparent;
+    box-shadow: none;
   }
 
   /* Skipping the palette block isn't enough on a surface that sets only its
@@ -541,8 +584,39 @@ export default css`
   }
 
   :host([variant~='plain'][inherit]:not(:disabled):not(.loading):active),
-  :host([variant~='plain'][inherit].is-active:not(:disabled):not(.loading)) {
+  :host([variant~='plain'][inherit].is-active:not(:disabled):not(.loading)),
+  :host([variant~='plain'][inherit][slot='invoker'][aria-expanded='true']) {
     color: inherit;
+  }
+
+  /* A plain button has no fill of its own, so it's tinted with its own color
+     instead: hovered, pressed (marked active) and, as a popover's invoker,
+     open. A selected one, such as in a button group, keeps the loud fill. */
+  :host([variant~='plain']:not([inherit])),
+  :host([variant~='plain'][inherit]) {
+    --c-color-fill-quiet: transparent;
+    --c-color-mix-hover: currentColor 5%;
+    --c-color-mix-active: currentColor 12%;
+  }
+
+  :host([variant~='plain']:not([aria-pressed='true'])) {
+    --c-color-fill-loud: color-mix(in srgb, currentColor 12%, transparent);
+    --c-color-on-loud: var(--c-color-on-quiet);
+    --c-color-border-loud: transparent;
+  }
+
+  :host([variant~='plain'][inherit]:not([aria-pressed='true'])) {
+    --c-color-on-loud: currentColor;
+  }
+
+  :host(
+    [variant~='plain'][slot='invoker'][aria-expanded='true']:not(:disabled)
+  ) {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  :host([variant~='plain']:not(:disabled):not(.loading):active) {
+    box-shadow: none;
   }
 
   /* After the variants, which switch the sizer off: xsmall draws under
@@ -766,9 +840,9 @@ export default css`
     --_divider-right: var(--c-button-divider-start-color, transparent);
   }
 
-  /* Ellipsis (action menu) icons read small at craft-icon's 0.8em */
+  /* Ellipsis (action menu) icons read small at a small button's icon size */
   craft-icon[name='ellipsis'],
   ::slotted(craft-icon[name='ellipsis']) {
-    --c-icon-size: 1em;
+    --c-icon-size: var(--c-size-icon-sm, calc(12rem / 16));
   }
 `;

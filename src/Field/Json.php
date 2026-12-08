@@ -40,7 +40,7 @@ class Json extends Field implements MergeableFieldInterface
     #[Override]
     public static function phpType(): string
     {
-        return 'array|null';
+        return sprintf('\\%s|null', JsonData::class);
     }
 
     #[Override]
@@ -108,7 +108,7 @@ class Json extends Field implements MergeableFieldInterface
 
                 if ($value->getInvalidInput() !== null) {
                     $fail(t('{attribute} must be valid JSON.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

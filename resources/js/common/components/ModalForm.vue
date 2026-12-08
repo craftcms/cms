@@ -1,10 +1,14 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
-  import Modal, {type ModalProps} from '@/common/components/Modal.vue';
+  import {useId} from 'vue';
+  import Modal from '@/common/components/Modal.vue';
+  import type {ModalProps} from '@/common/components/modal';
 
   const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'submit'): void;
+    (e: 'opened', el: Element): void;
+    (e: 'closed'): void;
   }>();
   withDefaults(
     defineProps<
@@ -16,6 +20,8 @@
          * must check too.
          */
         submitDisabled?: boolean;
+        /** Why the submit button is disabled, shown as its tooltip. */
+        submitDisabledReason?: string | null;
         title?: string;
         resetLabel?: string;
         submitLabel?: string;
@@ -24,12 +30,18 @@
     {
       title: undefined,
       overlay: true,
+      holdHeight: true,
       dismissible: true,
+      restoreFocus: true,
+      instant: false,
       loading: false,
       resetLabel: t('Cancel'),
       submitLabel: t('Save'),
+      submitDisabledReason: null,
     }
   );
+
+  const submitId = useId();
 
   function submitHandler() {
     emit('submit');
@@ -46,7 +58,13 @@
     :height="height"
     :max-height="maxHeight"
     :resizable="resizable"
+    :storage-key="storageKey"
+    :hold-height="holdHeight"
     :dismissible="dismissible"
+    :restore-focus="restoreFocus"
+    :instant="instant"
+    @opened="(el) => emit('opened', el)"
+    @closed="emit('closed')"
   >
     <form @submit.prevent="submitHandler">
       <!--
@@ -126,16 +144,26 @@
         >
           <slot name="primary-action"></slot>
         </div>
-        <craft-button
-          v-else
-          slot="primary-action"
-          type="submit"
-          variant="primary"
-          .loading="loading"
-          .disabled="submitDisabled"
-        >
-          {{ submitLabel }}
-        </craft-button>
+        <div v-else slot="primary-action" class="contents">
+          <craft-button
+            :id="submitId"
+            type="submit"
+            variant="primary"
+            .loading="loading"
+            .disabled="submitDisabled"
+            :focusable-when-disabled="
+              submitDisabled && submitDisabledReason ? true : undefined
+            "
+          >
+            {{ submitLabel }}
+          </craft-button>
+          <craft-tooltip
+            v-if="submitDisabled && submitDisabledReason"
+            :for="submitId"
+          >
+            {{ submitDisabledReason }}
+          </craft-tooltip>
+        </div>
       </craft-pane>
     </form>
   </Modal>

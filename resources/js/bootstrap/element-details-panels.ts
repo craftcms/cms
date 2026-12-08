@@ -25,10 +25,17 @@ export interface ElementDetailsPanelDescriptor {
   id: string;
   label: string;
   icon: string;
+  /** SVG markup shown in place of `icon`, such as a plugin's own icon. */
+  iconSvg?: string;
   component: Component;
   /** Optional controls rendered at the end of the panel header. */
   headerActionsComponent?: Component;
   order?: number;
+  /**
+   * Whether the component scrolls its own content, so the panel body
+   * doesn't scroll too or keep room for a scrollbar beside it.
+   */
+  scrollsItself?: boolean;
   visible?: (payload: ElementEditPayload) => boolean;
   status?: (payload: ElementEditPayload) => ElementDetailsPanelStatus | null;
   props?: (context: ElementDetailsPanelContext) => Record<string, unknown>;
@@ -111,3 +118,10 @@ export function createElementDetailsPanelRegistry(): ElementDetailsPanelRegistry
 }
 
 export const elementDetailsPanelRegistry = createElementDetailsPanelRegistry();
+
+/** Adds a panel to the details column of every element editor it's visible in. */
+export function registerElementDetailsPanel(
+  descriptor: ElementDetailsPanelDescriptor
+): void {
+  elementDetailsPanelRegistry.register(descriptor);
+}

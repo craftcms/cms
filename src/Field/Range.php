@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\ValidatesNumberSettings;
 use CraftCms\Cms\Field\Conditions\NumberFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -35,6 +36,8 @@ use function CraftCms\Cms\t;
  */
 class Range extends Field implements DefaultableFieldInterface, InlineEditableFieldInterface, MergeableFieldInterface, SortableFieldInterface
 {
+    use ValidatesNumberSettings;
+
     #[Override]
     public static function displayName(): string
     {
@@ -68,13 +71,14 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
             ->min($this->min)
             ->max($this->max)
             ->step($this->step)
+            ->suffix($this->suffix)
             ->value($context->value);
     }
 
     #[Override]
     public static function phpType(): string
     {
-        return 'int|null';
+        return 'int|float|null';
     }
 
     #[Override]
@@ -120,6 +124,8 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     {
         unset($config['numberInputSize']);
 
+        $this->extractInvalidNumberSettings($config, ['min', 'max', 'step', 'defaultValue']);
+
         // Config normalization
         foreach (['min', 'max', 'step', 'defaultValue'] as $name) {
             if (isset($config[$name])) {
@@ -135,7 +141,7 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     {
         return array_merge(parent::getRules(), [
             'min' => ['nullable', 'numeric'],
-            'max' => ['nullable', 'numeric', 'gte:min'],
+            'max' => ['nullable', 'numeric', $this->gteNumberSetting('min')],
             'step' => ['nullable', 'numeric'],
             'defaultValue' => ['nullable', 'numeric'],
         ]);
@@ -186,7 +192,7 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
             }
         }
 
-        return $value;
+        return is_int($value) || is_float($value) ? $value : null;
     }
 
     /** @return list<string> */
@@ -203,6 +209,13 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function getElementConditionRuleType(): string
     {
         return NumberFieldConditionRule::class;
+    }
+
+    /** @return 'start'|'end' */
+    #[Override]
+    public function tableAttributeAlignment(): string
+    {
+        return 'end';
     }
 
     #[Override]
@@ -225,12 +238,14 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (! $value) {
-            if ($this->step === 0) {
-                // Zero is not really a valid HTML `step` attribute value, and we definitely can’t divide by it:
-                $value = random_int($this->min, $this->max);
-            } else {
-                $value = random_int($this->min / $this->step, $this->max / $this->step) * $this->step;
+            // Zero and negative numbers aren’t valid HTML `step` attribute values:
+            $step = $this->step > 0 ? $this->step : 1;
+            $steps = floor(($this->max - $this->min) / $step);
+            // Include max when floating-point error put it just past the last whole step
+            if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                $steps++;
             }
+            $value = $this->min + random_int(0, (int) min(PHP_INT_MAX, $steps)) * $step;
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry);

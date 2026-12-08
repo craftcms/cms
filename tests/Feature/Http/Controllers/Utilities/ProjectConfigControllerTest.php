@@ -6,6 +6,8 @@ use CraftCms\Cms\Http\Controllers\Utilities\ProjectConfigController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
@@ -42,7 +44,7 @@ it('can get a diff', function () {
 it('can rebuild the project config', function () {
     post(action([ProjectConfigController::class, 'rebuild']))
         ->assertRedirectBack()
-        ->assertMessage('success', t('Project config rebuilt successfully.'));
+        ->assertCpMessage('success', t('Project config rebuilt successfully.'));
 });
 
 it('cannot rebuild the project config if it is readonly', function () {
@@ -55,7 +57,35 @@ it('cannot rebuild the project config if it is readonly', function () {
 it('can discard the project config changes', function () {
     post(action([ProjectConfigController::class, 'discard']))
         ->assertRedirectBack()
-        ->assertMessage('success', t('External project config changes discarded.'));
+        ->assertCpMessage('success', t('External project config changes discarded.'));
+});
+
+it('reports when the project config files can’t be written', function () {
+    $blocker = config_path('craft/project-config-write-blocker');
+    File::ensureDirectoryExists(dirname($blocker));
+    File::put($blocker, '');
+    app(ProjectConfig::class)->folderName = 'project-config-write-blocker/project';
+
+    try {
+        post(action([ProjectConfigController::class, 'discard']))
+            ->assertRedirectBack()
+            ->assertCpMessage('error', t('Project config YAML files can’t be written in this environment.'));
+    } finally {
+        File::delete($blocker);
+    }
+});
+
+it('reports when another process is changing the project config', function () {
+    $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        post(action([ProjectConfigController::class, 'discard']))
+            ->assertRedirectBack()
+            ->assertCpMessage('error', 'Project config is being modified by another process.');
+    } finally {
+        $lock->release();
+    }
 });
 
 it('cannot discard the project config changes if it is readonly', function () {

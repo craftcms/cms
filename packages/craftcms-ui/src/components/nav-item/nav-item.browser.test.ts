@@ -1,4 +1,5 @@
-import {beforeEach, expect, it} from 'vite-plus/test';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {contrast} from '../../../test/contrast';
 import type CraftNavItem from './nav-item.js';
 import {flyoutHoverIntent} from '@src/utilities/hover-intent.js';
 import './nav-item.js';
@@ -194,6 +195,26 @@ it('lines a subnav label up with its parent label', async () => {
   expect(labelLeft(current)).toBeCloseTo(labelLeft(parent), 0);
 });
 
+it('leaves an open subnav’s toggle unfilled, tinted as any while hovered and pressed', async () => {
+  const {parent} = await subnavFixture();
+  const toggle = parent.shadowRoot!.querySelector<
+    HTMLElement & {active: boolean; updateComplete: Promise<unknown>}
+  >('craft-button.subnav-toggle')!;
+
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(getComputedStyle(toggle).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+
+  const {userEvent} = await import('vite-plus/test/browser');
+  await userEvent.hover(toggle);
+
+  expect(getComputedStyle(toggle).backgroundColor).toMatch(/\/ 0\.05\)$/);
+
+  toggle.active = true;
+  await toggle.updateComplete;
+
+  expect(getComputedStyle(toggle).backgroundColor).toMatch(/\/ 0\.12\)$/);
+});
+
 const pressEvents = ['mousedown', 'mouseup', 'click', 'keydown', 'keyup'];
 
 async function lentActionFixture() {
@@ -249,6 +270,18 @@ it("keeps a lent control's keyboard activation from reaching the row", async () 
 
 // CpLink puts Inertia's Link handlers on the host, which visit on Enter's
 // keyup — so the chevron has to keep its own presses from reaching them.
+it('points its flyout chevron toward the flyout in right-to-left layouts', async () => {
+  document.documentElement.dir = 'rtl';
+  try {
+    const item = await railFixture();
+    const chevron = item.shadowRoot!.querySelector('.flyout-indicator')!;
+
+    expect(getComputedStyle(chevron).scale).toBe('-1 1');
+  } finally {
+    document.documentElement.removeAttribute('dir');
+  }
+});
+
 it('opens the flyout from its chevron instead of following the link', async () => {
   const {userEvent} = await import('vite-plus/test/browser');
   const item = await railFixture();
@@ -693,4 +726,284 @@ it('keeps its flyout’s and tooltip’s events inside the item', async () => {
   } finally {
     events.forEach((type) => document.removeEventListener(type, record));
   }
+});
+
+async function tabStrip(): Promise<CraftNavItem[]> {
+  document.body.innerHTML = `
+    <craft-nav-list appearance="tabs">
+      <craft-nav-item href="/feeds" active current>Feeds</craft-nav-item>
+      <craft-nav-item href="/logs">Logs</craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+
+  return items;
+}
+
+function row(item: CraftNavItem): HTMLElement {
+  return item.shadowRoot!.querySelector('.nav-item')!;
+}
+
+function label(item: CraftNavItem): HTMLElement {
+  return item.shadowRoot!.querySelector('.nav-item__action-item')!;
+}
+
+it('draws the current tab’s bar across its label and no further', async () => {
+  const items = await tabStrip();
+  const bar = getComputedStyle(row(items[0]!), '::after');
+  const text = label(items[0]!).getBoundingClientRect();
+
+  expect(parseFloat(bar.width)).toBeCloseTo(text.width, 0);
+});
+
+it('leaves a tab unfilled on hover, as a tab strip is', async () => {
+  const items = await tabStrip();
+  const {userEvent} = await import('vite-plus/test/browser');
+  const transparent = 'rgba(0, 0, 0, 0)';
+
+  await userEvent.hover(items[1]!);
+
+  expect(getComputedStyle(row(items[1]!)).backgroundColor).toBe(transparent);
+});
+
+it('keeps a tab’s label at the edge of the strip, padding and all', async () => {
+  const items = await tabStrip();
+
+  items.forEach((item) => {
+    const host = item.getBoundingClientRect();
+    const text = label(item).getBoundingClientRect();
+
+    expect(text.left - host.left).toBeLessThanOrEqual(1);
+    expect(host.right - text.right).toBeLessThanOrEqual(1);
+  });
+});
+
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  async function strip(): Promise<{
+    surface: HTMLElement;
+    items: CraftNavItem[];
+  }> {
+    const surface = document.createElement('div');
+    surface.dataset.theme = theme;
+    surface.style.backgroundColor = 'var(--c-surface-default)';
+    surface.style.padding = '2rem';
+    surface.innerHTML = `
+      <craft-nav-list appearance="tabs">
+        <craft-nav-item href="/feeds" active current>Feeds</craft-nav-item>
+        <craft-nav-item href="/logs">Logs</craft-nav-item>
+      </craft-nav-list>
+    `;
+    document.body.append(surface);
+
+    const items = [...surface.querySelectorAll<CraftNavItem>('craft-nav-item')];
+    await Promise.all(items.map((item) => item.updateComplete));
+
+    return {surface, items};
+  }
+
+  it('marks the current page in a tab strip with a bar at 3:1, and only that page', async () => {
+    const {surface, items} = await strip();
+    const background = getComputedStyle(surface).backgroundColor;
+    const bar = (item: CraftNavItem) =>
+      getComputedStyle(item.shadowRoot!.querySelector('.nav-item')!, '::after');
+
+    await expect.poll(() => items[0]!.getAttribute('appearance')).toBe('tabs');
+
+    const current = bar(items[0]!);
+
+    expect(parseFloat(current.width)).toBeGreaterThan(0);
+    expect(parseFloat(current.height)).toBeGreaterThan(0);
+    expect(
+      contrast(current.backgroundColor, background)
+    ).toBeGreaterThanOrEqual(3);
+    expect(bar(items[1]!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('marks the current page in a tab strip by weight as well as color', async () => {
+    const {items} = await strip();
+
+    await expect.poll(() => items[0]!.getAttribute('appearance')).toBe('tabs');
+
+    const weight = (item: CraftNavItem) =>
+      parseFloat(
+        getComputedStyle(item.shadowRoot!.querySelector('.nav-item')!)
+          .fontWeight
+      );
+
+    expect(weight(items[0]!)).toBeGreaterThan(weight(items[1]!));
+  });
+});
+
+/**
+ * A nav with a top-level heading, a branch whose subnav is open and holds a
+ * heading of its own, and the rows around them.
+ */
+async function rhythmFixture() {
+  document.body.innerHTML = `
+    <craft-nav-list style="width: 300px">
+      <craft-nav-item group id="content">
+        Content
+        <craft-nav-list slot="subnav">
+          <craft-nav-item href="/admin/dashboard" icon="gauge">Dashboard</craft-nav-item>
+          <craft-nav-item href="/admin/users" icon="user" initial-state="open" id="users">
+            Users
+            <craft-nav-list slot="subnav">
+              <craft-nav-item href="/admin/users/all">All users</craft-nav-item>
+              <craft-nav-item group id="account">
+                Account Type
+                <craft-nav-list slot="subnav">
+                  <craft-nav-item href="/admin/users/credentialed">Credentialed</craft-nav-item>
+                </craft-nav-list>
+              </craft-nav-item>
+            </craft-nav-list>
+          </craft-nav-item>
+          <craft-nav-item href="/admin/graphql" icon="gear" id="graphql">GraphQL</craft-nav-item>
+        </craft-nav-list>
+      </craft-nav-item>
+      <craft-nav-item group id="admin">
+        Administration
+        <craft-nav-list slot="subnav">
+          <craft-nav-item href="/admin/settings" icon="gear" id="settings">Settings</craft-nav-item>
+        </craft-nav-list>
+      </craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+
+  const row = (selector: string) =>
+    document
+      .querySelector<CraftNavItem>(selector)!
+      .shadowRoot!.querySelector('.nav-item')!
+      .getBoundingClientRect();
+  const label = (selector: string) =>
+    document
+      .querySelector<CraftNavItem>(selector)!
+      .shadowRoot!.querySelector('.nav-item__action-item')!
+      .getBoundingClientRect();
+
+  return {row, label};
+}
+
+it('sets off a section, a nested heading, and the row after an open subnav by whole spacing steps', async () => {
+  const {row} = await rhythmFixture();
+  const gap = (before: string, after: string) =>
+    row(after).top - row(before).bottom;
+  const rowGap = gap('[href="/admin/dashboard"]', '[href="/admin/users"]');
+  // The tokens as laid out, so a missing one can't pass as zero.
+  const step = (name: string) => {
+    const probe = document.createElement('div');
+    probe.style.width = `var(${name})`;
+    document.body.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  };
+
+  expect(rowGap).toBeGreaterThan(0);
+  expect(step('--c-spacing-sm')).toBeGreaterThan(0);
+  expect(step('--c-spacing-md')).toBeGreaterThan(step('--c-spacing-sm'));
+
+  expect(gap('[href="/admin/users/all"]', '#account')).toBeCloseTo(
+    rowGap + step('--c-spacing-sm'),
+    0
+  );
+  expect(gap('[href="/admin/users/credentialed"]', '#graphql')).toBeCloseTo(
+    rowGap + step('--c-spacing-md'),
+    0
+  );
+  expect(gap('#graphql', '#admin')).toBeCloseTo(
+    rowGap + step('--c-spacing-md'),
+    0
+  );
+});
+
+it('drops the space after a subnav once it closes', async () => {
+  const {row} = await rhythmFixture();
+  const users = document.querySelector<CraftNavItem>('#users')!;
+  const gap = () => row('#graphql').top - row('[href="/admin/users"]').bottom;
+  const rowGap =
+    row('[href="/admin/users"]').top - row('[href="/admin/dashboard"]').bottom;
+
+  // Open, the space is there to drop.
+  expect(
+    row('#graphql').top - row('[href="/admin/users/credentialed"]').bottom
+  ).toBeGreaterThan(rowGap);
+
+  users.toggleSubnav(new Event('click'));
+  await users.updateComplete;
+
+  await expect.poll(gap).toBeCloseTo(rowGap, 0);
+});
+
+describe.each(['light', 'dark'])('chevrons in the %s theme', (theme) => {
+  async function sidebar() {
+    const surface = document.createElement('div');
+    surface.dataset.theme = theme;
+    surface.style.backgroundColor = 'var(--c-surface-page)';
+    // As CpSidebar sets it.
+    surface.style.setProperty('--c-nav-item-color', 'var(--color-slate-700)');
+    // As MainNav styles it.
+    const chevronStyle = document.createElement('style');
+    chevronStyle.textContent = `craft-nav-item::part(toggle-icon) {
+      color: color-mix(in srgb, currentcolor 75%, transparent);
+    }`;
+    surface.style.width = '300px';
+    surface.innerHTML = `
+      <craft-nav-list>
+        <craft-nav-item href="/admin/users" icon="user">
+          Users
+          <craft-nav-list slot="subnav">
+            <craft-nav-item href="/admin/users/all">All users</craft-nav-item>
+          </craft-nav-list>
+        </craft-nav-item>
+        <craft-nav-item href="/admin/settings" icon="gear" subnav-display="flyout">
+          Settings
+          <craft-nav-list slot="subnav">
+            <craft-nav-item href="/admin/settings/general">General</craft-nav-item>
+          </craft-nav-list>
+        </craft-nav-item>
+      </craft-nav-list>
+    `;
+    surface.append(chevronStyle);
+    document.body.append(surface);
+    const items = [...surface.querySelectorAll<CraftNavItem>('craft-nav-item')];
+    await Promise.all(items.map((item) => item.updateComplete));
+
+    const [users, , settings] = items as [
+      CraftNavItem,
+      CraftNavItem,
+      CraftNavItem,
+    ];
+    const chevron = (item: CraftNavItem, toggle: string) =>
+      getComputedStyle(item.shadowRoot!.querySelector(`${toggle} craft-icon`)!)
+        .color;
+    const label = (item: CraftNavItem) =>
+      getComputedStyle(item.shadowRoot!.querySelector('.nav-item')!).color;
+
+    return {
+      background: getComputedStyle(surface).backgroundColor,
+      rows: [
+        {item: users, chevron: () => chevron(users, '.subnav-toggle')},
+        {item: settings, chevron: () => chevron(settings, '.flyout-toggle')},
+      ],
+      label,
+    };
+  }
+
+  it('draws a row’s chevrons quieter than its label, and still at 3:1', async () => {
+    const {background, rows, label} = await sidebar();
+
+    for (const {item, chevron} of rows) {
+      const labelContrast = contrast(label(item), background);
+      const chevronContrast = contrast(chevron(), background);
+
+      expect(chevronContrast).toBeLessThan(labelContrast);
+      expect(chevronContrast).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

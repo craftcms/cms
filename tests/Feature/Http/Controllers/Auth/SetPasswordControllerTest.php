@@ -7,6 +7,7 @@ use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia;
@@ -35,6 +36,15 @@ test('show returns invalid token response for invalid code', function () {
         'uid' => $user->uid,
         'code' => 'invalid-code',
     ]))->assertRedirect();
+});
+
+test('show redirects invalid site password reset links to the homepage when no redirect paths are configured', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $user = User::findOne();
+
+    get("/set-password?uid=$user->uid&code=invalid-code")
+        ->assertRedirect('https://localhost');
 });
 
 test('show renders set-password view for valid token', function () {
@@ -67,6 +77,12 @@ test('fallback template renders set-password web component', function () {
 test('store validates required fields', function () {
     postJson(action([SetPasswordController::class, 'store']), [])
         ->assertJsonValidationErrors(['uid', 'code', 'newPassword']);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => [User::findOne()->uid],
+        'code' => ['code'],
+        'newPassword' => 'NewPassword123!',
+    ])->assertJsonValidationErrors(['uid', 'code']);
 });
 
 test('store validates password meets requirements', function () {

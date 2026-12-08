@@ -223,7 +223,7 @@ it('is a select-only combobox that keeps focus while its listbox is open', async
   const box = page.getByRole('combobox', {name: 'Status', expanded: false});
   await expect.element(box).toBeInTheDocument();
   await expect.element(box).toHaveAccessibleDescription('Pick one');
-  await expect.element(box).toHaveTextContent('Live');
+  await expect.element(box).toMatchTextContent('Live');
   await userEvent.click(box);
   await expect
     .element(page.getByRole('combobox', {name: 'Status', expanded: true}))
@@ -420,4 +420,37 @@ it('marks the field invalid while it is invalid', async () => {
   select.invalid = false;
   await select.updateComplete;
   expect(field.hasAttribute('aria-invalid')).toBe(false);
+});
+
+it('lines its chevron up with a select’s', async () => {
+  await import('../select/select.js');
+  document.body.innerHTML = `
+    <div style="width: 20rem">
+      <craft-select><select slot="input"><option>All</option></select></craft-select>
+      <craft-select-rich label="Status">
+        <craft-option .value="all" selected>All</craft-option>
+        <craft-option .value="live">Live</craft-option>
+      </craft-select-rich>
+    </div>`;
+  const select = document.querySelector<
+    HTMLElement & {updateComplete: Promise<unknown>}
+  >('craft-select')!;
+  const rich = document.querySelector<CraftSelectRich>('craft-select-rich')!;
+  await Promise.all([select.updateComplete, rich.updateComplete]);
+  const invoker = rich.querySelector<
+    HTMLElement & {updateComplete: Promise<unknown>}
+  >('craft-select-invoker')!;
+  await expect
+    .poll(() => invoker.shadowRoot?.querySelector('.indicator'))
+    .toBeTruthy();
+
+  const chevronEnd = (indicator: Element) =>
+    Math.round(
+      indicator.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(indicator).paddingInlineEnd)
+    );
+
+  expect(chevronEnd(invoker.shadowRoot!.querySelector('.indicator')!)).toBe(
+    chevronEnd(select.shadowRoot!.querySelector('.indicator')!)
+  );
 });

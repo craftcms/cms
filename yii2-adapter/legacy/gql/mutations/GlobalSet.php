@@ -51,8 +51,6 @@ class GlobalSet extends Mutation
     /**
      * Create the per-global-set save mutation.
      *
-     * @param GlobalSetElement $globalSet
-     * @return array
      */
     public static function createSaveMutation(GlobalSetElement $globalSet): array
     {

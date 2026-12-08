@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Cp\CommandPalette;
 use CraftCms\Cms\Ai\Skills\AgentSkills;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Edition;
@@ -125,7 +126,7 @@ class Actions
         if (Edition::isAtLeast(Edition::Team) && $user->can('save', new User)) {
             $actions[] = new CommandPaletteItem()
                 ->id('create-user')
-                ->label(t('Create user'))
+                ->label(mb_ucfirst(t('Create {type}', ['type' => User::lowerDisplayName()])))
                 ->description(t('Users'))
                 ->icon('plus')
                 ->href(Url::cpUrl('users/new'));
@@ -174,6 +175,9 @@ class Actions
             return $actions;
         }
 
+        // Laravel's scheduler publishes scheduled releases, so only offer to schedule them while it's running.
+        $schedulerRunning = app(SchedulerHeartbeat::class)->isRunning();
+
         foreach ($releases as $release) {
             /** @var Release $release */
             if ($user->can('publish', $release)) {
@@ -190,7 +194,7 @@ class Actions
                     ]);
             }
 
-            if ($release->status === ReleaseStatus::Draft && $user->can('publish', $release)) {
+            if ($schedulerRunning && $user->can('schedule', $release)) {
                 $actions[] = new CommandPaletteItem()
                     ->id("schedule-release-$release->id")
                     ->label(t('Schedule {release}', ['release' => $release->name]))
@@ -255,13 +259,13 @@ class Actions
                     ->id('retry-failed-jobs')
                     ->label(t('Retry all failed jobs'))
                     ->description($description)
-                    ->icon('rotate')
+                    ->icon('arrows-rotate')
                     ->action($this->utilityRequest('utilities/queue-manager/retry-all')),
                 new CommandPaletteItem()
                     ->id('release-all-jobs')
                     ->label(t('Release all jobs'))
                     ->description($description)
-                    ->icon('trash')
+                    ->icon('xmark')
                     ->variant('danger')
                     ->action([
                         ...$this->utilityRequest('utilities/queue-manager/release-all'),
@@ -597,7 +601,7 @@ class Actions
                 $actions[] = $this->pluginAction($handle, 'enable', t('Enable the {plugin} plugin', ['plugin' => $name]), 'circle-play');
             }
 
-            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'trash')
+            $actions[] = $this->pluginAction($handle, 'uninstall', t('Uninstall the {plugin} plugin', ['plugin' => $name]), 'xmark')
                 ->variant('danger')
                 ->action([
                     'type' => 'http',

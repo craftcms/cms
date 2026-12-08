@@ -12,6 +12,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Validation\Rules\UsernameRule;
 use CraftCms\Cms\User\Validation\Rules\UserPasswordRule;
+use CraftCms\Cms\Validation\Rules\SiteIdRule;
 use CraftCms\Cms\Validation\Rules\UniqueCaseInsensitiveRule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,19 @@ class UserRules extends ElementRules
         }
     }
 
+    /**
+     * Fails when an active or pending user other than the given one has the value, ignoring case.
+     */
+    public static function unique(string $column, ?int $ignoreId): UniqueCaseInsensitiveRule
+    {
+        return new UniqueCaseInsensitiveRule(Table::USERS, $column)
+            ->where(fn (Builder $query) => $query
+                ->where('active', true)
+                ->orWhere('pending', true)
+            )
+            ->ignore($ignoreId);
+    }
+
     /** @return array<string, array<mixed>> */
     #[Override]
     public function rules(): array
@@ -76,16 +90,13 @@ class UserRules extends ElementRules
             self::SCENARIO_ACTIVATION,
         );
 
-        $unique = fn (string $column) => new UniqueCaseInsensitiveRule(Table::USERS, $column)
-            ->where(fn (Builder $query) => $query
-                ->where('active', true)
-                ->orWhere('pending', true)
-            )
-            ->ignore($this->subject->id);
+        $unique = fn (string $column) => self::unique($column, $this->subject->id);
 
         $noProtocol = function ($attribute, $value, $fail) {
             if (str_contains($value, '://')) {
-                $fail(t('Invalid value “{value}”.'));
+                $fail(t('Invalid value “{value}”.', [
+                    'value' => ':input',
+                ]));
             }
         };
 
@@ -96,7 +107,14 @@ class UserRules extends ElementRules
             'lastPasswordChangeDate' => ['nullable', 'date'],
             'invalidLoginCount' => ['nullable', 'integer'],
             'photoId' => ['nullable', 'integer'],
-            'affiliatedSiteId' => ['nullable', 'integer'],
+            // Only check a changed affiliation, since users keep theirs when its site is deleted
+            'affiliatedSiteId' => ['nullable', 'integer', 'min:1', Rule::when(
+                fn () => $this->subject->affiliatedSiteId !== null && (
+                    ! $this->subject->id ||
+                    (int) DB::table(Table::USERS)->where('id', $this->subject->id)->value('affiliatedSiteId') !== $this->subject->affiliatedSiteId
+                ),
+                [new SiteIdRule(allowDisabled: true)],
+            )],
             'email' => [
                 'nullable',
                 'string',
@@ -118,7 +136,7 @@ class UserRules extends ElementRules
             'lastLoginAttemptIp' => ['nullable', 'string', 'max:45'],
         ]);
 
-        $requiredNameField = (fn (bool $requiredWhenFirstAndLastNameFields) => Cms::config()->showFirstAndLastNameFields === $requiredWhenFirstAndLastNameFields
+        $requiredNameField = (fn (bool $requiredWhenFirstAndLastNameFields) => Cms::config()->users->showFirstAndLastNameFields === $requiredWhenFirstAndLastNameFields
             && ($this->subject
                 ->getFieldLayout()
                 ->getFirstVisibleElementByType(FullNameField::class, $this->subject)
@@ -135,7 +153,7 @@ class UserRules extends ElementRules
                 $rules['email'][] = $unique('email');
             }
 
-            if (! Cms::config()->useEmailAsUsername) {
+            if (! Cms::config()->users->useEmailAsUsername) {
                 array_unshift($rules['username'], Rule::requiredIf($treatAsActive));
 
                 if ($treatAsActive) {
@@ -156,8 +174,11 @@ class UserRules extends ElementRules
 
         $rules['newPassword'] = [
             Rule::requiredIf(
-                ! Cms::config()->deferPublicRegistrationPassword
-                && $this->inScenarios(self::SCENARIO_PASSWORD, self::SCENARIO_REGISTRATION)
+                $this->inScenarios(self::SCENARIO_PASSWORD)
+                || (
+                    $this->inScenarios(self::SCENARIO_REGISTRATION)
+                    && ! Cms::config()->users->deferPublicRegistrationPassword
+                )
             ),
             new UserPasswordRule(
                 forceDifferent: $this->subject->passwordResetRequired,

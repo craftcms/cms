@@ -9,6 +9,7 @@ namespace craft\queue;
 
 use craft\console\ControllerTrait;
 use craft\helpers\Console;
+use CraftCms\Cms\Console\TerminalCommands;
 use yii\console\ExitCode;
 use yii\db\Exception as YiiDbException;
 
@@ -80,13 +81,11 @@ class Command extends \yii\queue\cli\Command
 
     /**
      * Runs all jobs in the queue.
-     *
-     * @return int
      */
     public function actionRun(): int
     {
         if ($this->jobId) {
-            $this->stderr('Running a single job with `--job-id` is not supported in Craft 6. Run `php craft queue:work` to process the queue instead.' . PHP_EOL, Console::FG_RED);
+            $this->stderr('Running a single job with `--job-id` is not supported in Craft 6. Run `' . app(TerminalCommands::class)->artisan('queue:work') . '` to process the queue instead.' . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -97,7 +96,6 @@ class Command extends \yii\queue\cli\Command
      * Listens for new jobs added to the queue and runs them.
      *
      * @param int $timeout The number of seconds to wait between cycles.
-     * @return int
      */
     public function actionListen(int $timeout = 3): int
     {
@@ -108,7 +106,6 @@ class Command extends \yii\queue\cli\Command
      * Re-adds a failed job(s) to the queue.
      *
      * @param int|string $job The job ID that should be retried, or `all` to retry all failed jobs.
-     * @return int
      * @since 3.1.21
      */
     public function actionRetry(int|string $job): int
@@ -136,11 +133,10 @@ class Command extends \yii\queue\cli\Command
      * Example:
      *
      * ```
-     * php craft queue/release all
+     * php artisan craft:queue:release all
      * ```
      *
      * @param string $job The job ID to release. Pass `all` to release all jobs.
-     * @return int
      * @throws YiiDbException
      * @since 3.4.0
      */

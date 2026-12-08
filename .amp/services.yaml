@@ -10,10 +10,10 @@
 services:
   workbench:
     command: >-
-      php artisan package:create-sqlite-db --no-interaction &&
-      php artisan optimize:clear --no-interaction &&
+      php vendor/bin/testbench package:create-sqlite-db --no-interaction &&
+      php vendor/bin/testbench optimize:clear --no-interaction &&
       APP_URL="$PUBLIC_URL" ASSET_URL="$PUBLIC_URL"
-      php artisan workbench:serve --port="$PORT" --url="$PUBLIC_URL" --no-interaction
+      php vendor/bin/testbench workbench:serve --port="$PORT" --url="$PUBLIC_URL" --no-interaction
     health: /
     portal:
       title: Craft workbench
@@ -31,7 +31,7 @@ services:
   pgsql:
     port: 5432
     command: >-
-      exec /usr/lib/postgresql/15/bin/postgres
+      exec /usr/lib/postgresql/"$(cat .amp/databases/pgsql/PG_VERSION)"/bin/postgres
       -D "$PWD/.amp/databases/pgsql"
       -k "$PWD/.amp/databases"
       -h 127.0.0.1 -p "$PORT"

@@ -181,7 +181,7 @@ class EditElementController
             ];
         }
 
-        $previewToken = $previewTargets ? Str::random(32, extendedChars: true) : null;
+        $previewToken = $previewTargets ? Str::random(32) : null;
 
         $notice = match (true) {
             $element->isProvisionalDraft => $this->draftNotice(...),
@@ -315,7 +315,7 @@ class EditElementController
             Html::tag('div', '', [
                 'class' => ['content-notice-icon'],
                 'aria' => ['hidden' => 'true'],
-                'data' => ['icon' => 'lightbulb'],
+                'data' => ['icon' => 'circle-info'],
             ]).
             Html::tag('p', t('You’re viewing a revision. None of the {type}’s fields are editable.', [
                 'type' => $elementType,

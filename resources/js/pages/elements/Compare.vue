@@ -26,6 +26,13 @@
     watch,
   } from 'vue';
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
+  import ImageComparison from '@/common/components/ImageComparison.vue';
+  import type {
+    ComparedDetail,
+    ComparedImage,
+    ImageComparisonView,
+  } from '@/common/components/imageComparison';
+  import ImageComparisonViews from '@/common/components/ImageComparisonViews.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import type {ActionItems} from '@/common/types';
   import {useAppLayout} from '@/common/composables/useAppLayout';
@@ -102,8 +109,17 @@
     fromElementChip?: string | null;
     /** The same comparison with the two sides swapped. */
     reverseUrl: string | null;
+    /** Both sides' images and their files' details, when both are image assets. */
+    images?: {
+      from: ComparedImage;
+      to: ComparedImage;
+      details: ComparedDetail[];
+    } | null;
     title: string;
   }>();
+
+  const imageComparison = useTemplateRef('imageComparison');
+  const imageView = shallowRef<ImageComparisonView>('sideBySide');
 
   // Each side's values are its own, not the page's.
   provideUiValueGroup();
@@ -120,6 +136,36 @@
   const edited = reactive<Record<CompareSide, boolean>>({
     from: false,
     to: false,
+  });
+
+  /**
+   * The heading's HTML, when there's a chip to show, with each chip kept on a
+   * line with the word before it ("Compare", "with"), so a line only breaks
+   * between the two pairs. A chip with no word before it in the translation
+   * is left as it is.
+   */
+  const headingHtml = computed<string | null>(() => {
+    if (!props.elementChip) {
+      return null;
+    }
+
+    const chips: Record<string, string> = props.fromElementChip
+      ? {from: props.fromElementChip, to: props.elementChip}
+      : {element: props.elementChip};
+    const markers = Object.fromEntries(
+      Object.keys(chips).map((key) => [key, `${key}`])
+    );
+    const message = props.fromElementChip
+      ? t('Compare {from} with {to}', markers)
+      : t('Compare {element}', markers);
+
+    return message.replace(
+      /(?:([^\s\uE000]+)\s+)?(\w+)/g,
+      (_match, word: string | undefined, key: string) =>
+        word
+          ? `<span class="compare__pair">${word} ${chips[key]}</span>`
+          : chips[key]!
+    );
   });
 
   /** The layout UIDs of each side's fields with errors. */
@@ -537,10 +583,15 @@
     return {from: sideBadges('from'), to: sideBadges('to')};
   });
 
+  /** The badge on a changed field: two separate elements differ, rather than one changing the other. */
+  const changedBadge = computed(() =>
+    props.fromElementChip ? t('Different') : t('Changed')
+  );
+
   /** Each read-only side's form, badged as the comparison stands. */
   const sideForms = computed(() => ({
-    from: readOnlyPane(props.from.ui, badges.value.from),
-    to: readOnlyPane(props.to.ui, badges.value.to),
+    from: readOnlyPane(props.from.ui, badges.value.from, changedBadge.value),
+    to: readOnlyPane(props.to.ui, badges.value.to, changedBadge.value),
   }));
 
   /**
@@ -899,36 +950,33 @@
 <template>
   <div ref="root" class="compare">
     <LayoutSlot name="title">
-      <h1
-        v-if="elementChip && fromElementChip"
-        class="compare__heading text-xl"
-        v-html="
-          t('Compare {from} with {to}', {
-            from: fromElementChip,
-            to: elementChip,
-          })
-        "
-      ></h1>
-      <h1
-        v-else-if="elementChip"
-        class="compare__heading text-xl"
-        v-html="t('Compare {element}', {element: elementChip})"
-      ></h1>
-      <h1 v-else class="cp-h1">{{ title }}</h1>
-    </LayoutSlot>
+      <div class="compare__title">
+        <h1
+          v-if="headingHtml"
+          class="compare__heading cp-h1"
+          v-html="headingHtml"
+        ></h1>
+        <h1 v-else class="compare__heading cp-h1">{{ title }}</h1>
 
-    <LayoutSlot v-if="closeUrl" name="content-actions">
-      <CpButtonLink
-        id="compare-close"
-        :href="closeUrl"
-        icon=""
-        size="small"
-        flush="inline-end"
-        :variant="ButtonVariant.Plain"
-      >
-        <craft-icon name="xmark-large" :label="t('Close')"></craft-icon>
-      </CpButtonLink>
-      <craft-tooltip for="compare-close">{{ t('Close') }}</craft-tooltip>
+        <ImageComparisonViews
+          v-if="imageComparison?.slidable"
+          v-model="imageView"
+          class="compare__image-views"
+        />
+        <div v-if="closeUrl" class="compare__close cp-h1">
+          <CpButtonLink
+            id="compare-close"
+            :href="closeUrl"
+            icon=""
+            size="small"
+            flush="inline-end"
+            :variant="ButtonVariant.Plain"
+          >
+            <craft-icon name="xmark-large" :label="t('Close')"></craft-icon>
+          </CpButtonLink>
+          <craft-tooltip for="compare-close">{{ t('Close') }}</craft-tooltip>
+        </div>
+      </div>
     </LayoutSlot>
 
     <div ref="headers" class="compare__headers">
@@ -963,6 +1011,19 @@
           </craft-tooltip>
         </template>
       </template>
+    </div>
+
+    <div v-if="images" class="compare__images">
+      <ImageComparison
+        ref="imageComparison"
+        v-model:view="imageView"
+        :from="images.from"
+        :to="[images.to]"
+        :from-label="from.label"
+        :to-label="to.label"
+        :details="images.details"
+        hide-headings
+      />
     </div>
 
     <div v-if="tabs.length > 1" class="compare__tabs">
@@ -1011,12 +1072,12 @@
             >
               <craft-indicator
                 fill="var(--c-field-modified-indicator)"
-                :label="t('Changed')"
+                :label="changedBadge"
               ></craft-indicator>
             </span>
             <craft-icon
               v-if="erroredTabs[key].has(tab.key)"
-              name="circle-exclamation"
+              name="triangle-exclamation"
               :label="t('Errors')"
               slot="suffix"
             ></craft-icon>
@@ -1054,7 +1115,7 @@
           v-for="rowIndex in tab.rows"
           :key="rowKey(rowIndex)"
           class="compare__row"
-          :class="{'compare__row--changed': compareRows[rowIndex]?.changed}"
+          :class="{'cp-compare-changed': compareRows[rowIndex]?.changed}"
         >
           <div
             v-for="{key} in sides"
@@ -1134,15 +1195,7 @@
           :data-compare-side="key"
           :role="side.editor ? 'group' : undefined"
           :aria-labelledby="side.editor ? `compare-${key}-title` : undefined"
-        >
-          <!-- Tells stacked sides' buttons apart. Decorative: the group is
-               named by its side's heading. -->
-          <craft-icon
-            :name="sideIcons[key]"
-            class="compare__side-icon"
-            aria-hidden="true"
-          ></craft-icon>
-        </div>
+        ></div>
       </div>
     </div>
 
@@ -1153,6 +1206,7 @@
           :ref="editorRefs[key]"
           :editor="side.editor"
           :changed="badges[key]"
+          :changed-badge="changedBadge"
           :field-outlets="fieldOutlets[key]"
           :root="panels"
           :footer-targets="footerTargets[key]"
@@ -1179,8 +1233,42 @@
 </template>
 
 <style scoped>
+  .compare__title {
+    display: flex;
+    flex: 1 1 0;
+    gap: var(--c-spacing-md);
+    align-items: first baseline;
+    min-width: 0;
+  }
+
+  .compare__heading {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* A line of the heading's own type, so the button centers on its first
+     line the way the chips do. */
+  .compare__close {
+    flex: none;
+  }
+
+  .compare__close :deep(craft-button) {
+    font-size: var(--c-text-base);
+    vertical-align: middle;
+  }
+
+  .compare__heading :deep(.compare__pair) {
+    display: inline-flex;
+    column-gap: 0.25em;
+    align-items: center;
+    max-width: 100%;
+  }
+
   .compare__heading :deep(.inline-chips) {
     display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    margin-block: 1px;
     vertical-align: middle;
   }
 
@@ -1190,7 +1278,10 @@
       --cp-container-padding,
       var(--c-spacing-lg)
     );
-    --compare-cell-padding-block: var(--compare-cell-padding-inline);
+    /* Not the inline padding, which grows with the page's main column (see
+       PageScreen.vue): fields keep the same space between them however wide
+       the page is. */
+    --compare-cell-padding-block: var(--c-spacing-lg);
 
     container: compare / inline-size;
     display: flex;
@@ -1219,6 +1310,21 @@
     translate: 50% -50%;
   }
 
+  /* The comparison bleeds through this padding, to the headers' border and
+     the screen's edges, with its text in line with the fields'. */
+  .compare__images {
+    --image-comparison-bleed: var(--compare-cell-padding-inline);
+    --image-comparison-gutter: var(--compare-cell-padding-inline);
+
+    padding: var(--compare-cell-padding-inline);
+    border-block-end: 1px solid var(--c-color-neutral-border-quiet);
+  }
+
+  .compare__image-views {
+    align-self: center;
+    margin-inline-start: auto;
+  }
+
   .compare__tabs {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1227,10 +1333,6 @@
   .compare__tabs-cell {
     min-width: 0;
     padding-inline: var(--compare-cell-padding-inline);
-  }
-
-  .compare__tabs-cell craft-tabs {
-    --c-tabs-gap: 0;
   }
 
   .compare__tabs-cell--from {
@@ -1312,6 +1414,7 @@
 
   .compare__footer-actions-cell--to {
     grid-column: 2;
+    border-inline-start: 1px solid var(--compare-hairline);
   }
 
   .compare__footer-notices-cell,
@@ -1335,37 +1438,8 @@
     display: none;
   }
 
-  /* A side without buttons keeps its column, empty. */
-  .compare__footer-actions-cell:not(:has(.compare-footer__actions))
-    > .compare__side-icon {
-    visibility: hidden;
-  }
-
   .compare__row + .compare__row {
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
-  }
-
-  .compare__row--changed {
-    --compare-row-background: light-dark(
-      color-mix(
-        in oklab,
-        var(--c-color-violet-fill-quiet) 40%,
-        var(--c-surface-default)
-      ),
-      color-mix(
-        in oklab,
-        var(--c-color-violet-fill-quiet) 30%,
-        var(--c-surface-default)
-      )
-    );
-
-    background-color: var(--compare-row-background);
-  }
-
-  @media (forced-colors: active) {
-    .compare__row--changed {
-      border-inline-start: 4px solid Highlight;
-    }
   }
 
   .compare__cell {
@@ -1452,24 +1526,6 @@
       display: flex;
       translate: 0 -50%;
     }
-
-    .compare__footer-actions-cell {
-      display: grid;
-      grid-template-columns: var(--compare-side-icon-column) minmax(0, 1fr);
-      align-items: center;
-      column-gap: var(--c-spacing-sm);
-      padding-inline-start: var(--compare-cell-padding-inline);
-      --compare-side-icon-column: calc(var(--c-size-icon-md) * 1.25);
-    }
-
-    .compare__footer-actions-cell > .compare__side-icon {
-      display: inline-flex;
-      font-size: var(--c-size-icon-md);
-    }
-
-    .compare__footer-actions-cell :deep(.compare-footer__actions) {
-      padding-inline-start: 0;
-    }
   }
 
   @container compare (width >= 48rem) {
@@ -1508,8 +1564,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .compare__footer-notices-cell--to,
-    .compare__footer-actions-cell--to {
+    .compare__footer-notices-cell--to {
       grid-column: 2;
       border-inline-start: 1px solid var(--compare-hairline);
     }
@@ -1566,10 +1621,7 @@
   }
 
   .cp-body__panel:has(.compare__panels) {
-    --compare-hairline: light-dark(
-      color-mix(in srgb, black 18%, transparent),
-      color-mix(in srgb, white 22%, transparent)
-    );
+    --compare-hairline: var(--cp-compare-hairline);
 
     position: fixed;
     inset: 0;

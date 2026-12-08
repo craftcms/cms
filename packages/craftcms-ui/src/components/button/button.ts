@@ -2,6 +2,7 @@ import {html, LitElement, nothing} from 'lit';
 import {property, state, query} from 'lit/decorators.js';
 import {t} from '@src/utilities/translate';
 import {linkRel, linkTarget, newTabCue} from '@src/utilities/external-links';
+import {whenIdle} from '@src/utilities/idle';
 import styles, {buttonBaseStyles} from './button.styles.js';
 import a11yErrorStyles from '@src/styles/a11y-error.styles.js';
 import visuallyHiddenStyles from '@src/styles/visually-hidden.styles.js';
@@ -454,8 +455,7 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
       this.#syncContent();
       this._hostLabel = this.getAttribute('aria-label');
       if (this.hasUpdated) {
-        // After the anchor has rendered the label it may have just taken.
-        void this.updateComplete.then(() => this.#checkAccessibleName());
+        this.#scheduleNameCheck();
       }
     });
     this.#contentObserver.observe(this, {
@@ -469,7 +469,7 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
     // Moved while it was still waiting to be shown: disconnecting dropped the
     // observer, so pick the wait back up rather than never judging it.
     if (this.hasUpdated && !this._accessibleName.trim()) {
-      this.#checkAccessibleName();
+      this.#scheduleNameCheck();
     }
   }
 
@@ -751,17 +751,27 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
     }
   }
 
-  override async firstUpdated(changedProperties: Map<string, any>) {
+  override firstUpdated(changedProperties: Map<string, any>) {
     super.firstUpdated(changedProperties);
+    this.#scheduleNameCheck();
+  }
 
-    await this.updateComplete;
+  /**
+   * Checks the name once the browser is idle. Computing it reads styles, which
+   * would restyle the page once per button while it's still rendering. By
+   * then the button's icons have rendered, and so has the anchor, with any
+   * label it has just taken.
+   */
+  #scheduleNameCheck(): void {
+    if (this.#nameCheckScheduled) {
+      return;
+    }
 
-    const childComponents = this.querySelectorAll('craft-icon, craft-spinner');
-    await Promise.all(
-      Array.from(childComponents).map((child: any) => child.updateComplete)
-    );
-
-    this.#checkAccessibleName();
+    this.#nameCheckScheduled = true;
+    whenIdle(() => {
+      this.#nameCheckScheduled = false;
+      this.#checkAccessibleName();
+    });
   }
 
   /**
@@ -843,7 +853,9 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
    * Size of the button. Defaults to "medium".
    *
    * `xsmall` draws below the 24px minimum target size, so it keeps a
-   * `--c-size-touch-target-sm` hit area around the smaller visible box.
+   * `--c-size-touch-target-sm` hit area around the smaller visible box. Use it
+   * only where nothing else comes within 12px of its center; beside another
+   * target, use `small` or larger, a real 24×24 box.
    */
   @property({reflect: true}) size:
     | 'zero'
@@ -952,6 +964,9 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
 
   #contentObserver: MutationObserver | null = null;
 
+  /** Whether a name check is waiting for the browser to be idle. */
+  #nameCheckScheduled = false;
+
   /** Waits for a hidden button to be shown before judging its name. */
   #renderObserver: ResizeObserver | null = null;
 
@@ -992,9 +1007,11 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
         part="content"
       >
         <slot name="prefix" class="prefix" part="prefix">
-          ${this.icon && this.iconPosition === 'prefix'
-            ? html`<craft-icon name="${this.icon}"></craft-icon>`
-            : nothing}
+          ${
+            this.icon && this.iconPosition === 'prefix'
+              ? html`<craft-icon name="${this.icon}"></craft-icon>`
+              : nothing
+          }
         </slot>
         <slot
           class="${classMap({
@@ -1004,23 +1021,29 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
           part="label"
         ></slot>
         <slot name="suffix" class="suffix" part="suffix">
-          ${this.icon && this.iconPosition === 'suffix'
-            ? html`<craft-icon name="${this.icon}"></craft-icon>`
-            : nothing}
+          ${
+            this.icon && this.iconPosition === 'suffix'
+              ? html`<craft-icon name="${this.icon}"></craft-icon>`
+              : nothing
+          }
         </slot>
-        ${this.shortcutKeys
-          ? html`<craft-shortcut
-              class="shortcut"
-              aria-hidden="true"
-              ?alt="${this.shortcutKeys.alt}"
-              ?shift="${this.shortcutKeys.shift}"
-              >${this.shortcutKeys.key}</craft-shortcut
-            >`
-          : nothing}
+        ${
+          this.shortcutKeys
+            ? html`<craft-shortcut
+                class="shortcut"
+                aria-hidden="true"
+                ?alt="${this.shortcutKeys.alt}"
+                ?shift="${this.shortcutKeys.shift}"
+                >${this.shortcutKeys.key}</craft-shortcut
+              >`
+            : nothing
+        }
       </div>
-      ${this.loading
-        ? html`<craft-spinner part="spinner"></craft-spinner>`
-        : nothing}
+      ${
+        this.loading
+          ? html`<craft-spinner part="spinner"></craft-spinner>`
+          : nothing
+      }
       <span class="cp-visually-hidden" role="status" data-live-region></span>
     `;
 
@@ -1041,11 +1064,13 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
           download="${this.download ?? nothing}"
           aria-label="${label ?? nothing}"
           aria-describedby="${label && cue ? 'new-tab-cue' : nothing}"
-          >${content}${cue
-            ? html`<span id="new-tab-cue" class="cp-visually-hidden"
-                >${newTabCue()}</span
-              >`
-            : nothing}</a
+          >${content}${
+            cue
+              ? html`<span id="new-tab-cue" class="cp-visually-hidden"
+                  >${newTabCue()}</span
+                >`
+              : nothing
+          }</a
         >
       `;
     }

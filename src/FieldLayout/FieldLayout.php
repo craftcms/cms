@@ -356,7 +356,7 @@ class FieldLayout extends Component
                     'handle' => $field->handle,
                 ]));
             } elseif (isset($handles[$field->handle])) {
-                $fail(t('{attribute} "{value}" has already been taken.', [
+                $fail(t('{attribute} “{value}” has already been taken.', [
                     'attribute' => t('Handle'),
                     'value' => $field->handle,
                 ]));
@@ -390,7 +390,7 @@ class FieldLayout extends Component
             $error = $validator->fails() ? $validator->errors()->first('handle') : null;
 
             if ($error === null && isset($handles[$field['handle']])) {
-                $error = t('{attribute} "{value}" has already been taken.', [
+                $error = t('{attribute} “{value}” has already been taken.', [
                     'attribute' => t('Handle'),
                     'value' => $field['handle'],
                 ]);
@@ -1226,10 +1226,7 @@ class FieldLayout extends Component
             return null;
         }
 
-        return new Thumb(fn (): string => Html::tag('div', Icons::svg($entryType->icon), [
-            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
-            'data-color' => $entryType->color?->value,
-        ]));
+        return new Thumb(fn (): string => Icons::thumbHtml($entryType->icon, $entryType->color?->value));
     }
 
     /**
@@ -1400,7 +1397,7 @@ class FieldLayout extends Component
             'value' => $key,
         ]);
 
-        if (is_callable($html)) {
+        if (! is_string($html) && is_callable($html)) {
             return $html();
         }
 

@@ -126,7 +126,11 @@
 
   function updateScrollable(): void {
     const body = tableBody.value;
-    scrollable.value = !!body && body.scrollWidth > body.clientWidth;
+    // Only while it scrolls itself, rather than the pane around it.
+    scrollable.value =
+      !!body &&
+      getComputedStyle(body).overflowX !== 'visible' &&
+      body.scrollWidth > body.clientWidth;
   }
 
   useResizeObserver(tableBody, updateScrollable);
@@ -320,10 +324,12 @@
           :columns-toggleable="columnsToggleable"
           :view-column-options="managed.viewColumnOptions.value"
           :view-sort-options="managed.viewSortOptions.value"
+          :view-customized="managed.viewCustomized.value"
           :create-label="createLabel"
           :create-url="createUrl"
           :create-menu-items="createMenuItems"
           @reorder-columns="managed.onColumnsReorder"
+          @use-default-view="managed.resetView"
         />
       </slot>
     </div>
@@ -417,8 +423,9 @@
   .admin-table__header {
     margin-block-end: var(--c-spacing-md);
   }
+  /* Unless the pane it's in scrolls sideways itself. */
   .admin-table__body {
-    overflow-x: auto;
+    overflow-x: var(--cp-table-overflow-x, auto);
   }
   .admin-table__footer {
     position: sticky;
@@ -427,7 +434,7 @@
     display: flex;
     align-items: center;
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
-    min-height: var(--cp-footer-height);
+    min-height: calc(var(--cp-footer-height) + 1px);
     background-color: var(--c-surface-default);
   }
 </style>

@@ -24,16 +24,6 @@ vi.mock('./manager', async () => {
   };
 });
 
-vi.mock('@craftcms/ui', () => ({
-  ConfigService: {
-    getInstance: () => ({
-      getCpUrl: (path: string) => `https://example.test/admin/${path}`,
-      get: (key: string, fallback: boolean) =>
-        key === 'useEmailAsUsername' ? true : fallback,
-    }),
-  },
-}));
-
 vi.mock('@/common/components/Modal.vue', () => ({
   default: {
     props: {isActive: Boolean},
@@ -53,40 +43,68 @@ vi.mock('@/common/components/HtmlFragmentRenderer.vue', () => ({
   default: {template: '<div></div>'},
 }));
 
+import {ConfigService} from '@craftcms/ui';
 import ElevatedSessionHost from './ElevatedSessionHost.vue';
 
 describe('ElevatedSessionHost', () => {
   let app: ReturnType<typeof createApp>;
   let container: HTMLElement;
 
-  beforeEach(async () => {
-    manager.cancel.mockClear();
-    manager.confirm.mockClear();
+  async function mount(config: Record<string, unknown>): Promise<void> {
+    ConfigService.getInstance().initialize(config);
     container = document.createElement('div');
     document.body.append(container);
     app = createApp(ElevatedSessionHost);
     app.mount(container);
     await nextTick();
+  }
+
+  beforeEach(async () => {
+    manager.cancel.mockClear();
+    manager.confirm.mockClear();
+    await mount({
+      actionUrl: 'https://example.test/admin/actions',
+      baseCpUrl: 'https://example.test/admin',
+      useEmailAsUsername: true,
+    });
   });
 
   afterEach(() => {
     app.unmount();
     container.remove();
+    ConfigService.resetInstance();
   });
 
-  it('renders the dialog surface with its accessible name and description', () => {
+  it('signs in through the control panel login route in the control panel', () => {
+    expect(
+      container.querySelector('craft-login-form')?.getAttribute('action')
+    ).toBe('https://example.test/admin/login');
+  });
+
+  // Site pages, such as the front-end two-step verification setup screen, don't
+  // send `baseCpUrl`, so they mustn't reveal the control panel's URL.
+  it('signs in through the site login action outside the control panel', async () => {
+    app.unmount();
+    container.remove();
+    await mount({
+      actionUrl: 'https://example.test/actions',
+      useEmailAsUsername: true,
+    });
+
+    expect(
+      container.querySelector('craft-login-form')?.getAttribute('action')
+    ).toBe('https://example.test/actions/users/login');
+  });
+
+  it('leaves dialog semantics to the modal it renders in', () => {
     const pane = container.querySelector('craft-pane');
     if (!pane) throw new Error('Expected the elevated-session pane.');
 
-    expect(pane).not.toBeNull();
-    expect(pane.getAttribute('role')).toBe('dialog');
-    expect(pane.getAttribute('aria-modal')).toBe('true');
-    expect(pane.getAttribute('aria-labelledby')).toBe('elevated-session-title');
-    expect(pane.getAttribute('aria-describedby')).toBe(
-      'elevated-session-description'
+    expect(pane.hasAttribute('role')).toBe(false);
+    expect(pane.hasAttribute('aria-modal')).toBe(false);
+    expect(pane.querySelector('h1')?.textContent).toContain(
+      'Confirm your identity.'
     );
-    expect(pane.querySelector('#elevated-session-title')).not.toBeNull();
-    expect(pane.querySelector('#elevated-session-description')).not.toBeNull();
   });
 
   it('renders the server-selected identity and confirms login success', () => {

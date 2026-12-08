@@ -11,7 +11,9 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Element\Eloquent\EloquentElements;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Fields;
@@ -73,12 +75,15 @@ use GraphQL\Validator\Rules\ValidationRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
 
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\t;
 
 /**
@@ -265,17 +270,17 @@ class Gql
 
         if (! $isIntrospectionQuery) {
             // Set complexity rule, if defined,
-            if (! empty($generalConfig->maxGraphqlComplexity)) {
-                $validationRules[QueryComplexity::class] = new QueryComplexity($generalConfig->maxGraphqlComplexity);
+            if (! empty($generalConfig->gql->maxComplexity)) {
+                $validationRules[QueryComplexity::class] = new QueryComplexity($generalConfig->gql->maxComplexity);
             }
 
             // Set depth rule, if defined,
-            if (! empty($generalConfig->maxGraphqlDepth)) {
-                $validationRules[QueryDepth::class] = new QueryDepth($generalConfig->maxGraphqlDepth);
+            if (! empty($generalConfig->gql->maxDepth)) {
+                $validationRules[QueryDepth::class] = new QueryDepth($generalConfig->gql->maxDepth);
             }
         }
 
-        if (! $generalConfig->enableGraphqlIntrospection && craftAuth()->guest()) {
+        if (! $generalConfig->gql->enableIntrospection && craftAuth()->guest()) {
             $validationRules[DisableIntrospection::class] = new DisableIntrospection(0);
         }
 
@@ -339,9 +344,11 @@ class Gql
                 $result = $cachedResult;
             } else {
                 $isIntrospectionQuery = GqlHelper::isIntrospectionQuery($query);
-                $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->lazyGqlTypes;
+                $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->gql->lazyTypes;
                 $schemaDef = $this->getSchemaDef($schema, $prebuildSchema);
-                $this->elementCaches->startCollectingCacheInfo();
+                // Without a cache key the result isn’t cached, so skip looking up when entries go live or expire.
+                // ExecutedGqlQuery’s cacheDuration then leaves those out.
+                $this->elementCaches->startCollectingCacheInfo(withStatusChanges: $cacheKey !== null);
 
                 // Field layout user conditions may be based on the user’s own content, so invalidate cached results
                 // when the user is saved
@@ -396,7 +403,10 @@ class Gql
     {
         $data = DependencyCache::get($cacheKey);
 
-        if (! isset($data['result'], $data['cacheInfo']['tags'])) {
+        if (
+            ! isset($data['result'], $data['cacheInfo']['tags']) ||
+            $this->elementCaches->hasPendingInvalidations($data['cacheInfo']['tags'])
+        ) {
             return null;
         }
 
@@ -442,6 +452,10 @@ class Gql
 
         // Add the global graphql cache tag
         $dependency->tags[] = self::CACHE_TAG;
+
+        if ($this->elementCaches->hasPendingInvalidations($dependency->tags)) {
+            return;
+        }
 
         $cacheInfo = [
             'tags' => $dependency->tags,
@@ -537,6 +551,16 @@ class Gql
         $label = t('Users');
         [$queries[$label], $mutations[$label]] = $this->userSchemaComponents();
 
+        // Eloquent elements
+        foreach (app(EloquentElements::class)->types() as $elementType) {
+            $label = $elementType::pluralDisplayName();
+            $queries[$label]["{$elementType::gqlScope()}:read"] = [
+                'label' => t('Query for {type}', ['type' => $elementType::pluralLowerDisplayName()]),
+                'authenticated' => fn (User $user): bool => $elementType::canViewIndex($user),
+            ];
+            $mutations[$label] ??= [];
+        }
+
         event($event = new GqlSchemaComponentsResolving(
             queries: $queries,
             mutations: $mutations,
@@ -622,11 +646,19 @@ class Gql
     }
 
     /**
-     * Returns a hash of a user’s current permissions.
+     * Returns a hash of a user’s current permissions, including whether the model policies of Eloquent element types
+     * let them view the type’s index, as a policy can base that on anything.
      */
     private function userPermissionsHash(User $user): string
     {
         $permissions = $user->admin ? ['*'] : app(UserPermissions::class)->getPermissionsByUserId($user->id)->all();
+
+        foreach (app(EloquentElements::class)->types() as $elementType) {
+            if (Gate::getPolicyFor($elementType::modelClass()) !== null) {
+                $permissions[] = "policy:{$elementType::gqlScope()}:".($elementType::canViewIndex($user) ? 'allow' : 'deny');
+            }
+        }
+
         sort($permissions);
 
         return md5(implode(',', $permissions));
@@ -738,7 +770,7 @@ class Gql
 
     public function generateToken(): string
     {
-        return Str::random(32, extendedChars: true);
+        return Str::random(32);
     }
 
     /**
@@ -768,8 +800,12 @@ class Gql
 
             $muteEvents = $this->projectConfig->muteEvents;
             $this->projectConfig->muteEvents = false;
-            $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, $data);
-            $this->projectConfig->muteEvents = $muteEvents;
+
+            try {
+                $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, $data);
+            } finally {
+                $this->projectConfig->muteEvents = $muteEvents;
+            }
         }
 
         $this->_saveTokenInternal($token);
@@ -1144,7 +1180,7 @@ class Gql
         // No cache key, if explicitly disabled
         $generalConfig = Cms::config();
 
-        if (! $generalConfig->enableGraphqlCaching) {
+        if (! $generalConfig->gql->enableCaching) {
             return null;
         }
 
@@ -1168,15 +1204,24 @@ class Gql
                 '::'.serialize($variables).
                 ($operationName ? "::$operationName" : '');
 
-            // Results for authenticated requests are limited to what the user can access, so vary them by the
-            // user’s current permissions as well
-            if ($schema->user) {
-                $cacheKey .= '::'.$this->userPermissionsHash($schema->user);
+            // Results for logged-in users can include their provisional drafts and depend on their permissions (such as
+            // with `editable: true`, or authenticated schemas), so vary them by the user and their current permissions
+            $user = $schema->user ?? currentUserElement();
+
+            if ($user) {
+                $cacheKey .= "::$user->id::".$this->userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn (UserGroup $group) => $group->id, $schema->user->getGroups());
+                $groupIds = array_map(fn (UserGroup $group) => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::'.implode(',', $groupIds);
+            }
+
+            // Preview tokens can swap in another user’s provisional drafts
+            $previewUserId = Context::getHidden(Drafts::CONTEXT_PREVIEW_USER_ID);
+
+            if ($previewUserId !== null && $previewUserId !== $user?->id) {
+                $cacheKey .= "::provisional:$previewUserId";
             }
         } catch (Throwable $e) {
             report($e);

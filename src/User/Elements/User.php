@@ -87,6 +87,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB as DbFacade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use JsonSerializable;
 use LogicException;
 use Override;
 use Stringable;
@@ -114,7 +115,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(UserRules::class)]
-class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, MustVerifyEmailContract
+class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, JsonSerializable, MustVerifyEmailContract
 {
     use Authenticatable {
         getAuthPassword as getAuthPasswordAuthenticatable;
@@ -186,9 +187,20 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'password',
         'passwordResetRequired',
         'pending',
+        'photo',
         'photoId',
         'suspended',
         'unverifiedEmail',
+    ];
+
+    /**
+     * These attributes are left out of the user’s array and JSON representations.
+     */
+    public const array HIDDEN_ATTRIBUTES = [
+        'currentPassword',
+        'newPassword',
+        'password',
+        'remember_token',
     ];
 
     /**
@@ -377,15 +389,6 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         parent::__construct($config);
 
-        // Is this user in cooldown mode, and are they past their window?
-        if (
-            $this->locked &&
-            Cms::config()->cooldownDuration &&
-            ! $this->getRemainingCooldownTime()
-        ) {
-            Users::unlockUser($this);
-        }
-
         // Convert IDNA ASCII to Unicode
         if ($this->username) {
             $this->username = Str::idnToUtf8Email($this->username);
@@ -394,7 +397,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $this->email = Str::idnToUtf8Email($this->email);
         }
 
-        if (empty($this->username) && Cms::config()->useEmailAsUsername) {
+        if (empty($this->username) && Cms::config()->users->useEmailAsUsername) {
             $this->username = $this->email;
         }
 
@@ -532,11 +535,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),
@@ -679,7 +680,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[Override]
     protected static function defineSortOptions(): array
     {
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             return [
                 'email' => t('Email'),
                 'fullName' => t('Full Name'),
@@ -940,6 +941,25 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         $names[] = 'remainingCooldownTime';
 
         return $names;
+    }
+
+    /**
+     * Leaves [[HIDDEN_ATTRIBUTES]] out of the user’s array and JSON representations.
+     */
+    #[Override]
+    public function fields(): array
+    {
+        return Arr::except(parent::fields(), self::HIDDEN_ATTRIBUTES);
+    }
+
+    /**
+     * Encodes the user with [[fields()]], so `json_encode()` and Twig’s `json_encode` filter leave out its secrets too.
+     *
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 
     #[Override]
@@ -1291,7 +1311,6 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return match (true) {
             $status !== self::STATUS_ENABLED => $status,
             $this->suspended => self::STATUS_SUSPENDED,
-            $this->archived => self::STATUS_ARCHIVED,
             $this->pending => self::STATUS_PENDING,
             $this->active => self::STATUS_ACTIVE,
             default => self::STATUS_INACTIVE,
@@ -1302,7 +1321,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $photo = $this->getPhoto();
 
-        return $photo || $this->uid ? $this->ownThumb($photo) : null;
+        return $photo || $this->uid ? $this->ownThumb($photo, ImageTransformMode::Crop) : null;
     }
 
     protected function thumbUrl(int $size, ImageTransformMode $mode = ImageTransformMode::Fit): ?string
@@ -1403,6 +1422,18 @@ XML;
     }
 
     /**
+     * Returns whether the user is locked out after too many failed logins.
+     *
+     * A user whose cooldown has ended counts as unlocked, even though their `locked` column stays set until
+     * {@see \CraftCms\Cms\User\Users::handleValidLogin()} or {@see \CraftCms\Cms\User\Users::handleInvalidLogin()}
+     * clears it.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked && (! Cms::config()->security->cooldownDuration || $this->getRemainingCooldownTime() !== null);
+    }
+
+    /**
      * Returns the time when the user will be over their cooldown period.
      */
     public function getCooldownEndTime(): ?DateTimeInterface
@@ -1412,7 +1443,7 @@ XML;
         // If that's the case, just let it return null as if they are past the cooldownDuration.
         if ($this->locked && $this->lockoutDate) {
             $generalConfig = Cms::config();
-            $cooldownDuration = (int) $generalConfig->cooldownDuration;
+            $cooldownDuration = (int) $generalConfig->security->cooldownDuration;
             $cooldownEnd = Date::instance($this->lockoutDate);
 
             if ($cooldownDuration !== 0) {
@@ -1570,7 +1601,7 @@ XML;
 
             case self::STATUS_ACTIVE:
                 if (
-                    $this->locked &&
+                    $this->isLocked() &&
                     ! $isCurrentUser &&
                     ($currentUser->isAdmin() || ! $this->admin) &&
                     $currentUser->can('moderateUsers') &&
@@ -1675,7 +1706,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clipboard',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
@@ -1769,7 +1800,7 @@ XML;
                     }
                     break;
                 case self::STATUS_ACTIVE:
-                    if ($this->locked) {
+                    if ($this->isLocked()) {
                         if (
                             ! $isCurrentUser &&
                             ($currentUser->isAdmin() || ! $this->admin) &&
@@ -1848,7 +1879,7 @@ XML;
 
                     $sessionItems[] = [
                         'id' => sprintf('action-copy-impersonation-url-%s', mt_rand()),
-                        'icon' => 'clipboard',
+                        'icon' => 'clone-dashed',
                         'label' => t('Copy impersonation URL…'),
                         'action' => self::behaviorAction([
                             'type' => 'copyUrl',
@@ -1930,7 +1961,7 @@ XML;
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => $label,
             'action' => self::behaviorAction([
                 'type' => 'copyUrl',
@@ -2086,7 +2117,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $enabled ? Color::Teal : Color::Gray,
                         'label' => t('Two-Step Verification'),
-                        'icon' => $enabled ? 'check' : 'xmark-large',
+                        'icon' => $enabled ? 'check' : 'xmark',
                     ]);
                 }
                 if (! $enabled) {
@@ -2109,7 +2140,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $value ? Color::Teal : Color::Gray,
                         'label' => t('Credentialed'),
-                        'icon' => $value ? 'check' : 'xmark-large',
+                        'icon' => $value ? 'check' : 'xmark',
                     ]);
                 }
         }
@@ -2163,7 +2194,7 @@ XML;
             t('Cooldown Time Remaining') => function () use ($formatter) {
                 if (
                     ! $this->locked ||
-                    ! Cms::config()->cooldownDuration ||
+                    ! Cms::config()->security->cooldownDuration ||
                     ($duration = $this->getRemainingCooldownTime()) === null
                 ) {
                     return false;
@@ -2183,14 +2214,14 @@ XML;
                 return $formatter->asDatetime($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Last login fail') => function () use ($formatter) {
-                if (! $this->locked || ! $this->lastInvalidLoginDate) {
+                if (! $this->isLocked() || ! $this->lastInvalidLoginDate) {
                     return false;
                 }
 
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Login fail count') => function () use ($formatter) {
-                if (! $this->locked) {
+                if (! $this->isLocked()) {
                     return false;
                 }
 
@@ -2231,7 +2262,7 @@ XML;
             return false;
         }
 
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             $this->username = $this->email;
         }
 

@@ -6,12 +6,14 @@
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
   import UpdaterController from '@actions/Updates/UpdaterController';
   import {Form} from '@inertiajs/vue3';
+  import type {SecurityAdvisory} from '@/common/types';
 
   interface ReleaseInfo {
     version: string;
     date: string | null;
     critical: boolean;
     notes: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }
 
   const props = withDefaults(
@@ -29,19 +31,23 @@
       altCtaText?: string;
       altCtaUrl?: string;
       allowUpdates?: boolean;
+      allowPurchases?: boolean;
     }>(),
     {
       releases: () => [],
       status: 'eligible',
       abandoned: false,
       allowUpdates: true,
+      allowPurchases: false,
     }
   );
 
   // Computed: should we show the update button?
   const showUpdateCta = computed(() => {
     return (
-      props.allowUpdates && props.latestVersion && props.ctaUrl !== undefined
+      (props.ctaUrl ? props.allowPurchases : props.allowUpdates) &&
+      props.latestVersion &&
+      props.ctaUrl !== undefined
     );
   });
 
@@ -98,7 +104,7 @@
 <template>
   <div class="update">
     <div class="update-header">
-      <h2 class="text-xl font-semibold">{{ name }}</h2>
+      <h2 class="cp-h2">{{ name }}</h2>
 
       <div class="update-actions">
         <!-- Primary CTA -->
@@ -151,10 +157,16 @@
           </craft-button>
 
           <div slot="content">
-            <craft-action-item icon="clipboard" @click="copyHandle">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyHandle"
+            >
               {{ copyHandleLabel }}
             </craft-action-item>
-            <craft-action-item icon="clipboard" @click="copyPackage">
+            <craft-action-item
+              icon="custom-icons/clone-dashed"
+              @click="copyPackage"
+            >
               {{ copyPackageLabel }}
             </craft-action-item>
           </div>
@@ -164,12 +176,12 @@
 
     <!-- Abandoned Notice -->
     <blockquote v-if="abandoned" class="note">
-      <p>{{ statusText }}</p>
+      <p v-html="statusText"></p>
     </blockquote>
 
     <!-- Ineligible Notice (expired license, PHP issues, etc.) -->
     <blockquote v-else-if="status !== 'eligible'" class="note ineligible">
-      <p>{{ statusText }}</p>
+      <p v-html="statusText"></p>
     </blockquote>
 
     <!-- Releases -->

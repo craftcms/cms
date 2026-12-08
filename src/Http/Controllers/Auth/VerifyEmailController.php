@@ -44,7 +44,7 @@ readonly class VerifyEmailController extends AuthenticationController
             inertiaProps: [
                 'uid' => $uid,
                 'code' => $code,
-                'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/verify-email'),
+                'action' => $request->isCpRequest() ? route('craft.cp.verify-email.store') : action_url('users/verify-email'),
             ],
             data: [
                 'uid' => $uid,
@@ -53,11 +53,11 @@ readonly class VerifyEmailController extends AuthenticationController
         );
     }
 
-    public function store(Request $request, Users $users): Response|View
+    public function store(Request $request, Users $users): Response|View|InertiaResponse
     {
         $request->validate([
-            'code' => ['required'],
-            'uid' => ['required'],
+            'code' => ['required', 'string'],
+            'uid' => ['required', 'string'],
         ]);
 
         $user = $users->getUserByUid($request->input('uid'));
@@ -65,7 +65,7 @@ readonly class VerifyEmailController extends AuthenticationController
         abort_if(! $user, 400, 'Invalid user UUID: '.$request->input('uid'));
 
         /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->getAuthPasswordBroker());
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
         if (! $broker->tokenExists($user, $request->input('code'))) {
             return $this->processInvalidToken($request, $user);
         }
@@ -77,9 +77,10 @@ readonly class VerifyEmailController extends AuthenticationController
             try {
                 $users->verifyEmailForUser($user);
             } catch (InvalidElementException) {
-                return view('_special/emailtaken', [
-                    'email' => $user->unverifiedEmail,
-                ]);
+                return $this->renderViewWithFallback(
+                    inertiaComponent: 'auth/EmailTaken',
+                    data: ['email' => $user->unverifiedEmail],
+                );
             }
         } elseif ($pending) {
             // No unverified email so just get on with activating their account

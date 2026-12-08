@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\ProjectConfig\Events\ChangesApplied;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\Events\ItemAdded;
@@ -14,12 +19,19 @@ use CraftCms\Cms\ProjectConfig\Exceptions\BusyResourceException;
 use CraftCms\Cms\ProjectConfig\Exceptions\ReadonlyException;
 use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Str;
+use Illuminate\Cache\Events\RetrievingKey;
+use Illuminate\Cache\Events\RetrievingManyKeys;
+use Illuminate\Cache\Events\WritingKey;
+use Illuminate\Cache\Events\WritingManyKeys;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     Cache::lock(ProjectConfig::MUTEX_NAME)->forceRelease();
@@ -94,6 +106,135 @@ test('rebuild ignores readonly', function () {
     $projectConfig->rebuild();
 
     $projectConfig->readOnly = $readOnly;
+});
+
+it('keeps the public GraphQL token settings when rebuilding without a public schema', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, ['enabled' => true, 'expiryDate' => 1798731000]);
+    $projectConfig->saveModifiedConfigData();
+    DB::table(Table::GQLSCHEMAS)->where('isPublic', true)->delete();
+    Cms::config()->allowAdminChanges = false;
+    app()->forgetInstance(Gql::class);
+
+    $projectConfig->rebuild();
+
+    expect($projectConfig->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN))->toBe(['enabled' => true, 'expiryDate' => 1798731000]);
+});
+
+it('normalizes custom source conditions when rebuilding unless they depend on missing classes', function () {
+    $resolvable = [
+        'type' => 'custom',
+        'key' => 'custom:resolvable',
+        'label' => 'Resolvable',
+        'condition' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+            ],
+        ],
+    ];
+
+    $sources = [
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-rule',
+            'label' => 'Missing rule',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                    ['class' => 'Plugin\\Missing\\Rule', 'uid' => 'missing', 'value' => 'bar'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-nested-rule',
+            'label' => 'Missing nested rule',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    'operator' => 'or',
+                    'rules' => [
+                        ['operator' => 'and', 'rules' => [['class' => 'Plugin\\Missing\\Rule', 'uid' => 'missing']]],
+                        ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-rule-type',
+            'label' => 'Missing rule type',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'elementType' => Entry::class,
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'type' => '{"class":"Plugin\\\\Missing\\\\Rule"}', 'uid' => 'missing'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-element-type',
+            'label' => 'Missing element type',
+            'condition' => [
+                'class' => ElementCondition::class,
+                'elementType' => 'Plugin\\Missing\\Element',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:missing-builder-element-type',
+            'label' => 'Missing builder element type',
+            'condition' => [
+                'class' => ElementCondition::class,
+                'config' => '{"elementType":"Plugin\\\\Missing\\\\Element"}',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'custom',
+            'key' => 'custom:scalar-builder-config',
+            'label' => 'Scalar builder config',
+            'condition' => [
+                'class' => EntryCondition::class,
+                'config' => '1',
+                'conditionRules' => [
+                    ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+                ],
+            ],
+        ],
+    ];
+
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_ELEMENT_SOURCES, [Entry::class => [$resolvable, ...$sources]]);
+    $projectConfig->saveModifiedConfigData();
+
+    $projectConfig->rebuild();
+
+    $resolvable['condition'] = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'fieldContext' => 'global',
+        'forQuery' => false,
+        'conditionRules' => [
+            'operator' => 'and',
+            'rules' => [
+                ['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo'],
+            ],
+        ],
+    ];
+
+    expect($projectConfig->get(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class))->toEqual([$resolvable, ...$sources]);
 });
 
 test('get value', function (?string $path, bool $useExternal, mixed $expectedValue) {
@@ -172,6 +313,133 @@ it('loads descendant values over stale scalar ancestor rows', function (string $
 
     expect($projectConfig->get('legacyOverlap'))->toBe(['deep' => ['value' => 1]]);
 })->with(['string' => '"obsolete"', 'integer' => '1', 'boolean' => 'false']);
+
+/**
+ * Counts the cache reads or writes of the stored project config.
+ */
+function countStoredConfigCacheCalls(string ...$events): Closure
+{
+    $count = 0;
+    Event::listen($events, function (RetrievingKey|RetrievingManyKeys|WritingKey|WritingManyKeys $event) use (&$count) {
+        $keys = $event instanceof RetrievingKey || $event instanceof WritingKey ? [$event->key] : $event->keys;
+
+        if (array_filter($keys, fn (string $key) => str_starts_with($key, ProjectConfig::STORED_CACHE_KEY)) !== []) {
+            $count++;
+        }
+    });
+
+    return function () use (&$count): int {
+        return $count;
+    };
+}
+
+it('reads the keys nearly every request uses with one cache read', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->reset();
+    $projectConfig->get('system.name');
+    $projectConfig->reset();
+    $reads = countStoredConfigCacheCalls(RetrievingKey::class, RetrievingManyKeys::class);
+
+    expect($projectConfig->get('system.name'))->not->toBeNull()
+        ->and($projectConfig->get(ProjectConfig::PATH_USERS))->not->toBeNull()
+        ->and($reads())->toBe(1)
+        ->and($projectConfig->get(ProjectConfig::PATH_SITES))->toBe($projectConfig->get()[ProjectConfig::PATH_SITES])
+        ->and($reads())->toBe(3);
+});
+
+it('reloads a cached key after another process changes the config or the key is evicted', function (bool $evicted) {
+    $projectConfig = app(ProjectConfig::class);
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Before"']);
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+    $projectConfig->reset();
+    expect($projectConfig->get('laterRoot.value'))->toBe('Before');
+
+    DB::table(Table::PROJECTCONFIG)->where('path', 'laterRoot.value')->update(['value' => '"After"']);
+
+    if ($evicted) {
+        Cache::forget(ProjectConfig::STORED_CACHE_KEY.':laterRoot');
+    } else {
+        Info::fetch()->update(['configVersion' => Str::random(12)]);
+    }
+
+    $projectConfig->reset();
+
+    expect($projectConfig->get('laterRoot.value'))->toBe('After')
+        ->and($projectConfig->get()['laterRoot']['value'])->toBe('After');
+})->with(['config changed' => false, 'key evicted' => true]);
+
+it('reads the database once per request when the cache keeps nothing', function () {
+    config(['cache.stores.none' => ['driver' => 'null']]);
+    Cache::setDefaultDriver('none');
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->reset();
+    expect($projectConfig->get('system.name'))->not->toBeNull();
+
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Later"']);
+
+    expect($projectConfig->get('laterRoot.value'))->toBeNull()
+        ->and($projectConfig->get())->not->toHaveKey('laterRoot');
+});
+
+it('leaves writing the cache to the request that holds the rebuild lock', function () {
+    $projectConfig = app(ProjectConfig::class);
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Rebuilt"']);
+    Info::fetch()->update(['configVersion' => Str::random(12)]);
+    $projectConfig->reset();
+    $lock = Cache::lock(ProjectConfig::STORED_CACHE_KEY.':rebuild', 10);
+    $lock->get();
+
+    try {
+        expect($projectConfig->get('laterRoot.value'))->toBe('Rebuilt')
+            ->and(Cache::get(ProjectConfig::STORED_CACHE_KEY)['version'] ?? null)->not->toBe(Info::fetch()->configVersion);
+    } finally {
+        $lock->release();
+    }
+});
+
+it('reads the rebuilt config after another key is evicted', function () {
+    $projectConfig = app(ProjectConfig::class);
+    DB::table(Table::PROJECTCONFIG)->insert([
+        ['path' => 'firstRoot.value', 'value' => '"Before"'],
+        ['path' => 'secondRoot.value', 'value' => '"Second"'],
+    ]);
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+    $projectConfig->reset();
+    $projectConfig->get('firstRoot.value');
+    $projectConfig->reset();
+    expect($projectConfig->get('firstRoot.value'))->toBe('Before');
+
+    DB::table(Table::PROJECTCONFIG)->where('path', 'firstRoot.value')->update(['value' => '"After"']);
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY.':secondRoot');
+
+    expect($projectConfig->get('secondRoot.value'))->toBe('Second')
+        ->and($projectConfig->get('firstRoot.value'))->toBe('After')
+        ->and($projectConfig->get()['firstRoot']['value'])->toBe('After');
+});
+
+it('skips writing the cache when another request restored the evicted key', function () {
+    $projectConfig = app(ProjectConfig::class);
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Later"']);
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+    $projectConfig->reset();
+    $projectConfig->get('laterRoot.value');
+    $projectConfig->reset();
+    $key = ProjectConfig::STORED_CACHE_KEY.':laterRoot';
+    $entry = Cache::get($key);
+    Cache::forget($key);
+
+    // Another request writes the entry back while this one reads the database
+    DB::listen(function (QueryExecuted $query) use ($key, $entry) {
+        if (str_contains($query->sql, Table::PROJECTCONFIG) && ! Cache::has($key)) {
+            // Written to the store directly, so it isn't counted as this request's write
+            Cache::getStore()->forever($key, $entry);
+        }
+    });
+    $writes = countStoredConfigCacheCalls(WritingKey::class, WritingManyKeys::class);
+
+    expect($projectConfig->get('laterRoot.value'))->toBe('Later')
+        ->and($writes())->toBe(0);
+});
 
 it('replays forced external changes against the original config', function (bool $changed) {
     $original = ['value' => 'old'];
@@ -268,11 +536,14 @@ it('persists changes again after an outer transaction rolls back', function () {
     $pc->set('rollback-test', 'value');
     DB::beginTransaction();
     $pc->saveModifiedConfigData();
+    $pc->set('rollback-test-2', 'value');
+    $pc->saveModifiedConfigData();
     DB::rollBack();
 
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->exists())->toBeFalse();
-    $pc->saveModifiedConfigData();
-    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"');
+    $pc->writeYamlAutomatically(false)->flushChanges();
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"')
+        ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test-2')->value('value'))->toBe('"value"');
 });
 
 it('applies parent changes after processing descendants', function (array $incoming) {
@@ -287,6 +558,19 @@ it('applies parent changes after processing descendants', function (array $incom
     'updates' => [['test' => ['nested' => ['value' => 2, 'keep' => true], 'direct' => 2]]],
     'removals' => [['test' => ['nested' => ['keep' => true]]]],
 ]);
+
+it('fires parent handlers when a nested value creates the parent', function () {
+    $projectConfig = getFakeProjectConfig();
+    $handled = [];
+    $projectConfig->onAdd('demo', function (ConfigEvent $event) use (&$handled) {
+        $handled[] = [$event->oldValue, $event->newValue];
+    });
+
+    $projectConfig->set('demo.child.key', 1);
+
+    expect($handled)->toBe([[null, ['child' => ['key' => 1]]]])
+        ->and($projectConfig->get('demo'))->toBe(['child' => ['key' => 1]]);
+});
 
 it('ignores parent handlers for unrelated event types when applying sibling changes', function () {
     $incoming = ['test' => ['one' => ['value' => 2], 'two' => ['value' => 2]]];
@@ -412,3 +696,85 @@ it('starts each config application with fresh path claims', function (bool $fail
     expect($projectConfig->claimPath(ProjectConfig::PATH_FIELDS, true))->toBeTrue();
     expect(new ProjectConfig(Cms::config())->claimPath(ProjectConfig::PATH_FIELDS, true))->toBeTrue();
 })->with([false, true]);
+
+it('doesn’t regenerate the YAML files during or after another process’s change', function (bool $stale) {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'regenerate-race/project';
+    $file = config_path('craft/regenerate-race/project/project.yaml');
+    $projectConfig->get();
+    $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+
+    if ($stale) {
+        DB::table(Table::INFO)->update(['configVersion' => 'changed']);
+    } else {
+        expect($lock->get())->toBeTrue();
+    }
+
+    try {
+        expect($projectConfig->areChangesPending())->toBeFalse();
+        expect(fn () => $projectConfig->regenerateExternalConfig())->toThrow($stale ? StaleResourceException::class : BusyResourceException::class);
+        expect(File::exists($file))->toBeFalse();
+    } finally {
+        $lock->release();
+        File::deleteDirectory(config_path('craft/regenerate-race'));
+    }
+})->with(['while another process saves' => false, 'after another process saved' => true]);
+
+it('keeps other processes from changing the config while a save writes its YAML files', function () {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'flush-race/project';
+    $otherProcess = new ProjectConfig(Cms::config());
+    $otherChange = null;
+    Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
+        Date::setTestNow(now()->addSeconds(2));
+        $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e) => $e, false);
+    });
+
+    try {
+        $projectConfig->set('flushRace.value', 'Saved');
+        Date::setTestNow(now()->addSeconds(29));
+        $projectConfig->flush();
+    } finally {
+        File::deleteDirectory(config_path('craft/flush-race'));
+    }
+
+    expect($otherChange)->toBeInstanceOf(BusyResourceException::class);
+});
+
+it('doesn’t save over another process that took the lock after it expired', function (bool $regenerate) {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'expired-lock/project';
+    $projectConfig->set('expiredLock.value', 'Saved');
+    Date::setTestNow(now()->addSeconds(31));
+    $otherLock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+    expect($otherLock->get())->toBeTrue();
+
+    try {
+        $save = fn () => $regenerate ? $projectConfig->regenerateExternalConfig() : $projectConfig->flush();
+        expect($save)->toThrow(BusyResourceException::class);
+        expect($save)->toThrow(BusyResourceException::class);
+        expect(File::exists(config_path('craft/expired-lock/project/project.yaml')))->toBeFalse()
+            ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'expiredLock.value')->exists())->toBeFalse();
+    } finally {
+        $otherLock->release();
+        File::deleteDirectory(config_path('craft/expired-lock'));
+    }
+})->with(['flush' => false, 'regenerate' => true]);
+
+it('keeps a saved change when the YAML files can’t be written', function () {
+    $blocker = config_path('craft/flush-write-blocker');
+    File::ensureDirectoryExists(dirname($blocker));
+    File::put($blocker, '');
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'flush-write-blocker/project';
+
+    try {
+        $projectConfig->set('flushTest.value', 'Saved');
+        $projectConfig->flush();
+    } finally {
+        File::delete($blocker);
+    }
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'flushTest.value')->value('value'))->toBe('"Saved"')
+        ->and(Cache::get(ProjectConfig::FILE_ISSUES_CACHE_KEY))->toBeTrue();
+});

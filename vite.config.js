@@ -257,6 +257,15 @@ export default defineConfig(async ({mode}) => {
             'no-undef': 'off',
             'vue/require-default-prop': 'off',
             'typescript/no-explicit-any': 'off',
+            'no-restricted-properties': [
+              'error',
+              {
+                object: 'crypto',
+                property: 'randomUUID',
+                message:
+                  'Use uuid() from @/common/craft/strings; crypto.randomUUID() only exists in secure contexts.',
+              },
+            ],
           },
           globals: {
             Craft: 'readonly',
@@ -386,9 +395,20 @@ export default defineConfig(async ({mode}) => {
               'yii2-adapter/resources/js/**/*.browser.test.ts',
             ],
             browser: {
+              locators: {
+                // Vitest v4 compatibility: keep partial, case-insensitive locator matching.
+                // Remove after updating locators for full, case-sensitive matches.
+                // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+                // https://vitest.dev/guide/migration/#locators-are-strict-by-default
+                exact: false,
+              },
               enabled: true,
               headless: true,
-              provider: playwright?.(),
+              // Headless Chromium hides scrollbars; showing them lets tests
+              // measure the room classic scrollbars take, as on Windows.
+              provider: playwright?.({
+                launchOptions: {ignoreDefaultArgs: ['--hide-scrollbars']},
+              }),
               instances: [{browser: 'chromium'}],
             },
           },
@@ -400,7 +420,7 @@ export default defineConfig(async ({mode}) => {
       emptyOutDir: true,
       rollupOptions: {
         // App builds drop entry exports by default, which would empty the
-        // `vue.ts`/`cp-module.ts`/`garnish.ts` entries that plugin bundles
+        // `vue.ts`/`inertia.ts`/`cp-module.ts`/`garnish.ts` entries that plugin bundles
         // import through the import map.
         preserveEntrySignatures: 'exports-only',
       },
@@ -482,6 +502,7 @@ export default defineConfig(async ({mode}) => {
                   'yii2-adapter/resources/js/element-editor.ts',
                   'resources/js/cp-module.ts',
                   'resources/js/garnish.ts',
+                  'resources/js/inertia.ts',
                   'resources/js/legacy.ts',
                   'resources/js/uploads.ts',
                   'resources/js/vue.ts',

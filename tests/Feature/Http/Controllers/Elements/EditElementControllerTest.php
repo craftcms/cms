@@ -92,7 +92,7 @@ beforeEach(function () {
         'handle' => 'news',
         'enableVersioning' => true,
     ]);
-    $this->volume = Volume::factory()->create(['fs' => 'edit-element-controller-test']);
+    $this->volume = Volume::factory()->create(['disk' => 'edit-element-controller-test']);
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
@@ -346,7 +346,7 @@ it('prevalidates enabled live elements and returns an error summary', function (
         ->assertJson(fn (AssertableJson $json) => $json
             ->where('action', 'elements/save')
             ->where('errorSummary', fn (?string $summary) => is_string($summary)
-                && str_contains($summary, 'The title field is required.')
+                && str_contains($summary, 'The Title field is required.')
                 && str_contains($summary, 'field-error-key'))
             ->etc()
         );

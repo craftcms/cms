@@ -13,7 +13,9 @@ import GroupNode from './GroupNode.vue';
 import ScopeNode from './ScopeNode.vue';
 import LightswitchControl from './LightswitchControl.vue';
 import MoneyControl from './MoneyControl.vue';
+import NumberControl from './NumberControl.vue';
 import LinkControl from './LinkControl.vue';
+import RangeControl from './RangeControl.vue';
 import TextControl from './TextControl.vue';
 import TextareaControl from './TextareaControl.vue';
 import IconPickerControl from './IconPickerControl.vue';
@@ -33,6 +35,7 @@ import SlugControl from './SlugControl.vue';
 import HiddenControl from './HiddenControl.vue';
 import HiddenFieldNode from './HiddenFieldNode.vue';
 import LineBreakNode from './LineBreakNode.vue';
+import OutletNode from './OutletNode.vue';
 import SeparatorNode from './SeparatorNode.vue';
 import './content-block-input';
 
@@ -57,6 +60,7 @@ const lazyControls = {
   FieldLayoutDesignerControl: () => import('./FieldLayoutDesignerControl.vue'),
   NestedElementBlocksControl: () =>
     import('./nested-elements/NestedElementBlocksControl.vue'),
+  ElementIndexNode: () => import('./element-index/ElementIndexNode.vue'),
   NestedElementsControl: () =>
     import('./nested-elements/NestedElementsControl.vue'),
 };
@@ -79,6 +83,7 @@ export function registerUiComponents(
   components.register('craft:callout', CalloutNode);
   components.register('craft:heading', HeadingNode);
   components.register('craft:line-break', LineBreakNode);
+  components.register('craft:outlet', OutletNode);
   components.register('craft:separator', SeparatorNode);
   components.register('craft:handle', HandleControl);
   components.register('craft:slug', SlugControl);
@@ -94,8 +99,8 @@ export function registerUiComponents(
     'craft:condition-builder',
     lazyControls.ConditionBuilderControl
   );
-  components.register('craft:number', TextControl);
-  components.register('craft:range', TextControl);
+  components.register('craft:number', NumberControl);
+  components.register('craft:range', RangeControl);
   components.register('craft:date', TextControl);
   components.register('craft:date-time', DateTimeControl);
   components.register('craft:time', TextControl);
@@ -137,5 +142,6 @@ export function registerUiComponents(
     'craft:nested-elements',
     lazyControls.NestedElementsControl
   );
+  components.register('craft:element-index', lazyControls.ElementIndexNode);
   components.register('craft:content-block', ContentBlockControl);
 }

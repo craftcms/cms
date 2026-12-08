@@ -19,7 +19,6 @@ use CraftCms\Cms\Support\Facades\EntryTypes as EntryTypesFacade;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\User\Elements\User;
 use Inertia\Testing\AssertableInertia;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
@@ -29,7 +28,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 
     $this->edition = Edition::get();
-    $this->tempAssetUploadDisk = Cms::config()->tempAssetUploadDisk;
+    $this->tempAssetUploadDisk = Cms::config()->assets->tempUploadDisk;
     $this->entryType = EntryType::factory()->create();
     $this->section = Section::factory()->withEntryTypes($this->entryType)->create([
         'handle' => 'news',
@@ -38,7 +37,7 @@ beforeEach(function () {
 
 afterEach(function () {
     Edition::set($this->edition);
-    Cms::config()->tempAssetUploadDisk = $this->tempAssetUploadDisk;
+    Cms::config()->assets->tempUploadDisk = $this->tempAssetUploadDisk;
 });
 
 it('returns redirect responses returned by the element request for id routes', function () {
@@ -80,14 +79,21 @@ it('redirects to non-standard control panel edit urls', function () {
         ->assertRedirect($entry->getCpEditUrl());
 });
 
-it('aborts when the element has no control panel edit url', function () {
+it('returns not found when the element does not exist', function (string $path) {
+    get(cp_url($path))->assertNotFound();
+})->with([
+    'id' => 'edit/999999',
+    'uid' => 'edit/00000000-0000-0000-0000-000000000000',
+]);
+
+it('returns not found when the element has no control panel edit url', function () {
     config()->set('filesystems.disks.element-redirect-temp-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/element-redirect-controller/temp-disk'),
     ]);
-    Cms::config()->tempAssetUploadDisk = 'element-redirect-temp-disk';
+    Cms::config()->assets->tempUploadDisk = 'element-redirect-temp-disk';
 
-    $volume = Volume::factory()->create(['fs' => 'element-redirect-temp-disk']);
+    $volume = Volume::factory()->create(['disk' => 'element-redirect-temp-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $volume->id,
@@ -96,10 +102,7 @@ it('aborts when the element has no control panel edit url', function () {
         'uploaderId' => auth()->id(),
     ]);
 
-    $this->withoutExceptionHandling();
-
-    expect(fn () => get(cp_url("edit/$asset->id-test")))
-        ->toThrow(HttpException::class, 'The element doesn’t have an edit page.');
+    get(cp_url("edit/$asset->id-test"))->assertNotFound();
 });
 
 it('renders the entry editor for standard control panel edit urls', function () {

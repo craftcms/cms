@@ -279,6 +279,10 @@
       source.label = String(valueAt(values, change.path) ?? '');
     }
 
+    if (leaf === 'enabled' && change.path.at(-2) === source.key) {
+      source.enabled = valueAt(values, change.path);
+    }
+
     if (leaf === 'attr' && change.path.at(-2) === 'defaultSort' && source.key) {
       const dir = defaultSortDir(
         source,
@@ -543,7 +547,10 @@
   function isEnabled(source: SourceRow): boolean {
     if (source.type !== 'native') return true;
 
-    const enabled = settingsFor(source).enabled;
+    const enabled =
+      source.enabled !== undefined
+        ? source.enabled
+        : settingsFor(source).enabled;
 
     return !(
       enabled === false ||
@@ -621,6 +628,7 @@
     width="5xl"
     height="40rem"
     resizable
+    storage-key="CustomizeSourcesModal.size"
     @close="emit('close')"
     @submit="save"
   >
@@ -674,6 +682,12 @@
             :item-id="sourceId"
             :label="(source) => source.label"
             :sublabel="(source) => source.handle"
+            :status="
+              (source) =>
+                isEnabled(source)
+                  ? null
+                  : {status: 'disabled', label: t('Disabled')}
+            "
             :item-type="(source) => source.type"
             :selected="selectedKey"
             :disabled="(source) => !source.key"
@@ -716,7 +730,7 @@
           @back="showScreen('sources')"
         >
           <div ref="settingsPane">
-            <template v-for="source in sources" :key="source.key">
+            <template v-for="source in sources" :key="source.key ?? undefined">
               <craft-field-group
                 v-if="source.mounted && source.ui && source.key"
                 v-show="source.key === selectedKey"

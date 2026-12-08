@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Queue;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Claim;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\Models\JobProgress as JobProgressModel;
 use CraftCms\Cms\Support\Query;
@@ -32,12 +33,12 @@ readonly class JobProgress
         $this->upsertJob($uid, $status, [
             'progress' => 0,
             'description' => $description,
-            'delay' => $delay,
+            'delay' => $status === JobStatus::Delayed ? $delay : null,
             'error' => null,
             'dateFailed' => null,
             'dateCompleted' => null,
             'progressLabel' => null,
-        ], reactivate: true);
+        ], restart: true);
     }
 
     public function processing(string $uid): void
@@ -103,7 +104,7 @@ readonly class JobProgress
     public function jobsQuery(): Builder
     {
         $delay = match (DB::connection()->getDriverName()) {
-            'mysql' => 'GREATEST(?, UNIX_TIMESTAMP(dateCreated) + delay)',
+            'mysql', 'mariadb' => 'GREATEST(?, UNIX_TIMESTAMP(dateCreated) + delay)',
             'pgsql' => 'GREATEST(?, EXTRACT(EPOCH FROM "dateCreated") + delay)',
             'sqlite' => 'MAX(?, CAST(strftime(\'%s\', dateCreated) AS INTEGER) + delay)',
             default => throw new RuntimeException('Unsupported database driver: '.DB::connection()->getDriverName()),
@@ -196,14 +197,40 @@ readonly class JobProgress
         return $this->getByStatus(JobStatus::Failed);
     }
 
+    /**
+     * Returns whether a worker is running a job.
+     *
+     * Jobs reserved for longer than the longest `retry_after` of any queue connection, and at least
+     * 360 seconds, don't count. Their worker died without reporting back, and the queue gives those
+     * jobs to another worker. Drivers such as SQS have no `retry_after` and redeliver jobs after the
+     * queue's visibility timeout, so set `retry_after` on those connections to that timeout.
+     */
     public function hasReservedJobs(): bool
     {
-        return JobProgressModel::query()->where('status', JobStatus::Reserved)->exists();
+        return $this->reservedClaim()->whereClaimed(JobProgressModel::query())->exists();
     }
 
+    private function reservedClaim(): Claim
+    {
+        /** @var array<string, array<string, mixed>> $connections */
+        $connections = config('queue.connections', []);
+        $retryAfter = max([360, ...array_map(fn (array $connection): int => (int) ($connection['retry_after'] ?? 0), $connections)]);
+
+        return new Claim('status', JobStatus::Reserved, JobStatus::Pending, ttl: $retryAfter);
+    }
+
+    /**
+     * Returns whether any job is waiting for a worker, including delayed jobs whose delay has passed.
+     */
     public function hasPendingJobs(): bool
     {
-        return JobProgressModel::query()->where('status', JobStatus::Pending)->exists();
+        return JobProgressModel::query()
+            ->where(fn (Builder $query) => $query
+                ->where('status', JobStatus::Pending)
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('status', JobStatus::Delayed)
+                    ->availableBy(now())))
+            ->exists();
     }
 
     public function delete(string $uid): void
@@ -216,15 +243,10 @@ readonly class JobProgress
     public function clear(): void
     {
         JobProgressModel::query()
-            ->whereIn('status', [
-                JobStatus::Pending->value,
-                JobStatus::Reserved->value,
-                JobStatus::Delayed->value,
-                JobStatus::Failed->value,
-            ])
+            ->whereIn('status', $this->statusesThatCanTransitionTo(JobStatus::Cancelled))
             ->update(['status' => JobStatus::Cancelled->value]);
 
-        $queueNames = array_unique([Cms::config()->queueName, Cms::config()->lowPriorityQueueName]);
+        $queueNames = array_unique([Cms::config()->queue->name, Cms::config()->queue->lowPriorityName]);
         $failer = app('queue.failer');
 
         foreach ($queueNames as $queueName) {
@@ -262,7 +284,7 @@ readonly class JobProgress
     {
         JobProgressModel::query()
             ->where('uid', $uid)
-            ->where('status', '!=', JobStatus::Cancelled->value)
+            ->whereIn('status', $this->statusesThatCanTransitionTo($status))
             ->update([
                 'status' => $status->value,
                 'dateUpdated' => Query::prepareDateForDb(now()),
@@ -289,7 +311,21 @@ readonly class JobProgress
     }
 
     /**
+     * @return list<int>
+     */
+    private function statusesThatCanTransitionTo(JobStatus $status): array
+    {
+        return array_values(array_map(
+            fn (JobStatus $from): int => $from->value,
+            array_filter(JobStatus::cases(), fn (JobStatus $from): bool => $from->canTransitionTo($status)),
+        ));
+    }
+
+    /**
      * Upserts a job entry.
+     *
+     * An existing entry only changes when its status can transition to the given one,
+     * unless `$restart` is set because the job was queued or retried.
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -297,7 +333,7 @@ readonly class JobProgress
         string $uid,
         JobStatus $status,
         array $attributes = [],
-        bool $reactivate = false,
+        bool $restart = false,
     ): void {
         $query = JobProgressModel::query();
         $connection = DB::connection($query->getModel()->getConnectionName());
@@ -305,17 +341,17 @@ readonly class JobProgress
         $table = $grammar->wrapTable($query->getModel()->getTable());
         $updates = [...array_keys($attributes), 'dateUpdated', 'status'];
 
-        if (! $reactivate) {
-            $updates = array_combine($updates, array_map(function (string $column) use ($connection, $grammar, $table): Expression {
+        if (! $restart) {
+            $fromStatuses = implode(', ', $this->statusesThatCanTransitionTo($status));
+            $updates = array_combine($updates, array_map(function (string $column) use ($connection, $grammar, $table, $fromStatuses): Expression {
                 $column = $grammar->wrap($column);
                 $incoming = match ($connection->getDriverName()) {
                     'mysql', 'mariadb' => $connection->getConfig('use_upsert_alias') ? "laravel_upsert_alias.$column" : "VALUES($column)",
                     'pgsql', 'sqlite' => "excluded.$column",
                     default => throw new RuntimeException('Unsupported database driver: '.$connection->getDriverName()),
                 };
-                $cancelled = JobStatus::Cancelled->value;
 
-                return DB::raw("CASE WHEN $table.status = $cancelled THEN $table.$column ELSE $incoming END");
+                return DB::raw("CASE WHEN $table.status IN ($fromStatuses) THEN $incoming ELSE $table.$column END");
             }, $updates));
         }
 

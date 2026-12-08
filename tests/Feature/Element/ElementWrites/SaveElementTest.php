@@ -5,12 +5,14 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementLifecyclePropagated;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\PropagateElements;
 use CraftCms\Cms\Element\Operations\ElementCanonicalChanges;
 use CraftCms\Cms\Element\Operations\ElementDuplicates;
 use CraftCms\Cms\Element\Operations\ElementWrites;
@@ -21,6 +23,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Date;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -29,12 +32,16 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\TestClasses\TestEntryWithAfterValidate;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\DependencyAwareCache\Dependency\AnyDependency;
+use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -426,6 +433,10 @@ it('saves a new localized element across all supported sites', function (bool $r
     foreach (DB::table(Table::ELEMENTS_SITES)->where('elementId', $element->id)->get() as $record) {
         expect(json_decode($record->content, true)['generated'])->toBe("Localized element $record->siteId");
     }
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where('elementId', $element->id)->pluck('uid')->unique())
+        ->toHaveCount(2)
+        ->each->toBeUuid();
 })->with(['ordinary' => false, 'reentrant' => true]);
 
 it('preserves the save exception when the database has rolled back the entire transaction', function () {
@@ -638,3 +649,269 @@ it('keeps missing field values on every site when the element is saved', functio
         $secondSite->id => '<p>Corps français</p>',
     ]);
 })->with(['changed content only' => false, 'all content' => true]);
+
+it('invalidates each cache tag once per save, including the revisions it creates', function () {
+    actingAs(User::findOne());
+
+    $section = Section::factory()->create(['enableVersioning' => true]);
+    $entry = Entry::find()->id(EntryModel::factory()->forSection($section)->create()->id)->status(null)->one();
+
+    $invalidations = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+        $invalidations[] = (array) $event->tags;
+    });
+
+    $this->travel(1)->minutes();
+    $entry->title = 'Changed';
+
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue();
+
+    $revisionIds = Entry::find()->revisionOf($entry)->status(null)->ids();
+
+    expect($revisionIds)->toHaveCount(2)
+        ->and($invalidations)->toHaveCount(1)
+        ->and($invalidations[0])->toEqualCanonicalizing([
+            'element::'.Entry::class.'::*',
+            "element::$entry->id",
+            "element::$revisionIds[0]",
+            "element::$revisionIds[1]",
+            'element::'.Entry::class.'::revisions',
+            'element::'.Entry::class."::entryType:$entry->typeId",
+            'element::'.Entry::class."::section:$section->id",
+        ]);
+});
+
+it('invalidates a save’s caches before ElementSaved fires, so its listeners read fresh cached queries', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
+
+    expect(Entry::find()->id($entry->id)->cache()->one()->title)->toBe('Old title');
+
+    $invalidated = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+        array_push($invalidated, ...(array) $event->tags);
+    });
+
+    $titlesInListener = [];
+    $invalidatedInListener = [];
+    Event::listen(function (ElementSaved $event) use ($entry, &$titlesInListener, &$invalidated, &$invalidatedInListener) {
+        if ($event->element->id === $entry->id) {
+            $titlesInListener[] = Entry::find()->id($entry->id)->cache()->one()->title;
+            $invalidatedInListener[] = in_array("element::$entry->id", $invalidated, true);
+        }
+    });
+
+    $entry->title = 'New title';
+
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue()
+        ->and($titlesInListener)->toBe(['New title'])
+        ->and($invalidatedInListener)->toBe([true])
+        ->and(Entry::find()->id($entry->id)->cache()->one()->title)->toBe('New title');
+});
+
+it('invalidates a save’s caches once an enclosing transaction commits', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
+    $outerLevel = DB::transactionLevel();
+
+    $invalidations = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+        $invalidations[] = ['level' => DB::transactionLevel(), 'tags' => (array) $event->tags];
+    });
+
+    DB::beginTransaction();
+    $entry->title = 'New title';
+
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue()
+        ->and($invalidations)->toBe([]);
+
+    DB::commit();
+
+    expect($invalidations)->toHaveCount(1)
+        ->and($invalidations[0]['level'])->toBe($outerLevel)
+        ->and($invalidations[0]['tags'])->toContain("element::$entry->id");
+});
+
+it('bypasses queries cached with a composite dependency while any tags are pending', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
+    $cachedTitle = fn (): string => Entry::find()->id($entry->id)
+        ->cache(3600, new AnyDependency([new TagDependency(['element::'.User::class])]))
+        ->one()->title;
+
+    expect($cachedTitle())->toBe('Old title');
+
+    DB::beginTransaction();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->update(['title' => 'New title']);
+    app(ElementCaches::class)->invalidateForElementType(User::class);
+
+    expect($cachedTitle())->toBe('New title');
+
+    DB::rollBack();
+});
+
+it('keeps a save’s caches pending when an enclosing transaction rolls back', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
+    $cachedTitle = fn (): string => Entry::find()->id($entry->id)->cache()->one()->title;
+
+    expect($cachedTitle())->toBe('Old title');
+
+    $invalidated = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+        array_push($invalidated, ...(array) $event->tags);
+    });
+
+    DB::beginTransaction();
+    $entry->title = 'New title';
+
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue()
+        ->and($cachedTitle())->toBe('New title')
+        ->and($invalidated)->toBe([]);
+
+    DB::rollBack();
+
+    expect($cachedTitle())->toBe('Old title')
+        ->and($invalidated)->toBe([]);
+
+    app()->terminate();
+
+    expect($invalidated)->toContain("element::$entry->id");
+});
+
+it('invalidates each element’s caches before its ElementSaved fires during bulk resaves', function () {
+    $entries = [
+        EntryModel::factory()->createElement(),
+        EntryModel::factory()->createElement(),
+    ];
+    $ids = array_map(fn (Entry $entry) => $entry->id, $entries);
+
+    $invalidated = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+        array_push($invalidated, ...(array) $event->tags);
+    });
+
+    $invalidatedInListeners = [];
+    Event::listen(function (ElementSaved $event) use ($ids, &$invalidated, &$invalidatedInListeners) {
+        if (in_array($event->element->id, $ids, true)) {
+            $invalidatedInListeners[$event->element->id] = in_array("element::{$event->element->id}", $invalidated, true);
+        }
+    });
+
+    app(ElementWrites::class)->resaveElements(Entry::find()->id($ids));
+
+    expect($invalidatedInListeners)->toEqual(array_fill_keys($ids, true));
+});
+
+dataset('archived or trashed entries', [
+    'archived' => function (Entry $entry): Entry {
+        $entry->archived = true;
+        expect(app(ElementWrites::class)->saveElement($entry, propagate: false))->toBeTrue();
+
+        return $entry;
+    },
+    'trashed' => function (Entry $entry): Entry {
+        Elements::deleteElement($entry);
+
+        return Entry::find()->id($entry->id)->trashed()->one();
+    },
+]);
+
+function createEntryInTwoSites(): array
+{
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create(['titleTranslationMethod' => TranslationMethod::None->value]);
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Original']);
+    expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue();
+
+    return [$entry, $otherSite->id];
+}
+
+it('updates the other site’s copy of an archived or trashed entry', function (Closure $leaveEntry, Closure $updateOtherSite) {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+
+    $entry = $leaveEntry($entry);
+    $entry->title = 'Changed';
+    $updateOtherSite($entry, $otherSiteId);
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->pluck('title')->all())
+        ->toBe(['Changed']);
+})->with('archived or trashed entries')->with([
+    'saved' => function (Entry $entry): void {
+        expect(app(ElementWrites::class)->saveElement($entry))->toBeTrue();
+    },
+    'propagated' => function (Entry $entry, int $siteId): void {
+        app(ElementWrites::class)->propagateElement($entry, $siteId);
+    },
+]);
+
+it('propagates an archived or trashed entry in bulk', function (Closure $leaveEntry) {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+    $siteRows = fn () => DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId]);
+    $siteSettingsId = $siteRows()->value('id');
+
+    $entry = $leaveEntry($entry);
+    $criteria = ['id' => $entry->id, 'status' => null, 'archived' => $entry->archived, 'trashed' => null];
+    $this->writes->propagateElements(Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null), $otherSiteId);
+    new PropagateElements(elementType: Entry::class, criteria: $criteria, siteId: $otherSiteId)->handle();
+
+    expect($siteRows()->pluck('id')->all())->toBe([$siteSettingsId]);
+
+    $siteRows()->delete();
+    $this->writes->propagateElements(Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null), $otherSiteId);
+
+    expect($siteRows()->count())->toBe(1);
+})->with('archived or trashed entries');
+
+it('keeps the other site’s content in revisions of an archived or trashed entry', function (Closure $leaveEntry) {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create(['titleTranslationMethod' => TranslationMethod::Site->value]);
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($otherSite)->create(['enableVersioning' => true]);
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Primary']);
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $otherSiteEntry = Entry::find()->id($entry->id)->siteId($otherSite->id)->one();
+    $otherSiteEntry->title = 'Other site';
+    expect($this->writes->saveElement($otherSiteEntry))->toBeTrue();
+
+    DB::table(Table::ELEMENTS)
+        ->where('canonicalId', $entry->id)
+        ->whereNotNull('revisionId')
+        ->update(['dateCreated' => '2000-01-01 00:00:00']);
+
+    $entry = $leaveEntry(Entry::find()->id($entry->id)->one());
+    $entry->title = 'Primary changed';
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $revisionId = DB::table(Table::ELEMENTS)
+        ->where('canonicalId', $entry->id)
+        ->whereNotNull('revisionId')
+        ->max('id');
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $revisionId, 'siteId' => $otherSite->id])->value('title'))
+        ->toBe('Other site');
+})->with('archived or trashed entries');
+
+it('updates the other site’s copy when it’s disabled for its site', function () {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+    $entry->setEnabledForSite([Sites::getPrimarySite()->id => true, $otherSiteId => false]);
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $entry->title = 'Changed';
+    expect($this->writes->saveElement($entry))->toBeTrue();
+
+    $siteRows = DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->get();
+    expect($siteRows)->toHaveCount(1)
+        ->and($siteRows[0]->title)->toBe('Changed')
+        ->and((bool) $siteRows[0]->enabled)->toBeFalse();
+});
+
+it('updates the other site’s copy when propagating an entry with an unsaved archived state', function () {
+    [$entry, $otherSiteId] = createEntryInTwoSites();
+
+    $entry->archived = true;
+    $entry->title = 'Changed';
+    $this->writes->propagateElement($entry, $otherSiteId);
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId])->pluck('title')->all())
+        ->toBe(['Changed']);
+});

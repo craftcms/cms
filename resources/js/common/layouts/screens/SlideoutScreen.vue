@@ -38,7 +38,7 @@
     useScreenPageProps,
     useScreenPropsStore,
   } from '@/common/composables/screen';
-  import {useSlideout} from '@/common/slideouts/useSlideout';
+  import {slideoutTitleId, useSlideout} from '@/common/slideouts/useSlideout';
   import type {FormSaveOptions} from '@/common/types';
   import type {ScreenProps, ScreenSlots} from './types';
   import {useScreenRegions} from './useScreenRegions';
@@ -102,6 +102,10 @@
   const chrome = computed(() => pageProps() as ScreenPageProps);
 
   const title = computed(() => props.value.title?.trim() || chrome.value.title);
+  // The panel names its dialog after the title, and focuses it on open.
+  const titleId = computed(() =>
+    slideout ? slideoutTitleId(slideout.instance.containerId) : undefined
+  );
   const editUrl = computed(
     () => props.value.editUrl || chrome.value.screen?.editUrl || null
   );
@@ -119,8 +123,8 @@
   // Slot presence isn't reactive, so the template calls these on each render.
   const regions = useScreenRegions(slots, registry, panels);
 
-  // The Save menu's entries. "Save and continue editing" keeps the panel open:
-  // in a slideout that's what `redirect: false` means.
+  // "Save and continue editing" keeps the panel open: in a slideout that's
+  // what `redirect: false` means.
   function saveWithOptions(options?: FormSaveOptions): void {
     emit('save', options);
     store?.save(options);
@@ -228,7 +232,7 @@
               {{ t('Back') }}
             </craft-button>
             <div class="slideout-screen__heading flex gap-md items-center">
-              <h2 class="slideout-screen__title">{{ title }}</h2>
+              <h2 :id="titleId" class="slideout-screen__title">{{ title }}</h2>
               <LayoutSlotOutlet name="content-toolbar-meta">
                 <slot name="content-toolbar-meta"></slot>
               </LayoutSlotOutlet>
@@ -248,6 +252,17 @@
             <LayoutSlotOutlet name="content-actions">
               <slot name="content-actions"></slot>
             </LayoutSlotOutlet>
+
+            <!-- Sets the screen's actions apart from the panel's own. -->
+            <span
+              v-if="
+                (regions.has('content-toolbar-actions') ||
+                  regions.has('content-actions')) &&
+                (editUrl || !slideout?.coversPreviewEditor)
+              "
+              class="slideout-screen__separator"
+              aria-hidden="true"
+            ></span>
 
             <template v-if="editUrl">
               <craft-button
@@ -360,12 +375,14 @@
       </LayoutSlotOutlet>
     </div>
 
+    <!-- The Save menu offers only "Save and continue editing". The page's
+      alternate saves, such as "Save and add another", go to another page,
+      which a slideout can't. -->
     <footer v-if="!props.hideFooter" class="slideout-screen__footer">
       <ContentFooter
         :read-only="readOnly"
         :form="form"
         :default-form-actions="props.defaultFormActions ?? DEFAULT_FORM_ACTIONS"
-        :form-actions="props.formActions"
         :form-additional-actions="props.formAdditionalActions"
         :form-additional-buttons="props.formAdditionalButtons"
         :full-page-form="canSave && !props.saveDisabled"
@@ -410,7 +427,7 @@
 
   .slideout-screen__header {
     border-block-end: 1px solid var(--c-color-border-quiet);
-    min-height: var(--cp-header-height);
+    min-height: calc(var(--cp-header-height) + 1px);
     display: grid;
     align-items: center;
   }
@@ -434,6 +451,14 @@
     --_link-min-width: calc(24px + var(--c-spacing-sm));
 
     flex-shrink: 0;
+  }
+
+  .slideout-screen__separator {
+    align-self: center;
+    width: 1px;
+    height: 1rem;
+    margin-inline: var(--c-spacing-sm);
+    background: var(--c-color-border-quiet);
   }
 
   .slideout-screen__toolbar {
@@ -462,8 +487,8 @@
     display: grid;
     align-content: center;
     border-block-start: 1px solid var(--c-color-border-quiet);
-    padding-block: var(--c-spacing-md);
+    padding-block: var(--c-spacing-sm);
     padding-inline: var(--cp-container-padding);
-    min-height: var(--cp-footer-height);
+    min-height: calc(var(--cp-footer-height) + 1px);
   }
 </style>

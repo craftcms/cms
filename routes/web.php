@@ -20,40 +20,41 @@ use Illuminate\Support\Facades\Route;
 $routes = app(CraftRoutes::class);
 
 if (Edition::get()->registersFrontendUserRoutes()) {
-    if (Cms::config()->getLoginPath() !== false) {
+    if (Cms::config()->routing->getLoginPath() !== false) {
         Route::allowDuringMaintenance()->get(CpAuthPath::TwoFactorChallenge->value, [TwoFactorAuthenticationController::class, 'showForm']);
     }
 
     /*
      * These paths can be localized per site, so a route is registered for every
-     * site's value. Changing them or the sites requires re-running `route:cache`
-     * on installs that cache routes.
+     * site's value. Changing them requires re-running `route:cache` on installs
+     * that cache routes.
      */
     if (Cms::isInstalled()) {
         foreach ($routes->localizedConfigPaths('getLoginPath') as $path) {
             Route::allowDuringMaintenance()->get($path, [LoginController::class, 'showLogin']);
             Route::allowDuringMaintenance()->post($path, [LoginController::class, 'attemptLogin'])
-                ->middleware('throttle:'.LoginRateLimiter::NAME);
+                ->middleware('throttle:'.LoginRateLimiter::NAME)
+                ->allowDuring2faSetup();
         }
 
         foreach ($routes->localizedConfigPaths('getVerifyEmailPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [VerifyEmailController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [VerifyEmailController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [VerifyEmailController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [VerifyEmailController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getSetPasswordPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [SetPasswordController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [SetPasswordController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [SetPasswordController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [SetPasswordController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getLogoutPath') as $path) {
-            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout']);
+            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout'])->allowDuring2faSetup();
         }
     }
 }
 
 if (OAuth::isAvailable()) {
-    Route::allowDuringMaintenance()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
+    Route::allowDuringMaintenance()->allowDuring2faSetup()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
         Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->name('oauth.redirect');
         Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 
@@ -63,9 +64,9 @@ if (OAuth::isAvailable()) {
     });
 }
 
-if (! is_null(Cms::config()->setPasswordRequestPath)) {
-    Route::allowDuringMaintenance()->get('.well-known/change-password', function (Sites $sites) {
-        $uri = Cms::config()->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
+if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
+    Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites) {
+        $uri = Cms::config()->routing->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
 
         abort_if(is_null($uri), 404);
 
@@ -74,7 +75,7 @@ if (! is_null(Cms::config()->setPasswordRequestPath)) {
 }
 
 // Signals support for passkeys without leaking the CP URL, per https://www.w3.org/TR/passkey-endpoints/.
-Route::get('.well-known/passkey-endpoints', fn () => new JsonResponse((object) []));
+Route::rootOnly()->get('.well-known/passkey-endpoints', fn () => new JsonResponse((object) []));
 
 // Route::fallback() only registers GET/HEAD by default
 Route::any('{fallbackPlaceholder}', SiteRouteController::class)

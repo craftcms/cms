@@ -68,6 +68,8 @@
       component: ElementActivityTimeline,
       headerActionsComponent: ElementActivityTimelineActions,
       order: 10,
+      // Its events scroll above the comment box, which stays put.
+      scrollsItself: true,
       visible: (payload) => payload.activityTimelineUrl !== null,
       props: ({payload, active, refreshToken}) => ({
         payload,
@@ -155,8 +157,10 @@
     :key="panel.id"
     :label="panel.label"
     :icon="panel.icon"
+    :icon-svg="panel.iconSvg"
     :order="panel.order"
     :status="panel.status?.(payload) ?? null"
+    :scrolls-itself="panel.scrollsItself"
   >
     <component
       :is="panel.component"

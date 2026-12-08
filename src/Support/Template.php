@@ -41,6 +41,16 @@ class Template
     /** @var array<string, mixed> */
     protected static array $_fallbacks = [];
 
+    /**
+     * Forgets the preloaded fallback variables, such as singles, so a long-lived worker doesn't keep them between requests.
+     *
+     * @internal
+     */
+    public static function forgetFallbacks(): void
+    {
+        self::$_fallbacks = [];
+    }
+
     /** @param array<string, mixed> $context */
     public static function resolveVariable(string $name, array $context, bool $strict, int $lineno = -1, ?Source $source = null): mixed
     {
@@ -328,7 +338,7 @@ class Template
     /** @return array{Paginate, list<mixed>} */
     public static function paginateQuery(Builder $query): array
     {
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $perPage = $query->getLimit() ?: ($query instanceof EloquentBuilder ? $query->getModel()->getPerPage() : 100);
         $paginator = $query->paginate($perPage, ['*'], $pageParam);
 

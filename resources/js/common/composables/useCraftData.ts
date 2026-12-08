@@ -2,6 +2,7 @@ import {computed, type Ref} from 'vue';
 import {toRefs} from '@vueuse/core';
 import {usePage} from '@inertiajs/vue3';
 import type {BreadcrumbItem} from '@/common/types';
+import type {CreatableSection} from '@/modules/elements/composables/useCreatableEntryTypes';
 
 export interface CpUser {
   username: string | null;
@@ -12,6 +13,8 @@ export interface CpUser {
   photoColors: [string, string];
   name: string | null;
   admin: boolean;
+  /** The "Use shapes to represent statuses" accessibility preference. */
+  useShapes: boolean;
   /** The "Underline links" accessibility preference. */
   underlineLinks: boolean;
   /** Whether the user can use the AI assistant, and it can run. */
@@ -22,8 +25,12 @@ export interface CpUser {
   aiGuidanceUrl: string | null;
   /** The same utility’s Skills page, if the user can use it. */
   aiSkillsUrl: string | null;
+  /** Whether the user's account has a Permissions screen. */
+  showPermissions: boolean;
   /** Whether the user's account has a Tokens screen. */
   showTokens: boolean;
+  /** Whether the browser has pushed its element index view states this session. */
+  elementIndexViewStatesSynced: boolean;
 }
 
 export interface CraftData {
@@ -33,7 +40,10 @@ export interface CraftData {
   csrfTokenName: string | null;
   system: {
     name: string;
+    /** The control panel icon's decorative HTML: an inline SVG or an `<img>`. */
     icon: string | null;
+    /** The sign-in screens' logo's decorative HTML: an inline SVG or an `<img>`. */
+    logo: string | null;
   };
   app: {
     version: string;
@@ -42,6 +52,11 @@ export interface CraftData {
       handle: 'solo' | 'team' | 'pro' | 'enterprise';
       value: 0 | 1 | 2 | 3;
     };
+    /**
+     * Whether the “About Craft CMS” view has updates or trials to act on, as
+     * far as Craft knows without checking.
+     */
+    needsAttention: boolean;
   };
   site: {
     id: number;
@@ -55,14 +70,15 @@ export interface CraftData {
   allowAdminChanges: boolean;
   currentUser: CpUser | null;
   general: {
+    allowUpdates: boolean;
     cpTrigger: string | null;
     actionTrigger: string | null;
     csrfTokenName: string | null;
-    cpLogoUrl: string | null;
     useEmailAsUsername: boolean;
     rememberedUserSessionDuration: number;
     defaultCpLocale: string;
     notifications: CraftCms.Cms.Cp.Data.NotificationData[];
+    creatableSections: CreatableSection[];
   };
   nav: CraftCms.Cms.Cp.Data.NavItem[];
   /**
@@ -114,6 +130,39 @@ export function useHelpers() {
   };
 }
 
+/**
+ * Points the site crumb's links at the given page URL, keeping each link's
+ * `site` param.
+ *
+ * The server builds the links from the query of the request that sent the
+ * crumb. Partial reloads such as an element index's search, sort or paging
+ * change the URL without sending the crumb again, so its links would bring
+ * back the old query.
+ */
+function withSiteCrumbUrl<T>(item: T, pageUrl: string): T {
+  const {href, items} = item as {href?: unknown; items?: unknown};
+  const updated = {...item} as Record<string, unknown>;
+
+  if (Array.isArray(items)) {
+    updated.items = items.map((child) => withSiteCrumbUrl(child, pageUrl));
+  }
+
+  if (typeof href === 'string' && href !== '') {
+    const linked = new URL(href, window.location.origin);
+    const url = new URL(pageUrl, linked);
+    url.searchParams.delete('fresh');
+
+    const site = linked.searchParams.get('site');
+    if (site !== null) {
+      url.searchParams.set('site', site);
+    }
+
+    updated.href = url.href;
+  }
+
+  return updated as T;
+}
+
 export default function useCraftData(): {
   [Key in keyof CraftData]-?: Readonly<Ref<CraftData[Key]>>;
 } {
@@ -121,5 +170,13 @@ export default function useCraftData(): {
     craft: CraftData;
   }>();
 
-  return toRefs(computed(() => page.props.craft));
+  return toRefs(
+    computed(() => {
+      const craft = page.props.craft;
+
+      return craft?.siteCrumb
+        ? {...craft, siteCrumb: withSiteCrumbUrl(craft.siteCrumb, page.url)}
+        : craft;
+    })
+  );
 }

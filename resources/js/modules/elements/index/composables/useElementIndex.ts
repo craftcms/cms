@@ -84,6 +84,11 @@ interface UseElementIndexOptions {
     context: {elementIndex: ReturnType<typeof useContentIndexData>}
   ) => ComputedRef<Array<ColumnDef<CraftTableFeatures, ElementIndexRow>>>;
   structure?: boolean;
+  /**
+   * Whether selecting a structure row also selects its descendants. Defaults
+   * to `structure`.
+   */
+  selectDescendants?: boolean;
   readOnly?: MaybeRefOrGetter<boolean>;
   /** `silent` reloads without the loading state, keeping the rows on screen. */
   refresh: (options?: {silent?: boolean}) => Promise<boolean>;
@@ -134,10 +139,11 @@ export function useElementIndex(options: UseElementIndexOptions) {
     isDefault: sortIsDefault,
     resetToDefault: resetSort,
   } = useElementIndexSort(elementIndex, viewState, visitor);
-  const {paginationState, paginationConfig} = useElementIndexPagination(
-    elementIndex,
-    visitor
-  );
+  const {
+    paginationState,
+    paginationConfig,
+    restore: restorePageSize,
+  } = useElementIndexPagination(elementIndex, viewState, visitor, sourceKey);
   // The selection watcher below is sync, so it reruns this when a visit swaps
   // in the next page's props, before the index unmounts. Throwing there would
   // reject Inertia's swap, which then skips loading the next page's deferred
@@ -169,6 +175,7 @@ export function useElementIndex(options: UseElementIndexOptions) {
     status: elementIndex.statusMenuValue,
     conditions: elementIndex.currentCondition,
     busy: options.busy,
+    only: () => elementIndex.filterProps,
     preferredSort: () => {
       const saved = viewState.value.sources?.[sourceKey()]?.sort?.filter(
         ({field}) => field !== 'score'
@@ -231,6 +238,8 @@ export function useElementIndex(options: UseElementIndexOptions) {
     visitor,
     () => mode.value
   );
+  const selectDescendants =
+    options.selectDescendants ?? options.structure ?? false;
   const data = computed(() =>
     options.data
       ? options.data(elementIndex.data ?? [], mode.value, elementIndex)
@@ -267,7 +276,7 @@ export function useElementIndex(options: UseElementIndexOptions) {
       rowSelection.value = selectRows(rows);
     }
 
-    if (options.structure && structureView.isStructure.value) {
+    if (selectDescendants && structureView.isStructure.value) {
       rowSelection.value = selectDescendantsOfSelected(
         rowSelection.value,
         rows
@@ -317,7 +326,7 @@ export function useElementIndex(options: UseElementIndexOptions) {
       const next =
         typeof updater === 'function' ? updater(rowSelection.value) : updater;
       rowSelection.value =
-        options.structure && structureView.isStructure.value
+        selectDescendants && structureView.isStructure.value
           ? cascadeStructureSelection(rowSelection.value, next, data.value)
           : next;
 
@@ -365,12 +374,18 @@ export function useElementIndex(options: UseElementIndexOptions) {
   const pending = computed(() => elementIndex.data === undefined);
 
   function restore(): void {
+    // The params the link named. The server can fill in others from the
+    // session's view state, which local storage may have changed since.
+    const query = visitor.currentQuery(
+      elementIndex.sessionViewStateParams ?? []
+    );
     const restores = [
-      restoreColumns(),
-      restoreSort(),
-      restoreViewMode(),
-      restoreThumbSize(),
-      ...(options.structure ? [structureView.restore()] : []),
+      restoreColumns(query),
+      restoreSort(query),
+      restorePageSize(query),
+      restoreViewMode(query),
+      restoreThumbSize(query),
+      ...(options.structure ? [structureView.restore(query)] : []),
     ].filter((restore): restore is IndexRestore => restore !== null);
 
     // Requested after the others have read the URL into the view state, so the
@@ -548,16 +563,16 @@ export function useElementIndex(options: UseElementIndexOptions) {
     visitor.merge({site: handle}, {resetPage: true});
   }
 
-  async function refresh(refreshOptions?: {
-    selectId?: number;
-    silent?: boolean;
-  }): Promise<void> {
-    const applied = await options.refresh({silent: refreshOptions?.silent});
-    if (!applied || refreshOptions?.selectId === undefined) return;
-    const row = table
-      .getRowModel()
-      .rows.find(({original}) => original.id === refreshOptions.selectId);
-    if (row) selection.selectRow(row, {checked: true});
+  async function refresh(refreshOptions?: {silent?: boolean}): Promise<void> {
+    await options.refresh({silent: refreshOptions?.silent});
+  }
+
+  function selectElements(ids: number[]): void {
+    for (const row of table.getRowModel().rows) {
+      if (ids.includes(Number(row.original.id))) {
+        selection.selectRow(row, {checked: true});
+      }
+    }
   }
 
   // Rows saved in another tab are reloaded, once for all the rows saved
@@ -658,6 +673,7 @@ export function useElementIndex(options: UseElementIndexOptions) {
     changeSource,
     changeSite,
     refresh,
+    selectElements,
     clearSelection: selection.clearSelection,
     findRow: (id) => data.value.find((row) => String(row.id) === String(id)),
     captureSelection: () => {

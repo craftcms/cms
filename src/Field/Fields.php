@@ -12,6 +12,7 @@ use CraftCms\Cms\Component\Exceptions\MissingComponentException;
 use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
+use CraftCms\Cms\Database\Expressions\JsonExtract;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
@@ -57,7 +58,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use PDO;
@@ -175,16 +175,12 @@ class Fields
             $fieldUids[$row->uid] = true;
         }
 
-        foreach ($this->_layoutConfigs() as $config) {
-            foreach ($config['tabs'] ?? [] as $tab) {
-                foreach ($tab['elements'] ?? [] as $element) {
-                    if (
-                        isset($element['handle'], $fieldUids[$element['fieldUid'] ?? '']) &&
-                        is_a($element['type'] ?? '', CustomField::class, true)
-                    ) {
-                        $handles[$element['handle']] = true;
-                    }
-                }
+        // The same pass finds the generated field handles, so save them too
+        [$layoutFieldHandles, $this->_allGeneratedFieldHandles] = $this->_layoutHandles();
+
+        foreach ($layoutFieldHandles as [$handle, $fieldUid]) {
+            if (isset($fieldUids[$fieldUid])) {
+                $handles[$handle] = true;
             }
         }
 
@@ -202,17 +198,40 @@ class Fields
             return $this->_allGeneratedFieldHandles;
         }
 
-        $handles = [];
+        return $this->_allGeneratedFieldHandles = $this->_layoutHandles()[1];
+    }
 
-        foreach ($this->_layoutConfigs() as $config) {
+    /**
+     * Reads the layouts’ handles in one pass: the custom field elements’ handle overrides with their field UIDs, which
+     * [[allFieldHandles()]] matches against the fields, and the generated field handles.
+     *
+     * A stored element without a handle override has `"handle":null`, so a layout whose JSON has no `handle` key with
+     * another value has neither, and isn’t decoded.
+     *
+     * @return array{list<array{mixed, mixed}>, array<string, bool>}
+     */
+    private function _layoutHandles(): array
+    {
+        $fieldHandles = [];
+        $generatedHandles = [];
+
+        foreach ($this->_layoutConfigs('/"handle"\s*:(?!\s*null)/') as $config) {
+            foreach ($config['tabs'] ?? [] as $tab) {
+                foreach ($tab['elements'] ?? [] as $element) {
+                    if (isset($element['handle']) && is_a($element['type'] ?? '', CustomField::class, true)) {
+                        $fieldHandles[] = [$element['handle'], $element['fieldUid'] ?? ''];
+                    }
+                }
+            }
+
             foreach ($config['generatedFields'] ?? [] as $generatedField) {
                 if (! empty($generatedField['handle'])) {
-                    $handles[$generatedField['handle']] = true;
+                    $generatedHandles[$generatedField['handle']] = true;
                 }
             }
         }
 
-        return $this->_allGeneratedFieldHandles = $handles;
+        return [$fieldHandles, $generatedHandles];
     }
 
     /**
@@ -413,7 +432,7 @@ class Fields
     /**
      * Returns a memoizable array of fields.
      *
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return MemoizableArray<FieldInterface>
      */
@@ -444,7 +463,7 @@ class Fields
     /**
      * Returns all fields within a field context(s).
      *
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return Collection<int, FieldInterface> The fields
      */
@@ -456,7 +475,7 @@ class Fields
     /**
      * Returns all fields that store content in the `elements_sites.content` table.
      *
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return Collection<int, FieldInterface> The fields
      */
@@ -469,7 +488,7 @@ class Fields
     /**
      * Returns all fields that don’t store content in the `elements_sites.content` table.
      *
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return Collection<int, FieldInterface> The fields
      */
@@ -493,7 +512,7 @@ class Fields
      * @template T of FieldInterface
      *
      * @param  class-string<T>  $type  The field type
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return Collection<int, T> The fields
      */
@@ -539,7 +558,7 @@ class Fields
      * ```
      *
      * @param  string  $handle  The field’s handle
-     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\craft\services\Fields::$fieldContext]].
+     * @param  string|string[]|false|null  $context  The field context(s) to fetch fields from. Defaults to [[\CraftCms\Cms\Field\Fields::$fieldContext]].
      *                                               Set to `false` to get all fields regardless of context.
      * @return FieldInterface|null The field, or null if it doesn’t exist
      */
@@ -552,7 +571,7 @@ class Fields
      * Returns whether a field exists with a given handle and context.
      *
      * @param  string  $handle  The field handle
-     * @param  string|null  $context  The field context (defauts to [[\craft\services\Fields::$fieldContext]])
+     * @param  string|null  $context  The field context (defauts to [[\CraftCms\Cms\Field\Fields::$fieldContext]])
      * @return bool Whether a field with that handle exists
      */
     public function doesFieldWithHandleExist(string $handle, ?string $context = null): bool
@@ -648,6 +667,10 @@ class Fields
                 value: $configData,
                 message: "Save field “{$field->handle}”",
             );
+
+            if (! $appliedConfig) {
+                $configData = ProjectConfigFacade::get($configPath);
+            }
         }
 
         if (! $appliedConfig) {
@@ -835,11 +858,70 @@ class Fields
             }
         }
 
+        // Sorted by ID, since the layouts query doesn’t order its rows
         return $this->_layouts()->whereIn('id', $layoutIds, true)->collect()->filter(fn (FieldLayout $layout) => ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
             $layout->isFieldIncluded(fn (BaseField $layoutField) => (
                 $layoutField instanceof CustomField &&
                 $layoutField->getFieldUid() === $field->uid
-            )));
+            )))->sortBy('id')->values();
+    }
+
+    /**
+     * Returns how many elements have a value for any of the given fields in a field layout.
+     *
+     * It doesn’t count drafts, revisions, or trashed elements. It returns `null` if a field other than a Matrix
+     * field stores its values outside the elements’ content.
+     *
+     * @param  FieldInterface[]  $fields  Field instances from the layout, as returned by {@see FieldLayout::getCustomFields()}
+     */
+    public function countElementsWithValues(FieldLayout $layout, array $fields): ?int
+    {
+        if (! isset($layout->id) || $fields === []) {
+            return 0;
+        }
+
+        $grammar = DB::connection()->getQueryGrammar();
+        $contentConditions = [];
+        $nestedFieldIds = [];
+
+        foreach ($fields as $field) {
+            if ($field::dbType() !== null && isset($field->layoutElement)) {
+                // Fields store empty values as empty strings, arrays, objects, or JSON null
+                $valueSql = new JsonExtract('elements_sites.content', $field->layoutElement->uid)->getValue($grammar);
+                $contentConditions[] = "$valueSql IS NOT NULL AND $valueSql NOT IN ('', '[]', '{}', 'null')";
+            } elseif ($field instanceof Matrix) {
+                $nestedFieldIds[] = $field->id;
+            } else {
+                return null;
+            }
+        }
+
+        return DB::table(Table::ELEMENTS, 'elements')
+            ->join(Table::ELEMENTS_SITES.' as elements_sites', 'elements_sites.elementId', '=', 'elements.id')
+            ->where('elements.fieldLayoutId', $layout->id)
+            ->whereNull([
+                'elements.draftId',
+                'elements.revisionId',
+                'elements.canonicalId',
+                'elements.dateDeleted',
+            ])
+            ->where(function (Builder $query) use ($contentConditions, $nestedFieldIds) {
+                foreach ($contentConditions as $condition) {
+                    $query->orWhereRaw($condition);
+                }
+
+                if ($nestedFieldIds !== []) {
+                    $query->orWhereExists(fn (Builder $query) => $query
+                        ->from(Table::ELEMENTS_OWNERS, 'owners')
+                        ->join(Table::ENTRIES.' as nested', 'nested.id', '=', 'owners.elementId')
+                        ->join(Table::ELEMENTS.' as nestedElements', 'nestedElements.id', '=', 'nested.id')
+                        ->whereColumn('owners.ownerId', 'elements.id')
+                        ->whereIn('nested.fieldId', $nestedFieldIds)
+                        ->whereNull('nestedElements.dateDeleted'));
+                }
+            })
+            ->distinct()
+            ->count('elements.id');
     }
 
     public function merge(
@@ -947,23 +1029,47 @@ class Fields
     }
 
     /**
-     * @return array<int,FieldLayout[]>
+     * Returns how many saved field layouts include each field, by field ID.
+     *
+     * Reads the layouts’ stored configs rather than building every layout, applying the same filters a built layout’s
+     * custom fields would: the element must be a custom field, from an enabled plugin if any, for a field that exists.
+     *
+     * @return array<int,int>
      */
-    private function allFieldUsages(): array
+    private function fieldUsageCounts(): array
     {
-        $usages = [];
+        $fieldIdsByUid = [];
+        foreach ($this->_fields(false)->raw() as $row) {
+            $fieldIdsByUid[$row->uid] = (int) $row->id;
+        }
 
-        foreach ($this->getAllLayouts() as $layout) {
-            $uniqueFieldIds = [];
-            foreach ($layout->getCustomFields() as $field) {
-                $uniqueFieldIds[$field->id] = true;
+        $isIncluded = [];
+        $counts = [];
+
+        foreach ($this->_layoutConfigs() as $config) {
+            $layoutFieldIds = [];
+
+            foreach ($config['tabs'] ?? [] as $tab) {
+                foreach ($tab['elements'] ?? [] as $element) {
+                    $type = $element['type'] ?? null;
+                    $fieldId = $fieldIdsByUid[$element['fieldUid'] ?? ''] ?? null;
+
+                    if (! is_string($type) || $fieldId === null) {
+                        continue;
+                    }
+
+                    if ($isIncluded[$type] ??= is_a($type, CustomField::class, true) && ComponentHelper::validateComponentClass($type)) {
+                        $layoutFieldIds[$fieldId] = true;
+                    }
+                }
             }
-            foreach (array_keys($uniqueFieldIds) as $fieldId) {
-                $usages[$fieldId][] = $layout;
+
+            foreach (array_keys($layoutFieldIds) as $fieldId) {
+                $counts[$fieldId] = ($counts[$fieldId] ?? 0) + 1;
             }
         }
 
-        return $usages;
+        return $counts;
     }
 
     // Layouts
@@ -1001,12 +1107,17 @@ class Fields
     /**
      * Returns the saved field layouts' configs, without building the layouts.
      *
+     * @param  string|null  $pattern  A regular expression that a config stored as JSON must match to be decoded and returned
      * @return iterable<array<string, mixed>>
      */
-    private function _layoutConfigs(): iterable
+    private function _layoutConfigs(?string $pattern = null): iterable
     {
         foreach ($this->_layouts()->raw() as $row) {
             $config = $row->config ?? null;
+
+            if (is_string($config) && $pattern !== null && ! preg_match($pattern, $config)) {
+                continue;
+            }
 
             yield is_string($config) ? JsonHelper::decode($config) : (array) $config;
         }
@@ -1389,6 +1500,10 @@ class Fields
      */
     public function deleteLayout(FieldLayout $layout, bool $hardDelete = false): bool
     {
+        if (! $layout->id) {
+            return false;
+        }
+
         event(new FieldLayoutDeleting($layout));
 
         if ($hardDelete) {
@@ -1517,7 +1632,7 @@ class Fields
         if (! $isNewField) {
             // Set the old field handle and settings on the model in case the field type needs to do something with it
             $field->oldHandle = $fieldRecord->getOldHandle();
-            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : null;
+            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : $oldSettings;
         }
 
         $field->afterSave($isNewField);
@@ -1552,7 +1667,7 @@ class Fields
         int $sortDir = SORT_ASC,
     ): array {
         $searchTerm = $searchTerm ? trim($searchTerm) : $searchTerm;
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $query = $this->_createFieldQuery()
             ->where('context', 'global')
             ->reorder();
@@ -1594,7 +1709,7 @@ class Fields
         $result = $paginator->getCollection();
 
         $tableData = [];
-        $usages = $this->allFieldUsages();
+        $usageCounts = $this->fieldUsageCounts();
 
         foreach ($result as $item) {
             $field = $this->createField((array) $item);
@@ -1613,9 +1728,9 @@ class Fields
                     'label' => $field instanceof MissingField ? $field->expectedType : $field::displayName(),
                     'icon' => $field instanceof Iconic ? Icons::resolveIconData($field->getIcon()) : null,
                 ],
-                'usages' => isset($usages[$field->id])
+                'usages' => isset($usageCounts[$field->id])
                     ? t('{count, number} {count, plural, =1{layout} other{layouts}}', [
-                        'count' => count($usages[$field->id]),
+                        'count' => $usageCounts[$field->id],
                     ])
                     : null,
             ];
@@ -1694,7 +1809,7 @@ class Fields
      */
     private function hasTipAndWarningColumns(): bool
     {
-        return Schema::hasColumn(Table::FIELDS, 'tip');
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tip');
     }
 
     private function _createLayoutQuery(bool $withTrashed = false): Builder

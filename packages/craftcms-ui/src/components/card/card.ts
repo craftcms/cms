@@ -110,12 +110,11 @@ const rule = (theme: CoverTheme) =>
  *   selected card without a color. Defaults to the neutral loud text color.
  * @cssproperty --c-card-padding-inline - Inline (horizontal) padding of the
  *   header, body, and footer. Defaults to `--c-spacing-md` for the
- *   header/footer and `--cp-container-padding` for the body, or
- *   `--c-spacing-lg` where that isn't defined.
+ *   header/footer, and for the body 16px, growing to 24px as the card widens
+ *   from 400px to 800px.
  * @cssproperty --c-card-padding-block - Block (vertical) padding of the header,
- *   body, and footer. Defaults to `--c-spacing-sm` for the header/footer and
- *   `--cp-container-padding` for the body, or `--c-spacing-lg` where that
- *   isn't defined.
+ *   body, and footer. Defaults to `--c-spacing-sm` for the
+ *   header/footer, and the same as the inline padding for the body.
  *
  * @property padding - Spacing for every padded region, from the shared spacing
  *   scale. Supplied by the `Paddable` mixin, the same as `craft-pane` and
@@ -354,36 +353,44 @@ export default class CraftCard extends Paddable(LitElement, {
           ...this._coverStyles(cover),
         })}"
       >
-        ${cover
-          ? html`<img
-              class="card__cover"
-              part="cover"
-              src="${this.coverSrc}"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              @error="${this._onCoverError}"
-            />`
-          : nothing}
-        ${hasSlottedHeader
-          ? html`<div class="card__header" part="header">
-              <slot name="header">
-                <slot name="label" class="card__label" part="label"
-                  >${this.label
-                    ? html`<span class="card__label-text">${this.label}</span>`
-                    : nothing}</slot
-                >
-                <div class="card__header__suffix">
-                  <slot name="badge" class="card__badge" part="badge"></slot>
-                  <slot
-                    name="actions"
-                    class="card__actions"
-                    part="actions"
-                  ></slot>
-                </div>
-              </slot>
-            </div>`
-          : nothing}
+        ${
+          cover
+            ? html`<img
+                class="card__cover"
+                part="cover"
+                src="${this.coverSrc}"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                @error="${this._onCoverError}"
+              />`
+            : nothing
+        }
+        ${
+          hasSlottedHeader
+            ? html`<div class="card__header" part="header">
+                <slot name="header">
+                  <slot name="label" class="card__label" part="label"
+                    >${
+                      this.label
+                        ? html`<span class="card__label-text"
+                            >${this.label}</span
+                          >`
+                        : nothing
+                    }</slot
+                  >
+                  <div class="card__header__suffix">
+                    <slot name="badge" class="card__badge" part="badge"></slot>
+                    <slot
+                      name="actions"
+                      class="card__actions"
+                      part="actions"
+                    ></slot>
+                  </div>
+                </slot>
+              </div>`
+            : nothing
+        }
 
         <div
           part="body"
@@ -408,11 +415,13 @@ export default class CraftCard extends Paddable(LitElement, {
           </div>
         </div>
 
-        ${hasSlottedFooter
-          ? html`<div class="card__footer" part="footer">
-              <slot name="footer"></slot>
-            </div>`
-          : nothing}
+        ${
+          hasSlottedFooter
+            ? html`<div class="card__footer" part="footer">
+                <slot name="footer"></slot>
+              </div>`
+            : nothing
+        }
       </div>
     `;
   }

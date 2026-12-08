@@ -5,6 +5,15 @@ import {property} from 'lit/decorators.js';
 import autosize from 'autosize';
 import {formControlStyles, type SlotFactory} from '@src/mixins/FormControl';
 import {NativeField} from '@src/mixins/NativeField';
+import {CharsLeft, charsLeftStyles} from '@src/mixins/CharsLeft';
+
+/**
+ * Whether the browser sizes a textarea to its content in CSS. Where it does,
+ * the stylesheet sizes it, and `autosize`, which measures the textarea's
+ * layout on every update, never runs.
+ */
+const sizesToContent =
+  typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
 
 /**
  * @summary A multi-line text input, with the same label and help text as
@@ -18,8 +27,12 @@ import {NativeField} from '@src/mixins/NativeField';
  * @slot label - The field's label, as an alternative to the `label` attribute.
  * @slot help-text - Guidance shown below the label.
  * @slot feedback - Validation messages.
+ *
+ * @cssproperty [--c-textarea-spacing-block=--c-spacing-md] - Block (vertical)
+ * padding. Change the padding with this rather than on the textarea itself,
+ * so `rows` and `max-rows` still fit whole lines.
  */
-export default class CraftTextarea extends NativeField(LitElement) {
+export default class CraftTextarea extends CharsLeft(NativeField(LitElement)) {
   static override styles = [
     formControlStyles,
     css`
@@ -34,8 +47,12 @@ export default class CraftTextarea extends NativeField(LitElement) {
       }
     `,
     inputStyles,
+    charsLeftStyles,
     styles,
   ];
+
+  /** Maximum number of characters, applied to the native textarea's `maxLength`. */
+  @property({type: Number, reflect: true}) maxlength?: number;
 
   /** Rows shown before it grows. */
   @property({type: Number, reflect: true}) rows = 2;
@@ -69,6 +86,9 @@ export default class CraftTextarea extends NativeField(LitElement) {
   @property({type: Boolean, reflect: true})
   monospace: boolean = false;
 
+  /** Control size. */
+  @property({type: String, reflect: true}) size?: 'medium' | 'large';
+
   #resizeObserver?: ResizeObserver;
   #styleObserver?: MutationObserver;
   #intersectionObserver?: IntersectionObserver;
@@ -78,7 +98,7 @@ export default class CraftTextarea extends NativeField(LitElement) {
     super.connectedCallback();
 
     const input = this._control;
-    if (input) {
+    if (input && !sizesToContent) {
       autosize(input);
       // Grows once it's laid out, which it may not be yet.
       this.#intersectionObserver = new IntersectionObserver(() =>
@@ -96,6 +116,14 @@ export default class CraftTextarea extends NativeField(LitElement) {
     if (changed.has('rows') && this._control) {
       this._control.rows = this.rows;
     }
+
+    if (changed.has('maxlength') && this._control) {
+      if (this.maxlength && this.maxlength > 0) {
+        this._control.maxLength = this.maxlength;
+      } else if (changed.get('maxlength') !== undefined) {
+        this._control.removeAttribute('maxlength');
+      }
+    }
   }
 
   override updated(changed: PropertyValues) {
@@ -105,27 +133,47 @@ export default class CraftTextarea extends NativeField(LitElement) {
       this.resizeTextarea();
     }
 
-    if (changed.has('rows') || changed.has('maxRows')) {
+    // Size and monospace change the line height and padding the cap is measured from.
+    if (
+      changed.has('rows') ||
+      changed.has('maxRows') ||
+      changed.has('size') ||
+      changed.has('monospace')
+    ) {
       this.#setMaxHeight();
     }
   }
 
-  /** Re-measures the height for the current value. */
+  /** Re-measures the height for the current value, where CSS can't size it. */
   resizeTextarea(): void {
-    if (this._control) {
+    if (this._control && !sizesToContent) {
       autosize.update(this._control);
     }
   }
 
-  /** Caps the height at `max-rows`, measured from an empty textarea. */
+  /**
+   * Caps the height at `max-rows`. The stylesheet does it from `rows` and
+   * `max-rows` where it can; otherwise it's measured from an empty textarea.
+   */
   #setMaxHeight(): void {
     const input = this._control;
     if (!input) {
       return;
     }
 
+    if (sizesToContent) {
+      input.style.setProperty('--_rows', String(this.rows));
+      if (Number.isFinite(this.maxRows)) {
+        input.style.setProperty('--_max-rows', String(this.maxRows));
+      } else {
+        input.style.removeProperty('--_max-rows');
+      }
+      return;
+    }
+
     if (!Number.isFinite(this.maxRows)) {
       input.style.removeProperty('max-height');
+      this.resizeTextarea();
       return;
     }
 
@@ -191,6 +239,11 @@ export default class CraftTextarea extends NativeField(LitElement) {
    */
   #watchForManualResize() {
     const input = this._control;
+    if (sizesToContent) {
+      // Nothing to hand over: a size set by hand outranks the content's.
+      return;
+    }
+
     if (
       !input ||
       typeof ResizeObserver === 'undefined' ||

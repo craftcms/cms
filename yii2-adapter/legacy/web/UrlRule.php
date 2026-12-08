@@ -22,13 +22,12 @@ class UrlRule extends \yii\web\UrlRule
     /**
      * Returns an array of regex tokens supported by URL rules.
      *
-     * @return array
      * @since 5.6.0
      */
     public static function regexTokens(): array
     {
         $slugChars = ['.', '_', '-'];
-        $slugWordSeparator = Cms::config()->slugWordSeparator;
+        $slugWordSeparator = Cms::config()->slugs->wordSeparator;
         if ($slugWordSeparator !== '/' && !in_array($slugWordSeparator, $slugChars, true)) {
             $slugChars[] = $slugWordSeparator;
         }
@@ -53,8 +52,6 @@ class UrlRule extends \yii\web\UrlRule
 
     /**
      * Constructor.
-     *
-     * @param array $config
      */
     public function __construct(array $config = [])
     {

@@ -15,6 +15,10 @@
   import {useScreenContentReady} from '@/common/composables/screen';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import {Tabs} from '@/modules/tabs';
+  import {
+    type LegacySaveShortcutProps,
+    useLegacySaveShortcut,
+  } from './legacySaveShortcut';
 
   const props = defineProps<{
     content?: string | null;
@@ -26,6 +30,10 @@
     contextMenu?: string | null;
     actionButton?: string | null;
     actionMenu?: string | null;
+    fullPageForm?: boolean;
+    mainFormAttributes?: LegacySaveShortcutProps['mainFormAttributes'];
+    formActions?: LegacySaveShortcutProps['formActions'];
+    saveShortcutRedirect?: string | null;
     additionalButtons?: string | null;
     sidebar?: string | null;
     bodyClass?: Array<string> | string | null;
@@ -50,6 +58,11 @@
 
   const fragment = (html?: string | null) =>
     html ? {html, headHtml: '', bodyHtml: ''} : null;
+
+  /** Whether the screen's own save controls belong in the content footer. */
+  const savesFromFooter = computed(
+    () => Boolean(props.fullPageForm) && Boolean(props.actionButton)
+  );
 
   /**
    * Screens whose behavior is driven from JS — the element editor, notably —
@@ -123,6 +136,8 @@
       craft.cp.$primaryForm = jquery('#main-form');
     }
   }
+
+  useLegacySaveShortcut(() => props);
 
   function releaseLegacyReadyJs(): void {
     resyncLegacyCp();
@@ -236,9 +251,23 @@
     />
   </LayoutSlot>
 
-  <LayoutSlot v-if="actionButton || actionMenu" name="content-actions">
+  <!-- A full-page form's `actionButton` is the screen's own save controls:
+       Craft 5 drew them in the header, and this shell draws save controls in
+       the content footer, so they go there and stand in for the shell's. -->
+  <LayoutSlot v-if="savesFromFooter" name="primary-action">
     <HtmlFragmentRenderer
-      v-if="actionButton"
+      class="flex flex-wrap items-center gap-md"
+      :fragment="fragment(actionButton)"
+      @ready="fragmentReady"
+    />
+  </LayoutSlot>
+
+  <LayoutSlot
+    v-if="(actionButton && !savesFromFooter) || actionMenu"
+    name="content-actions"
+  >
+    <HtmlFragmentRenderer
+      v-if="actionButton && !savesFromFooter"
       class="flex flex-wrap items-center gap-md"
       :fragment="fragment(actionButton)"
       @ready="fragmentReady"

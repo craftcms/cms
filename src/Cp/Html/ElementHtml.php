@@ -45,6 +45,7 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Controls\ElementSelect;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
@@ -151,6 +152,7 @@ readonly class ElementHtml
                     'overrides' => $config['overrides'],
                     'size' => $config['size'],
                     'thumbSize' => $thumbSize?->value,
+                    'appearance' => $config['appearance'] ?? null,
                     'ui' => 'chip',
                 ] : false,
             ]),
@@ -292,6 +294,7 @@ readonly class ElementHtml
      *
      * - `attributes` – Any custom HTML attributes that should be set on the chip
      * - `autoReload` – Whether the chip should auto-reload itself when it’s saved
+     * - `capabilities` – The element’s {@see elementCapabilities()} for `context`, if they’ve already been checked
      * - `class` – Class name(s) that should be added to the container element
      * - `context` – The context the chip is going to be shown in (`index`, `field`, etc.)
      * - `hyperlink` – Whether the chip label should be hyperlinked to the element’s URL
@@ -301,7 +304,7 @@ readonly class ElementHtml
      * - `returnUrl` – The `returnUrl` param that should be added to the hyperlink URL
      * - `id` – The chip’s `id` attribute
      * - `inputName` – The `name` attribute that should be set on a hidden input, if set
-     * - `inputValue` – The `value` attribute that should be set on the hidden input, if `inputName` is set. Defaults to [[\craft\base\Identifiable::getId()`]].
+     * - `inputValue` – The `value` attribute that should be set on the hidden input, if `inputName` is set. Defaults to [[\CraftCms\Cms\Component\Contracts\Identifiable::getId()]].
      * - `labelHtml` – The label HTML, if it should be different from [[Chippable::getUiLabel()]]
      * - `overrides` – Any config overrides that should persist when the chip is re-rendered
      * - `selectable` – Whether the chip should include a checkbox input
@@ -390,6 +393,7 @@ readonly class ElementHtml
      *
      * - `attributes` – Any custom HTML attributes that should be set on the card
      * - `autoReload` – Whether the card should auto-reload itself when it’s saved
+     * - `capabilities` – The element’s {@see elementCapabilities()} for `context`, if they’ve already been checked
      * - `context` – The context the card is going to be shown in (`index`, `field`, etc.)
      * - `hyperlink` – Whether the card label should be hyperlinked to the element’s URL
      * - `returnUrl` – The `returnUrl` param that should be added to the hyperlink URL
@@ -414,6 +418,8 @@ readonly class ElementHtml
      *   nested actions with `craft:nested-element-action` events for a Vue
      *   host that prepares the owner draft before handling them
      * - `showEditButton` – Whether the card should include an edit button
+     * - `showStatus` – Whether the card should show the element’s status, if it
+     *   has one to show (defaults to `true`)
      * - `sortable` – Whether the card should include a drag handle
      */
     /** @param array<string, mixed> $config */
@@ -489,9 +495,19 @@ readonly class ElementHtml
         }
         unset($item);
 
-        return ActionMenu::make()
+        $items = ActionMenu::make()
             ->menuItems([...$items, ...$this->nestedCardActionItems($element, $config, withActions: true)])
             ->getItems();
+
+        // Item IDs are often generated with `mt_rand()` and have done their job
+        // by now. Left in, they'd make the client recreate every item each
+        // time the same card is sent again, such as after every autosave.
+        foreach ($items as &$item) {
+            unset($item['id']);
+        }
+        unset($item);
+
+        return $items;
     }
 
     /**
@@ -544,6 +560,19 @@ readonly class ElementHtml
             $contentHtml.
             $footerHtml.
             Html::endTag('craft-card');
+    }
+
+    /**
+     * The data the `ElementList` and `ElementChips` components in `@craftcms/cp`
+     * draw an element from. Pass the view mode the list will show, so card
+     * markup is only built for card views.
+     *
+     * @param  'list'|'list-inline'|'thumbs'|'cards'|'cards-grid'  $viewMode
+     * @return array<string, mixed>
+     */
+    public function presentation(ElementInterface $element, string $viewMode = ElementSelect::VIEW_MODE_LIST, ?ChipThumbSize $thumbSize = null): array
+    {
+        return ElementSelect::presentation($element, $viewMode, $thumbSize);
     }
 
     /**
@@ -718,7 +747,7 @@ readonly class ElementHtml
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
         $labels = array_filter([
-            ($config['showStatus'] ?? false) && $config['showStatus'] && $element->showStatusIndicator() ? $this->statusHtml->componentStatusLabelHtml($element) : null,
+            $config['showStatus'] && $element->showStatusIndicator() ? $this->statusHtml->componentStatusLabelHtml($element) : null,
             $element->isProvisionalDraft || $element->hasProvisionalChanges ? $this->statusHtml->editedStatusLabelHtml() : null,
         ]);
 
@@ -830,6 +859,7 @@ readonly class ElementHtml
             'showActionMenu' => false,
             'showNestedActions' => false,
             'showEditButton' => true,
+            'showStatus' => true,
             'withThumb' => true,
             'sortable' => false,
         ];
@@ -1199,7 +1229,7 @@ readonly class ElementHtml
     {
         $user = currentUser();
         $editable = $user && $user->can('view', $element);
-        $capabilities = $this->elementCapabilities($element, $config['context']);
+        $capabilities = $config['capabilities'] ?? $this->elementCapabilities($element, $config['context']);
 
         return Arr::merge(
             Html::normalizeTagAttributes($element->getHtmlAttributes($config['context'])),

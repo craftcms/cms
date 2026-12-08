@@ -136,7 +136,7 @@ it('searches, sorts, and paginates entry type rows', function (string $field, st
     EntryType::factory()->create(['name' => 'First Article', 'handle' => 'zzzArticle']);
     EntryType::factory()->create(['name' => 'Last Article', 'handle' => 'aaaArticle']);
     EntryType::factory()->create(['name' => 'Ignored', 'handle' => 'ignored']);
-    Cms::config()->pageTrigger = 'custom-page';
+    Cms::config()->routing->pageTrigger = 'custom-page';
 
     $response = get(action([EntryTypesController::class, 'index'], [
         'search' => 'Article',
@@ -198,7 +198,7 @@ test('create can be loaded', function () {
             ->where('submit.method', 'post')
             ->where('refreshUrl', action([EntryTypesController::class, 'renderUi']))
             ->where('ui.nodes', function ($nodes): bool {
-                $designer = collect($nodes)->first(
+                $designer = collect(flattenUiNodes($nodes->toArray()))->first(
                     fn (array $node): bool => ($node['control']['path'] ?? null) === ['fieldLayout'],
                 );
 
@@ -213,8 +213,8 @@ it('offers the palette colors for the entry type color', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes', function ($nodes): bool {
                 // It's in the display settings group, which renders in the
-                // field layout designer's Appearance tab.
-                $group = collect($nodes)->firstWhere('uid', 'display-settings');
+                // card view designer's settings.
+                $group = collect(flattenUiNodes($nodes->toArray()))->firstWhere('uid', 'display-settings');
                 $color = collect($group['children'] ?? [])->first(
                     fn (array $node): bool => ($node['control']['path'] ?? null) === ['color'],
                 );
@@ -375,6 +375,8 @@ test('values are validated', function (string $attribute, string $value = '') {
     ['handle', 'uid'],
     ['handle', 'title'],
     ['handle', Str::repeat('a', 256)],
+
+    ['color', 'not-a-color'],
 ]);
 
 test('handle needs to be unique', function () {

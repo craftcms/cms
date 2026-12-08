@@ -9,6 +9,10 @@ import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {showError} from '@/modules/messages/messages';
 import {announce} from '@/common/announcer';
 
+/** The owner's controls that the preview card reflects. */
+const APPEARANCE_KEYS = ['name', 'color', 'icon', 'showStatusField'] as const;
+type AppearanceKey = (typeof APPEARANCE_KEYS)[number];
+
 /**
  * The card view designer (preview + thumbnail/attribute management). Native DOM
  * port of the legacy `Craft.FieldLayoutDesigner.CardViewDesigner`. jQuery
@@ -24,6 +28,8 @@ export class CardViewDesigner extends Base {
   $thumbSources: CraftCheckboxSelect | null = null;
   /** The thumb source for the owner's icon, offered while it has one. */
   iconThumbOption: {label: string; value: string} | null = null;
+  /** The thumb sources that are Icon fields, whose thumbnails never cover the card. */
+  iconSources = new Set<string>();
   alwaysShowThumbAlignmentBtns = false;
   hasThumbAlignment = false;
   abortController: AbortController | null = null;
@@ -35,6 +41,12 @@ export class CardViewDesigner extends Base {
    * operating system, say).
    */
   themeObserver = new MutationObserver(() => void this.updatePreview());
+  /**
+   * Watches for the owner's Name, Color, and Icon controls while some are
+   * missing, as a form can render them after the card view designer, such as
+   * in an Appearance tab whose fields render once it's first shown.
+   */
+  appearanceControlObserver: MutationObserver | null = null;
 
   constructor(designer: FieldLayoutDesigner, container: HTMLElement) {
     super();
@@ -61,6 +73,9 @@ export class CardViewDesigner extends Base {
     );
     const iconOption = this.$thumbManagementContainer.dataset.iconOption;
     this.iconThumbOption = iconOption ? JSON.parse(iconOption) : null;
+    this.iconSources = new Set(
+      JSON.parse(this.$thumbManagementContainer.dataset.iconSources ?? '[]')
+    );
     if (this.$thumbSources) {
       this.addListener(this.$thumbSources, 'change', (ev: any) => {
         if (
@@ -107,6 +122,7 @@ export class CardViewDesigner extends Base {
 
     this.listenToCheckboxEvents();
     this.listenToAppearanceControls();
+    this.observeAppearanceControls();
     this.disablePreviewLinks();
     this.syncIconThumbOption();
     this.syncPreviewAppearance();
@@ -162,19 +178,58 @@ export class CardViewDesigner extends Base {
   }
 
   /**
-   * The Name, Color, and Icon controls of the component that owns the layout
-   * (an entry type, say), when its edit form has them.
+   * The Name, Color, Icon, and Show the Status field controls of the
+   * component that owns the layout (an entry type, say), when its edit form
+   * has them.
    */
-  appearanceControl(key: 'name' | 'color' | 'icon'): HTMLElement | null {
+  appearanceControl(key: AppearanceKey): HTMLElement | null {
     return (this.$container.closest('form') ?? document).querySelector(
       `[data-ui-control-path='["${key}"]']`
     );
   }
 
-  /** Reflects changes to the Name, Color, and Icon controls in the preview card. */
+  /** Reflects changes to the owner's appearance controls in the preview card. */
   listenToAppearanceControls(): void {
     // The container may not be in the form yet, so listen on the document.
+    // Text controls report changes with `input`, switches with `change`.
     document.addEventListener('input', this.onAppearanceChange);
+    document.addEventListener('change', this.onAppearanceChange);
+  }
+
+  /** The owner's appearance controls that haven't rendered yet. */
+  missingAppearanceControls(): string[] {
+    return (['name', 'color', 'icon'] as const).filter(
+      (key) => !this.appearanceControl(key)
+    );
+  }
+
+  /**
+   * Syncs the icon thumb source and the preview as the owner's appearance
+   * controls render, for owners with an icon, like entry types.
+   */
+  observeAppearanceControls(): void {
+    let missing = this.missingAppearanceControls().length;
+    if (!this.iconThumbOption || missing === 0) {
+      return;
+    }
+
+    this.appearanceControlObserver = new MutationObserver(() => {
+      const nowMissing = this.missingAppearanceControls().length;
+      if (nowMissing < missing) {
+        missing = nowMissing;
+        this.syncIconThumbOption();
+        this.syncPreviewAppearance();
+      }
+      if (nowMissing === 0) {
+        this.appearanceControlObserver?.disconnect();
+        this.appearanceControlObserver = null;
+      }
+    });
+    // The container may not be in the form yet, so watch the whole page.
+    this.appearanceControlObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
   }
 
   // Typing reaches here from the native input inside the control.
@@ -182,7 +237,7 @@ export class CardViewDesigner extends Base {
     const target = ev.target;
     if (
       target instanceof Node &&
-      (['name', 'color', 'icon'] as const).some((key) => {
+      APPEARANCE_KEYS.some((key) => {
         const control = this.appearanceControl(key);
         return control !== null && control.contains(target);
       })
@@ -201,10 +256,11 @@ export class CardViewDesigner extends Base {
 
   /**
    * Offers the owner's icon as a thumb source only while an icon is selected.
+   * Until the Icon control renders, the thumb sources stay as they were saved.
    */
   syncIconThumbOption(): void {
     const option = this.iconThumbOption;
-    if (!option || !this.$thumbSources) {
+    if (!option || !this.$thumbSources || !this.appearanceControl('icon')) {
       return;
     }
 
@@ -234,6 +290,8 @@ export class CardViewDesigner extends Base {
     if (!card) {
       return;
     }
+
+    this.syncPreviewStatus();
 
     // Only for owners with a color or icon, like entry types, whose elements'
     // cards show the owner in their headers.
@@ -284,6 +342,32 @@ export class CardViewDesigner extends Base {
       label.append(nameElement);
     }
     header.append(label);
+  }
+
+  /**
+   * Shows the preview card's status badge and the sample chip's status
+   * indicator only while the owner's Show the Status field control is on, as
+   * its elements' cards and chips show their status.
+   */
+  syncPreviewStatus(): void {
+    const control = this.appearanceControl('showStatusField') as
+      | (HTMLElement & {checked?: boolean})
+      | null;
+    if (!control) {
+      return;
+    }
+
+    const show = Boolean(control.checked);
+    this.$previewContainer
+      .querySelectorAll('[data-cvd-status]')
+      .forEach((element: HTMLElement) => {
+        element.hidden = !show;
+      });
+
+    const chip = this.$previewContainer.querySelector('craft-chip.cvd-chip');
+    if (chip?.querySelector(':scope > [data-cvd-status]')) {
+      chip.toggleAttribute('show-status', show);
+    }
   }
 
   /**
@@ -506,7 +590,7 @@ export class CardViewDesigner extends Base {
   /** The thumb sources a layout element provides, with its UID filled in. */
   elementThumbOptions(
     $container: HTMLElement
-  ): {value: string; label: string}[] {
+  ): {value: string; label: string; icon?: boolean}[] {
     const thumbOptions = $container.dataset.thumbOptions
       ? JSON.parse($container.dataset.thumbOptions)
       : [];
@@ -522,9 +606,14 @@ export class CardViewDesigner extends Base {
     }
 
     let checkedRemoved = false;
-    for (const option of this.elementThumbOptions(element.$container)) {
+    for (const {icon, ...option} of this.elementThumbOptions(
+      element.$container
+    )) {
       switch (action) {
         case 'add':
+          if (icon) {
+            this.iconSources.add(option.value);
+          }
           this.$thumbSources.addOption({checked: false, ...option});
           break;
         case 'remove':
@@ -547,14 +636,15 @@ export class CardViewDesigner extends Base {
 
   /**
    * Hides Thumb Alignment when there's no thumbnail, or it covers the card.
-   * Icon thumbnails never cover the card, so it stays while one is a source.
+   * Icon thumbnails never cover the card, so it stays while one is a source:
+   * the owner's icon or an Icon field.
    */
   toggleThumbFields(): void {
     const cover =
       this.designer.config.cardThumbStyle === 'cover' &&
-      !(
-        this.iconThumbOption &&
-        this.thumbSources().includes(this.iconThumbOption.value)
+      !this.thumbSources().some(
+        (source) =>
+          source === this.iconThumbOption?.value || this.iconSources.has(source)
       );
 
     this.$thumbManagementContainer
@@ -573,7 +663,9 @@ export class CardViewDesigner extends Base {
     this.abortController?.abort();
     this.previewCardObserver.disconnect();
     this.themeObserver.disconnect();
+    this.appearanceControlObserver?.disconnect();
     document.removeEventListener('input', this.onAppearanceChange);
+    document.removeEventListener('change', this.onAppearanceChange);
 
     if (this.$container) {
       cvdData.delete(this.$container);

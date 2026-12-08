@@ -7,15 +7,22 @@ use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\Factories\AssetFactory;
 use CraftCms\Cms\Database\Factories\UserFactory;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
+use CraftCms\Cms\Http\Controllers\Elements\UpdateFieldLayoutController;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -55,7 +62,7 @@ describe('photo selection', function () {
             'root' => storage_path('framework/testing/profile-photos'),
         ]);
         $this->disk = Storage::fake('profile-photos');
-        $this->volume = Volume::factory()->create(['fs' => 'profile-photos']);
+        $this->volume = Volume::factory()->create(['disk' => 'profile-photos']);
         ProjectConfig::set('users.photoVolumeUid', $this->volume->uid);
         ProjectConfig::set('users.photoSubpath', 'profiles/{id}');
         $this->folder = app(Users::class)->userPhotoFolder($this->user);
@@ -69,7 +76,55 @@ describe('photo selection', function () {
         actingAs($this->user);
     });
 
-    it('saves an asset selected as the user photo without changing the source', function () {
+    it('uses an uploaded asset selected in the photo folder as the user photo', function () {
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $photos = Asset::find()->folderId($this->folder->id)->all();
+        expect(User::findOne($this->user->id)->photoId)->toBe($this->photo->id)
+            ->and(array_map(fn (Asset $photo) => [$photo->id, $photo->getFilename()], $photos))
+            ->toBe([[$this->photo->id, 'avatar.png']]);
+    });
+
+    it('copies a selected asset that’s used elsewhere without changing the source', function (string $use) {
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+
+        if (in_array($use, ['photo', 'trashed user’s photo'], true)) {
+            $otherUser = UserFactory::new()->createElement();
+            $otherUser->setPhoto($this->photo);
+            Elements::saveElement($otherUser, false);
+
+            if ($use === 'trashed user’s photo') {
+                Elements::deleteElement($otherUser);
+            }
+        } else {
+            $field = Fields::createField(['type' => AssetsField::class, 'name' => 'Images', 'handle' => 'images']);
+            Fields::saveField($field);
+            $source = UserFactory::new()->createElement();
+
+            if ($use === 'relation') {
+                DB::table(Table::RELATIONS)->insert([
+                    'fieldId' => $field->id,
+                    'sourceId' => $source->id,
+                    'targetId' => $this->photo->id,
+                    'dateCreated' => now(),
+                    'dateUpdated' => now(),
+                    'uid' => fake()->uuid(),
+                ]);
+            } else {
+                DB::table(Table::FIELDREFERENCES)->insert([
+                    'fieldId' => $field->id,
+                    'fieldInstanceUid' => fake()->uuid(),
+                    'sourceId' => $source->id,
+                    'sourceSiteId' => $source->siteId,
+                    'targetId' => $this->photo->id,
+                ]);
+                Elements::deleteElement($source);
+            }
+        }
+
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [$this->photo->id],
@@ -96,11 +151,82 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull()
             ->and(Asset::findOne($this->photo->id))->not->toBeNull()
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
+    })->with(['photo', 'trashed user’s photo', 'relation', 'trashed element’s reference']);
+
+    it('keeps the previous photo when a selected asset is copied', function () {
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+        $previous = AssetFactory::new()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'previous.png',
+        ]);
+        $previousBytes = UploadedFile::fake()->image('previous.png', 30, 30)->getContent();
+        $this->disk->put($previous->getPath(), $previousBytes);
+        $this->user->setPhoto($previous);
+        Elements::saveElement($this->user, false);
+        $otherUser = UserFactory::new()->createElement();
+        $otherUser->setPhoto($this->photo);
+        Elements::saveElement($otherUser, false);
+
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $previous = Asset::findOne($previous->id);
+        expect(User::findOne($this->user->id)->photoId)->not->toBeIn([$previous->id, $this->photo->id])
+            ->and($previous->getFilename())->toBe('previous.png')
+            ->and($this->disk->get($previous->getPath()))->toBe($previousBytes);
     });
+
+    it('shows the photo selection when the form refreshes, without saving it', function (bool $hasPhoto) {
+        if ($hasPhoto) {
+            $this->user->setPhoto($this->photo);
+            Elements::saveElement($this->user);
+        }
+
+        $selection = $hasPhoto ? [] : [$this->photo->id];
+
+        postJson(action(UpdateFieldLayoutController::class), [
+            'elementType' => User::class,
+            'elementId' => $this->user->id,
+            'photo' => $selection,
+        ])->assertOk()->assertJsonPath('ui.values.photo', $selection);
+
+        expect(User::findOne($this->user->id)->photoId)->toBe($hasPhoto ? $this->photo->id : null);
+    })->with([
+        'picked' => [false],
+        'removed' => [true],
+    ]);
+
+    it('shows the stored photo when the form refreshes without applying params', function () {
+        postJson(action(UpdateFieldLayoutController::class), [
+            'elementType' => User::class,
+            'elementId' => $this->user->id,
+            'applyParams' => 0,
+            'photo' => [$this->photo->id],
+        ])->assertOk()->assertJsonPath('ui.values.photo', []);
+    });
+
+    it('only uses a selected asset the user uploaded or can delete as their photo', function (bool $ownUpload) {
+        Edition::set(Edition::Pro);
+        $user = UserFactory::new()->createElement();
+        $volumeUid = $this->volume->uid;
+        UserPermissions::saveUserPermissions($user->id, ['accessCp', "viewAssets:$volumeUid", "viewPeerAssets:$volumeUid"]);
+        ProjectConfig::set('users.photoSubpath', $this->folder->path);
+        DB::table(Table::ASSETS)->where('id', $this->photo->id)->update(['uploaderId' => $ownUpload ? $user->id : $this->user->id]);
+
+        actingAs($user)->post(action(SaveUserController::class), [
+            'userId' => $user->id,
+            'photo' => [$this->photo->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect(User::findOne($user->id)->photoId === $this->photo->id)->toBe($ownUpload);
+    })->with(['own upload' => true, 'peer upload' => false]);
 
     it('rejects assets outside the configured photo folder', function (string $location) {
         $volume = $location === 'other volume'
-            ? Volume::factory()->create(['fs' => 'profile-photos'])
+            ? Volume::factory()->create(['disk' => 'profile-photos'])
             : $this->volume;
         Volumes::reset();
         $path = match ($location) {
@@ -406,9 +532,8 @@ it('shares the success flash with the profile screen after a CP save', function 
 
     get(cp_url('myaccount'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('users/Edit')
-            ->where('flash.success', t('{type} saved.', ['type' => User::displayName()])));
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('users/Edit'))
+        ->assertCpMessage('success', t('{type} saved.', ['type' => User::displayName()]));
 });
 
 it('shows validation errors on the profile screen after a failed CP save', function () {

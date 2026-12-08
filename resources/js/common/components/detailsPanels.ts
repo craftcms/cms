@@ -8,9 +8,18 @@ export interface DetailsPanel {
   /** The heading's id, which names the panel and takes focus when it opens. */
   headingId: string;
   icon: string;
+  /** SVG markup shown in place of `icon`, such as a plugin's own icon. */
+  iconSvg?: string;
   /** Show the label's first letter instead of the icon. */
   initialIcon?: boolean;
   order?: number;
+  /**
+   * Whether its tab is pinned to the bottom of the rail, apart from the tabs
+   * at the top. Such a panel comes last, by its `order`.
+   */
+  atRailEnd?: boolean;
+  /** The color its tab’s icon takes in place of the rail’s, such as Ask AI’s violet. */
+  iconColor?: string;
   /** A status shown in the panel header. */
   statusData?: DetailsPanelStatus | null;
   /**

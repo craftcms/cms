@@ -36,7 +36,6 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -110,6 +109,7 @@ readonly class SitesController
                 ->createAction(t('New site'), route('craft.cp.settings.sites.create', isset($group) ? ['groupId' => $group->id] : []))
                 ->createActionInPageHeader()
                 ->deletable()
+                ->deletionBlockers('site')
                 ->when(isset($group), fn (Table $table) => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
 
         $crumbs = array_filter([
@@ -254,7 +254,7 @@ readonly class SitesController
         return $this->asSuccess(t('New order saved.'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $data = $request->validate([
             'id' => ['required', 'integer', Rule::exists(DbTable::SITES, 'id')],
@@ -269,10 +269,18 @@ readonly class SitesController
                 ]),
         ]);
 
-        $this->sites->deleteSiteById(
-            siteId: (int) $data['id'],
+        $site = $this->sites->getSiteById((int) $data['id']);
+
+        abort_if(is_null($site), 404, 'Site not found');
+
+        if (! $this->sites->deleteSite(
+            site: $site,
             transferContentTo: $data['contentDestination'] === 'transfer' ? (int) $data['transferContentTo'] : null,
-        );
+        )) {
+            return $this->asFailure(t('Couldn’t delete “{name}”.', [
+                'name' => $site->getUiLabel(),
+            ]));
+        }
 
         Flash::success(t('Site deleted.'));
 

@@ -9,7 +9,7 @@
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiNodeList from './UiNodeList.vue';
   import {useOptionalUiRenderer} from './renderer/context';
-  import {useOutlet, useOutletPending} from './outlets';
+  import {useOutlets} from './outlets';
   import type {UiChange, UiNodePayload, UiPayload} from './types';
 
   type GroupNodeProps = {
@@ -69,8 +69,9 @@
     );
   });
   const showLoading = useDelayedLoading(loading);
-  const outlet = useOutlet(() => props.node.props.outlet);
-  const outletPending = useOutletPending(() => props.node.props.outlet);
+  const outlets = useOutlets();
+  const outlet = outlets.outlet(() => props.node.props.outlet);
+  const outletPending = outlets.pending(() => props.node.props.outlet);
   const mounted = useMounted();
   /**
    * Holds back a group bound for an outlet until the outlet is registered, or
@@ -224,7 +225,7 @@
   /* A section heading over the group's fields. */
   .group-container > legend {
     margin-block-end: var(--c-spacing-md);
-    font-size: var(--c-text-lg);
+    font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
   }
 

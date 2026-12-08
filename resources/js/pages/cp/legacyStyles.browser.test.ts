@@ -1,10 +1,15 @@
-import {afterEach, expect, it} from 'vite-plus/test';
-import {page, userEvent} from 'vite-plus/test/browser/context';
+/// <reference types="vite-plus/test/browser/providers/playwright" />
+import {afterEach, describe, expect, it} from 'vite-plus/test';
+import {cdp, page, userEvent} from 'vite-plus/test/browser/context';
 import '../../../css/cp.css';
 import '../../../css/legacy.css';
+import {
+  outlineContrast,
+  renderedShape,
+} from '../../../../packages/craftcms-ui/test/shape';
 
 afterEach(() => {
-  document.body.classList.remove('cp-legacy-screen');
+  document.body.classList.remove('cp-legacy-screen', 'use-shapes');
   document.documentElement.removeAttribute('dir');
   document.body.innerHTML = '';
 });
@@ -86,6 +91,31 @@ it('draws legacy indicators, arrows and table headers', async () => {
   expect(after('.menubtn').borderRightStyle).toBe('none');
 });
 
+it.each([
+  ['live', 'circle'],
+  ['disabled', 'circle'],
+  ['pending', 'triangle'],
+  ['expired', 'square'],
+  ['suspended', 'square'],
+  ['all', 'diamond'],
+])(
+  'draws a legacy %s status as a %s with the use-shapes preference on',
+  async (status, shape) => {
+    document.body.classList.add('cp-legacy-screen', 'use-shapes');
+    document.body.innerHTML = `<span class="status ${status}" style="width: 60px"></span>`;
+
+    expect(renderedShape(document.querySelector<HTMLElement>('.status')!)).toBe(
+      shape
+    );
+
+    document.body.classList.remove('use-shapes');
+
+    expect(renderedShape(document.querySelector<HTMLElement>('.status')!)).toBe(
+      'circle'
+    );
+  }
+);
+
 it('styles legacy plugin controls at desktop and narrow widths without leaking to modern screens', async () => {
   document.body.classList.add('cp-legacy-screen');
   document.body.innerHTML = `
@@ -152,4 +182,86 @@ it('styles legacy plugin controls at desktop and narrow widths without leaking t
   document.body.classList.remove('cp-legacy-screen');
   expect(input.getBoundingClientRect().width).toBeLessThan(272);
   expect(getComputedStyle(primary).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+});
+
+it('lines a legacy table up with a modern one', async () => {
+  document.body.classList.add('cp-legacy-screen');
+  document.body.innerHTML = `
+    <table class="data">
+      <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th class="thin"></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">First</th><td>Enabled</td><td class="thin"><button type="button">Run</button></td></tr>
+        <tr><th scope="row">Second</th><td>Disabled</td><td class="thin"><button type="button">Run</button></td></tr>
+      </tbody>
+    </table>`;
+
+  const table = document.querySelector<HTMLTableElement>('table.data')!;
+  const header = table.querySelector<HTMLTableCellElement>('thead th')!;
+  const rowHeader = table.querySelector<HTMLTableCellElement>('tbody th')!;
+  const rows = table.querySelectorAll<HTMLTableRowElement>('tbody tr');
+  const firstRow = rows[0]!;
+  const lastRow = rows[rows.length - 1]!;
+
+  // Everything reads from the start edge — a `th` would centre on its own.
+  for (const cell of table.querySelectorAll('th, td')) {
+    expect(getComputedStyle(cell).textAlign).toBe('start');
+  }
+
+  // Cells sit flush, so the page doesn't show between them as a grid.
+  expect(getComputedStyle(table).borderSpacing).toBe('0px');
+
+  // One rule per row, and none under the last one.
+  const rule = getComputedStyle(firstRow.cells[0]!);
+  expect(parseFloat(rule.borderBlockEndWidth)).toBe(1);
+  expect(rule.borderBlockEndColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(
+    parseFloat(getComputedStyle(lastRow.cells[0]!).borderBlockEndWidth)
+  ).toBe(0);
+
+  // A row header is set apart by weight, a step below the column header's.
+  const rowWeight = Number(getComputedStyle(rowHeader).fontWeight);
+  expect(rowWeight).toBeGreaterThan(400);
+  expect(rowWeight).toBeLessThan(Number(getComputedStyle(header).fontWeight));
+
+  // `.thin` columns shrink to their content instead of taking an even share.
+  await page.viewport(1024, 720);
+  expect(firstRow.cells[2]!.getBoundingClientRect().width).toBeLessThan(
+    firstRow.cells[1]!.getBoundingClientRect().width
+  );
+});
+
+describe('with the use-shapes preference on', () => {
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {features: []});
+  });
+
+  it('outlines a legacy pending triangle along every edge in a selected card header', async () => {
+    document.body.classList.add('cp-legacy-screen', 'use-shapes');
+    document.body.innerHTML = `
+      <div style="padding: 8px; background: var(--c-card-fill-selected); --c-status-ring: var(--c-card-text-selected)">
+        <span class="status pending" style="zoom: 4"></span>
+      </div>`;
+    const dot = document.querySelector('.status')!;
+
+    const edges = await outlineContrast(dot);
+
+    expect(edges.left, 'left edge').toBeGreaterThanOrEqual(3);
+    expect(edges.right, 'right edge').toBeGreaterThanOrEqual(3);
+    expect(edges.base, 'base edge').toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps a legacy pending triangle outlined in forced colors mode', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{name: 'forced-colors', value: 'active'}],
+    });
+    document.body.classList.add('cp-legacy-screen', 'use-shapes');
+    document.body.innerHTML = `<div style="padding: 8px"><span class="status pending" style="zoom: 4"></span></div>`;
+    const dot = document.querySelector('.status')!;
+
+    const edges = await outlineContrast(dot);
+
+    expect(edges.left, 'left edge').toBeGreaterThanOrEqual(3);
+    expect(edges.right, 'right edge').toBeGreaterThanOrEqual(3);
+    expect(edges.base, 'base edge').toBeGreaterThanOrEqual(3);
+  });
 });

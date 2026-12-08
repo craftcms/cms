@@ -454,8 +454,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             if (is_array($dbType)) {
                 $dbType = $dbType[$key ?? array_key_first($dbType)];
             }
-            if ($dbType !== null && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN)) {
-                return new Cast($sql, 'NUMERIC');
+            if ($dbType !== null) {
+                return new Cast($sql, Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN ? 'NUMERIC' : 'TEXT');
             }
         }
 
@@ -487,6 +487,12 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             'handle' => [
                 'required',
                 new HandleRule(self::RESERVED_HANDLES),
+                Rule::when($this->validateHandleUniqueness, [
+                    Rule::unique(Table::FIELDS, 'handle')
+                        ->where('context', $this->context ?? Fields::getFieldContext())
+                        ->ignore($this->id)
+                        ->withoutTrashed('dateDeleted'),
+                ]),
             ],
             'translationMethod' => [
                 'required',
@@ -776,7 +782,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /**
      * Returns the search keywords that should be associated with this field.
      *
-     * The keywords can be separated by commas and/or whitespace; it doesn’t really matter. [[\craft\services\Search]]
+     * The keywords can be separated by commas and/or whitespace; it doesn’t really matter. [[\CraftCms\Cms\Search\Search]]
      * will be able to find the individual keywords in whatever string is returned, and normalize them for you.
      *
      * @param  mixed  $value  The field’s value
@@ -817,6 +823,20 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     }
 
     /**
+     * Returns how the field's column should be aligned in element index tables.
+     *
+     * Fields whose values are quantities, such as amounts, counts and measurements, return `end`, so the digits
+     * of their values line up and can be compared down the column. Everything else, including numeric codes,
+     * reads like text and returns `start`.
+     *
+     * @return 'start'|'end'
+     */
+    public function tableAttributeAlignment(): string
+    {
+        return 'start';
+    }
+
+    /**
      * @see SortableFieldInterface::getSortOption()
      */
     /** @return array{label:string, orderBy:string|Expression|null, attribute:string} */
@@ -831,7 +851,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
 
         // for mysql, we have to make sure text column type is cast to char, otherwise it won't be sorted correctly
         // see https://github.com/craftcms/cms/issues/15609
-        if (DB::isMysql() && is_string($dbType) && Query::parseColumnType($dbType) === Query::TYPE_TEXT) {
+        if (is_string($dbType) && Query::parseColumnType($dbType) === Query::TYPE_TEXT && DB::isMysql()) {
             $orderBy = new Cast($orderBy, 'CHAR(255)');
         }
 
@@ -882,7 +902,11 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
                 ->join(Table::RELATIONS.' as persisting', function ($join) {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
-                        ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                        ->where(fn ($join) => $join
+                            ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                            ->orWhere(fn ($join) => $join
+                                ->whereNull('persisting.sourceSiteId')
+                                ->whereNull('outgoing.sourceSiteId')))
                         ->on('persisting.targetId', '=', 'outgoing.targetId');
                 })
                 ->where('outgoing.fieldId', $outgoingField->id)
@@ -971,23 +995,34 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             throw new InvalidArgumentException(sprintf('%s doesn’t store values under the key “%s”.', self::class, $key));
         }
 
-        $sql = new JsonExtract('elements_sites.content', $this->layoutElement->uid);
+        // Resolving the default connection through the facade adds up over every field instance of a source
+        $db = DB::connection();
 
         if (is_array($dbType)) {
             // Get the primary value by default
             $key ??= array_key_first($dbType);
             $dbType = $dbType[$key];
+        }
+
+        // JSON extraction has no type affinity on SQLite, even for numeric values,
+        // so read everything else as text, as MySQL does.
+        $sqliteNumeric = $db->isSqlite() && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN);
+        $asText = $db->isSqlite() && ! $sqliteNumeric;
+        $sql = new JsonExtract('elements_sites.content', $this->layoutElement->uid, $asText);
+
+        if ($key !== null) {
             $sql = new Coalesce([
                 new JsonExtract(
                     'elements_sites.content',
                     [$this->layoutElement->uid, $key],
+                    $asText,
                 ),
                 $sql,
             ]);
         }
 
         $castType = null;
-        if (DB::isMysql()) {
+        if ($db->isMysql()) {
             // If the field uses an optimized DB type, cast it so its values can be indexed
             // (see "Functional Key Parts" on https://dev.mysql.com/doc/refman/8.0/en/create-index.html)
             $castType = match (Query::parseColumnType($dbType)) {
@@ -1012,7 +1047,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
 
         // PostgreSQL extracts JSON values as text, so numeric field types need explicit casts.
         // see https://github.com/craftcms/cms/issues/15828, https://github.com/craftcms/cms/issues/15973
-        if (DB::getDriverName() === 'pgsql') {
+        if ($db->getDriverName() === 'pgsql') {
             $castType = match (Query::parseColumnType($dbType)) {
                 Query::TYPE_DECIMAL => 'DECIMAL',
                 Query::TYPE_TINYINT,
@@ -1025,9 +1060,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             };
         }
 
-        // JSON extraction has no type affinity on SQLite, even for numeric values.
-        if (DB::getDriverName() === 'sqlite' && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN)) {
-            $castType = 'NUMERIC';
+        if ($db->isSqlite()) {
+            // CASE and COALESCE results have no affinity, so integer params wouldn't match text values
+            $castType = $sqliteNumeric ? 'NUMERIC' : 'TEXT';
         }
 
         if ($castType !== null) {

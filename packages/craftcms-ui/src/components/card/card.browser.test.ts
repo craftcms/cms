@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import '../../styles/cp.css';
 import './card.js';
@@ -7,12 +7,17 @@ import '../button/button.js';
 import '../checkbox/checkbox.js';
 import '../badge/badge.js';
 import '../truncate/truncate.js';
-import {contrast} from '../../../test/contrast';
+import '../field/field.js';
+import '../input/input.js';
+import '../radio/radio.js';
+import {paletteColors} from '@src/constants/colors.data';
+import {backdropOf, contrast, over} from '../../../test/contrast';
 import {
   HARD_IMAGES,
   MANY_ATTRIBUTES,
   type CoverImage,
 } from '../../../test/cover-fixtures';
+import type CraftChip from '../chip/chip.js';
 import type CraftCard from './card.js';
 import type {Luminance} from './cover.js';
 
@@ -345,13 +350,14 @@ it('keeps a black card’s body text readable on a light page, selected or not',
   }
 });
 
-it('pads its body with the container padding, or the same value without it', async () => {
+it('pads its body by its own width', async () => {
   document.body.innerHTML = `
-    <craft-card id="fallback">Body</craft-card>
-    <div style="--cp-container-padding: 40px">
-      <craft-card id="container">Body</craft-card>
-    </div>
-    <div id="spacing" style="padding: var(--c-spacing-lg)"></div>`;
+    <craft-card id="narrow" style="width: 300px">Body</craft-card>
+    <craft-card id="mid" style="width: 602px">Body</craft-card>
+    <craft-card id="wide" style="width: 1000px">Body</craft-card>
+    <div style="--c-card-padding-inline: 40px">
+      <craft-card id="custom" style="width: 1000px">Body</craft-card>
+    </div>`;
   const cards = [...document.querySelectorAll<CraftCard>('craft-card')];
   await Promise.all(cards.map((card) => card.updateComplete));
   const padding = (id: string) =>
@@ -359,11 +365,86 @@ it('pads its body with the container padding, or the same value without it', asy
       document.getElementById(id)!.shadowRoot!.querySelector('.card-body')!
     ).paddingInlineStart;
 
-  expect(padding('fallback')).toBe(
-    getComputedStyle(document.getElementById('spacing')!).paddingInlineStart
-  );
-  expect(padding('fallback')).not.toBe('0px');
-  expect(padding('container')).toBe('40px');
+  expect(padding('narrow')).toBe('16px');
+  expect(padding('mid')).toBe('20px');
+  expect(padding('wide')).toBe('24px');
+  expect(padding('custom')).toBe('40px');
+});
+
+it('spaces a card’s title, attributes and status badges', async () => {
+  // As `ElementHtml::cardContentHtml()` renders a card's content.
+  document.body.innerHTML = `
+    <div id="sm" style="block-size: var(--c-spacing-sm)"></div>
+    <div id="xs" style="block-size: var(--c-spacing-xs)"></div>
+    <craft-card style="inline-size: 300px">
+      <div class="card-content">
+        <div class="card-heading" id="heading">Title</div>
+        <div class="card-body">
+          <div class="card-attribute-preview" id="text1">First text</div>
+          <div class="card-attribute-preview" id="text2">Second text</div>
+          <div class="card-attribute-preview" id="styled">
+            <div class="inline-chips no-truncate"><craft-chip size="small">Styled</craft-chip></div>
+          </div>
+          <div class="card-attribute-preview" id="plain"><craft-chip size="small" appearance="plain">Plain</craft-chip></div>
+          <div class="card-attribute-preview" id="text3">Third text</div>
+          <ul id="badges"><li>Live</li></ul>
+        </div>
+      </div>
+    </craft-card>`;
+  const chips = [...document.querySelectorAll<CraftChip>('craft-chip')];
+  await Promise.all(chips.map((chip) => chip.updateComplete));
+  const box = (id: string) =>
+    document.getElementById(id)!.getBoundingClientRect();
+  const gap = (above: string, below: string) =>
+    box(below).top - box(above).bottom;
+  const sm = box('sm').height;
+  const xs = box('xs').height;
+
+  // The tokens resolve, so a 0 gap below is the rule, not a missing token.
+  expect(sm).toBeGreaterThan(xs);
+  expect(xs).toBeGreaterThan(0);
+
+  // The title is set off from the attributes.
+  expect(gap('heading', 'text1')).toBeCloseTo(sm, 1);
+  // Text attributes stack like lines of text.
+  expect(gap('text1', 'text2')).toBeCloseTo(0, 1);
+  // A chip with a border and fill gets room on both sides…
+  expect(gap('text2', 'styled')).toBeCloseTo(sm, 1);
+  expect(gap('styled', 'plain')).toBeCloseTo(sm, 1);
+  // …but a plain one reads as text, and is as tall as a line of it.
+  expect(gap('plain', 'text3')).toBeCloseTo(0, 1);
+  expect(box('plain').height).toBeCloseTo(box('text3').height, 1);
+  // The status badges are their own group, a little further off.
+  expect(gap('text3', 'badges')).toBeCloseTo(sm + xs, 1);
+});
+
+it('shows a chip attribute in full on a cover card, but caps text at a line', async () => {
+  // “Last edited by” and “Parent” are a bare chip, with no `no-truncate`
+  // wrapper. The card sets `data-cover="body"` on its body's children.
+  document.body.innerHTML = `
+    <craft-card style="inline-size: 300px">
+      <div class="card-content" data-cover="body">
+        <div class="card-heading">Title</div>
+        <div class="card-body">
+          <div class="card-attribute-preview" id="chip"><craft-chip size="small">Chip</craft-chip></div>
+          <div class="card-attribute-preview" id="text">${'Long text '.repeat(20)}</div>
+        </div>
+      </div>
+    </craft-card>`;
+  const chip = document.querySelector<CraftChip>('craft-chip')!;
+  await chip.updateComplete;
+  const chipBox = chip
+    .shadowRoot!.querySelector('[part~="chip"]')!
+    .getBoundingClientRect();
+  const preview = document.getElementById('chip')!.getBoundingClientRect();
+  const text = document.getElementById('text')!;
+  const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+
+  // The chip is taller than a line, so a one-line cap would cut it off.
+  expect(chipBox.height).toBeGreaterThan(lineHeight);
+  expect(preview.height).toBeGreaterThanOrEqual(chipBox.height - 0.5);
+  // Text is still capped.
+  expect(text.getBoundingClientRect().height).toBeCloseTo(lineHeight, 0);
 });
 
 it('gives a header the same height with or without actions', async () => {
@@ -434,7 +515,7 @@ it.each([
   'keeps a hovered header control readable on a selected card in the %s theme (%s)',
   async (theme, color) => {
     document.body.innerHTML = `
-      <div data-theme="${theme}">
+      <div data-theme="${theme}" style="background-color: var(--c-surface-default)">
         <craft-card ${color} active>
           <div slot="header">
             <craft-button variant="plain" inherit icon="ellipsis" aria-label="Actions"></craft-button>
@@ -448,9 +529,9 @@ it.each([
     await userEvent.hover(button);
     const style = getComputedStyle(button);
 
-    expect(contrast(style.color, style.backgroundColor)).toBeGreaterThanOrEqual(
-      3
-    );
+    expect(
+      contrast(style.color, style.backgroundColor, backdropOf(button))
+    ).toBeGreaterThanOrEqual(3);
     await userEvent.unhover(button);
   }
 );
@@ -562,7 +643,7 @@ it('gives what’s in a tinted card the card’s color, but not in a neutral one
   const tokens = {
     '--c-text-default': '--c-color-orange-on-quiet',
     '--c-form-control-border-color': '--c-color-orange-border-normal',
-    '--c-tab-border-active': '--c-color-orange-on-quiet',
+    '--c-tab-indicator-fill-active': '--c-color-orange-on-quiet',
     '--c-color-neutral-border-quiet': '--c-color-orange-border-quiet',
     '--c-color-neutral-fill-normal': '--c-color-orange-fill-normal',
   };
@@ -612,8 +693,8 @@ it('keeps a neutral card nested in a tinted one, and what’s in it, neutral', a
         resolve('outside', `var(${token})`)
       );
     }
-    expect(resolve(id, 'var(--c-tab-border-active, red)'), id).toBe(
-      resolve('outside', 'var(--c-tab-border-active, red)')
+    expect(resolve(id, 'var(--c-tab-indicator-fill-active, red)'), id).toBe(
+      resolve('outside', 'var(--c-tab-indicator-fill-active, red)')
     );
   }
 
@@ -627,12 +708,11 @@ it('keeps a neutral card nested in a tinted one, and what’s in it, neutral', a
   expect(look('white')).toEqual(look('top-white'));
 });
 
-it('keeps quiet text and form controls legible on a white card in the dark theme', async () => {
+it('keeps quiet text legible on a white card in the dark theme', async () => {
   document.body.innerHTML = `
     <div data-theme="dark">
       <craft-card data-color="white">
         <span class="quiet" style="color: var(--c-text-quiet)">Instructions</span>
-        <span class="control" style="color: var(--c-form-control-border-color)">Input</span>
       </craft-card>
     </div>`;
   const card = document.querySelector<CraftCard>('craft-card')!;
@@ -640,11 +720,99 @@ it('keeps quiet text and form controls legible on a white card in the dark theme
   const fill = getComputedStyle(
     card.shadowRoot!.querySelector('.card')!
   ).backgroundColor;
-  const colorOf = (selector: string) =>
-    getComputedStyle(document.querySelector(selector)!).color;
+  const quiet = getComputedStyle(document.querySelector('.quiet')!).color;
 
-  expect(contrast(colorOf('.quiet'), fill)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(colorOf('.control'), fill)).toBeGreaterThanOrEqual(3);
+  expect(contrast(quiet, fill)).toBeGreaterThanOrEqual(4.5);
+});
+
+/** The element that paints a control's border: the control or one inside it. */
+function borderOf(control: Element): Element | null {
+  const candidates: Element[] = [control];
+  const collect = (root: Element | ShadowRoot) => {
+    for (const element of root.querySelectorAll('*')) {
+      candidates.push(element);
+      if (element.shadowRoot) collect(element.shadowRoot);
+    }
+  };
+  collect(control);
+  if (control.shadowRoot) collect(control.shadowRoot);
+
+  return (
+    candidates.find((element) => {
+      const {borderTopWidth, borderTopStyle} = getComputedStyle(element);
+      const {width, height} = element.getBoundingClientRect();
+
+      return (
+        parseFloat(borderTopWidth) >= 1 &&
+        borderTopStyle !== 'none' &&
+        width >= 10 &&
+        height >= 10
+      );
+    }) ?? null
+  );
+}
+
+/**
+ * A form control's border is its only boundary, so it needs 3:1 against what's
+ * behind it (WCAG 1.4.11), in any card a field can sit in: every color,
+ * selected or not.
+ */
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  it.each(['an unselected', 'a selected'])(
+    'keeps form control borders at 3:1 in %s card of every color',
+    async (state) => {
+      const colors = [null, ...paletteColors];
+      document.body.innerHTML = `<div data-theme="${theme}" style="background: var(--c-surface-default)">${colors
+        .map(
+          (color) => `
+            <craft-card data-case="${color ?? 'uncolored'}" ${color ? `data-color="${color}"` : ''} ${state === 'a selected' ? 'active' : ''}>
+              <span slot="label">Block</span>
+              <craft-input aria-label="Title"></craft-input>
+              <craft-checkbox label="Featured"></craft-checkbox>
+              <craft-radio><input slot="input" type="radio" id="radio-${color ?? 'uncolored'}" /><label slot="label" for="radio-${color ?? 'uncolored'}">Option</label></craft-radio>
+            </craft-card>`
+        )
+        .join('')}</div>`;
+      const elements = [
+        ...document.querySelectorAll(
+          'craft-card, craft-input, craft-checkbox, craft-radio'
+        ),
+      ] as (Element & {updateComplete: Promise<unknown>})[];
+      await Promise.all(elements.map((element) => element.updateComplete));
+
+      const failures: string[] = [];
+
+      for (const card of document.querySelectorAll<CraftCard>('craft-card')) {
+        const root = card.shadowRoot!.querySelector('.card')!;
+        const body = over(
+          getComputedStyle(root).backgroundColor,
+          backdropOf(root)
+        );
+
+        for (const control of card.querySelectorAll(
+          'craft-input, craft-checkbox, craft-radio'
+        )) {
+          const name = `${card.dataset.case} ${control.localName}`;
+          const border = borderOf(control);
+          expect(border, `${name} draws a border`).not.toBeNull();
+          const backdrop = backdropOf(border!);
+          // Guards against a control that isn't in the card's body, which would
+          // measure it against the page instead.
+          expect(backdrop, name).toBe(body);
+
+          const ratio = contrast(
+            getComputedStyle(border!).borderTopColor,
+            backdrop
+          );
+          if (ratio < 3) {
+            failures.push(`${name}: ${ratio.toFixed(2)} on ${backdrop}`);
+          }
+        }
+      }
+
+      expect(failures).toEqual([]);
+    }
+  );
 });
 
 const GRAY_IMAGE = `data:image/svg+xml,${encodeURIComponent(
@@ -1331,3 +1499,26 @@ it.each(COVER_IMAGES.map((image) => [image.name, image] as const))(
     expect(await coverContrast(card)).toEqual({shortfalls: [], clipped: []});
   }
 );
+
+it.each([
+  ['narrow', '20rem'],
+  ['wide', '60rem'],
+])('marks a changed field along a %s card’s edge', async (_case, width) => {
+  document.body.innerHTML = `
+      <craft-card style="inline-size: ${width}">
+        <craft-field label="Title" status="modified" status-label="Modified">
+          <input slot="input">
+        </craft-field>
+      </craft-card>`;
+  const card = document.querySelector('craft-card')!;
+  const field = document.querySelector('craft-field')!;
+  await field.updateComplete;
+  const indicator = field.shadowRoot!.querySelector(
+    '.form-field__status-indicator'
+  )!;
+  const edge = card
+    .shadowRoot!.querySelector('.card-body')!
+    .getBoundingClientRect().left;
+
+  expect(indicator.getBoundingClientRect().left).toBeCloseTo(edge, 0);
+});

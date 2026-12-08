@@ -136,8 +136,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', ElementQueryInterface::class, ElementCollection::class,
-            ElementInterface::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', ElementQueryInterface::class, ElementCollection::class, static::elementType());
     }
 
     #[Override]
@@ -272,6 +271,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $value = $context->value === null
             ? []
             : $this->serializeValue($context->value, $context->element);
+        $searchCriteria = $this->searchCriteria($context->element);
 
         return $this->selectControl($context)
             ->elementType(static::elementType())
@@ -287,6 +287,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->thumbSize($this->thumbSize)
             ->maintainHierarchy($this->maintainHierarchy)
             ->branchLimit($this->branchLimit)
+            ->search($searchCriteria, $searchCriteria !== null ? $this->targetSiteId($context->element) : null)
+            ->disabledElementIds($this->disabledElementIds($context->element))
             // Which elements can be selected can depend on the field’s settings, such as its selectable element
             // condition, so values are only copied between instances of this field.
             ->valueScope($this->uid ?? static::class)
@@ -385,7 +387,12 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * @deprecated in 5.3.0
      */
-    public bool $localizeRelations = false;
+    public bool $localizeRelations {
+        get => $this->_translationMethod !== TranslationMethod::None;
+        set {
+            $this->translationMethod = $value ? TranslationMethod::Site : TranslationMethod::None;
+        }
+    }
 
     /**
      * @var bool Whether to allow multiple source selection in the settings
@@ -482,8 +489,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         if (isset($config['localizeRelations'])) {
             $config['translationMethod'] = $config['localizeRelations'] ? TranslationMethod::Site : TranslationMethod::None;
-        } else {
-            $config['localizeRelations'] = ($config['translationMethod'] ?? TranslationMethod::None) !== TranslationMethod::None;
         }
 
         $config['viewMode'] ??= self::VIEW_MODE_LIST;
@@ -533,6 +538,22 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             $this->showSearchInputField(),
             $this->validateRelatedElementsField(),
             $this->advancedSettingsGroup(),
+        ])));
+    }
+
+    /**
+     * Returns the settings of a Table column that relates this field type’s elements: which elements can be
+     * selected, and how many.
+     *
+     * @see TableCells\BaseRelationCell
+     */
+    public function tableCellSettingsUi(): Ui
+    {
+        return Ui::make(array_values(array_filter([
+            $this->sourcesField(),
+            $this->selectionConditionField(),
+            ...$this->limitFields(),
+            $this->selectionLabelField(),
         ])));
     }
 
@@ -1002,13 +1023,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $messages = array_filter([
             $attribute.'.min' => $this->minRelations
                 ? t('{attribute} should contain at least {min, number} {min, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'min' => $this->minRelations, // Need to pass this in now
                 ])
                 : null,
             $attribute.'.max' => $this->maxRelations
                 ? t('{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'max' => $this->maxRelations, // Need to pass this in now
                 ])
                 : null,
@@ -1177,8 +1198,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 if (
                     $this->sortable &&
                     ! $this->maintainHierarchy &&
-                    count($query->orderBy ?? []) === 1 &&
-                    ($query->orderBy[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
+                    count($query->orders ?? []) === 1 &&
+                    ($query->orders[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
                 ) {
                     $query->orderBy("$relationsAlias.sortOrder");
                 }
@@ -1680,7 +1701,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     {
         return Collection::make($this->availableSources())
             ->map(fn ($s) => [
-                'label' => $s['label'],
+                'label' => $s['label'] ?? '',
                 'value' => $s['key'],
                 'data' => [
                     'structure-id' => $s['structureId'] ?? null,
@@ -1755,26 +1776,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $selectionCriteria = $this->getInputSelectionCriteria();
         $selectionCriteria['siteId'] = $this->targetSiteId($element);
 
-        $disabledElementIds = [];
-
-        if (! $this->allowSelfRelations && $element) {
-            if ($element->id) {
-                $disabledElementIds[] = $element->getCanonicalId();
-            }
-            if ($element instanceof NestedElementInterface) {
-                $el = $element;
-                do {
-                    try {
-                        $el = $el->getOwner();
-                        if ($el) {
-                            $disabledElementIds[] = $el->getCanonicalId();
-                        }
-                    } catch (RuntimeException) {
-                        break;
-                    }
-                } while ($el instanceof NestedElementInterface);
-            }
-        }
+        $disabledElementIds = $this->disabledElementIds($element);
 
         $selectionCondition = $this->getSelectionCondition();
         if ($selectionCondition instanceof ElementCondition) {
@@ -1782,14 +1784,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         $sources = $this->getInputSources($element);
-        $searchCriteria = null;
-
-        if ($this->showSearchInput($element)) {
-            $source = ElementSources::findSource($elementType, reset($sources), ElementSources::CONTEXT_FIELD);
-            if (! empty($source['criteria'])) {
-                $searchCriteria = $source['criteria'];
-            }
-        }
+        $searchCriteria = $this->searchCriteria($element);
 
         $targetSiteId = $this->_targetSiteId();
 
@@ -1825,6 +1820,62 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 'defaultSiteId' => $targetSiteId ?? $element->siteId ?? null,
             ],
         ];
+    }
+
+    /**
+     * Returns the IDs of elements the field can’t relate to `$element`: the element itself and its owners, unless
+     * self relations are allowed.
+     *
+     * @return list<int>
+     */
+    protected function disabledElementIds(?ElementInterface $element): array
+    {
+        $disabledElementIds = [];
+
+        if (! $this->allowSelfRelations && $element) {
+            if ($element->id) {
+                $disabledElementIds[] = $element->getCanonicalId();
+            }
+            if ($element instanceof NestedElementInterface) {
+                $el = $element;
+                do {
+                    try {
+                        $el = $el->getOwner();
+                        if ($el) {
+                            $disabledElementIds[] = $el->getCanonicalId();
+                        }
+                    } catch (RuntimeException) {
+                        break;
+                    }
+                } while ($el instanceof NestedElementInterface);
+            }
+        }
+
+        return $disabledElementIds;
+    }
+
+    /**
+     * Returns the criteria the search input finds elements with: its one source’s, with the field’s selection criteria
+     * over them as the selector modal applies them, or `null` when it isn’t shown.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function searchCriteria(?ElementInterface $element): ?array
+    {
+        if (! $this->showSearchInput($element)) {
+            return null;
+        }
+
+        $sources = $this->getInputSources($element);
+        $sourceKey = is_array($sources) ? reset($sources) : $sources;
+
+        if (! is_string($sourceKey)) {
+            return null;
+        }
+
+        $source = ElementSources::findSource(static::elementType(), $sourceKey, ElementSources::CONTEXT_FIELD);
+
+        return empty($source['criteria']) ? null : [...$source['criteria'], ...$this->getInputSelectionCriteria()];
     }
 
     /**

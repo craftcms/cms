@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Composer\InstalledVersions;
+use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
@@ -11,7 +12,7 @@ use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
-use CraftCms\Cms\Support\Flash;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\BrowserTestCase;
 use CraftCms\Cms\Tests\TestCase;
 use CraftCms\Cms\Tests\UnitTestCase;
@@ -22,8 +23,8 @@ use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Testing\TestResponse;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Playwright\Playwright;
 use Pest\Browser\Playwright\Servers\PlaywrightNpmServer;
@@ -32,21 +33,24 @@ use Pest\Browser\Support\PackageJsonDirectory;
 use Pest\Browser\Support\Port;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\DomCrawler\Crawler;
+use Workbench\Database\Seeders\ContentSeeder;
 
 uses(TestCase::class)->in('Feature');
 uses(UnitTestCase::class)->in('Unit');
 uses(BrowserTestCase::class)->in('Browser');
 
-// Collect cycles in bounded batches, rather than during each application boot.
-$testsSinceCollection = 0;
+// Collect cycles in bounded batches, rather than during each application boot. Pest calls a copy of each hook, and a
+// copied closure gets its own copy of a by-reference variable once this file's scope has ended, so the count lives on an
+// object. Pest also drops afterAll hooks registered here, so automatic collection stays off for the rest of the worker.
+$cycleCollection = new stdClass;
+$cycleCollection->testsSinceCollection = 0;
 pest()->beforeAll(fn () => gc_disable())
-    ->afterEach(function () use (&$testsSinceCollection) {
-        if (++$testsSinceCollection >= 50) {
+    ->afterEach(function () use ($cycleCollection) {
+        if (++$cycleCollection->testsSinceCollection >= 50) {
             gc_collect_cycles();
-            $testsSinceCollection = 0;
+            $cycleCollection->testsSinceCollection = 0;
         }
     })
-    ->afterAll(fn () => gc_enable())
     ->in('Feature', 'Unit');
 
 // pest-plugin-browser 5.2.0 and earlier start the Playwright server with `sh -c` and no `exec`, so stopping it at the
@@ -69,6 +73,41 @@ pest()->beforeEach(fn () => enableMcp())->in('Feature/Mcp');
 
 // Tests that exercise the external MCP server explicitly clear this cache.
 pest()->beforeEach(fn () => cache()->put('craftcms-mcp-tools', []))->in('Feature/Ai');
+
+/**
+ * Sets the `craft` transformer’s settings and rebuilds it.
+ *
+ * @param  array<string, mixed>  $settings
+ */
+function configureCraftTransformer(array $settings): void
+{
+    $config = Cms::config()->assets;
+    $config->addTransformer('craft', $settings);
+    app(AssetTransformers::class)->forgetTransformers();
+}
+
+/**
+ * Defines a transformer in the `assets` general config setting. Its driver defaults to the driver of the
+ * same name.
+ *
+ * @param  array<string, mixed>  $config
+ */
+function defineAssetTransformer(string $name, array $config = []): void
+{
+    Cms::config()->assets->addTransformer($name, ['driver' => $name, ...$config]);
+    app(AssetTransformers::class)->forgetTransformers();
+}
+
+/**
+ * Defines a transformer and makes it the default.
+ *
+ * @param  array<string, mixed>  $config
+ */
+function useAssetTransformer(string $name, array $config = []): void
+{
+    defineAssetTransformer($name, $config);
+    Cms::config()->assets->defaultTransformer($name);
+}
 
 /**
  * Saves MCP settings, enabling the authenticated server by default, and registers the routes they call for.
@@ -96,33 +135,6 @@ function enableMcp(array $settings = []): void
     app(UrlGenerator::class)->setRoutes($routes);
     app(RouteRegistrar::class)->register();
 }
-
-/**
- * Asserts the response flashed a message of the given type, and optionally
- * text, to the next page — as a control panel message or,
- * on site requests, the plain session key.
- *
- *     post('/admin/settings/sites')->assertMessage('success', 'Site saved.');
- */
-TestResponse::macro('assertMessage', function (string $type, ?string $message = null): TestResponse {
-    /** @var TestResponse $this */
-    $messages = array_column(array_filter(
-        session()->get(Flash::SESSION_KEY, []),
-        fn (array $flashed): bool => $flashed['type'] === $type,
-    ), 'message');
-
-    if (is_string($plain = session()->get($type))) {
-        $messages[] = $plain;
-    }
-
-    Assert::assertNotEmpty($messages, "No [$type] message was flashed.");
-
-    if ($message !== null) {
-        Assert::assertContains($message, $messages, "No [$type] message with the expected text was flashed.");
-    }
-
-    return $this;
-});
 
 $tia = pest()->tia()
     ->defaultBranch('6.x')
@@ -212,7 +224,7 @@ expect()->extend('toContainTag', function (string $tag, array $attributes = []) 
  */
 function visitCp(string $path = ''): AwaitableWebpage
 {
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
     return visit('/'.ltrim("$cpTrigger/".ltrim($path, '/'), '/'))->assertPresent('main[id]');
 }
@@ -228,6 +240,97 @@ function assertNoJavaScriptErrors(AwaitableWebpage $page): AwaitableWebpage
             .map(error => error.message)
             .filter(message => ! message.startsWith('ResizeObserver loop'))
         JS, []);
+}
+
+/**
+ * Asserts axe finds no accessibility issues on the page, down to minor ones.
+ *
+ * Axe's WCAG rules all run. Of its best-practice rules, only those that check a requirement in
+ * `.github/instructions/a11y.instructions.md` run: heading order, content inside landmarks, one main landmark, an
+ * `h1`, and a working skip link. The others are advice that the control panel's layout doesn't always follow on
+ * purpose, such as a details column nested in an editor pane.
+ *
+ * The browser tests turn on the “Underline links” preference (see `BrowserTestCase`), so `link-in-text-block` checks
+ * the case where someone relies on it. Without it, links in running text are told apart by color alone.
+ *
+ * Axe runs once the CSS transitions and animations that end have ended. Halfway through a fade, such as a message
+ * appearing, text has less contrast than it will have, and axe reports it. Scroll-driven animations and the
+ * navigation progress bar's script animation aren't waited for. Axe takes longer than the usual
+ * assertion timeout on large pages, such as project config with the workbench content, so it gets 30 seconds.
+ *
+ * `$outsideLandmarks` names popups that legacy code attaches to `<body>`, outside every landmark, such as the field
+ * layout designer's field library. The landmark check skips them; every other rule still checks them.
+ *
+ * The landmark check always skips the global skip links. Axe only exempts a skip link that comes before the page's
+ * first other link, and can't place a link inside a shadow root, such as a `craft-button` in a control panel alert,
+ * so it reports the skip links whenever one of those comes first. The `skip-link` rule still checks their targets.
+ *
+ * @param  list<string>  $outsideLandmarks
+ */
+function assertNoAccessibilityIssues(AwaitableWebpage $page, array $outsideLandmarks = []): AwaitableWebpage
+{
+    $page->script((string) file_get_contents(InstalledVersions::getInstallPath('pestphp/pest-plugin-browser').'/resources/js/axe.min.js'));
+    $page->script(sprintf(<<<'JS'
+        ((bestPractices, outsideLandmarks) => axe.configure({
+            rules: [
+                ...axe.getRules(['best-practice'])
+                    .filter(rule => ! bestPractices.includes(rule.ruleId))
+                    .map(rule => ({id: rule.ruleId, enabled: false})),
+                {id: 'region', selector: `body *:not(${outsideLandmarks.map(s => `${s}, ${s} *`).join(', ')})`},
+            ],
+        }))(['heading-order', 'region', 'landmark-one-main', 'page-has-heading-one', 'skip-link'], %s)
+        JS, Json::encode(['.skip-link--global', ...$outsideLandmarks])));
+    $page->script(<<<'JS'
+        Promise.all(document.getAnimations()
+            .filter(animation => (animation instanceof CSSTransition || animation instanceof CSSAnimation)
+                && animation.timeline === document.timeline
+                && animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map(animation => animation.finished.catch(() => {})))
+        JS);
+
+    $timeout = Playwright::timeout();
+    Playwright::setTimeout(30_000);
+
+    try {
+        return $page->assertNoAccessibilityIssues(3);
+    } finally {
+        Playwright::setTimeout($timeout);
+    }
+}
+
+/**
+ * Seeds the workbench's sample content, as in a site someone has worked on. Each test's database is rolled back but
+ * its files aren't, so the volumes get a disk of their own, removed after the test.
+ */
+function seedWorkbenchContent(): void
+{
+    $root = public_path('test-assets');
+    File::deleteDirectory($root);
+    config()->set('filesystems.disks.assets.root', $root);
+    config()->set('filesystems.disks.assets.url', '/test-assets');
+
+    test()->seed(ContentSeeder::class);
+    test()->beforeApplicationDestroyed(fn () => File::deleteDirectory($root));
+}
+
+/**
+ * The path of an element's edit page, as `visitCp()` takes it.
+ */
+function cpEditPath(ElementInterface $element): string
+{
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+
+    return ltrim(str_replace("/$cpTrigger/", '/', (string) parse_url((string) $element->getCpEditUrl(), PHP_URL_PATH)), '/');
+}
+
+/**
+ * Asserts a control panel page renders with the given heading, no JavaScript errors and no accessibility issues.
+ */
+function assertCpPageRenders(string $path, string $heading): void
+{
+    test()->withoutExceptionHandling();
+
+    assertNoAccessibilityIssues(assertNoJavaScriptErrors(visitCp($path))->assertSeeIn('#main h1', $heading));
 }
 
 function swapUrlRequest(string $uri, string $method = 'GET', array $parameters = []): void
@@ -273,7 +376,7 @@ function renderedAutocompletes(BaseField $field, ?ElementInterface $element): ar
 function buildExpectedUrl(string $url, string $scheme): string
 {
     $siteUrl = "$scheme://localhost/";
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
     $cpUrl = $cpTrigger === '' ? rtrim($siteUrl, '/') : rtrim($siteUrl, '/')."/$cpTrigger";
 
     return str_replace(['{siteUrl}', '{cpUrl}'], [$siteUrl, $cpUrl], $url);

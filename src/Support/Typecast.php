@@ -33,6 +33,8 @@ class Typecast
 
     private const string TYPE_INT_FLOAT = 'int|float';
 
+    private const string TYPE_INT_FALSE = 'int|false';
+
     private const string TYPE_INT_STRING = 'int|string';
 
     private const string TYPE_STRING = 'string';
@@ -161,7 +163,18 @@ class Typecast
             throw new RuntimeException('Only numeric values can be typecast to an integer or float.');
         }
 
-        return (float) (int) $value === (float) $value;
+        if (is_int($value) || (is_string($value) && filter_var($value, FILTER_VALIDATE_INT) !== false)) {
+            return true;
+        }
+
+        $float = (float) $value;
+
+        // Casting a float outside the integer range to an int loses the value.
+        if (! is_finite($float) || $float >= PHP_INT_MAX || $float < PHP_INT_MIN) {
+            return false;
+        }
+
+        return (float) (int) $value === $float;
     }
 
     public static function isIntOrFloat(mixed $value): bool
@@ -211,17 +224,30 @@ class Typecast
                 }
 
                 return;
+            case self::TYPE_INT_FALSE:
+                if (is_string($value) && is_numeric($value)) {
+                    $value = (int) $value;
+                } elseif ($value === '' || (! is_int($value) && Env::normalizeBooleanValue($value) === false)) {
+                    $value = false;
+                }
+
+                return;
+            case self::TYPE_INT_FLOAT:
+                // Leave values that aren’t numbers for the class to normalize or reject
+                if ($value === null || is_numeric($value)) {
+                    $value = self::toIntOrFloat($value ?? 0);
+                }
+
+                return;
             case self::TYPE_FLOAT:
             case self::TYPE_INT:
-            case self::TYPE_INT_FLOAT:
             case self::TYPE_INT_STRING:
             case self::TYPE_STRING:
                 if ($value === null || is_scalar($value)) {
-                    /** @phpstan-var self::TYPE_FLOAT|self::TYPE_INT|self::TYPE_INT_FLOAT|self::TYPE_INT_STRING|self::TYPE_STRING $typeName */
+                    /** @phpstan-var self::TYPE_FLOAT|self::TYPE_INT|self::TYPE_INT_STRING|self::TYPE_STRING $typeName */
                     $value = match ($typeName) {
                         self::TYPE_FLOAT => (float) $value,
                         self::TYPE_INT => (int) $value,
-                        self::TYPE_INT_FLOAT => self::toIntOrFloat($value ?? 0),
                         self::TYPE_INT_STRING => is_int($value) || ($value === (string) (int) $value) ? (int) $value : $value,
                         self::TYPE_STRING => (string) $value,
                     };
@@ -426,6 +452,11 @@ class Typecast
         // Special case for int|float
         if ($names === [self::TYPE_FLOAT, self::TYPE_INT] || $names === [self::TYPE_FLOAT, self::TYPE_INT, self::TYPE_NULL]) {
             return [self::TYPE_INT_FLOAT, $allowsNull];
+        }
+
+        // Special case for int|false
+        if ($names === ['false', self::TYPE_INT] || $names === ['false', self::TYPE_INT, self::TYPE_NULL]) {
+            return [self::TYPE_INT_FALSE, $allowsNull];
         }
 
         // Special case for int|string

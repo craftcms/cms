@@ -9,6 +9,8 @@ use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -29,16 +31,56 @@ it('can get headers', function () {
 it('can process response headers', function () {
     expect(Cache::has('editionTestableDomain@localhost'))->toBeFalse();
 
-    $key = Str::random();
+    $key = Str::random(250);
+    $directory = storage_path('runtime/license-'.Str::random());
+    $previousPath = getenv('CRAFT_LICENSE_KEY_PATH');
+    putenv("CRAFT_LICENSE_KEY_PATH=$directory/license.key");
 
-    $this->api->processResponseHeaders([
-        'X-Craft-Allow-Trials' => true,
-        'X-Craft-License' => $key,
-        'X-Craft-License-Domain' => 'foo.cloud',
-    ]);
+    try {
+        $this->api->processResponseHeaders([
+            'X-Craft-Allow-Trials' => true,
+            'X-Craft-License' => $key,
+            'X-Craft-License-Domain' => 'foo.cloud',
+        ]);
 
-    expect(Cache::get('editionTestableDomain@localhost'))->toBe(1);
-    expect(Cache::get('licensedDomain'))->toBe('foo.cloud');
+        expect(Cache::get('editionTestableDomain@localhost'))->toBe(1);
+        expect(Cache::get('licensedDomain'))->toBe('foo.cloud');
+        expect($this->license->key())->toBe($key);
+        expect(File::get("$directory/license.key"))->toBe(chunk_split($key, 50));
+    } finally {
+        putenv($previousPath === false ? 'CRAFT_LICENSE_KEY_PATH' : "CRAFT_LICENSE_KEY_PATH=$previousPath");
+        File::deleteDirectory($directory);
+    }
+});
+
+it('reports a failed license write when filesystem warnings are suppressed', function () {
+    $directory = storage_path('runtime/license-'.Str::random());
+    $path = "$directory/license.key";
+    $previousPath = getenv('CRAFT_LICENSE_KEY_PATH');
+    $previousErrorReporting = error_reporting();
+    File::ensureDirectoryExists($directory);
+    File::put($path, '');
+    chmod($path, 0444);
+    putenv("CRAFT_LICENSE_KEY_PATH=$path");
+    Exceptions::fake();
+
+    try {
+        error_reporting($previousErrorReporting & ~E_WARNING);
+
+        $this->api->processResponseHeaders([
+            'X-Craft-License' => Str::random(250),
+            'X-Craft-License-Domain' => 'example.com',
+        ]);
+
+        Exceptions::assertReported(ErrorException::class);
+        expect(File::get($path))->toBe('');
+        expect(Cache::get('licensedDomain'))->toBe('example.com');
+    } finally {
+        error_reporting($previousErrorReporting);
+        putenv($previousPath === false ? 'CRAFT_LICENSE_KEY_PATH' : "CRAFT_LICENSE_KEY_PATH=$previousPath");
+        chmod($path, 0644);
+        File::deleteDirectory($directory);
+    }
 });
 
 it('can get license info', function () {
@@ -108,3 +150,23 @@ it('skips malformed license info entries', function () {
         ->and($licenseInfo['craft'])->toMatchArray(['id' => '1', 'edition' => 'pro', 'status' => 'mismatched'])
         ->and($licenseInfo['plugin-invalid'])->toMatchArray(['id' => null, 'status' => 'invalid']);
 });
+
+it('asks for security advisories along with updates', function (array $maxVersions, array $expectedQuery) {
+    Http::fake([
+        Api::craftApiEndpoint().'/updates*' => ['cms' => [], 'plugins' => []],
+    ]);
+
+    $this->api->getUpdates($maxVersions);
+
+    Http::assertSent(function ($request) use ($expectedQuery) {
+        parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $query);
+
+        return $query === $expectedQuery;
+    });
+})->with([
+    'without max versions' => [[], ['includeSecurityAdvisories' => '1']],
+    'with max versions' => [
+        ['craft' => '6.1.0'],
+        ['includeSecurityAdvisories' => '1', 'maxVersions' => 'craft:6.1.0'],
+    ],
+]);

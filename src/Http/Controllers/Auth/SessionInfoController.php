@@ -93,7 +93,7 @@ readonly class SessionInfoController
             ]);
         }
 
-        $request->session()->forget($generalConfig->getPasswordConfirmationKey());
+        $request->session()->forget($generalConfig->security->getPasswordConfirmationKey());
         $user = $impersonation->getImpersonator() ?? $request->craftUser()?->asElement();
 
         if (! $user) {
@@ -107,6 +107,7 @@ readonly class SessionInfoController
             'timeout' => 0,
             'loginName' => $loginName,
             'alternativeLoginMethods' => $this->alternativeLoginMethods(
+                $request->isCpRequest(),
                 $loginName,
                 $generalConfig,
                 $oauth,
@@ -135,6 +136,7 @@ readonly class SessionInfoController
 
         return new JsonResponse([
             'alternativeLoginMethods' => $this->alternativeLoginMethods(
+                $request->isCpRequest(),
                 $loginName,
                 $generalConfig,
                 $oauth,
@@ -146,6 +148,7 @@ readonly class SessionInfoController
     }
 
     private function alternativeLoginMethods(
+        bool $isCpRequest,
         string $loginName,
         GeneralConfig $generalConfig,
         OAuth $oauth,
@@ -163,8 +166,9 @@ readonly class SessionInfoController
         ];
         $alternativeLoginMethods = $htmlStack->capture(
             fn (): string => implode('', [
-                ...$oauth->getLoginButtons(true),
-                $templateHooks->invoke('cp.login.alternative-login-methods', $context),
+                ...$oauth->getLoginButtons($isCpRequest),
+                // Skip the control panel login hook on the front end, because its context includes the control panel login URL
+                $isCpRequest ? $templateHooks->invoke('cp.login.alternative-login-methods', $context) : '',
             ]),
         );
 

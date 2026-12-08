@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Entry\Commands;
 
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Console\CraftCommand;
+use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -57,6 +58,12 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
         if (! $entryTypeB) {
             $this->components->error("Invalid entry type handle: $handleB\n");
+
+            return self::FAILURE;
+        }
+
+        if ($entryTypeA->id === $entryTypeB->id) {
+            $this->components->error("Can’t merge an entry type into itself: $handleA\n");
 
             return self::FAILURE;
         }
@@ -272,11 +279,12 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
         $this->components->success(sprintf(<<<'EOD'
             Entry types merged. Commit <options=bold>`%s`</>
-            and your project config changes, and run <options=bold>`craft up`</> on other environments
+            and your project config changes, and run <options=bold>`%s`</> on other environments
             for the changes to take effect.
             EOD,
 
-            Str::after($migrationPath, base_path('/'))
+            Str::after($migrationPath, base_path('/')),
+            app(TerminalCommands::class)->craft('up'),
         ));
 
         return self::SUCCESS;

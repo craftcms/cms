@@ -101,3 +101,24 @@ it.each([true, false])(
     expect(http.defaults.headers['X-CSRF-TOKEN']).toBe('post-login-token');
   }
 );
+
+it('opens on the challenge it was given', async () => {
+  const challenge = {
+    authForm: '<craft-totp-form></craft-totp-form>',
+    headHtml: '',
+    bodyHtml: '',
+    returnUrl: '/account',
+    authMethod: 'CraftCms\\Cms\\Auth\\Methods\\TOTP',
+    otherMethods: [],
+  };
+  const login = new CraftLoginForm();
+  login.showPasskeyBtn = false;
+  login.challenge = challenge;
+  document.body.append(login);
+  await login.updateComplete;
+
+  const rendered = login.shadowRoot!.querySelector('craft-login-challenge');
+  expect(rendered).not.toBeNull();
+  expect((rendered as unknown as {data: unknown}).data).toBe(challenge);
+  expect(login.shadowRoot!.querySelector('craft-input-password')).toBeNull();
+});

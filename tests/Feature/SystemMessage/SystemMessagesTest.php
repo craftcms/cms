@@ -9,12 +9,14 @@ use CraftCms\Cms\Asset\Data\AssetTransformRequest;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Edition;
-use CraftCms\Cms\Image\CraftAssetTransformDriver;
-use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Twig;
 use CraftCms\Cms\SystemMessage\Actions\RenderSystemMessageAction;
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
+use CraftCms\Cms\SystemMessage\SystemMessageRenderContext;
 use CraftCms\Cms\SystemMessage\SystemMessages;
+use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\t;
 
@@ -22,15 +24,10 @@ beforeEach(function () {
     $this->systemMessages = app(SystemMessages::class);
 });
 
-it('enables immediate Craft transforms while rendering system messages', function () {
-    $craftDriver = Mockery::mock(CraftAssetTransformDriver::class);
-    $craftDriver->shouldReceive('withImmediateTransforms')
-        ->once()
-        ->andReturnUsing(fn (callable $callback) => $callback());
-    app()->instance(CraftAssetTransformDriver::class, $craftDriver);
+it('requests immediate transforms while rendering system messages', function () {
     $driver = new SystemMessageAssetTransformDriver;
     app(AssetTransformers::class)->extend('system-message', fn () => $driver);
-    config()->set('filesystems.disks.local.asset_transformer', 'system-message');
+    useAssetTransformer('system-message');
     $asset = Asset::factory()->createElement();
     $this->systemMessages->register('asset-transform', fn () => new SystemMessage([
         'key' => 'asset-transform',
@@ -42,7 +39,8 @@ it('enables immediate Craft transforms while rendering system messages', functio
     $message = app(RenderSystemMessageAction::class)->handle('asset-transform', ['asset' => $asset]);
 
     expect($message->textBody)->toContain('/system-message/320.webp')
-        ->and($driver->requests)->not()->toBeEmpty();
+        ->and($driver->requests)->not()->toBeEmpty()
+        ->and(array_column($driver->requests, 'immediately'))->each->toBeTrue();
 });
 
 it('resolves registered messages in the site locale', function () {
@@ -71,33 +69,25 @@ it('resolves registered messages in the site locale', function () {
     }
 });
 
-it('caches defaults within a scope and resolves them again for the next locale scope', function () {
-    $originalLocale = app()->getLocale();
-    I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect(['en-US', 'fr']));
-    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message) => $message);
-    app(SystemMessages::class)->register('scoped', fn () => new SystemMessage([
-        'key' => 'scoped',
-        'heading' => app()->getLocale(),
-        'subject' => app()->getLocale(),
-        'body' => app()->getLocale(),
-    ]));
+it('renders defaults in each recipient’s language within a scope, resolving each language once', function () {
+    Site::factory()->create(['handle' => 'french', 'language' => 'fr', 'baseUrl' => 'https://example.test/fr/']);
+    $resolvedLocales = [];
+    $this->systemMessages->register('scoped', function () use (&$resolvedLocales) {
+        $resolvedLocales[] = app()->getLocale();
 
-    try {
-        app()->setLocale('en-US');
-        $systemMessages = app(SystemMessages::class);
+        return new SystemMessage([
+            'key' => 'scoped',
+            'heading' => app()->getLocale(),
+            'subject' => app()->getLocale(),
+            'body' => app()->getLocale(),
+        ]);
+    });
+    $subject = fn (string $language) => app(RenderSystemMessageAction::class)->handle('scoped', language: $language)->subject;
 
-        expect($systemMessages->getAllDefaultMessages()['scoped']->subject)->toBe('en-US');
-
-        app()->setLocale('fr');
-
-        expect($systemMessages->getAllDefaultMessages()['scoped']->subject)->toBe('en-US');
-
-        app()->forgetScopedInstances();
-
-        expect(app(SystemMessages::class)->getAllDefaultMessages()['scoped']->subject)->toBe('fr');
-    } finally {
-        app()->setLocale($originalLocale);
-    }
+    expect($subject('en-US'))->toBe('en-US')
+        ->and($subject('fr'))->toBe('fr')
+        ->and($subject('en-US'))->toBe('en-US')
+        ->and($resolvedLocales)->toBe(['en-US', 'fr']);
 });
 
 it('can get messages including overrides', function () {
@@ -143,3 +133,16 @@ class SystemMessageAssetTransformDriver implements AssetTransformDriver
         );
     }
 }
+
+it('keeps each template mode’s Twig environment after rendering for another site', function () {
+    $otherSite = Site::factory()->create();
+    Sites::refreshSites();
+    TemplateMode::set(TemplateMode::Cp);
+    $cpTwig = Twig::get(TemplateMode::Cp);
+    $siteTwig = Twig::get(TemplateMode::Site);
+
+    app(SystemMessageRenderContext::class)->run($otherSite->id, 'en-US', fn () => null);
+
+    expect(Twig::get(TemplateMode::Cp))->toBe($cpTwig)
+        ->and(Twig::get(TemplateMode::Site))->toBe($siteTwig);
+});

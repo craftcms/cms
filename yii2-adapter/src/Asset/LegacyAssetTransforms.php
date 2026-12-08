@@ -44,8 +44,8 @@ class LegacyAssetTransforms
         }
 
         $allowed = match ($asset->getMimeType()) {
-            'image/gif' => Cms::config()->transformGifs,
-            'image/svg+xml' => Cms::config()->transformSvgs,
+            'image/gif' => Cms::config()->images->transformGifs,
+            'image/svg+xml' => Cms::config()->images->transformSvgs,
             default => true,
         };
 
@@ -74,7 +74,10 @@ class LegacyAssetTransforms
 
         try {
             $event->url = $event->asset->transform($transform)->url;
-        } catch (AssetTransformException|NotSupportedException|FilesystemException $exception) {
+        } catch (NotSupportedException) {
+            // Let the asset return its own URL.
+            return;
+        } catch (AssetTransformException|FilesystemException $exception) {
             report($exception);
         }
 

@@ -7,7 +7,12 @@ use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Cp\Html\FieldHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
+use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
+use CraftCms\Cms\Element\Jobs\LocalizeRelations;
+use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
@@ -25,6 +30,7 @@ use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\NestedEntryFieldTypes;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField as CustomFieldElement;
@@ -33,11 +39,13 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Volumes as VolumesFacade;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
@@ -256,6 +264,121 @@ it('can save a field', function () {
     expect(FieldModel::count())->toBe(1);
 });
 
+it('keeps Table field settings in sync with project config when saved unchanged', function () {
+    $columns = [
+        'col2' => ['heading' => 'Item', 'handle' => 'item', 'type' => 'singleline'],
+        'col1' => ['heading' => 'Notes', 'handle' => 'notes', 'type' => 'multiline', 'width' => '120px'],
+    ];
+    $submittedColumns = $columns;
+    $submittedColumns['col2']['width'] = null;
+
+    $field = $this->fields->createField([
+        'type' => TableField::class,
+        'name' => 'Items',
+        'handle' => 'items',
+        'settings' => ['columns' => $submittedColumns],
+    ]);
+
+    expect($this->fields->saveField($field))->toBeTrue();
+
+    $path = "fields.$field->uid.settings";
+    $config = ProjectConfig::get($path);
+    expect(ProjectConfigHelper::unpackAssociativeArrays($config)['columns'])->toBe($columns)
+        ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
+
+    expect($this->fields->saveField($field))->toBeTrue()
+        ->and(ProjectConfig::get($path))->toBe($config)
+        ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
+});
+
+it('resaves Matrix entries only when the propagation method or URI format changes', function () {
+    $field = $this->fields->createField([
+        'type' => Matrix::class,
+        'name' => 'Blocks',
+        'handle' => 'blocks',
+    ]);
+    $this->fields->saveField($field);
+
+    Queue::fake();
+
+    $this->fields->saveField($this->fields->getFieldById($field->id));
+
+    Queue::assertNothingPushed();
+
+    $field = $this->fields->getFieldById($field->id);
+    $field->propagationMethod = PropagationMethod::None;
+    $this->fields->saveField($field);
+
+    Queue::assertPushed(ApplyNewPropagationMethod::class);
+    Queue::assertNotPushed(ResaveElements::class);
+
+    $field = $this->fields->getFieldById($field->id);
+    $field->siteSettings[Sites::getPrimarySite()->uid]['uriFormat'] = 'blocks/{slug}';
+    $this->fields->saveField($field);
+
+    Queue::assertPushed(ApplyNewPropagationMethod::class, 1);
+    Queue::assertPushed(ResaveElements::class, 1);
+});
+
+it('localizes a saved relation field’s relations only when it becomes translatable', function () {
+    $field = $this->fields->createField([
+        'type' => Entries::class,
+        'name' => 'Related',
+        'handle' => 'related',
+    ]);
+    $this->fields->saveField($field);
+    $this->fields->refreshFields();
+
+    Queue::fake();
+
+    $field = $this->fields->getFieldById($field->id);
+    $this->fields->saveField($field);
+
+    expect($field->localizeRelations())->toBeFalse();
+    Queue::assertNotPushed(LocalizeRelations::class);
+
+    $field->translationMethod = TranslationMethod::Site->value;
+    $this->fields->saveField($field);
+
+    expect($field->localizeRelations())->toBeTrue();
+    Queue::assertPushed(LocalizeRelations::class, 1);
+});
+
+it('rejects a field handle that another field in the same context uses', function () {
+    $this->fields->saveField($existing = $this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Plain Text',
+        'handle' => 'plainText',
+    ]));
+
+    $duplicate = $this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Other Plain Text',
+        'handle' => 'plainText',
+    ]);
+
+    $resaved = $this->fields->createField([
+        'type' => PlainText::class,
+        'id' => $existing->id,
+        'uid' => $existing->uid,
+        'name' => 'Renamed Plain Text',
+        'handle' => 'plainText',
+    ]);
+
+    $otherContext = $this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Plain Text',
+        'handle' => 'plainText',
+        'context' => 'matrixBlockType:'.Str::uuid(),
+    ]);
+
+    expect($this->fields->saveField($duplicate))->toBeFalse()
+        ->and($duplicate->errors()->has('handle'))->toBeTrue()
+        ->and($this->fields->saveField($resaved))->toBeTrue()
+        ->and($this->fields->saveField($otherContext))->toBeTrue()
+        ->and(FieldModel::count())->toBe(2);
+});
+
 it('saves a field’s default tip and warning', function () {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
@@ -337,6 +460,15 @@ it('can hard delete a field layout by id', function () {
     expect(FieldLayoutModel::withTrashed()->find($layout->id))->toBeNull()
         ->and($this->fields->getLayoutById($layout->id))->toBeNull();
 });
+
+it('leaves saved field layouts alone when deleting an unsaved layout', function (bool $hardDelete) {
+    $savedLayout = FieldLayout::make(EntryElement::class);
+    $this->fields->saveLayout($savedLayout);
+
+    $this->fields->deleteLayout(FieldLayout::make(EntryElement::class), $hardDelete);
+
+    expect(FieldLayoutModel::find($savedLayout->id))->not()->toBeNull();
+})->with(['soft delete' => false, 'hard delete' => true]);
 
 it('rejects saving a content block field whose nested layout references itself', function () {
     $fieldUid = (string) Str::uuid();
@@ -527,6 +659,54 @@ it('can merge fields', function () {
     }
 });
 
+it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function () {
+    $createField = function (string $handle): Entries {
+        $field = $this->fields->createField(['type' => Entries::class, 'name' => $handle, 'handle' => $handle]);
+        $this->fields->saveField($field);
+
+        return $field;
+    };
+    $persistingField = $createField('persistingEntries');
+    $outgoingField = $createField('outgoingEntries');
+
+    [$sourceId, $sharedTargetId, $localizedTargetId, $outgoingOnlyTargetId] = EntryModel::factory()->count(4)->create()->pluck('id')->all();
+    $siteId = Sites::getPrimarySite()->id;
+
+    $relate = function (Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId): void {
+        DB::table(Table::RELATIONS)->insert([
+            'fieldId' => $field->id,
+            'sourceId' => $sourceId,
+            'sourceSiteId' => $sourceSiteId,
+            'targetId' => $targetId,
+            'sortOrder' => 1,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => Str::uuid()->toString(),
+        ]);
+    };
+
+    foreach ([$persistingField, $outgoingField] as $field) {
+        $relate($field, $sharedTargetId, null);
+        $relate($field, $localizedTargetId, $siteId);
+    }
+    $relate($outgoingField, $outgoingOnlyTargetId, null);
+
+    $persistingField->afterMergeFrom($outgoingField);
+
+    $rows = DB::table(Table::RELATIONS)
+        ->where('sourceId', $sourceId)
+        ->orderBy('targetId')
+        ->get(['fieldId', 'sourceSiteId', 'targetId'])
+        ->map(fn (object $row) => [(int) $row->fieldId, $row->sourceSiteId === null ? null : (int) $row->sourceSiteId, (int) $row->targetId])
+        ->all();
+
+    expect($rows)->toBe([
+        [$persistingField->id, null, $sharedTargetId],
+        [$persistingField->id, $siteId, $localizedTargetId],
+        [$persistingField->id, null, $outgoingOnlyTargetId],
+    ]);
+});
+
 it('points merged fields’ condition rules and Content Block layouts at the persisting field', function () {
     $lightswitch = function (string $handle): Lightswitch {
         $field = $this->fields->createField(['type' => Lightswitch::class, 'name' => $handle, 'handle' => $handle]);
@@ -596,7 +776,9 @@ it('points merged fields’ condition rules and Content Block layouts at the per
             expect(array_column($elements, 'fieldUid'))
                 ->toBe([$persistingField->uid, $conditionalField->uid], "The $source still references the outgoing field.")
                 ->and($elements[1]['elementCondition']['conditionRules']['rules'][0]['fieldUid'] ?? null)
-                ->toBe($persistingField->uid, "The $source has a condition rule that still references the outgoing field.");
+                ->toBe($persistingField->uid, "The $source has a condition rule that still references the outgoing field.")
+                ->and(array_filter($elements, fn (array $element) => array_key_exists('oldFieldUid', $element)))
+                ->toBeEmpty("The $source still stores oldFieldUid.");
         }
     } finally {
         if ($migrationPath) {
@@ -627,6 +809,30 @@ it('returns laravel-style pagination metadata for table data', function () {
         ])
         ->and($pagination['prev_page_url'])->toContain('page=1')
         ->and($pagination['next_page_url'])->toBeNull();
+});
+
+it('counts each saved layout that includes a field once in table data', function () {
+    $fieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
+    $unusedFieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
+    $element = fn (FieldModel $field, ?string $handle = null) => [
+        'type' => CustomFieldElement::class,
+        'uid' => Str::uuid()->toString(),
+        'fieldUid' => $field->uid,
+        'handle' => $handle,
+    ];
+    $config = fn (array ...$tabs) => ['tabs' => array_map(fn (array $elements) => ['name' => 'Tab', 'elements' => $elements], $tabs)];
+
+    // Twice in one layout, once in a layout without a provider, and once in a deleted layout
+    FieldLayoutModel::factory()->create(['config' => $config([$element($fieldModel)], [$element($fieldModel, 'again')])]);
+    FieldLayoutModel::factory()->create(['type' => AssetElement::class, 'config' => $config([$element($fieldModel)])]);
+    FieldLayoutModel::factory()->create(['config' => $config([$element($fieldModel), $element($unusedFieldModel)])])->delete();
+    $this->fields->refreshFields();
+
+    [, $tableData] = $this->fields->getTableData(1, 100, null);
+    $usages = array_column($tableData, 'usages', 'id');
+
+    expect($usages[$fieldModel->id])->toBe('2 layouts')
+        ->and($usages[$unusedFieldModel->id])->toBeNull();
 });
 
 test('field layouts', function () {

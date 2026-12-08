@@ -4,8 +4,8 @@ Craft's Control Panel UI system describes a UI once in PHP and renders the resol
 renderer or the Inertia/Vue renderer. It does not own validation, authorization, persistence, routes, requests, CSRF, or
 save actions. Those remain the host controller's responsibility.
 
-Use this system for Control Panel settings and element-editing interfaces. It is not a site-form API and it does not
-render an HTML `<form>` element.
+Use this system for Control Panel settings and element-editing interfaces. It is not an API for front-end site forms,
+and it does not render an HTML `<form>` element.
 
 For row editing, table cell types, and plugin extensions, see [Editable tables](editable-tables.md).
 
@@ -105,10 +105,10 @@ Scopes. Values and errors use those prefixed paths. It adds no markup and does n
 Paths accept dot strings or segment lists. The optional third argument to `Scope::make()` is a stable UID; otherwise
 the path determines it.
 
-Without `deltaGroup()`, each Control keeps its normal change-tracking group. `deltaGroupAtNamespace()` groups changes under
-the scope's path, so editing one setting submits the scoped settings together. Other delta group paths are relative
-to the scope and must be ancestors of the affected Controls. An enclosing atomic group takes precedence.
-The Scope remains part of its containing UI's refresh boundary.
+Without `deltaGroup()`, each Control keeps its normal change-tracking group. `deltaGroupAtNamespace()` groups changes
+under the scope's path, so editing one setting submits the scoped settings together. Other delta group paths are
+relative to the scope and must be ancestors of the affected Controls. An enclosing atomic group takes precedence. The
+Scope remains part of its containing UI's refresh boundary.
 
 ### Field inputs
 
@@ -151,10 +151,11 @@ rendered HTML or persisted layout data.
 
 ### Nested elements
 
-Elements nested in an owner — Matrix and Addresses fields, a user's addresses, or a plugin's own nested element type —
-are managed by a `NestedElementManager`, which builds the shared `NestedElements` Control (`craft:nested-elements`). It
-renders the elements as cards or an embedded element index outside the owner's form, and handles creating, editing in
-a slideout, reordering, pasting, duplicating, and deleting them, including preparing the owner's draft first:
+A `NestedElementManager` manages the elements nested in an owner, such as those in Matrix and Addresses fields, a
+user's addresses, or a plugin's own nested element type. It builds the shared `NestedElements` Control
+(`craft:nested-elements`). It renders the elements as cards or an embedded element index outside the owner's form, and
+handles creating, editing in a slideout, reordering, pasting, duplicating, and deleting them, including preparing the
+owner's draft first:
 
 ```php
 use CraftCms\Cms\Ui\Contracts\Control;
@@ -187,11 +188,14 @@ prepared payload for edit screens and autosave responses. With the Yii adapter i
 and `prepareEditScreen()` customizations are rendered around the native forms.
 
 Buttons at the end of the editor's footer, apart from the save controls, come from `additionalButtonDescriptors()`.
-Element types override `defineAdditionalButtonDescriptors()` and plugins listen for `ElementAdditionalButtonDescriptorsResolving`.
-Each item takes the same `behavior` descriptor as an action menu item (`link`, `download`, `slideout`, `formModal`, …)
-plus optional `icon` and `variant`, so it runs without submitting the editor's form. With the Yii
-adapter installed, Craft 5 additional buttons HTML (`getAdditionalButtons()`, `EVENT_DEFINE_ADDITIONAL_BUTTONS`,
-and `additionalButtonsHtml()` from `prepareEditScreen()`) renders in the same place:
+Element types override `defineAdditionalButtonDescriptors()`, and plugins listen for
+`ElementAdditionalButtonDescriptorsResolving`. Each item takes the same `behavior` descriptor as an action menu item
+(`link`, `download`, `slideout`, `formModal`, …) plus optional `icon` and `variant`, so it runs without submitting the
+editor's form. An `event` behavior (`['type' => 'event', 'name' => 'my-plugin:open', 'detail' => […]]`) dispatches a
+window event for a plugin's own script, as `event` menu actions do (see
+[Server-driven menu actions](server-driven-menu-actions.md)). With the Yii adapter installed, Craft 5 additional
+buttons HTML (`getAdditionalButtons()`, `EVENT_DEFINE_ADDITIONAL_BUTTONS`, and `additionalButtonsHtml()` from
+`prepareEditScreen()`) renders in the same place:
 
 ```php
 protected function defineAdditionalButtonDescriptors(): array
@@ -206,7 +210,7 @@ protected function defineAdditionalButtonDescriptors(): array
 
 ### FieldLayout component settings
 
-Field layout components — tabs and layout elements — describe the UI shown in the designer's settings slideout by
+Field layout components (tabs and layout elements) describe the UI shown in the designer's settings slideout by
 implementing `settingsNodes()` instead of `settingsHtml()`:
 
 ```php
@@ -227,14 +231,14 @@ component's `heading` setting. `FieldLayoutComponent::settingsUi()` is `final`: 
 `conditionalSettingsNodes()`, separating them with a `Separator` Node when both are present, and returns `null` when
 neither produces a Node.
 
-`conditionalSettingsNodes()` supplies the visibility condition builders. Override it to append further condition
-groups — `CustomField` adds its editability conditions this way — and use `conditionGroupNode()` to build a group
-with the standard user/element condition pair.
+`conditionalSettingsNodes()` supplies the visibility condition builders. Override it to append more condition groups
+(this is how `CustomField` adds its editability conditions), and use `conditionGroupNode()` to build a group with the
+standard user/element condition pair.
 
-The settings scope is `settings`, and the UI is refreshable: a `discrete` change posts back to
+The settings scope is `settings`, and the UI is refreshable. A `discrete` change posts back to
 `fields/refresh-layout-component-settings`, which rebuilds the component from the posted values and re-resolves the
-UI. Use that instead of client-side scripting when one setting should change another's state — hiding a field's
-label, for instance, disables its label Control on the next refresh.
+UI. Use that instead of client-side scripting when one setting should change another's state. For example, hiding a
+field's label disables its label Control on the next refresh.
 
 ## Custom Nodes and Controls
 
@@ -255,8 +259,8 @@ fluent and conditional child addition, and the standard no-Control behavior.
 
 ### Field actions
 
-A `Field` Node can carry action Nodes in its heading, rendered into `<craft-field>`'s `actions` slot — a hide-label
-toggle, a copy-value button, a settings menu:
+A `Field` Node can carry action Nodes in its heading, such as a hide-label toggle, a copy-value button, or a settings
+menu. They are rendered into the `actions` slot of `<craft-field>`:
 
 ```php
 use CraftCms\Cms\Ui\Controls\Checkbox;
@@ -269,8 +273,7 @@ Field::make(t('Label'), Text::make('label'))
 ```
 
 Actions are resolved as ordinary child Nodes, so each one's Control gets its own path, value binding, mode, and error
-binding — an action is a real posting Control, not decoration. `Action` renders its Control without the surrounding
-field chrome.
+binding, and posts its value like any other Control. `Action` renders its Control without the surrounding field chrome.
 
 Register the PHP types during plugin boot:
 
@@ -291,18 +294,20 @@ Register the Vue components from the plugin's existing Control Panel asset bundl
 asset loader:
 
 ```ts
-Cp.booting((cp) => {
-  cp.$components.register('my-plugin:notice', NoticeNode)
-  cp.$components.register('my-plugin:slug', SlugControl)
-})
+import {registerComponent} from '@craftcms/cp'
+
+registerComponent('my-plugin:notice', NoticeNode)
+registerComponent('my-plugin:slug', SlugControl)
 ```
 
-The registry also accepts lazy component loaders. Register components before the Inertia application mounts.
+`registerComponent()` also accepts lazy component loaders, such as `() => import('./SlugControl.vue')`.
 
 A Control component rendered by the core `Field` Node receives `control`, `value`, `label`, `editable`, `invalid`,
 `required`, full `values` and `errors`, touched paths, and the containing scope. Emit `update:value` with the canonical
 value and optionally `typing` or `discrete` as the change kind. Only editable Controls may submit a `name` or apply
-browser-required constraints. Use `inputName(control.path)` for the ordinary nested request shape.
+browser-required constraints. Use `inputName(control.path)` for the ordinary nested request shape. Plugins import
+`inputName` and the `UiControlPayload`, `UiNodePayload`, `UiPayload`, `UiValue`, `UiChange` and `UiChangeKind` types
+from `@craftcms/cp`; see **Plugins → UI Controls & Modals** in Storybook.
 
 ## Observing field values in the Control Panel
 
@@ -328,16 +333,17 @@ the absolute scope containing that Control. `kind` is `typing` or `discrete`. `v
 Control's canonical value. For composite Controls it may be an object or array, not a string.
 
 For the initial value or to read another path after a change, use `ui.getValue(path)`. Plugin scripts can discover UIs
-that have already mounted with `Cp.$ui.active()`; it returns the currently mounted renderer handles. The same handle
-remains valid as its values change and is removed from `active()` when the renderer unmounts. Reads return snapshots,
-not mutable access to renderer state. Batch updates made through the renderer's `setValues()` are visible in full to
-every event listener. Initial rendering, unchanged values, server refreshes, and `resetValues()` do not emit change
-events; explicit `setValue()` and `setValues()` calls do when an editable value actually changes.
+that have already mounted with `UiValues.active()` from `@craftcms/cp`, which returns the currently mounted renderer
+handles. A handle remains valid as its values change, and is removed from `active()` when the renderer unmounts. Reads
+return snapshots, not mutable access to renderer state. Batch updates made through the renderer's `setValues()` are
+visible in full to every event listener. Initial rendering, unchanged values, server refreshes, and `resetValues()` do
+not emit change events. Explicit `setValue()` and `setValues()` calls do, when an editable value _actually_ changes.
 
 This API applies only to Craft 6 UI-rendered fields. Legacy HTML fields and the Yii2 adapter keep their own JavaScript
 and DOM contracts. `craft:ui-value-change` is an observation API, not a save hook or authorization boundary.
 
-The test plugin contains complete reference implementations:
+The test plugin contains complete reference implementations. As core test fixtures, its components import from core
+paths, where a plugin would import the same names from `@craftcms/cp`:
 
 - `tests/TestClasses/TestPlugin/src/UI/Nodes/Notice.php`
 - `tests/TestClasses/TestPlugin/src/UI/Controls/Slug.php`
@@ -351,34 +357,36 @@ UI.
 
 ### Copying and pasting field values
 
-Fields whose Control can be both read and written get "Copy value" and "Paste value" actions. A value can only be pasted
-into a Control drawn by the same component, in the same value scope (`Control::valueScope()`, which relation fields set
-to their field's UID). A Control component can narrow that further, and change how its copied values are previewed in
-the "copied" card, which shows their text by default:
+Fields whose Control can be both read and written get **Copy value** and **Paste value** actions. A value can only be
+pasted into a Control drawn by the same component, in the same value scope (`Control::valueScope()`, which relation
+fields set to their field's UID). A Control component can narrow that further, and change how its copied values are
+previewed in the "copied" card, which shows their text by default:
 
 ```ts
-Cp.booting((cp) => {
-  // Whether `control` takes this copied value, such as one that fits its max length.
-  cp.$ui.registerValueAcceptor('my-plugin:slug', (control, {value}) =>
-    typeof value === 'string' && value.length <= control.props.maxLength,
-  )
+import {UiValues} from '@craftcms/cp'
 
-  // A node to show in place of the value's text, or `null` to show the text.
-  // It's only for looking at: it can't take focus, and screen readers read the text.
-  cp.$ui.registerValuePreview('my-plugin:slug', ({value}) => {
-    const code = document.createElement('code')
-    code.textContent = String(value)
-    return code
-  })
+// Whether `control` takes this copied value, such as one that fits its max length.
+UiValues.registerValueAcceptor('my-plugin:slug', (control, {value}) => {
+  const {maxLength} = control.props as {maxLength: number}
+
+  return typeof value === 'string' && value.length <= maxLength
+})
+
+// A node to show in place of the value's text, or `null` to show the text.
+// It's only for looking at: it can't take focus, and screen readers read the text.
+UiValues.registerValuePreview('my-plugin:slug', ({value}) => {
+  const code = document.createElement('code')
+  code.textContent = String(value)
+  return code
 })
 ```
 
 The preview gets the copied value, the props its Control named in `valueProps`, and the value as it was put on the
-clipboard: `text`, `html` when there was any, and `items` when it's a list or one of the Control's options: each item's
-`label`, with the option's `icon` and `color` when it has them. Controls without a preview of their own show items, such
-as selected options, as badges with their icons or colors, and other values as text. A preview may return a
-promise. If it throws or rejects, the card shows the value's text. Either one runs off the card's edges when it's too big
-for it, fading out as it reaches them.
+clipboard: `text`, `html` when there was any, and `items` when the value is a list or one of the Control's options. Each
+item has a `label`, plus the option's `icon` and `color` when it has them. Controls without a preview of their own show
+items (such as selected options) as badges with their icons or colors, and show other values as text. A preview may
+return a promise. If it throws or rejects, the card shows the value's text. A preview or text that's too big for the
+card runs off its edges and fades out as it reaches them.
 
 ## Modes, errors, and refresh
 
@@ -391,26 +399,26 @@ without an owner remain global. Renderers provide the shared label, instructions
 relationships. Custom renderers must preserve these semantics and escape plain-text properties. Render Markdown only
 through the documented Markdown types.
 
-Refreshable scopes send the complete current scoped value snapshot without persistence. The client owns unsaved values,
-dirty and touched state, focus, and selected tabs. Hidden paths retain transient values but are omitted from mutations.
-Changed delta groups submit complete canonical group values, including explicit empty values.
+Refreshable scopes send a complete snapshot of the scope's current values, without saving them. The client owns unsaved
+values, dirty and touched state, focus, and selected tabs. Hidden paths keep their values temporarily but are omitted
+from mutations. Changed delta groups submit complete canonical group values, including explicit empty values.
 
-Because the client owns them, no payload arriving from the server clears unsaved values — only the host can, by calling
-the renderer's `resetValues()`. Reserve it for the case where the user has abandoned their edits outright, such as
-discarding a provisional draft; it seeds the UI again from the payload and leaves it untouched and undirty.
+Because the client owns unsaved values, no payload arriving from the server clears them. Only the host can, by calling
+the renderer's `resetValues()`. Reserve it for when the user has abandoned their edits, such as by discarding a
+provisional draft. It seeds the UI again from the payload and leaves it untouched and clean.
 
 ## Missing providers
 
-Persisted FieldLayout types supplied by an unavailable plugin resolve to visible missing-provider placeholders. They submit
-no value and preserve the original type and opaque configuration so reinstalling or enabling the provider can recover the
-layout and content.
+Saved FieldLayout types supplied by an unavailable plugin resolve to visible missing-provider placeholders. They submit
+no value, and they preserve the original type and opaque configuration so reinstalling or enabling the provider can
+recover the layout and content.
 
-This recovery applies only to persisted unavailable types. A live but unregistered Node or Control is a programming
+This recovery applies only to saved types that are unavailable. A live but unregistered Node or Control is a programming
 error and invalidates the UI.
 
 ## Yii2 adapter behavior
 
-Legacy HTML compatibility belongs exclusively to `craftcms/yii2-adapter`.
+Only `craftcms/yii2-adapter` provides legacy HTML compatibility.
 
 Yii-era plugin classes keep their protected `settingsHtml()` hook; the adapter captures it into the plugin's
 `settingsUi()`.

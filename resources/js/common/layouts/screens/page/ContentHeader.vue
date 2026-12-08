@@ -20,7 +20,7 @@
 </script>
 
 <template>
-  <div id="cp-content-header" class="pt-lg" :class="{'pb-md': !ruled}">
+  <div id="cp-content-header" class="pbs-lg" :class="{'pbe-lg': !ruled}">
     <CpContainer>
       <div
         class="flex flex-wrap gap-md items-center justify-between"
@@ -31,7 +31,7 @@
         </LayoutSlotOutlet>
 
         <!-- Kept at the end even when it wraps below the title. -->
-        <div class="flex gap-md items-center ms-auto">
+        <div class="content-header__actions flex gap-md items-center ms-auto">
           <LayoutSlotOutlet name="content-actions">
             <slot name="actions"></slot>
           </LayoutSlotOutlet>
@@ -40,3 +40,15 @@
     </CpContainer>
   </div>
 </template>
+
+<style scoped>
+  /*
+    Gone while there's nothing in it, so the row doesn't leave a gap for it.
+    Matches on data-empty rather than the outlet's inline style: a style
+    attribute test inside :has() makes Chromium recheck it on every inline
+    style change in the document.
+  */
+  .content-header__actions:has(> [data-layout-slot][data-empty]:only-child) {
+    display: none;
+  }
+</style>

@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vitest';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftInputCopy from './input-copy.js';
 import type CraftCopyButton from '../copy-button/copy-button.js';
 import './input-copy.js';
@@ -25,11 +25,6 @@ beforeEach(() => {
 });
 
 describe('craft-input-copy', () => {
-  it('renders a copy button in the suffix slot', async () => {
-    const element = await createInputCopy();
-    expect(copyButton(element)).not.toBeNull();
-  });
-
   it('places the copy button in the suffix slot', async () => {
     const element = await createInputCopy();
     expect(copyButton(element)?.getAttribute('slot')).toBe('suffix');

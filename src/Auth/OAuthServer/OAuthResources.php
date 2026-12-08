@@ -91,7 +91,8 @@ class OAuthResources
     public function routes(string $handle): void
     {
         $resource = $this->get($handle) ?? throw new InvalidArgumentException("OAuth resource [$handle] isn’t registered.");
-        $cp = $this->isCpPath($resource->authorizationRoute);
+        // Without a control panel trigger, every request is a control panel request
+        $cp = $this->isCpPath($resource->authorizationRoute) || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
         $this->router->name("$resource->routeName.resource")->get($this->wellKnownPath($resource->resourceMetadataUrl()), [MetadataController::class, 'resource'])
             ->middleware(EnsureInstalled::class)
@@ -112,7 +113,7 @@ class OAuthResources
                         $router->name('authorize')->get('authorize', AuthorizationController::class)
                             ->defaults('oauthResource', $handle);
 
-                        $router->middleware(['auth:'.Cms::config()->getAuthGuard()])->group(function (Router $router) use ($handle): void {
+                        $router->middleware(['auth:'.Cms::config()->security->getAuthGuard()])->group(function (Router $router) use ($handle): void {
                             $router->name('approve')->post('authorize', [ApproveAuthorizationController::class, 'approve'])
                                 ->defaults('oauthResource', $handle);
                             $router->name('deny')->delete('authorize', [DenyAuthorizationController::class, 'deny'])
@@ -124,7 +125,7 @@ class OAuthResources
 
     public function isCpPath(string $path): bool
     {
-        $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+        $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
         return $cpTrigger !== '' && str_starts_with(trim($path, '/').'/', $cpTrigger.'/');
     }

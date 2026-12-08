@@ -23,7 +23,9 @@ class UsernameRule implements ValidationRule
         }
 
         if (preg_match('/\s+/', (string) $value)) {
-            $fail(t('{attribute} cannot contain spaces.'));
+            $fail(t('{attribute} cannot contain spaces.', [
+                'attribute' => ':attribute',
+            ]));
         }
     }
 }

@@ -157,6 +157,7 @@ class Install extends Migration
             $table->string('subjectId')->nullable();
             $table->unsignedBigInteger('siteId')->nullable();
             $table->unsignedBigInteger('rootEventId')->nullable();
+            $table->string('operationId')->nullable();
             $table->jsonb('payload');
             $table->dateTime('occurredAt');
         });
@@ -230,7 +231,6 @@ class Install extends Migration
             $table->text('indexedVolumes')->nullable();
             $table->integer('totalEntries')->nullable();
             $table->integer('processedEntries')->default(0);
-            $table->boolean('cacheRemoteImages')->nullable();
             $table->boolean('listEmptyFolders')->default(false)->nullable();
             $table->boolean('analyzeImages')->default(false);
             $table->boolean('isCli')->default(false)->nullable();
@@ -705,6 +705,7 @@ class Install extends Migration
             $table->string('version', 50);
             $table->string('schemaVersion', 15);
             $table->char('configVersion', 12)->default('000000000000');
+            $table->dateTime('schedulerLastRanAt')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');
@@ -794,6 +795,7 @@ class Install extends Migration
             $table->integer('elementId');
             $table->integer('siteId');
             $table->boolean('reserved')->default(false);
+            $table->dateTime('dateReserved')->nullable();
         });
 
         $logger?->subLabel('searchindexqueue_fields');
@@ -1039,9 +1041,10 @@ class Install extends Migration
             $table->integer('fieldLayoutId')->nullable();
             $table->string('name');
             $table->string('handle');
-            $table->string('fs');
+            $table->string('disk');
             $table->boolean('hasUrls')->default(false);
             $table->string('subpath')->nullable();
+            $table->string('assetTransformer')->nullable();
             $table->string('titleTranslationMethod')->default(TranslationMethod::Site->value);
             $table->text('titleTranslationKeyFormat')->nullable();
             $table->string('altTranslationMethod')->default(TranslationMethod::Site->value);
@@ -1074,6 +1077,7 @@ class Install extends Migration
             $table->string('type');
             $table->unsignedSmallInteger('sortOrder')->nullable();
             $table->tinyInteger('colspan')->nullable();
+            $table->string('color')->nullable()->default('gray');
             $table->jsonb('settings')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
@@ -1096,10 +1100,12 @@ class Install extends Migration
 
     public function createIndexes(): void
     {
+        Schema::createIndex(Table::ADDRESSES, ['primaryOwnerId']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['actorType', 'actorId']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['subjectType', 'subjectId', 'siteId', 'occurredAt', 'id']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['occurredAt', 'id']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['rootEventId', 'occurredAt', 'id']);
+        Schema::createIndex(Table::ACTIVITYEVENTS, ['operationId', 'occurredAt', 'id']);
         Schema::createIndex(Table::ASSETINDEXDATA, ['sessionId', 'volumeId']);
         Schema::createIndex(Table::ASSETINDEXDATA, ['sessionId', 'status', 'id']);
         Schema::createIndex(Table::ASSETINDEXDATA, ['volumeId']);
@@ -1144,6 +1150,8 @@ class Install extends Migration
         Schema::createIndex(Table::ENTRIES, ['postDate']);
         Schema::createIndex(Table::ENTRIES, ['expiryDate']);
         Schema::createIndex(Table::ENTRIES, ['status']);
+        Schema::createIndex(Table::ENTRIES, ['status', 'postDate']);
+        Schema::createIndex(Table::ENTRIES, ['status', 'expiryDate']);
         Schema::createIndex(Table::ENTRIES, ['sectionId', 'postDate']);
         Schema::createIndex(Table::ENTRIES, ['typeId']);
         Schema::createIndex(Table::ENTRIES_AUTHORS, ['authorId']);
@@ -1158,6 +1166,7 @@ class Install extends Migration
         Schema::createIndex(Table::FIELDLAYOUTS, ['dateDeleted']);
         Schema::createIndex(Table::FIELDLAYOUTS, ['type']);
         Schema::createIndex(Table::FIELDREFERENCES, ['fieldId', 'fieldInstanceUid', 'sourceId', 'sourceSiteId', 'targetId'], unique: true);
+        Schema::createIndex(Table::FIELDREFERENCES, ['sourceId']);
         Schema::createIndex(Table::FIELDREFERENCES, ['targetId']);
         Schema::createIndex(Table::FIELDS, ['handle', 'context']);
         Schema::createIndex(Table::FIELDS, ['context']);
@@ -1400,6 +1409,10 @@ class Install extends Migration
             $site->setLanguage($this->site->getLanguage(false));
             $site->setName($this->site->getName(false));
             Sites::saveSite($site);
+
+            if ($this->timezone !== null) {
+                $projectConfig->set('system.timeZone', $this->timezone);
+            }
         }
 
         app()->setLocale($this->site->getLanguage());

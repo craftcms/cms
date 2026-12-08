@@ -9,10 +9,10 @@ namespace craft\helpers;
 
 use Craft;
 use craft\console\MarkdownParser;
+use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Collection;
-use yii\base\InvalidConfigException;
 use yii\base\InvalidValueException;
 use yii\console\Controller;
 use const STDOUT;
@@ -63,7 +63,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns the indent string that should be appended to output lines.
      *
-     * @return string
      * @since 5.5.0
      */
     public static function indentStr(): string
@@ -131,7 +130,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns whether color is enabled.
      *
-     * @return bool
      * @since 3.0.38
      */
     public static function isColorEnabled(): bool
@@ -153,18 +151,17 @@ class Console extends \yii\helpers\Console
      * Outputs a terminal command.
      *
      * @param string $command The command to output
-     * @param bool $withScriptName Whether the current script name (e.g. `craft`) should be prepended to the command.
+     * @param bool $withScriptName Whether `$command` is a Craft console command that should be run the way
+     * [[TerminalCommands::craft()]] returns it for the current environment (e.g. `php artisan craft:`). Its name
+     * may use slashes, such as `migrate/all`.
      * @since 3.0.38
      */
     public static function outputCommand(string $command, bool $withScriptName = true): void
     {
         if ($withScriptName) {
-            try {
-                $file = Craft::$app->getRequest()->getScriptFilename();
-            } catch (InvalidConfigException) {
-                $file = 'craft';
-            }
-            $command = $file . ' ' . $command;
+            $command = app(TerminalCommands::class)->craft(
+                preg_replace_callback('/^\S+/', fn(array $match) => str_replace('/', ':', $match[0]), $command),
+            );
         }
 
         if (static::isColorEnabled()) {
@@ -177,8 +174,6 @@ class Console extends \yii\helpers\Console
     /**
      * Outputs a warning.
      *
-     * @param string $text
-     * @param bool $center
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void
@@ -236,7 +231,6 @@ class Console extends \yii\helpers\Console
      *
      * @param string[]|array[] $headers The table headers
      * @param array[] $data The table data
-     * @param array $options
      * @throws InvalidValueException if an `align` value is invalid
      * @since 3.7.23
      */
@@ -276,9 +270,7 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * @param array $row
      * @param int[] $sizes
-     * @param array $options
      * @throws InvalidValueException
      */
     private static function _tableRow(array $row, array $sizes, array $options): void

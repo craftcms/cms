@@ -8,6 +8,7 @@ import {LightDomController} from '@src/controllers/LightDomController';
 import a11yErrorStyles from '@src/styles/a11y-error.styles.js';
 import visuallyHiddenStyles from '@src/styles/visually-hidden.styles.js';
 import {linkTarget, newTabCue} from '@src/utilities/external-links';
+import {cancelIdle, whenIdle} from '@src/utilities/idle';
 import {classMap} from 'lit/directives/class-map.js';
 import {ifDefined} from 'lit/directives/if-defined.js';
 
@@ -37,6 +38,46 @@ const INTERACTIVE = [
   'craft-checkbox',
   'craft-switch',
 ].join(', ');
+
+/** Items in closed menus waiting to render, in the order they arrived. */
+const waitingItems = new Set<CraftActionItem>();
+
+/** The idle callback that renders {@link waitingItems}. */
+let renderWaitingHandle: number | undefined;
+
+function queueFirstRender(item: CraftActionItem): void {
+  waitingItems.add(item);
+  renderWaitingHandle ??= whenIdle(renderWaitingItems);
+}
+
+/** Leaves an item out of idle rendering, as when it's rendered or removed. */
+function unqueueFirstRender(item: CraftActionItem): void {
+  waitingItems.delete(item);
+  if (!waitingItems.size && renderWaitingHandle !== undefined) {
+    cancelIdle(renderWaitingHandle);
+    renderWaitingHandle = undefined;
+  }
+}
+
+/**
+ * Renders waiting items until the idle period runs out, then waits for the
+ * next one. Rendering them together, rather than one per idle callback, lets
+ * other idle work that reads styles find them settled.
+ */
+function renderWaitingItems(deadline?: IdleDeadline): void {
+  renderWaitingHandle = undefined;
+
+  for (const item of waitingItems) {
+    item.renderNow();
+    if (deadline && deadline.timeRemaining() <= 0) {
+      break;
+    }
+  }
+
+  if (waitingItems.size) {
+    renderWaitingHandle = whenIdle(renderWaitingItems);
+  }
+}
 
 /**
  * @summary A single entry in a menu, rendered as a button or — when `href` is
@@ -95,8 +136,8 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   @property({attribute: 'icon-color'}) iconColor: string | null = null;
 
   /**
-   * The icon's color: the color's loud tone, which stays vibrant in both
-   * themes. Black and white are the same in both themes, so one of them would
+   * The icon's color: the color's mark color, which keeps 3:1 against the
+   * surface. Black and white are the same in both themes, so one of them would
    * vanish against the surface; they take the default text color instead.
    */
   #iconColorValue(color: string): string {
@@ -106,7 +147,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
 
     return color === 'black' || color === 'white'
       ? 'var(--c-text-default)'
-      : `var(--c-color-${color}-fill-loud, currentColor)`;
+      : `var(--c-color-${color}-border-normal, currentColor)`;
   }
 
   /** Renders the item as a link to this URL instead of as a button. */
@@ -179,6 +220,15 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     super.connectedCallback();
     this.addEventListener('click', this._blockDisabledClick, {capture: true});
     this.addEventListener('click', this);
+    // Picks up the first render it was waiting for when it was removed: at
+    // idle if it's back in a closed menu, or now if it shows.
+    if (this.#releaseFirstRender) {
+      if (this.#inClosedMenu()) {
+        queueFirstRender(this);
+      } else {
+        this.renderNow();
+      }
+    }
   }
 
   override disconnectedCallback() {
@@ -188,6 +238,8 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     });
     this.removeEventListener('click', this);
     this._clearResetStateTimeout();
+    // Its first render still waits, but not on idle time while it's out of the page.
+    unqueueFirstRender(this);
   }
 
   /**
@@ -203,6 +255,60 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
       control.focus(options);
     } else {
       super.focus(options);
+    }
+  }
+
+  /** Whether it's in a closed menu's pane, rather than showing. */
+  #inClosedMenu(): boolean {
+    const menu = this.closest<HTMLElement & {open?: boolean}>(
+      'craft-action-menu'
+    );
+    if (!menu || menu.open) {
+      return false;
+    }
+
+    // The invoker shows while the menu is closed.
+    let menuChild: Element = this;
+    while (menuChild.parentElement !== menu) {
+      menuChild = menuChild.parentElement!;
+    }
+
+    return menuChild.slot !== 'invoker';
+  }
+
+  /** Lets a first render that's waiting for its closed menu go ahead. */
+  #releaseFirstRender: (() => void) | null = null;
+
+  /**
+   * Holds the first render of an item in a closed menu until the browser is
+   * idle. A page can carry hundreds of these, and none of them shows until
+   * its menu opens, which renders them at once with {@link renderNow}.
+   */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    if (this.hasUpdated || !this.#inClosedMenu()) {
+      return super.scheduleUpdate();
+    }
+
+    return new Promise<void>((resolve) => {
+      this.#releaseFirstRender = () => {
+        this.#releaseFirstRender = null;
+        unqueueFirstRender(this);
+        resolve();
+      };
+      queueFirstRender(this);
+    }).then(() => super.scheduleUpdate());
+  }
+
+  /**
+   * Renders an item whose first render is waiting for its closed menu, so it
+   * has its size and button by the time the menu shows.
+   *
+   * @internal
+   */
+  renderNow(): void {
+    if (this.#releaseFirstRender) {
+      this.#releaseFirstRender();
+      this.performUpdate();
     }
   }
 
@@ -302,25 +408,29 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
         return html`<craft-spinner style="--size: 0.8em"></craft-spinner>`;
       case AsyncStates.Success:
         return html`<craft-icon
-          name="check"
+          name="circle-check"
           style="color: var(--c-color-success-on-normal)"
         ></craft-icon>`;
       case AsyncStates.Error:
         return html`<craft-icon
-          name="xmark-large"
+          name="xmark"
           style="color: var(--c-color-danger-on-normal)"
         ></craft-icon>`;
       default:
         return html`
           <slot name="icon">
-            ${this.icon
-              ? html`<craft-icon
-                  name="${this.icon}"
-                  style="${this.iconColor
-                    ? `color: ${this.#iconColorValue(this.iconColor)}`
-                    : nothing}"
-                ></craft-icon>`
-              : nothing}
+            ${
+              this.icon
+                ? html`<craft-icon
+                    name="${this.icon}"
+                    style="${
+                      this.iconColor
+                        ? `color: ${this.#iconColorValue(this.iconColor)}`
+                        : nothing
+                    }"
+                  ></craft-icon>`
+                : nothing
+            }
           </slot>
         `;
     }
@@ -333,9 +443,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     return html`
       ${this.type === 'checkbox' ? this.renderCheckbox() : nothing}
       ${hasPrefix ? html`<slot name="prefix" part="prefix"></slot>` : nothing}
-      ${hasIcon
-        ? html`<div class="action-item__icon">${this.renderIcon()}</div>`
-        : nothing}
+      ${
+        hasIcon
+          ? html`<div class="action-item__icon">${this.renderIcon()}</div>`
+          : nothing
+      }
     `;
   }
 
@@ -381,13 +493,15 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
         })}"
       >
         <slot name="suffix"></slot>
-        ${this.shortcutKeys
-          ? html`<craft-shortcut
-              ?alt="${this.shortcutKeys.alt}"
-              ?shift="${this.shortcutKeys.shift}"
-              >${this.shortcutKeys.key}</craft-shortcut
-            >`
-          : nothing}
+        ${
+          this.shortcutKeys
+            ? html`<craft-shortcut
+                ?alt="${this.shortcutKeys.alt}"
+                ?shift="${this.shortcutKeys.shift}"
+                >${this.shortcutKeys.key}</craft-shortcut
+              >`
+            : nothing
+        }
       </span>
     `;
   }
@@ -412,9 +526,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
               this.rel ?? (target === '_blank' ? 'noopener' : null) ?? undefined
             )}"
           >
-            ${this.renderBody()}${!this.target && target
-              ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
-              : nothing}
+            ${this.renderBody()}${
+              !this.target && target
+                ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
+                : nothing
+            }
           </a>
         `
       : html`

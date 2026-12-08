@@ -34,6 +34,7 @@ use CraftCms\Cms\Http\ViewModels\ElementEditViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -52,6 +53,8 @@ use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiHtmlRenderer;
+use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -212,53 +215,12 @@ trait HasControlPanelUI
     {
         $items = [];
 
-        // Validate
-        if (
-            ! $this->getIsRevision() &&
-            ! request()->headers->has('X-Craft-Container-Id') &&
-            app()->resolved(ElementRequest::class) &&
-            app(ElementRequest::class)->element === $this
-        ) {
-            $validateId = sprintf('action-validate-%s', mt_rand());
-            $items[] = [
-                'id' => $validateId,
-                'icon' => 'circle-check',
-                'label' => t('Validate {type}', [
-                    'type' => static::lowerDisplayName(),
-                ]),
-            ];
-
-            HtmlStack::jsWithVars(fn ($id, $elementId) => <<<JS
-(() => {
-  const btn = $('#' + $id);
-  btn.on('activate', () => {
-    const elementId = $elementId;
-    const form = Craft.createForm()
-      .addClass('hidden')
-      .append(Craft.getCsrfInput())
-      .appendTo(Garnish.\$bod);
-
-    Craft.submitForm(form, {
-      action: 'elements/validate',
-      retainScroll: true,
-      params: {
-        elementId,
-      },
-    });
-  });
-})();
-JS, [
-                InputNamespace::namespaceId($validateId),
-                $this->id,
-            ]);
-        }
-
         // View
         if ($url = $this->getUrl()) {
             $viewId = sprintf('action-view-%s', mt_rand());
             $items[] = [
                 'id' => $viewId,
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'label' => t('View in a new tab'),
                 'url' => $url,
                 'attributes' => [
@@ -320,6 +282,47 @@ JS, [
             }
         }
 
+        // Validate
+        if (
+            ! $this->getIsRevision() &&
+            ! request()->headers->has('X-Craft-Container-Id') &&
+            app()->resolved(ElementRequest::class) &&
+            app(ElementRequest::class)->element === $this
+        ) {
+            $validateId = sprintf('action-validate-%s', mt_rand());
+            $items[] = [
+                'id' => $validateId,
+                'icon' => 'circle-check',
+                'label' => t('Validate {type}', [
+                    'type' => static::lowerDisplayName(),
+                ]),
+            ];
+
+            HtmlStack::jsWithVars(fn ($id, $elementId) => <<<JS
+(() => {
+  const btn = $('#' + $id);
+  btn.on('activate', () => {
+    const elementId = $elementId;
+    const form = Craft.createForm()
+      .addClass('hidden')
+      .append(Craft.getCsrfInput())
+      .appendTo(Garnish.\$bod);
+
+    Craft.submitForm(form, {
+      action: 'elements/validate',
+      retainScroll: true,
+      params: {
+        elementId,
+      },
+    });
+  });
+})();
+JS, [
+                InputNamespace::namespaceId($validateId),
+                $this->id,
+            ]);
+        }
+
         return $items;
     }
 
@@ -348,22 +351,10 @@ JS, [
         $redirectUrl = ElementHelper::postEditRedirectUrl($this);
         $sourceId = $this->isProvisionalDraft ? $this->getCanonicalId() : $this->id;
 
-        if (! $this->getIsRevision()) {
-            $items[] = [
-                'label' => t('Validate {type}', ['type' => static::lowerDisplayName()]),
-                'icon' => 'circle-check',
-                'behavior' => [
-                    'type' => 'submit',
-                    'actionUrl' => Url::actionUrl('elements/validate'),
-                    'params' => ['elementId' => $this->id],
-                ],
-            ];
-        }
-
         if ($url = $this->getUrl()) {
             $items[] = [
                 'label' => t('View in a new tab'),
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'behavior' => ['type' => 'link', 'href' => $url, 'newTab' => true],
             ];
         }
@@ -382,6 +373,18 @@ JS, [
                         'revisionId' => $this->revisionId,
                         'siteId' => $this->siteId,
                     ]],
+                ],
+            ];
+        }
+
+        if (! $this->getIsRevision()) {
+            $items[] = [
+                'label' => t('Validate {type}', ['type' => static::lowerDisplayName()]),
+                'icon' => 'circle-check',
+                'behavior' => [
+                    'type' => 'submit',
+                    'actionUrl' => Url::actionUrl('elements/validate'),
+                    'params' => ['elementId' => $this->id],
                 ],
             ];
         }
@@ -415,7 +418,7 @@ JS, [
 
             $items[] = [
                 'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => $type])),
-                'icon' => 'remove',
+                'icon' => 'trash',
                 'destructive' => true,
                 'behavior' => [
                     'type' => 'submit',
@@ -456,7 +459,7 @@ JS, [
             if ($canDeleteForSite) {
                 $items[] = [
                     'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => t('draft')])),
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'destructive' => true,
                     'behavior' => [
                         'type' => 'submit',
@@ -617,7 +620,7 @@ JS, [
         if ($isCurrent) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                     ])),
@@ -657,7 +660,7 @@ JS, [
         } elseif ($isDraft && $canDeleteDraft) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => t('draft'),
                     ])),
@@ -804,7 +807,9 @@ JS, [
     {
         $components = [];
 
-        $metaFieldsHtml = trim($this->metaFieldsHtml($static));
+        $metaFieldsHtml = trim((string) ($this->hasMetaFieldsNodes()
+            ? $this->metaFieldsNodesHtml($static)
+            : $this->metaFieldsHtml($static)));
         if ($metaFieldsHtml !== '') {
             $components[] = Html::tag('div', $metaFieldsHtml, ['class' => 'meta'])
                 .Html::tag('h2', t('Metadata'), ['class' => 'visually-hidden']);
@@ -999,6 +1004,36 @@ JS, [
     protected function metaFieldsNodes(bool $static): array
     {
         return [];
+    }
+
+    /**
+     * Returns whether the element's meta fields come from
+     * {@see metaFieldsNodes()}. An element type that overrides
+     * {@see metaFieldsHtml()} without overriding `metaFieldsNodes()` alongside it
+     * keeps its HTML, so its fields aren't lost.
+     */
+    private function hasMetaFieldsNodes(): bool
+    {
+        return new ReflectionMethod($this, 'metaFieldsHtml')->getDeclaringClass()->getName()
+            === new ReflectionMethod($this, 'metaFieldsNodes')->getDeclaringClass()->getName();
+    }
+
+    /**
+     * Renders {@see metaFieldsNodes()} as HTML for the HTML editor, followed by
+     * the HTML that {@see ElementMetaFieldsHtmlResolving} listeners add.
+     */
+    private function metaFieldsNodesHtml(bool $static): string
+    {
+        // Delta tracking is on so attributes such as an entry's dates register
+        // their names, which the HTML editor uses to submit only changed values.
+        $nodes = DeltaRegistry::withActive(true, fn () => $this->metaFieldsNodes($static));
+        $html = $nodes === [] ? '' : app(UiHtmlRenderer::class)->render(
+            app(UiResolver::class)->resolve(Ui::make($nodes), new UiContext(errors: $this->uiErrors())),
+        );
+
+        event($event = new ElementMetaFieldsHtmlResolving($this, $static));
+
+        return $html."\n".$event->html;
     }
 
     /**

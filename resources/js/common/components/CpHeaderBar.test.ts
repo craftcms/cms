@@ -20,6 +20,8 @@ vi.mock('@/common/composables/useGlobalSidebar', () => ({
   useGlobalSidebar: () => ({
     toggle: vi.fn(),
     toggleButton: ref<HTMLElement | null>(null),
+    collapsed: ref(false),
+    width: ref('240px'),
   }),
 }));
 
@@ -38,7 +40,10 @@ function appendElement<T extends HTMLElement>(el: T): T {
   return el;
 }
 
-async function mountTopBar(large: boolean, {aiAssistant = false} = {}) {
+async function mountTopBar(
+  large: boolean,
+  {aiAssistant = false, devMode = false, maintenanceMode = false} = {}
+) {
   isLarge.value = large;
   state.page = reactive({
     url: '/admin',
@@ -46,15 +51,15 @@ async function mountTopBar(large: boolean, {aiAssistant = false} = {}) {
       craft: {
         csrfTokenValue: 'token',
         csrfTokenName: 'CRAFT_CSRF_TOKEN',
-        system: {name: 'Craft CMS', icon: null},
+        system: {name: 'Craft CMS', icon: null, logo: null},
         app: {
           version: '6.0.0',
           edition: {name: 'Pro', handle: 'pro', value: 2},
         },
         site: null,
         readOnly: false,
-        maintenanceMode: false,
-        devMode: false,
+        maintenanceMode,
+        devMode,
         allowAdminChanges: true,
         currentUser: {
           username: 'admin',
@@ -68,7 +73,6 @@ async function mountTopBar(large: boolean, {aiAssistant = false} = {}) {
           cpTrigger: 'admin',
           actionTrigger: 'actions',
           csrfTokenName: 'CRAFT_CSRF_TOKEN',
-          cpLogoUrl: null,
           useEmailAsUsername: false,
           rememberedUserSessionDuration: 0,
           defaultCpLocale: 'en-US',
@@ -105,7 +109,6 @@ it('orders sections to match the desktop visual layout (breadcrumbs first)', asy
 
   expect(sectionClasses(container)).toEqual([
     'cp-header-bar__breadcrumbs',
-    'cp-header-bar__indicators',
     'cp-header-bar__end',
   ]);
 });
@@ -115,36 +118,44 @@ it('orders sections to match the mobile visual layout (breadcrumbs last)', async
 
   expect(sectionClasses(container)).toEqual([
     'cp-header-bar__start',
-    'cp-header-bar__indicators',
     'cp-header-bar__end',
     'cp-header-bar__breadcrumbs',
   ]);
 });
 
-function pressCommandI(): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', {
-    key: 'i',
-    ctrlKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  document.dispatchEvent(event);
-
-  return event;
-}
-
-it.each([true, false])(
-  'offers the AI assistant only when it’s available (available: %s)',
-  async (aiAssistant) => {
-    const {clientActions} = await import('@/modules/command-palette/registry');
-    const container = await mountTopBar(true, {aiAssistant});
+// From `lg` up, Ask AI is in the global footer instead.
+it.each([
+  {aiAssistant: true, large: false, shown: true},
+  {aiAssistant: true, large: true, shown: false},
+  {aiAssistant: false, large: false, shown: false},
+])(
+  'offers Ask AI in the header only below lg, when it’s available (%o)',
+  async ({aiAssistant, large, shown}) => {
+    const container = await mountTopBar(large, {aiAssistant});
 
     expect(container.querySelector('#cp-assistant-toggle') !== null).toBe(
-      aiAssistant
+      shown
     );
-    expect(clientActions().some((action) => action.id === 'ask-ai')).toBe(
-      aiAssistant
+  }
+);
+
+// From `lg` up, the global footer has them instead.
+it.each([
+  {large: false, shown: true},
+  {large: true, shown: false},
+])(
+  'shows About Craft CMS and the system’s modes in the header only below lg (%o)',
+  async ({large, shown}) => {
+    const container = await mountTopBar(large, {
+      devMode: true,
+      maintenanceMode: true,
+    });
+
+    expect(container.querySelector('#about-craft-trigger') !== null).toBe(
+      shown
     );
-    expect(pressCommandI().defaultPrevented).toBe(aiAssistant);
+    expect(container.querySelectorAll('.cp-header-bar__mode')).toHaveLength(
+      shown ? 2 : 0
+    );
   }
 );

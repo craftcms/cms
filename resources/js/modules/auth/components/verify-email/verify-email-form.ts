@@ -39,7 +39,7 @@ export default class CraftVerifyEmailForm extends LitElement {
           <div class="auth-form__actions">
             <craft-button
               type="submit"
-              variant="accent"
+              variant="primary"
               ?loading="${this._busy}"
               style="width: 100%"
             >
@@ -48,11 +48,13 @@ export default class CraftVerifyEmailForm extends LitElement {
           </div>
         </form>
 
-        ${this.initialError
-          ? html`<craft-callout class="auth-form__error" variant="danger"
-              >${this.initialError}</craft-callout
-            >`
-          : nothing}
+        ${
+          this.initialError
+            ? html`<craft-callout class="auth-form__error" variant="danger"
+                >${this.initialError}</craft-callout
+              >`
+            : nothing
+        }
       </craft-pane>
     `;
   }

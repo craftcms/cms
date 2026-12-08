@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Events\FolderActionsResolving;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
@@ -10,7 +11,9 @@ use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Search;
@@ -18,6 +21,7 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -148,7 +152,7 @@ describe('asset folders', function () {
         ]);
 
         $this->volume = Volumes::getVolumeById(Volume::factory()->create([
-            'fs' => 'test-disk',
+            'disk' => 'test-disk',
             'handle' => 'testvolume',
             'name' => 'Test volume',
         ])->id);
@@ -196,6 +200,14 @@ describe('asset folders', function () {
             ->and($thumb['labelLinkAttributes'])->toBe(['data-folder-link' => '']);
     });
 
+    it('keeps folder links in read-only mode', function () {
+        Folders::ensureFolderByFullPathAndVolume('a-subfolder', $this->volume);
+
+        $title = ($this->postAssets)(['readOnly' => true])['data'][0]['title'];
+
+        expect($title)->toMatch('/<a class="label-link" href="[^"]*assets\/testvolume\/a-subfolder" data-folder-link>/');
+    });
+
     it('lists the requested subfolder, with a trail back to the volume root', function () {
         Folders::ensureFolderByFullPathAndVolume('parent/child', $this->volume);
         $parent = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'parent/']);
@@ -210,6 +222,26 @@ describe('asset folders', function () {
                 ['Test volume', Folders::getRootFolderByVolumeId($this->volume->id)->id],
                 ['parent', $parent->id],
             ]);
+    });
+
+    it('lets plugins add buttons for the folder on screen, but not in the folder picker', function () {
+        $parent = Folders::ensureFolderByFullPathAndVolume('parent', $this->volume);
+        $root = Folders::getRootFolderByVolumeId($this->volume->id);
+
+        Event::listen(function (FolderActionsResolving $event) {
+            $event->actions[] = [
+                'label' => "Generate in {$event->folder->id} ({$event->context})",
+                'action' => ['type' => 'event', 'name' => 'my-plugin:generate'],
+            ];
+        });
+
+        expect(($this->postAssets)(['folderId' => $parent->id])['folderActions'])->toBe([[
+            'label' => "Generate in {$parent->id} (modal)",
+            'action' => ['type' => 'event', 'name' => 'my-plugin:generate'],
+        ]])
+            ->and(($this->postAssets)()['folderActions'][0]['label'])->toBe("Generate in {$root->id} (modal)")
+            ->and(($this->postAssets)(['folderId' => $parent->id, 'foldersOnly' => true])['folderActions'])->toBe([])
+            ->and(($this->postBody)()->json('props.folderActions'))->toBe([]);
     });
 
     it('searches subfolders when asked to, as the assets index does', function () {
@@ -263,7 +295,7 @@ describe('asset folders', function () {
 
     it('ignores a requested folder outside the current volume', function () {
         Folders::ensureFolderByFullPathAndVolume('mine', $this->volume);
-        $otherVolumeId = Volume::factory()->create(['fs' => 'test-disk'])->id;
+        $otherVolumeId = Volume::factory()->create(['disk' => 'test-disk'])->id;
         Volumes::reset();
         $otherVolume = Volumes::getVolumeById($otherVolumeId);
         $elsewhere = Folders::ensureFolderByFullPathAndVolume('elsewhere', $otherVolume)->id;
@@ -306,3 +338,78 @@ it('excludes the target IDs supplied by replacement modals', function () {
 
     expect(array_column($response->json('props.data'), 'id'))->toBe([$replacement->id]);
 });
+
+describe('read-only indexes', function () {
+    it('links table titles to their elements', function () {
+        $titles = collect(($this->postBody)([
+            'elementType' => User::class,
+            'readOnly' => true,
+        ])->json('props.data'))->pluck('title');
+
+        expect($titles)->not->toBeEmpty();
+        $titles->each(fn (string $title) => expect($title)->toContain('CpLink'));
+    });
+
+    it('hands thumbs the url to navigate to', function () {
+        $thumbs = collect(($this->postBody)([
+            'elementType' => User::class,
+            'viewMode' => 'thumbs',
+            'readOnly' => true,
+        ])->json('props.data'));
+
+        expect($thumbs)->not->toBeEmpty();
+        $thumbs->each(fn (array $thumb) => expect($thumb['url'])->not->toBeNull());
+    });
+
+    it('narrows the elements by the requested criteria', function () {
+        $user = UserModel::factory()->createElement();
+
+        $props = ($this->postBody)([
+            'elementType' => User::class,
+            'readOnly' => true,
+            'criteria' => ['id' => $user->id],
+        ])->json('props');
+
+        expect($props['pagination']['total'])->toBe(1);
+    });
+});
+
+describe('read-only card view', function () {
+    beforeEach(function () {
+        $this->cardContent = fn (bool $readOnly) => ($this->postBody)([
+            'elementType' => User::class,
+            'viewMode' => 'cards',
+            'readOnly' => $readOnly,
+        ])->json('props.data.0.cardContentHtml');
+    });
+
+    it('links card titles to their elements', function () {
+        expect(($this->cardContent)(true))->toContain('href="');
+    });
+
+    it('leaves card titles unlinked when selecting', function () {
+        expect(($this->cardContent)(false))->not->toContain('href="');
+    });
+});
+
+it('shows entry statuses on cards when their entry type shows the Status field', function (bool $showStatusField) {
+    $entryType = EntryType::factory()->create(['showStatusField' => $showStatusField]);
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+
+    $cardContent = ($this->postBody)([
+        'viewMode' => 'cards',
+        'criteria' => ['id' => $entry->id],
+    ])->json('props.data.0.cardContentHtml');
+
+    expect($cardContent)->toBeString();
+
+    if ($showStatusField) {
+        expect($cardContent)->toContain('<craft-badge fill="live" shape="circle">Live</craft-badge>');
+    } else {
+        expect($cardContent)->not->toContain('<craft-badge');
+    }
+})->with([
+    'Status field shown' => true,
+    'Status field hidden' => false,
+]);

@@ -1,12 +1,38 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import type CraftButton from '../button/button.js';
+import type CraftSelectRich from '../select-rich/select-rich.js';
 import type CraftPopover from './popover.js';
 import '../button/button.js';
+import '../select-rich/select-rich.js';
 import './popover.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+it('opens toward the start of the line in right-to-left layouts', async () => {
+  document.body.innerHTML = `
+    <div dir="rtl" style="position: fixed; top: 100px; left: 200px;">
+      <craft-popover placement="bottom-start" open>
+        <craft-button slot="invoker" type="button">Open</craft-button>
+        <div slot="content" style="width: 100px; height: 40px;">Menu</div>
+      </craft-popover>
+    </div>
+  `;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const invoker = document
+    .querySelector('craft-button')!
+    .getBoundingClientRect();
+  const popup = popover
+    .shadowRoot!.querySelector('[part~="popup"]')!
+    .getBoundingClientRect();
+
+  expect(popup.right).toBeCloseTo(invoker.right, 0);
+  expect(popup.left).toBeLessThan(invoker.left);
 });
 
 it('gives the panel itself no role', async () => {
@@ -155,6 +181,96 @@ describe('when focus moves', () => {
 
     expect(popover.open).toBe(true);
   });
+});
+
+it('leaves a click outside a select’s open list to close only the list', async () => {
+  document.body.innerHTML = `
+    <main tabindex="-1"><p>Outside</p></main>
+    <craft-popover>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content">
+        <craft-select-rich label="Status">
+          <craft-option .value="all" selected>All</craft-option>
+          <craft-option .value="live">Live</craft-option>
+        </craft-select-rich>
+      </div>
+    </craft-popover>
+  `;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  const select = popover.querySelector<CraftSelectRich>('craft-select-rich')!;
+  await popover.updateComplete;
+  popover.open = true;
+  await popover.updateComplete;
+  page.getByRole('combobox', {name: 'Status'}).element().focus();
+  select.open = true;
+  await select.updateComplete;
+
+  await userEvent.click(page.getByText('Outside'));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(select.open).toBe(false);
+  expect(popover.open).toBe(true);
+
+  await userEvent.click(page.getByText('Outside'));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(popover.open).toBe(false);
+});
+
+it('leaves a click outside a nested popover to close only the nested one', async () => {
+  document.body.innerHTML = `
+    <main tabindex="-1"><p>Outside</p></main>
+    <craft-popover class="outer">
+      <craft-button slot="invoker" type="button">Outer</craft-button>
+      <div slot="content">
+        <craft-popover class="inner">
+          <craft-button slot="invoker" type="button">Inner</craft-button>
+          <div slot="content"><button type="button">Deep</button></div>
+        </craft-popover>
+      </div>
+    </craft-popover>
+  `;
+  const outer = document.querySelector<CraftPopover>('.outer')!;
+  const inner = document.querySelector<CraftPopover>('.inner')!;
+  await outer.updateComplete;
+  await userEvent.click(page.getByRole('button', {name: 'Outer'}));
+  await userEvent.click(page.getByRole('button', {name: 'Inner'}));
+  await inner.updateComplete;
+  expect(inner.open).toBe(true);
+
+  await userEvent.click(page.getByText('Outside'));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(inner.open).toBe(false);
+  expect(outer.open).toBe(true);
+
+  await userEvent.click(page.getByText('Outside'));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(outer.open).toBe(false);
+});
+
+it('closes on a click outside whose pointerdown is canceled, as a drag handle’s is', async () => {
+  document.body.innerHTML = `
+    <p class="handle">Drag me</p>
+    <craft-popover>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content"><button type="button">Pick</button></div>
+    </craft-popover>
+  `;
+  document
+    .querySelector('.handle')!
+    .addEventListener('pointerdown', (event) => event.preventDefault());
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  await userEvent.click(page.getByRole('button', {name: 'Open'}));
+  await popover.updateComplete;
+  expect(popover.open).toBe(true);
+
+  await userEvent.click(page.getByText('Drag me'));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(popover.open).toBe(false);
 });
 
 it('returns focus to the invoker, and stays closed, when Enter inside it calls hide()', async () => {
@@ -332,6 +448,65 @@ it('grows to the room above its invoker when it opens upward', async () => {
   expect(pane.top).toBeCloseTo(16, -1);
   expect(pane.height).toBeGreaterThan(window.innerHeight * 0.4);
   expect(footer.bottom).toBeLessThanOrEqual(window.innerHeight);
+});
+
+it('flips to the side with more room when its content grows after it opens', async () => {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset-block-end: 90px; inset-inline-start: 8px">
+      <craft-popover>
+        <craft-button slot="invoker" type="button">Add</craft-button>
+        <div slot="content-body"></div>
+      </craft-popover>
+    </div>`;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  const invoker = popover.querySelector('craft-button')!;
+  const content = popover.querySelector<HTMLElement>('[slot="content-body"]')!;
+  await popover.updateComplete;
+  const pane = popover.shadowRoot!.querySelector('.popover-pane')!;
+  await popover.show();
+  await expect
+    .poll(() => pane.getBoundingClientRect().top)
+    .toBeGreaterThanOrEqual(invoker.getBoundingClientRect().bottom);
+
+  content.style.blockSize = '300px';
+
+  await expect
+    .poll(() => pane.getBoundingClientRect().bottom)
+    .toBeLessThanOrEqual(invoker.getBoundingClientRect().top);
+  expect(pane.scrollHeight).toBe(pane.clientHeight);
+});
+
+it('settles on its size when its content overflows a pane with no room on its side', async () => {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset-block-start: 40px; inset-inline-start: 8px">
+      <craft-popover placement="top-start">
+        <craft-button slot="invoker" type="button">Open</craft-button>
+        <div slot="content" style="position: relative; block-size: 0">
+          <div style="position: absolute; inset-block-start: 0; block-size: 8px; inline-size: 40px"></div>
+        </div>
+      </craft-popover>
+    </div>`;
+  const setProperty = CSSStyleDeclaration.prototype.setProperty;
+  let fits = 0;
+  vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(
+    function (this: CSSStyleDeclaration, property: string, ...rest) {
+      if (property === '--_popover-available-block-size' && ++fits > 50) {
+        throw new Error('The popover kept refitting itself.');
+      }
+
+      return setProperty.call(this, property, ...rest);
+    }
+  );
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+
+  await popover.show();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  expect(fits).toBeGreaterThan(0);
+  expect(fits).toBeLessThan(10);
+  vi.restoreAllMocks();
 });
 
 it('keeps to an explicit --popover-max-block-size', async () => {

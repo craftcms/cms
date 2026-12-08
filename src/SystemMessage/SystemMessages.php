@@ -41,8 +41,8 @@ use function CraftCms\Cms\t;
 #[Scoped]
 class SystemMessages
 {
-    /** @var Collection<string, SystemMessage>|null */
-    private ?Collection $defaultMessages = null;
+    /** @var array<string, Collection<string, SystemMessage>> */
+    private array $defaultMessages = [];
 
     public function __construct(
         private readonly SystemMessageCatalog $messageCatalog,
@@ -66,17 +66,13 @@ class SystemMessages
     }
 
     /**
-     * Returns all the default system email messages, without subject/body overrides.
+     * Returns all the default system email messages in the current locale, without subject/body overrides.
      *
      * @return Collection<string, SystemMessage>
      */
     public function getAllDefaultMessages(): Collection
     {
-        if (! is_null($this->defaultMessages)) {
-            return $this->defaultMessages;
-        }
-
-        return $this->defaultMessages = $this->messages();
+        return $this->defaultMessages[app()->getLocale()] ??= $this->messages();
     }
 
     /**
@@ -91,18 +87,15 @@ class SystemMessages
      * Returns the Twig variables a message can use, as name => label pairs.
      *
      * The message's own `variables` (whatever its mailer passes) come first,
-     * followed by the ones every message gets: the recipient, the sender, and
-     * the system and site names.
+     * followed by the ones every message gets: the sender, and the system and
+     * site names. Messages rendered with a recipient `user` list its
+     * `user.*` properties among their own variables.
      *
      * @return array<string, string>
      */
     public function getTemplateVariables(SystemMessage $message): array
     {
         return ($message->variables ?? []) + [
-            'user.friendlyName' => t('Recipient name'),
-            'user.name' => t('Recipient full name'),
-            'user.email' => t('Recipient email'),
-            'user.username' => t('Recipient username'),
             'fromName' => t('Sender name'),
             'fromEmail' => t('Sender email'),
             'systemName' => t('System name'),

@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
   import type {UrlMethodPair} from '@inertiajs/core';
-  import {useForm} from '@inertiajs/vue3';
-  import {computed, provide, shallowRef, toRaw} from 'vue';
+  import {useForm, usePage} from '@inertiajs/vue3';
+  import {computed, provide, shallowRef, toRaw, watch} from 'vue';
   import type {
     ActionItem,
     ActionItemButton,
@@ -26,6 +26,10 @@
   import {useInertiaUiRenderer} from '@/modules/ui/useInertiaUiRenderer';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import CpContainer from '@/common/components/CpContainer.vue';
+  import LayoutSlot from '@/common/components/LayoutSlot.vue';
+  import ErrorSummary from '@/common/form/ErrorSummary.vue';
+  import {useIsSlideout} from '@/common/composables/screen';
+  import type {FormSaveOptions} from '@/common/types';
 
   const props = withDefaults(
     defineProps<{
@@ -62,29 +66,46 @@
   const emit = defineEmits<{
     (event: 'change', change: UiChange, values: UiPayload['values']): void;
   }>();
+  const page = usePage();
+  const shownUi = shownPayload(() => props.ui);
+  const shownSidebarUi = shownPayload(() => props.sidebarUi);
   const inertiaForm = useForm({});
-  const {advanceBaseline, errors, onMutation, renderer} = useInertiaUiRenderer(
-    inertiaForm,
-    () => props.ui
-  );
+  const {advanceBaseline, errorPath, errors, onMutation, renderer} =
+    useInertiaUiRenderer(inertiaForm, () => shownUi.value);
   const {
     advanceBaseline: advanceSidebarBaseline,
+    errorPath: sidebarErrorPath,
     errors: sidebarErrors,
     onMutation: onSidebarMutation,
     renderer: sidebarRenderer,
-  } = useInertiaUiRenderer(inertiaForm, () => props.sidebarUi ?? null);
+  } = useInertiaUiRenderer(inertiaForm, () => shownSidebarUi.value ?? null);
+
+  /** Where an error's field can be, for the summary to link to it. */
+  function errorPaths(key: string): (string[] | null)[] {
+    return [errorPath(key), sidebarErrorPath(key)];
+  }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
+
+  // A slideout leaves out the page's own Save menu items, so there the
+  // layout's "Save and continue editing" stands in for the page's, and runs
+  // the page's Cmd/Ctrl+S action as the shortcut does.
+  const isSlideout = useIsSlideout();
+
+  /** The page's action for Cmd/Ctrl+S, or Cmd/Ctrl+Shift+S with `shift`. */
+  function shortcutAction(shift: boolean): FormSubmissionAction | undefined {
+    return submissionActions.value.find(
+      (item) =>
+        item.shortcut &&
+        !!item.shift === shift &&
+        !item.hidden &&
+        !item.disabled
+    );
+  }
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
         onSaveShortcut: (event) => {
-          const action = submissionActions.value.find(
-            (item) =>
-              item.shortcut &&
-              !!item.shift === event.shiftKey &&
-              !item.hidden &&
-              !item.disabled
-          );
+          const action = shortcutAction(event.shiftKey);
 
           if (action) {
             submitAction(action);
@@ -193,15 +214,18 @@
         ...(action.redirect ? {redirect: action.redirect} : {}),
       },
       preserveScroll: action.retainScroll ?? false,
+      // A slideout only offers the Cmd/Ctrl+S action, which continues editing.
       keepOpen:
-        !action.shift &&
-        !action.action &&
-        (!!action.shortcut || action.label === t('Save and continue editing')),
+        isSlideout ||
+        (!action.shift &&
+          !action.action &&
+          (!!action.shortcut ||
+            action.label === t('Save and continue editing'))),
     });
   }
 
   const isBareTable = computed(() => {
-    const [node, ...rest] = props.ui.nodes;
+    const [node, ...rest] = shownUi.value.nodes;
     return (
       rest.length === 0 &&
       node?.component === 'craft:admin-table' &&
@@ -212,11 +236,19 @@
   const contentSlot = computed(() => (isBareTable.value ? 'full' : 'default'));
   provide(UiTableFlush, isBareTable);
 
+  /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
+  const hasTabs = computed(
+    () =>
+      shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
+        .length > 1
+  );
+
   useAppLayout(() => ({
     form: props.submit ? inertiaForm : null,
     defaultFormActions: props.formActionsInSidebar
       ? []
-      : submissionActions.value.some(
+      : !isSlideout &&
+          submissionActions.value.some(
             (action) =>
               !action.hidden &&
               ((action.shortcut && !action.shift) ||
@@ -228,8 +260,18 @@
     formAdditionalButtons: props.formAdditionalButtons,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
-    onSave: save,
+    onSave: isSlideout && save ? saveInSlideout : save,
   }));
+
+  function saveInSlideout(options?: FormSaveOptions): void {
+    const action = options?.redirect === false ? shortcutAction(false) : null;
+
+    if (action) {
+      submitAction(action);
+    } else {
+      save?.(options);
+    }
+  }
 
   function setValue(
     path: string[],
@@ -260,11 +302,29 @@
 
   function currentValues(): UiPayload['values'] {
     return {
-      ...toRaw(renderer.value?.currentValues() ?? props.ui.values),
+      ...toRaw(renderer.value?.currentValues() ?? shownUi.value.values),
       ...toRaw(
-        sidebarRenderer.value?.currentValues() ?? props.sidebarUi?.values
+        sidebarRenderer.value?.currentValues() ?? shownSidebarUi.value?.values
       ),
     };
+  }
+
+  /**
+   * The payload to render, which passes over the one a failed save sends
+   * back. That page is built from the stored values, while the form keeps the
+   * submitted ones, which the nodes on screen were refreshed for as they
+   * changed.
+   */
+  function shownPayload<T extends UiPayload | undefined>(source: () => T) {
+    const shown = shallowRef(source());
+
+    watch(source, (payload) => {
+      if (Object.keys(page.props.errors ?? {}).length === 0) {
+        shown.value = payload;
+      }
+    });
+
+    return shown;
   }
 
   function normalize(value: UiValue): string {
@@ -276,15 +336,23 @@
 
 <template>
   <component :is="submit ? 'form' : 'div'" @submit.prevent="save?.()">
+    <!-- The shell's own summary can't tell where a key's field is rendered. -->
+    <LayoutSlot v-if="submit && inertiaForm.hasErrors" name="error-summary">
+      <ErrorSummary :errors="inertiaForm.errors" :error-paths="errorPaths" />
+    </LayoutSlot>
     <CpContainer>
       <template #[contentSlot]>
         <component
           :is="isBareTable ? 'div' : 'craft-field-group'"
-          :class="isBareTable ? undefined : 'py-lg'"
+          :class="
+            isBareTable
+              ? undefined
+              : ['ui-page__fields pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
+          "
         >
           <UiRenderer
             ref="renderer"
-            :payload="ui"
+            :payload="shownUi"
             :refresh="refreshUrl ? refresh : undefined"
             :errors="errors"
             @update:mutation="onMutation"
@@ -302,11 +370,11 @@
       </template>
     </CpContainer>
     <MetadataDetails :html="metadataHtml">
-      <template v-if="sidebarUi" #default>
+      <template v-if="shownSidebarUi" #default>
         <craft-field-group>
           <UiRenderer
             ref="sidebarRenderer"
-            :payload="sidebarUi"
+            :payload="shownSidebarUi"
             :errors="sidebarErrors"
             @update:mutation="onSidebarMutation"
           />
@@ -328,3 +396,14 @@
     </MetadataDetails>
   </component>
 </template>
+
+<style scoped>
+  /* The tab strip spaces itself from the panels (see UiNodeList.vue), so the
+     group's gap comes out of that space instead of adding to it. */
+  .ui-page__fields > :deep(.ui-node-list__tabs) {
+    margin-block-end: calc(
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+    );
+  }
+</style>

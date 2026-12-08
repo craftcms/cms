@@ -20,7 +20,7 @@ import type {ResizeGripsSize} from '../resize-grips/resize-grips.js';
 let nextId = 0;
 
 /**
- * How many open dialogs are holding the page's scroll.
+ * How many open non-modal dialogs are holding the page's scroll.
  *
  * Counted rather than toggled, because dialogs stack — a selector modal opened
  * from a slideout — and only the last one to close should hand scrolling back.
@@ -76,6 +76,10 @@ function releasePageScroll(): void {
  *
  * @cssproperty --c-dialog-block-size - The surface's height. Defaults to
  *   `auto`, and to `100dvh` under `fullscreen`.
+ * @cssproperty --c-modal-header-height - The header's minimum height, shared
+ *   with modal panes.
+ * @cssproperty --c-modal-footer-height - The footer's minimum height, shared
+ *   with modal panes.
  * @csspart header - The header row.
  * @csspart title - The heading.
  * @csspart close - The header close button.
@@ -177,6 +181,13 @@ export default class CraftDialog extends LitElement {
    */
   @property({type: Boolean, reflect: true}) resizable = false;
 
+  /**
+   * Remembers a `resizable` dialog's size in local storage under this key, so
+   * the next dialog with the same key opens at it. Give each kind of dialog
+   * its own key.
+   */
+  @property({attribute: 'storage-key'}) storageKey = '';
+
   /** The size the grips last reported, or `null`s for the surface's own. */
   @state() private resizedSize: ResizeGripsSize = {width: null, height: null};
 
@@ -243,13 +254,15 @@ export default class CraftDialog extends LitElement {
 
   override render(): TemplateResult {
     return html`
-      ${this.nonModal && this.open
-        ? html`<div
-            class="backdrop"
-            part="backdrop"
-            @click=${this.#onBackdropClick}
-          ></div>`
-        : nothing}
+      ${
+        this.nonModal && this.open
+          ? html`<div
+              class="backdrop"
+              part="backdrop"
+              @click=${this.#onBackdropClick}
+            ></div>`
+          : nothing
+      }
       <dialog
         part="dialog"
         aria-labelledby=${this.label !== '' ? this.titleId : nothing}
@@ -257,14 +270,17 @@ export default class CraftDialog extends LitElement {
         @close=${this.#onNativeClose}
         @click=${this.#onDialogClick}
       >
-        ${this.resizable && !this.fullscreen
-          ? html`<div class="frame">
-              ${this.#renderSurface()}
-              <craft-resize-grips
-                @craft-resize=${this.#onResize}
-              ></craft-resize-grips>
-            </div>`
-          : this.#renderSurface()}
+        ${
+          this.resizable && !this.fullscreen
+            ? html`<div class="frame">
+                ${this.#renderSurface()}
+                <craft-resize-grips
+                  storage-key=${this.storageKey}
+                  @craft-resize=${this.#onResize}
+                ></craft-resize-grips>
+              </div>`
+            : this.#renderSurface()
+        }
       </dialog>
     `;
   }
@@ -319,25 +335,29 @@ export default class CraftDialog extends LitElement {
   protected renderHeader(): TemplateResult {
     return html`
       <header class="header" part="header">
-        ${this.label === ''
-          ? html`<div></div>`
-          : html`<h2 class="title" part="title" id=${this.titleId}>
-              ${this.label}
-            </h2>`}
-        ${this.noClose
-          ? nothing
-          : html`<craft-button
-              type="button"
-              icon="xmark-large"
-              size="small"
-              variant="plain"
-              flush="inline-end block"
-              class="close"
-              part="close"
-              tabindex="0"
-              aria-label=${t('Close')}
-              @click=${() => this.requestClose()}
-            ></craft-button>`}
+        ${
+          this.label === ''
+            ? html`<div></div>`
+            : html`<h2 class="title" part="title" id=${this.titleId}>
+                ${this.label}
+              </h2>`
+        }
+        ${
+          this.noClose
+            ? nothing
+            : html`<craft-button
+                type="button"
+                icon="xmark-large"
+                size="small"
+                variant="plain"
+                flush="inline-end block"
+                class="close"
+                part="close"
+                tabindex="0"
+                aria-label=${t('Close')}
+                @click=${() => this.requestClose()}
+              ></craft-button>`
+        }
       </header>
     `;
   }
@@ -384,16 +404,15 @@ export default class CraftDialog extends LitElement {
       this.nonModal ? dialog.show() : dialog.showModal();
     }
 
-    // `showModal()` contains focus for us; `show()` does not.
+    // `showModal()` contains focus and scroll for us; `show()` does neither.
     if (this.nonModal) {
       this.#releaseFocusTrap?.();
       this.#releaseFocusTrap = trapFocus(this);
-    }
 
-    // Neither `showModal()` nor `show()` stops the page behind from scrolling.
-    if (!this.#holdsScrollLock) {
-      this.#holdsScrollLock = true;
-      lockPageScroll();
+      if (!this.#holdsScrollLock) {
+        this.#holdsScrollLock = true;
+        lockPageScroll();
+      }
     }
   }
 

@@ -18,9 +18,11 @@ use CraftCms\Cms\Asset\Conditions\AssetCondition;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
+use CraftCms\Cms\Asset\Enums\AssetFileChange;
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Enums\ImageOrientation;
 use CraftCms\Cms\Asset\Enums\ImageType;
+use CraftCms\Cms\Asset\Events\AssetFileChanged;
 use CraftCms\Cms\Asset\Events\AssetFileHandling;
 use CraftCms\Cms\Asset\Events\AssetUrlDefined;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
@@ -34,7 +36,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Asset\Validation\Rules\AssetLocationRule;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Config\AssetsConfig;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\FormFields;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -195,8 +197,6 @@ class Asset extends Element
     /** How many times the color grid is scaled up for {@see getPlaceholderDataUrl()}. */
     private const int PLACEHOLDER_SCALE = 3;
 
-    private static string $_displayName;
-
     /**
      * @var bool Whether this asset represents a folder.
      *
@@ -310,7 +310,7 @@ class Asset extends Element
      * @var bool Whether the file was moved to the trashed asset disk when the asset was soft-deleted, so it can be put
      *           back if the asset is restored
      *
-     * @see GeneralConfig::$trashedAssetDisk
+     * @see AssetsConfig::$trashDisk
      */
     #[AllowedInSandbox]
     public bool $trashedFileExists = false;
@@ -411,8 +411,16 @@ class Asset extends Element
     public bool $keepFileOnDelete = false;
 
     /**
+     * Whether the asset is in the trash and its file already left its volume, so deleting it again shouldn’t touch
+     * whatever file is at its path now.
+     *
+     * @see beforeDelete()
+     */
+    private bool $fileGoneWithTrash = false;
+
+    /**
      * @var bool|null Whether the associated file should be sanitized on upload, if it's an image. Defaults to `true`,
-     *                unless it’s a control panel request and <config4:sanitizeCpImageUploads> is disabled.
+     *                unless it’s a control panel request and the `assets.sanitizeCpImageUploads` config setting is disabled.
      *
      * @see afterSave()
      */
@@ -454,6 +462,8 @@ class Asset extends Element
 
     private ?int $_oldVolumeId = null;
 
+    private ?int $_oldFolderId = null;
+
     public function __construct($config = [])
     {
         parent::__construct($config);
@@ -463,14 +473,13 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     #[Override]
     public static function displayName(): string
     {
-        return self::$_displayName ??= self::isFolderIndex()
-            ? t('Folder')
-            : t('Asset');
+        return self::isFolderIndex() ? t('Folder') : t('Asset');
     }
 
     #[Override]
@@ -571,9 +580,7 @@ class Asset extends Element
         ], $siteIds);
     }
 
-    /**
-     * @return AssetQuery The newly created [[AssetQuery]] instance.
-     */
+    /** @return AssetQuery<self> */
     #[Override]
     public static function find(): AssetQuery
     {
@@ -987,18 +994,18 @@ class Asset extends Element
         return parent::tableAttributes();
     }
 
-    /** @return array<string, array{label: string, icon?: string}> */
+    /** @return array<string, array{label: string, icon?: string, align?: 'start'|'end'}> */
     #[Override]
     protected static function defineTableAttributes(): array
     {
         $attributes = array_merge(parent::defineTableAttributes(), [
             'dateCreated' => ['label' => t('Date Uploaded')],
             'filename' => ['label' => t('Filename')],
-            'size' => ['label' => t('File Size')],
+            'size' => ['label' => t('File Size'), 'align' => 'end'],
             'kind' => ['label' => t('File Kind')],
             'imageSize' => ['label' => t('Dimensions')],
-            'width' => ['label' => t('Image Width')],
-            'height' => ['label' => t('Image Height')],
+            'width' => ['label' => t('Image Width'), 'align' => 'end'],
+            'height' => ['label' => t('Image Height'), 'align' => 'end'],
             'alt' => ['label' => t('Alternative Text')],
             'location' => ['label' => t('Folder')],
             'link' => ['label' => t('Link'), 'icon' => 'world'],
@@ -1153,7 +1160,7 @@ class Asset extends Element
         $originalLimit = $elementQuery->limit;
 
         // Include folders in the results?
-        /** @var AssetQuery $elementQuery */
+        /** @var AssetQuery<self> $elementQuery */
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             $folderQuery = self::_createFolderQueryForIndex($elementQuery, $queryFolder);
             $totalFolders = $folderQuery->count();
@@ -1278,7 +1285,7 @@ class Asset extends Element
     {
         $count = 0;
 
-        /** @var AssetQuery $elementQuery */
+        /** @var AssetQuery<self> $elementQuery */
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             try {
                 $count += self::_createFolderQueryForIndex($elementQuery, $queryFolder)->count();
@@ -1294,6 +1301,7 @@ class Asset extends Element
         return $count;
     }
 
+    /** @param  AssetQuery<self>  $assetQuery */
     private static function _includeFoldersInIndexElements(AssetQuery $assetQuery, ?string $sourceKey, ?VolumeFolder &$queryFolder = null): bool
     {
         if (
@@ -1337,6 +1345,8 @@ class Asset extends Element
     }
 
     /**
+     * @param  AssetQuery<self>  $assetQuery
+     *
      * @throws QueryAbortedException
      */
     private static function _createFolderQueryForIndex(AssetQuery $assetQuery, ?VolumeFolder $queryFolder = null): Builder
@@ -1482,6 +1492,26 @@ class Asset extends Element
     /**
      * Sets the volume’s ID.
      */
+    /**
+     * Returns the volume ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldVolumeId(): ?int
+    {
+        return $this->_oldVolumeId;
+    }
+
+    /**
+     * Returns the folder ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldFolderId(): ?int
+    {
+        return $this->_oldFolderId;
+    }
+
     public function setVolumeId(?int $id = null): void
     {
         if ($id !== $this->getVolumeId()) {
@@ -2169,12 +2199,23 @@ class Asset extends Element
         return app(AssetTransformers::class)->transform($this, $definition);
     }
 
+    /**
+     * Transforms the asset for the deprecated transform arguments of its URL, dimension, and image methods.
+     */
+    protected function _runTransform(
+        #[\SensitiveParameter] mixed $definition,
+    ): AssetTransformResult {
+        return $this->transform($definition);
+    }
+
     protected function _tryTransform(
         #[\SensitiveParameter] mixed $definition,
     ): ?AssetTransformResult {
         try {
-            return $this->transform($definition);
-        } catch (AssetTransformException|NotSupportedException|FilesystemException $exception) {
+            return $this->_runTransform($definition);
+        } catch (NotSupportedException) {
+            return null;
+        } catch (AssetTransformException|FilesystemException $exception) {
             report($exception);
 
             return null;
@@ -2241,7 +2282,15 @@ class Asset extends Element
     private function _url(mixed $transform = null): ?string
     {
         if ($transform !== null) {
-            return $this->_tryTransform($transform)?->url;
+            try {
+                return $this->_runTransform($transform)->url;
+            } catch (NotSupportedException) {
+                // The transformer can’t transform this file, so return its own URL, like Craft 5.
+            } catch (AssetTransformException|FilesystemException $exception) {
+                report($exception);
+
+                return null;
+            }
         }
 
         if (! $this->folderId) {
@@ -2250,7 +2299,7 @@ class Asset extends Element
 
         $volume = $this->getVolume();
 
-        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedFsTarget())) {
+        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedDisk())) {
             return null;
         }
 
@@ -2264,7 +2313,8 @@ class Asset extends Element
 
     protected function thumbUrl(int $size, ImageTransformMode $mode = ImageTransformMode::Fit): ?string
     {
-        if ($this->isFolder) {
+        // Unsaved assets, such as field preview placeholders, have no file to transform
+        if ($this->isFolder || ! $this->id) {
             return null;
         }
 
@@ -2432,7 +2482,11 @@ class Asset extends Element
     public function getMimeType(mixed $transform = null): ?string
     {
         if ($transform !== null) {
-            return $this->transform($transform)->mimeType;
+            try {
+                return $this->transform($transform)->mimeType;
+            } catch (NotSupportedException) {
+                // The transformer can’t transform this file, so return its own value.
+            }
         }
 
         return $this->_mimeType ?? File::getMimeTypeByExtension($this->_filename);
@@ -2458,7 +2512,11 @@ class Asset extends Element
     public function getFormat(mixed $transform = null): string
     {
         if ($transform !== null) {
-            return File::getExtensionByMimeType($this->transform($transform)->mimeType);
+            try {
+                return File::getExtensionByMimeType($this->transform($transform)->mimeType);
+            } catch (NotSupportedException) {
+                // The transformer can’t transform this file, so return its own value.
+            }
         }
 
         return $this->getExtension();
@@ -2473,10 +2531,14 @@ class Asset extends Element
     public function getHeight(mixed $transform = null): ?int
     {
         if ($transform !== null) {
-            return $this->transform($transform)->height;
+            try {
+                return $this->transform($transform)->height;
+            } catch (NotSupportedException) {
+                // The transformer can’t transform this file, so return its own value.
+            }
         }
 
-        return $this->_dimensions($transform)[1];
+        return $this->_dimensions()[1];
     }
 
     /**
@@ -2498,10 +2560,14 @@ class Asset extends Element
     public function getWidth(array|string|ImageTransform|null $transform = null): ?int
     {
         if ($transform !== null) {
-            return $this->transform($transform)->width;
+            try {
+                return $this->transform($transform)->width;
+            } catch (NotSupportedException) {
+                // The transformer can’t transform this file, so return its own value.
+            }
         }
 
-        return $this->_dimensions($transform)[0];
+        return $this->_dimensions()[0];
     }
 
     /**
@@ -2738,9 +2804,9 @@ class Asset extends Element
             // Each scanline starts with its filter type: none
             $data .= "\0";
 
+            // The pixels are already `#rrggbb` or `#rrggbbaa` strings, so their bytes are the RGBA values
             foreach ($row as $color) {
-                [$red, $green, $blue, $alpha] = ColorGrid::parse($color);
-                $data .= pack('C4', $red, $green, $blue, (int) round($alpha * 255));
+                $data .= hex2bin(substr($color, 1)).(strlen($color) > 7 ? '' : "\xff");
             }
         }
 
@@ -2821,7 +2887,7 @@ class Asset extends Element
     public static function sharedImageEditorSettings(): array
     {
         return [
-            'imageEditorRatios' => Cms::config()->imageEditorRatios,
+            'imageEditorRatios' => Cms::config()->images->editorRatios,
             // Only Imagick can rotate by a fraction of a degree; GD rounds.
             'allowDegreeFractions' => Images::getIsImagick(),
             // Picks which cropper handles get the left and right labels.
@@ -2906,6 +2972,9 @@ class Asset extends Element
     {
         // Determined from the file itself when one comes in, not by whoever's saving.
         unset($values['colors'], $values['analysis'], $values['previewText']);
+
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
 
         parent::setAttributesFromRequest($values);
     }
@@ -3638,7 +3707,7 @@ CSS,
     }
 
     /**
-     * Returns whether an uploaded image should be sanitized, which strips its metadata, unless the `preserveExifData`
+     * Returns whether an uploaded image should be sanitized, which strips its metadata, unless the `images.preserveExifData`
      * config setting is enabled.
      */
     private function shouldSanitizeUpload(): bool
@@ -3646,7 +3715,7 @@ CSS,
         return $this->ruleset->inScenarios(AssetRules::SCENARIO_REPLACE, AssetRules::SCENARIO_CREATE) &&
             ($this->sanitizeOnUpload ?? (
                 ! request()->isCpRequest() ||
-                Cms::config()->sanitizeCpImageUploads
+                Cms::config()->assets->sanitizeCpImageUploads
             ));
     }
 
@@ -3694,7 +3763,7 @@ CSS,
 
             // Relocate the file?
             if (isset($this->newLocation) || isset($this->tempFilePath) || $this->uploadSource !== null) {
-                $this->_relocateFile();
+                $this->_relocateFile($isNew);
             }
 
             // Get the asset record
@@ -3804,6 +3873,15 @@ CSS,
             return false;
         }
 
+        // Check the stored state, as this instance’s dateDeleted could be from a deletion that was rolled back
+        $record = DB::table(Table::ASSETS, 'assets')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+            ->where('assets.id', $this->id)
+            ->first(['elements.dateDeleted', 'assets.deletedWithVolume']);
+
+        // A trashed asset’s file was moved to the trash or deleted, unless it was deleted with its volume
+        $this->fileGoneWithTrash = $record && $record->dateDeleted !== null && ! $record->deletedWithVolume;
+
         // Update the asset record
         DB::table(Table::ASSETS)
             ->where('id', $this->id)
@@ -3817,9 +3895,11 @@ CSS,
     #[Override]
     public function afterDelete(): void
     {
-        $trashedAssetDisk = $this->hardDelete ? null : Cms::config()->getTrashedAssetDisk();
+        $trashedAssetDisk = $this->hardDelete ? null : Cms::config()->assets->getTrashDisk();
 
-        if (! $this->keepFileOnDelete) {
+        if (! $this->keepFileOnDelete && ! $this->fileGoneWithTrash) {
+            $oldUrl = $this->getUrl();
+
             if ($trashedAssetDisk !== null) {
                 $this->moveFileToTrash($trashedAssetDisk);
             } else {
@@ -3829,6 +3909,14 @@ CSS,
                     // NBD
                 }
             }
+
+            event(new AssetFileChanged(
+                asset: $this,
+                change: AssetFileChange::Deleted,
+                oldVolume: $this->getVolume(),
+                oldPath: $this->getPath(),
+                oldUrl: $oldUrl,
+            ));
         }
 
         if ($this->hardDelete && $this->trashedFileExists) {
@@ -3854,8 +3942,10 @@ CSS,
     #[Override]
     public function beforeRestore(): bool
     {
-        // Only allow the asset to be restored if its file can be too
-        return $this->canRestoreFile() && parent::beforeRestore();
+        // Only allow the asset to be restored if its file can be too, without overwriting a file that has taken its place
+        return $this->canRestoreFile() &&
+            ! ($this->trashedFileExists && $this->getVolume()->sourceDisk()->exists($this->getPath())) &&
+            parent::beforeRestore();
     }
 
     #[Override]
@@ -3863,6 +3953,14 @@ CSS,
     {
         if ($this->trashedFileExists) {
             $this->restoreFileFromTrash();
+
+            event(new AssetFileChanged(
+                asset: $this,
+                change: AssetFileChange::Restored,
+                oldVolume: $this->getVolume(),
+                oldPath: $this->getPath(),
+                oldUrl: $this->getUrl(),
+            ));
         }
 
         parent::afterRestore();
@@ -3871,7 +3969,7 @@ CSS,
     /**
      * Returns the path to the asset’s file on the trashed asset disk: its ID, followed by its extension.
      *
-     * @see GeneralConfig::$trashedAssetDisk
+     * @see AssetsConfig::$trashDisk
      */
     public function getTrashedFilePath(): string
     {
@@ -3888,7 +3986,7 @@ CSS,
     {
         return $this->deletedWithVolume || (
             $this->trashedFileExists &&
-            Cms::config()->getTrashedAssetDisk() !== null
+            Cms::config()->assets->getTrashDisk() !== null
         );
     }
 
@@ -3923,11 +4021,11 @@ CSS,
     /**
      * Moves the asset’s file back from the trashed asset disk into its volume.
      *
-     * @throws FileException if a file already exists where the asset’s file belongs
+     * @throws FileException if a file took the asset’s place after beforeRestore() checked for one
      */
     private function restoreFileFromTrash(): void
     {
-        $trashedAssetDisk = Storage::disk((string) Cms::config()->getTrashedAssetDisk());
+        $trashedAssetDisk = Storage::disk((string) Cms::config()->assets->getTrashDisk());
         $volumeDisk = $this->getVolume()->sourceDisk();
         $path = $this->getPath();
 
@@ -3952,7 +4050,7 @@ CSS,
 
     private function deleteTrashedFile(): void
     {
-        $trashedAssetDisk = Cms::config()->getTrashedAssetDisk();
+        $trashedAssetDisk = Cms::config()->assets->getTrashDisk();
 
         if ($trashedAssetDisk !== null) {
             $trashPath = $this->getTrashedFilePath();
@@ -4113,7 +4211,7 @@ CSS,
      * @throws VolumeException if a file operation errored
      * @throws Exception if something else goes wrong
      */
-    private function _relocateFile(): void
+    private function _relocateFile(bool $isNew): void
     {
         // Get the (new?) folder ID & filename
         if (isset($this->newLocation)) {
@@ -4139,7 +4237,7 @@ CSS,
         $oldDisk = $oldVolume?->sourceDisk();
         $newDisk = $newVolume->sourceDisk();
         $sameFile = $oldDisk !== null && $oldPath !== null &&
-            $oldVolume?->getResolvedFsTarget() === $newVolume->getResolvedFsTarget() &&
+            $oldVolume?->getResolvedDisk() === $newVolume->getResolvedDisk() &&
             $oldDisk->path($oldPath) === $newDisk->path($newPath);
 
         if ($tempPath !== null && ! $this->_validateTempFilePath()) {
@@ -4199,6 +4297,19 @@ CSS,
         if ($this->folderId) {
             // Nuke the transforms
             $this->deleteTransformData();
+        }
+
+        $hasNewFile = $this->uploadSource !== null || $tempPath !== null;
+        // A new asset can have a folder before its first save, but it has no old file
+        if (! $isNew && $oldVolume !== null && $oldPath !== null && ($hasNewFile || ! $sameFile)) {
+            event(new AssetFileChanged(
+                asset: $this,
+                change: $hasNewFile ? AssetFileChange::Replaced : AssetFileChange::Moved,
+                oldVolume: $oldVolume,
+                oldPath: $oldPath,
+                // The asset’s properties aren’t updated yet, so this is still the URL it was served from
+                oldUrl: $this->getUrl(),
+            ));
         }
 
         // Update file properties
@@ -4417,5 +4528,7 @@ CSS,
         }
 
         File::delete(Path::assetSources($this->id.'.'.pathinfo($this->getFilename(), PATHINFO_EXTENSION)));
+
+        ImageTransformHelper::forgetLocalImageSource($this);
     }
 }

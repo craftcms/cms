@@ -15,6 +15,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Mcp\Commands\ServeCommand;
 use CraftCms\Cms\Mcp\Enums\McpScope;
+use CraftCms\Cms\Mcp\Http\Middleware\AcceptJson;
 use CraftCms\Cms\Mcp\Http\Middleware\ChallengeWithoutOAuthKeys;
 use CraftCms\Cms\Mcp\Http\Middleware\ReorderJsonAccept;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -41,12 +42,13 @@ class McpServiceProvider extends ServiceProvider
     {
         $kernel = $this->app->make(Kernel::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, AddOAuthChallenge::class);
+        $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, AcceptJson::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, ReorderJsonAccept::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, ChallengeWithoutOAuthKeys::class);
 
         $this->app->scoped(Settings::class, function (): Settings {
             $projectConfig = $this->app->make(ProjectConfig::class);
-            $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+            $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
             // Without public registration, the authenticated server defaults to the control panel, so the public
             // server can have `/mcp`.
             $defaults = $cpTrigger !== '' && ! $projectConfig->get('users.allowPublicRegistration')

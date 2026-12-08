@@ -43,7 +43,7 @@ const _registry = new Map<string, typeof CraftAuthChallengeForm>();
  * AuthChallengeForm.register('my-plugin-form', MyPluginForm);
  * ```
  *
- * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string }`
+ * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string, message: string }`
  * @fires login-failed   - Verification failed; bubbles to `craft-login-challenge`.   Detail: `{ message: string }`
  */
 export abstract class CraftAuthChallengeForm extends LitElement {
@@ -120,10 +120,16 @@ export abstract class CraftAuthChallengeForm extends LitElement {
    */
   protected abstract get endpoint(): string;
 
-  // ── Lifecycle ──────────────────────────────────────────────────────────────
+  // ── Focus ──────────────────────────────────────────────────────────────────
 
-  override firstUpdated() {
-    this._input?.focus();
+  /**
+   * Focuses the code input. The form never focuses itself: whoever shows it
+   * decides. The login challenge does, where the form is all there is to fill
+   * in; a setup slideout leaves it to its own opening focus, which keeps
+   * focus on the heading when instructions come first.
+   */
+  override focus(options?: FocusOptions): void {
+    this._input?.focus(options);
   }
 
   // ── Event handlers ─────────────────────────────────────────────────────────
@@ -140,13 +146,13 @@ export abstract class CraftAuthChallengeForm extends LitElement {
     this._state = 'loading';
 
     try {
-      await actionClient.post(this.endpoint, {code});
+      const {data} = await actionClient.post(this.endpoint, {code});
 
       this.dispatchEvent(
         new CustomEvent('login-verified', {
           bubbles: true,
           composed: true,
-          detail: {returnUrl: this.returnUrl},
+          detail: {returnUrl: this.returnUrl, message: data?.message ?? ''},
         })
       );
 

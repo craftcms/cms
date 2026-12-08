@@ -16,11 +16,11 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    Cms::config()->trashedAssetDisk(null);
+    Cms::config()->assets->trashDisk(null);
 });
 
 it('deletes trashed asset files whose assets aren’t holding them anymore', function () {
-    Cms::config()->trashedAssetDisk('gc-trashed-assets');
+    Cms::config()->assets->trashDisk('gc-trashed-assets');
     $trashed = Asset::factory()->create(['trashedFileExists' => true]);
     $restored = Asset::factory()->create(['trashedFileExists' => false]);
 
@@ -28,14 +28,29 @@ it('deletes trashed asset files whose assets aren’t holding them anymore', fun
     $this->disk->put("$restored->id.jpg", 'restored');
     $this->disk->put('999999.png', 'hard-deleted');
     $this->disk->put('notes.txt', 'not an asset file');
+    foreach ($this->disk->allFiles() as $path) {
+        touch($this->disk->path($path), now()->subDays(2)->getTimestamp());
+    }
 
     app(DeleteTrashedAssetFiles::class)();
 
     expect($this->disk->allFiles())->toEqualCanonicalizing(["$trashed->id.jpg", 'notes.txt']);
 });
 
+it('keeps recent files whose assets might still be being trashed', function () {
+    Cms::config()->assets->trashDisk('gc-trashed-assets');
+    // The asset’s row doesn’t claim the file until the transaction that trashes it is committed
+    $trashing = Asset::factory()->create(['trashedFileExists' => false]);
+    $this->disk->put("$trashing->id.jpg", 'trashing');
+
+    app(DeleteTrashedAssetFiles::class)();
+
+    expect($this->disk->allFiles())->toBe(["$trashing->id.jpg"]);
+});
+
 it('does nothing without a trashed asset disk', function () {
     $this->disk->put('999999.png', 'hard-deleted');
+    touch($this->disk->path('999999.png'), now()->subDays(2)->getTimestamp());
 
     app(DeleteTrashedAssetFiles::class)();
 

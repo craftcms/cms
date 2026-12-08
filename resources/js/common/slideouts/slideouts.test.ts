@@ -8,11 +8,13 @@ import {
   shallowRef,
   type Component,
 } from 'vue';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {computeAccessibleName} from 'dom-accessibility-api';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import type {UiPayload} from '@/modules/ui/types';
 import {registerPreview} from '@/modules/elements/live-preview/previews';
 import type {LivePreviewController} from '@/modules/elements/live-preview/useLivePreview';
+import {standInCheckVisibility} from '@/test/check-visibility';
 
 const fetchSlideoutPage = vi.fn();
 
@@ -53,6 +55,7 @@ const {
   notifySlideoutSaved,
   openSlideout,
   openSlideoutWith,
+  reloadSlideout,
   setSlideoutPageLoader,
   setSlideoutDirtyCheck,
   slideoutPanels,
@@ -112,6 +115,8 @@ function openerInPanel(panelId: string): HTMLElement {
 }
 
 describe('slideout store', () => {
+  standInCheckVisibility();
+
   it('nests a panel opened from inside another', async () => {
     fetchSlideoutPage.mockResolvedValue({
       component: defineComponent({render: () => h('div')}),
@@ -129,6 +134,45 @@ describe('slideout store', () => {
     // The container id is what the server namespaces inputs against, so two
     // slideouts of the same screen must not share one.
     expect(panels[0]!.containerId).not.toBe(panels[1]!.containerId);
+  });
+
+  it('nests a panel opened from inside a web component in another', async () => {
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({render: () => h('div')}),
+      props: {},
+      url: '/a',
+    });
+
+    const first = (await openSlideout('/a'))!;
+    const host = document.createElement('div');
+    openerInPanel(first.id).after(host);
+    const button = document.createElement('button');
+    host.attachShadow({mode: 'open'}).append(button);
+    await openSlideout('/b', {opener: button});
+
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a', '/b']);
+  });
+
+  it('nests a panel opened from a popover mounted outside the panel it was opened in', async () => {
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({render: () => h('div')}),
+      props: {},
+      url: '/a',
+    });
+
+    const first = (await openSlideout('/a'))!;
+    // As the Markdown field's link popover is: on <body>, anchored to its
+    // toolbar button in the panel
+    const popover = document.createElement('craft-popover') as HTMLElement & {
+      anchor?: HTMLElement;
+    };
+    popover.anchor = openerInPanel(first.id);
+    const button = document.createElement('button');
+    popover.append(button);
+    document.body.append(popover);
+    await openSlideout('/b', {opener: button});
+
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a', '/b']);
   });
 
   it('replaces the open panel when opened from the base page again', async () => {
@@ -956,12 +1000,141 @@ describe('SlideoutPanel', () => {
     expect(isProxy(instance.component)).toBe(false);
   });
 
+  it('keeps the tab panel ids of stacked slideouts showing the same screen apart', async () => {
+    // A tab strip finds its panels by id, so a shared id lets one slideout's
+    // tabs show and hide another's panels.
+    const TabNode = (await import('@/modules/ui/TabNode.vue')).default;
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({
+        render: () =>
+          h(TabNode, {
+            node: {
+              type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+              component: 'craft:tab',
+              props: {label: 'Settings'},
+              uid: 'settings',
+              children: [],
+            },
+            values: {},
+            errors: [],
+            touchedPaths: new Set<string>(),
+            scope: [],
+            refreshable: false,
+          }),
+      }),
+      props: {},
+      url: '/settings/entry-types/1',
+    });
+    const outer = required(
+      await openSlideout('/settings/entry-types/1'),
+      'Expected the outer slideout.'
+    );
+    const inner = required(
+      await openSlideout('/settings/entry-types/1', {
+        opener: openerInPanel(outer.id),
+      }),
+      'Expected the inner slideout.'
+    );
+    const roots = [outer, inner].map((instance) =>
+      mount(defineComponent({render: () => h(SlideoutPanel, {instance})}))
+    );
+    await nextTick();
+    await nextTick();
+
+    const ids = roots.map(
+      (root) => root.querySelector('[data-ui-tab="settings"]')?.id
+    );
+
+    expect(ids[0]).toContain('ui-tab-settings');
+    expect(ids[1]).toContain('ui-tab-settings');
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it('presents itself to assistive technology as a modal dialog', async () => {
     const {root} = await mountPanel(defineComponent({render: () => h('div')}));
     const panel = root.querySelector<HTMLElement>('.slideout-panel')!;
 
     expect(panel.getAttribute('aria-modal')).toBe('true');
     expect(panel.getAttribute('role')).toBe('dialog');
+  });
+
+  it('is named by its screen’s title', async () => {
+    const {root} = await mountPanel(defineComponent({render: () => h('div')}), {
+      title: 'Create a new address',
+    });
+
+    expect(computeAccessibleName(root.querySelector('.slideout-panel')!)).toBe(
+      'Create a new address'
+    );
+  });
+
+  describe('once a fetched screen loads', () => {
+    /** A screen with a link ahead of its first field. */
+    const Screen = defineComponent({
+      render: () =>
+        h('div', [
+          h('a', {href: '#help'}, 'Help'),
+          h('label', ['Label ', h('input')]),
+        ]),
+    });
+
+    /**
+     * Opens a panel that renders while its screen is still loading, as a
+     * fetched screen does, and resolves once the screen is in.
+     */
+    async function openLoadingPanel(): Promise<void> {
+      let finishLoading!: () => void;
+      fetchSlideoutPage.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishLoading = () =>
+              resolve({
+                component: Screen,
+                props: {title: 'Create a new address'},
+                url: '/screen',
+              });
+          })
+      );
+
+      const opening = openSlideout('/screen');
+      const instance = required(slideoutPanels().at(-1), 'Expected a panel.');
+      mount(defineComponent({render: () => h(SlideoutPanel, {instance})}));
+      await nextTick();
+
+      // Parked on the panel while there's nothing in it to focus.
+      expect(document.activeElement?.classList).toContain('slideout-panel');
+
+      finishLoading();
+      await opening;
+    }
+
+    function focusedName(): string {
+      return document.activeElement
+        ? computeAccessibleName(document.activeElement)
+        : '';
+    }
+
+    standInCheckVisibility();
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('moves focus to its title, with "Disable autofocus" on', async () => {
+      await openLoadingPanel();
+
+      await vi.waitFor(() =>
+        expect(document.activeElement?.tagName).toBe('H2')
+      );
+      expect(focusedName()).toBe('Create a new address');
+    });
+
+    it('moves focus to its first field, with autofocus preferred', async () => {
+      vi.stubGlobal('Craft', {autofocusPreferred: true});
+
+      await openLoadingPanel();
+
+      await vi.waitFor(() => expect(focusedName()).toBe('Label'));
+    });
   });
 
   /**
@@ -1012,6 +1185,60 @@ describe('SlideoutPanel', () => {
     expect(root.querySelector('.slideout-screen')).not.toBeNull();
     expect(root.querySelector('.cp__header')).toBeNull();
     expect(root.querySelector('.page-content')?.textContent).toBe('hello');
+  });
+
+  /**
+   * A save that keeps the panel open reloads it this way while the form is
+   * still submitting, so the screen has to stay mounted, holding what was
+   * typed meanwhile, and show the saved props by the time the reload resolves.
+   */
+  it('reloads in place when asked to preserve state', async () => {
+    let setups = 0;
+    const Page = defineComponent({
+      props: {label: {type: String, default: ''}},
+      setup(props) {
+        setups++;
+        const typed = ref('');
+
+        return () =>
+          h('input', {
+            class: 'page-input',
+            'data-label': props.label,
+            value: typed.value,
+            onInput: (event: Event) =>
+              (typed.value = (event.target as HTMLInputElement).value),
+          });
+      },
+    });
+    const {root, instance} = await mountPanel(Page, {label: 'Before'});
+    const input = () =>
+      required(
+        root.querySelector<HTMLInputElement>('.page-input'),
+        'Expected the page input.'
+      );
+    input().value = 'typed';
+    input().dispatchEvent(new Event('input'));
+
+    fetchSlideoutPage.mockResolvedValue({
+      component: Page,
+      props: {label: 'After'},
+      url: '/screen',
+    });
+    await reloadSlideout(instance.id, {preserveState: true});
+
+    expect(input().dataset.label).toBe('After');
+    expect(input().value).toBe('typed');
+    expect(setups).toBe(1);
+
+    fetchSlideoutPage.mockRejectedValue(new Error('boom'));
+    await expect(
+      reloadSlideout(instance.id, {preserveState: true})
+    ).rejects.toThrow('boom');
+    await nextTick();
+
+    expect(input().dataset.label).toBe('After');
+    expect(input().value).toBe('typed');
+    expect(setups).toBe(1);
   });
 
   it("titles itself from the slideout's own props, not the page behind it", async () => {
@@ -1183,7 +1410,7 @@ describe('SlideoutPanel', () => {
     });
   });
 
-  it('offers the same Save menu as a full page', async () => {
+  it('offers only "Save and continue editing" in the Save menu', async () => {
     const onSave = vi.fn();
 
     const Page = defineComponent({
@@ -1196,7 +1423,11 @@ describe('SlideoutPanel', () => {
           errors: [],
           globalErrors: [],
         };
-        useAppLayout({form, onSave});
+        useAppLayout({
+          form,
+          onSave,
+          formActions: [{label: 'Save and add another', onClick: vi.fn()}],
+        });
 
         return () => h('div');
       },
@@ -1205,14 +1436,12 @@ describe('SlideoutPanel', () => {
     const {instance} = await mountPanel(Page);
     await nextTick();
 
-    const continueEditing = saveMenu.actions?.find(
-      (action) => action.label === 'Save and continue editing'
-    );
-
-    expect(continueEditing).toBeDefined();
+    expect(saveMenu.actions?.map((action) => action.label)).toEqual([
+      'Save and continue editing',
+    ]);
 
     // Saves without closing: in a slideout, that's what `redirect: false` means.
-    continueEditing!.onClick!();
+    saveMenu.actions?.[0]?.onClick?.();
 
     expect(onSave).toHaveBeenCalledWith({redirect: false});
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);
