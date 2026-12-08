@@ -2284,6 +2284,19 @@ SQL)->execute();
                     }
                 }
 
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                $localizedQuery = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null);
+
+                foreach (Db::each($localizedQuery) as $localized) {
+                    /** @var Entry $localized */
+                    $elementsService->updateElementSlugAndUri($localized, false, false);
+                }
+
                 $entry->newSiteIds = [];
                 $entry->afterPropagate(false);
 
