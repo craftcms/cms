@@ -75,13 +75,6 @@ class ComponentHelperTest extends TestCase
         );
     }
 
-    /**
-     * @todo Figure out a way to test plugin functionality. Probably create a mock plugin under /_support/mockclasses
-     */
-    public function testComponentCreation(): void
-    {
-    }
-
     #[DataProvider('mergeSettingsDataProvider')]
     public function testMergeSettings(array $expected, array $config): void
     {
