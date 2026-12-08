@@ -89,6 +89,7 @@ class AssetIndexer extends Component
      * Return a list of currently active indexing sessions.
      *
      * @since 4.0.0
+     * @return \craft\models\AssetIndexingSession[]
      */
     public function getExistingIndexingSessions(): array
     {

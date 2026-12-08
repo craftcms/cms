@@ -546,6 +546,9 @@ class Craft extends Yii2
         return null;
     }
 
+    /**
+     * @return \craft\test\EventItem[]
+     */
     public function createEventItems(array $config = []): array
     {
         $items = [];
