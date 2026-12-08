@@ -563,6 +563,36 @@ describe('LanguageConditionRule', function () {
         'unused language' => ['in', fn () => ['xx-XX']],
         'excluding every site language' => ['ni', fn () => Sites::getAllSites()->pluck('language')->unique()->values()->all()],
     ]);
+
+    it('filters nothing when no languages are selected', function (string $operator) {
+        Site::factory()->create(['handle' => 'german', 'language' => 'de']);
+        Sites::refreshSites();
+
+        $entry = createEntryWithAttributes();
+
+        $condition = Conditions::createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => [],
+                ],
+            ],
+        ]);
+
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($query->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(Entry::find()->status(null)->count())
+            ->and($condition->matchElement($entry))->toBeTrue();
+    })->with([
+        'in' => ['in'],
+        'not in' => ['ni'],
+    ]);
 });
 
 describe('SiteConditionRule', function () {
