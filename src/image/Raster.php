@@ -249,9 +249,6 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param string|null $fill
-     * @param bool|null $upscale
-     * @return Raster
      * @since 4.4.0
      */
     public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static

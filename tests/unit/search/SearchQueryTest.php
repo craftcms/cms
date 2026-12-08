@@ -136,9 +136,6 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects($searchDefaults, $tokens);
     }
 
-    /**
-     * @param int|null $sizeOfArray
-     */
     #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
@@ -157,9 +154,6 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     * @param array|null $configOptions
-     */
     #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {

@@ -349,8 +349,6 @@ class ElementQueryConditionBuilder extends Component
      * Both set the same element query param, so the schema’s IDs would otherwise replace the IDs the argument
      * resolves to, rather than narrow them.
      *
-     * @param BaseRelationField $field
-     * @param array $arguments
      * @param array $conditions The conditions the schema enforces
      */
     private function _resolveScopedHandleArguments(BaseRelationField $field, array &$arguments, array &$conditions): void

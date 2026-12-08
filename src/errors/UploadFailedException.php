@@ -25,8 +25,6 @@ class UploadFailedException extends FileException
 
     /**
      * Constructor
-     *
-     * @param Throwable|null $previous
      */
     public function __construct(int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)
     {

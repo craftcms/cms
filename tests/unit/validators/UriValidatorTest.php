@@ -25,9 +25,6 @@ class UriValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @param string|null $pattern
-     */
     #[DataProvider('validateValueDataProvider')]
     public function testValidateValue(bool $mustValidate, mixed $input, ?string $pattern = null): void
     {
