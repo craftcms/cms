@@ -1219,6 +1219,12 @@ class Asset extends Element
     private ?int $_oldFolderId = null;
 
     /**
+     * @var bool Whether the file was deleted when the asset was trashed, so deleting the asset again shouldn’t touch
+     * whatever file is at its path now
+     */
+    private bool $_fileDeletedWithTrash = false;
+
+    /**
      * @inheritdoc
      */
     public function __toString(): string
@@ -3593,10 +3599,13 @@ JS;
             return false;
         }
 
+        $this->_fileDeletedWithTrash = $this->dateDeleted !== null && !$this->keptFile;
+        $this->keptFile = $this->keepFileOnDelete;
+
         // Update the asset record
         Db::update(Table::ASSETS, [
             'deletedWithVolume' => $this->deletedWithVolume,
-            'keptFile' => $this->keepFileOnDelete,
+            'keptFile' => $this->keptFile,
         ], [
             'id' => $this->id,
         ], [], false);
@@ -3609,7 +3618,7 @@ JS;
      */
     public function afterDelete(): void
     {
-        if (!$this->keepFileOnDelete) {
+        if (!$this->keepFileOnDelete && !$this->_fileDeletedWithTrash) {
             try {
                 $this->getVolume()->deleteFile($this->getPath());
             } catch (InvalidConfigException|NotSupportedException) {

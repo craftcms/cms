@@ -86,6 +86,35 @@ class AssetsTest extends TestCase
         }
     }
 
+    public function testHardDeletingTrashedAssetLeavesFileThatTookItsPlace(): void
+    {
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $tempPath = Craft::$app->getPath()->getTempPath() . '/report-' . StringHelper::randomString(6) . '.txt';
+        file_put_contents($tempPath, 'old');
+
+        $asset = new Asset();
+        $asset->tempFilePath = $tempPath;
+        $asset->setFilename('report.txt');
+        $asset->newFolderId = 1000;
+        $asset->setVolumeId(1000);
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+
+        try {
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            self::assertTrue($elements->deleteElement($asset));
+            $volume->write($asset->getPath(), 'new');
+            self::assertTrue($elements->deleteElement($asset, true));
+
+            self::assertTrue($volume->fileExists($asset->getPath()));
+            self::assertSame('new', $volume->read($asset->getPath()));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     /**
      * @dataProvider replaceAssetFileDataProvider
      */
