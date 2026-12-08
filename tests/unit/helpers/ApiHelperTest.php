@@ -115,7 +115,7 @@ class ApiHelperTest extends TestCase
 
     public function testConsoleHostFromBaseCpUrl(): void
     {
-        $this->asConsoleRequest('https://CP.Example.com/admin/', function() {
+        $this->asConsoleRequest('https://CP.Example.com/admin/', function(): void {
             self::assertSame('https://cp.example.com', Api::headers()['X-Craft-Host']);
 
             Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
@@ -126,7 +126,7 @@ class ApiHelperTest extends TestCase
 
     public function testConsoleWithoutBaseCpUrl(): void
     {
-        $this->asConsoleRequest(null, function() {
+        $this->asConsoleRequest(null, function(): void {
             self::assertArrayNotHasKey('X-Craft-Host', Api::headers());
 
             Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
