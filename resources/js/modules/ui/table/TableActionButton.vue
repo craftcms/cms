@@ -41,6 +41,9 @@
     type="button"
     size="small"
     v-bind="action.variant ? {variant: action.variant} : {}"
+    :aria-label="
+      action.context ? `${action.label} ${action.context}` : undefined
+    "
     .loading="pending"
     @click="perform"
   >

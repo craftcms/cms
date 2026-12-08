@@ -1,0 +1,69 @@
+import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {createApp, h, nextTick, type App} from 'vue';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
+import {Queue} from '@/common/types/keys';
+import QueueTrackerNode from './QueueTrackerNode.vue';
+
+const {reload} = vi.hoisted(() => ({reload: vi.fn()}));
+
+vi.mock('@inertiajs/vue3', async () => ({
+  ...(await vi.importActual('@inertiajs/vue3')),
+  router: {reload},
+}));
+
+let app: App | undefined;
+
+afterEach(() => {
+  app?.unmount();
+  app = undefined;
+  reload.mockReset();
+});
+
+async function mount(slideout?: object): Promise<EventTarget> {
+  const queue = Object.assign(new EventTarget(), {
+    startTracking: vi.fn(),
+    runQueue: vi.fn(),
+  });
+  app = createApp({
+    render: () =>
+      h(QueueTrackerNode, {
+        node: {
+          type: 'CraftCms\\Cms\\Ui\\Nodes\\QueueTracker',
+          component: 'craft:queue-tracker',
+          uid: 'tracker',
+          props: {hasReservedJobs: false, hasWaitingJobs: false},
+        },
+      }),
+  });
+  app.provide(Queue, queue as any);
+  if (slideout) {
+    app.provide(SlideoutControllerKey, slideout as any);
+  }
+  app.mount(document.createElement('div'));
+  await nextTick();
+
+  return queue;
+}
+
+it('reloads the page’s screen when a job updates', async () => {
+  const queue = await mount();
+
+  queue.dispatchEvent(new Event('job-update'));
+
+  expect(reload).toHaveBeenCalledWith({
+    only: ['ui', 'title', 'crumbs', 'toolbarHtml'],
+  });
+});
+
+it('reloads the slideout’s screen in place when a job updates in one', async () => {
+  const panel = {
+    instance: {containerId: 'slideout-1'},
+    reload: vi.fn().mockResolvedValue(undefined),
+  };
+  const queue = await mount(panel);
+
+  queue.dispatchEvent(new Event('job-update'));
+
+  expect(panel.reload).toHaveBeenCalledWith({preserveState: true});
+  expect(reload).not.toHaveBeenCalled();
+});

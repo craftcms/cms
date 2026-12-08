@@ -206,7 +206,7 @@
 - Added `CraftCms\Cms\Ui\Controls\Control::reloadsScreen()`.
 - Added `CraftCms\Cms\Ui\Nodes\Callout::allowHtml()`.
 - Added `CraftCms\Cms\Ui\Nodes\Table::spacing()` and `fixedLayout()`.
-- `CraftCms\Cms\Ui\Nodes\Table` rows can now have `actions` cells, which show buttons that post to a URL.
+- `CraftCms\Cms\Ui\Nodes\Table` rows can now have `actions` cells, which show buttons that post to a URL. An action’s `context`, such as its row’s title, follows its label in the button’s accessible name.
 - Added `CraftCms\Cms\Cp\Enums\TableSpacing`.
 - `CraftCms\Cms\Ui\Controls\Choice` checkbox options can now have `info`.
 - `CraftCms\Cms\Ui\Nodes\Group` nodes without a label no longer render a fieldset.

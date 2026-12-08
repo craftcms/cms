@@ -154,7 +154,15 @@ class Button implements Node
             ]))
             : '';
 
+        $id = $props['iconOnly'] ? Html::id() : null;
+
+        // An icon-only button's visible label. Its icon's label still names a link, whose anchor the tooltip can't reach.
+        $tooltip = $id !== null
+            ? Html::tag('craft-tooltip', Html::encode($props['label']), ['for' => $id, 'invoker-relation' => 'label'])
+            : '';
+
         return Html::tag('craft-button', $icon.($props['iconOnly'] ? '' : Html::encode($props['label'])), array_filter([
+            'id' => $id,
             'type' => ($props['submit'] ?? false) ? 'submit' : null,
             'href' => $props['url'],
             'variant' => $props['iconOnly'] ? 'plain' : ($props['variant'] ?? null),
@@ -163,6 +171,6 @@ class Button implements Node
             'icon' => $props['iconOnly'] ?: null,
             'data-slideout' => $props['slideout'] ?: null,
             'data-ui-node' => $node->uid,
-        ]));
+        ])).$tooltip;
     }
 }

@@ -28,8 +28,12 @@ it('lists jobs with the actions their status allows', function () {
                 $actions = collect($rows)->mapWithKeys(fn (array $row) => [
                     $row['id'] => array_column($row['actions']['actions'], 'url'),
                 ]);
+                $contexts = collect($rows)->mapWithKeys(fn (array $row) => [
+                    $row['id'] => array_unique(array_column($row['actions']['actions'], 'context')),
+                ]);
 
-                return $actions['pending'] === [action([QueueController::class, 'cancel'], ['id' => 'pending'])]
+                return $contexts->all() === ['pending' => ['Pending Job'], 'failed' => ['Failed Job']]
+                    && $actions['pending'] === [action([QueueController::class, 'cancel'], ['id' => 'pending'])]
                     && $actions['failed'] === [
                         action([QueueController::class, 'retry'], ['id' => 'failed']),
                         action([QueueController::class, 'cancel'], ['id' => 'failed']),

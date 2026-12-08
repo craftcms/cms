@@ -248,6 +248,22 @@ describe('in a slideout', () => {
     });
   });
 
+  it('sends the browser to fetch a file the response points to', async () => {
+    const panel = slideout();
+    const assign = vi
+      .spyOn(window.location, 'assign')
+      .mockImplementation(() => {});
+    request.mockResolvedValue({
+      data: {message: 'Backup created.', downloadUrl: '/admin/backup?token=a'},
+    });
+    const container = await mount([form({}, [button('go')])], {}, panel);
+
+    buttonIn(container, 'go').click();
+    await vi.waitFor(() => expect(panel.reload).toHaveBeenCalled());
+
+    expect(assign).toHaveBeenCalledWith('/admin/backup?token=a');
+  });
+
   it('shows the errors it gets back on its controls', async () => {
     const panel = slideout();
     request.mockRejectedValue({

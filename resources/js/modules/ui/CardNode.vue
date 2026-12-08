@@ -36,18 +36,18 @@
     <span v-if="node.props.label" slot="label" class="font-medium">
       {{ node.props.label }}
     </span>
-    <UiNodeList
-      v-if="actions.length"
-      slot="actions"
-      class="card-actions"
-      :nodes="actions"
-      :values="values"
-      :errors="errors"
-      :touched-paths="touchedPaths"
-      :scope="scope"
-      :refreshable="refreshable"
-      @change="emit('change', $event)"
-    />
+    <div v-if="actions.length" slot="actions" class="card-actions">
+      <UiNodeList
+        layout="none"
+        :nodes="actions"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
+    </div>
     <UiLayoutList
       :layout="node.props.layout"
       :nodes="body"

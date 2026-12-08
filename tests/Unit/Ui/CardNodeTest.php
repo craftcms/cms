@@ -30,6 +30,8 @@ it('renders a card’s label and actions across its top, and the rest as its bod
         ->and($card->filter('[slot="label"]')->text())->toBe('Subject')
         ->and($button->attr('href'))->toBe('/edit')
         ->and($button->filter('craft-icon')->attr('label'))->toBe('Edit')
+        ->and($card->filter('craft-tooltip[invoker-relation="label"]')->attr('for'))->toBe($button->attr('id'))
+        ->and($card->filter('craft-tooltip')->text())->toBe('Edit')
         ->and($body->filter('p')->text())->toBe('Hello');
 });
 
@@ -42,5 +44,7 @@ it('renders a labeled button with its variant, a prefix icon, and as a download'
     expect($button->attr('variant'))->toBe('accent')
         ->and($button->attr('download'))->not->toBeNull()
         ->and($button->filter('craft-icon')->attr('slot'))->toBe('prefix')
-        ->and($button->text())->toBe('Download');
+        ->and($button->text())->toBe('Download')
+        ->and($button->attr('id'))->toBeNull()
+        ->and(new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('craft-tooltip')->count())->toBe(0);
 });

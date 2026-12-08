@@ -37,6 +37,7 @@ it('renders action cells as forms that post without JavaScript', function () {
                     'url' => 'https://example.com/release',
                     'confirm' => 'Release it?',
                     'params' => ['force' => true],
+                    'context' => 'Import assets',
                 ]]],
             ]]),
     ]);
@@ -47,7 +48,8 @@ it('renders action cells as forms that post without JavaScript', function () {
         ->and($form->attr('action'))->toBe('https://example.com/release')
         ->and($form->attr('data-confirm'))->toBe('Release it?')
         ->and($form->filter('input[name="force"]')->attr('value'))->toBe('1')
-        ->and($form->filter('button')->text())->toBe('Release');
+        ->and($form->filter('button')->text())->toBe('Release')
+        ->and($form->filter('button')->attr('aria-label'))->toBe('Release Import assets');
 });
 
 it('serializes keyed rows as a JSON list in their supplied order', function (bool $asCollection) {

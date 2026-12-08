@@ -138,9 +138,11 @@ class Table implements Node
      * without sanitization in both renderers. Encode untrusted content with
      * {@see Html::encode()} before passing it.
      *
-     * `['actions' => list<array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array}>]`
+     * `['actions' => list<array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array, context?: string}>]`
      * cells are buttons that post `params` to `url`, after confirming `confirm` if set, show the
-     * response's message, and reload the table.
+     * response's message, and reload the table. `context` names what the action applies to, such as
+     * the row's title, and follows the label in the button's accessible name, so each row's buttons
+     * can be told apart.
      *
      * A link with `'slideout' => true` opens its URL's screen in a slideout, and reloads the
      * table once that screen is saved. `'slideoutWidth'` sets that slideout's width as a CSS
@@ -505,7 +507,7 @@ class Table implements Node
         return $this;
     }
 
-    /** @param array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array<string, mixed>} $action */
+    /** @param array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array<string, mixed>, context?: string} $action */
     private static function actionHtml(array $action): string
     {
         $inputs = Html::csrfInput();
@@ -514,7 +516,11 @@ class Table implements Node
             $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : Json::encode($value));
         }
 
-        return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), ['type' => 'submit', 'class' => 'btn small']), array_filter([
+        return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), array_filter([
+            'type' => 'submit',
+            'class' => 'btn small',
+            'aria-label' => isset($action['context']) ? "{$action['label']} {$action['context']}" : null,
+        ])), array_filter([
             'method' => 'post',
             'action' => $action['url'],
             'class' => 'inline',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import {computed, inject} from 'vue';
+  import {computed, inject, useId} from 'vue';
   import {openSlideout} from '@/common/slideouts';
   import {UiFormKey} from './form';
   import type {UiNodePayload} from './types';
@@ -19,6 +19,7 @@
     }>;
   }>();
   const form = inject(UiFormKey, null);
+  const id = useId();
   // In a Form node, the node sends the request; outside one, the screen's form does.
   const submittedForm = computed(() => (props.node.props.submit ? form : null));
 
@@ -61,6 +62,7 @@
     v-bind="variant ? {variant} : {}"
     :size="node.props.iconOnly ? 'small' : undefined"
     :icon="node.props.iconOnly ? '' : undefined"
+    :id="node.props.iconOnly ? id : undefined"
     :data-ui-node="node.uid"
     @click="onClick"
   >
@@ -72,4 +74,8 @@
     ></craft-icon>
     <template v-if="!node.props.iconOnly">{{ node.props.label }}</template>
   </craft-button>
+  <!-- An icon-only button's visible label. Its icon's label still names a link, whose anchor the tooltip can't reach. -->
+  <craft-tooltip v-if="node.props.iconOnly" :for="id" invoker-relation="label">
+    {{ node.props.label }}
+  </craft-tooltip>
 </template>

@@ -64,6 +64,8 @@ export interface TableAction {
   /** Asked before posting. */
   confirm?: string;
   params?: Record<string, unknown>;
+  /** What the action applies to, such as the row's title. It follows the label in the accessible name. */
+  context?: string;
 }
 
 export interface TableActions {

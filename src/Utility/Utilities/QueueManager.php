@@ -134,7 +134,7 @@ class QueueManager extends Utility
         ]);
     }
 
-    /** @return list<array{label: string, url: string, icon: string, variant?: string, confirm: string}> */
+    /** @return list<array{label: string, url: string, icon: string, variant?: string, confirm: string, context: string}> */
     private static function jobActions(JobProgressModel $job): array
     {
         $description = t($job->description);
@@ -145,6 +145,7 @@ class QueueManager extends Utility
                 'label' => t('Retry'),
                 'url' => action([QueueController::class, 'retry'], ['id' => $job->uid]),
                 'icon' => 'play',
+                'context' => $description,
                 'confirm' => t('Are you sure you want to restart the job “{description}”? Any progress could be lost.', ['description' => $description]),
             ];
         }
@@ -155,6 +156,7 @@ class QueueManager extends Utility
                 'url' => action([QueueController::class, 'cancel'], ['id' => $job->uid]),
                 'icon' => 'remove',
                 'variant' => 'danger-plain',
+                'context' => $description,
                 'confirm' => t('Are you sure you want to release the job “{description}”?', ['description' => $description]),
             ];
         }

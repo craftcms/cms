@@ -109,6 +109,13 @@
       });
 
       showMessagesFromResponse(response.data);
+
+      // The request can't receive a file, so the browser fetches it, staying on the page.
+      const {downloadUrl} = (response.data ?? {}) as {downloadUrl?: unknown};
+      if (typeof downloadUrl === 'string') {
+        window.location.assign(downloadUrl);
+      }
+
       await reloadSlideout();
     } catch (error) {
       if (!isHttpError<{errors?: Record<string, string | string[]>}>(error)) {
