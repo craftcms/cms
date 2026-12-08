@@ -59,7 +59,7 @@ Everything else has a default, derived from the model. Override a method on the 
 | `displayName()` | The model's class name, in words | Customer | Order Line |
 | `pluralDisplayName()` | The plural of `displayName()` | Customers | Order Lines |
 | `refHandle()` | The model's class name, kebab-cased | `customer` | `order-line` |
-| `labelAttribute()` | The model's `name` column, or else its `title` column | `name` | — |
+| `labelAttribute()` | The model's `name` column, or else its `title` column, unless it's in the model's `$hidden` property | `name` | — |
 | `modelAttributes()` | Every column but the primary key, the timestamps, the soft-delete column, and any named like one of the element's own properties | `name`, `email`, `company` | |
 | `cpIndexUri()` | The plural of `refHandle()` | `customers` | `order-lines` |
 | `cpNavIcon()` | `database` | | |
@@ -84,7 +84,7 @@ Request input is assigned to model attributes only when the model allows them to
 
 A column named like one of the element's own properties, such as `title`, `enabled`, `slug` or `uri`, isn't exposed, because the element's property would always win. Read it from the model: `$customer->getModel()->title`. A `title` column can still be the label, and is still searchable.
 
-Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, and aren't added to the search index.
+Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, aren't used as the element's label, and aren't added to the search index.
 
 ### Validation
 
