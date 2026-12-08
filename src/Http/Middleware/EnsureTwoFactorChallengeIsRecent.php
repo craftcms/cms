@@ -42,14 +42,21 @@ readonly class EnsureTwoFactorChallengeIsRecent
 
         $this->auth->setUser(null);
 
+        $message = t('Your verification session has expired. Please sign in again.');
+
         if ($request->wantsJson()) {
-            return new JsonResponse(['message' => t('Your verification session has expired. Please sign in again.')], 419);
+            return new JsonResponse(['message' => $message], 419);
         }
 
-        if ($request->isSiteRequest() && $loginPath = $this->generalConfig->routing->getLoginPath()) {
-            return redirect($loginPath);
+        if ($request->isCpRequest()) {
+            return redirect(Url::cpUrl(CpAuthPath::Login->value));
         }
 
-        return redirect(Url::cpUrl(CpAuthPath::Login->value));
+        // Without a login path, there's nowhere on the site to send them, and the control panel's login URL would reveal `cpTrigger`
+        if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
+            abort(419, $message);
+        }
+
+        return redirect($loginPath);
     }
 }

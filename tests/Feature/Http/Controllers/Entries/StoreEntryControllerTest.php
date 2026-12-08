@@ -95,7 +95,7 @@ it('requires login', function () {
     Auth::logout();
 
     post(action(StoreEntryController::class))
-        ->assertRedirectContains('/login');
+        ->assertUnauthorized();
 });
 
 it('requires sectionId when creating a new entry', function () {
