@@ -5,6 +5,7 @@ namespace crafttests\unit\mcp;
 use Craft;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\enums\CmsEdition;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
@@ -120,6 +121,35 @@ class ElementsCapabilityTest extends TestCase
             'mixed types' => [['assetField', 1]],
             'string' => ['assetField'],
         ];
+    }
+
+    public function testOnlyAdminsCanSetUserPhotoIds(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        $admin = Craft::$app->getUser()->getIdentity();
+        $manager = new User(['username' => 'mcp-user-manager', 'email' => 'mcp-user-manager@example.com']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($manager, false));
+        Craft::$app->getUserPermissions()->saveUserPermissions($manager->id, ['accessCp', 'viewUsers', 'editUsers', 'registerUsers']);
+        Craft::$app->getUser()->setIdentity(Craft::$app->getUsers()->getUserById($manager->id));
+
+        // Saving a user moves their photo into the user photo volume, so the asset must not be chosen freely
+        $error = $this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-create', 'email' => 'mcp-photo-create@example.com', 'photoId' => 1],
+        ], write: true, error: true)['error'];
+        self::assertStringContainsString('photoId', $error);
+        self::assertNull(User::find()->username('mcp-photo-create')->status(null)->one());
+
+        self::assertSame('Bob', $this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-none', 'email' => 'mcp-photo-none@example.com', 'firstName' => 'Bob'],
+        ], write: true)['element']['firstName']);
+
+        Craft::$app->getUser()->setIdentity($admin);
+        self::assertNull($this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-admin', 'email' => 'mcp-photo-admin@example.com', 'photoId' => null],
+        ], write: true)['element']['photoId']);
     }
 
     public function testSavesReturnTheNestedEntriesOfSavedFields(): void
