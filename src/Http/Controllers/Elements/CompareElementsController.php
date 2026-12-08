@@ -219,7 +219,8 @@ readonly class CompareElementsController
         }
 
         $viewModelClass = $element::editViewModelClass();
-        $viewModel = new $viewModelClass($element, $request);
+        // Without this screen's query, which its version and site links would otherwise carry to the edit page.
+        $viewModel = new $viewModelClass($element, $request->duplicate([]));
 
         event($event = new ElementEditorPayloadResolving($element, $viewModel->toArray(), 'main-form'));
 

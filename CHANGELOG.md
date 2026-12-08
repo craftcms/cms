@@ -178,6 +178,7 @@
 - Fixed a bug where restoring an Eloquent element with the `Keep` trash behavior didn’t restore its soft-deleted model. ([#21546](https://github.com/craftcms/cms/pull/21546))
 - Fixed a bug where Eloquent elements were labeled and searchable by their model’s `name` or `title` column even when the model hid it. ([#21551](https://github.com/craftcms/cms/pull/21551))
 - Fixed a bug where the command palette didn’t offer to schedule failed releases. ([#21547](https://github.com/craftcms/cms/pull/21547))
+- Fixed a bug where version and site links in the Compare screen’s editors carried the Compare screen’s query parameters.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
