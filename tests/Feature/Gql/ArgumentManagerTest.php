@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\ArgumentHandlerInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
@@ -136,6 +137,54 @@ it('prepares relation arguments with the registered handlers', function () {
             ['element' => [1, 2]],
         ],
     ]);
+});
+
+it('keeps each relation criterion’s relatedViaField and relatedViaSite', function () {
+    $argumentManager = new ArgumentManager;
+    $argumentManager->setHandler('relatedToEntries', new class extends RelatedEntries
+    {
+        protected function getIds(string $elementType, array $criteriaList = []): array
+        {
+            return [[3], [4], [5]];
+        }
+    });
+
+    $arguments = $argumentManager->prepareArguments([
+        'relatedToEntries' => [
+            ['id' => 3, 'relatedViaField' => ['fieldA']],
+            ['id' => 4],
+            ['id' => 5, 'relatedViaField' => ['fieldC'], 'relatedViaSite' => 'siteC'],
+        ],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe([
+        'and',
+        ['element' => [3], 'field' => ['fieldA']],
+        ['element' => [4]],
+        ['element' => [5], 'field' => ['fieldC'], 'site' => 'siteC'],
+    ]);
+});
+
+it('applies orderBy inside relation criteria', function () {
+    $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
+    $charlie = EntryModel::factory()->createElement(['title' => 'Charlie']);
+    $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
+
+    $arguments = new ArgumentManager()->prepareArguments([
+        'relatedToEntries' => [[
+            'id' => [$alpha->id, $charlie->id, $bravo->id],
+            'orderBy' => 'title desc',
+            'limit' => 1,
+        ]],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
+
+    $arguments = new ArgumentManager()->prepareArguments([
+        'relatedToEntries' => [['id' => [$charlie->id], 'orderBy' => '']],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
 });
 
 class MultiplyArgumentHandler implements ArgumentHandlerInterface

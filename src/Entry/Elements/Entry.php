@@ -1849,9 +1849,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
     public function workflow(): ?Workflow
     {
-        $workflowId = $this->getSection()?->workflowId;
-
-        return $workflowId === null ? null : Workflow::find($workflowId);
+        return $this->getSection()?->getWorkflow();
     }
 
     /**
@@ -3029,8 +3027,8 @@ JS;
                 $this->status = $status;
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($model->getDirty());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys(Arr::only($model->getDirty(), ['typeId', 'postDate', 'expiryDate']));
             $model->save();
 
             // save authors
@@ -3038,9 +3036,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (! $isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);

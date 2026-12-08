@@ -24,6 +24,8 @@ class NumericQueryField extends Field
     }
 }
 
+class TextQueryField extends Field {}
+
 test('numeric custom fields compare and sort by their declared type', function (string $fieldType, array $settings, string $columnType, bool $fractional = false) {
     NumericQueryField::$columnType = $columnType;
     app(FieldTypes::class)->register(NumericQueryField::class);
@@ -63,6 +65,37 @@ test('numeric custom fields compare and sort by their declared type', function (
     'plugin float' => [NumericQueryField::class, [], Query::TYPE_FLOAT, true],
     'plugin double' => [NumericQueryField::class, [], Query::TYPE_DOUBLE, true],
 ]);
+
+test('text custom fields match stored numbers and booleans as text', function () {
+    app(FieldTypes::class)->register(TextQueryField::class);
+    $result = EntryModel::factory()
+        ->withField('textValue', TextQueryField::class, value: 7)
+        ->createElementWithFields();
+    $entry = $result->element;
+    $ids = [$entry->id];
+
+    foreach (['7', true, 'abc'] as $value) {
+        $next = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
+        $next->setFieldValue('textValue', $value);
+        expect(Elements::saveElement($next))->toBeTrue();
+        $ids[] = $next->id;
+    }
+
+    $other = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($result->fields->get('textValue')))
+        ->createElement();
+    $other->setFieldValue('textValue', 7);
+    expect(Elements::saveElement($other))->toBeTrue();
+
+    $query = fn () => Entry::find()->id($ids)->orderBy('id');
+    $allQuery = fn () => Entry::find()->id([...$ids, $other->id])->orderBy('id');
+
+    expect($query()->textValue('7')->ids())->toBe([$ids[0], $ids[1]])
+        ->and($query()->textValue(7)->ids())->toBe([$ids[0], $ids[1]])
+        ->and($query()->textValue('true')->ids())->toBe([$ids[2]])
+        ->and($allQuery()->textValue('7')->ids())->toBe([$ids[0], $ids[1], $other->id])
+        ->and($allQuery()->textValue([7])->ids())->toBe([$ids[0], $ids[1], $other->id]);
+});
 
 test('numeric field comparisons retain their type across field layouts', function () {
     $result = EntryModel::factory()

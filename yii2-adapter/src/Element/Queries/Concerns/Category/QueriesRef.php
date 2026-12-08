@@ -49,7 +49,7 @@ trait QueriesRef
                         continue;
                     }
 
-                    $query->where(function(Builder $query) use ($parts) {
+                    $query->orWhere(function(Builder $query) use ($parts) {
                         $query->whereParam('categorygroups.handle', $parts[0])
                             ->whereParam('elements_sites.slug', $parts[1]);
                     });
@@ -59,7 +59,7 @@ trait QueriesRef
             });
 
             if ($joinGroups) {
-                $this->join(DeprecatedTable::CATEGORYGROUPS . ' as categorygroups', 'categorygroups.id', '=', 'categories.groupId');
+                $query->join(DeprecatedTable::CATEGORYGROUPS . ' as categorygroups', 'categorygroups.id', '=', 'categories.groupId');
             }
         });
     }

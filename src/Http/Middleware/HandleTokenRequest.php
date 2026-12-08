@@ -42,7 +42,7 @@ readonly class HandleTokenRequest
             return $next($request);
         }
 
-        abort_unless(preg_match('/^[A-Za-z0-9_-]+$/', (string) $token), 400, 'Invalid token');
+        abort_unless(is_string($token) && preg_match('/^[A-Za-z0-9_-]+$/', $token), 400, 'Invalid token');
 
         $tokenRoute = $this->tokens->getTokenRoute($token);
 

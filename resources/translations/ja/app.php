@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => '一般登録のカスタムフィールドを検証',
     'Validate related {type}' => '関連{type}を検証する',
     'Validate {type}' => '{type}を検証',
-    'Validation errors for site: “{siteName}“' => 'サイトの検証エラー: 「{siteName}」',
+    'Validation errors for site: “{siteName}”' => 'サイトの検証エラー: 「{siteName}」',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* フィールド内の{count, plural, =1{1件の住所} other{{count, spellout}件の住所}}で検証エラーが見つかりました。修正してください。',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* フィールド内の{count, plural, =1{1件のネストされたエントリ} other{{count, spellout}件のネストされたエントリ}}で検証エラーが見つかりました。修正してください。',
     'Validation errors' => '検証エラー',

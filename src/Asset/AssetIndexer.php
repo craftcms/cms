@@ -362,6 +362,11 @@ class AssetIndexer
         }
 
         $volumeList = array_keys($volumeList);
+        $pathPattern = strtr(rtrim($path, '/').'/', ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $whereInPath = fn (Builder $query) => $query->whereRaw(
+            $query->getGrammar()->wrap('folders.path')." like ? escape '!'",
+            [$pathPattern],
+        );
 
         $missingFolders = DB::table(Table::VOLUMEFOLDERS, 'folders')
             ->select([
@@ -380,13 +385,14 @@ class AssetIndexer
             ->whereNotNull('folders.parentId')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->unless(
                 $session->listEmptyFolders,
                 fn (Builder $query) => $query
-                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session) {
                         $join->whereColumn('folders.id', 'indexData.recordId')
+                            ->where('indexData.sessionId', $session->id)
                             ->where('indexData.isDir', true);
                     })
                     ->whereNull('indexData.id'),
@@ -404,8 +410,9 @@ class AssetIndexer
             ->leftJoin(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
             ->leftJoin(Table::VOLUMEFOLDERS.' as folders', 'folders.id', 'assets.folderId')
             ->leftJoin(Table::VOLUMES.' as volumes', 'volumes.id', 'assets.volumeId')
-            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session) {
                 $join->whereColumn('assets.id', 'indexData.recordId')
+                    ->where('indexData.sessionId', $session->id)
                     ->where('indexData.isDir', false);
             })
             ->where('assets.dateCreated', '<', $cutoff)
@@ -414,7 +421,7 @@ class AssetIndexer
             ->whereNull('indexData.id')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->get()
             ->map(fn (object $row) => (array) $row);
@@ -450,6 +457,7 @@ class AssetIndexer
         return $query
             ->leftJoin(Table::ASSETINDEXDATA.' as countedIndexData', fn (JoinClause $join) => $join
                 ->whereColumn('countedAssets.id', 'countedIndexData.recordId')
+                ->where('countedIndexData.sessionId', $session->id)
                 ->where('countedIndexData.isDir', false))
             ->where('countedAssets.dateCreated', '<', Query::prepareDateForDb($session->dateCreated))
             ->whereNull('countedElements.dateDeleted')

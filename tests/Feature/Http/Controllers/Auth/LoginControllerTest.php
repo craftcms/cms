@@ -33,6 +33,7 @@ use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\currentUserElement;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -79,10 +80,24 @@ test('showLogin includes configured OAuth buttons', function () {
                 str_contains($button, 'oauth/test/redirect')));
 });
 
-test('showLogin redirects to 2fa form when verify parameter is present', function () {
-    get(action([LoginController::class, 'showLogin'], ['verify' => 1]))
-        ->assertRedirect();
-});
+test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $params = ['returnUrl' => 'https://localhost/account'];
+
+    $response = $cp
+        ? get(cp_url(CpAuthPath::Login->value, ['verify' => 1, ...$params]))
+        : get('/login?'.http_build_query(['verify' => 1, ...$params]));
+
+    $response->assertRedirect($cp
+        ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+        : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
 test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [])

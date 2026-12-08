@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'Egyéni mezők ellenőrzése nyilvános regisztráció során',
     'Validate related {type}' => 'A kapcsolódó {type} ellenőrzése',
     'Validate {type}' => '{type} hitelesítése',
-    'Validation errors for site: “{siteName}“' => 'Hitelesítési hibák a webhelynél: „{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'Hitelesítési hibák a webhelynél: „{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'Ellenőrzési hibákat találtunk {count, plural, =1 {egy címben} other{{count, spellout} címben}} a *{fieldName}* mezőben; kérjük, javítsa ki őket.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'Érvényesítési hibákat találtunk {count, plural, =1{egy beágyazott bejegyzésben} other{{count, spellout} beágyazott bejegyzésben}} a *{fieldName}* mezőben; kérjük, javítsa ki őket.',
     'Validation errors' => 'Érvényesítési hibák',
