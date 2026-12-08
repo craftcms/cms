@@ -259,6 +259,51 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
     }
 
+    public function testDeletesRequireAccessToTheRequestedSite(): void
+    {
+        // The section propagates to sites 1 and 1000
+        $entryId = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP site-scoped delete'],
+        ], write: true)['element']['id'];
+        $draftId = $this->call('drafts_create', ['type' => 'entries', 'id' => $entryId], write: true)['draft']['id'];
+
+        $sectionUid = 'nem-section----------------------uid';
+        $user = new User(['username' => 'mcp-site-deleter', 'email' => 'mcp-site-deleter@example.com', 'active' => true]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+            'accessCp',
+            sprintf('editSite:%s', Craft::$app->getSites()->getSiteById(1)->uid),
+            "viewEntries:$sectionUid",
+            "deleteEntries:$sectionUid",
+            "viewPeerEntries:$sectionUid",
+            "deletePeerEntries:$sectionUid",
+            "viewPeerEntryDrafts:$sectionUid",
+            "deletePeerEntryDrafts:$sectionUid",
+        ]);
+
+        try {
+            Craft::$app->getUser()->setIdentity(User::find()->id($user->id)->status(null)->one());
+
+            // Site 1000 isn't editable by the user, so neither the draft nor the entry can be deleted through it
+            $this->call('drafts_delete', ['type' => 'entries', 'id' => $draftId, 'siteId' => 1000], write: true, error: true);
+            $this->call('elements_delete', ['type' => 'entries', 'id' => $entryId, 'siteId' => 1000], write: true, error: true);
+
+            foreach ([1, 1000] as $siteId) {
+                self::assertNotNull(Entry::find()->id($entryId)->siteId($siteId)->status(null)->one());
+                self::assertNotNull(Entry::find()->id($draftId)->drafts()->siteId($siteId)->status(null)->one());
+            }
+
+            // Through site 1, which the user can edit, deleting still works as it does in the control panel
+            self::assertSame(['deleted' => true], $this->call('drafts_delete', ['type' => 'entries', 'id' => $draftId, 'siteId' => 1], write: true));
+            self::assertSame(['deleted' => true], $this->call('elements_delete', ['type' => 'entries', 'id' => $entryId, 'siteId' => 1], write: true));
+            self::assertNull(Entry::find()->id($entryId)->siteId(1)->status(null)->one());
+        } finally {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
     public function testAdminWithoutFullAccessCannotSetRestrictedUserAttributes(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

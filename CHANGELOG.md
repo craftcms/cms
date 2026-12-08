@@ -4,10 +4,11 @@
 
 - Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
+- The `elements_delete` and `drafts_delete` MCP tools now require the user to be able to view the element in the requested site, as the control panel does.
 - MCP clients that weren't granted full access can now only set the user attributes non-admins may set, even when an admin authorized them.
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-h9qp-rmhh-pq76, GHSA-88vv-m5h7-723r)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-h9qp-rmhh-pq76, GHSA-v33m-27fp-4mrr, GHSA-88vv-m5h7-723r)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
 - MCP clients that weren't granted full access can no longer assign user permissions on behalf of an admin. (GHSA-h9qp-rmhh-pq76)
 - Added `craft\mcp\McpActor::hasFullAccess()`. (GHSA-h9qp-rmhh-pq76)
