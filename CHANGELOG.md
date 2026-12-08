@@ -14,13 +14,17 @@
 - Template routes no longer accept template variables from the `variables` query string parameter.
 - Criteria that a GraphQL schema enforces on relational fields, such as allowed section, entry type, volume, or group IDs, now always take precedence over the `section`, `type`, `volume`, and `group` arguments.
 - The `elements_delete` and `drafts_delete` MCP tools now require the user to be able to view the element in the requested site, as the control panel does.
+- MCP clients that weren’t granted full access can now only set the user attributes non-admins may set, even when an admin authorized them.
+- MCP clients that weren’t granted full access can no longer assign user permissions on behalf of an admin.
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
-- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
+- Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Added `craft\mcp\McpActor::hasFullAccess()`.
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
 - `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `craft\web\Request::getUserIP()` now only reads IP headers listed in the `ipHeaders` config setting when the request comes from a host listed in the `trustedHosts` config setting, and ignores addresses that were added before the first untrusted host.
+- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))
