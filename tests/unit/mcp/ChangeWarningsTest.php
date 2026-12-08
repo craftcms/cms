@@ -3,11 +3,13 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\base\ElementInterface;
 use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\conditions\entries\SectionConditionRule;
 use craft\elements\conditions\users\GroupConditionRule;
 use craft\elements\conditions\users\UserCondition;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
+use craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineDeletionBlockersEvent;
@@ -21,6 +23,7 @@ use craft\models\ImageTransform;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\UserGroup;
+use craft\queue\BaseJob;
 use craft\queue\QueueInterface;
 use craft\services\DeletionBlockers;
 use craft\test\TestCase;
@@ -209,7 +212,7 @@ class ChangeWarningsTest extends TestCase
         try {
             // Entries that relate to an entry block its deletion until acknowledged
             $refused = $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id]);
-            self::assertSame([['summary' => 'The entry is related by 1 other entry.']], $refused['blockers']);
+            self::assertSame([['summary' => 'The entry is related by 1 other entry.', 'replaceable' => true]], $refused['blockers']);
             self::assertFalse($refused['deleted']);
             self::assertNotNull(Entry::find()->id($target->id)->status(null)->one());
             self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => $refused['acknowledgement']]));
@@ -254,6 +257,55 @@ class ChangeWarningsTest extends TestCase
                     Craft::$app->getElements()->deleteElement($user, true);
                 }
             }
+        }
+    }
+
+    public function testReplacementsResolveEveryReplaceableBlocker(): void
+    {
+        $section = new Section([
+            'name' => 'Warning Forms',
+            'handle' => 'warningForms',
+            'type' => Section::TYPE_CHANNEL,
+            'siteSettings' => [new Section_SiteSettings(['siteId' => Craft::$app->getSites()->getPrimarySite()->id, 'hasUrls' => false])],
+        ]);
+        $section->setEntryTypes([$this->page]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
+        $entry = function(string $title) use ($section): Entry {
+            $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->page->id, 'title' => $title]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
+            return $entry;
+        };
+        $target = $entry('Warning Form Page');
+        $replacement = $entry('Warning Other Form Page');
+
+        // A plugin stores references to entries in its own table, and other plugin data refers to them too
+        $handler = function(DefineDeletionBlockersEvent $event) use ($target): void {
+            if ($event->type === 'element' && $event->subject->ids()->all() === [$target->id]) {
+                $event->blockers[] = new McpTestFormReferencesBlocker(['elementIds' => [$target->id]]);
+                $event->blockers[] = new McpTestReportsBlocker();
+            }
+        };
+        Event::on(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $handler);
+        McpTestReplaceFormReferences::$replaced = [];
+
+        try {
+            self::assertSame([
+                ['summary' => '1 form redirects to the entry.', 'replaceable' => true],
+                ['summary' => 'Reports include the entry.'],
+            ], $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id])['blockers']);
+
+            // Replacing references takes care of the plugin’s blocker, but not of blockers it can’t replace
+            $refused = $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id]);
+            self::assertSame([['summary' => 'Reports include the entry.']], $refused['blockers']);
+            self::assertSame(['deleted' => true], $this->structured('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id, 'acknowledgement' => $refused['acknowledgement']]));
+
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(QueueInterface::class, $queue);
+            $queue->run();
+            self::assertSame([[[$target->id], $replacement->id]], McpTestReplaceFormReferences::$replaced);
+        } finally {
+            Event::off(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $handler);
+            Craft::$app->getEntries()->deleteSection($section);
         }
     }
 
@@ -384,5 +436,79 @@ class ChangeWarningsTest extends TestCase
         }
 
         self::fail("$name returned no response.");
+    }
+}
+
+/** References to entries that a plugin keeps in its own table, which it can move to another entry. */
+class McpTestFormReferencesBlocker extends BaseObject implements ReplaceableDeletionBlockerInterface
+{
+    /** @var int[] */
+    public array $elementIds = [];
+
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [new McpTestReplaceFormReferences(['oldIds' => $this->elementIds, 'newId' => $replacement->id])];
+    }
+
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return '1 form redirects to the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
+
+class McpTestReplaceFormReferences extends BaseJob
+{
+    /** @var list<array{int[], int}> */
+    public static array $replaced = [];
+    /** @var int[] */
+    public array $oldIds = [];
+    public int $newId;
+
+    public function execute($queue): void
+    {
+        self::$replaced[] = [$this->oldIds, $this->newId];
+    }
+
+    protected function defaultDescription(): ?string
+    {
+        return null;
+    }
+}
+
+class McpTestReportsBlocker extends BaseObject implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Reports include the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
     }
 }

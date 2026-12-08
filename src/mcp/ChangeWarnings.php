@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace craft\mcp;
 
 use craft\base\ElementInterface;
-use craft\elements\Asset;
 use craft\elements\deletionblockers\ConditionReferencesBlocker;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\deletionblockers\EntryAuthorsBlocker;
-use craft\elements\deletionblockers\RelationDeletionBlocker;
+use craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface;
 use craft\elements\deletionblockers\ResolvableDeletionBlockerInterface;
 use craft\elements\ElementCollection;
-use craft\elements\Entry;
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\enums\ConfigurationType;
-use craft\queue\jobs\ReplaceRelations;
+use craft\queue\JobInterface;
 use craft\services\DeletionBlockers;
 use craft\services\Fields;
 
@@ -41,28 +39,15 @@ class ChangeWarnings
      */
     public function configurationBlockers(ConfigurationTypeInterface $type, array $item): array
     {
-        [$subjectType, $id] = match ($type) {
-            ConfigurationType::Sections => ['section', $item['id']],
-            ConfigurationType::EntryTypes => ['entry-type', $item['id']],
-            ConfigurationType::Fields => ['field', $item['id']],
-            ConfigurationType::Volumes => ['volume', $item['id']],
-            ConfigurationType::Sites => ['site', $item['id']],
-            ConfigurationType::SiteGroups => ['site-group', $item['id']],
-            ConfigurationType::UserGroups => ['user-group', $item['id']],
-            ConfigurationType::ImageTransforms => ['image-transform', $item['id']],
-            // Routes are found by their UID, which is their key in project config
-            ConfigurationType::Routes => ['route', $item['uid']],
-            // Types that plugins register have no deletion blockers
-            default => [null, null],
-        };
+        $subject = $type->deletionSubject($item);
 
-        if ($subjectType === null) {
+        if ($subject === null) {
             return [];
         }
 
-        $subject = $this->deletionBlockers->findSubject($subjectType, $id);
+        $found = $this->deletionBlockers->findSubject($subject['type'], $subject['id']);
 
-        return $subject !== null ? $this->format($this->deletionBlockers->getBlockers($subjectType, $subject)) : [];
+        return $found !== null ? $this->format($this->deletionBlockers->getBlockers($subject['type'], $found)) : [];
     }
 
     /**
@@ -70,8 +55,8 @@ class ChangeWarnings
      *
      * @param bool $transfersContent Whether a user’s entries will be transferred to another user, which takes care of
      * the blocker for the entries they author
-     * @param bool $replacesRelations Whether relations to the element will be replaced, which takes care of the
-     * blockers for elements that relate to it
+     * @param bool $replacesRelations Whether references to the element will be replaced with another element, which
+     * takes care of the blockers that can replace them
      * @return list<array<string, mixed>>
      */
     public function elementBlockers(ElementInterface $element, bool $hardDelete, bool $transfersContent = false, bool $replacesRelations = false): array
@@ -80,27 +65,25 @@ class ChangeWarnings
             $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete),
             fn(DeletionBlockerInterface $blocker) => (
                 (!$transfersContent || !$blocker instanceof EntryAuthorsBlocker) &&
-                (!$replacesRelations || !$blocker instanceof RelationDeletionBlocker)
+                (!$replacesRelations || !$blocker instanceof ReplaceableDeletionBlockerInterface)
             ),
         ));
     }
 
     /**
-     * Returns the jobs that replace relations to an element with another element, as the control panel’s “Replace
-     * relations” action does. Call it before the element is deleted, while its relations can still be found.
+     * Returns the jobs that replace references to an element with another element, as the control panel’s “Replace
+     * relations” action does. Call it before the element is deleted, while its references can still be found.
      *
-     * @return list<ReplaceRelations>
+     * @return JobInterface[]
      */
-    public function relationReplacements(ElementInterface $element, bool $hardDelete, int $newTargetId): array
+    public function replacementJobs(ElementInterface $element, bool $hardDelete, ElementInterface $replacement): array
     {
         $jobs = [];
 
         foreach ($this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete) as $blocker) {
-            if (!$blocker instanceof RelationDeletionBlocker || !$blocker->isActive()) {
-                continue;
+            if ($blocker instanceof ReplaceableDeletionBlockerInterface && $blocker->isActive()) {
+                array_push($jobs, ...$blocker->getReplacementJobs($replacement));
             }
-
-            $jobs[] = ReplaceRelations::create($blocker->getSourceElementType(), $element::class, [$element->id], $newTargetId);
         }
 
         return $jobs;
@@ -129,6 +112,7 @@ class ChangeWarnings
         return array_values(array_map(fn(DeletionBlockerInterface $blocker): array => array_filter([
             'key' => $blocker instanceof ResolvableDeletionBlockerInterface ? $blocker->getKey() : null,
             'summary' => $blocker->getSummary(),
+            'replaceable' => $blocker instanceof ReplaceableDeletionBlockerInterface ? true : null,
             'items' => match (true) {
                 $blocker instanceof ConditionReferencesBlocker => $this->conditionItems($blocker),
                 $blocker instanceof ResolvableDeletionBlockerInterface => array_map(fn(array $item): array => array_filter([
@@ -151,22 +135,55 @@ class ChangeWarnings
      */
     public function layoutWarnings(ConfigurationTypeInterface $type, array $item, array $attributes): array
     {
-        $elementType = match ($type) {
-            ConfigurationType::EntryTypes => Entry::class,
-            ConfigurationType::Volumes => Asset::class,
-            default => null,
-        };
+        // Layouts the update replaces, grouped by element type
+        $changes = [];
 
-        if ($elementType === null || !array_key_exists('fieldLayout', $attributes)) {
-            return [];
+        foreach ($type->fieldLayoutElementTypes() as $attribute => $elementType) {
+            if (array_key_exists($attribute, $attributes)) {
+                $changes[$elementType][] = [$item[$attribute]['id'] ?? null, $this->layoutFieldUids($attributes[$attribute])];
+            }
         }
 
-        // Layout conditions only find fields in their own layout, which the new layout is validated against, and the
-        // old layout’s conditions go away with it. Selection and source conditions find fields in any layout of the
-        // element type, so only fields that leave all of them matter.
-        $config = is_array($attributes['fieldLayout']) ? $attributes['fieldLayout'] : [];
+        $warnings = [];
+
+        foreach ($changes as $elementType => $layouts) {
+            // Layout conditions only find fields in their own layout, which the new layout is validated against, and
+            // the old layout’s conditions go away with it. Selection and source conditions find fields in any layout of
+            // the element type, so only fields that leave all of them matter.
+            $layoutIds = array_column($layouts, 0);
+            $kept = array_merge(...array_column($layouts, 1));
+
+            foreach ($this->fields->getLayoutsByType($elementType) as $layout) {
+                if (!in_array($layout->id, $layoutIds, true)) {
+                    foreach ($layout->getCustomFields() as $field) {
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+
+            foreach ($layoutIds as $layoutId) {
+                foreach ($this->fields->getLayoutById($layoutId ?? 0)?->getCustomFields() ?? [] as $field) {
+                    if (!in_array($field->uid, $kept, true)) {
+                        array_push($warnings, ...$this->conditionItems(new ConditionReferencesBlocker($field->uid, $field->name, $layoutId, $elementType)));
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Returns the UIDs of the fields in a field layout config.
+     *
+     * @return list<string>
+     */
+    private function layoutFieldUids(mixed $config): array
+    {
+        $config = is_array($config) ? $config : [];
         $config = is_array($config['config'] ?? null) ? $config['config'] : $config;
-        $kept = [];
+        $uids = [];
 
         // The layout hasn’t been validated yet, so this skips anything malformed and leaves it to the write to reject
         foreach (is_array($config['tabs'] ?? null) ? $config['tabs'] : [] as $tab) {
@@ -175,30 +192,12 @@ class ChangeWarnings
 
             foreach (is_array($elements) ? $elements : [] as $element) {
                 if (is_string($element['fieldUid'] ?? null)) {
-                    $kept[] = $element['fieldUid'];
+                    $uids[] = $element['fieldUid'];
                 }
             }
         }
 
-        $layoutId = $item['fieldLayout']['id'] ?? null;
-        $warnings = [];
-
-        foreach ($this->fields->getLayoutsByType($elementType) as $layout) {
-            if ($layout->id !== $layoutId) {
-                foreach ($layout->getCustomFields() as $field) {
-                    $kept[] = $field->uid;
-                }
-            }
-        }
-
-        foreach ($this->fields->getLayoutById($layoutId ?? 0)?->getCustomFields() ?? [] as $field) {
-            if (!in_array($field->uid, $kept, true)) {
-                array_push($warnings, ...$this->conditionItems(new ConditionReferencesBlocker($field->uid, $field->name, $layoutId, $elementType)));
-                $kept[] = $field->uid;
-            }
-        }
-
-        return $warnings;
+        return $uids;
     }
 
     /** @return list<array<string, mixed>> */
