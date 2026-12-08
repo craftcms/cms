@@ -243,6 +243,7 @@ class Search extends Component
 
     /**
      * @throws DbException
+     * @param string[] $fieldHandles
      */
     private function createOrUpdateIndexJob(ElementInterface $element, array $fieldHandles): void
     {

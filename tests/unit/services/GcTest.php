@@ -375,6 +375,7 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
+     * @param string[] $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {

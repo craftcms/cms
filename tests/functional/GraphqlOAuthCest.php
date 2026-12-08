@@ -300,6 +300,9 @@ class GraphqlOAuthCest
         );
     }
 
+    /**
+     * @param string[] $permissions
+     */
     private function user(array $permissions): User
     {
         $user = new User([

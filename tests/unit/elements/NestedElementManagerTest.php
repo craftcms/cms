@@ -72,7 +72,7 @@ class NestedElementManagerTest extends TestCase
      * Builds (and optionally saves) an owner entry for the NEM test section/entry type.
      *
      * @param array $matrixValue Raw serialized `nemMatrix` value (`craft\fields\Matrix`'s legacy flat format).
-     * @param array $attributes Additional attributes to set on the entry.
+     * @param array<string, int> $attributes Additional attributes to set on the entry.
      */
     private function _makeOwner(array $matrixValue = [], array $attributes = []): Entry
     {
