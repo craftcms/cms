@@ -12,15 +12,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Applies the headers queued with {@see ResponseHeaders}. Then it sends no-cache headers for control panel and action
- * requests, and for responses that contain the session’s CSRF token. Control panel and action responses that only let
- * the browser cache them, with `private` and `max-age`, keep their headers. {@see HandleTokenRequest} and
- * {@see ResolveSite} send no-cache headers for token and site token requests, because they also run on routes outside
- * the `craft` group.
+ * Applies Craft’s robots and control panel security headers, then the headers queued with {@see ResponseHeaders}, then
+ * `X-Powered-By`.
+ *
+ * It runs inside the session middleware, so {@see StartLazySession} sees the queued headers when it checks the
+ * response for the CSRF token. {@see RestrictCacheControl} decides which responses caches may store, once the session
+ * is saved.
  *
  * @since 6.0.0
  */
@@ -44,7 +44,7 @@ class SetHeaders
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
             $request->getHadToken() ||
-            Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true ||
+            $request->getHadSiteToken() ||
             $request->isActionRequest()
         ) {
             $response->headers->set('X-Robots-Tag', 'none');
@@ -69,59 +69,9 @@ class SetHeaders
 
         $this->responseHeaders->applyTo($response);
 
-        // Shared caches must never store these responses, whatever headers the page queued, as they come with the
-        // session cookie. Control panel and action responses can still let the browser cache them, such as file icons.
-        if (
-            (($request->isCpRequest() || $request->isActionRequest()) && ! $this->isPrivatelyCacheable($response)) ||
-            $this->containsCsrfToken($request, $response)
-        ) {
-            ResponseHeaders::setNoCacheHeaders($response);
-        }
-
         $this->setPoweredByHeader($response);
 
         return $response;
-    }
-
-    /**
-     * Whether only the browser may cache the response, with `private` and `max-age`. A `private` directive that names
-     * fields, such as `private="Set-Cookie"`, still lets shared caches store the rest of the response.
-     */
-    private function isPrivatelyCacheable(SymfonyResponse $response): bool
-    {
-        return $response->headers->getCacheControlDirective('private') === true
-            && ! $response->headers->hasCacheControlDirective('public')
-            && $response->headers->hasCacheControlDirective('max-age');
-    }
-
-    /**
-     * Whether the response contains the session’s CSRF token. No cache may store such a response, because the token
-     * is only valid for this visitor’s session.
-     *
-     * This checks the body and headers. It skips cookies, because a cookie already keeps shared caches from storing
-     * the response. It can’t check streamed bodies, which are sent after this middleware, so streamed responses keep
-     * their cache headers unless {@see StartLazySession} saves the session for them. It can’t check the bodies of HEAD
-     * responses either, which are emptied before this middleware runs, so a HEAD response can have cache headers that the GET response
-     * for the same page doesn’t.
-     */
-    private function containsCsrfToken(Request $request, SymfonyResponse $response): bool
-    {
-        $token = $request->hasSession() ? $request->session()->token() : null;
-
-        if (! is_string($token) || $token === '') {
-            return false;
-        }
-
-        $content = $response->getContent();
-
-        if (is_string($content) && str_contains($content, $token)) {
-            return true;
-        }
-
-        return array_any(
-            $response->headers->allPreserveCaseWithoutCookies(),
-            fn (array $values): bool => array_any($values, fn ($value): bool => is_string($value) && str_contains($value, $token)),
-        );
     }
 
     /**

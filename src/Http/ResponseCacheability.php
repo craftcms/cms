@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http;
 
 use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use DateTimeImmutable;
@@ -60,7 +61,8 @@ class ResponseCacheability
     /**
      * Returns the response's earliest expiry date, if any, such as when an entry it shows expires.
      *
-     * Cache integrations can cap their lifetimes, such as `CDN-Cache-Control`, at it. An expiry date that has already passed means the
+     * {@see RestrictCacheControl} caps the response's lifetimes at it on Craft's routes. Cache integrations can cap
+     * their own lifetimes, such as `CDN-Cache-Control`, at it too. An expiry date that has already passed means the
      * response can't be cached at all, such as when it links to a transform that hasn't been generated yet.
      */
     public function getExpiryDate(): ?DateTimeImmutable

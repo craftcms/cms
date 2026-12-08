@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Global middleware, so it wraps the whole request. For a GET or HEAD request outside the control panel, the tags and
  * expiry dates of the elements the request queries, plus those added with {@see Caches::addTags()} and
  * {@see Caches::addExpiryDate()}, go to the response's collection until the request terminates. Cache integrations
- * read them from {@see ResponseCacheability} in any middleware that runs outside this one.
+ * read them from {@see ResponseCacheability} in any middleware that runs outside this one, and
+ * {@see RestrictCacheControl} caps the response's lifetimes at the expiry date.
  *
  * @since 6.0.0
  */
