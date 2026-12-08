@@ -158,6 +158,8 @@
 - Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 - Fixed a bug where browsers didn’t cache file icons. ([#21499](https://github.com/craftcms/cms/pull/21499))
 - Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) header spoofing vulnerability. (GHSA-785c-rg85-qx2x)
+- The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request. (GHSA-785c-rg85-qx2x)
 
 ## 6.0.0-beta.3 - 2026-12-01
 

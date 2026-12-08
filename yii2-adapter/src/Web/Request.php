@@ -75,10 +75,18 @@ class Request extends \yii\web\Request
     public function getHeaders(): HeaderCollection
     {
         if ($this->_headers === null) {
+            $request = $this->getIlluminateRequest();
             $this->_headers = new HeaderCollection();
-            foreach ($this->getIlluminateRequest()->headers->all() as $name => $values) {
+            foreach ($request->headers->all() as $name => $values) {
                 /** @phpstan-ignore argument.type */
                 $this->_headers->set($name, $values);
+            }
+
+            // Only accept proxy headers from proxies that Laravel trusts
+            if (!$request->isFromTrustedProxy()) {
+                foreach (array_merge($this->secureHeaders, $this->ipHeaders, array_keys($this->secureProtocolHeaders)) as $name) {
+                    $this->_headers->remove($name);
+                }
             }
         }
 
