@@ -405,8 +405,9 @@ class ElementQueryConditionBuilder extends Component
                 $transformableAssetProperty = ($rootOfAssetQuery || $parentField instanceof AssetField) && in_array($nodeName, $this->_transformableAssetProperties, true);
                 $isAssetField = $craftContentField instanceof AssetField;
                 $isSpecialField = (
-                    !$craftContentField &&
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
+                    // Custom fields named like element attributes are only told apart within a fragment whose layout has them
+                    !($craftContentField && $fragmentEntity instanceof FieldLayoutProviderInterface) &&
                     // Generated fields named like element attributes resolve to their own values
                     !(
                         $fragmentEntity instanceof FieldLayoutProviderInterface &&

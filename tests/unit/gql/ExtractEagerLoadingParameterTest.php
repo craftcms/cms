@@ -150,10 +150,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
      *
      * @param string $query The query string
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
+     * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
      * @throws SyntaxError
      * @dataProvider customFieldsNamedLikeAttributesProvider
      */
-    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans): void
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null): void
     {
         $draftsField = $this->make(Entries::class, [
             'id' => 101,
@@ -209,7 +210,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         ]);
 
         self::assertEquals([
-            'with' => [
+            'with' => $expectedPlans ?? [
                 new EagerLoadPlan(['handle' => 'blocks', 'alias' => 'blocks', 'nested' => $expectedNestedPlans, 'siteIds' => []]),
             ],
         ], $conditionBuilder->extractQueryConditions());
@@ -234,6 +235,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'field with an overridden handle' => [
                 '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
                 [],
+            ],
+            'aliased drafts attribute beside a custom field elsewhere' => [
+                '{ entry { revisions: drafts { id } }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'siteIds' => []])],
             ],
             'generated field' => [
                 '{ entry { blocks { ... on generated_Entry { drafts }}}}',
