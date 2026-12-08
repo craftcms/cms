@@ -20,12 +20,12 @@ class ToString
      * ToString constructor.
      */
     public function __construct(
-        private string $_string,
+        private string $string,
     ) {
     }
 
     public function __toString(): string
     {
-        return $this->_string;
+        return $this->string;
     }
 }
