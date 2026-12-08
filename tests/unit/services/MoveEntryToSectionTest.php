@@ -130,7 +130,47 @@ class MoveEntryToSectionTest extends TestCase
         ], $this->_uris($entry->id));
     }
 
-    private function _createSection(string $prefix): Section
+    public function testUriCollisionInOtherSiteDoesNotAbortMove(): void
+    {
+        $primarySiteId = $this->_primarySiteId();
+        $otherSiteId = $this->_otherSiteId();
+        $sourceSection = $this->_createSection('old');
+        // Without a {slug} tag, every entry gets the same URI in the other site
+        $targetSection = $this->_createSection('new', 'new-b/fixed');
+
+        $existing = $this->_saveEntry($targetSection, 'existing');
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $primarySiteId),
+            $targetSection,
+        );
+
+        self::assertSame($targetSection->id, Craft::$app->getEntries()->getEntryById($entry->id, $primarySiteId)->sectionId);
+        self::assertSame([
+            $primarySiteId => 'new-a/moving',
+            $otherSiteId => 'old-b/moving',
+        ], $this->_uris($entry->id));
+        self::assertSame('new-b/fixed', $this->_uris($existing->id)[$otherSiteId]);
+    }
+
+    private function _saveEntry(Section $section, string $slug): Entry
+    {
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => $this->_primarySiteId(),
+            'title' => ucfirst($slug),
+            'slug' => $slug,
+        ]);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        return $entry;
+    }
+
+    private function _createSection(string $prefix, ?string $otherSiteUriFormat = null): Section
     {
         $section = new Section();
         $section->name = "Move Test $prefix";
@@ -147,7 +187,7 @@ class MoveEntryToSectionTest extends TestCase
             new Section_SiteSettings([
                 'siteId' => $this->_otherSiteId(),
                 'hasUrls' => true,
-                'uriFormat' => "$prefix-b/{slug}",
+                'uriFormat' => $otherSiteUriFormat ?? "$prefix-b/{slug}",
             ]),
         ]);
         if (!Craft::$app->getEntries()->saveSection($section)) {

@@ -18,6 +18,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\EntryTypeNotFoundException;
 use craft\errors\InvalidElementException;
+use craft\errors\OperationAbortedException;
 use craft\errors\SectionNotFoundException;
 use craft\errors\UnsupportedSiteException;
 use craft\events\ConfigEvent;
@@ -2296,7 +2297,11 @@ SQL)->execute();
                     ->all();
 
                 foreach ($localizedEntries as $localized) {
-                    $elementsService->updateElementSlugAndUri($localized, false, false);
+                    try {
+                        $elementsService->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
+                    }
                 }
 
                 $entry->newSiteIds = [];
