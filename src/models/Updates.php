@@ -54,8 +54,6 @@ class Updates extends Model
 
     /**
      * Returns the total number of available updates.
-     *
-     * @return int
      */
     public function getTotal(): int
     {
@@ -76,8 +74,6 @@ class Updates extends Model
 
     /**
      * Returns whether any of the updates have a critical release available.
-     *
-     * @return bool
      */
     public function getHasCritical(): bool
     {

@@ -33,9 +33,6 @@ use crafttests\fixtures\UserFixture;
  */
 class SearchTest extends TestCase
 {
-    /**
-     * @var Search
-     */
     protected Search $search;
 
     public function _fixtures(): array
@@ -49,9 +46,6 @@ class SearchTest extends TestCase
 
     /**
      * @dataProvider searchElementsDataProvider
-     * @param array $usernameOrEmailsForResult
-     * @param array $usernameOrEmailsForQuery
-     * @param string|array $searchQuery
      */
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
@@ -126,7 +120,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(3);
         $firedFor = [];
 
-        $handler = function(IndexKeywordsEvent $event) use (&$firedFor) {
+        $handler = function(IndexKeywordsEvent $event) use (&$firedFor): void {
             $firedFor[] = $event->attribute;
             if ($event->attribute === 'lastname') {
                 $event->isValid = false;
@@ -204,8 +198,6 @@ class SearchTest extends TestCase
 
     /**
      * Provide an array with input user names
-     *
-     * @return array
      */
     public static function searchElementsDataProvider(): array
     {
@@ -247,11 +239,6 @@ class SearchTest extends TestCase
         $this->search = Craft::$app->getSearch();
     }
 
-    /**
-     * @param mixed $attributeName
-     * @param iterable $searchIndex
-     * @return string
-     */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
     {
         foreach (ArrayHelper::where($searchIndex, 'attribute', $attributeName) as $array) {
@@ -264,7 +251,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param array $usernameOrEmails
      * @return string[]
      */
     private function _usernameEmailArrayToScoreKeyList(array $usernameOrEmails): array

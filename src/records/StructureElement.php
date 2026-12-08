@@ -46,7 +46,6 @@ class StructureElement extends ActiveRecord
 
     /**
      * @inheritdoc
-     * @return string
      */
     public static function tableName(): string
     {
@@ -55,7 +54,6 @@ class StructureElement extends ActiveRecord
 
     /**
      * @inheritdoc
-     * @return StructuredElementQuery
      */
     public static function find(): StructuredElementQuery
     {

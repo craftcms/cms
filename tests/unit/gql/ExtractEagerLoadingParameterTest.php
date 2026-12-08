@@ -31,9 +31,6 @@ use UnitTester;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -130,6 +127,69 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertEquals($expectedParameters, $extractedConditions);
     }
 
+    /**
+     * Schema-enforced criteria must be applied after client-supplied arguments, so that aliases such as `section` or
+     * `volume` can’t overwrite the enforced `sectionId`/`volumeId` when the criteria are applied to the query.
+     *
+     * @param string $query
+     * @param string $returnType
+     * @param array $expectedCriteria
+     * @param string[] $enforcedKeys
+     * @throws SyntaxError
+     * @dataProvider enforcedCriteriaOrderProvider
+     */
+    public function testEnforcedCriteriaAreAppliedLast(string $query, string $returnType, array $expectedCriteria, array $enforcedKeys): void
+    {
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $resolveInfo = $this->_buildResolveInfo($documentNode, [], $returnType);
+
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $resolveInfo,
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $extractedConditions = $conditionBuilder->extractQueryConditions();
+
+        /** @var EagerLoadPlan $plan */
+        $plan = $extractedConditions['with'][0];
+        self::assertSame($expectedCriteria, $plan->criteria);
+        self::assertSame($enforcedKeys, array_slice(array_keys($plan->criteria), -count($enforcedKeys)));
+    }
+
+    public function enforcedCriteriaOrderProvider(): array
+    {
+        return [
+            // Allowed ID first, then a section handle that would otherwise overwrite `sectionId`
+            [
+                '{ entry { entryField (sectionId: [5], section: "private") { title }}}',
+                'EntryInterface',
+                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+            // Same, with the entry type alias
+            [
+                '{ entry { entryField (typeId: [2], type: "other", sectionId: [5]) { title }}}',
+                'EntryInterface',
+                ['type' => 'other', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+            // Assets: allowed volume ID first, then a volume handle
+            [
+                '{ entry { assetField (volumeId: [5], volume: ["private"]) { filename }}}',
+                'EntryInterface',
+                ['volume' => ['private'], 'volumeId' => [5]],
+                ['volumeId'],
+            ],
+            // Existing behavior: the alias alone is still followed by the enforced ID
+            [
+                '{ entry { entryField (section: "private") { title }}}',
+                'EntryInterface',
+                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
+                ['sectionId', 'typeId'],
+            ],
+        ];
+    }
+
     public function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
@@ -185,21 +245,21 @@ GQL;
             'with' => [
                 new EagerLoadPlan(['handle' => 'neverAllowed', 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []]),
                 new EagerLoadPlan([
-                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function() {
+                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function(): void {
                     }, 'nested' => [
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function() {
+                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function(): void {
                             }, 'nested' => [
                                 new EagerLoadPlan([
-                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function() {
+                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function(): void {
                                     }, 'criteria' => ['id' => 99], 'siteIds' => [],
                                 ]),
                             ], 'siteIds' => [],
@@ -207,11 +267,11 @@ GQL;
                     ], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function() {
+                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function(): void {
                     }, 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function() {
+                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function(): void {
                     }, 'criteria' => ['volumeId' => [5]], 'siteIds' => [],
                 ]),
             ],
@@ -360,10 +420,6 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param DocumentNode $documentNode
-     * @param array $variables
-     * @param string $returnType
-     * @return ResolveInfo
      * @throws Exception
      */
     private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType): ResolveInfo

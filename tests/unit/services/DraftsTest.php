@@ -34,24 +34,12 @@ use yii\base\Exception;
  */
 class DraftsTest extends TestCase
 {
-    /**
-     * @var Elements
-     */
     protected Elements $elements;
 
-    /**
-     * @var Drafts
-     */
     protected Drafts $drafts;
 
-    /**
-     * @var Revisions
-     */
     protected Revisions $revisions;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -171,9 +159,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param string $entryTitle
-     * @param array $changes
-     * @return array
      * @throws ElementNotFoundException
      * @throws Exception
      * @throws InvalidElementException
@@ -214,8 +199,6 @@ class DraftsTest extends TestCase
     }
 
     /**
-     * @param Entry $entry
-     * @return Entry
      * @throws Throwable
      */
     protected function _setupEntryDraft(Entry $entry): Entry

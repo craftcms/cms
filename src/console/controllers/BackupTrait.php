@@ -30,7 +30,6 @@ trait BackupTrait
      * Attempts to backup the database.
      *
      * @param bool|null $flag The user’s indication of whether they want the DB to be backed up
-     * @return bool
      */
     protected function backup(?bool $flag = null): bool
     {
@@ -62,7 +61,6 @@ trait BackupTrait
      * Returns whether the database should be backed up
      *
      * @param bool|null $flag The user’s indication of whether they want the DB to be backed up
-     * @return bool
      */
     private function _shouldBackup(?bool $flag): bool
     {
@@ -81,8 +79,6 @@ trait BackupTrait
 
     /**
      * Outputs a warning about creating a database backup.
-     *
-     * @return bool
      */
     private function _backupWarning(): bool
     {
@@ -97,7 +93,6 @@ trait BackupTrait
     /**
      * Attempts to restore the database after a migration failure.
      *
-     * @return bool
      * @since 4.4.15
      */
     protected function restore(): bool

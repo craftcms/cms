@@ -21,8 +21,6 @@ interface DeleteActionInterface
 {
     /**
      * Returns whether the action is capable of hard-deleting elements.
-     *
-     * @return bool
      */
     public function canHardDelete(): bool;
 

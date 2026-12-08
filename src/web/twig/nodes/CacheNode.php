@@ -23,9 +23,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class CacheNode extends Node
 {
-    /**
-     * @var int
-     */
     private static int $_cacheCount = 1;
 
     /**

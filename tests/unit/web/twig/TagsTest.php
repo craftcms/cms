@@ -19,9 +19,6 @@ use UnitTester;
  */
 class TagsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function testTagsCompileWithoutTwigDeprecations(): void

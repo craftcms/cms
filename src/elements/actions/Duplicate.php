@@ -115,11 +115,7 @@ JS, [
     }
 
     /**
-     * @param ElementQueryInterface $query
      * @param array<int|string, bool> $duplicatedElementIds
-     * @param int $successCount
-     * @param int $failCount
-     * @param ElementInterface|null $newParent
      */
     private function _duplicateElements(ElementQueryInterface $query, int &$successCount, int &$failCount, array &$duplicatedElementIds = [], ?ElementInterface $newParent = null): void
     {

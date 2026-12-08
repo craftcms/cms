@@ -61,8 +61,6 @@ class VolumesController extends Controller
 
     /**
      * Shows the asset volume list.
-     *
-     * @return Response
      */
     public function actionVolumeIndex(): Response
     {
@@ -78,7 +76,6 @@ class VolumesController extends Controller
      *
      * @param int|null $volumeId The volume’s ID, if editing an existing volume.
      * @param Volume|null $volume The volume being edited, if there were any validation errors.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not an admin
      * @throws NotFoundHttpException if the requested volume cannot be found
      */
@@ -162,7 +159,6 @@ class VolumesController extends Controller
     /**
      * Saves an asset volume.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveVolume(): ?Response
@@ -216,8 +212,6 @@ class VolumesController extends Controller
 
     /**
      * Reorders asset volumes.
-     *
-     * @return Response
      */
     public function actionReorderVolumes(): Response
     {
@@ -232,8 +226,6 @@ class VolumesController extends Controller
 
     /**
      * Deletes an asset volume.
-     *
-     * @return Response
      */
     public function actionDeleteVolume(): Response
     {

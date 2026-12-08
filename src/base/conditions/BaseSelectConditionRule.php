@@ -20,8 +20,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the selectable options in the select input.
-     *
-     * @return array
      */
     abstract protected function options(): array;
 
@@ -64,8 +62,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the valid option values.
-     *
-     * @return array
      */
     private function _validValues(): array
     {
@@ -79,8 +75,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param string $value
-     * @return bool
      */
     protected function matchValue(string $value): bool
     {

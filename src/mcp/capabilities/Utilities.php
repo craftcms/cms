@@ -165,7 +165,7 @@ class Utilities
         $queue = Craft::$app->getQueue();
 
         if (!$queue instanceof $class) {
-            throw new ToolCallException(sprintf('The queue class %s doesn’t support this tool.', get_class($queue)));
+            throw new ToolCallException(sprintf('The queue class %s doesn’t support this tool.', $queue::class));
         }
 
         return $queue;

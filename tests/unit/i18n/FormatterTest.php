@@ -20,9 +20,6 @@ use craft\test\TestCase;
 class FormatterTest extends TestCase
 {
     /**
-     * @param string $expected
-     * @param mixed $value
-     * @param int|null $decimals
      * @dataProvider asPercentDataProvider
      */
     public function testAsPercent(string $expected, mixed $value, ?int $decimals = null): void

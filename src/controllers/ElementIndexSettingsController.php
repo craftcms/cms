@@ -46,8 +46,6 @@ class ElementIndexSettingsController extends BaseElementsController
 
     /**
      * Returns all the info needed by the Customize Sources modal.
-     *
-     * @return Response
      */
     public function actionGetCustomizeSourcesModalData(): Response
     {
@@ -247,8 +245,6 @@ class ElementIndexSettingsController extends BaseElementsController
 
     /**
      * Saves the Customize Sources modal settings.
-     *
-     * @return Response
      */
     public function actionSaveCustomizeSourcesModalSettings(): Response
     {
