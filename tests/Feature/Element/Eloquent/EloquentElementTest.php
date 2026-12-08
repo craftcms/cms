@@ -201,6 +201,17 @@ it('labels and searches elements by a title column', function () {
         ->and(TestArticleElement::find()->search('Analytical')->count())->toBe(1);
 });
 
+it('neither labels nor searches elements by a hidden title column', function () {
+    app(EloquentElements::class)->register(TestHiddenTitleArticleElement::class);
+
+    $article = TestHiddenTitleArticle::create(['title' => 'Notes on the Analytical Engine', 'enabled' => true, 'body' => 'Bernoulli numbers']);
+    $element = TestHiddenTitleArticleElement::findForModel($article);
+
+    expect($element->getUiLabel())->not->toContain('Analytical')
+        ->and(TestHiddenTitleArticleElement::find()->search('Analytical')->count())->toBe(0)
+        ->and(TestHiddenTitleArticleElement::find()->search('Bernoulli')->count())->toBe(1);
+});
+
 it('syncs a model touched by a related model', function () {
     // Clear of a daylight saving change, where an hour later can read the same.
     Date::setTestNow('2026-06-15 12:00:00');
@@ -1205,6 +1216,26 @@ class TestArticleElement extends EloquentElement
     public static function modelClass(): string
     {
         return TestArticle::class;
+    }
+}
+
+class TestHiddenTitleArticle extends TestArticle
+{
+    #[Override]
+    protected $hidden = ['title'];
+}
+
+/** @extends EloquentElement<TestHiddenTitleArticle> */
+class TestHiddenTitleArticleElement extends EloquentElement
+{
+    public static function refHandle(): string
+    {
+        return 'test-hidden-title-article';
+    }
+
+    public static function modelClass(): string
+    {
+        return TestHiddenTitleArticle::class;
     }
 }
 

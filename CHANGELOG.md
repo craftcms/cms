@@ -176,6 +176,7 @@
 - Fixed a bug where release screens listed a multi-site draft’s warnings and validation errors once per site. ([#21541](https://github.com/craftcms/cms/pull/21541))
 - Fixed a bug where searching the Releases index was case-sensitive on PostgreSQL. ([#21542](https://github.com/craftcms/cms/pull/21542))
 - Fixed a bug where restoring an Eloquent element with the `Keep` trash behavior didn’t restore its soft-deleted model. ([#21546](https://github.com/craftcms/cms/pull/21546))
+- Fixed a bug where Eloquent elements were labeled and searchable by their model’s `name` or `title` column even when the model hid it. ([#21551](https://github.com/craftcms/cms/pull/21551))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
