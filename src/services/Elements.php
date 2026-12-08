@@ -2539,7 +2539,7 @@ class Elements extends Component
 
             if (!empty($childIds)) {
                 // Update each site separately, so a URI change in any site reaches the children's descendants
-                foreach (Craft::$app->getSites()->getAllSiteIds() as $siteId) {
+                foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
                     Queue::push(new UpdateElementSlugsAndUris([
                         'elementId' => $childIds,
                         'elementType' => $mergedElement::class,
