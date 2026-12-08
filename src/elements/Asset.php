@@ -3599,18 +3599,24 @@ JS;
             return false;
         }
 
-        $this->_fileDeletedWithTrash = $this->dateDeleted !== null && !$this->keptFile;
+        // Check the stored state, as this instance's could be from a deletion that was rolled back
+        $record = (new Query())
+            ->select(['elements.dateDeleted', 'assets.keptFile'])
+            ->from(['assets' => Table::ASSETS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+            ->where(['assets.id' => $this->id])
+            ->one();
+        $trashed = $record && $record['dateDeleted'] !== null;
+        $this->_fileDeletedWithTrash = $trashed && !$record['keptFile'];
+        $columns = ['deletedWithVolume' => $this->deletedWithVolume];
 
         // A trashed asset's keptFile says what happened to its file when it was trashed, so leave it as it is
-        if ($this->dateDeleted === null) {
-            $this->keptFile = $this->keepFileOnDelete;
+        if (!$trashed) {
+            $columns['keptFile'] = $this->keptFile = $this->keepFileOnDelete;
         }
 
         // Update the asset record
-        Db::update(Table::ASSETS, [
-            'deletedWithVolume' => $this->deletedWithVolume,
-            'keptFile' => $this->keptFile,
-        ], [
+        Db::update(Table::ASSETS, $columns, [
             'id' => $this->id,
         ], [], false);
 

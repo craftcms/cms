@@ -13,6 +13,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\errors\AssetDisallowedExtensionException;
+use craft\errors\FsException;
 use craft\fs\Local;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
@@ -151,6 +152,53 @@ class AssetsTest extends TestCase
 
             self::assertTrue($volume->fileExists($asset->getPath()));
             self::assertTrue($elements->deleteElement(Asset::find()->id($asset->id)->trashed()->one(), true));
+            self::assertFalse($volume->fileExists($asset->getPath()));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public function testRetryingHardDeleteAfterFileDeletionFailedDeletesFile(): void
+    {
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $fs = new class(['handle' => 'assetsTest', 'path' => $fsPath]) extends Local {
+            public bool $fail = false;
+
+            public function deleteFile(string $path): void
+            {
+                if ($this->fail) {
+                    $this->fail = false;
+                    throw new FsException('Nope');
+                }
+                parent::deleteFile($path);
+            }
+        };
+        $volume->setFs($fs);
+        $tempPath = Craft::$app->getPath()->getTempPath() . '/report-' . StringHelper::randomString(6) . '.txt';
+        file_put_contents($tempPath, 'old');
+
+        $asset = new Asset();
+        $asset->tempFilePath = $tempPath;
+        $asset->setFilename('report.txt');
+        $asset->newFolderId = 1000;
+        $asset->setVolumeId(1000);
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+
+        try {
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $fs->fail = true;
+
+            try {
+                $elements->deleteElement($asset, true);
+                self::fail('The hard delete should have failed.');
+            } catch (FsException $e) {
+                self::assertSame('Nope', $e->getMessage());
+            }
+
+            self::assertTrue($volume->fileExists($asset->getPath()));
+            self::assertTrue($elements->deleteElement($asset, true));
             self::assertFalse($volume->fileExists($asset->getPath()));
         } finally {
             FileHelper::removeDirectory($fsPath);
