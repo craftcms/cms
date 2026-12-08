@@ -734,6 +734,70 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testMergeElementsUpdatesChildUrisWhenPrevailingElementTakesOverStructureNode(): void
+    {
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $createSection = function(string $handle, string $type, string $uriFormat) use ($primarySiteId): Section {
+            $section = new Section([
+                'name' => $handle,
+                'handle' => $handle,
+                'type' => $type,
+                'enableVersioning' => false,
+                'propagationMethod' => PropagationMethod::All,
+            ]);
+            $section->setEntryTypes([$this->ownerEntryType]);
+            $section->setSiteSettings([
+                new Section_SiteSettings([
+                    'siteId' => $primarySiteId,
+                    'enabledByDefault' => true,
+                    'hasUrls' => true,
+                    'uriFormat' => $uriFormat,
+                ]),
+            ]);
+            self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+            return $section;
+        };
+        $pagesSection = $createSection('mergePages', Section::TYPE_STRUCTURE, "{parent.uri ?? 'pages'}/{slug}");
+        $newsSection = $createSection('mergeNews', Section::TYPE_CHANNEL, 'news/{slug}');
+
+        $createEntry = function(Section $section, string $slug, ?Entry $parent = null): Entry {
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = $slug;
+            $entry->slug = $slug;
+            $entry->setParentId($parent?->id);
+            self::assertTrue($this->elements->saveElement($entry));
+            return $entry;
+        };
+        $uri = fn(Entry $entry) => (new Query())
+            ->select('uri')
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $entry->id])
+            ->scalar();
+
+        try {
+            $mergedParent = $createEntry($pagesSection, 'old-parent');
+            $child = $createEntry($pagesSection, 'child', $mergedParent);
+            $grandchild = $createEntry($pagesSection, 'grandchild', $child);
+            $prevailing = $createEntry($newsSection, 'new-parent');
+            // Run the URI jobs queued when the entries were placed in the structure
+            Craft::$app->getQueue()->run();
+
+            self::assertSame('pages/old-parent/child/grandchild', $uri($grandchild));
+
+            self::assertTrue($this->elements->mergeElements($mergedParent, $prevailing));
+            Craft::$app->getQueue()->run();
+
+            self::assertSame($prevailing->id, Entry::find()->id($child->id)->one()->getParent()?->id);
+            self::assertSame('news/new-parent/child', $uri($child));
+            self::assertSame('news/new-parent/child/grandchild', $uri($grandchild));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($pagesSection);
+            Craft::$app->getEntries()->deleteSection($newsSection);
+        }
+    }
+
     private function _createTwoSiteSection(string $handle, PropagationMethod $propagationMethod, bool $enableVersioning = false): Section
     {
         // Make sure the sites fixture is accounted for
