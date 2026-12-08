@@ -104,6 +104,8 @@
 - Added support for controller actions and named Laravel routes in section and Matrix site settings, via a single “Route To” setting in place of Craft 5’s template setting, which suggests the app’s named routes and controller actions as well as templates. ([#19762](https://github.com/craftcms/cms/pull/19762), [#19942](https://github.com/craftcms/cms/pull/19942))
 - Collapsed Matrix blocks are now remembered per site, like their enabled status. ([#20119](https://github.com/craftcms/cms/pull/20119))
 - Nested entry cards in revisions now have a violet “modified” bar when the entry was edited or added in that revision, as they already did in drafts.
+- Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
+- Fixed a bug where the `field` entry query param, and the `field` GraphQL argument, returned entries outside any field when no field had the given handle, rather than no entries. ([#21511](https://github.com/craftcms/cms/pull/21511))
 
 ### Assets
 - Assets in more than one site can be compared between sites from the Sites panel, on the Compare screen, where field values can be copied from one site to the other. ([#20384](https://github.com/craftcms/cms/pull/20384))
@@ -135,12 +137,14 @@
 - Images can now be queried by orientation via the `orientation` asset query param and GraphQL argument, and image assets’ orientations are available via `asset.orientation` in templates and the `orientation` GraphQL field. ([#20114](https://github.com/craftcms/cms/pull/20114))
 - Removed asset indexing’s “Cache remote images” option and the `--cacheRemoteImages` CLI option. Remote image sources are no longer resized or kept between requests; transforms and image editing download originals as needed and delete the local copies afterward. ([#20983](https://github.com/craftcms/cms/pull/20983))
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
+- Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
 
 #### Users & Auth
 - Users can now connect their accounts to one or more Laravel Socialite providers, which are listed on the login page. ([#19202](https://github.com/craftcms/cms/pull/19202))
 - Added the `security.authGuard` and `security.authPasswordBroker` config settings, allowing Craft authentication to use a dedicated Laravel guard, provider, and password broker. ([#19598](https://github.com/craftcms/cms/issues/19598))
 - The `loginPath` config setting is now `false` by default.
 - Personal access tokens created on the **My Account** → **Tokens** screen are now Laravel Passport tokens.
+- Users who are required to set up two-step verification can no longer call controller actions, other than those needed to sign in, set up two-step verification, or log out, until they do. ([#21225](https://github.com/craftcms/cms/pull/21225))
 
 ### Conditions
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
@@ -257,6 +261,7 @@
 - Removed the `allowedGraphqlOrigins`, `disableGraphqlTransformDirective`, `enableBasicHttpAuth`, `enableTwigSandbox`, `maxCachedCloudImageSize`, `omitScriptNameInUrls`, `pathParam`, `permissionsPolicyHeader`, `previewIframeResizerOptions`, `purgeStaleUserSessionDuration`, `requireMatchingUserAgentForSession`, `requireUserAgentAndIpForSession`, `useFileLocks`, `useIframeResizer`, and `usePathInfo` config settings, which no longer have any effect.
 - Craft 5 config settings that were deprecated or removed are still accepted when the Yii adapter is installed, including from array-based general configs and environment variables, and are listed in the Yii2 Loose Ends utility when they’re set.
 - Removed the `@web` alias. It’s still defined when the Yii adapter is installed, and the Yii2 Loose Ends utility lists sites whose base URL uses it. ([#20989](https://github.com/craftcms/cms/issues/20989))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 
 ### Development
 
@@ -266,6 +271,7 @@
 - Updated paginated requests to resolve the current page from the configured `pageTrigger` query parameter rather than path-style pagination segments.
 - Craft no longer supports routes defined in a `routes.php` config file. Register routes using [Laravel's routing](https://laravel.com/docs/12.x/routing) instead. With the Yii adapter installed, site routes in `config/craft/routes.php` still work, but are deprecated.
 - Routes outside the `craft` middleware group can now use `Route::allowDuringMaintenance()` to stay reachable during maintenance mode. ([#20095](https://github.com/craftcms/cms/pull/20095))
+- Added the `allowDuring2faSetup()` route macro. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Requests to Craft’s site routes no longer start a session or send `laravel_session` and `XSRF-TOKEN` cookies for visitors without one, unless something writes to the session or puts its CSRF token in the response. Responses that don't need a session can then be stored by shared caches, such as CDNs. Requests that arrive with a session cookie start the session as before. For visitors without a session, `back()` and `url()->previous()` rely on the `Referer` header, so sites should send a `Referrer-Policy` such as `same-origin` or `strict-origin-when-cross-origin` (the browser default), not `no-referrer`. Responses that save or refresh a session get no-cache headers, and the `CraftCms\Cms\Http\Events\LazySessionSaved` event reports why. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Route::withLazySession()`, which gives any route, such as a plugin’s or the host app’s own, the same lazy session as Craft’s site routes. Middleware that reads the session must come after `StartSession` in the middleware priority list, as lazy routes run their session middleware at that position rather than at its place in the `web` group. A `StartSession` subclass in the `web` group is still used.
 - Responses to token and site token requests now have no-cache headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
@@ -298,10 +304,12 @@
 #### GraphQL
 - Added the `hasUrls` field to volumes in GraphQL queries.
 - The `level` GraphQL argument is now a `[QueryArgument]`, so it accepts the same values as the `level` element query param, such as `">= 2"` or `[1, 2]`. Queries that pass it from an `Int` variable must declare the variable as `[QueryArgument]`. ([#20209](https://github.com/craftcms/cms/pull/20209))
+- The `ref` GraphQL argument is now only available for entries, categories, and global sets, the element types it narrows results for. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Address queries in GraphQL now accept the `addressLine1`, `addressLine2`, `addressLine3`, `dependentLocality`, `field`, `fieldId`, `firstName`, `fullName`, `lastName`, `locality`, `organization`, `organizationTaxId`, `postalCode`, `primaryOwnerId`, and `sortingCode` arguments, like the matching address query params. ([#20251](https://github.com/craftcms/cms/pull/20251))
 - Added the `canonicalId`, `canonicalUid`, `draftId`, `draftName`, `draftNotes`, `fieldId`, `isDraft`, `isUnpublishedDraft`, `ownerId`, and `sortOrder` fields to addresses, and the `sortOrder` field to content blocks, in GraphQL queries. ([#20251](https://github.com/craftcms/cms/pull/20251))
 - Element query argument descriptions in GraphQL, and the `elements_*` MCP tools’ query criteria descriptions, now name the element type, such as “the entries’ statuses”, rather than referring to “elements”. ([#20250](https://github.com/craftcms/cms/pull/20250))
 - GraphQL mutations now return an error when new Matrix entries aren’t listed in `sortOrder`, rather than ignoring them, and each Matrix entry input can only specify one entry type. ([#19965](https://github.com/craftcms/cms/pull/19965))
+- Fixed a bug where rebuilding the project config could disable the public GraphQL token. ([#21498](https://github.com/craftcms/cms/pull/21498))
 
 #### Debugging
 - Removed support for the Debug Toolbar. [Laravel Debugbar](https://laraveldebugbar.com) can be used instead. ([#18812](https://github.com/craftcms/cms/pull/18812))
@@ -353,6 +361,7 @@
 - Fixed a bug where multi-instance fields’ search keywords were indexed per field rather than per instance, so searching by one instance’s handle could match other instances’ values. ([#13991](https://github.com/craftcms/cms/pull/13991))
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
+- Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 
 ### Extensibility
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
@@ -671,6 +680,7 @@
 - `craft\console\controllers\utils\RepairController::actionProjectConfig()` has been removed in favor of the class below:
   - `CraftCms\Cms\ProjectConfig\Commands\RepairCommand` => `php craft project-config:repair`
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- `craft:users:create` (`users/create`) no longer sends activation emails when run non-interactively, unless `--send-activation-email` is passed. It outputs an activation URL instead. ([#21469](https://github.com/craftcms/cms/pull/21469))
 
 #### Mutex
 Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://laravel.com/docs/12.x/cache#atomic-locks) should be used instead.

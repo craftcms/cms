@@ -59,7 +59,7 @@ class ReleasesController
 
         $paginator = Release::query()
             ->withCount('items')
-            ->when($searchTerm !== '', fn ($query) => $query->where('name', 'like', "%{$searchTerm}%"))
+            ->when($searchTerm !== '', fn ($query) => $query->whereLike('name', "%{$searchTerm}%"))
             ->when(ReleaseStatus::tryFrom((string) $request->input('status')), fn ($query, ReleaseStatus $status) => $query->where('status', $status))
             ->tap(function (Builder $query) use ($request): void {
                 $direction = $request->input('sort.0.direction') === 'desc' ? 'desc' : 'asc';

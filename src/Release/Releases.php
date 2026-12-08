@@ -510,7 +510,9 @@ class Releases
                 }
 
                 $release->refresh();
+                // A failed release isn't scheduled anymore, so it drops the publication time it missed.
                 $release->transitionTo(ReleaseStatus::Failed, [
+                    'publishedAt' => null,
                     'lastError' => $exception->getMessage(),
                     'publishAttempts' => $release->publishAttempts + 1,
                 ]);
@@ -536,7 +538,10 @@ class Releases
         }
 
         try {
-            $release->transitionTo(ReleaseStatus::Failed, ['lastError' => $exception->getMessage()]);
+            $release->transitionTo(ReleaseStatus::Failed, [
+                'publishedAt' => null,
+                'lastError' => $exception->getMessage(),
+            ]);
         } catch (Throwable $transitionException) {
             report($transitionException);
 
@@ -701,17 +706,16 @@ class Releases
             }
         }
 
+        // Values shared across sites fail validation the same way in each one.
+        $errors = array_values(array_unique($errors));
+
         $target = $release->publishedAt ?? now();
-        foreach ($siteDrafts as $siteDraft) {
-            if (! $siteDraft instanceof Entry) {
-                continue;
-            }
-            if ($siteDraft->postDate !== null && $siteDraft->postDate > $target) {
-                $warnings[] = t('This entry will remain pending in at least one site at the release time.');
-            }
-            if ($siteDraft->expiryDate !== null && $siteDraft->expiryDate <= $target) {
-                $warnings[] = t('This entry will be expired in at least one site at the release time.');
-            }
+        $siteEntries = array_filter($siteDrafts, fn ($siteDraft) => $siteDraft instanceof Entry);
+        if (array_any($siteEntries, fn (Entry $entry) => $entry->postDate !== null && $entry->postDate > $target)) {
+            $warnings[] = t('This entry will remain pending in at least one site at the release time.');
+        }
+        if (array_any($siteEntries, fn (Entry $entry) => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
+            $warnings[] = t('This entry will be expired in at least one site at the release time.');
         }
 
         if ($this->hasUnpublishedRelationTargetsOutsideRelease($draft, $release)) {

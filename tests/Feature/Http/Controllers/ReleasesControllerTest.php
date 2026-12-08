@@ -221,6 +221,17 @@ it('shows release item counts while restricting management to release managers',
     getJson(route('craft.cp.releases.scheduleModal', $release))->assertForbidden();
 });
 
+it('searches release names case-insensitively', function () {
+    $spring = $this->releases->create('Spring launch', null, $this->actor);
+    $this->releases->create('Summer launch', null, $this->actor);
+
+    get(route('craft.cp.releases.index', ['search' => 'spring']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.props.pagination.total', 1)
+            ->where('ui.nodes.0.props.rows.0.id', $spring->id));
+});
+
 it('filters, paginates, and sorts release rows through Ui reloads', function () {
     $alpha = $this->releases->create('Alpha launch', null, $this->actor);
     $beta = $this->releases->create('Beta launch', null, $this->actor);

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Utilities;
 
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\ProjectConfig\Exceptions\BusyResourceException;
 use CraftCms\Cms\ProjectConfig\Exceptions\ProjectConfigWriteException;
+use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Flash;
@@ -55,6 +57,8 @@ readonly class ProjectConfigController
 
         try {
             $projectConfig->regenerateExternalConfig();
+        } catch (BusyResourceException|StaleResourceException $e) {
+            return $this->asFailure($e->getMessage());
         } catch (ProjectConfigWriteException $exception) {
             report($exception);
 

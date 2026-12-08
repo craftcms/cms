@@ -24,9 +24,6 @@ class IdpAttributeUserMapper extends Component implements UserMapInterface
 {
     use SetUserValueTrait;
 
-    /**
-     * @var string
-     */
     public string $idpProperty;
 
     /**

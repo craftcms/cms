@@ -21,17 +21,12 @@ class ElementRelationParamParserTest extends TestCase
 {
     /**
      * @dataProvider normalizeRelatedToParamDataProvider
-     * @param array $expected
-     * @param mixed $param
      */
     public function testNormalizeRelatedToParam(array $expected, mixed $param): void
     {
         self::assertEquals($expected, ElementRelationParamParser::normalizeRelatedToParam($param));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeRelatedToParamDataProvider(): array
     {
         return [
@@ -47,8 +42,6 @@ class ElementRelationParamParserTest extends TestCase
 
     /**
      * @dataProvider normalizeRelatedToCriteriaDataProvider
-     * @param array|false $expected
-     * @param mixed $param
      */
     public function testNormalizeRelatedToCriteria(array|false $expected, mixed $param): void
     {
@@ -60,9 +53,6 @@ class ElementRelationParamParserTest extends TestCase
         self::assertEquals($expected, $param);
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeRelatedToCriteriaDataProvider(): array
     {
         return [
