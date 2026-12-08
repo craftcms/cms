@@ -308,6 +308,7 @@ class Asset extends Element
     /**
      * @inheritdoc
      * @since 3.4.0
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
