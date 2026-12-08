@@ -42,6 +42,7 @@
 - Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
 - Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
 - Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21540](https://github.com/craftcms/cms/pull/21540))
+- Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
 
 ## 5.12.5 - 2026-12-01
 

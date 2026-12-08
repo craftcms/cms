@@ -2899,7 +2899,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
                             // if we're querying for empty, we need to glue the conditions with 'and'
-                            $glue = $fieldAttributes->$handle === ':empty:' ? QueryParam::AND : QueryParam::OR;
+                            $glue = in_array($fieldAttributes->$handle, [':empty:', [':empty:']], true) ? QueryParam::AND : QueryParam::OR;
                             $this->subQuery->andWhere([$glue, ...$conditions], $params);
                         }
                     }
