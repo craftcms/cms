@@ -89,6 +89,21 @@ class ElementsTest extends TestCase
                 {
                     return null;
                 }
+
+                public function getSelfReferencingAttribute(): string
+                {
+                    return "Self: {entry:{$this->owner->id}:selfReferencingAttribute}";
+                }
+
+                public function getLoopA(): string
+                {
+                    return "A {entry:{$this->owner->id}:loopB}";
+                }
+
+                public function getLoopB(): string
+                {
+                    return "B {entry:{$this->owner->id}:loopA || loop}";
+                }
             };
         };
         Event::on(Entry::class, Model::EVENT_DEFINE_BEHAVIORS, $defineBehaviors);
@@ -128,6 +143,8 @@ class ElementsTest extends TestCase
 
             // Recursive evaluation:
             'recursive-eval' => ['Substitution in A: [Substitution in B: [Value from C]]', '{entry:test1/recursive-reference-a:plainTextField}'],
+            'recursive-self-reference' => ["Self: {entry:$entryWithUrl->id:selfReferencingAttribute}", "{entry:$entryWithUrl->id:selfReferencingAttribute}"],
+            'recursive-mutual-reference' => ['A B loop / A B loop', "{entry:$entryWithUrl->id:loopA} / {entry:$entryWithUrl->id:loopA}"],
         ];
 
         foreach ($strings as $label => [$expected, $text]) {

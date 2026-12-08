@@ -554,6 +554,12 @@ class Elements extends Component
     private array $_elementTypesByRefHandle = [];
 
     /**
+     * @var array<string,true> Keys of the element attributes whose values are being parsed for reference tags
+     * @see _getRefTokenReplacement()
+     */
+    private array $_parsingRefAttributes = [];
+
+    /**
      * @var bool|null Whether we should be updating search indexes for elements if not told explicitly.
      * @since 3.1.2
      */
@@ -4948,6 +4954,15 @@ SQL;
             return (string)$element->getUrl();
         }
 
+        // A value that references an attribute already being parsed would loop forever
+        $key = "$element->id:$element->siteId:$attribute";
+
+        if (isset($this->_parsingRefAttributes[$key])) {
+            return $fallback;
+        }
+
+        $this->_parsingRefAttributes[$key] = true;
+
         try {
             $value = $element->$attribute;
 
@@ -4962,6 +4977,8 @@ SQL;
 
             // Replace the token with the default value
             return $fallback;
+        } finally {
+            unset($this->_parsingRefAttributes[$key]);
         }
     }
 
