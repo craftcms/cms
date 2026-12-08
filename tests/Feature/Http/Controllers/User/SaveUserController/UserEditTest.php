@@ -293,6 +293,7 @@ it('saves and clears a user affiliated with a deleted site', function () {
         ->assertSessionHasNoErrors();
 
     expect(User::find()->id($targetUser->id)->one()->firstName)->toBe('Updated');
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($deletedSite->id);
 
     actingAs($admin)->post(action(SaveUserController::class), [
         'userId' => $targetUser->id,
@@ -303,3 +304,25 @@ it('saves and clears a user affiliated with a deleted site', function () {
 
     expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBeNull();
 });
+
+it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId) {
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+
+    $admin = UserFactory::new()->admin()->createElement();
+    $targetUser = UserFactory::new()->createElement();
+    DB::table(Table::USERS)->where('id', $targetUser->id)->update(['affiliatedSiteId' => $secondSite->id]);
+
+    actingAs($admin)->postJson(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'affiliatedSiteId' => $affiliatedSiteId(),
+    ])
+        ->assertBadRequest()
+        ->assertJsonValidationErrors('affiliatedSiteId');
+
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($secondSite->id);
+})->with([
+    'unknown site' => fn () => (string) (DB::table(Table::SITES)->max('id') + 100),
+    'non-numeric' => fn () => 'not-a-site',
+    'numeric prefix' => fn () => Sites::getPrimarySite()->id.'invalid',
+]);
