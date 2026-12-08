@@ -16,6 +16,7 @@
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
+- Improved the performance of the Releases index, release pages, and release readiness checks for releases with many drafts.
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
@@ -34,6 +35,7 @@
 - Added `CraftCms\Cms\Auth\Events\UserAuthenticating::$user`. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Added `CraftCms\Cms\Deprecator\Deprecator::logTwigDeprecation()`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
+- Added `CraftCms\Cms\Release\Releases::checkReadinessOfMany()`.
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
