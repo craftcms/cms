@@ -242,7 +242,7 @@ class DateTimeHelper
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
-        ?DateTime $date = null,
+        ?DateTimeInterface $date = null,
     ): string {
         if (is_string($timeZone)) {
             $normalized = static::normalizeTimeZone($timeZone);
@@ -252,9 +252,7 @@ class DateTimeHelper
             $timeZone = new DateTimeZone($normalized);
         }
 
-        $utc = new DateTimeZone('UTC');
-        $date = $date ? (clone $date)->setTimezone($utc) : static::now($utc);
-        $timestamp = $date->getTimestamp();
+        $timestamp = ($date ?? static::now())->getTimestamp();
         $transition = $timeZone->getTransitions($timestamp, $timestamp);
 
         if ($transition === false) {

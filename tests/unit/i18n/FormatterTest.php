@@ -12,6 +12,7 @@ use Codeception\Test\Unit;
 use Craft;
 use craft\test\TestCase;
 use DateTime;
+use DateTimeImmutable;
 use DateTimeZone;
 
 /**
@@ -61,5 +62,7 @@ class FormatterTest extends TestCase
         self::assertSame('10:15 EDT', $formatter->asTime($summer, 'php:H:i', true));
         self::assertStringEndsWith(' EST', $formatter->asDatetime($winter, 'short', true));
         self::assertStringEndsWith(' EDT', $formatter->asTime($summer, 'short', true));
+        /** @phpstan-ignore-next-line */
+        self::assertStringEndsWith(' EDT', $formatter->asTime(DateTimeImmutable::createFromMutable($summer), 'short', true));
     }
 }
