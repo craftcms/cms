@@ -38,6 +38,9 @@ class GetAttrNodeTest extends TestCase
             'strict_variables' => false,
         ]);
         $twig->addExtension(new class() extends AbstractExtension {
+            /**
+             * @return \craft\web\twig\nodevisitors\GetAttrAdjuster[]
+             */
             public function getNodeVisitors(): array
             {
                 return [new GetAttrAdjuster()];
