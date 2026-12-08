@@ -1810,7 +1810,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array) {
                 $array[2] = [$array[2]];
                 return $array;
             },
@@ -1850,7 +1850,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array) {
                 $array[2] = [$array[2]];
 
                 return $array;

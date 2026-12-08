@@ -392,7 +392,7 @@ class EntriesController extends BaseEntriesController
             ->where(['in', 'e.id', $entryIds])
             ->distinct()
             ->all();
-        $entryTypes = array_map(fn($item) => $item['id'], $entryTypes);
+        $entryTypes = array_map(fn(array $item) => $item['id'], $entryTypes);
 
         $user = Craft::$app->getUser()->getIdentity();
 

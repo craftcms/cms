@@ -1330,7 +1330,7 @@ JS, [
      */
     public function getSourceOptions(): array
     {
-        $options = array_map(fn($s): array => [
+        $options = array_map(fn(array $s): array => [
             'label' => $s['label'],
             'value' => $s['key'],
             'data' => [

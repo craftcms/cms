@@ -362,8 +362,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn($site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site) => $site['propagate']));
+        $propagatedSiteIds = array_map(fn(array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_intersect($propagatedSiteIds, Craft::$app->getSites()->getEditableSiteIds());
@@ -1128,7 +1128,7 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn($site) => $site['propagate']);
+        $propSites = array_filter($supportedSites, fn(array $site) => $site['propagate']);
         if (count($propSites) <= 1) {
             return false;
         }
@@ -1138,7 +1138,7 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn($site) => $site['siteId'], $propSites),
+            array_map(fn(array $site) => $site['siteId'], $propSites),
             fn(int $siteId): bool => $siteId !== $element->siteId,
         ));
 
