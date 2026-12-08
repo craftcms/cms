@@ -3259,7 +3259,7 @@ class Elements extends Component
 
                 $refType = is_numeric($ref) ? 'id' : 'ref';
                 $token = '{' . StringHelper::randomString(9) . '}';
-                $allRefTagTokens[$siteId][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
+                $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
                 return $token;
             },
@@ -3283,7 +3283,7 @@ class Elements extends Component
                     // Get the elements, indexed by their ref value
                     $refNames = array_keys($tokensByName);
                     $elementQuery = $this->createElementQuery($elementType)
-                        ->siteId($siteId)
+                        ->siteId($siteId === '*' ? null : $siteId)
                         ->status(null);
 
                     if ($refType === 'id') {

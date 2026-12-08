@@ -161,6 +161,24 @@ class ElementsTest extends TestCase
         Event::off(Entry::class, Model::EVENT_DEFINE_BEHAVIORS, $defineBehaviors);
     }
 
+    public function testParseRefsWithoutSiteDoesNotUseNullArrayOffset(): void
+    {
+        $deprecations = [];
+        set_error_handler(function(int $errno, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+            return true;
+        }, E_DEPRECATED);
+
+        try {
+            $result = $this->elements->parseRefs('{entry:With--URL--1:title}');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $deprecations);
+        self::assertSame('With URL 1', $result);
+    }
+
     /**
      * @inheritdoc
      */
