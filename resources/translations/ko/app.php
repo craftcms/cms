@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => '공개 등록에서 사용자 정의 필드의 유효성 검사',
     'Validate related {type}' => '관련 {type} 유효화',
     'Validate {type}' => '{type} 유효성 검사',
-    'Validation errors for site: “{siteName}“' => '사이트 유효성 검사 오류: “{siteName}“',
+    'Validation errors for site: “{siteName}”' => '사이트 유효성 검사 오류: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* 필드 내 {count, plural, =1{1개 주소} other{{count, spellout}개 주소}}에서 유효성 검사 오류가 발견되었습니다. 오류를 수정하십시오.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => '*{fieldName}* 필드 내의 {count, plural, =1{1개 중첩 항목} other{{count, spellout}개 중첩 항목}}에서 유효성 검사 오류가 발견되었습니다. 오류를 수정하십시오.',
     'Validation errors' => '유효성 검사 오류',

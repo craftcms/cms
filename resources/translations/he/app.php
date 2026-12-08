@@ -3253,7 +3253,7 @@ return [
     'Validate custom fields on public registration' => 'אמת שדות מותאמים אישית ברישום ציבורי',
     'Validate related {type}' => 'אמת את ה-{type} הקשורים/ות',
     'Validate {type}' => 'אימות {type}',
-    'Validation errors for site: “{siteName}“' => 'תיקוף שגיאות לאתר: “{siteName}”',
+    'Validation errors for site: “{siteName}”' => 'תיקוף שגיאות לאתר: “{siteName}”',
     'Validation errors found in {count, plural, =1{one address} other{{count, spellout} addresses}} within the *{fieldName}* field; please fix them.' => 'שגיאות תיקוף נמצאו {count, plural, =1{בכתובת אחת} other{{count, spellout} בכתובות}} של השדה *{fieldName}*; נא לתקן אותן.',
     'Validation errors found in {count, plural, =1{one nested entry} other{{count, spellout} nested entries}} within the *{fieldName}* field; please fix them.' => 'שגיאות תיקוף נמצאו בשדה {count, plural, =1{רשומה מקוננת אחת} other{{count, spellout} רשומות מקוננות}}  *{fieldName}* ; נא לתקן אותן.',
     'Validation errors' => 'שגיאות אימות',

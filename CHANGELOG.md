@@ -212,6 +212,7 @@
 - Fixed a bug where the `craft:update-statuses` command didn’t treat entries without a post date as pending.
 - Fixed an error that occurred when a request’s `token` or preview param was an array.
 - Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
