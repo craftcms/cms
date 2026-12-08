@@ -495,7 +495,7 @@ class ResaveController extends Controller
             $criteria['ownerId'] = array_map(fn(string $id): int => (int)$id, explode(',', (string)$this->ownerId));
         }
         if (isset($this->countryCode)) {
-            $criteria['countryCode'] = explode(',', (string)$this->countryCode);
+            $criteria['countryCode'] = explode(',', $this->countryCode);
         }
 
         if (!empty($this->withFields)) {

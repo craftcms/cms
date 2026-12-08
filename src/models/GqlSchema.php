@@ -137,7 +137,7 @@ class GqlSchema extends Model
     {
         $config = [
             'name' => $this->name,
-            'isPublic' => (bool)$this->isPublic,
+            'isPublic' => $this->isPublic,
         ];
 
         if ($this->scope) {

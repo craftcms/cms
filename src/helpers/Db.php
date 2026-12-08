@@ -250,7 +250,7 @@ class Db
             $max = self::$_integerSizeRanges[Schema::TYPE_INTEGER][1];
         }
 
-        $decimals = is_numeric($decimals) && $decimals > 0 ? (int)$decimals : 0;
+        $decimals = is_numeric($decimals) && $decimals > 0 ? $decimals : 0;
 
         // Figure out the max length
         $maxAbsSize = (int)max(abs($min), abs($max));

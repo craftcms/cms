@@ -2616,7 +2616,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public function __toString(): string
     {
         if (isset($this->title) && $this->title !== '') {
-            return (string)$this->title;
+            return $this->title;
         }
 
         if (!$this->id || $this->getIsUnpublishedDraft()) {
@@ -3169,7 +3169,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
-        /** @var array|null $params */
         [$field, $method, $fieldParams] = $params;
 
         if (is_string($method) && !is_callable($method)) {
@@ -4555,7 +4554,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail is potentially animated.
      *
-     * @return boolean
      * @since 5.7.0
      */
     protected function couldHaveAnimatedThumb(): bool

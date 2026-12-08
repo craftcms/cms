@@ -1307,8 +1307,6 @@ class Asset extends Element
 
     /**
      * Returns the volume’s ID.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getVolumeId(): ?int
@@ -2026,7 +2024,6 @@ JS, [
      * @param ImageTransform|string|array|null $transform The transform to use when generating the html.
      * @param string[]|null $sizes The widths/x-descriptors that should be used for the `srcset` attribute
      * (see [[getSrcset()]] for example syntaxes)
-     * @return Markup|null
      * @throws InvalidArgumentException
      */
     #[AllowedInSandbox]
@@ -2132,7 +2129,6 @@ JS, [
      *
      * @param string[] $sizes
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return array
      * @since 3.7.16
      */
     #[AllowedInSandbox]
@@ -2247,7 +2243,6 @@ JS, [
     /**
      * Returns the asset’s volume folder.
      *
-     * @return VolumeFolder
      * @throws InvalidConfigException if [[folderId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2267,7 +2262,6 @@ JS, [
     /**
      * Returns the asset’s volume.
      *
-     * @return Volume
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2293,7 +2287,6 @@ JS, [
     /**
      * Returns the user that uploaded the asset, if known.
      *
-     * @return User|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2571,8 +2564,6 @@ JS, [
     /**
      * Returns the filename, with or without the extension.
      *
-     * @param bool $withExtension
-     * @return string
      * @throws InvalidConfigException if the filename isn’t set yet
      */
     #[AllowedInSandbox]
@@ -2605,8 +2596,6 @@ JS, [
 
     /**
      * Returns the file extension.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getExtension(): string
@@ -2629,7 +2618,6 @@ JS, [
      * the MIME type will be based on the transform’s format.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the mime type
-     * @return string|null
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     #[AllowedInSandbox]
@@ -2680,7 +2668,6 @@ JS, [
      * Returns the image height.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getHeight(mixed $transform = null): ?int
@@ -2702,7 +2689,6 @@ JS, [
      * Returns the image width.
      *
      * @param array|string|ImageTransform|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getWidth(array|string|ImageTransform|null $transform = null): ?int
@@ -2725,7 +2711,6 @@ JS, [
      *
      * @param int|null $decimals the number of digits after the decimal point
      * @param bool $short whether the size should be returned in short form (“kB” instead of “kilobytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2744,7 +2729,6 @@ JS, [
      * Returns the formatted file size in bytes, if known.
      *
      * @param bool $short whether the size should be returned in short form (“B” instead of “bytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2766,7 +2750,6 @@ JS, [
     /**
      * Returns the image dimensions.
      *
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2784,7 +2767,6 @@ JS, [
      * Returns the asset's path in the volume.
      *
      * @param string|null $filename Filename to use. If not specified, the asset's filename will be used.
-     * @return string
      */
     #[AllowedInSandbox]
     public function getPath(?string $filename = null): string
@@ -2838,7 +2820,6 @@ JS, [
     /**
      * Returns the file’s contents.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.0.6
@@ -2852,7 +2833,6 @@ JS, [
     /**
      * Generates a base64-encoded [data URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs) for the asset.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.5.13
@@ -2874,8 +2854,6 @@ JS, [
 
     /**
      * Returns whether a user-defined focal point is set on the asset.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getHasFocalPoint(): bool
@@ -2887,7 +2865,6 @@ JS, [
      * Returns the focal point represented as an array with `x` and `y` keys, or null if it’s not an image.
      *
      * @param bool $asCss whether the value should be returned in CSS syntax ("50% 25%") instead
-     * @return array|string|null
      */
     #[AllowedInSandbox]
     public function getFocalPoint(bool $asCss = false): array|string|null
@@ -3492,10 +3469,10 @@ JS;
                 if (in_array($this->getScenario(), [self::SCENARIO_REPLACE, self::SCENARIO_CREATE], true)) {
                     $imageSize = getimagesize($this->tempFilePath);
                     if (isset($imageSize[0])) {
-                        $fallbackWidth = (int)$imageSize[0];
+                        $fallbackWidth = $imageSize[0];
                     }
                     if (isset($imageSize[1])) {
-                        $fallbackHeight = (int)$imageSize[1];
+                        $fallbackHeight = $imageSize[1];
                     }
                 }
             }
