@@ -125,7 +125,7 @@ function createGraphqlQueryExamplesFixture(): array
         ->forEntryType($articleType)
         ->withField('relatedIngredients', EntriesField::class, [
             'sources' => ['section:'.$ingredientsSection->uid],
-        ], value: new ElementCollection([$salt]))
+        ], value: new ElementCollection([$salt, $pepper]))
         ->createElementWithFields([
             'title' => 'Simple Soup',
             'slug' => 'simple-soup',
@@ -162,4 +162,24 @@ GRAPHQL);
     'ascending' => ['slug ASC', ['pepper', 'salt']],
     'descending' => ['slug DESC', ['salt', 'pepper']],
     'multiple columns' => ['sectionId, slug desc', ['salt', 'pepper']],
+]);
+
+it('applies the orderBy argument to relation fields', function (string $orderBy, array $expected) {
+    $response = graphQL(<<<GRAPHQL
+{
+  entries(section: "articles", slug: "simple-soup") {
+    ... on article_Entry {
+      relatedIngredients(orderBy: "$orderBy") {
+        slug
+      }
+    }
+  }
+}
+GRAPHQL);
+
+    expect($response->json('errors'))->toBeNull()
+        ->and(collect($response->json('data.entries.0.relatedIngredients'))->pluck('slug')->all())->toBe($expected);
+})->with([
+    'ascending' => ['title asc', ['pepper', 'salt']],
+    'descending' => ['title desc', ['salt', 'pepper']],
 ]);
