@@ -518,6 +518,7 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/passkey-endpoints` requests, per
      * https://www.w3.org/TR/passkey-endpoints/.
+     * @return array<int, string>
      */
     private function _passkeyEndpointsRoute(): array
     {
