@@ -7,6 +7,7 @@
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
+- `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))
@@ -43,6 +44,7 @@
 - Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
 - Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21540](https://github.com/craftcms/cms/pull/21540))
 - Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
+- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
 
 ## 5.12.5 - 2026-12-01
 
