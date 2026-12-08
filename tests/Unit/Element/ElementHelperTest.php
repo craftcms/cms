@@ -116,6 +116,7 @@ test('cleanses query criteria', function () {
     $criteria = [
         'where' => ['id' => 1],
         'orderBy' => 'id',
+        'orders' => [['sql' => 'id']],
         'title' => 'Foo',
         'search' => 'foo',
     ];

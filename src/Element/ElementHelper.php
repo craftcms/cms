@@ -952,6 +952,7 @@ class ElementHelper
         Arr::forget($criteria, [
             'where',
             'orderBy',
+            'orders',
             'indexBy',
             'select',
             'selectOption',
