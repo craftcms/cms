@@ -66,7 +66,7 @@ trait HydratesElements
                     // Set the full query result on the element, in case it's needed for lazy eager loading
                     $element->elementQueryResult = $allElements;
 
-                    // If we're collecting cache info and the element is expirable, register its expiry date
+                    // If caches are being collected and the element is expirable, register its expiry date
                     $dependencyCollector->collectElementExpiry($element);
 
                     return $element;

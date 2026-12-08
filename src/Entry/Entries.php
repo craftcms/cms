@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Entry;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Elements;
@@ -26,7 +27,6 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Query;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Exception;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
@@ -334,14 +334,14 @@ class Entries
                 }
 
                 DB::commit();
-
-                // Invalidate caches for the old section
-                $tag = sprintf('element::%s::section:%s', Entry::class, $oldSection->id);
-                TagDependency::invalidate($tag);
             } catch (Throwable $e) {
                 DB::rollBack();
                 throw $e;
             }
+
+            // After the move is committed, so a listener that throws can't make it look like the move failed, and
+            // before BulkOps::end() fires BulkOpCompleted
+            app(Caches::class)->invalidateTags([sprintf('element::%s::section:%s', Entry::class, $oldSection->id)]);
         });
 
         event(new EntryMovedToSection($entry, $section));

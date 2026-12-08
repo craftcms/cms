@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Factories\EntryFactory;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Http\ResponseCacheability;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+use function CraftCms\Cms\renderString;
+
+// Tests that check an expiry freeze time at the start of a minute, since element expiry dates can be rounded down to one.
+beforeEach(function () {
+    // Where cache integrations such as craftcms/http-cache read the response's tags and expiry date: outermost global middleware.
+    $this->collected = new ArrayObject;
+    app()->instance(RecordResponseCacheability::class, new RecordResponseCacheability($this->collected));
+    app(Kernel::class)->prependMiddleware(RecordResponseCacheability::class);
+});
+
+readonly class RecordResponseCacheability
+{
+    public function __construct(private ArrayObject $seen) {}
+
+    public function handle(Request $request, Closure $next): mixed
+    {
+        $response = $next($request);
+
+        $this->seen['tags'] = app(ResponseCacheability::class)->getTags();
+        $this->seen['expiry'] = app(ResponseCacheability::class)->getExpiryDate()?->getTimestamp();
+
+        return $response;
+    }
+}
+
+it('tags a page with the elements it queried and their earliest expiry until it terminates', function () {
+    $this->travelTo(now()->startOfMinute());
+    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
+
+    Route::get('/page', function () use ($entry) {
+        Entry::find()->id($entry->id)->one();
+
+        return response('ok');
+    });
+
+    $this->get('/page');
+
+    expect($this->collected['tags'])->toContain('element', 'element::'.Entry::class)
+        ->and($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp())
+        ->and(app(ResponseCacheability::class)->getTags())->toBe([]);
+});
+
+it('collects GET requests to actions', function () {
+    $entry = EntryFactory::new()->create();
+
+    Route::get(Cms::config()->routing->actionTrigger.'/foo/bar', function () use ($entry) {
+        Entry::find()->id($entry->id)->one();
+
+        return response('ok');
+    });
+
+    $this->get('/'.Cms::config()->routing->actionTrigger.'/foo/bar')->assertOk();
+
+    expect($this->collected['tags'])->toContain('element::'.Entry::class);
+});
+
+it('doesn’t look up when pending entries go live, unless a cached block does', function () {
+    $this->travelTo(now()->startOfMinute());
+    EntryFactory::new()->create(['postDate' => now()->addMinutes(10)]);
+
+    Route::get('/page', fn () => response(renderString('{{ craft.entries.all()|length }}')));
+    Route::get('/cached', fn () => response(renderString("{% cache globally using key 'list' %}{{ craft.entries.all()|length }}{% endcache %}")));
+
+    $this->get('/page')->assertOk();
+    expect($this->collected['expiry'])->toBeNull();
+
+    app()->forgetScopedInstances();
+    $this->get('/cached')->assertOk();
+    expect($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
+});
+
+it('collects tags added through the Caches service in PHP and Twig', function () {
+    Route::get('/page', function () {
+        app(Caches::class)->addTags(['from-php']);
+
+        return response(renderString("{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['from-twig']) %}ok"));
+    });
+
+    $this->get('/page');
+
+    expect($this->collected['tags'])->toBe(['from-php', 'from-twig']);
+});
+
+it('keeps tags and element expiry dates from inside a cached block on a cache hit', function () {
+    $this->travelTo(now()->startOfMinute());
+    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
+
+    Route::get('/page', fn () => response(renderString(
+        "{% cache globally using key 'nav' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['nav']) %}"
+        ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
+    )));
+
+    $first = $this->get('/page');
+    expect($this->collected['tags'])->toContain('nav', 'template', 'element::'.Entry::class);
+
+    app()->forgetScopedInstances();
+    $second = $this->get('/page');
+
+    expect($second->getContent())->toBe($first->getContent())
+        ->and($this->collected['tags'])->toContain('nav', 'template', 'element::'.Entry::class)
+        ->and($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
+});
+
+it('clears cached blocks that added a tag when the tag is invalidated', function () {
+    Route::get('/page', fn () => response(renderString(
+        "{% cache globally using key 'nav' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['nav']) %}{{ random() }}{% endcache %}",
+    )));
+
+    $first = $this->get('/page')->getContent();
+    app()->forgetScopedInstances();
+    expect($this->get('/page')->getContent())->toBe($first);
+
+    app(Caches::class)->invalidateTags('nav');
+
+    app()->forgetScopedInstances();
+    expect($this->get('/page')->getContent())->not->toBe($first);
+});
+
+it('keeps numeric tags added inside a cached block', function () {
+    Route::get('/page', fn () => response(renderString(
+        "{% cache globally using key 'year' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags([2024]) %}{{ random() }}{% endcache %}",
+    )));
+
+    $first = $this->get('/page')->getContent();
+    app()->forgetScopedInstances();
+    expect($this->get('/page')->getContent())->toBe($first)
+        ->and($this->collected['tags'])->toContain('2024');
+
+    app(Caches::class)->invalidateTags('2024');
+
+    app()->forgetScopedInstances();
+    expect($this->get('/page')->getContent())->not->toBe($first);
+});
+
+it('only collects element tags for cacheable requests', function (string $method, string $uri) {
+    $uri = $uri === 'cp' ? '/'.Cms::config()->routing->cpTrigger.'/page' : $uri;
+    $entry = EntryFactory::new()->create();
+
+    Route::match(['GET', 'POST'], $uri, function () use ($entry) {
+        Entry::find()->id($entry->id)->one();
+
+        return response(renderString("{% cache globally using key 'block' %}{{ craft.entries.id({$entry->id}).one().id }}{% endcache %}"));
+    });
+
+    // The second request replays the cached block.
+    $this->call($method, $uri)->assertOk();
+    $this->call($method, $uri)->assertOk();
+
+    expect($this->collected['tags'])->toBe([])
+        ->and($this->collected['expiry'])->toBeNull();
+})->with([
+    'POST' => ['POST', '/page'],
+    'control panel' => ['GET', 'cp'],
+]);

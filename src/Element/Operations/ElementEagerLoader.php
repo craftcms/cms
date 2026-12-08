@@ -9,7 +9,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadInfo;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Events\ElementsEagerLoading;
@@ -39,7 +38,6 @@ readonly class ElementEagerLoader
     public function __construct(
         private Drafts $drafts,
         private Elements $elements,
-        private ElementCaches $elementCaches,
     ) {}
 
     /**
@@ -201,7 +199,8 @@ readonly class ElementEagerLoader
     private function eagerLoadElementsInternal(string $elementType, array $elementsBySite, array $with): void
     {
         // DependencyCollector is scoped, so it can't be injected into this singleton
-        $dependencyCollector = $this->elementCaches->isCollectingCacheInfo() ? app(DependencyCollector::class) : null;
+        $dependencyCollector = app(DependencyCollector::class);
+        $dependencyCollector = $dependencyCollector->isCollecting() ? $dependencyCollector : null;
 
         foreach ($elementsBySite as $siteId => $elements) {
             $elements = array_values($elements);
@@ -439,7 +438,7 @@ readonly class ElementEagerLoader
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
                                     $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
-                                    // If we're collecting cache info and the element is expirable, register its expiry date
+                                    // If caches are being collected and the element is expirable, register its expiry date
                                     $dependencyCollector?->collectElementExpiry($element);
 
                                     if ($limit && ++$count === $limit) {

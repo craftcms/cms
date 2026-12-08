@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -13,6 +15,8 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
+use CraftCms\Cms\Http\ResponseCacheability;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\ElementCaches as ElementCachesFacade;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Contracts\Queue\Job;
@@ -134,60 +138,85 @@ it('is a singleton and is available via the facade', function () {
     expect($this->elementCaches)->toBe(ElementCachesFacade::getFacadeRoot());
 });
 
-it('collects cache info through the extracted service', function () {
+it('still fires the deprecated ElementCachesInvalidated for element invalidations, but not for custom tags', function () {
+    Event::fake([ElementCachesInvalidated::class]);
+
+    app(Caches::class)->invalidateTags('nav');
+    Event::assertNotDispatched(ElementCachesInvalidated::class);
+
+    $element = elementCachesTestElement(123);
+    $this->elementCaches->invalidateForElement($element);
+    Event::assertDispatched(fn (ElementCachesInvalidated $event) => $event->element === $element && in_array('element::123', $event->tags, true));
+});
+
+it('keeps the deprecated collection methods working and logs their deprecation', function () {
     $this->elementCaches->startCollectingCacheInfo();
-
-    expect($this->elementCaches->isCollectingCacheInfo())->toBeTrue();
-
-    $element = new TestElementCachesElement;
-    $element->id = 123;
-
     $this->elementCaches->collectCacheTags(['foo']);
-    $this->elementCaches->collectCacheInfoForElement($element);
+    $this->elementCaches->collectCacheInfoForElement(elementCachesTestElement(123));
+    $this->elementCaches->setCacheExpiryDate(now()->addMinutes(5));
+    $isCollecting = $this->elementCaches->isCollectingCacheInfo();
+    [$dependency, $duration] = $this->elementCaches->stopCollectingCacheInfo();
 
-    [$dependency] = $this->elementCaches->stopCollectingCacheInfo();
+    expect($isCollecting)->toBeTrue()
+        ->and($dependency?->tags)->toContain('foo', 'element::123')
+        ->and($duration)->toBe(300)
+        ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain(
+            'ElementCaches::startCollectingCacheInfo()',
+            'ElementCaches::collectCacheTags()',
+            'ElementCaches::stopCollectingCacheInfo()',
+        );
+});
 
-    expect($dependency?->tags)->toBe([
-        'foo',
-        'element',
-        'element::'.TestElementCachesElement::class,
-        'element::123',
-    ]);
+it('keeps the response’s collection out of the deprecated collection methods, as in beta.3', function () {
+    app(ResponseCacheability::class)->start();
+    app(Caches::class)->addTags('page');
+
+    try {
+        expect($this->elementCaches->isCollectingCacheInfo())->toBeFalse()
+            ->and(fn () => $this->elementCaches->stopCollectingCacheInfo())
+            ->toThrow(RuntimeException::class, 'Element cache invalidation tags are not currently being collected.');
+
+        $this->elementCaches->startCollectingCacheInfo();
+        $isCollecting = $this->elementCaches->isCollectingCacheInfo();
+        [$dependency] = $this->elementCaches->stopCollectingCacheInfo();
+
+        expect($isCollecting)->toBeTrue()
+            ->and($dependency)->toBeNull()
+            ->and(app(ResponseCacheability::class)->getTags())->toBe(['page']);
+    } finally {
+        app(ResponseCacheability::class)->stop();
+    }
+});
+
+it('collects an element into a nested collection when the outer one already has it', function () {
+    $element = elementCachesTestElement(123);
+
+    startCacheCollection();
+    app(Caches::class)->addElement($element);
+    startCacheCollection();
+    app(Caches::class)->addElement($element);
+    [$inner] = stopCacheCollection();
+    stopCacheCollection();
+
+    expect($inner?->tags)->toContain('element::123');
 });
 
 it('returns null cache info when nothing was collected', function () {
-    $this->elementCaches->startCollectingCacheInfo();
+    startCacheCollection();
 
-    expect($this->elementCaches->stopCollectingCacheInfo())->toBe([null, null]);
-});
-
-it('tracks the earliest collected cache expiry', function () {
-    $this->elementCaches->startCollectingCacheInfo();
-
-    $later = now()->addMinutes(10);
-    $sooner = now()->addMinutes(5);
-
-    $this->elementCaches->setCacheExpiryDate($later);
-    $this->elementCaches->setCacheExpiryDate($sooner);
-    $this->elementCaches->collectCacheTags(['foo']);
-
-    [, $duration] = $this->elementCaches->stopCollectingCacheInfo();
-
-    expect($duration)->toBeInt()
-        ->toBeGreaterThan(0)
-        ->toBeLessThanOrEqual(300);
+    expect(stopCacheCollection())->toBe([null, null]);
 });
 
 it('collects expiry info from expirable elements', function () {
-    $this->elementCaches->startCollectingCacheInfo();
+    startCacheCollection();
 
     $element = new TestExpirableElementCachesElement;
     $element->id = 123;
     $element->expiryDate = now()->addMinutes(5);
 
-    $this->elementCaches->collectCacheInfoForElement($element);
+    app(Caches::class)->addElement($element);
 
-    [$dependency, $duration] = $this->elementCaches->stopCollectingCacheInfo();
+    [$dependency, $duration] = stopCacheCollection();
 
     expect($dependency?->tags)->toBe([
         'element',
@@ -202,15 +231,15 @@ it('collects expiry info from expirable elements', function () {
 
 it('expires caches at the start of the minute an element expires', function (string $expiryDate, ?int $expected) {
     $this->travelTo(new DateTime('2026-01-01 09:30:30'));
-    $this->elementCaches->startCollectingCacheInfo();
+    startCacheCollection();
 
     $element = new TestExpirableElementCachesElement;
     $element->id = 123;
     $element->expiryDate = new DateTime($expiryDate);
 
-    $this->elementCaches->collectCacheInfoForElement($element);
+    app(Caches::class)->addElement($element);
 
-    expect($this->elementCaches->stopCollectingCacheInfo()[1])->toBe($expected);
+    expect(stopCacheCollection()[1])->toBe($expected);
 })->with([
     'a later minute' => ['2026-01-01 09:35:45', 270],
     'later this minute' => ['2026-01-01 09:30:45', 0],
@@ -218,28 +247,28 @@ it('expires caches at the start of the minute an element expires', function (str
 ]);
 
 it('throws when stopping cache collection without starting it', function () {
-    $this->elementCaches->stopCollectingCacheInfo();
+    stopCacheCollection();
 })->throws(RuntimeException::class, 'Element cache invalidation tags are not currently being collected.');
 
 it('dispatches an event when invalidating all caches', function () {
-    Event::fake([ElementCachesInvalidated::class]);
+    Event::fake([CacheTagsInvalidated::class]);
 
     $tags = $this->elementCaches->invalidateAll();
 
     expect($tags)->toBe(['element']);
 
-    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->tags === ['element']
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['element']
         && $event->element === null);
 });
 
 it('dispatches an event when invalidating an element type', function () {
-    Event::fake([ElementCachesInvalidated::class]);
+    Event::fake([CacheTagsInvalidated::class]);
 
     $tags = $this->elementCaches->invalidateForElementType(Entry::class);
 
     expect($tags)->toBe(['element::'.Entry::class]);
 
-    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->tags === ['element::'.Entry::class]
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['element::'.Entry::class]
         && $event->element === null);
 });
 
@@ -258,7 +287,7 @@ it('invalidates cached queries for an element type', function () {
 });
 
 it('normalizes custom cache tags for an element', function () {
-    Event::fake([ElementCachesInvalidated::class]);
+    Event::fake([CacheTagsInvalidated::class]);
 
     $element = new TestElementCachesElement;
     $element->id = 123;
@@ -273,7 +302,7 @@ it('normalizes custom cache tags for an element', function () {
         'element::already-prefixed',
     ]);
 
-    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->tags === $tags
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === $tags
         && $event->element === $element);
 });
 
@@ -389,32 +418,32 @@ it('invalidates tags right away outside a transaction, and once the transaction 
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 
     DB::transaction(function () use ($invalidations) {
         $this->elementCaches->invalidateForElement(elementCachesTestElement(456));
 
         expect($invalidations)->toHaveCount(1)
-            ->and($this->elementCaches->hasPendingInvalidations(['element::456']))->toBeTrue();
+            ->and(app(Caches::class)->hasPendingInvalidations(['element::456']))->toBeTrue();
     });
 
     expect($invalidations)->toHaveCount(2)
         ->and($invalidations[1])->toContain('element::456')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::456']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::456']))->toBeFalse();
 });
 
 it('invalidates deferred tags once the outermost transaction commits, even when a nested one rolls back', function () {
     $invalidations = recordElementCachesTagInvalidations();
 
     DB::transaction(function () use ($invalidations) {
-        $this->elementCaches->deferInvalidations(function () {
-            $this->elementCaches->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(1)));
+        app(Caches::class)->deferInvalidations(function () {
+            app(Caches::class)->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(1)));
             $this->elementCaches->invalidateForElement(elementCachesTestElement(2));
         });
 
         try {
             DB::transaction(function () {
-                $this->elementCaches->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(3)));
+                app(Caches::class)->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(3)));
 
                 throw new RuntimeException('Rolled back');
             });
@@ -446,13 +475,13 @@ it('keeps tags from a rolled-back transaction pending until the next flush', fun
     }
 
     expect($invalidations)->toHaveCount(0)
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeTrue();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeTrue();
 
     $this->elementCaches->invalidateForElement(elementCachesTestElement(456));
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123', 'element::456')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 });
 
 it('invalidates pending tags when the request terminates if an earlier after-commit callback throws', function () {
@@ -464,13 +493,13 @@ it('invalidates pending tags when the request terminates if an earlier after-com
 
     expect(fn () => DB::commit())->toThrow(RuntimeException::class, 'Callback failed')
         ->and($invalidations)->toHaveCount(0)
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeTrue();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeTrue();
 
     app()->terminate();
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 });
 
 it('invalidates leftover tags when a queued job finishes, but not a sync one', function () {
@@ -485,13 +514,13 @@ it('invalidates leftover tags when a queued job finishes, but not a sync one', f
     event(new JobProcessed('sync', new SyncJob(app(), '{}', 'sync', 'default')));
 
     expect($invalidations)->toHaveCount(0)
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeTrue();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeTrue();
 
     event(new JobProcessed('database', Mockery::mock(Job::class, ['getQueue' => 'default', 'payload' => []])));
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 });
 
 it('reports a failed invalidation and keeps its tags pending for the next flush', function () {
@@ -507,7 +536,7 @@ it('reports a failed invalidation and keeps its tags pending for the next flush'
     $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
     Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Cache store failed');
-    expect($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeTrue();
+    expect(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeTrue();
 
     $store['fails'] = false;
     $invalidations->exchangeArray([]);
@@ -515,21 +544,21 @@ it('reports a failed invalidation and keeps its tags pending for the next flush'
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123', 'element::456')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 });
 
 it('drops a failed invalidation’s tags instead of retrying them when there are more than 1,000', function () {
     Exceptions::fake();
     Event::listen(TagsInvalidated::class, fn () => throw new RuntimeException('Cache store failed'));
 
-    $this->elementCaches->deferInvalidations(function () {
+    app(Caches::class)->deferInvalidations(function () {
         foreach (range(1, 1000) as $id) {
             $this->elementCaches->invalidateForElement(elementCachesTestElement($id));
         }
     });
 
     Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Cache store failed');
-    expect($this->elementCaches->hasPendingInvalidations(['element::1']))->toBeFalse();
+    expect(app(Caches::class)->hasPendingInvalidations(['element::1']))->toBeFalse();
 });
 
 it('invalidates leftover tags before a long-running process handles its next operation', function () {
@@ -550,5 +579,5 @@ it('invalidates leftover tags before a long-running process handles its next ope
 
     expect($invalidations)->toHaveCount(1)
         ->and($invalidations[0])->toContain('element::123')
-        ->and($this->elementCaches->hasPendingInvalidations(['element::123']))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(['element::123']))->toBeFalse();
 });

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Element\ElementCaches;
-use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
@@ -16,7 +15,6 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 
@@ -42,7 +40,7 @@ class TemplateCaches
     public function __construct(
         private readonly DependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
-        private readonly ElementCaches $elementCaches,
+        private readonly Caches $caches,
     ) {}
 
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
@@ -54,13 +52,13 @@ class TemplateCaches
         $context = $this->context($key, $global, $registerResources);
         $data = $this->normalizeCachedValue(DependencyCache::get($context->cacheKey));
 
-        if ($data === null || $this->elementCaches->hasPendingInvalidations($data['cacheInfo']['tags'])) {
+        if ($data === null || $this->caches->hasPendingInvalidations($data['tags'])) {
             return null;
         }
 
         $this->applyCachedPayload($data, $context);
 
-        return $data['body'];
+        return $data['result'];
     }
 
     public function startTemplateCache(bool $withResources = false, bool $global = false): void
@@ -108,17 +106,18 @@ class TemplateCaches
         }
 
         $context = $this->context($key, $global, $withResources);
-        $cacheInfo = [
-            'tags' => [],
-            'expiryDate' => null,
-        ];
+        $tags = [];
+        $expiryDate = null;
         $collectorPayloads = [];
+
+        // So the page gets the tag on a miss too, as it does when a hit applies the stored tags.
+        $this->dependencyCollector->collectTags(['template']);
 
         foreach ($this->collectors() as $collector) {
             $payload = $collector->end($context);
 
             if ($collector instanceof DependencyCollector) {
-                $cacheInfo = DependencyCollector::normalizeCacheInfo($payload);
+                ['tags' => $tags, 'expiryDate' => $expiryDate] = DependencyCollector::normalizePayload($payload);
 
                 continue;
             }
@@ -137,15 +136,10 @@ class TemplateCaches
 
         $this->applyNonDependencyCollectorPayloads($collectorPayloads, $context);
 
-        if (str_contains(stripslashes($body), 'assets/generate-transform')) {
-            return;
-        }
-
-        $cacheInfo = $this->withTemplateTag($cacheInfo);
         $duration = $this->normalizeDuration($duration, $expiration);
-        $maxDuration = $this->durationFromCacheInfo($cacheInfo);
+        $maxDuration = $this->durationUntil($expiryDate);
 
-        if ($maxDuration === 0 || $this->elementCaches->hasPendingInvalidations($cacheInfo['tags'])) {
+        if ($maxDuration === 0 || $this->caches->hasPendingInvalidations($tags)) {
             return;
         }
 
@@ -156,12 +150,13 @@ class TemplateCaches
         DependencyCache::put(
             $context->cacheKey,
             [
-                'body' => $body,
-                'cacheInfo' => $cacheInfo,
+                'result' => $body,
+                'tags' => $tags,
+                'expiryDate' => $expiryDate,
                 'collectors' => $collectorPayloads,
             ],
             $duration,
-            new TagDependency($cacheInfo['tags']),
+            new TagDependency($tags),
         );
     }
 
@@ -193,14 +188,14 @@ class TemplateCaches
     /**
      * Applies everything that was stored with a cached fragment.
      *
-     * `cacheInfo` is stored separately from collector payloads because it is also
-     * used to build the fragment's tag dependency at write time.
+     * The tags and expiry date are stored apart from the other collectors' payloads because they also build the
+     * fragment's tag dependency when it's stored.
      *
-     * @param  array{body: string, cacheInfo: array{tags: list<string>, expiryDate: string|null}, collectors: array<string, mixed>}  $data
+     * @param  array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}  $data
      */
     private function applyCachedPayload(array $data, TemplateCacheContext $context): void
     {
-        $this->dependencyCollector->apply($data['cacheInfo'], $context);
+        $this->dependencyCollector->apply(['tags' => $data['tags'], 'expiryDate' => $data['expiryDate']], $context);
         $this->applyNonDependencyCollectorPayloads($data['collectors'], $context);
     }
 
@@ -226,7 +221,7 @@ class TemplateCaches
             if (! Cms::config()->templates->enableCaching) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
-            } elseif (request()->isPreview() || request()->getHadToken() || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true) {
+            } elseif (request()->isPreview() || request()->getHadToken() || request()->getHadSiteToken()) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
             } else {
@@ -284,37 +279,22 @@ class TemplateCaches
     }
 
     /**
-     * @return array{body: string, cacheInfo: array{tags: list<string>, expiryDate: string|null}, collectors: array<string, mixed>}|null
+     * Returns a stored fragment, or `null` to treat it as a miss. Fragments in an earlier beta's format, stored under
+     * `body` and `cacheInfo`, are misses, so a hit never drops the tags that the page's other caches depend on.
+     *
+     * @return array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}|null
      */
     private function normalizeCachedValue(mixed $data): ?array
     {
-        if (! is_array($data) || $data === []) {
-            return null;
-        }
-
-        if (! array_key_exists('body', $data) && ! array_key_exists('cacheInfo', $data) && ! array_key_exists('collectors', $data)) {
+        if (! is_array($data) || ! array_key_exists('result', $data) || ! array_key_exists('tags', $data)) {
             return null;
         }
 
         return [
-            'body' => (string) ($data['body'] ?? ''),
-            'cacheInfo' => DependencyCollector::normalizeCacheInfo($data['cacheInfo'] ?? []),
+            'result' => (string) $data['result'],
+            ...DependencyCollector::normalizePayload($data),
             'collectors' => is_array($data['collectors'] ?? null) ? $data['collectors'] : [],
         ];
-    }
-
-    /**
-     * @param  array{tags: list<string>, expiryDate: string|null}  $cacheInfo
-     * @return array{tags: list<string>, expiryDate: string|null}
-     */
-    private function withTemplateTag(array $cacheInfo): array
-    {
-        $cacheInfo['tags'] = array_values(array_unique([
-            ...$cacheInfo['tags'],
-            'template',
-        ]));
-
-        return $cacheInfo;
     }
 
     private function normalizeDuration(?string $duration, mixed $expiration): ?int
@@ -336,16 +316,13 @@ class TemplateCaches
         return $duration;
     }
 
-    /**
-     * @param  array{tags: list<string>, expiryDate: string|null}  $cacheInfo
-     */
-    private function durationFromCacheInfo(array $cacheInfo): ?int
+    private function durationUntil(?string $expiryDate): ?int
     {
-        if (! $cacheInfo['expiryDate']) {
+        if (! $expiryDate) {
             return null;
         }
 
-        $duration = DateTimeHelper::toDateTime($cacheInfo['expiryDate'])->getTimestamp() - now()->getTimestamp();
+        $duration = DateTimeHelper::toDateTime($expiryDate)->getTimestamp() - now()->getTimestamp();
 
         return max(0, $duration);
     }

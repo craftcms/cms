@@ -5,25 +5,31 @@ declare(strict_types=1);
 namespace CraftCms\Cms\View\CacheCollectors;
 
 use Closure;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Date;
 use RuntimeException;
 
 /**
+ * The `{% cache %}` collector for tags and expiry dates, which every collection uses. Use {@see Caches} to collect
+ * and add them.
+ *
  * @since 6.0.0
  */
 #[Scoped]
 class DependencyCollector implements CacheCollectorInterface
 {
     /**
-     * @var array<int, array{tags: array<string, bool>, expiryTimestamp: int|null, collectsStatusChanges: bool}>
+     * @var array<int, array{tags: array<string, bool>, elementIds: array<int, bool>, expiryTimestamp: int|null, collectsNextStatusChange: bool}>
      */
     private array $buffers = [];
 
@@ -32,9 +38,17 @@ class DependencyCollector implements CacheCollectorInterface
      */
     private ?array $tags = null;
 
+    /**
+     * The elements this collection has collected, so Twig's repeated attribute reads skip them. Tags can't tell:
+     * ID queries and `Caches::addTags()` can add an element's tag before the element itself is collected.
+     *
+     * @var array<int, bool>
+     */
+    private array $elementIds = [];
+
     private ?int $expiryTimestamp = null;
 
-    private bool $collectsStatusChanges = true;
+    private bool $collectsNextStatusChange = true;
 
     public static function key(): string
     {
@@ -46,14 +60,16 @@ class DependencyCollector implements CacheCollectorInterface
         if ($this->isCollecting()) {
             $this->buffers[] = [
                 'tags' => $this->tags,
+                'elementIds' => $this->elementIds,
                 'expiryTimestamp' => $this->expiryTimestamp,
-                'collectsStatusChanges' => $this->collectsStatusChanges,
+                'collectsNextStatusChange' => $this->collectsNextStatusChange,
             ];
         }
 
         $this->tags = [];
+        $this->elementIds = [];
         $this->expiryTimestamp = null;
-        $this->collectsStatusChanges = true;
+        $this->collectsNextStatusChange = true;
     }
 
     /**
@@ -75,14 +91,14 @@ class DependencyCollector implements CacheCollectorInterface
             return;
         }
 
-        $cacheInfo = self::normalizeCacheInfo($payload);
+        ['tags' => $tags, 'expiryDate' => $expiryDate] = self::normalizePayload($payload);
 
-        if (! empty($cacheInfo['tags'])) {
-            $this->collectTags($cacheInfo['tags']);
+        if ($tags !== []) {
+            $this->collectTags($tags);
         }
 
-        if ($cacheInfo['expiryDate']) {
-            $this->mergeExpiryTimestamp(DateTimeHelper::toDateTime($cacheInfo['expiryDate'])->getTimestamp());
+        if ($expiryDate) {
+            $this->mergeExpiryTimestamp(DateTimeHelper::toDateTime($expiryDate)->getTimestamp());
         }
     }
 
@@ -99,10 +115,16 @@ class DependencyCollector implements CacheCollectorInterface
         }
 
         foreach ($tags as $tag) {
-            $this->tags[$tag] = true;
+            if ($tag !== '') {
+                $this->tags[$tag] = true;
+            }
         }
     }
 
+    /**
+     * Adds an expiry date, keeping the earliest one. Dates in the past are ignored, but the current time isn't: it
+     * means what's being collected is only valid for this render.
+     */
     public function setExpiryDate(DateTimeInterface $expiryDate): void
     {
         if (! $this->isCollecting()) {
@@ -111,7 +133,7 @@ class DependencyCollector implements CacheCollectorInterface
 
         $expiryTimestamp = $expiryDate->getTimestamp();
 
-        if ($expiryTimestamp > now()->getTimestamp()) {
+        if ($expiryTimestamp >= now()->getTimestamp()) {
             $this->mergeExpiryTimestamp($expiryTimestamp);
         }
     }
@@ -164,10 +186,10 @@ class DependencyCollector implements CacheCollectorInterface
      *
      * @internal
      */
-    public function skipStatusChanges(): void
+    public function skipNextStatusChange(): void
     {
         $parent = end($this->buffers);
-        $this->collectsStatusChanges = $parent !== false && $parent['collectsStatusChanges'];
+        $this->collectsNextStatusChange = $parent !== false && $parent['collectsNextStatusChange'];
     }
 
     /**
@@ -175,13 +197,13 @@ class DependencyCollector implements CacheCollectorInterface
      *
      * @internal
      */
-    public function collectsStatusChanges(): bool
+    public function collectsNextStatusChange(): bool
     {
-        return $this->isCollecting() && $this->collectsStatusChanges;
+        return $this->isCollecting() && $this->collectsNextStatusChange;
     }
 
     /**
-     * Runs a callback without collecting anything it registers, such as a query run only to work out cache info.
+     * Runs a callback without collecting anything it registers, such as a query run only to look up when statuses change.
      *
      * @internal
      *
@@ -193,13 +215,13 @@ class DependencyCollector implements CacheCollectorInterface
     public function withoutCollecting(Closure $callback): mixed
     {
         // Clear the buffers too, so caches the callback collects itself don’t merge into the ones being collected
-        $state = [$this->tags, $this->expiryTimestamp, $this->collectsStatusChanges, $this->buffers];
+        $state = [$this->tags, $this->expiryTimestamp, $this->collectsNextStatusChange, $this->buffers];
         [$this->tags, $this->buffers] = [null, []];
 
         try {
             return $callback();
         } finally {
-            [$this->tags, $this->expiryTimestamp, $this->collectsStatusChanges, $this->buffers] = $state;
+            [$this->tags, $this->expiryTimestamp, $this->collectsNextStatusChange, $this->buffers] = $state;
         }
     }
 
@@ -210,10 +232,48 @@ class DependencyCollector implements CacheCollectorInterface
         }
     }
 
+    /**
+     * Returns the tags collected so far by the current collection and the collections it's nested in.
+     *
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function collectedTags(): array
+    {
+        $tags = $this->tags ?? [];
+
+        foreach ($this->buffers as $buffer) {
+            $tags += $buffer['tags'];
+        }
+
+        return self::tagList($tags);
+    }
+
+    /**
+     * Returns the earliest expiry date collected so far by the current collection and the collections it's nested in.
+     *
+     * @internal
+     */
+    public function collectedExpiryDate(): ?DateTimeImmutable
+    {
+        $timestamps = array_filter([
+            $this->expiryTimestamp,
+            ...array_column($this->buffers, 'expiryTimestamp'),
+        ], is_int(...));
+
+        return $timestamps === [] ? null : new DateTimeImmutable('@'.min($timestamps));
+    }
+
     public function collectElement(ElementInterface $element): void
     {
-        if (! $this->isCollecting()) {
+        // Twig collects an element on every attribute read, so skip elements this collection already has.
+        if (! $this->isCollecting() || ($element->id !== null && isset($this->elementIds[$element->id]))) {
             return;
+        }
+
+        if ($element->id !== null) {
+            $this->elementIds[$element->id] = true;
         }
 
         $class = $element::class;
@@ -238,6 +298,48 @@ class DependencyCollector implements CacheCollectorInterface
     }
 
     /**
+     * Starts a collection outside `{% cache %}`, until {@see stopCollecting()}. It nests inside any open collection.
+     *
+     * @param  bool  $withNextStatusChange  Whether element queries should run an extra query to find when their results
+     *                                      will next change without a save. The queries still run when an enclosing
+     *                                      collection collects them.
+     *
+     * @internal
+     */
+    public function startCollecting(bool $withNextStatusChange = true): void
+    {
+        $this->begin(new TemplateCacheContext(cacheKey: '', global: false, resources: false));
+
+        if (! $withNextStatusChange) {
+            $this->skipNextStatusChange();
+        }
+    }
+
+    /**
+     * Returns how many collections are open.
+     *
+     * @internal
+     */
+    public function depth(): int
+    {
+        return $this->isCollecting() ? count($this->buffers) + 1 : 0;
+    }
+
+    /**
+     * Stops the collection {@see startCollecting()} started and returns the tags and earliest expiry date it collected.
+     *
+     * @return array{list<string>, DateTimeImmutable|null}
+     *
+     * @internal
+     */
+    public function stopCollecting(): array
+    {
+        [$dependency, $expiryTimestamp] = $this->finish();
+
+        return [$dependency->tags ?? [], $expiryTimestamp !== null ? new DateTimeImmutable('@'.$expiryTimestamp) : null];
+    }
+
+    /**
      * @return array{TagDependency|null, int|null}
      */
     private function finish(): array
@@ -246,14 +348,15 @@ class DependencyCollector implements CacheCollectorInterface
             throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
         }
 
-        $tags = array_keys($this->tags);
+        $tags = self::tagList($this->tags);
         $expiryTimestamp = $this->expiryTimestamp;
 
         if (! empty($this->buffers)) {
             $parent = array_pop($this->buffers);
             $this->tags = $parent['tags'];
+            $this->elementIds = $parent['elementIds'];
             $this->expiryTimestamp = $parent['expiryTimestamp'];
-            $this->collectsStatusChanges = $parent['collectsStatusChanges'];
+            $this->collectsNextStatusChange = $parent['collectsNextStatusChange'];
             $this->collectTags($tags);
 
             if ($expiryTimestamp !== null) {
@@ -261,8 +364,9 @@ class DependencyCollector implements CacheCollectorInterface
             }
         } else {
             $this->tags = null;
+            $this->elementIds = [];
             $this->expiryTimestamp = null;
-            $this->collectsStatusChanges = true;
+            $this->collectsNextStatusChange = true;
         }
 
         if (empty($tags)) {
@@ -273,9 +377,24 @@ class DependencyCollector implements CacheCollectorInterface
     }
 
     /**
+     * The tags in a set keyed by tag. Numeric tags become integer keys, so they're turned back into strings.
+     *
+     * @param  array<array-key, bool>  $tags
+     * @return list<string>
+     */
+    private static function tagList(array $tags): array
+    {
+        return array_map(strval(...), array_keys($tags));
+    }
+
+    /**
+     * Returns the tags and expiry date from a payload that {@see end()} returned, such as one stored with a cache.
+     *
+     * @internal
+     *
      * @return array{tags: list<string>, expiryDate: string|null}
      */
-    public static function normalizeCacheInfo(mixed $payload): array
+    public static function normalizePayload(mixed $payload): array
     {
         if (! is_array($payload)) {
             return [
@@ -295,5 +414,17 @@ class DependencyCollector implements CacheCollectorInterface
             'tags' => array_values(array_filter($payload['tags'] ?? [], is_string(...))),
             'expiryDate' => is_string($payload['expiryDate'] ?? null) ? $payload['expiryDate'] : null,
         ];
+    }
+
+    /**
+     * @return array{tags: list<string>, expiryDate: string|null}
+     *
+     * @deprecated in 6.0.0.
+     */
+    public static function normalizeCacheInfo(mixed $payload): array
+    {
+        Deprecator::log('DependencyCollector::normalizeCacheInfo', '`DependencyCollector::normalizeCacheInfo()` has been deprecated.');
+
+        return self::normalizePayload($payload);
     }
 }

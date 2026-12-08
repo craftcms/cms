@@ -36,6 +36,7 @@ use CraftCms\Cms\Http\Middleware\SendBroadcasts;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\Middleware\ShowBrokenImage;
 use CraftCms\Cms\Http\Middleware\StartLazySession;
+use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\Http\Middleware\StartSessionWithoutPersistence;
 use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\Http\Middleware\TrackSessionActivity;
@@ -128,6 +129,9 @@ class RouteServiceProvider extends ServiceProvider
             HandleTokenRequest::class,
             StripSiteBasePath::class,
             HandleActionRequest::class,
+            // After the request is rewritten, and outside sessions and exception rendering, so cache integrations
+            // outside it see the final response.
+            StartResponseCacheCollection::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),
         ]);
 

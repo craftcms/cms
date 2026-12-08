@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Utilities;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 use function CraftCms\Cms\t;
 
@@ -56,7 +57,7 @@ readonly class ClearCachesController
     /**
      * Invalidates the given `tags`: a list of tags, or `*` for all of them.
      */
-    public function invalidateTags(Request $request): Response
+    public function invalidateTags(Request $request, Caches $caches): Response
     {
         $tags = self::selection($request->input('tags'));
 
@@ -66,8 +67,18 @@ readonly class ClearCachesController
             ]);
         }
 
-        foreach ($tags === '*' ? array_column(ClearCaches::tagOptions(), 'tag') : $tags as $tag) {
-            TagDependency::invalidate($tag);
+        if ($tags === '*') {
+            $tags = array_column(ClearCaches::tagOptions(), 'tag');
+        }
+
+        try {
+            $caches->invalidateTagsOrFail(array_values($tags));
+        } catch (Throwable $e) {
+            report($e);
+            $message = t('Couldn’t invalidate the caches.');
+
+            // As validation errors, so the utility's form shows the failure instead of its success message.
+            return $this->asFailure($message, ['errors' => ['tags' => [$message]]]);
         }
 
         if ($request->expectsJson()) {

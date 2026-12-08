@@ -24,6 +24,7 @@ use craft\events\MultiElementActionEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\helpers\Component as ComponentHelper;
 use craft\models\ElementActivity;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpStarting;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
@@ -71,11 +72,13 @@ use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\ElementExporters;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTime;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -590,11 +593,12 @@ class Elements extends Component
      * @see startCollectingCacheInfo()
      * @see stopCollectingCacheInfo()
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::isCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see Caches::isCollecting()} instead.
      */
     public function getIsCollectingCacheInfo(): bool
     {
-        return $this->elementCaches()->isCollectingCacheInfo();
+        // As in Craft 5, the response's own collection doesn't count.
+        return app(Caches::class)->isCollecting() && !app(ResponseCacheability::class)->isInnermost();
     }
 
     /**
@@ -612,11 +616,11 @@ class Elements extends Component
      * Starts collecting element cache invalidation info.
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::startCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see Caches::collect()} instead.
      */
     public function startCollectingCacheInfo(): void
     {
-        $this->elementCaches()->startCollectingCacheInfo();
+        app(DependencyCollector::class)->startCollecting();
     }
 
     /**
@@ -636,11 +640,11 @@ class Elements extends Component
      * @param  string[]  $tags
      *
      * @since 3.5.0
-     * @deprecated 6.0.0 use {@see ElementCaches::collectCacheTags()} instead.
+     * @deprecated 6.0.0 use {@see Caches::addTags()} instead.
      */
     public function collectCacheTags(array $tags): void
     {
-        $this->elementCaches()->collectCacheTags($tags);
+        app(Caches::class)->addTags($tags);
     }
 
     /**
@@ -650,11 +654,11 @@ class Elements extends Component
      *
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::setCacheExpiryDate()} instead.
+     * @deprecated 6.0.0 use {@see Caches::addExpiryDate()} instead.
      */
     public function setCacheExpiryDate(DateTime $expiryDate): void
     {
-        $this->elementCaches()->setCacheExpiryDate($expiryDate);
+        app(Caches::class)->addExpiryDate($expiryDate);
     }
 
     /**
@@ -662,11 +666,11 @@ class Elements extends Component
      *
      *
      * @since 4.5.0
-     * @deprecated 6.0.0 use {@see ElementCaches::collectCacheInfoForElement()} instead.
+     * @deprecated 6.0.0 use {@see Caches::addElement()} instead.
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        $this->elementCaches()->collectCacheInfoForElement($element);
+        app(Caches::class)->addElement($element);
     }
 
     /**
@@ -678,12 +682,17 @@ class Elements extends Component
      * @phpstan-return array{TagDependency|null,int|null}
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::stopCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see Caches::collect()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {
+        // As in Craft 5, this can't stop the response's own collection.
+        if (app(ResponseCacheability::class)->isInnermost()) {
+            throw new InvalidCallException('Element cache invalidation tags are not currently being collected.');
+        }
+
         try {
-            return $this->elementCaches()->stopCollectingCacheInfo();
+            return app(DependencyCollector::class)->stop();
         } catch (RuntimeException $e) {
             throw new InvalidCallException($e->getMessage(), previous: $e);
         }
