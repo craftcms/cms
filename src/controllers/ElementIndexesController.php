@@ -599,8 +599,13 @@ class ElementIndexesController extends BaseElementsController
         }
 
         // make sure they're editable
+        // (canonical elements are saved directly, so they need canSaveCanonical())
+        $canSave = fn(ElementInterface $element) => $element->getIsDraft()
+            ? $elementsService->canSave($element, $user)
+            : $elementsService->canSaveCanonical($element, $user);
+
         foreach ($elements as $element) {
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
         }
@@ -618,7 +623,7 @@ class ElementIndexesController extends BaseElementsController
 
             $element->setFieldValuesFromRequest("$namespace.element-$element->id.fields");
 
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
 

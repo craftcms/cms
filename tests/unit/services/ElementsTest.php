@@ -284,6 +284,102 @@ class ElementsTest extends TestCase
         self::assertSame(['Third', 'First', 'Second'], array_map(fn(Entry $e) => $e->getFieldValue('blockText'), $reordered));
     }
 
+    public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
+    {
+        $owner = new Entry();
+        $owner->sectionId = $this->section->id;
+        $owner->typeId = $this->ownerEntryType->id;
+        $owner->title = 'Shared Nested Entry Owner';
+        $owner->setFieldValue('reorderTestMatrix', [
+            'new1' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Live']],
+        ]);
+        if (!$this->elements->saveElement($owner)) {
+            throw new RuntimeException('Could not save owner entry: ' . implode(', ', $owner->getFirstErrors()));
+        }
+
+        // A user who can only view the section
+        $viewer = new User([
+            'username' => 'shared-nested-viewer',
+            'email' => 'shared-nested-viewer@example.com',
+            'active' => true,
+        ]);
+        $this->elements->saveElement($viewer, false);
+        Craft::$app->getUserPermissions()->saveUserPermissions($viewer->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            "viewEntries:{$this->section->uid}",
+            "viewPeerEntries:{$this->section->uid}",
+        ]);
+        $viewer = Craft::$app->getUsers()->getUserById($viewer->id);
+
+        try {
+            // Any user who can view an entry can create a draft of it, which shares its nested entries
+            $draft = Craft::$app->getDrafts()->createDraft($owner, $viewer->id);
+            self::assertTrue($this->elements->canSave($draft, $viewer));
+
+            $nested = Entry::find()->ownerId($owner->id)->siteId($owner->siteId)->status(null)->one();
+            self::assertSame($owner->id, $nested->getPrimaryOwnerId());
+
+            // The draft still lets the viewer edit the nested entry within it (e.g. via a provisional draft)
+            self::assertTrue($this->elements->canSave($nested, $viewer));
+
+            // ...but not change the live nested entry directly
+            self::assertFalse($this->elements->canSaveCanonical($nested, $viewer));
+
+            // ...including when it's loaded through the draft
+            $nestedViaDraft = Entry::find()->id($nested->id)->ownerId($draft->id)->siteId($owner->siteId)->status(null)->one();
+            self::assertSame($draft->id, $nestedViaDraft->getOwnerId());
+            self::assertTrue($this->elements->canSave($nestedViaDraft, $viewer));
+            self::assertFalse($this->elements->canSaveCanonical($nestedViaDraft, $viewer));
+
+            // A new nested entry created under the draft can't be applied to the live entry...
+            $newNestedForLive = new Entry([
+                'fieldId' => $this->matrixField->id,
+                'typeId' => $this->blockEntryType->id,
+                'siteId' => $owner->siteId,
+                'ownerId' => $draft->id,
+                'primaryOwnerId' => $owner->id,
+                'draftId' => PHP_INT_MAX,
+            ]);
+            self::assertTrue($newNestedForLive->getIsUnpublishedDraft());
+            self::assertFalse($this->elements->canSaveCanonical($newNestedForLive, $viewer));
+
+            // ...but can be added to the draft
+            $newNestedForDraft = new Entry([
+                'fieldId' => $this->matrixField->id,
+                'typeId' => $this->blockEntryType->id,
+                'siteId' => $owner->siteId,
+                'ownerId' => $draft->id,
+                'primaryOwnerId' => $draft->id,
+                'draftId' => PHP_INT_MAX,
+            ]);
+            self::assertTrue($this->elements->canSaveCanonical($newNestedForDraft, $viewer));
+
+            // Users who can save the owner are unaffected
+            self::assertTrue($this->elements->canSaveCanonical($nested, User::findOne(1)));
+            self::assertTrue($this->elements->canSaveCanonical($newNestedForLive, User::findOne(1)));
+
+            // Nested entries that belong to the draft itself are still the draft creator's to change
+            $draft->setFieldValue('reorderTestMatrix', [
+                $nested->id => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Live']],
+                'new1' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Draft only']],
+            ]);
+            if (!$this->elements->saveElement($draft)) {
+                throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
+            }
+            $draftOnly = Entry::find()
+                ->ownerId($draft->id)
+                ->primaryOwnerId($draft->id)
+                ->siteId($owner->siteId)
+                ->status(null)
+                ->one();
+            self::assertNotNull($draftOnly);
+            self::assertTrue($this->elements->canSaveCanonical($draftOnly, $viewer));
+        } finally {
+            $this->elements->deleteElement($viewer, true);
+        }
+    }
+
     public function testEntrySidebarSitesPane(): void
     {
         Craft::$app->getUser()->setIdentity(User::findOne(1));

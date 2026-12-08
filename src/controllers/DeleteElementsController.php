@@ -112,7 +112,14 @@ class DeleteElementsController extends Controller
             if (
                 isset($elementIds[$element->id]) ||
                 !$elementsService->canView($element, $user) ||
-                !$elementsService->canDelete($element, $user)
+                !$elementsService->canDelete($element, $user) ||
+                // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+                (
+                    $element instanceof NestedElementInterface &&
+                    $element->getPrimaryOwnerId() &&
+                    !$element->getIsDraft() &&
+                    !$elementsService->canSaveCanonical($element, $user)
+                )
             ) {
                 continue;
             }

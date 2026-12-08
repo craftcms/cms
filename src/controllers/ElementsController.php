@@ -1436,13 +1436,14 @@ JS, [
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        if (!$elementsService->canSave($element, $user)) {
+        // (This saves the canonical element, so a draft that shares a nested element can't authorize it.)
+        if (!$elementsService->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
         $this->_applyParamsToElement($element);
 
-        if (!$elementsService->canSave($element, $user)) {
+        if (!$elementsService->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
@@ -1855,7 +1856,15 @@ JS, [
         $elementsService = Craft::$app->getElements();
         $user = static::currentUser();
 
-        if (!$elementsService->canDelete($element, $user)) {
+        if (
+            !$elementsService->canDelete($element, $user) ||
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            (
+                $element instanceof NestedElementInterface &&
+                $element->getPrimaryOwnerId() &&
+                !$elementsService->canSaveCanonical($element, $user)
+            )
+        ) {
             throw new ForbiddenHttpException('User not authorized to delete this element.');
         }
 
@@ -2432,7 +2441,7 @@ JS, [
 
         $user = static::currentUser();
 
-        if (!Craft::$app->getElements()->canSave($element->getCanonical(true), $user)) {
+        if (!Craft::$app->getElements()->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 

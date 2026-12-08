@@ -5104,10 +5104,38 @@ SQL;
         if ($element->getIsUnpublishedDraft()) {
             $fakeCanonical = clone $element;
             $fakeCanonical->draftId = null;
-            return $this->canSave($fakeCanonical, $user);
+            return $this->canSave($fakeCanonical, $user) && $this->canChangePrimaryOwnerContent($fakeCanonical, $user);
         }
 
-        return $this->canSave($element->getCanonical(true), $user);
+        $canonical = $element->getCanonical(true);
+        return $this->canSave($canonical, $user) && $this->canChangePrimaryOwnerContent($canonical, $user);
+    }
+
+    /**
+     * Returns whether a user may change a canonical nested element, which is part of its primary owner’s content.
+     *
+     * Drafts share their canonical owner’s nested elements until they’re edited, so a draft the user can save
+     * can authorize saving a shared nested element (to edit it within the draft), but changing the canonical
+     * nested element directly changes its primary owner as well.
+     */
+    private function canChangePrimaryOwnerContent(ElementInterface $element, ?User $user): bool
+    {
+        if (!$element instanceof NestedElementInterface || !$element->getIsCanonical()) {
+            return true;
+        }
+
+        $primaryOwner = $element->getPrimaryOwner();
+
+        if (!$primaryOwner) {
+            return $element->getPrimaryOwnerId() === null;
+        }
+
+        if (!$primaryOwner->getIsCanonical()) {
+            // It belongs to a draft or revision
+            return true;
+        }
+
+        return $this->canSaveCanonical($primaryOwner, $user);
     }
 
     /**

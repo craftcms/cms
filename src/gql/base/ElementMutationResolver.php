@@ -10,6 +10,7 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
 use craft\errors\GqlException;
 use craft\events\MutationPopulateElementEvent;
 use craft\helpers\Gql;
@@ -230,10 +231,17 @@ abstract class ElementMutationResolver extends MutationResolver
         }
 
         $elementsService = Craft::$app->getElements();
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        $canChangeCanonical = fn() => (
+            !$element instanceof NestedElementInterface ||
+            !$element->getPrimaryOwnerId() ||
+            $element->getIsDraft() ||
+            $elementsService->canSaveCanonical($element, $user)
+        );
         $authorized = match ($action) {
-            'save' => $elementsService->canSave($element, $user),
+            'save' => $elementsService->canSave($element, $user) && $canChangeCanonical(),
             'saveCanonical' => $elementsService->canSaveCanonical($element, $user),
-            'delete' => $elementsService->canDelete($element, $user),
+            'delete' => $elementsService->canDelete($element, $user) && $canChangeCanonical(),
             'createDrafts' => $elementsService->canCreateDrafts($element, $user),
             default => throw new InvalidArgumentException("Invalid action: $action"),
         };
