@@ -84,6 +84,8 @@ it('creates nested entries in a slideout in cards view', function () {
         ->click('role=dialog >> role=button[name="Create entry"]')
         ->assertMissing('role=dialog')
         ->assertSeeIn('#main', 'Intro')
+        // the creation notice sits over the footer's Save button
+        ->click('.notification:has-text("Entry created.") >> role=button[name="Close"]')
         ->click('#main >> role=button[name="Save"]')
         ->assertSee('Entry saved.');
 
