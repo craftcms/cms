@@ -10,11 +10,9 @@ use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\AssetQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Cp;
-use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use yii\base\InvalidValueException;
-use yii\db\Schema;
 
 /**
  * File Size condition rule.
@@ -95,23 +93,23 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         }
 
         $exclude = $this->_excludesRanges();
-        $condition = [$exclude ? 'and' : 'or'];
+        $size = [$exclude ? 'and' : 'or'];
 
         foreach ($ranges as [$minBytes, $maxBytes]) {
-            $size = [$exclude ? 'or' : 'and'];
+            $range = [$exclude ? 'or' : 'and'];
 
             if ($minBytes !== null) {
-                $size[] = ($exclude ? '< ' : '>= ') . $minBytes;
+                $range[] = ($exclude ? '< ' : '>= ') . $minBytes;
             }
 
             if ($maxBytes !== null) {
-                $size[] = ($exclude ? '> ' : '<= ') . $maxBytes;
+                $range[] = ($exclude ? '> ' : '<= ') . $maxBytes;
             }
 
-            $condition[] = Db::parseNumericParam('assets.size', $size, '=', Schema::TYPE_BIGINT);
+            $size[] = $range;
         }
 
-        $query->andWhere($condition);
+        $query->size($size);
     }
 
     /**
@@ -175,7 +173,13 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             $values = Json::decodeIfJson($this->value);
 
-            return is_array($values) ? array_values(array_map(fn(mixed $value) => $this->_byteRange((string)$value), $values)) : [];
+            if (!is_array($values)) {
+                return [];
+            }
+
+            $values = array_filter($values, fn(mixed $value) => is_numeric($value));
+
+            return array_values(array_map(fn(mixed $value) => $this->_byteRange((string)$value), $values));
         }
 
         if ($this->value === '') {

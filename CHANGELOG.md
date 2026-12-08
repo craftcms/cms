@@ -7,6 +7,7 @@
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
+- `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))

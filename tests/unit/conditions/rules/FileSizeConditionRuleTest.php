@@ -49,6 +49,7 @@ class FileSizeConditionRuleTest extends TestCase
 
         $assetId = Asset::find()->filename('shinybrad.png')->ids()[0];
         $queried = [];
+        $copied = [];
         $matched = [];
 
         foreach (array_keys($expected) as $size) {
@@ -57,10 +58,12 @@ class FileSizeConditionRuleTest extends TestCase
             $query = Asset::find()->id($assetId);
             $rule->modifyQuery($query);
             $queried[$size] = $query->exists();
+            $copied[$size] = Craft::configure(Asset::find(), $query->getCriteria())->exists();
             $matched[$size] = $rule->matchElement(Asset::find()->id($assetId)->one());
         }
 
         self::assertSame($expected, $queried);
+        self::assertSame($expected, $copied);
         self::assertSame($expected, $matched);
     }
 
@@ -85,6 +88,8 @@ class FileSizeConditionRuleTest extends TestCase
             '<= 1024 B' => ['B', '<=', '1024', '', [1_024 => true, 1_025 => false, 'null' => false]],
             'between no min and 1024 B' => ['B', 'between', '', '1024', [1_024 => true, 1_025 => false, 'null' => false]],
             'in 1024 B or 2048 B' => ['B', 'in', ['1024', '2048'], '', [1_023 => false, 1_024 => true, 2_048 => true, 'null' => false]],
+            'in 1024 B or a nonnumeric value' => ['B', 'in', ['1024 bytes', '2048'], '', [1_024 => false, 2_048 => true, 'null' => false]],
+            'not in 1024 B or a nonnumeric value' => ['B', 'ni', ['1024 bytes', '2048'], '', [1_024 => true, 2_048 => false, 'null' => false]],
             'empty B' => ['B', 'empty', '', '', [0 => false, 1_024 => false, 'null' => true]],
             'not empty B' => ['B', 'notempty', '', '', [0 => true, 1_024 => true, 'null' => false]],
         ];
