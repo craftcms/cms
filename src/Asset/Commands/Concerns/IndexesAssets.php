@@ -62,9 +62,14 @@ trait IndexesAssets
             analyzeImages: $this->analyzeImages,
         );
 
-        $missingRecordsByFilename = collect($volumes)
-            ->flatMap(fn (Volume $volume) => $this->processVolume($volume, $path, $startAt, $session))
-            ->all();
+        $missingRecordsByFilename = [];
+
+        foreach ($volumes as $volume) {
+            $missingRecordsByFilename = [
+                ...$missingRecordsByFilename,
+                ...$this->processVolume($volume, $path, $startAt, $session),
+            ];
+        }
 
         if ($this->skippedListings) {
             // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
@@ -143,7 +148,11 @@ trait IndexesAssets
         AssetIndexer::stopIndexingSession($session);
     }
 
-    /** @return array<string, list<MissingAssetException>> */
+    /**
+     * @return array<string, list<MissingAssetException>>
+     *
+     * @phpstan-impure
+     */
     private function processVolume(
         Volume $volume,
         string $path,
