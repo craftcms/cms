@@ -37,6 +37,19 @@ class ModelLinks
 
     /**
      * @param  list<int|string>  $keys
+     * @return list<string> Which of a model class's keys are linked to an element
+     */
+    public function linkedKeys(Model $model, array $keys): array
+    {
+        return DB::table(Table::ELEMENTS_MODELS)
+            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelKey', array_map(strval(...), $keys))
+            ->pluck('modelKey')
+            ->all();
+    }
+
+    /**
+     * @param  list<int|string>  $keys
      * @return array<string, int> The elements linked to a model class's keys, indexed by key
      */
     public function elementIds(Model $model, array $keys): array

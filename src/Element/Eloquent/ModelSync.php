@@ -46,9 +46,10 @@ class ModelSync
         $this->observed[$modelClass] = $elementType;
 
         // A row that was just inserted can't have an element yet, so a link to its key was left by a deleted row
-        // that fired no events. Its element would otherwise be taken over by this unrelated row.
+        // that fired no events. Its element would otherwise be taken over by this unrelated row. This runs for
+        // rows an element inserts too, which link themselves only after this.
         Event::listen("eloquent.created: $modelClass", function (Model $model) use ($elementType): void {
-            if (EloquentElement::isSyncing($model) || ! $staleElement = $this->elementFor($elementType, $model)) {
+            if (! $staleElement = $this->elementFor($elementType, $model)) {
                 return;
             }
 

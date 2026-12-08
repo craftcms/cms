@@ -122,7 +122,7 @@ The join applies the model's global scopes, so a tenant scope (for example) limi
 
 Two more helpers work from a model instance:
 
-- `Customer::findForModel($model)` returns the model's element, including a trashed one, or `null`. It ignores the model's global scopes.
+- `Customer::findForModel($model)` returns the model's element, including a trashed or archived one, or `null`. It ignores the model's global scopes.
 - `Customer::fromModel($model)` returns the model's element, or a new unsaved one.
 
 ## Writes from the app

@@ -382,6 +382,36 @@ it('fails a new row’s save when the element its key was linked to can’t be d
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeTrue();
 });
 
+it('gives a new row saved through its element an element of its own when its key was reused', function () {
+    $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = CustomerElement::findForModel($gone)->id;
+    DB::table('customers')->where('id', $gone->id)->delete();
+
+    $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
+    $new->id = $gone->id;
+    $element = CustomerElement::fromModel($new);
+
+    expect(Elements::saveElement($element))->toBeTrue()
+        ->and($element->id)->not->toBe($goneElementId)
+        ->and($new->exists)->toBeTrue()
+        ->and(CustomerElement::findForModel($new)?->id)->toBe($element->id)
+        ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse();
+});
+
+it('replaces an archived element linked to a reused key', function () {
+    $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = CustomerElement::findForModel($gone)->id;
+    DB::table(Table::ELEMENTS)->where('id', $goneElementId)->update(['archived' => true]);
+    DB::table('customers')->where('id', $gone->id)->delete();
+
+    $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
+    $new->id = $gone->id;
+    $new->save();
+
+    expect(CustomerElement::findForModel($new)?->id)->not->toBeNull()->not->toBe($goneElementId)
+        ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse();
+});
+
 it('writes control panel edits back to the model', function () {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
