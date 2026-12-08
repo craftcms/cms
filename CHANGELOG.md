@@ -41,6 +41,7 @@
 - Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
 - Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
 - Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
+- Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21540](https://github.com/craftcms/cms/pull/21540))
 
 ## 5.12.5 - 2026-12-01
 
