@@ -134,6 +134,9 @@ readonly class Assets
         ];
     }
 
+    /**
+     * @param array<string, mixed> $attributes
+     */
     #[McpTool(
         name: 'assets_create',
         description: 'Creates an asset from a file reference. Target exactly one of: folderId, volumeId (its root folder), or fieldId (an Assets field’s default upload location; pass elementId, and attributes.siteId if needed, for the element the field belongs to so dynamic subpaths resolve). Use elements_field_schema to discover custom fields.',

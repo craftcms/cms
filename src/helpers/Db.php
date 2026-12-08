@@ -1662,6 +1662,9 @@ class Db
         return $op;
     }
 
+    /**
+     * @param array<int, mixed> $values
+     */
     private static function _inCondition(string $column, array $values): array
     {
         return [
