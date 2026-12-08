@@ -890,7 +890,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     $authorIdChecks = [$this->authorId];
                 }
 
-                foreach ($authorIdChecks as $i => $authorIdCheck) {
+                foreach ($authorIdChecks as $authorIdCheck) {
                     if (
                         is_array($authorIdCheck) &&
                         is_string(reset($authorIdCheck)) &&
