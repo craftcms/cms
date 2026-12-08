@@ -917,6 +917,59 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testPlacesStructureEntryUnderParentFromAnotherSite(): void
+    {
+        // Make sure the sites fixture is accounted for
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Cross-Site Parent Test Pages',
+            'handle' => 'crossSiteParentTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+            'propagationMethod' => PropagationMethod::Custom,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $primarySiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => '{slug}',
+            ]),
+            new Section_SiteSettings([
+                'siteId' => $otherSiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $parentId = null;
+            // The parent only exists in the primary site, and the child only in the other site
+            foreach (['parent' => $primarySiteId, 'child' => $otherSiteId] as $slug => $siteId) {
+                $entry = new Entry();
+                $entry->siteId = $siteId;
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setEnabledForSite([$siteId => true]);
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $parentId = $entry->id;
+            }
+
+            self::assertSame(2, Entry::find()->id($entry->id)->siteId($otherSiteId)->status(null)->one()->level);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testAuthorizeDeleteForSiteEvent(): void
     {
         $entry = $this->_createOwnerEntry();

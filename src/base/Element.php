@@ -2496,6 +2496,12 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ElementInterface|false|null $_parent = null;
 
     /**
+     * @var int|null The site the parent was set or loaded for, which a clone propagating to another site doesn’t share
+     * @see getParent()
+     */
+    private ?int $_parentSiteId = null;
+
+    /**
      * @see hasNewParent()
      */
     private ?bool $_hasNewParent = null;
@@ -4731,8 +4737,9 @@ JS,
      */
     public function getParent(): ?ElementInterface
     {
-        // A clone propagating to another site keeps the parent loaded for the original site
-        if (!isset($this->_parent) || ($this->_parent && $this->_parent->siteId !== $this->siteId)) {
+        if (!isset($this->_parent) || $this->_parentSiteId !== $this->siteId) {
+            $this->_parentSiteId = $this->siteId;
+
             if (isset($this->_parentId)) {
                 if ($this->_parentId === false) {
                     return null;
@@ -4778,6 +4785,7 @@ JS,
     public function setParent(?ElementInterface $parent): void
     {
         $this->_parent = $parent;
+        $this->_parentSiteId = $this->siteId;
 
         if ($parent) {
             $this->level = $parent->level + 1;
@@ -5733,6 +5741,7 @@ JS,
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->_currentRevision = $elements[0] ?? false;
