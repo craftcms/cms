@@ -12,6 +12,7 @@ use craft\base\Component;
 use craft\base\EagerLoadingFieldInterface;
 use craft\base\Element;
 use craft\base\FieldInterface;
+use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\elements\db\EagerLoadPlan;
 use craft\events\RegisterGqlEagerLoadableFields;
@@ -389,7 +390,7 @@ class ElementQueryConditionBuilder extends Component
 
                 $transformableAssetProperty = ($rootOfAssetQuery || $parentField instanceof AssetField) && in_array($nodeName, $this->_transformableAssetProperties, true);
                 $isAssetField = $craftContentField instanceof AssetField;
-                $isSpecialField = $this->_isAdditionalEagerLoadableNode($nodeName, $parentField);
+                $isSpecialField = !$craftContentField && $this->_isAdditionalEagerLoadableNode($nodeName, $parentField);
                 $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName);
 
                 $possibleTransforms = $transformableAssetProperty || $isAssetField;
@@ -533,13 +534,23 @@ class ElementQueryConditionBuilder extends Component
                         $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext());
 
                         // Correct the handles and, maybe, aliases.
-                        foreach ($plan->nested as $nestedPlan) {
-                            // Element attributes such as `drafts` aren't custom fields, so they don't take the prefix
-                            if (
-                                !isset($this->_eagerLoadableFieldsByContext[$gqlFragmentEntity->getFieldContext()][$nestedPlan->handle]) &&
-                                $this->_isAdditionalEagerLoadableNode((string)$nestedPlan->handle, $parentField)
-                            ) {
-                                continue;
+                        foreach ($plan->nested as $i => $nestedPlan) {
+                            if ($this->_isAdditionalEagerLoadableNode((string)$nestedPlan->handle, $parentField)) {
+                                $layoutField = $gqlFragmentEntity instanceof FieldLayoutProviderInterface
+                                    ? $gqlFragmentEntity->getFieldLayout()->getFieldByHandle((string)$nestedPlan->handle)
+                                    : null;
+
+                                // Element attributes such as `drafts` aren't custom fields, so they don't take the prefix
+                                if (!$layoutField) {
+                                    continue;
+                                }
+
+                                // Fields whose handle is overridden to match one aren't eager-loaded
+                                $globalField = $this->_eagerLoadableFieldsByContext[$gqlFragmentEntity->getFieldContext()][$nestedPlan->handle] ?? null;
+                                if ($layoutField->id !== $globalField?->id) {
+                                    unset($plan->nested[$i]);
+                                    continue;
+                                }
                             }
 
                             $newHandle = StringHelper::removeLeft($gqlFragmentEntity->getEagerLoadingPrefix() . ':' . $nestedPlan->handle, ':');
@@ -548,6 +559,7 @@ class ElementQueryConditionBuilder extends Component
                             }
                             $nestedPlan->handle = $newHandle;
                         }
+                        $plan->nested = array_values($plan->nested);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
                         $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context);

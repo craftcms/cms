@@ -15,6 +15,7 @@ use craft\fields\Matrix;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
+use craft\models\FieldLayout;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use Exception;
@@ -74,7 +75,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
                             if ($fragmentName !== 'block_Entry') {
                                 throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
                             }
-                            return $this->make(EntryType::class, ['handle' => 'block']);
+                            return $this->make(EntryType::class, [
+                                'handle' => 'block',
+                                'getFieldLayout' => $this->make(FieldLayout::class, ['getFieldByHandle' => null]),
+                            ]);
                         },
                     ]),
                     $this->make(Entries::class, [
@@ -138,6 +142,107 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $extractedConditions = $conditionBuilder->extractQueryConditions();
 
         self::assertEquals($expectedParameters, $extractedConditions);
+    }
+
+    /**
+     * Test that custom fields named like element attributes such as `drafts` keep behaving like custom fields within
+     * Matrix fragments, and only the attributes skip the entry type's eager-loading prefix.
+     *
+     * @param string $query The query string
+     * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
+     * @throws SyntaxError
+     * @dataProvider customFieldsNamedLikeAttributesProvider
+     */
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans): void
+    {
+        $draftsField = $this->make(Entries::class, [
+            'id' => 101,
+            'handle' => 'drafts',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => [],
+        ]);
+        $relatedField = $this->make(Entries::class, [
+            'id' => 102,
+            'handle' => 'related',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => [],
+        ]);
+        $overriddenField = clone $relatedField;
+        $overriddenField->handle = 'drafts';
+        $layoutFields = [
+            'custom' => ['drafts' => $draftsField],
+            'override' => ['drafts' => $overriddenField],
+            'plain' => [],
+        ];
+
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $draftsField,
+                $relatedField,
+                $this->make(Matrix::class, [
+                    'handle' => 'blocks',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => [],
+                    'getGqlFragmentEntityByName' => function(string $fragmentName) use ($layoutFields) {
+                        $handle = preg_replace('/_Entry$/', '', $fragmentName);
+                        if (!isset($layoutFields[$handle])) {
+                            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                        }
+                        return $this->make(EntryType::class, [
+                            'handle' => $handle,
+                            'getFieldLayout' => $this->make(FieldLayout::class, [
+                                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                            ]),
+                        ]);
+                    },
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        self::assertEquals([
+            'with' => [
+                new EagerLoadPlan(['handle' => 'blocks', 'alias' => 'blocks', 'nested' => $expectedNestedPlans, 'siteIds' => []]),
+            ],
+        ], $conditionBuilder->extractQueryConditions());
+    }
+
+    public function customFieldsNamedLikeAttributesProvider(): array
+    {
+        return [
+            'aliased custom field' => [
+                '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field with an overridden handle' => [
+                '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
+                [],
+            ],
+            'drafts attribute beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on plain_Entry { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+        ];
     }
 
     public function eagerLoadingParameterExtractionProvider(): array
