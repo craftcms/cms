@@ -11,6 +11,7 @@
   import type {ActionItems} from '@/common/types';
   import Text from '@/common/components/Text.vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
+  import {showError} from '@/modules/messages/messages';
 
   withDefaults(
     defineProps<{
@@ -34,15 +35,22 @@
   /**
    * `craft-action-item` bubbles `craft-state-change` through its lifecycle. A
    * successful `http` action means the selection was acted on, so refresh the
-   * table + clear selection. (Other states drive the item's own spinner/feedback.)
+   * table + clear selection. A failed one shows its message, which the item
+   * itself can't, as its menu closes on click. (Other states drive the item's
+   * own spinner/feedback.)
    */
   function onChangeState(event: Event) {
     if (!(event instanceof CustomEvent)) {
       return;
     }
     const detail = event.detail;
-    if (detail?.state === 'success' && detail?.actionType === 'http') {
+    if (detail?.actionType !== 'http') {
+      return;
+    }
+    if (detail.state === 'success') {
       emit('performed');
+    } else if (detail.state === 'error') {
+      showError(detail.message || t('A server error occurred.'));
     }
   }
 </script>

@@ -13,6 +13,7 @@ use CraftCms\Cms\Gql\Commands\CreateTokenCommand;
 use CraftCms\Cms\Gql\Commands\DumpSchemaCommand;
 use CraftCms\Cms\Gql\Commands\ListSchemasCommand;
 use CraftCms\Cms\Gql\Commands\PrintSchemaCommand;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\ServiceProvider;
 
 use function CraftCms\Cms\t;
@@ -36,11 +37,12 @@ class GqlServiceProvider extends ServiceProvider
             Gql::SCOPE_WRITE => t('Create, edit, and delete content you have access to.'),
         ];
 
-        // Users can create personal access tokens for the GraphQL API while it’s enabled
+        // Users with the GraphQL API’s permission can create personal access tokens for it while it’s enabled
         $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => Cms::config()->gql->enabled ? new ScopeGroup(
             handle: 'graphql',
             label: t('GraphQL API'),
             scopes: $scopes(),
+            userScopes: fn (User $user, array $scopes): array => $oauthResources->get('graphql')?->allows($user) ? $scopes : [],
         ) : null);
 
         // …and authorize OAuth clients to access it on their behalf
@@ -63,6 +65,7 @@ class GqlServiceProvider extends ServiceProvider
                 // control panel requests and in headless mode, and the request’s site and preview tokens
                 baseUrl: url('/'),
                 routeName: 'craft.graphql.oauth',
+                permissions: ['accessGraphql'],
             );
         });
 
