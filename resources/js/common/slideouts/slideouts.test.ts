@@ -794,7 +794,7 @@ describe('SlideoutHost', () => {
     expect(slideoutPanels()).toHaveLength(0);
     expect(element.isConnected).toBe(true);
     expect(element.inert).toBe(true);
-    expect(element.style.insetInlineStart).toBe('100vw');
+    expect(element.style.getPropertyValue('--slideout-offset')).toBe('100vw');
 
     finish();
     await finished;
