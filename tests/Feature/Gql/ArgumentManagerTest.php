@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\ArgumentHandlerInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
@@ -136,6 +137,22 @@ it('prepares relation arguments with the registered handlers', function () {
             ['element' => [1, 2]],
         ],
     ]);
+});
+
+it('applies orderBy inside relation criteria', function () {
+    $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
+    $charlie = EntryModel::factory()->createElement(['title' => 'Charlie']);
+    $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
+
+    $arguments = new ArgumentManager()->prepareArguments([
+        'relatedToEntries' => [[
+            'id' => [$alpha->id, $charlie->id, $bravo->id],
+            'orderBy' => 'title desc',
+            'limit' => 1,
+        ]],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
 });
 
 class MultiplyArgumentHandler implements ArgumentHandlerInterface
