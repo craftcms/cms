@@ -3017,15 +3017,13 @@ JS, [
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'alt':
-                return Cp::textareaHtml([
-                    'name' => 'alt',
-                    'value' => $this->alt,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'alt' => Cp::textareaHtml([
+                'name' => 'alt',
+                'value' => $this->alt,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**

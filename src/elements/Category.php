@@ -814,12 +814,10 @@ class Category extends Element
      */
     protected function attributeHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'group':
-                return Html::encode($this->getGroup()->getUiLabel());
-            default:
-                return parent::attributeHtml($attribute);
-        }
+        return match ($attribute) {
+            'group' => Html::encode($this->getGroup()->getUiLabel()),
+            default => parent::attributeHtml($attribute),
+        };
     }
 
     /**
@@ -827,15 +825,13 @@ class Category extends Element
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'slug':
-                return Cp::textHtml([
-                    'name' => 'slug',
-                    'value' => $this->slug,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'slug' => Cp::textHtml([
+                'name' => 'slug',
+                'value' => $this->slug,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**
