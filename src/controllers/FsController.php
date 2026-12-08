@@ -153,7 +153,6 @@ class FsController extends Controller
     /**
      * Saves a filesystem.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?YiiResponse

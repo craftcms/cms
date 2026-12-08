@@ -1666,7 +1666,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * {% set section = entry.section %}
      * ```
      *
-     * @return Section|null
      * @throws InvalidConfigException if [[sectionId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -1686,7 +1685,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the entry type ID.
      *
-     * @return int
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1754,7 +1752,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * {% endswitch %}
      * ```
      *
-     * @return EntryType
      * @throws InvalidConfigException if [[typeId]] is invalid, or the section has no entry types
      */
     #[AllowedInSandbox]
@@ -1790,7 +1787,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the entry author’s ID.
      *
-     * @return int|null
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1872,7 +1868,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * <p>By {{ entry.author.name }}</p>
      * ```
      *
-     * @return User|null
      * @throws InvalidConfigException if [[authorId]] is set but invalid
      */
     #[AllowedInSandbox]

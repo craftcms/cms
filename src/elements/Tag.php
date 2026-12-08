@@ -297,7 +297,6 @@ class Tag extends Element
     /**
      * Returns the tag's group.
      *
-     * @return TagGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]

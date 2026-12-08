@@ -389,7 +389,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns whether the address belongs to the currently logged-in user.
      *
-     * @return bool
      * @since 4.5.13
      */
     #[AllowedInSandbox]
@@ -535,7 +534,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns a [[Country]] object representing the address’ country.
      *
-     * @return Country
      * @since 5.3.0
      */
     #[AllowedInSandbox]
