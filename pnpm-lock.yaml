@@ -248,8 +248,11 @@ catalogs:
       specifier: ^5.0.10
       version: 5.0.10
     jquery:
-      specifier: ^3.7.1
-      version: 3.7.1
+      specifier: ^4.1.0
+      version: 4.1.0
+    jquery-migrate:
+      specifier: ^4.0.2
+      version: 4.0.2
     jquery-ui:
       specifier: ^1.14.2
       version: 1.14.2
@@ -453,8 +456,8 @@ importers:
         specifier: 'catalog:'
         version: 1.0.4
       '@types/jquery':
-        specifier: ^3.5.34
-        version: 3.5.34
+        specifier: ^4.0.1
+        version: 4.0.1
       '@vitejs/plugin-vue':
         specifier: ^6.0.6
         version: 6.0.6(@voidzero-dev/vite-plus-core@0.2.6(@arethetypeswrong/core@0.18.2)(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(sass@1.94.0)(terser@5.44.1)(typescript@6.0.3)(yaml@2.8.3))(vue@3.5.33(typescript@6.0.3))
@@ -466,7 +469,7 @@ importers:
         version: 0.28.1
       jquery:
         specifier: 'catalog:'
-        version: 3.7.1
+        version: 4.1.0
       jquery-ui:
         specifier: 'catalog:'
         version: 1.14.2
@@ -522,7 +525,7 @@ importers:
   packages/craftcms-garnish:
     dependencies:
       jquery:
-        specifier: ^3.5.0
+        specifier: ^3.5.0 || ^4.0.0
         version: 3.7.1
     devDependencies:
       '@storybook/addon-a11y':
@@ -615,7 +618,7 @@ importers:
         version: 1.7.6
       '@selectize/selectize':
         specifier: git+https://github.com/selectize/selectize.js.git#e6ca6d3ba8f902c38da157f2caf7962c38e82095
-        version: https://codeload.github.com/selectize/selectize.js/tar.gz/e6ca6d3ba8f902c38da157f2caf7962c38e82095(jquery-ui@1.14.2)(jquery@3.7.1)
+        version: https://codeload.github.com/selectize/selectize.js/tar.gz/e6ca6d3ba8f902c38da157f2caf7962c38e82095(jquery-ui@1.14.2)(jquery@4.1.0)
       '@simplewebauthn/browser':
         specifier: 'catalog:'
         version: 13.3.0
@@ -627,7 +630,7 @@ importers:
         version: 1.17.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       blueimp-file-upload:
         specifier: ^10.32.0
-        version: 10.32.0(jquery@3.7.1)
+        version: 10.32.0(jquery@4.1.0)
       codemirror:
         specifier: ^5.65.21
         version: 5.65.21
@@ -639,7 +642,10 @@ importers:
         version: 5.0.10
       jquery:
         specifier: 'catalog:'
-        version: 3.7.1
+        version: 4.1.0
+      jquery-migrate:
+        specifier: 'catalog:'
+        version: 4.0.2(jquery@4.1.0)
       jquery-ui:
         specifier: 'catalog:'
         version: 1.14.2
@@ -3821,6 +3827,9 @@ packages:
 
   '@types/jquery@4.0.0':
     resolution: {integrity: sha512-Z+to+A2VkaHq1DfI2oSwsoCdhCHMpTSgjWzNcbNlRGYzksDBpPUgEcAL+RQjOBJRaLoEAOHXxqDGBVP+BblBwg==}
+
+  '@types/jquery@4.0.1':
+    resolution: {integrity: sha512-9a59A/tycXgYuPABcp6/3spSShn0NT2UOM4EfHvMumjYi4lJWTsK5SZWjhx3yRm9IHGCeWXdV2YfNsrWrft/CA==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -7006,6 +7015,11 @@ packages:
     resolution: {integrity: sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==}
     hasBin: true
 
+  jquery-migrate@4.0.2:
+    resolution: {integrity: sha512-J15ilpECoAsObLv2robklj0qf1qt9QCnZwwNcJAXkM7dIiOgcac2dqC3HgDtUF0fmRwKZa/ggTkxTj9S4Vk+HQ==}
+    peerDependencies:
+      jquery: '>=4 <5'
+
   jquery-ui@1.14.2:
     resolution: {integrity: sha512-1gSl7PUjyipa2adSr780Ujk16faicrV7PjPPzPtvWk7tTqBnsqp67NNV9jZK2+BIxUPXWSnIUU/LBCgwgGZE+Q==}
 
@@ -7014,6 +7028,9 @@ packages:
 
   jquery@3.7.1:
     resolution: {integrity: sha512-m4avr8yL8kmFN8psrbFFFmB/If14iN5o9nw/NgnnM+kybDJpRsAynV2BsfpTYrTRysYUdADVD7CkUUizgkpLfg==}
+
+  jquery@4.1.0:
+    resolution: {integrity: sha512-tnN2N83S+xD3yhmdBP4nnJ1XOO0Fl586rG23FA5h/JAe8XN3W9a1zGwDMltBptn+UpcqEKicnO61+jQ0EiF2fw==}
 
   js-base64@3.9.3:
     resolution: {integrity: sha512-uwYQp+VJ38FVvtim6qNbit6e9uT6dwWQ4Y1+H9TxhW5hcHjpHwoxlR0nMpqUmIFOmu4VqMxwdJA88gIVuZJQ/g==}
@@ -10181,9 +10198,11 @@ packages:
 
   yuku-codegen@0.5.48:
     resolution: {integrity: sha512-p7HxD5Xl4jzDzqMrGePAOeSHmRY4g58h4HuGq15weQFPxuPWd/W6e7nqp/+Lea6JfpOdBwJOAyXFqIZ/J9Zfnw==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.5.48:
     resolution: {integrity: sha512-OWBfhrpgK9+/4+IXG9oT8Bao4AhViQA7vdyNNH7EUg8dQYgwa70XtIBWTpCEme1P1ECyoDNYkn0wT63f8XRcVA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zustand@5.0.12:
     resolution: {integrity: sha512-i77ae3aZq4dhMlRhJVCYgMLKuSiZAaUPAct2AksxQ+gOtimhGMdXljRT21P5BNpeT4kXlLIckvkPM029OljD7g==}
@@ -12454,9 +12473,9 @@ snapshots:
       estree-walker: 2.0.2
       picomatch: 4.0.4
 
-  '@selectize/selectize@https://codeload.github.com/selectize/selectize.js/tar.gz/e6ca6d3ba8f902c38da157f2caf7962c38e82095(jquery-ui@1.14.2)(jquery@3.7.1)':
+  '@selectize/selectize@https://codeload.github.com/selectize/selectize.js/tar.gz/e6ca6d3ba8f902c38da157f2caf7962c38e82095(jquery-ui@1.14.2)(jquery@4.1.0)':
     dependencies:
-      jquery: 3.7.1
+      jquery: 4.1.0
     optionalDependencies:
       jquery-ui: 1.14.2
 
@@ -12910,6 +12929,8 @@ snapshots:
       '@types/sizzle': 2.3.10
 
   '@types/jquery@4.0.0': {}
+
+  '@types/jquery@4.0.1': {}
 
   '@types/json-schema@7.0.15': {}
 
@@ -14039,9 +14060,9 @@ snapshots:
   blueimp-canvas-to-blob@3.29.0:
     optional: true
 
-  blueimp-file-upload@10.32.0(jquery@3.7.1):
+  blueimp-file-upload@10.32.0(jquery@4.1.0):
     dependencies:
-      jquery: 3.7.1
+      jquery: 4.1.0
     optionalDependencies:
       blueimp-canvas-to-blob: 3.29.0
       blueimp-load-image: 5.16.0
@@ -16220,15 +16241,21 @@ snapshots:
 
   jiti@2.6.1: {}
 
+  jquery-migrate@4.0.2(jquery@4.1.0):
+    dependencies:
+      jquery: 4.1.0
+
   jquery-ui@1.14.2:
     dependencies:
-      jquery: 3.7.1
+      jquery: 4.1.0
 
   jquery.payment@3.0.0:
     dependencies:
-      jquery: 3.7.1
+      jquery: 4.1.0
 
   jquery@3.7.1: {}
+
+  jquery@4.1.0: {}
 
   js-base64@3.9.3: {}
 
