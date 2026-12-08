@@ -164,6 +164,7 @@
 - Fixed a bug where text and number condition rules with an unknown operator filtered out every element or caused an error, rather than being ignored. ([#21516](https://github.com/craftcms/cms/pull/21516))
 - Fixed a bug where `{entry:section/slug}` reference tags, and the `ref` entry and category query params, found nothing when given several `section/slug` refs. ([#21517](https://github.com/craftcms/cms/pull/21517))
 - Fixed an error that occurred when querying categories by a `group/slug` ref. ([#21517](https://github.com/craftcms/cms/pull/21517))
+- Fixed a bug where the edit screen payload returned by `elements/save-draft` linked its site crumb’s sites to the action URL. ([#21523](https://github.com/craftcms/cms/pull/21523))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
