@@ -1050,7 +1050,7 @@ readonly class ElementWrites
         $propagateToSite = $this->sites->getSiteById($siteElement->siteId);
 
         $user = currentUser()?->asElement();
-        $message = t('Validation errors for site: “{siteName}“', [
+        $message = t('Validation errors for site: “{siteName}”', [
             'siteName' => $propagateToSite?->getName(),
         ]);
 

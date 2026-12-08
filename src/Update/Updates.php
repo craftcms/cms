@@ -8,6 +8,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Exceptions\MigrateException;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
@@ -210,6 +211,8 @@ class Updates
 
         DB::commitSchemaChanges();
 
+        app(LicenseInfoRefresh::class)->queue();
+
         // Delete all compiled templates
         try {
             File::cleanDirectory(Path::compiledTemplates(create: false));
@@ -311,8 +314,9 @@ class Updates
 
         $this->isCraftUpdatePending = null;
 
-        // Clear the license info cache
+        // Clear the license info cache, and report the new version to the Craft API
         Cache::forget(License::CACHE_KEY_LICENSE_INFO);
+        app(LicenseInfoRefresh::class)->queue();
 
         return true;
     }

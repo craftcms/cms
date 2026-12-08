@@ -78,3 +78,35 @@ test('the control posts a bare number without a locale, as a raw number', functi
     expect($crawler->filter('input[name="fields[number]"]')->attr('value'))->toBe('1234.5')
         ->and($crawler->filter('input[name="fields[number][locale]"]'))->toHaveCount(0);
 });
+
+test('previewPlaceholderHtml samples a stepped value between min and max', function (array $config) {
+    $field = new Number($config + ['previewFormat' => Number::FORMAT_NONE]);
+
+    for ($i = 0; $i < 50; $i++) {
+        $sample = $field->previewPlaceholderHtml(null, null);
+
+        expect($sample)->toBeNumeric()
+            ->and((float) $sample)->toBeGreaterThanOrEqual($config['min'])
+            ->and((float) $sample)->toBeLessThanOrEqual($config['max'])
+            ->and(round((float) $sample, $config['decimals']))->toBe((float) $sample);
+    }
+})->with([
+    'three decimals' => [['decimals' => 3, 'min' => 1, 'max' => 2]],
+    'fractional min and max' => [['decimals' => 2, 'min' => 0.5, 'max' => 0.75]],
+    'fractional step' => [['decimals' => 2, 'min' => 0, 'max' => 1, 'step' => 0.25]],
+    'negative step' => [['decimals' => 2, 'min' => 0, 'max' => 0.5, 'step' => -1]],
+    'more steps than PHP_INT_MAX' => [['decimals' => 18, 'min' => 0, 'max' => 10]],
+    'max just below a step' => [['decimals' => 0, 'min' => 0, 'max' => 2999999999, 'step' => 3000000000]],
+    'large bounds' => [['decimals' => 0, 'min' => 1000000000000, 'max' => 1000000000001, 'step' => 1]],
+]);
+
+test('previewPlaceholderHtml counts steps from min and can sample max', function () {
+    $field = new Number(['decimals' => 1, 'min' => 0.2, 'max' => 0.3, 'previewFormat' => Number::FORMAT_NONE]);
+    $samples = [];
+
+    for ($i = 0; $i < 50; $i++) {
+        $samples[] = $field->previewPlaceholderHtml(null, null);
+    }
+
+    expect(array_values(array_unique($samples)))->toEqualCanonicalizing(['0.2', '0.3']);
+});

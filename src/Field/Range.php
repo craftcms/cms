@@ -238,12 +238,14 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (! $value) {
-            if ($this->step === 0) {
-                // Zero is not really a valid HTML `step` attribute value, and we definitely can’t divide by it:
-                $value = random_int($this->min, $this->max);
-            } else {
-                $value = random_int($this->min / $this->step, $this->max / $this->step) * $this->step;
+            // Zero and negative numbers aren’t valid HTML `step` attribute values:
+            $step = $this->step > 0 ? $this->step : 1;
+            $steps = floor(($this->max - $this->min) / $step);
+            // Include max when floating-point error put it just past the last whole step
+            if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                $steps++;
             }
+            $value = $this->min + random_int(0, (int) min(PHP_INT_MAX, $steps)) * $step;
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry);

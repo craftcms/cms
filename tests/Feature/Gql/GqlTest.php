@@ -494,6 +494,26 @@ it('exposes the expected element arguments and fields', function () {
     expect(json_encode($snapshot, JSON_PRETTY_PRINT))->toMatchSnapshot();
 });
 
+it('only offers the ref argument to element queries that can narrow by it', function () {
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('hello')->create();
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('other')->create();
+    Volume::factory()->create();
+    gqlActivateFullAccessSchema();
+
+    graphQL('{ entries(ref: ["news/hello"]) { slug } }')
+        ->assertOk()
+        ->assertExactJson(['data' => ['entries' => [['slug' => 'hello']]]]);
+
+    foreach (['assets', 'users', 'addresses'] as $query) {
+        graphQL("{ $query(ref: [\"news/hello\"]) { id } }")
+            ->assertJsonPath('errors.0.message', "Unknown argument \"ref\" on field \"$query\" of type \"Query\".");
+    }
+});
+
 class ThrowingMockQuery extends BaseQuery
 {
     public static function getQueries(bool $checkToken = true): array

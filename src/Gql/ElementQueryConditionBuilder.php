@@ -356,11 +356,6 @@ class ElementQueryConditionBuilder extends Component
                                 }
                             }
                         }
-
-                        // For relational fields, prepare the arguments.
-                        if ($craftContentField instanceof EagerLoadingFieldInterface) {
-                            $arguments = $this->_argumentManager->prepareArguments($arguments);
-                        }
                     }
 
                     // See if the field was aliased in the query
