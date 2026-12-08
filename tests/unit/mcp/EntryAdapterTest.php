@@ -51,8 +51,10 @@ class EntryAdapterTest extends TestCase
 
     public function testCreatingLiveEntriesRequiresSavePermission(): void
     {
+        // Section 1000 has a unique UID. Sections 1006 and 1011 share one in the fixtures, which registers their
+        // permissions twice and makes saveUserPermissions() insert duplicate rows.
         $adapter = $this->adapter();
-        $sectionUid = Craft::$app->getEntries()->getSectionById(1011)->uid;
+        $sectionUid = Craft::$app->getEntries()->getSectionById(1000)->uid;
         $siteUid = Craft::$app->getSites()->getPrimarySite()->uid;
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
         $user = new User(['username' => 'mcp-drafter', 'email' => 'mcp-drafter@example.com', 'active' => true]);
@@ -64,16 +66,16 @@ class EntryAdapterTest extends TestCase
             $user = User::find()->id($user->id)->status(null)->one();
 
             try {
-                $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
+                $adapter->create(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
                 self::fail('Users without saveEntries must not create live entries.');
             } catch (ToolCallException $exception) {
                 self::assertStringContainsString('asUnpublishedDraft', $exception->getMessage());
             }
 
-            self::assertNull(Entry::find()->sectionId(1011)->title('MCP live')->status(null)->one());
+            self::assertNull(Entry::find()->sectionId(1000)->title('MCP live')->status(null)->one());
 
             // Creating an unpublished draft still works with createEntries alone
-            $result = $adapter->createUnpublishedDraft(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP draft'], [], $user);
+            $result = $adapter->createUnpublishedDraft(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP draft'], [], $user);
             $draft = Entry::find()->id($result['element']['id'])->drafts()->status(null)->one();
             self::assertNotNull($draft);
             self::assertTrue($draft->getIsUnpublishedDraft());
@@ -81,7 +83,7 @@ class EntryAdapterTest extends TestCase
             // With saveEntries, the user can create live entries that they author
             $permissions->saveUserPermissions($user->id, ["editSite:$siteUid", "viewEntries:$sectionUid", "createEntries:$sectionUid", "saveEntries:$sectionUid"]);
             $user = User::find()->id($user->id)->status(null)->one();
-            $result = $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
+            $result = $adapter->create(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
             $entry = Entry::find()->id($result['element']['id'])->status(null)->one();
             self::assertNotNull($entry);
             self::assertFalse($entry->getIsDraft());
@@ -92,7 +94,7 @@ class EntryAdapterTest extends TestCase
             $user = User::find()->id($user->id)->status(null)->one();
             $this->expectException(ToolCallException::class);
             $this->expectExceptionMessage('not authorized to create live entries');
-            $adapter->create(['sectionId' => 1011, 'siteId' => $siteId, 'title' => 'MCP peer', 'authorId' => $admin->id], [], $user);
+            $adapter->create(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP peer', 'authorId' => $admin->id], [], $user);
         } finally {
             Craft::$app->getElements()->deleteElement($user, true);
         }
