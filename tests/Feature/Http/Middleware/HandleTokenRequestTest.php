@@ -32,6 +32,14 @@ it('throws if an invalid token is passed', function () {
     ]), fn () => 'bar');
 });
 
+it('throws if an array token is passed', function () {
+    $this->expectExceptionMessage('Invalid token');
+
+    $this->middleware->handle(Request::create('foo', parameters: [
+        Cms::config()->routing->tokenParam => ['foobar'],
+    ]), fn () => 'bar');
+});
+
 it('ignores a token field in the request body', function () {
     $token = app(RouteTokens::class)->createToken('token/route');
 

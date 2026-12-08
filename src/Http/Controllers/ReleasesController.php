@@ -59,7 +59,7 @@ class ReleasesController
 
         $paginator = Release::query()
             ->withCount('items')
-            ->when($searchTerm !== '', fn ($query) => $query->where('name', 'like', "%{$searchTerm}%"))
+            ->when($searchTerm !== '', fn ($query) => $query->whereLike('name', "%{$searchTerm}%"))
             ->when(ReleaseStatus::tryFrom((string) $request->input('status')), fn ($query, ReleaseStatus $status) => $query->where('status', $status))
             ->tap(function (Builder $query) use ($request): void {
                 $direction = $request->input('sort.0.direction') === 'desc' ? 'desc' : 'asc';
@@ -79,13 +79,15 @@ class ReleasesController
 
         $formatter = new IntlDateFormatter(I18N::getFormattingLocale()->id, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, Cms::timezone(), IntlDateFormatter::TRADITIONAL);
         $actor = $request->craftUser();
-        $canCheckReadiness = Gate::any(['manageReleases', 'publishReleases']);
-        $rows = $paginator->getCollection()->map(function (Release $release) use ($formatter, $actor, $canCheckReadiness): array {
+        $readiness = Gate::any(['manageReleases', 'publishReleases'])
+            ? $this->releases->checkReadinessOfMany($paginator->getCollection()->filter(
+                fn (Release $release): bool => in_array($release->status, [ReleaseStatus::Draft, ReleaseStatus::Scheduled], true),
+            ), $actor)
+            : [];
+        $rows = $paginator->getCollection()->map(function (Release $release) use ($formatter, $readiness): array {
             $date = $release->publishedAt ?? $release->targetDate;
             $canDelete = $release->status->isMutable() && Gate::allows('manage', $release);
-            $blocked = $canCheckReadiness
-                && in_array($release->status, [ReleaseStatus::Draft, ReleaseStatus::Scheduled], true)
-                && $this->releases->checkReadiness($release, $actor)->itemErrors !== [];
+            $blocked = isset($readiness[$release->id]) && $readiness[$release->id]->itemErrors !== [];
 
             return [
                 'id' => $release->id,

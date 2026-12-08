@@ -7,6 +7,7 @@ use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Http\Controllers\PluginStore\RemoveController;
 use CraftCms\Cms\Http\Controllers\Updates\UpdaterController;
 use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json;
@@ -18,6 +19,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -52,6 +54,7 @@ dataset('routes', [
     'composerInstall',
     'composerRemove',
     'finish',
+    'updateLicenseInfo',
 ]);
 
 it('uses normal CP routes', function (string $action) {
@@ -310,10 +313,23 @@ test('pending migrations can still be finished anonymously with updates disabled
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     auth()->logout();
 
-    postJson(action([UpdaterController::class, 'migrate']), [
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
+
+    $data = postJson(action([UpdaterController::class, 'migrate']), [
         'data' => Crypt::encrypt(Json::encode(['migrate' => []])),
     ])->assertOk()
+        ->assertJsonPath('nextUrl', action([UpdaterController::class, 'updateLicenseInfo']))
+        ->assertJsonPath('status', 'Updating license info…')
+        ->json('data');
+
+    Http::assertNothingSent();
+
+    postJson(action([UpdaterController::class, 'updateLicenseInfo']), [
+        'data' => $data,
+    ])->assertOk()
         ->assertJsonPath('finished', true);
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('missing Composer stops self-updates before maintenance mode', function () {

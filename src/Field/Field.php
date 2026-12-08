@@ -454,8 +454,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             if (is_array($dbType)) {
                 $dbType = $dbType[$key ?? array_key_first($dbType)];
             }
-            if ($dbType !== null && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN)) {
-                return new Cast($sql, 'NUMERIC');
+            if ($dbType !== null) {
+                return new Cast($sql, Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN ? 'NUMERIC' : 'TEXT');
             }
         }
 
@@ -902,7 +902,11 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
                 ->join(Table::RELATIONS.' as persisting', function ($join) {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
-                        ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                        ->where(fn ($join) => $join
+                            ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
+                            ->orWhere(fn ($join) => $join
+                                ->whereNull('persisting.sourceSiteId')
+                                ->whereNull('outgoing.sourceSiteId')))
                         ->on('persisting.targetId', '=', 'outgoing.targetId');
                 })
                 ->where('outgoing.fieldId', $outgoingField->id)
@@ -991,23 +995,32 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             throw new InvalidArgumentException(sprintf('%s doesn’t store values under the key “%s”.', self::class, $key));
         }
 
-        $sql = new JsonExtract('elements_sites.content', $this->layoutElement->uid);
+        // Resolving the default connection through the facade adds up over every field instance of a source
+        $db = DB::connection();
 
         if (is_array($dbType)) {
             // Get the primary value by default
             $key ??= array_key_first($dbType);
             $dbType = $dbType[$key];
+        }
+
+        // JSON extraction has no type affinity on SQLite, even for numeric values,
+        // so read everything else as text, as MySQL does.
+        $sqliteNumeric = $db->isSqlite() && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN);
+        $asText = $db->isSqlite() && ! $sqliteNumeric;
+        $sql = new JsonExtract('elements_sites.content', $this->layoutElement->uid, $asText);
+
+        if ($key !== null) {
             $sql = new Coalesce([
                 new JsonExtract(
                     'elements_sites.content',
                     [$this->layoutElement->uid, $key],
+                    $asText,
                 ),
                 $sql,
             ]);
         }
 
-        // Resolving the default connection through the facade adds up over every field instance of a source
-        $db = DB::connection();
         $castType = null;
         if ($db->isMysql()) {
             // If the field uses an optimized DB type, cast it so its values can be indexed
@@ -1047,9 +1060,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             };
         }
 
-        // JSON extraction has no type affinity on SQLite, even for numeric values.
-        if ($db->getDriverName() === 'sqlite' && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN)) {
-            $castType = 'NUMERIC';
+        if ($db->isSqlite()) {
+            // CASE and COALESCE results have no affinity, so integer params wouldn't match text values
+            $castType = $sqliteNumeric ? 'NUMERIC' : 'TEXT';
         }
 
         if ($castType !== null) {

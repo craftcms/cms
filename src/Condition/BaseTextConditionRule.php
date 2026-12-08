@@ -133,7 +133,13 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => "$value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
-            default => "$this->operator $value",
+            self::OPERATOR_EQ,
+            self::OPERATOR_NE,
+            self::OPERATOR_LT,
+            self::OPERATOR_LTE,
+            self::OPERATOR_GT,
+            self::OPERATOR_GTE => "$this->operator $value",
+            default => throw new RuntimeException("Invalid operator: $this->operator"),
         };
     }
 
