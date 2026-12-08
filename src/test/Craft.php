@@ -302,7 +302,7 @@ class Craft extends Yii2
 
     public static function getCodeceptionName(): string
     {
-        return '\craft\test\Craft';
+        return self::class;
     }
 
     public static function normalizePathSeparators(mixed $path): string|false
