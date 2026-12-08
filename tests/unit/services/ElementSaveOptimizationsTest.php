@@ -467,8 +467,11 @@ class ElementSaveOptimizationsTest extends TestCase
         Craft::$app->getSearch()->indexElementAttributes($owner, ['optimizationText']);
 
         $rows = $this->_searchIndexRows($owner->id, $siteId);
+        $this->assertArrayHasKey($textKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' new text ', $rows[$textKey]);
+        $this->assertArrayHasKey('title', $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' delta owner ', $rows['title']);
+        $this->assertArrayHasKey($matrixKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame($originalMatrixKeywords, $rows[$matrixKey]);
     }
 
