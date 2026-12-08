@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`. (GHSA-vc65-5w85-qw47)
 - The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
 - Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
+- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`.
 - Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
 - The web updater and Plugin Store installer now have an “Updating license info…” step.
 - The `up` command now updates the license info after running migrations or applying project config changes.
