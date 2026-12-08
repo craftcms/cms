@@ -14,6 +14,7 @@ use craft\fields\Entries;
 use craft\fields\Matrix;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
+use craft\models\EntryType;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use Exception;
@@ -28,6 +29,7 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use UnitTester;
+use yii\base\InvalidArgumentException;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
@@ -63,6 +65,17 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'handle' => 'previewMatrixField',
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => ['withProvisionalDrafts' => false],
+                    ]),
+                    $this->make(Matrix::class, [
+                        'handle' => 'blocksField',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                        'getGqlFragmentEntityByName' => function(string $fragmentName) {
+                            if ($fragmentName !== 'block_Entry') {
+                                throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                            }
+                            return $this->make(EntryType::class, ['handle' => 'block']);
+                        },
                     ]),
                     $this->make(Entries::class, [
                         'handle' => 'entriesInMatrix',
@@ -248,6 +261,23 @@ GQL;
             ],
         ];
 
+        $nestedDraftsResult = [
+            'with' => [
+                new EagerLoadPlan([
+                    'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
+                        new EagerLoadPlan([
+                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                        new EagerLoadPlan([
+                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                    ], 'siteIds' => [],
+                ]),
+            ],
+        ];
+
         return [
             [
                 '{ user { photo { id }}}',
@@ -348,6 +378,18 @@ GQL;
                     'with' => [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['orderBy' => 'desc'], 'siteIds' => []]), new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['type' => 'child', 'slug' => ['slugslug', 'slugger']], 'siteIds' => []])],
                 ],
                 '[EntryInterface]',
+            ],
+            [
+                '{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
+            ],
+            [
+                '{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
             ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],
