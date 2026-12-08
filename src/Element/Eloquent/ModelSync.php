@@ -9,6 +9,7 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Keeps {@see EloquentElement}s in step with writes the app makes to their models, without the models opting in.
@@ -51,7 +52,10 @@ class ModelSync
                 return;
             }
 
-            EloquentElement::syncing($model, fn () => Elements::deleteElement($staleElement, hardDelete: true));
+            // Failing the save lets an enclosing transaction roll back the row, rather than it adopting the stale element
+            if (! EloquentElement::syncing($model, fn () => Elements::deleteElement($staleElement, hardDelete: true))) {
+                throw new RuntimeException(sprintf('The %s linked to %s %s couldn’t be deleted for the new row.', $elementType::lowerDisplayName(), class_basename($model), $model->getKey()));
+            }
         });
 
         // `saved` follows creates, updates, and touches from related models, but not an instance's increment() or decrement()

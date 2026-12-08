@@ -116,10 +116,22 @@ class SyncEloquentElementsCommand extends Command
             $deleted = 0;
 
             foreach (array_chunk($links->orphanedElementIds($elementType::newModel()), 100) as $elementIds) {
-                $orphans = new EloquentElementQuery($elementType, modelScopes: false)->id($elementIds)->status(null)->trashed(null)->all();
+                $orphans = new EloquentElementQuery($elementType, modelScopes: false)
+                    ->id($elementIds)
+                    ->status([$elementType::STATUS_ENABLED, $elementType::STATUS_DISABLED, $elementType::STATUS_ARCHIVED])
+                    ->trashed(null)
+                    ->all();
 
                 foreach ($orphans as $element) {
-                    if ($elements->deleteElement($element, hardDelete: true)) {
+                    $model = $element->getModel();
+
+                    // The row came back since it was found missing
+                    if ($model->exists) {
+                        continue;
+                    }
+
+                    // Without its row, deleting the element must not delete a model that takes its key meanwhile
+                    if (EloquentElement::syncing($model, fn () => $elements->deleteElement($element, hardDelete: true))) {
                         $deleted++;
                     } else {
                         $failed++;

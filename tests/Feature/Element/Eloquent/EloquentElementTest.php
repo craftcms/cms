@@ -11,7 +11,9 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Eloquent\EloquentElement;
 use CraftCms\Cms\Element\Eloquent\EloquentElements;
+use CraftCms\Cms\Element\Eloquent\ModelLinks;
 use CraftCms\Cms\Element\Eloquent\ModelTrashBehavior;
+use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -327,6 +329,57 @@ it('gives a new row that reuses a deleted row’s key an element of its own', fu
     expect($newElementId)->not->toBe($goneElementId)
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse()
         ->and(CustomerElement::findForModel($new)->id)->toBe($newElementId);
+});
+
+it('deletes archived elements whose model rows are gone', function () {
+    $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    $elementId = CustomerElement::findForModel($customer)->id;
+    DB::table(Table::ELEMENTS)->where('id', $elementId)->update(['archived' => true]);
+    DB::table('customers')->where('id', $customer->id)->delete();
+
+    artisan('craft:eloquent-elements:sync')->assertSuccessful();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $elementId)->exists())->toBeFalse();
+});
+
+it('leaves an element whose model row comes back while the sync runs', function () {
+    $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    $elementId = CustomerElement::findForModel($customer)->id;
+    $row = (array) DB::table('customers')->where('id', $customer->id)->first();
+    DB::table('customers')->where('id', $customer->id)->delete();
+
+    // The row is inserted again after the sync finds it missing, before its element is loaded
+    app()->instance(ModelLinks::class, new class($row) extends ModelLinks
+    {
+        public function __construct(private readonly array $row) {}
+
+        public function orphanedElementIds(Model $model): array
+        {
+            $elementIds = parent::orphanedElementIds($model);
+            DB::table('customers')->insert($this->row);
+
+            return $elementIds;
+        }
+    });
+
+    artisan('craft:eloquent-elements:sync')->assertSuccessful();
+
+    expect(DB::table('customers')->where('id', $customer->id)->exists())->toBeTrue()
+        ->and(DB::table(Table::ELEMENTS)->where('id', $elementId)->exists())->toBeTrue();
+});
+
+it('fails a new row’s save when the element its key was linked to can’t be deleted', function () {
+    $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
+    $goneElementId = CustomerElement::findForModel($gone)->id;
+    DB::table('customers')->where('id', $gone->id)->delete();
+    Event::listen(ElementDeleting::class, fn (ElementDeleting $event) => $event->isValid = false);
+
+    $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
+    $new->id = $gone->id;
+
+    expect(fn () => $new->save())->toThrow(RuntimeException::class)
+        ->and(app(ModelLinks::class)->elementId($new))->toBe($goneElementId)
+        ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeTrue();
 });
 
 it('writes control panel edits back to the model', function () {
