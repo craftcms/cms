@@ -12,6 +12,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Validation\Rules\UsernameRule;
 use CraftCms\Cms\User\Validation\Rules\UserPasswordRule;
+use CraftCms\Cms\Validation\Rules\SiteIdRule;
 use CraftCms\Cms\Validation\Rules\UniqueCaseInsensitiveRule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +107,7 @@ class UserRules extends ElementRules
             'lastPasswordChangeDate' => ['nullable', 'date'],
             'invalidLoginCount' => ['nullable', 'integer'],
             'photoId' => ['nullable', 'integer'],
-            'affiliatedSiteId' => ['nullable', 'integer'],
+            'affiliatedSiteId' => ['nullable', 'integer', new SiteIdRule(allowDisabled: true)],
             'email' => [
                 'nullable',
                 'string',
