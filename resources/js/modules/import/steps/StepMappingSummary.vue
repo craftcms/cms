@@ -123,6 +123,7 @@
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
   }
 
+  /* stylelint-disable-next-line craft/has-subject-only -- anchored on one table */
   .step-mapping-summary__scroll:has(+ .step-mapping-summary__footer)
     :deep(tbody tr:last-child > *) {
     border-block-end: 0;
@@ -167,6 +168,7 @@
       border-block-start: 1px solid var(--c-table-border-color);
     }
 
+    /* stylelint-disable-next-line craft/has-subject-only -- anchored on one table */
     .step-mapping-summary__scroll:has(+ .step-mapping-summary__footer)
       :deep(tbody tr:last-child) {
       border-block-end: 0;
