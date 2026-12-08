@@ -11,8 +11,11 @@ use CraftCms\Cms\Asset\Import\AssetImporter;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\FieldChangeComparisons;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Import\Enums\ItemPreviewResult;
 use CraftCms\Cms\Import\Import;
+use CraftCms\Cms\Import\ImportPreviews;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -88,6 +91,29 @@ it('imports an asset from a local temp file, deducing the filename and defaultin
     expect($asset)->not->toBeNull()
         ->and($asset->filename)->toBe($expectedFilename)
         ->and($asset->folderId)->toBe($this->rootFolder->id);
+});
+
+it('previews a new asset as one to create, compared with a blank one', function () {
+    $tempFilePath = ($this->makeTempFile)('txt');
+
+    $preview = $this->import->previewItem($this->importer, ['tempFilePath' => $tempFilePath]);
+
+    expect($preview->result)->toBe(ItemPreviewResult::New)
+        ->and($preview->errors)->toBe([])
+        // the title the save would give it
+        ->and(ImportPreviews::itemTitle($preview->element))->toBe(AssetsHelper::filename2Title(pathinfo((string) $tempFilePath, PATHINFO_FILENAME)));
+
+    // the blank asset the preview compares against has no filename
+    $blankData = [];
+    $comparison = app(FieldChangeComparisons::class)->compareElements(
+        $this->importer->prepareNewRootElementForImport($blankData),
+        $preview->element,
+        ['from' => false, 'to' => true],
+        [],
+        info: true,
+    );
+
+    expect(collect($comparison['to']->values)->flatten()->contains(pathinfo((string) $tempFilePath, PATHINFO_BASENAME)))->toBeTrue();
 });
 
 it('uses an explicitly provided filename instead of deriving it from the temp file path', function () {
