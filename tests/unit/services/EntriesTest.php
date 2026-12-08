@@ -15,6 +15,7 @@ use craft\elements\User;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\Queue;
 use craft\services\Entries;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
@@ -219,11 +220,11 @@ class EntriesTest extends TestCase
                 ->where(['elementId' => $child->id, 'siteId' => $siteId])
                 ->scalar();
 
-            Craft::$app->getQueue()->run();
+            $this->_runQueue();
             self::assertSame('pages/parent/child', $childUri());
 
             $this->entries->moveEntryToSection(Entry::find()->id($parent->id)->one(), $channel);
-            Craft::$app->getQueue()->run();
+            $this->_runQueue();
 
             /** @var Entry $movedChild */
             $movedChild = Entry::find()->id($child->id)->one();
@@ -233,6 +234,13 @@ class EntriesTest extends TestCase
             $this->entries->deleteSection($structureSection);
             $this->entries->deleteSection($channel);
         }
+    }
+
+    private function _runQueue(): void
+    {
+        /** @var Queue $queue */
+        $queue = Craft::$app->getQueue();
+        $queue->run();
     }
 
     private function _makeSection(string $handle, string $type, EntryType $entryType, int $siteId, ?string $uriFormat = null): Section
