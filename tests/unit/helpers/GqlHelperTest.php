@@ -185,7 +185,8 @@ class GqlHelperTest extends TestCase
                 ],
                 'entity-two',
                 ['read', 'write', 'observe'],
-            ], [
+            ],
+            [
                 [
                     'entity-one:read',
                     'entity-two:read',
@@ -269,7 +270,8 @@ class GqlHelperTest extends TestCase
                 [
                     'usergroups' => ['everyone', 'otherGroup'],
                 ],
-            ], [
+            ],
+            [
                 [
                     'usergroups.everyone:read',
                     'usergroups.otherGroup:write',
@@ -307,7 +309,7 @@ class GqlHelperTest extends TestCase
     #[DataProvider('isIntrospectionQueryDataProvider')]
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {
-        self::assertEquals($expected, Gql::isIntrospectionQuery($query));
+        self::assertSame($expected, Gql::isIntrospectionQuery($query));
     }
 
     public static function isIntrospectionQueryDataProvider(): array

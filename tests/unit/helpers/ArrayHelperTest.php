@@ -330,9 +330,9 @@ class ArrayHelperTest extends TestCase
     public function testFirstKey(): void
     {
         self::assertNull(ArrayHelper::firstKey([]));
-        self::assertEquals(0, ArrayHelper::firstKey([1]));
-        self::assertEquals(5, ArrayHelper::firstKey([5 => 'value']));
-        self::assertEquals('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
+        self::assertSame(0, ArrayHelper::firstKey([1]));
+        self::assertSame(5, ArrayHelper::firstKey([5 => 'value']));
+        self::assertSame('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
     }
 
     #[DataProvider('firstValueDataProvider')]
@@ -404,7 +404,8 @@ class ArrayHelperTest extends TestCase
 
         return [
             [[], null],
-            [[], null], [[1, 2, 3], [1, 2, 3]],
+            [[], null],
+            [[1, 2, 3], [1, 2, 3]],
             [['prop1' => '11', 'prop2' => '22', 'prop3' => ['subProp' => 'value']], $stdClass],
             [['foo', 'bar, baz'], 'foo, bar\, baz', ''],
         ];
