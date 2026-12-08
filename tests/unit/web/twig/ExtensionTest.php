@@ -2159,7 +2159,7 @@ EOL;
         string $renderString,
         array $variables = [],
         string $templateMode = View::TEMPLATE_MODE_SITE,
-    ) {
+    ): void {
         $result = $this->view->renderString($renderString, $variables, $templateMode);
         self::assertSame(
             $expectedString,
