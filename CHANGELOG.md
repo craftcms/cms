@@ -58,7 +58,7 @@
 - Fixed a bug where `craft:users:set-password` could set an empty password when `deferPublicRegistrationPassword` was enabled. ([#21494](https://github.com/craftcms/cms/pull/21494))
 - Fixed the Yii adapter’s `craft\elements\User::EVENT_BEFORE_AUTHENTICATE` events so they include the user as `sender` and work with passkeys. ([#21395](https://github.com/craftcms/cms/pull/21395))
 - Fixed a bug where SQLite backups were missing data from some tables. ([#21383](https://github.com/craftcms/cms/pull/21383))
-- Fixed a bug where element queries on SQLite didn’t match numbers or booleans stored by custom fields with a text database type.
+- Fixed a bug where element queries on SQLite didn’t match numbers or booleans stored by custom fields with a text database type. ([#21514](https://github.com/craftcms/cms/pull/21514))
 - Fixed a bug where `{schema}` in custom database backup and restore commands wasn’t empty for non-PostgreSQL connections. ([#21400](https://github.com/craftcms/cms/pull/21400))
 - Fixed a bug where project config diffs could cut off or repeat context lines. ([#21389](https://github.com/craftcms/cms/pull/21389))
 - Fixed a bug where rebuilding the project config could reorder user groups’ permissions, leaving pending changes. ([#21463](https://github.com/craftcms/cms/pull/21463))
