@@ -126,7 +126,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
