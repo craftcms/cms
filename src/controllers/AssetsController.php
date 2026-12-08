@@ -92,7 +92,7 @@ class AssetsController extends Controller
      * @return Response
      * @since 4.4.0
      */
-    public function actionIndex(string $defaultSource = null)
+    public function actionIndex(?string $defaultSource = null)
     {
         $this->requireCpRequest();
 

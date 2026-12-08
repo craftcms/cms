@@ -63,7 +63,7 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     /**
      * @inheritdoc
      */
-    public function normalizeValue(mixed $value, ElementInterface $element = null): mixed
+    public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         if ($value instanceof CountryModel) {
             return $value;

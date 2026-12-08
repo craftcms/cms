@@ -992,7 +992,7 @@ class Elements extends Component
      * Defaults to the current site.
      * @return T|null The matching element, or `null`.
      */
-    public function getElementById(int $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    public function getElementById(int $elementId, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         return $this->_elementById('id', $elementId, $elementType, $siteId, $criteria);
     }
@@ -1012,7 +1012,7 @@ class Elements extends Component
      * @return T|null The matching element, or `null`.
      * @since 3.5.13
      */
-    public function getElementByUid(string $uid, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    public function getElementByUid(string $uid, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         return $this->_elementById('uid', $uid, $elementType, $siteId, $criteria);
     }
@@ -1028,7 +1028,7 @@ class Elements extends Component
      * Defaults to the current site.
      * @return T|null The matching element, or `null`.
      */
-    private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         if (!$elementId) {
             return null;
@@ -1767,7 +1767,7 @@ class Elements extends Component
      * propagated to all supported sites, except the one they were queried in.
      * @since 3.2.0
      */
-    public function propagateElements(ElementQueryInterface $query, array|int $siteIds = null, bool $continueOnError = false): void
+    public function propagateElements(ElementQueryInterface $query, array|int|null $siteIds = null, bool $continueOnError = false): void
     {
         /** @var ElementQuery $query */
         // Fire a 'beforePropagateElements' event

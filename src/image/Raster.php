@@ -221,7 +221,7 @@ class Raster extends Image
     /**
      * @inheritdoc
      */
-    public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = null): self
+    public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $width = $this->getWidth();
@@ -254,7 +254,7 @@ class Raster extends Image
      * @return Raster
      * @since 4.4.0
      */
-    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, string $fill = null, string|array $position = 'center-center', bool $upscale = null): static
+    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
         $upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
@@ -518,7 +518,7 @@ class Raster extends Image
      * @return $this Self reference
      * @since 4.4.0
      */
-    public function setFill(string $fill = null): self
+    public function setFill(?string $fill = null): self
     {
         $fill ??= 'transparent';
         if ($fill === 'transparent') {

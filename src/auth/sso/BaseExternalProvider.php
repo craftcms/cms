@@ -315,7 +315,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * @param string|null $defaultClass
      * @throws \yii\base\InvalidConfigException
      */
-    protected function normalizeCallback(mixed $callback, string $defaultClass = null): ?callable
+    protected function normalizeCallback(mixed $callback, ?string $defaultClass = null): ?callable
     {
         if (is_callable($callback)) {
             return $callback;

@@ -72,7 +72,7 @@ class AffiliatedSiteField extends BaseNativeField
     /**
      * @inheritdoc
      */
-    protected function instructions(ElementInterface $element = null, bool $static = false): ?string
+    protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Determines which site the user will receive emails from, when sent via the control panel.');
     }
