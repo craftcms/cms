@@ -240,7 +240,7 @@
 - Fixed a bug where the Delete actions in element indexes and nested element fields didn’t show deletion blockers. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
-- Fixed a bug where saving or deleting an Eloquent element in its editor redirected to the dashboard instead of the element type’s index.
+- Fixed a bug where saving or deleting an Eloquent element in its editor redirected to the dashboard instead of the element type’s index. ([#21571](https://github.com/craftcms/cms/pull/21571))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
