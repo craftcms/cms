@@ -70,7 +70,18 @@ class MoveEntryToSectionTest extends TestCase
         parent::_after();
     }
 
-    public function testEveryTargetSiteGetsNewUriFormat(): void
+    public static function moveDataProvider(): array
+    {
+        return [
+            'default' => [false],
+            'archived entry' => [true],
+        ];
+    }
+
+    /**
+     * @dataProvider moveDataProvider
+     */
+    public function testEveryTargetSiteGetsNewUriFormat(bool $archived): void
     {
         $primarySiteId = $this->_primarySiteId();
         $otherSiteId = $this->_otherSiteId();
@@ -94,15 +105,24 @@ class MoveEntryToSectionTest extends TestCase
             'siteId' => $otherSiteId,
         ]);
 
+        if ($archived) {
+            Db::update(Table::ELEMENTS, ['archived' => true], ['id' => $entry->id]);
+        }
+
         self::assertSame([
             $primarySiteId => 'old-a/moving',
             $otherSiteId => 'old-b/moving',
         ], $this->_uris($entry->id));
 
-        Craft::$app->getEntries()->moveEntryToSection(
-            Craft::$app->getEntries()->getEntryById($entry->id, $primarySiteId),
-            $targetSection,
-        );
+        $entry = Entry::find()
+            ->id($entry->id)
+            ->siteId($primarySiteId)
+            ->status(null)
+            ->archived($archived)
+            ->one();
+        self::assertNotNull($entry);
+
+        Craft::$app->getEntries()->moveEntryToSection($entry, $targetSection);
 
         self::assertSame([
             $primarySiteId => 'new-a/moving',

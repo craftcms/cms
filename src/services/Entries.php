@@ -2285,15 +2285,17 @@ SQL)->execute();
                 }
 
                 // Give the entry’s other sites the new section’s URI formats, without propagating its content
-                $localizedQuery = Entry::find()
+                // (Load them on this connection, so they see the uncommitted section change.)
+                $localizedEntries = Entry::find()
                     ->id($entry->id)
                     ->siteId(['not', $entry->siteId])
                     ->drafts($entry->getIsDraft())
                     ->provisionalDrafts($entry->isProvisionalDraft)
-                    ->status(null);
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
 
-                foreach (Db::each($localizedQuery) as $localized) {
-                    /** @var Entry $localized */
+                foreach ($localizedEntries as $localized) {
                     $elementsService->updateElementSlugAndUri($localized, false, false);
                 }
 
