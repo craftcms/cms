@@ -58,25 +58,36 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        if ($this->operator === self::OPERATOR_NOT_EMPTY) {
-            $fieldIds = $this->addressFields()->pluck('id');
-        } elseif ($this->operator === self::OPERATOR_EMPTY) {
-            $fieldIds = false;
-        } else {
-            $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
-        }
+        // Filter the column directly rather than with AddressQuery::applyFieldId(), which joins the
+        // elements_owners table, where user addresses have no rows.
+        $column = AddressQuery::getFieldIdColumn();
 
-        if ($this->operator === self::OPERATOR_NOT_IN && $fieldIds !== null) {
-            // Addresses outside any field aren’t in the selected fields either.
-            $query->where(function (Builder $query) use ($fieldIds, $elementQuery) {
-                AddressQuery::applyFieldId($query, $fieldIds, $elementQuery);
-                $query->orWhereNull(AddressQuery::getFieldIdColumn());
-            });
+        if ($this->operator === self::OPERATOR_NOT_EMPTY) {
+            $query->whereIn($column, $this->addressFields()->pluck('id'));
 
             return;
         }
 
-        AddressQuery::applyFieldId($query, $fieldIds, $elementQuery);
+        if ($this->operator === self::OPERATOR_EMPTY) {
+            $query->whereNull($column);
+
+            return;
+        }
+
+        $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
+
+        if ($fieldIds === null) {
+            return;
+        }
+
+        if ($this->operator === self::OPERATOR_NOT_IN) {
+            // Addresses outside any field aren’t in the selected fields either.
+            $query->where(fn (Builder $query) => $query->whereIn($column, $fieldIds)->orWhereNull($column));
+
+            return;
+        }
+
+        $query->whereIn($column, $fieldIds);
     }
 
     public function matchElement(ElementInterface $element): bool
