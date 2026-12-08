@@ -10,7 +10,10 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
+use craft\errors\GqlException;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Component;
+use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
 
 /**
@@ -36,6 +39,32 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
+            // Drop any query builder keys (`where`, `join`, `select`, etc.) before configuring the
+            // query, so relation arguments can’t set raw SQL on it. Element index requests in
+            // `craft\controllers\ElementIndexesController` cleanse their criteria the same way.
+            // `orderBy` is a supported argument here (e.g. with `limit`), so it’s kept if it passes
+            // the same check as `ArgumentManager::prepareArguments()`.
+            $orderBy = $criteria['orderBy'] ?? null;
+            $criteria = Component::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
+
+            if ($orderBy !== null && $orderBy !== '') {
+                if (!is_string($orderBy)) {
+                    throw new GqlException('Illegal value for `orderBy` argument.');
+                }
+                foreach (StringHelper::split($orderBy) as $chunk) {
+                    if (in_array(strtolower($chunk), ['rand()', 'random()'], true)) {
+                        continue;
+                    }
+                    if (
+                        StringHelper::containsAny($orderBy, ['(', ')']) ||
+                        !preg_match('/^\w+(\.\w+)?( (asc|desc))?$/i', $chunk)
+                    ) {
+                        throw new GqlException('Illegal value for `orderBy` argument.');
+                    }
+                }
+                $criteria['orderBy'] = $orderBy;
+            }
+
             /** @var ElementQuery $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
