@@ -39,6 +39,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Tests\TestClasses\Release\DraftableReleaseElement;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleasePermissions;
+use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -56,6 +57,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Workbench\App\Workflow\AutomaticApprovalStage;
 
 use function Pest\Laravel\actingAs;
 
@@ -592,6 +594,76 @@ it('checks readiness without saving the draft or changing its content and dates'
         ->and($draftAfterReadinessCheck->slug)->toBe($savedDraft->slug)
         ->and($draftAfterReadinessCheck->postDate->equalTo($savedPostDate))->toBeTrue()
         ->and($draftAfterReadinessCheck->dateUpdated->equalTo($savedDateUpdated))->toBeTrue();
+});
+
+it('warns about links to disabled content only when it isn’t in the same release', function () {
+    $disabledCanonical = EntryModel::factory()->createElement(['title' => 'Disabled original']);
+    $disabledCanonical->enabled = false;
+    expect(Elements::saveElement($disabledCanonical))->toBeTrue();
+    $disabledDraft = releaseDraft($disabledCanonical, 'Disabled change', $this->actor);
+    $sameReleaseLink = releaseDraft(EntryModel::factory()->createElement(['title' => 'Linked inside']), 'Linked inside change', $this->actor);
+    $otherReleaseLink = releaseDraft(EntryModel::factory()->createElement(['title' => 'Linked outside']), 'Linked outside change', $this->actor);
+
+    $field = Field::factory()->create(['handle' => 'related', 'type' => PlainText::class]);
+    foreach ([$sameReleaseLink, $otherReleaseLink] as $source) {
+        DB::table(Table::RELATIONS)->insert([
+            'fieldId' => $field->id,
+            'sourceId' => $source->id,
+            'targetId' => $disabledCanonical->id,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => Str::uuid()->toString(),
+        ]);
+    }
+
+    $release = ReleaseQueryFixture::create([$disabledDraft, $sameReleaseLink]);
+    $otherRelease = ReleaseQueryFixture::create([$otherReleaseLink]);
+    $warning = 'This draft links to unpublished content that is not part of the release.';
+    $readiness = $this->releases->checkReadinessOfMany([$release, $otherRelease], $this->actor);
+    $warningsFor = fn (Release $release, EntryElement $draft): array => $readiness[$release->id]->itemWarnings[$release->items()->where('draftId', $draft->draftId)->value('id')] ?? [];
+
+    expect($warningsFor($release, $sameReleaseLink))->not->toContain($warning)
+        ->and($warningsFor($otherRelease, $otherReleaseLink))->toContain($warning);
+});
+
+it('checks readiness for drafts in a workflow section with the same number of queries however many there are', function () {
+    $workflow = Workflow::query()->create([
+        'name' => 'Automatic approval',
+        'uid' => Str::uuid7()->toString(),
+        'stages' => [[
+            'uid' => Str::uuid7()->toString(),
+            'name' => 'Automatic approval',
+            'type' => AutomaticApprovalStage::class,
+            'settings' => [],
+        ]],
+    ]);
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['workflowId' => $workflow->id]);
+    $workflowDraft = fn (): EntryElement => releaseDraft(
+        EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Workflow original']),
+        'Workflow change',
+        $this->actor,
+    );
+    $release = ReleaseQueryFixture::create([$workflowDraft()]);
+    $queryCount = function () use ($release): int {
+        Sections::refreshSections();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $readiness = $this->releases->checkReadiness($release, $this->actor);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($readiness->itemErrors)->each->toContain('The draft must complete its approval workflow before it can be added or published.');
+
+        return $count;
+    };
+    $count = $queryCount();
+
+    foreach (range(1, 3) as $i) {
+        $release->items()->create(['draftId' => ($draft = $workflowDraft())->draftId, 'canonicalId' => $draft->getCanonicalId()]);
+    }
+
+    expect($queryCount())->toBe($count);
 });
 
 it('reports each readiness issue once for a draft in several sites', function () {
