@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\ProjectConfig\Events\ChangesApplied;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\Events\ItemAdded;
@@ -105,6 +106,19 @@ test('rebuild ignores readonly', function () {
     $projectConfig->rebuild();
 
     $projectConfig->readOnly = $readOnly;
+});
+
+it('keeps the public GraphQL token settings when rebuilding without a public schema', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, ['enabled' => true, 'expiryDate' => 1798731000]);
+    $projectConfig->saveModifiedConfigData();
+    DB::table(Table::GQLSCHEMAS)->where('isPublic', true)->delete();
+    Cms::config()->allowAdminChanges = false;
+    app()->forgetInstance(Gql::class);
+
+    $projectConfig->rebuild();
+
+    expect($projectConfig->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN))->toBe(['enabled' => true, 'expiryDate' => 1798731000]);
 });
 
 it('normalizes custom source conditions when rebuilding unless they depend on missing classes', function () {

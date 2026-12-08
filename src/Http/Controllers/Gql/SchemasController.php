@@ -146,7 +146,7 @@ readonly class SchemasController extends GqlController
         $token->enabled = (bool) $request->input('enabled');
 
         if ($request->has('expiryDate')) {
-            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate')) ?: null;
+            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate'), assumeSystemTimeZone: true) ?: null;
         }
 
         if (! $this->gql->saveToken($token)) {

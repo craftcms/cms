@@ -435,6 +435,18 @@ describe('Password validation', function () {
 
         expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
     });
+
+    test('newPassword is still required in SCENARIO_PASSWORD when deferPublicRegistrationPassword is enabled', function () {
+        Cms::config()->users->deferPublicRegistrationPassword = true;
+
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+        $user->newPassword = '';
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
+    });
 });
 
 describe('URL injection prevention', function () {
