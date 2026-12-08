@@ -92,17 +92,24 @@ class ElementsTest extends TestCase
 
                 public function getSelfReferencingAttribute(): string
                 {
-                    return "Self: {entry:{$this->owner->id}:selfReferencingAttribute}";
+                    return "Self: {$this->refTag('selfReferencingAttribute')}";
                 }
 
                 public function getLoopA(): string
                 {
-                    return "A {entry:{$this->owner->id}:loopB}";
+                    return "A {$this->refTag('loopB')}";
                 }
 
                 public function getLoopB(): string
                 {
-                    return "B {entry:{$this->owner->id}:loopA || loop}";
+                    return "B {$this->refTag('loopA || loop')}";
+                }
+
+                private function refTag(string $attribute): string
+                {
+                    /** @var Entry $entry */
+                    $entry = $this->owner;
+                    return "{entry:$entry->id:$attribute}";
                 }
             };
         };
