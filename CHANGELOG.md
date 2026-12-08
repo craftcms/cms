@@ -162,6 +162,8 @@
 - Fixed a bug where users’ Affiliated Site field wasn’t saved. ([#21512](https://github.com/craftcms/cms/pull/21512))
 - Fixed a bug where non-ASCII characters were garbled in inputs rendered by Craft 5 plugins and field layout elements, including Craft 5 entry title fields. ([#21510](https://github.com/craftcms/cms/issues/21510), [#21513](https://github.com/craftcms/cms/pull/21513))
 - Fixed a bug where text and number condition rules with an unknown operator filtered out every element or caused an error, rather than being ignored. ([#21516](https://github.com/craftcms/cms/pull/21516))
+- Fixed a bug where `{entry:section/slug}` reference tags, and the `ref` entry and category query params, found nothing when given several `section/slug` refs.
+- Fixed an error that occurred when querying categories by a `group/slug` ref.
 
 ## 6.0.0-beta.3 - 2026-12-01
 
