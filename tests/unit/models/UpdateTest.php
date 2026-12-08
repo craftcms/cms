@@ -25,6 +25,7 @@ class UpdateTest extends TestCase
     {
         $update = new Update([
             'packageName' => 'craftcms/cms',
+            // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (raw release data, as sent by the API and request)
             'releases' => [
                 ['version' => '5.99.0', 'critical' => true, 'notes' => 'Notes'],
             ],
@@ -41,6 +42,7 @@ class UpdateTest extends TestCase
     {
         $update = new Update([
             'packageName' => 'craftcms/cms',
+            // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (raw release data, as sent by the API and request)
             'releases' => Json::encode([
                 ['version' => '5.99.0'],
             ]),
@@ -56,6 +58,7 @@ class UpdateTest extends TestCase
     public function testReleaseBehaviorsAndEventHandlersAreRemoved(mixed $releases): void
     {
         $updates = new Updates([
+            // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (raw release data, as sent by the API and request)
             'cms' => [
                 'packageName' => 'craftcms/cms',
                 'releases' => $releases,
