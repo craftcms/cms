@@ -1034,6 +1034,11 @@ class Asset extends Element
             ],
         ];
 
+        // Only show volumes in the sites they're available in
+        if (!$folder->parentId && $folder->volumeId !== null && $volume->sites !== '*') {
+            $source['sites'] = $volume->getSiteIds();
+        }
+
         if ($user && !$user->can("viewPeerAssets:$volume->uid")) {
             $source['criteria']['uploaderId'] = $user->id;
         }
@@ -1633,9 +1638,10 @@ class Asset extends Element
      */
     public function getSupportedSites(): array
     {
-        $siteIds = parent::getSupportedSites();
+        $volume = $this->getVolume();
+        $siteIds = array_values(array_intersect(parent::getSupportedSites(), $volume->getSiteIds()));
 
-        if ($this->getVolume()->propagationMethod !== PropagationMethod::Custom) {
+        if ($volume->propagationMethod !== PropagationMethod::Custom) {
             return $siteIds;
         }
 

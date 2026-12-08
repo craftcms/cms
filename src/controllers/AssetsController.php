@@ -341,6 +341,13 @@ class AssetsController extends Controller
             $asset->siteId = $siteId;
         }
 
+        // Make sure the target volume is available in that site
+        $targetVolume = ($originalFolder ?? $folder)->getVolume();
+        $assetSiteId = $asset->siteId ?? Craft::$app->getSites()->getCurrentSite()->id;
+        if (!in_array($assetSiteId, $targetVolume->getSiteIds())) {
+            throw new BadRequestHttpException("The volume “{$targetVolume->name}” isn’t available in site $assetSiteId.");
+        }
+
         if (isset($originalFilename)) {
             $asset->title = Assets::filename2Title(pathinfo($originalFilename, PATHINFO_FILENAME));
         }

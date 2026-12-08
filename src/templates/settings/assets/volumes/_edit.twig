@@ -90,13 +90,30 @@
 {% if craft.app.getIsMultiSite() %}
     <hr>
 
+    {{ forms.checkboxSelectField({
+        label: 'Sites'|t('app'),
+        instructions: 'Choose which sites this volume should be available in.'|t('app'),
+        warning: volume.id ? 'Changing this may result in data loss.'|t('app'),
+        id: 'sites',
+        name: 'sites',
+        options: craft.app.sites.getAllSites(true)|map(site => {
+            label: site.name|t('site'),
+            value: site.id,
+        }),
+        values: volume.sites,
+        showAllOption: true,
+        errors: volume.getErrors('sites'),
+        data: {'error-key': 'sites'},
+        disabled: readOnly,
+    }) }}
+
     {{ forms.selectField({
         label: 'Propagation Method'|t('app'),
-        instructions: 'Which sites should assets in this volume be saved to?'|t('app'),
+        instructions: 'Of the enabled sites above, which sites should assets in this volume be saved to?'|t('app'),
         id: 'propagationMethod',
         name: 'propagationMethod',
         options: [
-            { value: 'all', label: 'Save assets to all sites'|t('app') },
+            { value: 'all', label: 'Save assets to all sites enabled for this volume'|t('app') },
             { value: 'custom', label: 'Let each asset choose which sites it should be saved to'|t('app') },
         ],
         value: volume.propagationMethod.value,

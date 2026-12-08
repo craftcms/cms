@@ -196,6 +196,7 @@ class VolumesController extends Controller
             'altTranslationKeyFormat' => $this->request->getBodyParam('altTranslationKeyFormat'),
             'propagationMethod' => PropagationMethod::tryFrom($this->request->getBodyParam('propagationMethod') ?? '')
                 ?? $oldVolume->propagationMethod ?? PropagationMethod::Custom,
+            'sites' => $this->request->getBodyParam('sites', $oldVolume->sites ?? '*'),
         ]);
 
         // Set the field layout

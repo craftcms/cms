@@ -29,6 +29,7 @@ use yii2tech\ar\softdelete\SoftDeleteBehavior;
  * @property string $altTranslationMethod
  * @property string|null $altTranslationKeyFormat
  * @property string $propagationMethod Propagation method
+ * @property int[]|null $sites The IDs of the sites the volume is available in, or `null` for all sites
  * @property int $sortOrder Sort order
  * @property FieldLayout $fieldLayout Field layout
  * @mixin SoftDeleteBehavior
