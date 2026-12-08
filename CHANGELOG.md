@@ -174,6 +174,7 @@
 - Fixed a bug where existing assets could be saved with titles longer than 255 characters, or with emoji on databases that don’t support them. ([#21531](https://github.com/craftcms/cms/pull/21531))
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
 - Fixed a bug where release screens listed a multi-site draft’s warnings and validation errors once per site. ([#21541](https://github.com/craftcms/cms/pull/21541))
+- Fixed a bug where Link fields’ entry and asset pickers could get their sources as an object instead of a list. ([#21553](https://github.com/craftcms/cms/pull/21553))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
