@@ -35,6 +35,23 @@
 - Added `CraftCms\Cms\Deprecator\Deprecator::logTwigDeprecation()`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- `CraftCms\Cms\Utility\Utility::contentHtml()` is no longer abstract. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Nodes\Button`, `Card`, and `Form`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Nodes\Concerns\HasLayout`, used by `CraftCms\Cms\Ui\Nodes\Group`, `Card`, and `Form`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Enums\Alignment`, `Direction`, and `Spacing`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Contracts\FieldGridItem`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Ui::gap()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Controls\Control::reloadsScreen()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Nodes\Callout::allowHtml()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Nodes\Table::spacing()` and `fixedLayout()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- `CraftCms\Cms\Ui\Nodes\Table` rows can now have `actions` cells, which show buttons that post to a URL. An action’s `context`, such as its row’s title, follows its label in the button’s accessible name. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Cp\Enums\TableSpacing`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- `CraftCms\Cms\Ui\Controls\Choice` checkbox options can now have `info`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- `CraftCms\Cms\Ui\Nodes\Group` nodes without a label no longer render a fieldset. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Labelled `CraftCms\Cms\Ui\Nodes\Group` nodes now render under a heading rather than as a fieldset, unless `fieldset()` is called. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Added `CraftCms\Cms\Ui\Nodes\Group::fieldset()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `CraftCms\Cms\Shared\Enums\Color::tryFromStatus()`. `CraftCms\Cms\Cp\Html\StatusHtml::indicatorFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
@@ -260,23 +277,6 @@
 - Added `CraftCms\Cms\Http\Events\LazySessionSaved`. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Craft.Grid::queueRefreshCols()`. ([#21062](https://github.com/craftcms/cms/pull/21062))
 - Added `CraftCms\Cms\Ui\Controls\Number::locale()`. ([#21080](https://github.com/craftcms/cms/issues/21080), [#21107](https://github.com/craftcms/cms/pull/21107))
-- Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`.
-- Added `CraftCms\Cms\Utility\UtilityForm`.
-- `CraftCms\Cms\Utility\Utility::contentHtml()` is no longer abstract.
-- Added `CraftCms\Cms\Ui\Nodes\Button`, `Card`, and `Form`.
-- Added `CraftCms\Cms\Ui\Nodes\Concerns\HasLayout`, used by `CraftCms\Cms\Ui\Nodes\Group`, `Card`, and `Form`.
-- Added `CraftCms\Cms\Ui\Enums\Alignment`, `Direction`, and `Spacing`.
-- Added `CraftCms\Cms\Ui\Contracts\FieldGridItem`.
-- Added `CraftCms\Cms\Ui\Ui::gap()`.
-- Added `CraftCms\Cms\Ui\Controls\Control::reloadsScreen()`.
-- Added `CraftCms\Cms\Ui\Nodes\Callout::allowHtml()`.
-- Added `CraftCms\Cms\Ui\Nodes\Table::spacing()` and `fixedLayout()`.
-- `CraftCms\Cms\Ui\Nodes\Table` rows can now have `actions` cells, which show buttons that post to a URL. An action’s `context`, such as its row’s title, follows its label in the button’s accessible name.
-- Added `CraftCms\Cms\Cp\Enums\TableSpacing`.
-- `CraftCms\Cms\Ui\Controls\Choice` checkbox options can now have `info`.
-- `CraftCms\Cms\Ui\Nodes\Group` nodes without a label no longer render a fieldset.
-- Labelled `CraftCms\Cms\Ui\Nodes\Group` nodes now render under a heading rather than as a fieldset, unless `fieldset()` is called.
-- Added `CraftCms\Cms\Ui\Nodes\Group::fieldset()`.
 - `CraftCms\Cms\Queue\BatchedJob` subclasses can now process items from any data source by overriding `loadData()`. ([#21164](https://github.com/craftcms/cms/pull/21164))
 - Added `CraftCms\Cms\Queue\ArrayBatcher`. ([#21164](https://github.com/craftcms/cms/pull/21164))
 - Added `CraftCms\Cms\Queue\BatchedJob::data()` and `loadData()`. ([#21164](https://github.com/craftcms/cms/pull/21164))
