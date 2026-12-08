@@ -327,7 +327,7 @@ class ElementSerializerTest extends TestCase
     }
 
     /**
-     * @param \craft\fields\Lightswitch[]|\crafttests\unit\mcp\McpOutputTestField[] $fields
+     * @param array<\craft\fields\Lightswitch|\crafttests\unit\mcp\McpOutputTestField> $fields
      */
     private function element(array $fields, array $values): Entry
     {
