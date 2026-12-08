@@ -49,7 +49,11 @@ readonly class LoginController extends AuthenticationController
 
         // should we be showing the 2FA form?
         if ($request->input('verify')) {
-            return redirect()->action([TwoFactorAuthenticationController::class, 'showForm']);
+            $params = array_filter(['returnUrl' => $request->query('returnUrl')]);
+
+            return redirect($request->isCpRequest()
+                ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+                : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
         }
 
         $oauthLoginButtons = array_map(

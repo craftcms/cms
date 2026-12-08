@@ -180,6 +180,9 @@
 - Fixed a bug where the command palette didn’t offer to schedule failed releases. ([#21547](https://github.com/craftcms/cms/pull/21547))
 - Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21550](https://github.com/craftcms/cms/pull/21550))
 - Fixed bugs where entry and address “Field” condition rules listed the wrong elements. ([#21539](https://github.com/craftcms/cms/pull/21539))
+- Fixed an error that occurred when loading the two-step verification page in a browser. ([#21552](https://github.com/craftcms/cms/pull/21552))
+- Fixed a bug where people weren’t returned to the page they came from after front-end two-step verification. ([#21552](https://github.com/craftcms/cms/pull/21552))
+- Fixed a bug where front-end sign-in pages without a site template exposed the control panel URL. ([#21552](https://github.com/craftcms/cms/pull/21552))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
