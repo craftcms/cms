@@ -63,7 +63,7 @@
 - Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
 - Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerabilities. (GHSA-2x6c-x5p4-57vh, GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
