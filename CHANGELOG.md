@@ -240,7 +240,7 @@
 - Fixed a bug where the Delete actions in element indexes and nested element fields didn’t show deletion blockers. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
-- Fixed an error that occurred when getting the HSL values of gray colors.
+- Fixed an error that occurred when getting the HSL values of gray colors. ([#21570](https://github.com/craftcms/cms/pull/21570))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
