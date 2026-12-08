@@ -34,6 +34,7 @@
 - Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
 - Fixed a bug where exporting no elements as XLSX produced an empty file rather than a workbook. ([#21522](https://github.com/craftcms/cms/pull/21522))
 - Fixed a bug where moving an entry out of a Structure section didn’t update its children’s URIs. ([#21526](https://github.com/craftcms/cms/pull/21526))
+- Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored.
 
 ## 5.12.5 - 2026-12-01
 

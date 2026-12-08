@@ -10,6 +10,7 @@ namespace crafttests\unit\gql;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
+use craft\elements\db\ElementRelationParamParser;
 use craft\elements\Entry;
 use craft\elements\Tag;
 use craft\elements\User;
@@ -25,14 +26,25 @@ use craft\gql\handlers\RelatedUsers;
 use craft\models\GqlSchema;
 use craft\services\Gql;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use Exception;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use yii\base\Event;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 class ArgumentHandlerTest extends TestCase
 {
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
+
     /**
      * Test whether it's possible to modify fields
      *
@@ -105,6 +117,35 @@ class ArgumentHandlerTest extends TestCase
         $arguments = $argumentManager->prepareArguments($arguments);
 
         self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+    }
+
+    /**
+     * Test whether `relatedViaSite` narrows relation criteria to the given sites.
+     */
+    public function testRelatedViaSite(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[4]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $relatedTo = fn(array $sites) => ElementRelationParamParser::normalizeRelatedToParam(
+            $argumentManager->prepareArguments([
+                'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
+            ])['relatedTo'],
+        );
+
+        $sitesService = Craft::$app->getSites();
+        $expectedSiteIds = [
+            $sitesService->getSiteByHandle('testSite3')->id,
+            $sitesService->getSiteByHandle('testSite1')->id,
+        ];
+
+        self::assertSame($expectedSiteIds, $relatedTo(['testSite3', 'testSite1'])[1]['sourceSite']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid site: nope');
+        $relatedTo(['nope']);
     }
 
     public function relationArgumentHandlerProvider(): array

@@ -14,7 +14,6 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\fields\BaseRelationField;
 use craft\fields\Matrix;
-use craft\helpers\ArrayHelper;
 use craft\helpers\StringHelper;
 use craft\models\Site;
 use Illuminate\Support\Collection;
@@ -134,23 +133,26 @@ class ElementRelationParamParser extends BaseObject
             'sourceSite' => $siteId,
         ];
 
-        // Normalize the sourceSite param (should be an ID)
+        // Normalize the sourceSite param (should be an ID or list of IDs)
         if ($relCriteria['sourceSite']) {
-            if (
-                !is_numeric($relCriteria['sourceSite']) &&
-                (!is_array($relCriteria['sourceSite']) || !ArrayHelper::isNumeric($relCriteria['sourceSite']))
-            ) {
-                if ($relCriteria['sourceSite'] instanceof Site) {
-                    $relCriteria['sourceSite'] = $relCriteria['sourceSite']->id;
-                } else {
-                    $site = Craft::$app->getSites()->getSiteByHandle($relCriteria['sourceSite']);
-                    if (!$site) {
-                        // Invalid handle
-                        throw new InvalidArgumentException("Invalid site: {$relCriteria['sourceSite']}");
-                    }
-                    $relCriteria['sourceSite'] = $site->id;
+            $sourceSiteIds = array_map(function(mixed $site) {
+                if ($site instanceof Site) {
+                    return $site->id;
                 }
-            }
+
+                if (is_numeric($site)) {
+                    return $site;
+                }
+
+                $siteModel = Craft::$app->getSites()->getSiteByHandle($site);
+                if (!$siteModel) {
+                    // Invalid handle
+                    throw new InvalidArgumentException("Invalid site: $site");
+                }
+                return $siteModel->id;
+            }, is_array($relCriteria['sourceSite']) ? $relCriteria['sourceSite'] : [$relCriteria['sourceSite']]);
+
+            $relCriteria['sourceSite'] = is_array($relCriteria['sourceSite']) ? $sourceSiteIds : $sourceSiteIds[0];
         }
 
         // Normalize the elements
