@@ -15,6 +15,10 @@
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-6jcf-8f8p-c8c7)
+- The `language` GraphQL element query argument now only matches sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
+- The `localized` GraphQL field now only returns elements from sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
+- Added `craft\gql\handlers\Language`. (GHSA-6jcf-8f8p-c8c7)
 
 ## 5.12.5 - 2026-12-01
 

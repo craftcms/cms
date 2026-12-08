@@ -13,6 +13,7 @@ use craft\errors\GqlException;
 use craft\events\RegisterGqlArgumentHandlersEvent;
 use craft\gql\base\ArgumentHandlerInterface;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\handlers\Language;
 use craft\gql\handlers\RelatedAssets;
 use craft\gql\handlers\RelatedCategories;
 use craft\gql\handlers\RelatedEntries;
@@ -69,6 +70,7 @@ class ArgumentManager extends Component
             'relatedToUsers' => RelatedUsers::class,
             'site' => Site::class,
             'siteId' => SiteId::class,
+            'language' => Language::class,
         ];
 
         // Fire a 'defineGqlArgumentHandlers' event

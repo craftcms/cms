@@ -16,8 +16,11 @@ use craft\gql\base\ElementResolver;
 use craft\gql\base\ObjectType;
 use craft\gql\interfaces\Element as ElementInterface;
 use craft\helpers\ElementHelper;
+use craft\helpers\Gql as GqlHelper;
+use craft\models\Site;
 use craft\services\Gql;
 use GraphQL\Type\Definition\ResolveInfo;
+use Illuminate\Support\Collection;
 
 /**
  * Class Element
@@ -81,6 +84,15 @@ class Element extends ObjectType
 
             $query->siteId($source->siteId);
             return $source->{'get' . ucfirst($fieldName)}($query);
+        }
+
+        if ($fieldName === 'localized') {
+            // Only return the elements for sites the schema can read, whether they were eager-loaded or not
+            $allowedSiteIds = array_flip(array_map(fn(Site $site) => $site->id, GqlHelper::getAllowedSites()));
+            return Collection::make(parent::resolve($source, $arguments, $context, $resolveInfo))
+                ->filter(fn(BaseElementInterface $element) => isset($allowedSiteIds[$element->siteId]))
+                ->values()
+                ->all();
         }
 
         if ($fieldName === 'site') {

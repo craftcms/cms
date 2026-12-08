@@ -146,6 +146,61 @@ class ElementPrevNextTest extends TestCase
     }
 
     /**
+     * `localized` under `prev`/`next` isn't eager-loaded, so it must still only return sites
+     * the active schema can read.
+     */
+    public function testLocalizedUnderNextIsLimitedToAllowedSites(): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $primarySite = $sitesService->getPrimarySite();
+        $otherSite = $sitesService->getSiteByHandle('testSite1');
+        $section = $this->_makeSection('prevNextTestSectionC', $primarySite->id, $otherSite->id);
+
+        try {
+            $this->_makeEntry($section, 'Entry C1', $primarySite->id);
+            $this->_makeEntry($section, 'Entry C2', $primarySite->id);
+
+            $query = '{ entries(section: "prevNextTestSectionC") { id next { id localized { id siteId } } } }';
+
+            // Control: with both sites in scope, `localized` returns the other site's copy.
+            $localized = $this->_queryNextLocalized($query, [
+                "sections.$section->uid:read",
+                "sites.$primarySite->uid:read",
+                "sites.$otherSite->uid:read",
+            ]);
+            self::assertSame([(string)$otherSite->id], array_map(fn(array $element) => (string)$element['siteId'], $localized));
+
+            // With only the primary site in scope, it returns nothing.
+            $localized = $this->_queryNextLocalized($query, [
+                "sections.$section->uid:read",
+                "sites.$primarySite->uid:read",
+            ]);
+            self::assertSame([], $localized);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    /**
+     * Runs `$query` against a schema with the given scope, and returns the first entry’s `next.localized` value.
+     */
+    private function _queryNextLocalized(string $query, array $scope): array
+    {
+        $schema = new GqlSchema([
+            'name' => 'Prev/Next Localized Test Schema',
+            'scope' => $scope,
+        ]);
+
+        Craft::$app->getGql()->setActiveSchema($schema);
+        $response = Craft::$app->getGql()->executeQuery($schema, $query);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertNotNull($response['data']['entries'][0]['next']);
+
+        return $response['data']['entries'][0]['next']['localized'];
+    }
+
+    /**
      * Runs `entries(id: $anchorId) { $field(orderBy: "id asc") { id title sectionHandle } }`
      * against a schema scoped to Section A only, and returns the `$field` value.
      *
@@ -173,7 +228,7 @@ class ElementPrevNextTest extends TestCase
         return $response['data']['entries'][0][$field] ?? null;
     }
 
-    private function _makeSection(string $handle, int $siteId): Section
+    private function _makeSection(string $handle, int ...$siteIds): Section
     {
         $section = new Section();
         $section->name = $handle;
@@ -182,13 +237,11 @@ class ElementPrevNextTest extends TestCase
         $section->enableVersioning = false;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$this->entryType]);
-        $section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => $siteId,
-                'enabledByDefault' => true,
-                'hasUrls' => false,
-            ]),
-        ]);
+        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'enabledByDefault' => true,
+            'hasUrls' => false,
+        ]), $siteIds));
 
         if (!Craft::$app->getEntries()->saveSection($section)) {
             throw new RuntimeException("Could not save section \"$handle\".");
