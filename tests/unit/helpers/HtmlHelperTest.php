@@ -68,7 +68,7 @@ class HtmlHelperTest extends TestCase
         return [
             $info['type'],
             $info['attributes'],
-            array_map([$this, '_normalizeParseTagInfo'], $info['children']),
+            array_map($this->_normalizeParseTagInfo(...), $info['children']),
         ];
     }
 

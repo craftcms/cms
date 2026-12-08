@@ -97,7 +97,7 @@ class Matrix extends InputObjectType
                     ],
                 ];
             },
-            'normalizeValue' => [self::class, 'normalizeValue'],
+            'normalizeValue' => self::normalizeValue(...),
         ]));
     }
 
