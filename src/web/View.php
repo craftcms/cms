@@ -801,7 +801,8 @@ class View extends \yii\web\View
 
         try {
             // Is this the first time we've parsed this template?
-            $cacheKey = md5($template);
+            // (Escaping is compiled into the template, so each escaper strategy needs its own cache key.)
+            $cacheKey = md5($template) . ':' . ($escaperStrategy ?: 'none');
             if (!isset($this->_objectTemplates[$cacheKey])) {
                 // Replace shortcut "{var}"s with "{{object.var}}"s, without affecting normal Twig tags
                 $template = $this->normalizeObjectTemplate($template);
