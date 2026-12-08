@@ -598,8 +598,6 @@ class Fields extends Component
     }
 
     /**
-     * Saves a field.
-     *
      * @param FieldInterface $field The Field to be saved
      * @param bool $runValidation Whether the field should be validated
      * @return bool Whether the field was saved successfully
@@ -716,8 +714,6 @@ class Fields extends Component
     }
 
     /**
-     * Deletes a field.
-     *
      * @param FieldInterface $field The field
      * @return bool Whether the field was deleted successfully
      * @throws Throwable if reasons

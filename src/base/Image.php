@@ -111,8 +111,6 @@ abstract class Image extends BaseObject
     }
 
     /**
-     * Sets the heartbeat callback.
-     *
      * @since 4.0.0
      */
     public function setHeartbeatCallback(?callable $method = null): void

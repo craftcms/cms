@@ -291,9 +291,6 @@ abstract class BaseExternalProvider extends BaseProvider
         );
     }
 
-    /**
-     * Populate a User
-     */
     protected function populateUser(User $user, array $data): User
     {
         // Populate user via callable
@@ -315,8 +312,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * Normalize a callback
-     *
      * @param string|null $defaultClass
      * @throws \yii\base\InvalidConfigException
      */

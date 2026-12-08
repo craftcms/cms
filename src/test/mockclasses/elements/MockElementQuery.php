@@ -70,10 +70,6 @@ class MockElementQuery extends ElementQuery
         return $instance;
     }
 
-    /**
-     * Set the return values.
-     *
-     */
     public function setReturnValues(array $values = []): static
     {
         $this->returnValues = $values;

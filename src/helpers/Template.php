@@ -184,8 +184,6 @@ class Template
     }
 
     /**
-     * Paginates a query.
-     *
      * @since 3.6.0
      */
     public static function paginateQuery(QueryInterface $query): array

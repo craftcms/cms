@@ -640,9 +640,6 @@ class Auth extends Component
         return true;
     }
 
-    /**
-     * Deletes a passkey.
-     */
     public function deletePasskey(User $user, string $uid): void
     {
         WebAuthnRecord::findOne(['userId' => $user->id, 'uid' => $uid])?->delete();

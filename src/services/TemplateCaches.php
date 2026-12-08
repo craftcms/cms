@@ -135,8 +135,6 @@ class TemplateCaches extends Component
     }
 
     /**
-     * Ends a template cache.
-     *
      * @param string $key The template cache key.
      * @param bool $global Whether the cache should be stored globally.
      * @param string|null $duration How long the cache should be stored for. Should be a [relative time statement](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative).

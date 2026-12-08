@@ -166,8 +166,6 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Save an element.
-     *
      * @throws UserError if validation errors.
      */
     protected function saveElement(ElementInterface $element): ElementInterface

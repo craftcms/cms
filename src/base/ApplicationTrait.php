@@ -792,8 +792,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -803,8 +801,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */

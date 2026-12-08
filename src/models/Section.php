@@ -245,9 +245,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         return $rules;
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         // If this is an existing section, make sure they aren't moving it to a
@@ -271,9 +268,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         }
     }
 
-    /**
-     * Validates the preview targets.
-     */
     public function validatePreviewTargets(): void
     {
         $hasErrors = false;

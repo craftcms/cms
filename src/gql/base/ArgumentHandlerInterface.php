@@ -18,8 +18,6 @@ use craft\gql\ArgumentManager;
 interface ArgumentHandlerInterface
 {
     /**
-     * Handle an argument collection
-     *
      * @param array $argumentList argument list to be used for the query
      */
     public function handleArgumentCollection(array $argumentList = []): array;

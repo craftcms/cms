@@ -175,8 +175,6 @@ abstract class FieldLayoutComponent extends Model
     }
 
     /**
-     * Normalizes a condition.
-     *
      * @template T of ConditionInterface
      * @param T|class-string<T>|array|null $condition
      * @phpstan-param T|class-string<T>|array{class:class-string<T>}|null $condition

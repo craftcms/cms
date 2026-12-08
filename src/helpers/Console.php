@@ -169,8 +169,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * Outputs a warning.
-     *
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void
