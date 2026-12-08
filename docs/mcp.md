@@ -6,7 +6,7 @@ Craft runs three MCP servers:
 
 | Server        | URL                             | Who can use it                                                     |
 | ------------- | ------------------------------- | ------------------------------------------------------------------ |
-| Authenticated | Configurable, `/{cpTrigger}/mcp` by default, or `/mcp` with public registration | Any active user, through OAuth |
+| Authenticated | Configurable, `/{cpTrigger}/mcp` by default, or `/mcp` with public registration | Admins and users with the **Access the authenticated MCP server** permission, through OAuth |
 | Public        | Configurable, `/mcp` by default | Anyone, but only for capabilities and content an administrator has approved |
 | Stdio         | `php craft mcp:serve --user=…`  | Whoever can run Craft's CLI, acting as the named user              |
 
@@ -174,7 +174,7 @@ Each upload session from `assets_upload_prepare` comes with its own token in `up
 
 Craft adds its scopes and guard alongside the host application's Passport configuration. It does not replace existing scopes, the default scope, or the authorization guard.
 
-After authentication, the user needs no particular permission, unless the endpoint is under the control panel. Individual capabilities can require more. Capabilities that expose control panel details, such as `info_get`, `elements_schema`, and `preferences_*`, require `accessCp`.
+Users need the **Access the authenticated MCP server** (`accessMcp`) permission to authorize clients and to use the server. Admins don't need it. Craft checks it on every request, so a user's tokens stop working when they lose it. Endpoints under the control panel also require `accessCp`. Individual capabilities can require more. Capabilities that expose control panel details, such as `info_get`, `elements_schema`, and `preferences_*`, require `accessCp`.
 
 ### Configuration
 
@@ -437,7 +437,7 @@ Use a plugin-specific URI scheme. `craft://` is reserved for core.
 
 ### Authorization
 
-Capabilities on the authenticated server are available to any active user by default. Add these attributes to require more:
+Capabilities on the authenticated server are available to every user who can connect to it by default. Add these attributes to require more:
 
 | Attribute                         | Requirement                                                                         |
 | --------------------------------- | ----------------------------------------------------------------------------------- |
