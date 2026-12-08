@@ -14,12 +14,12 @@ afterEach(() => {
 /**
  * Two tabs, a mandatory element in the first, and room outside them in the
  * workspace. Each element and tab is a stub that records what the sorter
- * asks of it. A lifted element leaves the layout, as the control panel's
- * drag styles have it.
+ * asks of it. A lifted element leaves the layout, and the drag helper stays
+ * out of it, as the control panel's drag styles have them.
  */
 function mount() {
   document.body.innerHTML = `
-    <style>.cp-drag-lifted { display: none !important; }</style>
+    <style>.cp-drag-lifted { display: none !important; } .cp-drag-helper { position: fixed; inset: 0 auto auto 0; }</style>
     <div class="designer" style="padding-block-end: 200px">
       <div class="fld-tab" data-name="One">
         <div class="fld-tabcontent" style="display: grid; gap: 8px; padding: 16px">

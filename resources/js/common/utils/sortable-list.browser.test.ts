@@ -12,7 +12,7 @@ afterEach(() => {
 
 it('drops an item in the closest slot when it’s let go past the items', async () => {
   document.body.innerHTML = `
-    <style>.cp-drag-lifted { display: none !important; }</style>
+    <style>.cp-drag-lifted { display: none !important; } .cp-drag-helper { position: fixed; inset: 0 auto auto 0; }</style>
     <ul style="display: grid; gap: 24px; padding: 0 0 80px; margin: 0; list-style: none">
       <li data-name="Alpha" style="block-size: 40px"><span class="handle">Alpha</span></li>
       <li data-name="Bravo" style="block-size: 40px"><span class="handle">Bravo</span></li>

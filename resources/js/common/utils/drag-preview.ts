@@ -1,3 +1,4 @@
+import {disableNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/disable-native-drag-preview';
 import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source';
 import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
 import type {Input} from '@atlaskit/pragmatic-drag-and-drop/types';
@@ -50,16 +51,252 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
 }
 
 /**
- * Sets a drag's preview to `element` as it's drawn, held where it was picked
- * up. Call it from a pragmatic draggable's `onGenerateDragPreview`.
+ * How strongly a helper is drawn to the slot the item would land in, and how
+ * far it lags behind its target each frame, as Garnish's sorts set them
+ * (`magnetStrength`, `helperLagBase`).
+ */
+const MAGNET_STRENGTH = 4;
+const HELPER_LAG = 1.5;
+/** How long a helper takes to settle into the item once it's let go. */
+const RETURN_DURATION = 100;
+
+/**
+ * A copy of `element` to drag around, at its size. A table row is drawn in a
+ * table of its own, its cells as wide as they are in place.
+ */
+function createHelper(element: HTMLElement, rect: DOMRect): HTMLElement {
+  const clone = cloneForDragPreview(element);
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  // So a radio button's clone can't uncheck the original.
+  clone.querySelectorAll('[name]').forEach((el) => el.removeAttribute('name'));
+  clone.classList.remove('cp-drag-source', 'cp-drag-lifted');
+  clone.style.margin = '0';
+  clone.style.boxSizing = 'border-box';
+  clone.style.width = `${rect.width}px`;
+  clone.style.height = `${rect.height}px`;
+
+  if (!(element instanceof HTMLTableRowElement)) {
+    return clone;
+  }
+
+  const sourceTable = element.closest('table')!;
+  const table = sourceTable.cloneNode(false) as HTMLTableElement;
+  table.removeAttribute('id');
+  table.style.width = `${sourceTable.getBoundingClientRect().width}px`;
+  table.style.tableLayout = 'fixed';
+  table.style.margin = '0';
+
+  [...clone.children].forEach((cell, index) => {
+    const previewCell = cell as HTMLElement;
+    previewCell.style.boxSizing = 'border-box';
+    previewCell.style.width = `${element.cells[index]!.getBoundingClientRect().width}px`;
+  });
+
+  table.createTBody().appendChild(clone);
+
+  return table;
+}
+
+/**
+ * Where a helper goes: within the closest custom element that renders its
+ * children itself, whose tag its styles may select, or else the page's body.
+ * It's drawn in the top layer either way.
+ */
+function helperContainer(element: HTMLElement): Element {
+  for (
+    let ancestor = element.parentElement;
+    ancestor && ancestor !== document.body;
+    ancestor = ancestor.parentElement
+  ) {
+    if (ancestor.localName.includes('-') && !ancestor.shadowRoot) {
+      return ancestor;
+    }
+  }
+
+  return document.body;
+}
+
+/**
+ * Wraps `copy` in hollow copies of `element`'s ancestors below `container`,
+ * so styles that select the item by its ancestors (`.groups > .group`, say)
+ * still reach it. They take no space of their own (`display: contents`),
+ * custom elements among them become plain `div`s, so they don't render
+ * themselves.
+ */
+function withAncestors(
+  copy: HTMLElement,
+  element: HTMLElement,
+  container: Element
+): HTMLElement {
+  let wrapped = copy;
+
+  for (
+    let ancestor = element.parentElement;
+    ancestor && ancestor !== container;
+    ancestor = ancestor.parentElement
+  ) {
+    const wrapper = ancestor.localName.includes('-')
+      ? document.createElement('div')
+      : (ancestor.cloneNode(false) as HTMLElement);
+
+    if (wrapper.localName === 'div' && ancestor.localName.includes('-')) {
+      for (const {name, value} of ancestor.attributes) {
+        wrapper.setAttribute(name, value);
+      }
+    }
+
+    // Nor can scripts find them by their ids or data attributes mid-drag.
+    // Vue's scoped style attributes stay.
+    for (const {name} of [...wrapper.attributes]) {
+      if (
+        name === 'id' ||
+        (name.startsWith('data-') && !name.startsWith('data-v-'))
+      ) {
+        wrapper.removeAttribute(name);
+      }
+    }
+    wrapper.style.setProperty('display', 'contents', 'important');
+    wrapper.append(wrapped);
+    wrapped = wrapper;
+  }
+
+  return wrapped;
+}
+
+/**
+ * The element a helper is drawn toward: the drag's shadow, wherever it is
+ * now, or else the dragged item itself, where it stays while it's dragged.
+ * Null when neither is drawn, as when the item is lifted and the shadow is
+ * gone.
+ */
+function slotFor(element: HTMLElement): Element | null {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  const shadow = root.querySelector('.cp-drag-shadow');
+
+  if (shadow?.getClientRects().length) {
+    return shadow;
+  }
+
+  return element.getClientRects().length ? element : null;
+}
+
+/**
+ * Drags a copy of `element` that's drawn toward the slot it would land in,
+ * as Garnish's helpers were, in place of the browser's drag image, which
+ * can't be moved once it's set. It follows the pointer a quarter of the way
+ * from the slot, easing toward its target each frame, and settles into the
+ * item once it's let go.
+ */
+function startMagneticHelper(element: HTMLElement, input: Input): void {
+  const rect = element.getBoundingClientRect();
+  const offsetX = input.clientX - rect.left;
+  const offsetY = input.clientY - rect.top;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lag = reducedMotion ? 1 : HELPER_LAG;
+  let pointerX = input.clientX;
+  let pointerY = input.clientY;
+  let x = rect.left;
+  let y = rect.top;
+  let frame = 0;
+
+  const container = helperContainer(element);
+  const helper = document.createElement('div');
+  helper.className = 'cp-drag-helper';
+  helper.setAttribute('aria-hidden', 'true');
+  helper.inert = true;
+  // In the top layer, above any popover or dialog the item is in.
+  helper.popover = 'manual';
+  helper.append(withAncestors(createHelper(element, rect), element, container));
+  container.append(helper);
+  helper.showPopover();
+
+  const place = () => {
+    helper.style.transform = `translate(${x}px, ${y}px)`;
+  };
+
+  const tick = () => {
+    let targetX = pointerX - offsetX;
+    let targetY = pointerY - offsetY;
+    const slot = slotFor(element)?.getBoundingClientRect();
+
+    if (slot) {
+      targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
+      targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
+    }
+
+    x += (targetX - x) / lag;
+    y += (targetY - y) / lag;
+    place();
+    frame = requestAnimationFrame(tick);
+  };
+
+  const onDragOver = (event: DragEvent) => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+  };
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('dragover', onDragOver, true);
+    window.removeEventListener('drop', stop, true);
+    window.removeEventListener('dragend', stop, true);
+    window.removeEventListener('pointermove', stop, true);
+
+    // After the list has moved the item, or put it back.
+    requestAnimationFrame(() => {
+      const to = element.getClientRects().length
+        ? element.getBoundingClientRect()
+        : null;
+
+      if (reducedMotion || !to) {
+        helper.remove();
+        return;
+      }
+
+      helper
+        .animate(
+          [
+            {transform: `translate(${x}px, ${y}px)`},
+            {transform: `translate(${to.left}px, ${to.top}px)`},
+          ],
+          {duration: RETURN_DURATION, easing: 'ease-out'}
+        )
+        .finished.finally(() => helper.remove());
+    });
+  };
+
+  window.addEventListener('dragover', onDragOver, true);
+  window.addEventListener('drop', stop, true);
+  window.addEventListener('dragend', stop, true);
+  // A drag that ends without either, such as one whose item went away.
+  window.addEventListener('pointermove', stop, true);
+  place();
+  frame = requestAnimationFrame(tick);
+}
+
+/**
+ * Sets a drag's preview to `element`, held where it was picked up. Call it
+ * from a pragmatic draggable's `onGenerateDragPreview`.
+ *
+ * By default the preview is a copy drawn toward the slot the item would land
+ * in, as Garnish's sorts drew theirs. Pass `magnetic: false` for a drag that
+ * drops onto targets rather than into a slot, such as moving assets into a
+ * folder, to use the browser's drag image instead.
  */
 export function setDragPreview(
   element: HTMLElement,
   nativeSetDragImage: DataTransfer['setDragImage'] | null,
-  input: Input
+  input: Input,
+  {magnetic = true}: {magnetic?: boolean} = {}
 ): void {
-  const rect = element.getBoundingClientRect();
+  if (magnetic) {
+    disableNativeDragPreview({nativeSetDragImage});
+    startMagneticHelper(element, input);
+    return;
+  }
 
+  const rect = element.getBoundingClientRect();
   // The element itself, as it's drawn, held where it was picked up. A
   // clone would lose its web components' properties and the content
   // they render for themselves (a color select's swatch, say).

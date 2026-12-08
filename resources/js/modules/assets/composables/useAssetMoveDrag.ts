@@ -402,7 +402,9 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
       canDrag: () => !pressed?.closest(NOT_DRAGGABLE),
       getInitialData: () => ({type: DRAG_TYPE, rowId: row.dataset.rowId}),
       onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-        setDragPreview(row, nativeSetDragImage, location.current.input),
+        setDragPreview(row, nativeSetDragImage, location.current.input, {
+          magnetic: false,
+        }),
     });
   }
 
