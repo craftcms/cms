@@ -156,6 +156,8 @@
 - Fixed an error that occurred when rendering a Markdown field whose HTML sanitizer wasn’t registered anymore. ([#21497](https://github.com/craftcms/cms/pull/21497))
 - Fixed a bug where browsers didn’t cache file icons. ([#21499](https://github.com/craftcms/cms/pull/21499))
 - Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
+- Fixed a bug where the `field` entry query param, and the `field` GraphQL argument, returned entries outside any field when no field had the given handle, rather than no entries. ([#21511](https://github.com/craftcms/cms/pull/21511))
+- Fixed a bug where users’ Affiliated Site field wasn’t saved. ([#21512](https://github.com/craftcms/cms/pull/21512))
 - Fixed a bug where non-ASCII characters were garbled in inputs rendered by Craft 5 plugins and field layout elements, including Craft 5 entry title fields. ([#21510](https://github.com/craftcms/cms/issues/21510), [#21513](https://github.com/craftcms/cms/pull/21513))
 
 ## 6.0.0-beta.3 - 2026-12-01

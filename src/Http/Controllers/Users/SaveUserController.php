@@ -259,6 +259,21 @@ readonly class SaveUserController
             // keep track of which site they registered from
             // (do this even if it's not a multi-site install, in case it becomes one later.)
             $user->affiliatedSiteId = $this->sites->getCurrentSite()->id;
+        } elseif ($request->has('affiliatedSiteId')) {
+            $affiliatedSiteId = $request->input('affiliatedSiteId');
+            $parsedSiteId = is_string($affiliatedSiteId) || is_int($affiliatedSiteId)
+                ? filter_var($affiliatedSiteId, FILTER_VALIDATE_INT)
+                : false;
+
+            if ($affiliatedSiteId === null || $affiliatedSiteId === '') {
+                $user->affiliatedSiteId = null;
+            } elseif ($parsedSiteId !== false) {
+                $user->affiliatedSiteId = $parsedSiteId;
+            } else {
+                $user->errors()->add('affiliatedSiteId', t('Invalid value “{value}”.', [
+                    'value' => is_string($affiliatedSiteId) ? $affiliatedSiteId : '',
+                ]));
+            }
         }
 
         // If this is Craft Pro, grab any profile content from post
