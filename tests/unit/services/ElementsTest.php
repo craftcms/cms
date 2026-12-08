@@ -36,6 +36,7 @@ use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\queue\jobs\PropagateElements;
+use craft\queue\Queue as CraftQueue;
 use craft\services\Elements;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -687,6 +688,169 @@ class ElementsTest extends TestCase
 
         self::assertFalse((new Query())->from(Table::ELEMENTS)->where(['id' => $draft->id])->exists(), 'Drafts should be hard-deleted when deleted for their only site.');
         self::assertNotNull(Entry::find()->id($owner->id)->status(null)->one(), 'The canonical entry should be unaffected.');
+    }
+
+    public function testDeleteUpdatesUrisOfStructureChildrenItMovesUp(): void
+    {
+        $section = new Section([
+            'name' => 'Delete URIs Test Pages',
+            'handle' => 'deleteUrisTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $entries = [];
+            $parentId = null;
+            foreach (['grandparent', 'parent', 'child', 'grandchild'] as $slug) {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $entries[$slug] = $entry;
+                $parentId = $entry->id;
+            }
+
+            $uris = function() use ($entries): array {
+                $queue = Craft::$app->getQueue();
+                self::assertInstanceOf(CraftQueue::class, $queue);
+                $queue->run();
+                return (new Query())
+                    ->select(['uri'])
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => [$entries['parent']->id, $entries['child']->id, $entries['grandchild']->id]])
+                    ->orderBy(['elementId' => SORT_ASC])
+                    ->column();
+            };
+
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/grandparent/parent/child',
+                'pages/grandparent/parent/child/grandchild',
+            ], $uris());
+
+            self::assertTrue($this->elements->deleteElement($entries['parent']));
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/grandparent/child',
+                'pages/grandparent/child/grandchild',
+            ], $uris());
+
+            self::assertTrue($this->elements->deleteElement($entries['grandparent']));
+            self::assertSame([
+                'pages/grandparent/parent',
+                'pages/child',
+                'pages/child/grandchild',
+            ], $uris());
+
+            // The parent's own parent is still in the trash, so the parent comes back at the top level
+            $trashedParent = Entry::find()->id($entries['parent']->id)->trashed()->status(null)->one();
+            self::assertTrue($this->elements->restoreElement($trashedParent));
+            self::assertSame([
+                'pages/parent',
+                'pages/child',
+                'pages/child/grandchild',
+            ], $uris());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testDeleteUpdatesUrisOfStructureChildrenInEverySite(): void
+    {
+        // Make sure the sites fixture is accounted for
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        // Child URIs only depend on their parent in the other site
+        $section = new Section([
+            'name' => 'Delete URIs Multisite Test Pages',
+            'handle' => 'deleteUrisMultisiteTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+            'propagationMethod' => PropagationMethod::Custom,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $primarySiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => '{slug}',
+            ]),
+            new Section_SiteSettings([
+                'siteId' => $otherSiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $createEntry = function(string $slug, ?int $parentId, array $siteIds) use ($section): Entry {
+                $entry = new Entry();
+                $entry->siteId = $siteIds[0];
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setEnabledForSite(array_fill_keys($siteIds, true));
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                return $entry;
+            };
+
+            $parent = $createEntry('parent', null, [$primarySiteId, $otherSiteId]);
+            $child = $createEntry('child', $parent->id, [$primarySiteId, $otherSiteId]);
+            $grandchild = $createEntry('grandchild', $child->id, [$primarySiteId, $otherSiteId]);
+            $otherSiteChild = $createEntry('other-site-child', $parent->id, [$otherSiteId]);
+
+            $uris = function(int $siteId) use ($child, $grandchild, $otherSiteChild): array {
+                $queue = Craft::$app->getQueue();
+                self::assertInstanceOf(CraftQueue::class, $queue);
+                $queue->run();
+                return (new Query())
+                    ->select(['uri', 'elementId'])
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['siteId' => $siteId, 'elementId' => [$child->id, $grandchild->id, $otherSiteChild->id]])
+                    ->indexBy('elementId')
+                    ->column();
+            };
+
+            self::assertEquals([
+                $child->id => 'pages/parent/child',
+                $grandchild->id => 'pages/parent/child/grandchild',
+                $otherSiteChild->id => 'pages/parent/other-site-child',
+            ], $uris($otherSiteId));
+
+            self::assertTrue($this->elements->deleteElement($parent));
+
+            self::assertEquals([
+                $child->id => 'pages/child',
+                $grandchild->id => 'pages/child/grandchild',
+                $otherSiteChild->id => 'pages/other-site-child',
+            ], $uris($otherSiteId));
+            self::assertEquals([
+                $child->id => 'child',
+                $grandchild->id => 'grandchild',
+            ], $uris($primarySiteId));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
     }
 
     public function testAuthorizeDeleteForSiteEvent(): void
