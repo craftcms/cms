@@ -15,7 +15,7 @@
  */
 .cp-messages {
   --cp-messages-gap: var(--c-spacing-md);
-  --cp-messages-lift: var(--c-spacing-md);
+  --cp-messages-lift: var(--c-stack-lift);
   --cp-messages-direction: -1;
   --cp-messages-inset: var(--c-spacing-md);
   --cp-messages-duration: 400ms;
@@ -76,15 +76,10 @@
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
+  --cp-stack-direction: var(--cp-messages-direction);
   transform-origin: center bottom;
-  transform: translateY(var(--swipe-amount, 0px))
-    translateY(
-      calc(
-        var(--cp-messages-direction) * var(--cp-message-index, 0) *
-          var(--cp-messages-lift)
-      )
-    )
-    scale(calc(1 - var(--cp-message-index, 0) * 0.05));
+  /* `cp-stacked`'s, which dragged selections share. */
+  transform: translateY(var(--swipe-amount, 0px)) var(--cp-stack-transform);
   transition:
     transform var(--cp-messages-duration) ease,
     opacity var(--cp-messages-duration) ease,

@@ -135,7 +135,9 @@ export class CpMessages extends HTMLElement {
       if (inner) {
         this.#resizeObserver?.observe(inner);
       }
+      notification.classList.add('cp-stacked');
       notification.style.setProperty('--cp-message-index', String(index));
+      notification.style.setProperty('--cp-stack-index', String(index));
       notification.style.setProperty('--cp-message-offset', `${offset}px`);
       notification.style.zIndex = String(notifications.length - index);
       notification.toggleAttribute('data-stack-behind', index > 0);

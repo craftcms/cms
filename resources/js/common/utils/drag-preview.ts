@@ -250,11 +250,9 @@ function slotFor(element: HTMLElement): Element | null {
 }
 
 /**
- * How far each copy after the first sits from the one before it, and how
- * much more the copies after the first lag in all, as Garnish's
- * `helperSpacingX`/`Y` and `helperLagIncrementDividend`.
+ * How much more the copies after the first lag in all, as Garnish's
+ * `helperLagIncrementDividend`.
  */
-const STACK_SPACING = 5;
 const STACK_LAG = 1.5;
 
 /**
@@ -265,7 +263,8 @@ const STACK_LAG = 1.5;
  * and settles into the item once it's let go.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
- * behind it, each a little further down and along, and a little slower.
+ * behind it, each a little slower, and stacked like notifications
+ * (`cp-stacked`): peeking out below the one in front, a little smaller.
  */
 function startMagneticHelper(
   element: HTMLElement,
@@ -288,7 +287,8 @@ function startMagneticHelper(
   const helpers = sources.map((source, index) => {
     const sourceRect = source.getBoundingClientRect();
     const helper = document.createElement('div');
-    helper.className = 'cp-drag-helper';
+    helper.className = 'cp-drag-helper cp-stacked';
+    helper.style.setProperty('--cp-stack-index', String(index));
     helper.setAttribute('aria-hidden', 'true');
     helper.inert = true;
     // In the top layer, above any popover or dialog the item is in.
@@ -303,7 +303,6 @@ function startMagneticHelper(
     return {
       source,
       element: helper,
-      index,
       x: sourceRect.left,
       y: sourceRect.top,
       lag: reducedMotion ? 1 : HELPER_LAG + lagIncrement * index,
@@ -318,7 +317,7 @@ function startMagneticHelper(
 
   const place = () => {
     for (const {element: helper, x, y} of helpers) {
-      helper.style.transform = `translate(${x}px, ${y}px)`;
+      helper.style.transform = `translate(${x}px, ${y}px) var(--cp-stack-transform)`;
     }
   };
 
@@ -333,9 +332,8 @@ function startMagneticHelper(
     }
 
     for (const helper of helpers) {
-      const spacing = STACK_SPACING * helper.index;
-      helper.x += (targetX + spacing - helper.x) / helper.lag;
-      helper.y += (targetY + spacing - helper.y) / helper.lag;
+      helper.x += (targetX - helper.x) / helper.lag;
+      helper.y += (targetY - helper.y) / helper.lag;
     }
     place();
     frame = requestAnimationFrame(tick);

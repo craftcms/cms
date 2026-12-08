@@ -65,6 +65,8 @@
   color: inherit;
   list-style: none;
   pointer-events: none;
+  /* The copies behind a stack's front one peek out below it. */
+  transform-origin: center bottom;
 }
 
 /* Its left edge, where a right-to-left page's inline end is. */

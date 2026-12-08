@@ -1,0 +1,21 @@
+/* How far each card behind the front one in a stack peeks out, and how much
+   smaller it gets: the notification stack, and a dragged selection's copies. */
+:root {
+  --c-stack-lift: var(--c-spacing-md);
+  --c-stack-shrink: 0.05;
+}
+
+/* A card in a stack, `--cp-stack-index` places behind the front one (0).
+   `--cp-stack-transform` moves and shrinks it for its place, toward
+   `--cp-stack-direction` on the block axis: 1 (the default) peeks out below,
+   -1 above. Add it to the card's own transform, and set a
+   `transform-origin` on the edge it peeks out from. */
+.cp-stacked {
+  --cp-stack-transform: translateY(
+      calc(
+        var(--cp-stack-direction, 1) * var(--cp-stack-index, 0) *
+          var(--c-stack-lift)
+      )
+    )
+    scale(calc(1 - var(--cp-stack-index, 0) * var(--c-stack-shrink)));
+}
