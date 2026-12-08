@@ -80,7 +80,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line) => static::indentStr() . $line, $lines);
+                $lines = array_map(fn(string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -164,8 +164,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * Outputs a warning.
-     *
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void

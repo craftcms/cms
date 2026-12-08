@@ -32,7 +32,7 @@ class MoveAssets extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($actionClass) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($actionClass): string => <<<JS
 (() => {
   const groupItems = function(\$items) {
     const \$folders = \$items.has('.element[data-is-folder]');

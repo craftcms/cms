@@ -52,7 +52,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
         return $this->nestedEntryFields()
             ->keyBy(fn(ElementContainerFieldInterface $field) => $field->uid)
             ->map(
-                fn(ElementContainerFieldInterface $field) =>
+                fn(ElementContainerFieldInterface $field): string =>
                     $field->getUiLabel() . ($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();

@@ -224,7 +224,7 @@ class MigrateController extends BaseMigrateController
             if (!$this->traitBeforeAction($action)) {
                 return false;
             }
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             // migrations folder not created, but we don't mind.
         }
 

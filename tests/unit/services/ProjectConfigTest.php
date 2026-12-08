@@ -97,7 +97,7 @@ class ProjectConfigTest extends TestCase
         $external ??= static::$external;
 
         $mockConfig = [
-            'getExternalConfig' => fn() => new ReadOnlyProjectConfigData($external),
+            'getExternalConfig' => fn(): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
             'getInternalConfig' => new ReadOnlyProjectConfigData($internal),
             'persistInternalConfigValues' => null,
             'removeInternalConfigValuesByPaths' => null,
@@ -275,7 +275,7 @@ class ProjectConfigTest extends TestCase
             'fields' => [$fieldUid => ['handle' => 'body']],
         ];
         $pc = $this->make(ProjectConfig::class, [
-            'getCurrentWorkingConfig' => function() use (&$config) {
+            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
                 return new ProjectConfigData($config);
             },
         ]);

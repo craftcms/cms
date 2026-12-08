@@ -63,7 +63,7 @@ class EntryType extends Generator implements GeneratorInterface, SingleGenerator
         /** @var EntryTypeModel $context */
         $typeName = EntryElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new Entry([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): Entry => new Entry([
             'name' => $typeName,
             'fields' => function() use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);

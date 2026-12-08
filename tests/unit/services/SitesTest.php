@@ -50,7 +50,7 @@ class SitesTest extends TestCase
         self::assertCount($expectedCount, $sites);
     }
 
-    public function getSitesByGroupIdDataProvider(): array
+    public static function getSitesByGroupIdDataProvider(): array
     {
         return [
             [4, 1],
@@ -97,7 +97,7 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    public function getSiteByIdDataProvider(): array
+    public static function getSiteByIdDataProvider(): array
     {
         return [
             [true, 1000],
@@ -116,7 +116,7 @@ class SitesTest extends TestCase
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    public function getSiteByHandleDataProvider(): array
+    public static function getSiteByHandleDataProvider(): array
     {
         return [
             [true, 'testSite1'],
@@ -135,7 +135,7 @@ class SitesTest extends TestCase
         self::assertCount($expectedCount, $sites);
     }
 
-    public function getSitesByLanguageDataProvider(): array
+    public static function getSitesByLanguageDataProvider(): array
     {
         return [
             [2, 'en-US'],

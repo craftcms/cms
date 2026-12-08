@@ -55,7 +55,7 @@ class ConfigTest extends TestCase
         }
     }
 
-    public function setDotEnvVarThrowsOnNewlineDataProvider(): array
+    public static function setDotEnvVarThrowsOnNewlineDataProvider(): array
     {
         return [
             'newline' => ["bar\nEVIL=1"],

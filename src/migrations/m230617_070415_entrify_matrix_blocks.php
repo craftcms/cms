@@ -79,7 +79,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
 
         // find all the Matrix field configs
         $fieldConfigs = $projectConfig->find(
-            fn(array $config) => ($config['type'] ?? null) === 'craft\fields\Matrix',
+            fn(array $config): bool => ($config['type'] ?? null) === 'craft\fields\Matrix',
         );
 
         $newEntryTypes = [];
@@ -157,7 +157,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
             $fieldConfig['settings'] += [
                 'maxEntries' => ArrayHelper::remove($fieldConfig['settings'], 'maxBlocks'),
                 'minEntries' => ArrayHelper::remove($fieldConfig['settings'], 'minBlocks'),
-                'entryTypes' => array_map(function(EntryType $entryType) use ($fieldUid, $blockTypeConfigsByField) {
+                'entryTypes' => array_map(function(EntryType $entryType) use ($fieldUid, $blockTypeConfigsByField): array {
                     $config = ['uid' => $entryType->uid];
                     $blockTypeConfig = $blockTypeConfigsByField[$fieldUid][$entryType->uid];
                     if ($blockTypeConfig['handle'] !== $entryType->handle) {

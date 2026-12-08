@@ -18,6 +18,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\EntryTypeNotFoundException;
 use craft\errors\InvalidElementException;
+use craft\errors\OperationAbortedException;
 use craft\errors\SectionNotFoundException;
 use craft\errors\UnsupportedSiteException;
 use craft\events\ConfigEvent;
@@ -44,6 +45,7 @@ use craft\models\Site;
 use craft\models\Structure;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
+use craft\queue\jobs\UpdateElementSlugsAndUris;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\records\Section as SectionRecord;
 use craft\records\Section_SiteSettings as Section_SiteSettingsRecord;
@@ -274,7 +276,7 @@ class Entries extends Component
                 $siteSettings = ArrayHelper::remove($siteSettingsBySection, $section->id);
                 if ($siteSettings !== null) {
                     $section->setSiteSettings(
-                        array_map(fn(array $config) => new Section_SiteSettings($config), $siteSettings),
+                        array_map(fn(array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
                     );
                 }
                 return $section;
@@ -533,8 +535,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -727,7 +727,7 @@ class Entries extends Component
                 Collection::make($data['entryTypes'] ?? [])
                     ->map(fn($entryType) => $this->getEntryType($entryType))
                     ->filter()
-                    ->map(fn(EntryType $entryType, int $i) => [
+                    ->map(fn(EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
                         $entryType->id,
                         $i + 1,
@@ -959,7 +959,7 @@ class Entries extends Component
         }
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
-            ->filter(fn(Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
             ->map(fn(Site $site) => $site->id)
             ->values()
             ->all();
@@ -1102,8 +1102,6 @@ class Entries extends Component
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
@@ -1372,7 +1370,7 @@ SQL)->execute();
                 ])
                 ->orderBy(['sortOrder' => SORT_DESC])
                 ->all();
-            return array_map(fn(array $result) => new EntryType($result), $results);
+            return array_map(fn(array $result): EntryType => new EntryType($result), $results);
         }
 
         // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
@@ -1409,7 +1407,7 @@ SQL)->execute();
         if (!isset($this->_entryTypes)) {
             $this->_entryTypes = new MemoizableArray(
                 $this->_createEntryTypeQuery()->all(),
-                fn(array $result) => new EntryType($result),
+                fn(array $result): EntryType => new EntryType($result),
             );
         }
 
@@ -1593,8 +1591,6 @@ SQL)->execute();
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param EntryType $entryType The entry type to be saved
      * @param bool $runValidation Whether the entry type should be validated
      * @return bool Whether the entry type was saved successfully
@@ -1806,8 +1802,6 @@ SQL)->execute();
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
@@ -2256,7 +2250,43 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
+                        // Find the entry's children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
+                            ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
+                            ->status(null)
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (!empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
+
                         $structuresService->remove($oldSection->structureId, $entry);
+
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent's URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
+                            Queue::push(new UpdateElementSlugsAndUris([
+                                'elementId' => $childIds,
+                                'elementType' => Entry::class,
+                                'siteId' => $siteId,
+                                'updateOtherSites' => false,
+                            ]));
+                        }
 
                         // remove drafts and revisions from the structure, too
                         foreach (Db::each($draftsQuery) as $draft) {
@@ -2281,6 +2311,25 @@ SQL)->execute();
                         } else {
                             $structuresService->appendToRoot($section->structureId, $entry, Structures::MODE_INSERT);
                         }
+                    }
+                }
+
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                // (Load them on this connection, so they see the uncommitted section change.)
+                $localizedEntries = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
+
+                foreach ($localizedEntries as $localized) {
+                    try {
+                        $elementsService->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
                     }
                 }
 

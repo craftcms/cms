@@ -224,9 +224,6 @@ class ContentBlock extends Field implements
         return $this->_fieldLayout;
     }
 
-    /**
-     * Sets the field layout.
-     */
     public function setFieldLayout(FieldLayout|array|string $layout): void
     {
         if (is_string($layout)) {
@@ -249,9 +246,6 @@ class ContentBlock extends Field implements
         $this->_fieldLayout = $layout;
     }
 
-    /**
-     * Sets the field layouts.
-     */
     public function setFieldLayouts(array $layouts): void
     {
         $config = reset($layouts);
@@ -487,7 +481,7 @@ class ContentBlock extends Field implements
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn(ElementInterface $e) => $e->siteId === $element->siteId)
+                ->filter(fn(ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -703,7 +697,7 @@ class ContentBlock extends Field implements
             'visibleLayoutElements' => $form->getVisibleElements(),
         ];
 
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 (() => {
   new Craft.ContentBlockEditor($('#' + $id), $settings);
 })();

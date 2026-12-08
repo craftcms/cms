@@ -128,7 +128,7 @@ class PrepareQueryTest extends TestCase
         self::assertTrue($testFunction($result));
     }
 
-    public function relationalFieldQueryPreparationProvider(): array
+    public static function relationalFieldQueryPreparationProvider(): array
     {
         /**
          * Tests:
@@ -140,35 +140,35 @@ class PrepareQueryTest extends TestCase
         return [
             // Assets
             [
-                AssetResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result) => $result === ['foo', 'bar'],
+                AssetResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                AssetResolver::class, [null, ['volumeId' => 2, 'folderId' => 5]], fn($result) => $result->volumeId == 2 && $result->folderId == 5,
+                AssetResolver::class, [null, ['volumeId' => 2, 'folderId' => 5]], fn($result): bool => $result->volumeId == 2 && $result->folderId == 5,
             ],
             [
-                AssetResolver::class, [null, []], fn($result) => $result->where[0] === 'in' && !empty($result->where[2]),
+                AssetResolver::class, [null, []], fn($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),
             ],
 
             // Category
             [
-                CategoryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result) => $result === ['foo', 'bar'],
+                CategoryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                CategoryResolver::class, [null, ['groupId' => 2]], fn($result) => $result->groupId == 2,
+                CategoryResolver::class, [null, ['groupId' => 2]], fn($result): bool => $result->groupId == 2,
             ],
             [
-                CategoryResolver::class, [null, []], fn($result) => $result->where[0] === 'in' && !empty($result->where[2]),
+                CategoryResolver::class, [null, []], fn($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),
             ],
 
             // Entries
             [
-                EntryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result) => $result === ['foo', 'bar'],
+                EntryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn($result) => $result->sectionId == 2 && $result->typeId == 5,
+                EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn($result): bool => $result->sectionId == 2 && $result->typeId == 5,
             ],
             [
-                EntryResolver::class, [null, []], function($result) {
+                EntryResolver::class, [null, []], function($result): bool {
                     $section = Craft::$app->getEntries()->getSectionByUid(self::SECTION_UID);
                     return $result->where === ['or', ['in', 'entries.sectionId', [$section->id]]];
                 },
@@ -176,34 +176,34 @@ class PrepareQueryTest extends TestCase
 
             // Global Sets
             [
-                GlobalSetResolver::class, [null, ['handle' => 'foo']], fn($result) => $result->handle == 'foo',
+                GlobalSetResolver::class, [null, ['handle' => 'foo']], fn($result): bool => $result->handle == 'foo',
             ],
             [
-                GlobalSetResolver::class, [null, []], fn($result) => $result->where[0] === 'in' && !empty($result->where[2]),
+                GlobalSetResolver::class, [null, []], fn($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),
             ],
 
             // Tags
             [
-                TagResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result) => $result === ['foo', 'bar'],
+                TagResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                TagResolver::class, [null, ['groupId' => 2]], fn($result) => $result->groupId == 2,
+                TagResolver::class, [null, ['groupId' => 2]], fn($result): bool => $result->groupId == 2,
             ],
             [
-                TagResolver::class, [null, []], fn($result) => $result->where[0] === 'in' && !empty($result->where[2]),
+                TagResolver::class, [null, []], fn($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),
             ],
 
             // Users
             [
-                UserResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result) => $result === ['foo', 'bar'],
+                UserResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                UserResolver::class, [null, []], fn($result) => !empty($result->groupId),
+                UserResolver::class, [null, []], fn($result): bool => !empty($result->groupId),
             ],
         ];
     }
 
-    private function _setupAssets()
+    private function _setupAssets(): void
     {
         $this->_volume = new Volume([
             'uid' => self::VOLUME_UID,
@@ -231,7 +231,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupCategories()
+    private function _setupCategories(): void
     {
         $this->_structure = new Structure();
         $this->_structure->save();
@@ -263,7 +263,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupEntries()
+    private function _setupEntries(): void
     {
         $this->_entryType = new EntryType([
             'uid' => self::ENTRY_TYPE_UID,
@@ -291,7 +291,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupGlobals()
+    private function _setupGlobals(): void
     {
         $this->_element = new Element([
             'type' => StringHelper::randomString(),
@@ -309,7 +309,7 @@ class PrepareQueryTest extends TestCase
         $this->_globalSet->save();
     }
 
-    private function _setupTags()
+    private function _setupTags(): void
     {
         $this->_tagGroup = new TagGroup([
             'uid' => self::TAG_GROUP_UID,
@@ -336,7 +336,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupUsers()
+    private function _setupUsers(): void
     {
         $this->_userGroup = new UserGroup([
             'uid' => self::USER_GROUP_UID,

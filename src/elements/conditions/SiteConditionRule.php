@@ -37,7 +37,7 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
      */
     protected function options(): array
     {
-        return array_map(fn(Site $site) => [
+        return array_map(fn(Site $site): array => [
             'label' => $site->getUiLabel(),
             'value' => $site->uid,
         ], Craft::$app->getSites()->getEditableSites());

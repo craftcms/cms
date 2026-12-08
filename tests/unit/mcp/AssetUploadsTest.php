@@ -33,7 +33,7 @@ class AssetUploadsTest extends TestCase
         $this->expectExceptionMessage($message);
 
         // Every hostname resolves to a private address, as a DNS rebinding attacker would arrange
-        $uploads = new AssetUploads(new UrlValidator(static fn() => ['10.0.0.1']));
+        $uploads = new AssetUploads(new UrlValidator(static fn(): array => ['10.0.0.1']));
         $uploads->consumeFile($file, $filename, static function(): void {
             self::fail('Rejected file references must not be handed to asset persistence.');
         });

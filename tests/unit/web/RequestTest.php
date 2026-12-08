@@ -644,7 +644,7 @@ class RequestTest extends TestCase
     /**
      *
      */
-    private function _setMockUser()
+    private function _setMockUser(): void
     {
         Craft::$app->getUser()->setIdentity(
             Craft::$app->getUsers()->getUserById(1)

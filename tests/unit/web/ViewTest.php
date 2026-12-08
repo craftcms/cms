@@ -238,7 +238,7 @@ class ViewTest extends TestCase
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [
             'demoHook' => [
-                fn() => '22',
+                fn(): string => '22',
                 fn($val) => $val[0],
             ],
         ]);
@@ -578,7 +578,7 @@ TWIG;
     /**
      * @throws \Exception
      */
-    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition)
+    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition): void
     {
         $this->view = Stub::construct(
             View::class,

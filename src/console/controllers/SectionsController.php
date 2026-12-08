@@ -172,7 +172,7 @@ class SectionsController extends Controller
             $section->handle = $getDefaultAttribute('handle', $categoryGroup->handle);
             $section->type = Section::TYPE_STRUCTURE;
             $section->setSiteSettings(array_map(
-                fn(CategoryGroup_SiteSettings $siteSettings) => new Section_SiteSettings([
+                fn(CategoryGroup_SiteSettings $siteSettings): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $siteSettings->siteId,
                     'hasUrls' => $siteSettings->hasUrls,
                     'uriFormat' => $siteSettings->uriFormat,
@@ -241,7 +241,7 @@ class SectionsController extends Controller
 
         if (empty($section->getSiteSettings())) {
             $section->setSiteSettings(array_map(
-                fn(Site $site) => new Section_SiteSettings([
+                fn(Site $site): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => $this->uriFormat !== null,
                     'uriFormat' => $this->uriFormat,

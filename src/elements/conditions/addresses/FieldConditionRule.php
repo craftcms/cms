@@ -52,7 +52,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
         return Collection::make($this->addressFields())
             ->keyBy(fn(Addresses $field) => $field->uid)
             ->map(
-                fn(Addresses $field) =>
+                fn(Addresses $field): string =>
                 $field->getUiLabel() . ($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();

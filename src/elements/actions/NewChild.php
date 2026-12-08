@@ -60,7 +60,7 @@ class NewChild extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl): string => <<<JS
 (() => {
     let trigger = new Craft.ElementActionTrigger({
         type: $type,

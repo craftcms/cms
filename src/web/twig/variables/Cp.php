@@ -557,8 +557,8 @@ class Cp extends Component
         }
 
         $cmsIssues = $issues->filter(fn($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
-        $pluginEditionIssues = $issues->filter(fn($issue) => $issue[2]['type'] === 'plugin-edition');
-        $pluginRenewalIssues = $issues->filter(fn($issue) => $issue[2]['type'] === 'plugin-renewal');
+        $pluginEditionIssues = $issues->filter(fn($issue): bool => $issue[2]['type'] === 'plugin-edition');
+        $pluginRenewalIssues = $issues->filter(fn($issue): bool => $issue[2]['type'] === 'plugin-renewal');
 
         $names = $cmsIssues->map(fn($issue) => $issue[0])->all();
         foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
@@ -919,8 +919,8 @@ class Cp extends Component
     public function getFsOptions(): array
     {
         return Collection::make(Craft::$app->getFs()->getAllFilesystems())
-            ->filter(fn(FsInterface $fs) => !Assets::isTempUploadFs($fs))
-            ->map(fn(FsInterface $fs) => [
+            ->filter(fn(FsInterface $fs): bool => !Assets::isTempUploadFs($fs))
+            ->map(fn(FsInterface $fs): array => [
                 'label' => Craft::t('site', $fs->name),
                 'value' => $fs->handle,
             ])
@@ -935,7 +935,7 @@ class Cp extends Component
      */
     public function getVolumeOptions(): array
     {
-        $options = array_map(fn(Volume $volume) => [
+        $options = array_map(fn(Volume $volume): array => [
             'label' => $volume->name,
             'value' => $volume->id,
         ], Craft::$app->getVolumes()->getAllVolumes());
@@ -989,7 +989,7 @@ class Cp extends Component
 
                 $directory = new RecursiveDirectoryIterator($basePath);
 
-                $filter = new RecursiveCallbackFilterIterator($directory, function($current) {
+                $filter = new RecursiveCallbackFilterIterator($directory, function($current): bool {
                     // Skip hidden files and directories, as well as node_modules/ folders
                     if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
                         return false;

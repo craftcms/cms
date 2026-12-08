@@ -576,8 +576,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => fn(string $key) => 'token-current',
+            'getHasSessionId' => fn(): bool => true,
+            'get' => fn(string $key): string => 'token-current',
         ]);
 
         try {

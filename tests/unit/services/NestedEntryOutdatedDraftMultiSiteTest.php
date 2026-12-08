@@ -107,7 +107,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $this->section->enableVersioning = true;
         $this->section->propagationMethod = PropagationMethod::All;
         $this->section->setEntryTypes([$this->pageEntryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -293,7 +293,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             new EntryTitleField(),
-            ...array_map(fn(FieldInterface $field) => new CustomField($field), $fields),
+            ...array_map(fn(FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

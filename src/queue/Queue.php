@@ -681,7 +681,7 @@ EOD;
     /**
      * Pushes a new job to the proxy queue.
      */
-    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr)
+    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr): void
     {
         $job = new Proxy([
             'queue' => $this->componentId(),

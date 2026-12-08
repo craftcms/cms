@@ -259,7 +259,7 @@ class Entries extends BaseRelationField
         if (!$this->showUnpermittedSections) {
             // get all the native & custom sources that user has permissions to view
             $permittedSources = Collection::make(Craft::$app->getElementSources()->getSources(Entry::class))
-                ->filter(fn($source) => $source['type'] !== ElementSources::TYPE_HEADING)
+                ->filter(fn($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
                 ->pluck('key')
                 ->flip()
                 ->all();
@@ -272,7 +272,7 @@ class Entries extends BaseRelationField
 
             // otherwise, go through all the selected sources and return ones that user has permissions to view
             return ArrayHelper::where((array)$this->sources,
-                fn(string $sourceKey) => isset($permittedSources[$sourceKey]),
+                fn(string $sourceKey): bool => isset($permittedSources[$sourceKey]),
                 true, true, false);
         }
 

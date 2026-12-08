@@ -567,7 +567,7 @@ class EagerLoadingTest extends TestCase
             ->all();
 
         self::assertCount(2, $entries);
-        $entry = Arr::first($entries, fn(Entry $entry) => $entry->title === 'Matrix with relational field');
+        $entry = Arr::first($entries, fn(Entry $entry): bool => $entry->title === 'Matrix with relational field');
 
         /** @var EntryQuery $query */
         $query = $entry->getFieldValue('matrixSecond');

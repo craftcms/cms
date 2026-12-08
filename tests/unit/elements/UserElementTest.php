@@ -127,8 +127,8 @@ class UserElementTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => function($tokenParam) {
+            'getHasSessionId' => fn(): bool => true,
+            'get' => function($tokenParam): string {
                 self::assertSame(Craft::$app->getUser()->tokenParam, $tokenParam);
 
                 return 'TOKEN';

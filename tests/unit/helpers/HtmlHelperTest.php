@@ -68,7 +68,7 @@ class HtmlHelperTest extends TestCase
         return [
             $info['type'],
             $info['attributes'],
-            array_map([$this, '_normalizeParseTagInfo'], $info['children']),
+            array_map($this->_normalizeParseTagInfo(...), $info['children']),
         ];
     }
 
@@ -461,11 +461,11 @@ class HtmlHelperTest extends TestCase
             ],
             [
                 '',
-                fn() => '',
+                fn(): string => '',
             ],
             [
                 '<input type="text" name="foo" disabled>',
-                fn() => '<input type="text" name="foo">',
+                fn(): string => '<input type="text" name="foo">',
             ],
             // https://github.com/nystudio107/craft-retour/issues/329
             [

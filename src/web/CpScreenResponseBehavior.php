@@ -28,7 +28,7 @@ class CpScreenResponseBehavior extends Behavior
      * @var callable|null Callable that will be called before other properties are added to the screen.
      * @see prepareScreen()
      */
-    public $prepareScreen = null;
+    public $prepareScreen;
 
     /**
      * @var string|null The control panel edit URL for this screen.
@@ -85,7 +85,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see crumbs()
      * @see addCrumb()
      */
-    public $crumbs = null;
+    public $crumbs;
 
     /**
      * @var array Tabs.
@@ -135,7 +135,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see altActions()
      * @see addAltAction()
      */
-    public $altActions = null;
+    public $altActions;
 
     /**
      * @var string|null The URL the form should redirect to after posting.
@@ -161,7 +161,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see contextMenuItems()
      * @since 5.0.0
      */
-    public $contextMenuItems = null;
+    public $contextMenuItems;
 
     /**
      * @var string|callable|null Toolbar HTML
@@ -169,14 +169,14 @@ class CpScreenResponseBehavior extends Behavior
      * @see toolbarTemplate()
      * @since 5.7.0
      */
-    public $toolbarHtml = null;
+    public $toolbarHtml;
 
     /**
      * @var callable|null Action menu items factory.
      * @see actionMenuItems()
      * @since 5.0.0
      */
-    public $actionMenuItems = null;
+    public $actionMenuItems;
 
     /**
      * @var string|null The submit button label.
@@ -193,7 +193,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see additionalButtonsTemplate()
      * @since 5.0.0
      */
-    public $additionalButtonsHtml = null;
+    public $additionalButtonsHtml;
 
     /**
      * @var string|callable|null The content HTML.
@@ -201,7 +201,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see contentTemplate()
      * @since 5.0.0
      */
-    public $contentHtml = null;
+    public $contentHtml;
 
     /**
      * @var string|callable|null The right-hand meta sidebar HTML.
@@ -209,7 +209,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see metaSidebarTemplate()
      * @since 5.0.0
      */
-    public $metaSidebarHtml = null;
+    public $metaSidebarHtml;
 
     /**
      * @var string|callable|null The left-hand page sidebar HTML (only used by full-page screens).
@@ -217,7 +217,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see pageSidebarTemplate()
      * @since 5.0.0
      */
-    public $pageSidebarHtml = null;
+    public $pageSidebarHtml;
 
     /**
      * @var string|callable|null The content notice HTML.
@@ -225,7 +225,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see noticeTemplate()
      * @since 5.0.0
      */
-    public $noticeHtml = null;
+    public $noticeHtml;
 
     /**
      * @var string|callable|null The errors summary HTML (DEV-212).
@@ -233,7 +233,7 @@ class CpScreenResponseBehavior extends Behavior
      * @see errorSummaryTemplate()
      * @since 4.5.0
      */
-    public $errorSummary = null;
+    public $errorSummary;
 
     /**
      * Sets a callable that will be called before other properties are added to the screen.
@@ -374,8 +374,6 @@ class CpScreenResponseBehavior extends Behavior
     }
 
     /**
-     * Adds a tab.
-     *
      * @param string|string[]|null $class
      */
     public function addTab(string $id, string $label, string $url, array|string $class = null, bool $visible = true): Response

@@ -1121,7 +1121,7 @@ class ExtensionTest extends TestCase
         };
         $fingerprint = function(mixed $value) use (&$fingerprint): string {
             if (is_array($value)) {
-                return '[' . implode(',', array_map(fn($k) => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
+                return '[' . implode(',', array_map(fn($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
             }
             return is_object($value) ? 'object#' . spl_object_id($value) : var_export($value, true);
         };
@@ -1132,8 +1132,8 @@ class ExtensionTest extends TestCase
 
         try {
             $callables = [
-                ...array_map(fn($name) => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
-                ...array_map(fn($name) => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
+                ...array_map(fn($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
+                ...array_map(fn($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
             ];
 
             foreach ($callables as [$type, $name, $callable]) {
@@ -1560,7 +1560,7 @@ class ExtensionTest extends TestCase
         }
     }
 
-    public function createFunctionDataProvider(): array
+    public static function createFunctionDataProvider(): array
     {
         return [
             // Ordinary classes remain creatable.
@@ -1609,7 +1609,7 @@ class ExtensionTest extends TestCase
         $render($this->view);
     }
 
-    public function createFunctionInStringTemplateDataProvider(): array
+    public static function createFunctionInStringTemplateDataProvider(): array
     {
         $create = '{{ create("stdClass") ? "created" : "not created" }}';
 

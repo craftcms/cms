@@ -45,7 +45,7 @@ class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new ColorData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): ColorData => new ColorData([
             'name' => $typeName,
             'fields' => fn() => Craft::$app->getGql()->prepareFieldDefinitions([
                 'hex' => [

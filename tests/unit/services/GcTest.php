@@ -239,7 +239,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id) => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
@@ -377,7 +377,7 @@ class GcTest extends TestCase
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
      */
-    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
+    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
         $totalEntries = Entry::find()->trashed()->count();
         $this->gc->run(true);
@@ -401,7 +401,7 @@ class GcTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _createExpiringPendingUsers()
+    private function _createExpiringPendingUsers(): void
     {
         $date = (new DateTime('now', new DateTimeZone('UTC')))->sub(new DateInterval('P3D'))->format('Y-m-d H:i:s');
 

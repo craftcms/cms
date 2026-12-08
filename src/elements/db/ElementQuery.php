@@ -781,7 +781,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             $valid = true;
         } elseif (is_array($value) && !empty($value)) {
             $c = Collection::make($value);
-            if ($c->every(fn($v) => $v instanceof ElementInterface || is_numeric($v))) {
+            if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
                 $valid = true;
             }
@@ -1938,7 +1938,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             $criteria += array_filter([
                 'offset' => $this->offset,
                 'limit' => $this->limit,
-            ], fn($value) => $value !== null);
+            ], fn($value): bool => $value !== null);
 
             Craft::$app->getElements()->eagerLoadElements(
                 $this->eagerLoadSourceElement::class,
@@ -2547,7 +2547,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 is_numeric($this->id) ||
                 (is_array($this->id) && count($this->id) <= 100 && ArrayHelper::isNumeric($this->id))
             ) {
-                array_push($this->_cacheTags, ...array_map(fn($id) => "element::$id", (array)$this->id));
+                array_push($this->_cacheTags, ...array_map(fn($id): string => "element::$id", (array)$this->id));
             } else {
                 $queryTags = $this->cacheTags();
 
@@ -2899,7 +2899,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
                             // if we're querying for empty, we need to glue the conditions with 'and'
-                            $glue = $fieldAttributes->$handle === ':empty:' ? QueryParam::AND : QueryParam::OR;
+                            $glue = in_array($fieldAttributes->$handle, [':empty:', [':empty:']], true) ? QueryParam::AND : QueryParam::OR;
                             $this->subQuery->andWhere([$glue, ...$conditions], $params);
                         }
                     }
@@ -3265,7 +3265,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             if ($allowNull) {
                 $levelCondition = [
                     'or',
-                    Db::parseNumericParam('structureelements.level', array_filter($this->level, fn($v) => $v !== null)),
+                    Db::parseNumericParam('structureelements.level', array_filter($this->level, fn($v): bool => $v !== null)),
                     ['structureelements.level' => null],
                 ];
             } else {
@@ -3395,7 +3395,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         } elseif (is_numeric($this->siteId) || ArrayHelper::isNumeric($this->siteId)) {
             // Filter out any invalid site IDs
             $siteIds = Collection::make((array)$this->siteId)
-                ->filter(fn($siteId) => $sitesService->getSiteById($siteId, true) !== null)
+                ->filter(fn($siteId): bool => $sitesService->getSiteById($siteId, true) !== null)
                 ->all();
             if (empty($siteIds)) {
                 throw new QueryAbortedException();
@@ -3576,7 +3576,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 return;
             }
         } else {
-            $orderBy = array_filter($orderBy, fn($value) => !$value instanceof OrderByPlaceholderExpression);
+            $orderBy = array_filter($orderBy, fn($value): bool => !$value instanceof OrderByPlaceholderExpression);
         }
 
         // Parse orderBy keys for column mappings

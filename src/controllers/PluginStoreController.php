@@ -74,7 +74,7 @@ class PluginStoreController extends Controller
         ];
 
         $view->registerJsWithVars(
-            fn($variables) => "Object.assign(window, $variables)",
+            fn($variables): string => "Object.assign(window, $variables)",
             [$variables],
             View::POS_BEGIN
         );

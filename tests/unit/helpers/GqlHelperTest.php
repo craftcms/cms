@@ -103,7 +103,7 @@ class GqlHelperTest extends TestCase
      */
     public function testUnionTypes(): void
     {
-        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn() => 'one');
+        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn(): string => 'one');
         self::assertInstanceOf(UnionType::class, $unionType);
     }
 
@@ -140,7 +140,7 @@ class GqlHelperTest extends TestCase
         self::assertEquals($expected, GqlHelper::wrapInNonNull($input));
     }
 
-    public function wrapInNonNullProvider(): array
+    public static function wrapInNonNullProvider(): array
     {
         $typeDef = [
             'name' => 'mock',

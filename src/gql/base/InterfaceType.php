@@ -30,8 +30,6 @@ abstract class InterfaceType
     abstract public static function getTypeGenerator(): string;
 
     /**
-     * Resolve an element type name.
-     *
      * @since 3.5.0
      */
     public static function resolveElementTypeName(Element $element): string

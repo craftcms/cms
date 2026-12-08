@@ -57,7 +57,7 @@ class AssetType extends Generator implements GeneratorInterface, SingleGenerator
     {
         $typeName = AssetElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new Asset([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): Asset => new Asset([
             'name' => $typeName,
             'fields' => function() use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);

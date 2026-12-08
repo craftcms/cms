@@ -517,9 +517,6 @@ class ImageTransforms extends Component
         }
     }
 
-    /**
-     * Delete created transforms for an Asset.
-     */
     public function deleteCreatedTransformsForAsset(Asset $asset): void
     {
         // Fire a 'beforeInvalidateAssetTransforms' event

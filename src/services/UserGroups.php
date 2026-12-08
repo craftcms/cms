@@ -78,7 +78,7 @@ class UserGroups extends Component
                 $results = $this->_createUserGroupsQuery()
                     ->orderBy(['name' => SORT_ASC])
                     ->all();
-                return array_map(fn(array $result) => new UserGroup($result), $results);
+                return array_map(fn(array $result): UserGroup => new UserGroup($result), $results);
         }
     }
 

@@ -42,7 +42,7 @@ class NavTokenParser extends AbstractTokenParser
         $seq = $this->parser->parseExpression();
         $stream->expect(Token::BLOCK_END_TYPE);
 
-        $upperBody = $this->parser->subparse([$this, 'decideNavFork']);
+        $upperBody = $this->parser->subparse($this->decideNavFork(...));
         $lowerBody = new BaseNode();
         $indent = new BaseNode();
         $outdent = new BaseNode();
@@ -65,7 +65,7 @@ class NavTokenParser extends AbstractTokenParser
                 $stream->expect(Token::BLOCK_END_TYPE);
             }
 
-            $lowerBody = $this->parser->subparse([$this, 'decideNavEnd'], true);
+            $lowerBody = $this->parser->subparse($this->decideNavEnd(...), true);
         }
 
         $stream->expect(Token::BLOCK_END_TYPE);

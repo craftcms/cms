@@ -145,7 +145,7 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->fs->getFileList($this->module->dataPath, false))
-            ->reject(function(FsListing $listing) use ($manifest) {
+            ->reject(function(FsListing $listing) use ($manifest): bool {
                 $basename = $listing->getBasename();
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 
@@ -169,7 +169,7 @@ class LogTarget extends \yii\debug\LogTarget
     {
         try {
             $manifest = unserialize($this->module->fs->read($indexFile), ['allowed_classes' => false]);
-        } catch (FsException $e) {
+        } catch (FsException) {
             $manifest = [];
         }
 

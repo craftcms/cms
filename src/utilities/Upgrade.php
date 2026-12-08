@@ -67,7 +67,7 @@ class Upgrade extends Utility
         }
 
         $version = (int)Craft::$app->version + 1;
-        $view->registerJsWithVars(fn($args) => <<<JS
+        $view->registerJsWithVars(fn($args): string => <<<JS
 window.upgardeUtility = new Craft.UpgradeUtility(...$args);
 JS, [
             [$version, $allPlugins],

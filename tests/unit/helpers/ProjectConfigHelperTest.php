@@ -244,7 +244,7 @@ class ProjectConfigHelperTest extends TestCase
         ];
     }
 
-    public function splitIntoComponentsProvider(): array
+    public static function splitIntoComponentsProvider(): array
     {
         return [
             [

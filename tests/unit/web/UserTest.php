@@ -235,12 +235,12 @@ class UserTest extends TestCase
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
      */
-    private function _sessionGetStub(?int $returnValue)
+    private function _sessionGetStub(?int $returnValue): void
     {
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
+            'getHasSessionId' => fn(): bool => true,
             'get' => fn($tokenParam) => $returnValue,
         ]);
     }

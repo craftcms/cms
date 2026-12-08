@@ -557,6 +557,12 @@ class Elements extends Component
     private array $_elementTypesByRefHandle = [];
 
     /**
+     * @var array<string,true> Keys of the element attributes whose values are being parsed for reference tags
+     * @see _getRefTokenReplacement()
+     */
+    private array $_parsingRefAttributes = [];
+
+    /**
      * @var bool|null Whether we should be updating search indexes for elements if not told explicitly.
      * @since 3.1.2
      */
@@ -936,7 +942,7 @@ class Elements extends Component
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn($id) => (int)$id, $elementIds);
+        $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -1776,7 +1782,7 @@ class Elements extends Component
 
         if ($siteIds !== null) {
             // Typecast to integers
-            $siteIds = array_map(fn($siteId) => (int)$siteId, (array)$siteIds);
+            $siteIds = array_map(fn($siteId): int => (int)$siteId, (array)$siteIds);
         }
 
         $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
@@ -1856,8 +1862,6 @@ class Elements extends Component
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      * @param T $element the element to duplicate
      * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
@@ -2452,7 +2456,7 @@ class Elements extends Component
                             ) {
                                 // see if the prevailing element is related too
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
-                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v) => $v != $mergedElement->id));
+                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
                                 } else {
                                     $value = array_map(fn($v) => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
@@ -2499,10 +2503,11 @@ class Elements extends Component
 
             // Update any structures that the merged element is in
             $structureElements = (new Query())
-                ->select(['id', 'structureId'])
+                ->select(['id', 'structureId', 'lft', 'rgt', 'level'])
                 ->from([Table::STRUCTUREELEMENTS])
                 ->where(['elementId' => $mergedElement->id])
                 ->all();
+            $childIds = [];
 
             foreach ($structureElements as $structureElement) {
                 // Make sure the persisting element isn't already a part of that structure
@@ -2520,6 +2525,29 @@ class Elements extends Component
                     ], [
                         'id' => $structureElement['id'],
                     ]);
+
+                    // The children now have a different parent, so their URIs may change
+                    array_push($childIds, ...(new Query())
+                        ->select(['elementId'])
+                        ->from([Table::STRUCTUREELEMENTS])
+                        ->where(['structureId' => $structureElement['structureId']])
+                        ->andWhere(['>', 'lft', $structureElement['lft']])
+                        ->andWhere(['<', 'rgt', $structureElement['rgt']])
+                        ->andWhere(['level' => $structureElement['level'] + 1])
+                        ->column());
+                }
+            }
+
+            if (!empty($childIds)) {
+                // Update each site separately, so a URI change in any site reaches the children's descendants
+                foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                    Queue::push(new UpdateElementSlugsAndUris([
+                        'elementId' => $childIds,
+                        'elementType' => $mergedElement::class,
+                        'siteId' => $siteId,
+                        'updateOtherSites' => false,
+                        'updateDescendants' => true,
+                    ]));
                 }
             }
 
@@ -2606,8 +2634,6 @@ class Elements extends Component
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @param bool $hardDelete Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -2636,16 +2662,33 @@ class Elements extends Component
             $transaction = $db->beginTransaction();
             try {
                 // First delete any structure nodes with this element, so NestedSetBehavior can do its thing.
+                $movedChildIds = [];
                 while (($record = StructureElementRecord::findOne(['elementId' => $element->id])) !== null) {
                     // If this element still has any children, move them up before the one getting deleted.
                     while (($child = $record->children(1)->one()) !== null) {
                         /** @var StructureElementRecord $child */
                         $child->insertBefore($record);
+                        $movedChildIds[] = $child->elementId;
                         // Re-fetch the record since its lft and rgt attributes just changed
                         $record = StructureElementRecord::findOne($record->id);
                     }
                     // Delete this element’s node
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
+                if (!empty($movedChildIds)) {
+                    $movedChildIds = array_values(array_unique($movedChildIds));
+                    foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                        Queue::push(new UpdateElementSlugsAndUris([
+                            'elementId' => $movedChildIds,
+                            'elementType' => $element::class,
+                            'siteId' => $siteId,
+                            'updateOtherSites' => false,
+                        ]));
+                    }
                 }
 
                 // Invalidate any caches involving this element
@@ -2814,20 +2857,16 @@ class Elements extends Component
         // Delete any single-site elements the same way they'd be deleted normally (soft-deleted),
         // except for drafts, which are always hard-deleted, and nested elements, which get deleted for a site
         // along with their owners and couldn't be restored on their own
-        if (!empty($singleSiteElements)) {
-            foreach ($singleSiteElements as $element) {
-                $hardDelete = (
-                    $element->getIsDraft() ||
-                    ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
-                );
-                $this->deleteElement($element, $hardDelete);
-            }
+        foreach ($singleSiteElements as $element) {
+            $hardDelete = (
+                $element->getIsDraft() ||
+                ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
+            );
+            $this->deleteElement($element, $hardDelete);
         }
     }
 
     /**
-     * Restores an element.
-     *
      * @return bool Whether the element was restored successfully
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -3003,7 +3042,7 @@ class Elements extends Component
                     $newerRecord->type === ElementActivity::TYPE_VIEW &&
                     $result['type'] !== ElementActivity::TYPE_VIEW
                 ) {
-                    $activity = $activity->filter(fn(ElementActivity $record) => $record !== $newerRecord);
+                    $activity = $activity->filter(fn(ElementActivity $record): bool => $record !== $newerRecord);
                     unset($activityByUserId[$result['userId']]);
                 } else {
                     continue;
@@ -3256,7 +3295,7 @@ class Elements extends Component
 
                 $refType = is_numeric($ref) ? 'id' : 'ref';
                 $token = '{' . StringHelper::randomString(9) . '}';
-                $allRefTagTokens[$siteId][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
+                $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
                 return $token;
             },
@@ -3280,7 +3319,7 @@ class Elements extends Component
                     // Get the elements, indexed by their ref value
                     $refNames = array_keys($tokensByName);
                     $elementQuery = $this->createElementQuery($elementType)
-                        ->siteId($siteId)
+                        ->siteId($siteId === '*' ? null : $siteId)
                         ->status(null);
 
                     if ($refType === 'id') {
@@ -4143,7 +4182,7 @@ class Elements extends Component
                 !$element->getCanonical()->getEnabledForSite())
             ) {
                 $names = array_map(
-                    fn(string $handle) => "field:$handle",
+                    fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
             } else {
@@ -4178,7 +4217,7 @@ class Elements extends Component
             $originalDateUpdated,
             $dirtyFields,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
             $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;
@@ -5014,6 +5053,15 @@ SQL;
             return (string)$element->getUrl();
         }
 
+        // A value that references an attribute already being parsed would loop forever
+        $key = "$element->id:$element->siteId:$attribute";
+
+        if (isset($this->_parsingRefAttributes[$key])) {
+            return $fallback;
+        }
+
+        $this->_parsingRefAttributes[$key] = true;
+
         try {
             $value = $element->$attribute;
 
@@ -5028,6 +5076,8 @@ SQL;
 
             // Replace the token with the default value
             return $fallback;
+        } finally {
+            unset($this->_parsingRefAttributes[$key]);
         }
     }
 

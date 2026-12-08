@@ -251,7 +251,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn($id): string => <<<JS
 Craft.initUiElements('#' + $id);
 JS, [$view->namespaceInputId($this->id)]);
 
@@ -428,7 +428,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 }
             } else {
                 $view->registerJsWithVars(
-                    fn($containerSelector) => <<<JS
+                    fn($containerSelector): string => <<<JS
 htmx.process(htmx.find($containerSelector));
 htmx.trigger(htmx.find($containerSelector), 'htmx:load');
 JS,
@@ -541,7 +541,7 @@ JS,
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -611,7 +611,7 @@ JS,
                         return null;
                     }
                 })
-                ->filter(fn(?array $config) => $config !== null)
+                ->filter(fn(?array $config): bool => $config !== null)
                 ->values()
                 ->all(),
         ]);
