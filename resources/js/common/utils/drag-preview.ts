@@ -1,3 +1,4 @@
+import {monitorForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {disableNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/disable-native-drag-preview';
 import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source';
 import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
@@ -232,17 +233,9 @@ function startMagneticHelper(element: HTMLElement, input: Input): void {
     frame = requestAnimationFrame(tick);
   };
 
-  const onDragOver = (event: DragEvent) => {
-    pointerX = event.clientX;
-    pointerY = event.clientY;
-  };
-
   const stop = () => {
     cancelAnimationFrame(frame);
-    window.removeEventListener('dragover', onDragOver, true);
-    window.removeEventListener('drop', stop, true);
-    window.removeEventListener('dragend', stop, true);
-    window.removeEventListener('pointermove', stop, true);
+    stopMonitoring();
 
     // After the list has moved the item, or put it back.
     requestAnimationFrame(() => {
@@ -267,11 +260,16 @@ function startMagneticHelper(element: HTMLElement, input: Input): void {
     });
   };
 
-  window.addEventListener('dragover', onDragOver, true);
-  window.addEventListener('drop', stop, true);
-  window.addEventListener('dragend', stop, true);
-  // A drag that ends without either, such as one whose item went away.
-  window.addEventListener('pointermove', stop, true);
+  // Pragmatic's pointer position, and its end to the drag, which covers a
+  // drop, a cancel, and a source that went away. A monitor added during a
+  // drag gets the rest of it.
+  const stopMonitoring = monitorForElements({
+    onDrag: ({location}) => {
+      pointerX = location.current.input.clientX;
+      pointerY = location.current.input.clientY;
+    },
+    onDrop: stop,
+  });
   place();
   frame = requestAnimationFrame(tick);
 }
