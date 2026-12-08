@@ -275,3 +275,31 @@ it('saves the posted affiliated site on a multi-site install', function () {
 
     expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($primarySiteId);
 });
+
+it('saves and clears a user affiliated with a deleted site', function () {
+    $deletedSite = Site::factory()->create();
+    DB::table(Table::SITES)->where('id', $deletedSite->id)->update(['dateDeleted' => now()]);
+    Sites::refreshSites();
+
+    $admin = UserFactory::new()->admin()->createElement();
+    $targetUser = UserFactory::new()->createElement();
+    DB::table(Table::USERS)->where('id', $targetUser->id)->update(['affiliatedSiteId' => $deletedSite->id]);
+
+    actingAs($admin)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'firstName' => 'Updated',
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(User::find()->id($targetUser->id)->one()->firstName)->toBe('Updated');
+
+    actingAs($admin)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'affiliatedSiteId' => '',
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBeNull();
+});

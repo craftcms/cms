@@ -259,7 +259,7 @@ readonly class SaveUserController
             // keep track of which site they registered from
             // (do this even if it's not a multi-site install, in case it becomes one later.)
             $user->affiliatedSiteId = $this->sites->getCurrentSite()->id;
-        } elseif ($this->sites->isMultiSite() && $request->has('affiliatedSiteId')) {
+        } elseif ($request->has('affiliatedSiteId')) {
             $user->affiliatedSiteId = $request->integer('affiliatedSiteId') ?: null;
         }
 
