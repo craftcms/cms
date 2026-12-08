@@ -382,7 +382,7 @@ class ElementsTest extends TestCase
 
             // The Status pane should still be available
             $statusFieldHtml = new ReflectionMethod(Entry::class, 'statusFieldHtml');
-            self::assertStringContainsString('expand-status-btn', $statusFieldHtml->invoke($entry));
+            self::assertStringContainsString('expand-status-btn', (string) $statusFieldHtml->invoke($entry));
 
             // Element types that customize the Status pane should keep it
             $customEntry = new class() extends Entry {

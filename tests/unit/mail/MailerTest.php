@@ -133,7 +133,7 @@ class MailerTest extends TestCase
         $lastMessage = $this->tester->grabLastSentEmail();
 
         self::assertSame('Craft CMS || info@craftcms.com', $lastMessage->getSubject());
-        self::assertStringContainsString('info@craftcms.com || Craft CMS', $lastMessage->toString());
+        self::assertStringContainsString('info@craftcms.com || Craft CMS', (string) $lastMessage->toString());
     }
 
     /**
@@ -147,7 +147,7 @@ class MailerTest extends TestCase
         $this->_sendMail('test@craft.test');
 
         $lastMessage = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString('Hello iam This is a name', $lastMessage->toString());
+        self::assertStringContainsString('Hello iam This is a name', (string) $lastMessage->toString());
     }
 
     /**

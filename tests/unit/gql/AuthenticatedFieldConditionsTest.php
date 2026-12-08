@@ -213,7 +213,7 @@ class AuthenticatedFieldConditionsTest extends TestCase
         self::assertSame('Secret: With URL 1', $result['data']['entry']['plainTextField2']);
 
         $result = $this->execute($schema, "mutation { save_withUri1_withUrls_Entry(id: $entry->id, plainTextField2: \"Changed\") { id } }");
-        self::assertStringContainsString('Unknown argument "plainTextField2"', $result['errors'][0]['message']);
+        self::assertStringContainsString('Unknown argument "plainTextField2"', (string) $result['errors'][0]['message']);
         self::assertSame('Secret: With URL 1', $this->fieldValue($entry->id));
 
         // Other fields can still be saved
@@ -247,7 +247,7 @@ class AuthenticatedFieldConditionsTest extends TestCase
         // Excluded from the input type when the user condition isn't met
         $nestedLayoutElement->setEditCondition($this->adminCondition());
         $result = $this->execute($this->userSchema(), $mutation);
-        self::assertStringContainsString('"secondSubfield"', $result['errors'][0]['message']);
+        self::assertStringContainsString('"secondSubfield"', (string) $result['errors'][0]['message']);
 
         // Rejected when the element condition isn't met
         $nestedLayoutElement->setEditCondition(null);

@@ -351,7 +351,7 @@ class CreateMutationsTest extends TestCase
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionC, $typeC, true);
         self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
         self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertStringContainsString('draft', $draftMutation['description']);
+        self::assertStringContainsString('draft', (string) $draftMutation['description']);
         self::assertArrayHasKey('appendTo', $saveMutation['args']);
         self::assertArrayHasKey('appendToRoot', $saveMutation['args']);
         self::assertArrayNotHasKey('appendToRoot', $draftMutation['args']);

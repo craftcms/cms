@@ -427,7 +427,7 @@ class UserElementTest extends TestCase
                 $js = $view->clearJsBuffer(false);
 
                 self::assertContains($label, $labels);
-                self::assertStringContainsString(sprintf('label: "%s"', $prompt), $js);
+                self::assertStringContainsString(sprintf('label: "%s"', $prompt), (string) $js);
             }
         } finally {
             Craft::$app->getUser()->setIdentity(null);

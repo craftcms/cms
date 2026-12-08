@@ -80,14 +80,14 @@ class ElementsCapabilityTest extends TestCase
     {
         $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testSearchRejectsExpressionOrderBy(): void
     {
         $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testApplyKeepsEagerLoadingHandleList(): void
@@ -229,7 +229,7 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
         self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
 
-        self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
+        self::assertStringContainsString('into itself', (string) $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
     }
 
     public function testMovesNestedEntriesInTheGivenSite(): void

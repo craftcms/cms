@@ -87,7 +87,7 @@ class ComponentHelperTest extends TestCase
         if ($icon === null) {
             self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            self::assertStringContainsString($needle, (string) Cp::iconSvg($icon, $label));
         }
     }
 
