@@ -48,6 +48,7 @@
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
+- Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
