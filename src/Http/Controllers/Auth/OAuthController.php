@@ -292,10 +292,7 @@ readonly class OAuthController extends AuthenticationController
             return cp_url(CpAuthPath::Login->value);
         }
 
-        if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
-            return cp_url(CpAuthPath::Login->value);
-        }
-
-        return \CraftCms\Cms\Support\Url::siteUrl($loginPath);
+        // Without a login path, use the homepage, since the control panel's login URL would reveal `cpTrigger`
+        return \CraftCms\Cms\Support\Url::siteUrl($this->generalConfig->routing->getLoginPath() ?: '');
     }
 }
