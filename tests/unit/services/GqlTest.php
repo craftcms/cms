@@ -479,7 +479,7 @@ class GqlTest extends TestCase
 
         // Test fetching public schema creates public token
         $publicToken = $gql->getPublicToken();
-        self::assertEquals($publicToken->accessToken, GqlToken::PUBLIC_TOKEN);
+        self::assertEquals(GqlToken::PUBLIC_TOKEN, $publicToken->accessToken);
 
         // Test deleting
         $gql->deleteTokenById($token->id);

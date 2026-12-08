@@ -331,7 +331,7 @@ class UserElementTest extends TestCase
     {
         self::assertTrue($this->activeUser->authenticate('password'));
         self::assertFalse($this->inactiveUser->authenticate('password'));
-        self::assertEquals($this->inactiveUser->authError, User::AUTH_INVALID_CREDENTIALS);
+        self::assertEquals(User::AUTH_INVALID_CREDENTIALS, $this->inactiveUser->authError);
         $this->inactiveUser->authError = null;
     }
 

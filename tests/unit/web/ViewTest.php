@@ -133,13 +133,13 @@ class ViewTest extends TestCase
 
         $result = $this->view->renderTemplate('withvar.twig', ['name' => 'Giel Tettelaar']);
 
-        self::assertSame($result, 'Hello iam Giel Tettelaar');
+        self::assertSame('Hello iam Giel Tettelaar', $result);
         self::assertNull($this->getInaccessibleProperty($this->view, '_renderingTemplate'));
 
         // Test that templates can work without variables.
         $result = $this->view->renderTemplate('novar.twig');
 
-        self::assertSame($result, 'I have no vars');
+        self::assertSame('I have no vars', $result);
     }
 
     /**

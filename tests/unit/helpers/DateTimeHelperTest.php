@@ -570,7 +570,7 @@ class DateTimeHelperTest extends TestCase
 
     public function testFirstWeekDay(): void
     {
-        self::assertSame(DateTimeHelper::firstWeekDay(), 1);
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
     }
 
     public static function constantsDataProvider(): array
