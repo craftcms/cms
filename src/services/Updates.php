@@ -486,7 +486,15 @@ class Updates extends Component
                 return;
             }
             if (!$response->isSent) {
-                $response->sendAndClose();
+                // Match the state Yii sends responses in, so a bare {% exit %} stops rendering instead of sending again
+                $app = Craft::$app;
+                $state = $app->state;
+                $app->state = Application::STATE_SENDING_RESPONSE;
+                try {
+                    $response->sendAndClose();
+                } finally {
+                    $app->state = $state;
+                }
             } elseif (function_exists('fastcgi_finish_request')) {
                 fastcgi_finish_request();
             }
