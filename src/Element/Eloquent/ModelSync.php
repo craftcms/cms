@@ -58,7 +58,8 @@ class ModelSync
 
         // Elements created from here on, such as by the app's own `created` listeners, belong to the new row
         Event::listen("eloquent.creating: $modelClass", function (Model $model): void {
-            $this->lastElementIds[$model] = (int) DB::table(Table::ELEMENTS)->max('id');
+            // From the write connection, so a lagging replica can't report an older element as created during the insert
+            $this->lastElementIds[$model] = (int) DB::table(Table::ELEMENTS)->useWritePdo()->max('id');
         });
 
         // A row that was just inserted can't have an element from before its insert, so a link to its key was left

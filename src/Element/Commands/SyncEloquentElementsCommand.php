@@ -58,9 +58,10 @@ class SyncEloquentElementsCommand extends Command
         foreach ($elementTypes as $elementType) {
             $created = $trashed = $restored = 0;
 
-            $elementType::newModel()->newQueryWithoutScopes()->chunkById(100, function (Collection $models) use ($elementType, $links, $elements, &$created, &$trashed, &$restored, &$failed): void {
+            // Read from the write connection, since these reads drive trash and restore writes that a lagging replica would get wrong
+            $elementType::newModel()->newQueryWithoutScopes()->useWritePdo()->chunkById(100, function (Collection $models) use ($elementType, $links, $elements, &$created, &$trashed, &$restored, &$failed): void {
                 $elementIds = $links->elementIds($models->first(), $models->modelKeys());
-                $trashedElementIds = array_flip(DB::table(Table::ELEMENTS)->whereIn('id', $elementIds)->whereNotNull('dateDeleted')->pluck('id')->all());
+                $trashedElementIds = array_flip(DB::table(Table::ELEMENTS)->useWritePdo()->whereIn('id', $elementIds)->whereNotNull('dateDeleted')->pluck('id')->all());
 
                 foreach ($models as $model) {
                     $elementId = $elementIds[(string) $model->getKey()] ?? null;

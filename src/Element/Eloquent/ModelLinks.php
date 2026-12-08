@@ -55,6 +55,7 @@ class ModelLinks
     public function elementIds(Model $model, array $keys): array
     {
         return DB::table(Table::ELEMENTS_MODELS)
+            ->useWritePdo()
             ->where('modelType', $model->getMorphClass())
             ->whereIn('modelKey', array_map(strval(...), $keys))
             ->pluck('elementId', 'modelKey')
