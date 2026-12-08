@@ -454,8 +454,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             if (is_array($dbType)) {
                 $dbType = $dbType[$key ?? array_key_first($dbType)];
             }
-            if ($dbType !== null && (Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN)) {
-                return new Cast($sql, 'NUMERIC');
+            if ($dbType !== null) {
+                return new Cast($sql, Query::isNumericColumnType($dbType) || $dbType === Query::TYPE_BOOLEAN ? 'NUMERIC' : 'TEXT');
             }
         }
 
@@ -1056,8 +1056,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             };
         }
 
-        if ($sqliteNumeric) {
-            $castType = 'NUMERIC';
+        if ($db->isSqlite()) {
+            // CASE and COALESCE results have no affinity, so integer params wouldn't match text values
+            $castType = $sqliteNumeric ? 'NUMERIC' : 'TEXT';
         }
 
         if ($castType !== null) {
