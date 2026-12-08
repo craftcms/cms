@@ -1100,7 +1100,14 @@ class User extends Element implements IdentityInterface
 
             if ($this->email !== null) {
                 // are they allowed to set the email?
-                if ($this->getIsCurrent() || $userSession->checkPermission('administrateUsers')) {
+                // (only admins can change another admin’s email, even if they have administrateUsers permissions)
+                if (
+                    $this->getIsCurrent() ||
+                    (
+                        $userSession->checkPermission('administrateUsers') &&
+                        (!$this->admin || $userSession->getIdentity()?->admin)
+                    )
+                ) {
                     if (
                         Craft::$app->edition->value >= CmsEdition::Pro->value &&
                         Craft::$app->getProjectConfig()->get('users.requireEmailVerification') &&

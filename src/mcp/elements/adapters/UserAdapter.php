@@ -90,7 +90,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
+            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email, except on admin accounts.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
@@ -168,7 +168,7 @@ class UserAdapter extends BaseElementAdapter
     public function update(ElementInterface $element, array $attributes, array $fields, User $actor): array
     {
         $this->requirePermission($actor, 'editUsers', 'edit users');
-        $this->authorizeAttributes($actor, $attributes);
+        $this->authorizeAttributes($actor, $attributes, target: $element);
 
         return parent::update($element, $attributes, $fields, $actor);
     }
@@ -177,7 +177,7 @@ class UserAdapter extends BaseElementAdapter
     {
         $this->authorizeSave($actor, $element);
         $this->requirePermission($actor, 'editUsers', 'edit users');
-        $this->authorizeAttributes($actor, $attributes);
+        $this->authorizeAttributes($actor, $attributes, target: $element);
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
     }
@@ -206,7 +206,7 @@ class UserAdapter extends BaseElementAdapter
     }
 
     /** @param array<string, mixed> $attributes */
-    private function authorizeAttributes(User $actor, array $attributes, bool $new = false): void
+    private function authorizeAttributes(User $actor, array $attributes, bool $new = false, ?ElementInterface $target = null): void
     {
         if ($actor->admin) {
             return;
@@ -218,7 +218,8 @@ class UserAdapter extends BaseElementAdapter
             $allowed = [...$allowed, 'email', 'username'];
         }
 
-        if ($actor->can('administrateUsers')) {
+        // Only admins can change another admin’s email, even if they have administrateUsers permissions
+        if ($actor->can('administrateUsers') && !($target instanceof User && $target->admin)) {
             $allowed[] = 'email';
         }
 
