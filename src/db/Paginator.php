@@ -161,9 +161,6 @@ class Paginator extends BaseObject
         return $this->currentPage;
     }
 
-    /**
-     * Sets the current page
-     */
     public function setCurrentPage(int $currentPage): void
     {
         $currentPage = max(1, $currentPage);

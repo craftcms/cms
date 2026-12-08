@@ -195,8 +195,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param string $filename the filename to sanitize
      * @param array $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.

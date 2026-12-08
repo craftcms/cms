@@ -213,9 +213,6 @@ class Volumes extends Component
         return $volume;
     }
 
-    /**
-     * Get the user photo volume.
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         $uid = Craft::$app->getProjectConfig()->get('users.photoVolumeUid') ?? '';

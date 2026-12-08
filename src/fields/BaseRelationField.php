@@ -655,9 +655,6 @@ JS, [
         }
     }
 
-    /**
-     * Validates the related elements.
-     */
     public function validateRelatedElements(ElementInterface $element): void
     {
         // No recursive related element validation

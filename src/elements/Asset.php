@@ -2319,8 +2319,6 @@ JS, [
     }
 
     /**
-     * Sets the transform.
-     *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
      * @throws ImageTransformException if $transform is an invalid transform handle
      */

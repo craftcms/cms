@@ -224,9 +224,6 @@ class ContentBlock extends Field implements
         return $this->_fieldLayout;
     }
 
-    /**
-     * Sets the field layout.
-     */
     public function setFieldLayout(FieldLayout|array|string $layout): void
     {
         if (is_string($layout)) {
@@ -249,9 +246,6 @@ class ContentBlock extends Field implements
         $this->_fieldLayout = $layout;
     }
 
-    /**
-     * Sets the field layouts.
-     */
     public function setFieldLayouts(array $layouts): void
     {
         $config = reset($layouts);

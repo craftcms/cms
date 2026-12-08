@@ -2691,8 +2691,6 @@ class StringHelper extends \yii\helpers\StringHelper
     }
 
     /**
-     * Escapes shortcodes.
-     *
      * @since 4.5.0
      */
     public static function escapeShortcodes(string $str): string

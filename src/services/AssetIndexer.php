@@ -174,8 +174,6 @@ class AssetIndexer extends Component
     }
 
     /**
-     * Stop an indexing session.
-     *
      * @param AssetIndexingSession $session the indexing session to stop.
      * @throws Throwable
      * @since 4.0.0

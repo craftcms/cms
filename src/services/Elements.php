@@ -1859,8 +1859,6 @@ class Elements extends Component
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      * @param T $element the element to duplicate
      * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
@@ -2633,8 +2631,6 @@ class Elements extends Component
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @param bool $hardDelete Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -2870,8 +2866,6 @@ class Elements extends Component
     }
 
     /**
-     * Restores an element.
-     *
      * @return bool Whether the element was restored successfully
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons

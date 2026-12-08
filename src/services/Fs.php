@@ -244,8 +244,6 @@ class Fs extends Component
     }
 
     /**
-     * Removes a filesystem.
-     *
      * @param FsInterface $fs The filesystem to remove
      * @throws Throwable
      */

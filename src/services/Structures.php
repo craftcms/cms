@@ -235,8 +235,6 @@ class Structures extends Component
     }
 
     /**
-     * Saves a structure
-     *
      * @return bool Whether the structure was saved successfully
      * @throws StructureNotFoundException if $structure->id is invalid
      */

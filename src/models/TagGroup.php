@@ -98,8 +98,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void

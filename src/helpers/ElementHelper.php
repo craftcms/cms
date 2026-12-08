@@ -110,8 +110,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param string|null $language The slug’s langauge
      * @since 3.5.0
      */

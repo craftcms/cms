@@ -350,9 +350,6 @@ class Asset extends ElementMutationResolver
         ]);
     }
 
-    /**
-     * Create the guzzle client.
-     */
     protected function createGuzzleClient(): Client
     {
         return Craft::createGuzzleClient();

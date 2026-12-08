@@ -1581,8 +1581,6 @@ class ProjectConfig extends Component
     }
 
     /**
-     * Store yaml history
-     *
      * @param array $configData config data to be saved as history
      * @throws Exception
      */

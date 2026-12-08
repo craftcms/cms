@@ -104,9 +104,6 @@ class Install extends Migration
         return false;
     }
 
-    /**
-     * Creates the tables.
-     */
     public function createTables(): void
     {
         $this->createTable(Table::ADDRESSES, [
@@ -869,9 +866,6 @@ class Install extends Migration
         ]);
     }
 
-    /**
-     * Creates the indexes.
-     */
     public function createIndexes(): void
     {
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['userId', 'unread', 'dateRead', 'dateCreated'], false);
@@ -1048,9 +1042,6 @@ class Install extends Migration
         }
     }
 
-    /**
-     * Adds the foreign keys.
-     */
     public function addForeignKeys(): void
     {
         $this->addForeignKey(null, Table::ADDRESSES, ['id'], Table::ELEMENTS, ['id'], 'CASCADE', null);

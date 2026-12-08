@@ -469,9 +469,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return ['validateTableData'];
     }
 
-    /**
-     * Validates the table data.
-     */
     public function validateTableData(ElementInterface $element): void
     {
         $value = $element->getFieldValue($this->handle);

@@ -335,10 +335,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
         return true;
     }
 
-    /**
-     * Filters empty strings from an array.
-     *
-     */
     public static function filterEmptyStringsFromArray(array $array): array
     {
         return array_filter($array, fn($value): bool => $value !== '');

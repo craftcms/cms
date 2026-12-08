@@ -4711,8 +4711,6 @@ JS,
     }
 
     /**
-     * Sets the parent ID.
-     *
      * @param int|int[]|string|false|null $parentId
      * @since 4.0.0
      */
