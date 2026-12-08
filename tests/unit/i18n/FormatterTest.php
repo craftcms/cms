@@ -64,5 +64,11 @@ class FormatterTest extends TestCase
         self::assertStringEndsWith(' EDT', $formatter->asTime($summer, 'short', true));
         /** @phpstan-ignore-next-line */
         self::assertStringEndsWith(' EDT', $formatter->asTime(DateTimeImmutable::createFromMutable($summer), 'short', true));
+
+        // Fixed and alias zones keep their own abbreviation
+        $formatter->timeZone = 'EST';
+        self::assertSame('2026-07-15 09:15 EST', $formatter->asDatetime($summer, 'php:Y-m-d H:i', true));
+        $formatter->timeZone = 'Etc/UTC';
+        self::assertSame('2026-07-15 14:15 UTC', $formatter->asDatetime($summer, 'php:Y-m-d H:i', true));
     }
 }

@@ -163,7 +163,7 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($this->timeZone, $value);
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
@@ -196,7 +196,7 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($this->timeZone, $value);
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
