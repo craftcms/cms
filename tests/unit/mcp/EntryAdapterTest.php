@@ -83,7 +83,10 @@ class EntryAdapterTest extends TestCase
             // With saveEntries, the user can create live entries that they author
             $permissions->saveUserPermissions($user->id, ["editSite:$siteUid", "viewEntries:$sectionUid", "createEntries:$sectionUid", "saveEntries:$sectionUid"]);
             $user = User::find()->id($user->id)->status(null)->one();
-            $result = $adapter->create(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP live'], [], $user);
+            $result = $adapter->create(['sectionId' => 1000, 'siteId' => $siteId, 'title' => 'MCP live'], [
+                'plainTextField' => 'MCP content',
+                'appointments' => [['col1' => 'MCP appointment', 'col2' => '2019-06-25T07:00:00Z', 'col3' => 7, 'col4' => true]],
+            ], $user);
             $entry = Entry::find()->id($result['element']['id'])->status(null)->one();
             self::assertNotNull($entry);
             self::assertFalse($entry->getIsDraft());
