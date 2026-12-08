@@ -331,7 +331,9 @@ readonly class DeleteElementsController
         $elements = [];
         $elementIds = [];
 
-        foreach ($query->all() as $element) {
+        // Archived elements are only returned by a query for them alone, and an
+        // index source can list them
+        foreach ([...$query->all(), ...(clone $query)->archived()->all()] as $element) {
             if (! $element instanceof ElementInterface) {
                 continue;
             }

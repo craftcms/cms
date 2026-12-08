@@ -108,6 +108,24 @@ describe('deletionBlockers', function () {
         expect($checkedIds)->toBe([$entry->id]);
     });
 
+    it('checks archived elements', function () {
+        $entry = EntryModel::factory()->createElement();
+        DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['archived' => true]);
+        $checkedIds = null;
+
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+            $checkedIds = $event->elements->ids()->all();
+        });
+
+        postJson(action([DeleteElementsController::class, 'deletionBlockers']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$entry->id],
+        ])->assertOk()
+            ->assertJsonPath('totalElements', 1);
+
+        expect($checkedIds)->toBe([$entry->id]);
+    });
+
     it('excludes nested elements owned by a non-primary owner from blockers', function () {
         $fixture = createDeleteElementsControllerNestedElementFixture();
 
