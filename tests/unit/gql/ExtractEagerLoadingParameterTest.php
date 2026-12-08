@@ -216,7 +216,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         ], $conditionBuilder->extractQueryConditions());
     }
 
-    public function customFieldsNamedLikeAttributesProvider(): array
+    public static function customFieldsNamedLikeAttributesProvider(): array
     {
         return [
             'aliased custom field' => [
@@ -279,7 +279,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         ];
     }
 
-    public function eagerLoadingParameterExtractionProvider(): array
+    public static function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
 {

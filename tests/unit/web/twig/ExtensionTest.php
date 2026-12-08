@@ -1560,7 +1560,7 @@ class ExtensionTest extends TestCase
         }
     }
 
-    public function createFunctionDataProvider(): array
+    public static function createFunctionDataProvider(): array
     {
         return [
             // Ordinary classes remain creatable.
@@ -1609,7 +1609,7 @@ class ExtensionTest extends TestCase
         $render($this->view);
     }
 
-    public function createFunctionInStringTemplateDataProvider(): array
+    public static function createFunctionInStringTemplateDataProvider(): array
     {
         $create = '{{ create("stdClass") ? "created" : "not created" }}';
 

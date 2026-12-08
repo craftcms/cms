@@ -128,7 +128,7 @@ class PrepareQueryTest extends TestCase
         self::assertTrue($testFunction($result));
     }
 
-    public function relationalFieldQueryPreparationProvider(): array
+    public static function relationalFieldQueryPreparationProvider(): array
     {
         /**
          * Tests:
