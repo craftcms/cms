@@ -11,6 +11,8 @@ use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\test\TestCase;
+use DateTime;
+use DateTimeZone;
 
 /**
  * Unit tests for the Formatter class.
@@ -38,5 +40,25 @@ class FormatterTest extends TestCase
             ['10.5%', 0.105],
             ['10.50%', 0.105, 2],
         ];
+    }
+
+    /**
+     * One date is in winter and one in summer, so one of them always has a
+     * different abbreviation than the current date.
+     */
+    public function testWithTimeZoneAppendsTheDatesAbbreviation(): void
+    {
+        $formatter = Craft::$app->getFormatter();
+        $formatter->locale = 'en-US';
+        $formatter->timeZone = 'America/New_York';
+        $timeZone = new DateTimeZone('America/New_York');
+        $winter = new DateTime('2026-01-15 09:15:00', $timeZone);
+        $summer = new DateTime('2026-07-15 10:15:00', $timeZone);
+
+        self::assertSame('2026-01-15 09:15 EST', $formatter->asDatetime($winter, 'php:Y-m-d H:i', true));
+        self::assertSame('2026-07-15 10:15 EDT', $formatter->asDatetime($summer, 'php:Y-m-d H:i', true));
+        self::assertSame('10:15 EDT', $formatter->asTime($summer, 'php:H:i', true));
+        self::assertStringEndsWith(' EST', $formatter->asDatetime($winter, 'short', true));
+        self::assertStringEndsWith(' EDT', $formatter->asTime($summer, 'short', true));
     }
 }
