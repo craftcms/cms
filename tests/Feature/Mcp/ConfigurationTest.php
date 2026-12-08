@@ -13,6 +13,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets as AssetsField;
@@ -631,6 +632,15 @@ it('deletes configuration only once its deletion blockers are acknowledged', fun
     ]])['item'];
     $save = fn (string $title) => expect(Elements::saveElement(new EntryElement(['sectionId' => $section['id'], 'typeId' => $entryType['id'], 'title' => $title])))->toBeTrue();
     $save('First');
+    $related = FieldsService::createField([
+        'type' => EntriesField::class,
+        'name' => 'Related',
+        'handle' => 'related',
+        'selectionCondition' => ['class' => EntryCondition::class, 'elementType' => EntryElement::class, 'conditionRules' => [
+            ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section['uid']]],
+        ]],
+    ]);
+    expect(FieldsService::saveField($related))->toBeTrue();
     $delete = fn (?string $acknowledgement = null): array => ($this->operate)('delete', 'sections', array_filter([
         'identifier' => ['handle' => 'blog'],
         'acknowledgement' => $acknowledgement,
@@ -643,6 +653,15 @@ it('deletes configuration only once its deletion blockers are acknowledged', fun
             'key' => 'elements',
             'summary' => 'The section contains 1 entry.',
             'items' => [['label' => 'Entries', 'count' => 1, 'description' => 'The section contains 1 entry.']],
+        ])
+        ->and(collect($refused['blockers'])->firstWhere('key', 'conditions'))->toBe([
+            'key' => 'conditions',
+            'summary' => '1 condition refers to it.',
+            'items' => [[
+                'label' => 'Related',
+                'description' => 'The field’s selection condition will no longer limit entries to Blog.',
+                'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+            ]],
         ])
         ->and($delete('made-up')['deleted'])->toBeFalse()
         ->and(Section::query()->where('handle', 'blog')->exists())->toBeTrue();
