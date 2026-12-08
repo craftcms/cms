@@ -578,7 +578,7 @@ TWIG;
     /**
      * @throws \Exception
      */
-    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition)
+    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition): void
     {
         $this->view = Stub::construct(
             View::class,

@@ -365,7 +365,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgeUnsavedDrafts()
+    private function _purgeUnsavedDrafts(): void
     {
         if ($this->_generalConfig->purgeUnsavedDraftsDuration === 0) {
             return;
@@ -376,7 +376,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgePendingUsers()
+    private function _purgePendingUsers(): void
     {
         if ($this->_generalConfig->purgePendingUsersDuration === 0) {
             return;

@@ -193,7 +193,7 @@ class DirectiveTest extends TestCase
      *
      * @phpstan-param class-string<Directive> $className
      */
-    private function _registerDirective(string $className)
+    private function _registerDirective(string $className): void
     {
         // Make sure the mock directive is available in the entity registry
         $directiveName = $className::name();

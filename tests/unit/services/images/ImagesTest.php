@@ -276,7 +276,7 @@ class ImagesTest extends TestCase
     /**
      *
      */
-    private function _skipIfNoImagick()
+    private function _skipIfNoImagick(): void
     {
         if (!($this->images->getIsImagick())) {
             $this->markTestSkipped('Need Imagick to test this function.');
@@ -286,7 +286,7 @@ class ImagesTest extends TestCase
     /**
      *
      */
-    private function _skipIfNoExif()
+    private function _skipIfNoExif(): void
     {
         if (!extension_loaded('exif')) {
             $this->markTestSkipped('Need ext-exif to test this function.');

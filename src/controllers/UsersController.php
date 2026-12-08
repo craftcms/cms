@@ -3272,12 +3272,12 @@ JS, ['users/token-modal']);
         return $this->asJson($data);
     }
 
-    private function _hashCheck()
+    private function _hashCheck(): void
     {
         Craft::$app->getSecurity()->validatePassword('p@ss1w0rd', '$2y$13$nj9aiBeb7RfEfYP3Cum6Revyu14QelGGxwcnFUKXIrQUitSodEPRi');
     }
 
-    private function _randomlyDelayResponse(float $maxOffset = 0)
+    private function _randomlyDelayResponse(float $maxOffset = 0): void
     {
         // Delay randomly between 0.5 and 1.5 seconds.
         $max = 1500000 - (int)($maxOffset * 1000000);

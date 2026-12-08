@@ -465,7 +465,7 @@ class CreateMutationsTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _mockScope(array $scopes)
+    private function _mockScope(array $scopes): void
     {
         $this->tester->mockCraftMethods('gql', [
             'getActiveSchema' => $this->make(GqlSchema::class, [

@@ -203,7 +203,7 @@ class PrepareQueryTest extends TestCase
         ];
     }
 
-    private function _setupAssets()
+    private function _setupAssets(): void
     {
         $this->_volume = new Volume([
             'uid' => self::VOLUME_UID,
@@ -231,7 +231,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupCategories()
+    private function _setupCategories(): void
     {
         $this->_structure = new Structure();
         $this->_structure->save();
@@ -263,7 +263,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupEntries()
+    private function _setupEntries(): void
     {
         $this->_entryType = new EntryType([
             'uid' => self::ENTRY_TYPE_UID,
@@ -291,7 +291,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupGlobals()
+    private function _setupGlobals(): void
     {
         $this->_element = new Element([
             'type' => StringHelper::randomString(),
@@ -309,7 +309,7 @@ class PrepareQueryTest extends TestCase
         $this->_globalSet->save();
     }
 
-    private function _setupTags()
+    private function _setupTags(): void
     {
         $this->_tagGroup = new TagGroup([
             'uid' => self::TAG_GROUP_UID,
@@ -336,7 +336,7 @@ class PrepareQueryTest extends TestCase
         ]);
     }
 
-    private function _setupUsers()
+    private function _setupUsers(): void
     {
         $this->_userGroup = new UserGroup([
             'uid' => self::USER_GROUP_UID,

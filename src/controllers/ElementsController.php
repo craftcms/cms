@@ -1076,7 +1076,7 @@ JS, [
         callable $contentFn,
         callable $sidebarFn,
         callable $jsSettingsFn,
-    ) {
+    ): void {
         $fieldLayout = $element->getFieldLayout();
         $form = $fieldLayout?->createForm($element, !$canSave, [
             'registerDeltas' => true,
