@@ -15,6 +15,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\AssetIndexData;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
@@ -347,6 +348,27 @@ it('gives transforms direct URLs on their output disk only for public volumes', 
     'output disk without a url, public' => [true, 'no-url-output', true],
     'output disk with a url, private' => [false, 'url-output', false],
 ]);
+
+it('expires what links to a transform that hasn’t been generated yet, but not a private transform’s permanent URL', function (bool $volumeHasUrls) {
+    $this->freezeSecond();
+    $root = storage_path('framework/testing/image-transformer-test/expiry');
+    config()->set('filesystems.disks.expiry-source', ['driver' => 'local', 'root' => "{$root}/source", 'url' => 'https://source.example.test']);
+    configureCraftTransformer(['outputDisk' => null]);
+    $volume = Volume::factory()->create(['disk' => 'expiry-source', 'hasUrls' => $volumeHasUrls]);
+    $asset = ($this->createImageAsset)([
+        'volumeId' => $volume->id,
+        'folderId' => VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id,
+    ]);
+    $asset->getVolume()->sourceDisk()->put($asset->getPath(), file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/background.jpg'));
+    Queue::fake();
+
+    ['result' => $url, 'expiryDate' => $expiryDate] = app(Caches::class)->collect(
+        fn () => app(AssetTransformers::class)->transform($asset, ['width' => 100])->url,
+    );
+
+    expect($url)->toContain($volumeHasUrls ? 'transformId=' : 'transformToken=')
+        ->and($expiryDate?->getTimestamp())->toBe($volumeHasUrls ? now()->getTimestamp() : null);
+})->with(['public volume' => true, 'private volume' => false]);
 
 it('follows has_urls in a disk’s deprecated asset_transformer key', function (bool $volumeHasUrls, ?string $outputDisk, ?bool $hasUrls, bool $direct) {
     $root = storage_path('framework/testing/image-transformer-test/legacy-url-cases');

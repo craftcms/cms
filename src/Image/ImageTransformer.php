@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Claim;
 use CraftCms\Cms\Database\Table;
@@ -127,6 +128,12 @@ class ImageTransformer
                 // Prevent the page from being cached
                 if (! app()->runningInConsole()) {
                     ResponseHeaders::noCache();
+                }
+
+                // The temporary URL is replaced on the next render, so caches mustn't store it, whatever cache headers
+                // the page sets later. A private transform's URL is permanent.
+                if ($transformHasUrls) {
+                    app(Caches::class)->noCache();
                 }
 
                 // Return the temporary transform URL
