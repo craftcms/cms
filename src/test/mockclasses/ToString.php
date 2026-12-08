@@ -16,14 +16,12 @@ namespace craft\test\mockclasses;
  */
 class ToString
 {
-    private string $_string;
-
     /**
      * ToString constructor.
      */
-    public function __construct(string $string)
-    {
-        $this->_string = $string;
+    public function __construct(
+        private string $_string,
+    ) {
     }
 
     public function __toString(): string
