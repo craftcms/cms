@@ -36,6 +36,7 @@ use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\queue\jobs\PropagateElements;
+use craft\queue\Queue as CraftQueue;
 use craft\services\Elements;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -721,10 +722,11 @@ class ElementsTest extends TestCase
                 $entries[$slug] = $entry;
                 $parentId = $entry->id;
             }
-            Craft::$app->getQueue()->run();
 
             $uris = function() use ($entries): array {
-                Craft::$app->getQueue()->run();
+                $queue = Craft::$app->getQueue();
+                self::assertInstanceOf(CraftQueue::class, $queue);
+                $queue->run();
                 return (new Query())
                     ->select(['uri'])
                     ->from(Table::ELEMENTS_SITES)
