@@ -683,7 +683,8 @@ abstract class ElementImporter extends BaseImporter
             || $publishDraft
             || $hasNewContainerFieldData
             || $this->attributeValuesChanged($element, $oldAttributeValues)
-            || $this->fieldValuesChanged($element, $oldFieldValues);
+            || $this->fieldValuesChanged($element, $oldFieldValues)
+            || $this->hasPendingChanges($element);
 
         return [
             'element' => $element,
@@ -1036,6 +1037,15 @@ abstract class ElementImporter extends BaseImporter
     private function attributeValuesChanged(ElementInterface $element, array $oldValues): bool
     {
         return array_any($oldValues, fn ($oldValue, $handle) => $oldValue != $element->$handle);
+    }
+
+    /**
+     * Returns whether the import left the element with a change that only takes effect when it's saved, which
+     * comparing its attribute and field values can't see.
+     */
+    protected function hasPendingChanges(ElementInterface $element): bool
+    {
+        return false;
     }
 
     /**

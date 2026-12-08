@@ -225,7 +225,29 @@ class AssetImporter extends ElementImporter
             }
         }
 
+        // assets don't take a filename like their other attributes: a new one is given it,
+        // and an existing one renames its file to it
+        if (isset($attributes['filename'])) {
+            if ($element->id !== null && $attributes['filename'] !== $element->getFilename()) {
+                $element->newFilename = $attributes['filename'];
+            } else {
+                $element->setFilename($attributes['filename']);
+            }
+
+            unset($attributes['filename']);
+        }
+
         parent::setAttributesForImport($element, $attributes, $data);
+    }
+
+    /**
+     * A rename only changes the asset's filename when it's saved.
+     */
+    #[Override]
+    protected function hasPendingChanges(ElementInterface $element): bool
+    {
+        /** @var Asset $element */
+        return $element->newFilename !== null;
     }
 
     /**

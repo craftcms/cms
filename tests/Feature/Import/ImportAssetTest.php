@@ -103,6 +103,26 @@ it('uses an explicitly provided filename instead of deriving it from the temp fi
     expect($asset)->not->toBeNull();
 });
 
+it('renames an existing asset’s file when it’s imported again with a new filename', function () {
+    $this->import->importItem($this->importer, [
+        'title' => 'Report',
+        'tempFilePath' => ($this->makeTempFile)('txt'),
+        'filename' => 'report.txt',
+    ]);
+    $this->import->importItem($this->importer, [
+        'title' => 'Report',
+        'filename' => 'annual-report.txt',
+        'matchCriteria' => ['title' => 'title'],
+    ]);
+
+    $assets = Asset::find()->volumeId($this->volume->id)->all();
+
+    expect($assets)->toHaveCount(1)
+        ->and($assets[0]->filename)->toBe('annual-report.txt')
+        ->and(File::exists("{$this->diskRoot}/annual-report.txt"))->toBeTrue()
+        ->and(File::exists("{$this->diskRoot}/report.txt"))->toBeFalse();
+});
+
 it('throws for a disallowed file extension', function () {
     $tempFilePath = ($this->makeTempFile)('exe');
 
