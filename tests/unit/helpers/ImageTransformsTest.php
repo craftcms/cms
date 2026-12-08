@@ -294,7 +294,7 @@ class ImageTransformsTest extends Unit
         $asset->setFilename('test-image.jpg');
         $transform = new ImageTransform(['width' => 50, 'format' => $format]);
 
-        $this->tester->expectThrowable(ImageTransformException::class, function() use ($asset, $transform) {
+        $this->tester->expectThrowable(ImageTransformException::class, function() use ($asset, $transform): void {
             ImageTransforms::generateTransform($asset, $transform);
         });
     }

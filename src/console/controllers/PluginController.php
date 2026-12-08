@@ -181,18 +181,7 @@ class PluginController extends Controller
             $this->_installPluginByHandle($handle, $edition);
         }
 
-        // get plugin license info
-        $this->stdout('Updating license info ... ');
-        $apiService = Craft::$app->getApi();
-        try {
-            $apiService->request('GET', 'cms-licenses', [
-                'query' => ['include' => 'plugins'],
-            ]);
-        } catch (Throwable $e) {
-            // do nothing
-        }
-        $this->stdout("done\n", Console::FG_GREEN);
-
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -236,6 +225,7 @@ class PluginController extends Controller
             $this->_uninstallPluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -267,6 +257,7 @@ class PluginController extends Controller
             $this->_enablePluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -298,7 +289,23 @@ class PluginController extends Controller
             $this->_disablePluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
+    }
+
+    /**
+     * Sends the updated plugin info to the Craft API, if anything changed.
+     */
+    private function _updateLicenseInfo(): void
+    {
+        $updatesService = Craft::$app->getUpdates();
+        if (!$updatesService->getIsLicenseInfoRefreshPending()) {
+            return;
+        }
+
+        $this->stdout('Updating license info ... ');
+        $updatesService->refreshLicenseInfo();
+        $this->stdout("done\n", Console::FG_GREEN);
     }
 
     /**
