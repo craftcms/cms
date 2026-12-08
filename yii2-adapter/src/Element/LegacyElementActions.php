@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter\Element;
 
-use craft\base\ElementAction as LegacyElementAction;
 use CraftCms\Cms\Asset\Actions\DeleteAssets;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Actions\DeleteForSite;
 use CraftCms\Cms\Element\Actions\Duplicate;
+use CraftCms\Cms\Element\Actions\ElementAction;
 use CraftCms\Cms\Element\Actions\Restore;
 use CraftCms\Cms\Element\Actions\SetStatus;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
@@ -26,7 +26,7 @@ use function CraftCms\Cms\template;
  * Serializes element actions for the legacy element index, with the trigger
  * markup and behavior it renders each action with.
  *
- * Actions that define `getTriggerHtml()` supply their own trigger. Built-in
+ * Actions that override `getTriggerHtml()` supply their own trigger. Built-in
  * actions get a `legacyTrigger` descriptor, which the legacy index turns into
  * a `Craft.ElementActionTrigger`.
  *
@@ -68,12 +68,9 @@ class LegacyElementActions extends ElementActions
     public function actionConfig(ElementActionInterface $action): array
     {
         $config = ElementHelper::actionConfig($action);
-        $config['triggerId'] = method_exists($action, 'getTriggerId')
-            ? $action->getTriggerId()
-            : sprintf('%s-actiontrigger', $action::class);
+        $config['triggerId'] = $action->getTriggerId();
 
         if ($this->definesOwnTrigger($action)) {
-            /** @phpstan-ignore method.notFound */
             $config['trigger'] = $action->getTriggerHtml();
 
             return $config;
@@ -87,11 +84,7 @@ class LegacyElementActions extends ElementActions
 
     private function definesOwnTrigger(ElementActionInterface $action): bool
     {
-        if (!method_exists($action, 'getTriggerHtml')) {
-            return false;
-        }
-
-        return new ReflectionMethod($action, 'getTriggerHtml')->getDeclaringClass()->getName() !== LegacyElementAction::class;
+        return new ReflectionMethod($action, 'getTriggerHtml')->getDeclaringClass()->getName() !== ElementAction::class;
     }
 
     private function triggerHtml(ElementActionInterface $action): ?string

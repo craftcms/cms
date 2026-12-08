@@ -79,11 +79,13 @@ it('gives repeated built-in actions distinct trigger IDs', function(): void {
 
 it('uses the trigger an action defines itself', function(): void {
     $action = new class() extends SetStatus {
+        #[\Override]
         public function getTriggerId(): string
         {
             return 'custom-trigger';
         }
 
+        #[\Override]
         public function getTriggerHtml(): ?string
         {
             return '<button class="btn">Custom</button>';
