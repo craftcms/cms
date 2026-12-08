@@ -12,6 +12,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\enums\PropagationMethod;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
@@ -193,35 +194,17 @@ class EntriesTest extends TestCase
     {
         $entryType = $this->entries->getEntryTypeById(1000);
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
-        $structureSection = $this->_makeSection('moveStructure', Section::TYPE_STRUCTURE, $entryType, $siteId, "{parent.uri ?? 'pages'}/{slug}");
-        $channel = $this->_makeSection('moveChannel', Section::TYPE_CHANNEL, $entryType, $siteId);
+        $structureSection = $this->_makeSection('moveStructure', Section::TYPE_STRUCTURE, $entryType, [
+            $siteId => "{parent.uri ?? 'pages'}/{slug}",
+        ]);
+        $channel = $this->_makeSection('moveChannel', Section::TYPE_CHANNEL, $entryType, [$siteId => null]);
 
         try {
-            $parent = new Entry([
-                'sectionId' => $structureSection->id,
-                'typeId' => $entryType->id,
-                'title' => 'Parent',
-                'slug' => 'parent',
-            ]);
-            $this->tester->saveElement($parent);
-
-            $child = new Entry([
-                'sectionId' => $structureSection->id,
-                'typeId' => $entryType->id,
-                'title' => 'Child',
-                'slug' => 'child',
-            ]);
-            $child->setParentId($parent->id);
-            $this->tester->saveElement($child);
-
-            $childUri = fn() => (new Query())
-                ->select('uri')
-                ->from(Table::ELEMENTS_SITES)
-                ->where(['elementId' => $child->id, 'siteId' => $siteId])
-                ->scalar();
-
+            $parent = $this->_makeEntry($structureSection, $entryType, 'parent', $siteId);
+            $child = $this->_makeEntry($structureSection, $entryType, 'child', $siteId, $parent->id);
             $this->_runQueue();
-            self::assertSame('pages/parent/child', $childUri());
+
+            self::assertSame('pages/parent/child', $this->_uri($child->id, $siteId));
 
             $this->entries->moveEntryToSection(Entry::find()->id($parent->id)->one(), $channel);
             $this->_runQueue();
@@ -229,7 +212,46 @@ class EntriesTest extends TestCase
             /** @var Entry $movedChild */
             $movedChild = Entry::find()->id($child->id)->one();
             self::assertSame(1, $movedChild->level);
-            self::assertSame('pages/child', $childUri());
+            self::assertSame('pages/child', $this->_uri($child->id, $siteId));
+        } finally {
+            $this->entries->deleteSection($structureSection);
+            $this->entries->deleteSection($channel);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testMoveEntryOutOfStructureUpdatesChildUrisInEachSite(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $structureSection = $this->_makeSection('moveStructure', Section::TYPE_STRUCTURE, $entryType, [
+            $siteA => '{slug}',
+            $siteB => "{parent.uri ?? 'pages'}/{slug}",
+        ], PropagationMethod::Custom);
+        $channel = $this->_makeSection('moveChannel', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
+
+        try {
+            $parent = $this->_makeEntry($structureSection, $entryType, 'parent', $siteA, null, [$siteA, $siteB]);
+            $child = $this->_makeEntry($structureSection, $entryType, 'child', $siteA, $parent->id, [$siteA, $siteB]);
+            $grandchild = $this->_makeEntry($structureSection, $entryType, 'grandchild', $siteA, $child->id, [$siteA, $siteB]);
+            $siteBChild = $this->_makeEntry($structureSection, $entryType, 'site-b-child', $siteB, $parent->id);
+            $this->_runQueue();
+
+            self::assertSame('pages/parent/child/grandchild', $this->_uri($grandchild->id, $siteB));
+            self::assertSame('pages/parent/site-b-child', $this->_uri($siteBChild->id, $siteB));
+
+            $this->entries->moveEntryToSection(Entry::find()->id($parent->id)->siteId($siteA)->one(), $channel);
+            $this->_runQueue();
+
+            // The child's URI doesn't change in site A, but its descendants' URIs still change in site B
+            self::assertSame('child', $this->_uri($child->id, $siteA));
+            self::assertSame('pages/child', $this->_uri($child->id, $siteB));
+            self::assertSame('pages/child/grandchild', $this->_uri($grandchild->id, $siteB));
+            // Children that don't exist in the moved entry's site are updated too
+            self::assertSame('pages/site-b-child', $this->_uri($siteBChild->id, $siteB));
         } finally {
             $this->entries->deleteSection($structureSection);
             $this->entries->deleteSection($channel);
@@ -243,27 +265,75 @@ class EntriesTest extends TestCase
         $queue->run();
     }
 
-    private function _makeSection(string $handle, string $type, EntryType $entryType, int $siteId, ?string $uriFormat = null): Section
+    private function _uri(int $elementId, int $siteId): string|false|null
     {
+        return (new Query())
+            ->select('uri')
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $elementId, 'siteId' => $siteId])
+            ->scalar();
+    }
+
+    /**
+     * @param array<int,string|null> $uriFormats URI formats indexed by site ID, or `null` for sites without URLs
+     */
+    private function _makeSection(
+        string $handle,
+        string $type,
+        EntryType $entryType,
+        array $uriFormats,
+        PropagationMethod $propagationMethod = PropagationMethod::All,
+    ): Section {
         $section = new Section([
             'name' => $handle,
             'handle' => $handle,
             'type' => $type,
+            'propagationMethod' => $propagationMethod,
         ]);
         $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => $siteId,
-                'hasUrls' => $uriFormat !== null,
-                'uriFormat' => $uriFormat,
-            ]),
-        ]);
+        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => $uriFormats[$siteId] !== null,
+            'uriFormat' => $uriFormats[$siteId],
+        ]), array_keys($uriFormats)));
 
         if (!$this->entries->saveSection($section)) {
             throw new RuntimeException("Could not save section \"$handle\".");
         }
 
         return $section;
+    }
+
+    /**
+     * @param int[] $siteIds The sites the entry should exist in, besides `$siteId`
+     */
+    private function _makeEntry(
+        Section $section,
+        EntryType $entryType,
+        string $slug,
+        int $siteId,
+        ?int $parentId = null,
+        array $siteIds = [],
+    ): Entry {
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'siteId' => $siteId,
+            'title' => $slug,
+            'slug' => $slug,
+        ]);
+
+        if ($siteIds) {
+            $entry->setEnabledForSite(array_fill_keys($siteIds, true));
+        }
+
+        if ($parentId) {
+            $entry->setParentId($parentId);
+        }
+
+        $this->tester->saveElement($entry);
+
+        return $entry;
     }
 
     /**

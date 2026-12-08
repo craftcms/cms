@@ -2257,22 +2257,41 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
-                        $childIds = Entry::find()
-                            ->structureId($oldSection->structureId)
-                            ->descendantOf($entry->id)
-                            ->descendantDist(1)
+                        // Find the entry's children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
                             ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
                             ->status(null)
-                            ->ids();
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (!empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
 
                         $structuresService->remove($oldSection->structureId, $entry);
 
-                        // The children move up a level, so their URIs may no longer reference the entry
-                        if (!empty($childIds)) {
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent's URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
                             Queue::push(new UpdateElementSlugsAndUris([
                                 'elementId' => $childIds,
                                 'elementType' => Entry::class,
-                                'siteId' => $entry->siteId,
+                                'siteId' => $siteId,
+                                'updateOtherSites' => false,
                             ]));
                         }
 
