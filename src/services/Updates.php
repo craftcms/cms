@@ -502,6 +502,12 @@ class Updates extends Component
 
         $this->_isLicenseInfoRefreshPending = false;
 
+        // On shutdown after an error, such as a 404, the request never reached EVENT_AFTER_REQUEST.
+        // Mark it as ending, so project config changes from the refresh, such as plugin license keys, save immediately.
+        if (Craft::$app->state < Application::STATE_AFTER_REQUEST) {
+            Craft::$app->state = Application::STATE_END;
+        }
+
         try {
             if (!Craft::$app->getIsInstalled()) {
                 return;
