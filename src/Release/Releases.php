@@ -945,17 +945,21 @@ class Releases
             ->get(['id', 'draftId'])
             ->keyBy('id');
 
-        $itemsByRelease = $releaseItems->groupBy('releaseId');
+        $releaseMembers = [];
+        foreach ($releaseItems as $releaseItem) {
+            $releaseMembers[$releaseItem->releaseId]['canonicalIds'][(int) $releaseItem->canonicalId] = true;
+            if ($releaseItem->draftId !== null) {
+                $releaseMembers[$releaseItem->releaseId]['draftIds'][(int) $releaseItem->draftId] = true;
+            }
+        }
 
-        return $items->mapWithKeys(function (ReleaseItem $item) use ($draftElementIds, $targetsByDraft, $unpublishedTargets, $itemsByRelease): array {
-            $siblings = $itemsByRelease[$item->releaseId];
-            $canonicalIds = $siblings->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all();
-            $draftIds = $siblings->pluck('draftId')->filter()->map(fn ($id): int => (int) $id)->all();
+        return $items->mapWithKeys(function (ReleaseItem $item) use ($draftElementIds, $targetsByDraft, $unpublishedTargets, $releaseMembers): array {
+            $members = $releaseMembers[$item->releaseId];
 
             return [$item->id => collect(array_keys($targetsByDraft[$draftElementIds[$item->id]] ?? []))
                 ->contains(fn (int $targetId): bool => ($target = $unpublishedTargets->get($targetId)) !== null
-                    && ! in_array($targetId, $canonicalIds, true)
-                    && ($draftIds === [] || $target->draftId === null || ! in_array((int) $target->draftId, $draftIds, true)))];
+                    && ! isset($members['canonicalIds'][$targetId])
+                    && ($target->draftId === null || ! isset($members['draftIds'][(int) $target->draftId])))];
         })->all();
     }
 

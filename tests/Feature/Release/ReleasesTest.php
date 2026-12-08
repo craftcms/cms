@@ -39,6 +39,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Tests\TestClasses\Release\DraftableReleaseElement;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleasePermissions;
+use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -551,6 +552,36 @@ it('checks readiness without saving the draft or changing its content and dates'
         ->and($draftAfterReadinessCheck->slug)->toBe($savedDraft->slug)
         ->and($draftAfterReadinessCheck->postDate->equalTo($savedPostDate))->toBeTrue()
         ->and($draftAfterReadinessCheck->dateUpdated->equalTo($savedDateUpdated))->toBeTrue();
+});
+
+it('warns about links to disabled content only when it isn’t in the same release', function () {
+    $disabledCanonical = EntryModel::factory()->createElement(['title' => 'Disabled original']);
+    $disabledCanonical->enabled = false;
+    expect(Elements::saveElement($disabledCanonical))->toBeTrue();
+    $disabledDraft = releaseDraft($disabledCanonical, 'Disabled change', $this->actor);
+    $sameReleaseLink = releaseDraft(EntryModel::factory()->createElement(['title' => 'Linked inside']), 'Linked inside change', $this->actor);
+    $otherReleaseLink = releaseDraft(EntryModel::factory()->createElement(['title' => 'Linked outside']), 'Linked outside change', $this->actor);
+
+    $field = Field::factory()->create(['handle' => 'related', 'type' => PlainText::class]);
+    foreach ([$sameReleaseLink, $otherReleaseLink] as $source) {
+        DB::table(Table::RELATIONS)->insert([
+            'fieldId' => $field->id,
+            'sourceId' => $source->id,
+            'targetId' => $disabledCanonical->id,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => Str::uuid()->toString(),
+        ]);
+    }
+
+    $release = ReleaseQueryFixture::create([$disabledDraft, $sameReleaseLink]);
+    $otherRelease = ReleaseQueryFixture::create([$otherReleaseLink]);
+    $warning = 'This draft links to unpublished content that is not part of the release.';
+    $readiness = $this->releases->checkReadinessOfMany([$release, $otherRelease], $this->actor);
+    $warningsFor = fn (Release $release, EntryElement $draft): array => $readiness[$release->id]->itemWarnings[$release->items()->where('draftId', $draft->draftId)->value('id')] ?? [];
+
+    expect($warningsFor($release, $sameReleaseLink))->not->toContain($warning)
+        ->and($warningsFor($otherRelease, $otherReleaseLink))->toContain($warning);
 });
 
 function releaseDraft(EntryElement $canonical, string $title, User $actor): EntryElement
