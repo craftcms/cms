@@ -29,8 +29,6 @@ class TestsController extends Controller
      *
      * @param string|null $dst The folder that the test suite should be generated in.
      *                         Defaults to the current working directory.
-     *
-     * @return int
      */
     public function actionSetup(?string $dst = null): int
     {
@@ -106,7 +104,6 @@ class TestsController extends Controller
      * Don't use this method - it won't actually execute anything.
      * It is just used internally to test Craft-based console controller testing.
      *
-     * @return int
      * @internal
      */
     public function actionTest(): int

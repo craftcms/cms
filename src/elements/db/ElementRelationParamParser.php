@@ -32,24 +32,12 @@ class ElementRelationParamParser extends BaseObject
     public const DIR_FORWARD = 0;
     public const DIR_REVERSE = 1;
 
-    /**
-     * @var int
-     */
     private static int $_relateSourceNestedElementsCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateTargetNestedElementsCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateSourcesCount = 0;
 
-    /**
-     * @var int
-     */
     private static int $_relateTargetsCount = 0;
 
     /**
@@ -62,7 +50,6 @@ class ElementRelationParamParser extends BaseObject
      *
      * @param array|string|int|ElementInterface $relatedToParam
      * @param int|string|int[]|null $siteId
-     * @return array
      * @throws InvalidArgumentException if any of the relation criteria contain an invalid site handle
      * @since 3.6.11
      */
@@ -128,9 +115,7 @@ class ElementRelationParamParser extends BaseObject
     /**
      * Normalizes an individual `relatedTo` criteria.
      *
-     * @param mixed $relCriteria
      * @param int|string|int[]|null $siteId
-     * @return array
      * @throws InvalidArgumentException if the criteria contains an invalid site handle
      * @since 3.6.11
      */
@@ -208,9 +193,7 @@ class ElementRelationParamParser extends BaseObject
      * Parses a `relatedTo` element query param and returns the condition that should
      * be applied back on the element query, or `false` if there's an issue.
      *
-     * @param mixed $relatedToParam
      * @param int|string|int[]|null $siteId
-     * @return array|false
      */
     public function parse(mixed $relatedToParam, array|int|string|null $siteId = null): array|false
     {
@@ -251,8 +234,6 @@ class ElementRelationParamParser extends BaseObject
     /**
      * Parses a part of a relatedTo element query param and returns the condition or `false` if there's an issue.
      *
-     * @param mixed $relCriteria
-     * @return mixed
      */
     private function _subparse(mixed $relCriteria): mixed
     {
@@ -506,10 +487,6 @@ class ElementRelationParamParser extends BaseObject
     /**
      * Returns a field model based on its handle or ID.
      *
-     * @param mixed $field
-     * @param array|null $fieldHandleParts
-     * @param bool $useElementQueryFields
-     * @return FieldInterface|null
      */
     private function _getField(mixed $field, ?array &$fieldHandleParts, bool $useElementQueryFields): ?FieldInterface
     {

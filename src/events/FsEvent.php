@@ -20,9 +20,6 @@ class FsEvent extends Event
 {
     /**
      * Constructor
-     *
-     * @param FsInterface $fs
-     * @param array $config
      */
     public function __construct(FsInterface $fs, array $config = [])
     {

@@ -103,8 +103,6 @@ class Update extends Model
 
     /**
      * Returns whether there are any releases available.
-     *
-     * @return bool
      */
     public function getHasReleases(): bool
     {
@@ -113,8 +111,6 @@ class Update extends Model
 
     /**
      * Returns whether there are any critical releases available.
-     *
-     * @return bool
      */
     public function getHasCritical(): bool
     {
@@ -128,8 +124,6 @@ class Update extends Model
 
     /**
      * Returns the latest release (if any are available).
-     *
-     * @return UpdateRelease|null
      */
     public function getLatest(): ?UpdateRelease
     {

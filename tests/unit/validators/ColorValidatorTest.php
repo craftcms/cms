@@ -22,19 +22,10 @@ use UnitTester;
  */
 class ColorValidatorTest extends TestCase
 {
-    /**
-     * @var ColorValidator
-     */
     protected ColorValidator $colorValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -47,8 +38,6 @@ class ColorValidatorTest extends TestCase
 
     /**
      * @dataProvider normalizeColorDataProvider
-     * @param string $expected
-     * @param string $color
      */
     public function testNormalizeColor(string $expected, string $color): void
     {
@@ -60,15 +49,13 @@ class ColorValidatorTest extends TestCase
      */
     public function testNormalizeColorException(): void
     {
-        $this->tester->expectThrowable(ErrorException::class, function() {
+        $this->tester->expectThrowable(ErrorException::class, function(): void {
             ColorValidator::normalizeColor('');
         });
     }
 
     /**
      * @dataProvider colorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
      */
     public function testAttributeValidation(string $input, bool $mustValidate): void
     {
@@ -80,8 +67,6 @@ class ColorValidatorTest extends TestCase
 
     /**
      * @dataProvider alphaColorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
      */
     public function testAlphaAttributeValidation(string $input, bool $mustValidate): void
     {
@@ -102,9 +87,6 @@ class ColorValidatorTest extends TestCase
         $this->model->exampleParam = null;
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeColorDataProvider(): array
     {
         return [
@@ -122,9 +104,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function colorValidatorAttributesDataProvider(): array
     {
         return [
@@ -146,9 +125,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function alphaColorValidatorAttributesDataProvider(): array
     {
         return [

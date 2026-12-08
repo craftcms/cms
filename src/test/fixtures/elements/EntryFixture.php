@@ -21,14 +21,8 @@ use craft\elements\Entry;
  */
 abstract class EntryFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     public array $sectionIds = [];
 
-    /**
-     * @var array
-     */
     public array $typeIds = [];
 
     /**

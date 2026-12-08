@@ -64,9 +64,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @return string
-     */
     private function _getCurrencySubUnits(): string
     {
         $currencies = new ISOCurrencies();

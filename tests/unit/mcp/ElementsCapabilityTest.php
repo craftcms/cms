@@ -3,8 +3,11 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\enums\CmsEdition;
+use craft\helpers\Db;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
@@ -13,6 +16,8 @@ use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
+use crafttests\fixtures\UserFixture;
+use crafttests\fixtures\UserGroupsFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -27,6 +32,8 @@ class ElementsCapabilityTest extends TestCase
             'entries' => ['class' => EntryFixture::class],
             'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
             'nemSection' => ['class' => NemSectionFixture::class],
+            'user-groups' => ['class' => UserGroupsFixture::class],
+            'users' => ['class' => UserFixture::class],
         ];
     }
 
@@ -252,9 +259,148 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
     }
 
-    private function call(string $tool, array $arguments, bool $write = false, bool $error = false): array
+    public function testDeletesRequireAccessToTheRequestedSite(): void
     {
-        Craft::$app->get('mcp')->tokenScopes = $write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ];
+        // The section propagates to sites 1 and 1000
+        $entryId = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP site-scoped delete'],
+        ], write: true)['element']['id'];
+        $draftId = $this->call('drafts_create', ['type' => 'entries', 'id' => $entryId], write: true)['draft']['id'];
+
+        $sectionUid = 'nem-section----------------------uid';
+        $user = new User(['username' => 'mcp-site-deleter', 'email' => 'mcp-site-deleter@example.com', 'active' => true]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+            'accessCp',
+            sprintf('editSite:%s', Craft::$app->getSites()->getSiteById(1)->uid),
+            "viewEntries:$sectionUid",
+            "deleteEntries:$sectionUid",
+            "viewPeerEntries:$sectionUid",
+            "deletePeerEntries:$sectionUid",
+            "viewPeerEntryDrafts:$sectionUid",
+            "deletePeerEntryDrafts:$sectionUid",
+        ]);
+
+        try {
+            Craft::$app->getUser()->setIdentity(User::find()->id($user->id)->status(null)->one());
+
+            // Site 1000 isn't editable by the user, so neither the draft nor the entry can be deleted through it
+            $this->call('drafts_delete', ['type' => 'entries', 'id' => $draftId, 'siteId' => 1000], write: true, error: true);
+            $this->call('elements_delete', ['type' => 'entries', 'id' => $entryId, 'siteId' => 1000], write: true, error: true);
+
+            foreach ([1, 1000] as $siteId) {
+                self::assertNotNull(Entry::find()->id($entryId)->siteId($siteId)->status(null)->one());
+                self::assertNotNull(Entry::find()->id($draftId)->drafts()->siteId($siteId)->status(null)->one());
+            }
+
+            // Through site 1, which the user can edit, deleting still works as it does in the control panel
+            self::assertSame(['deleted' => true], $this->call('drafts_delete', ['type' => 'entries', 'id' => $draftId, 'siteId' => 1], write: true));
+            self::assertSame(['deleted' => true], $this->call('elements_delete', ['type' => 'entries', 'id' => $entryId, 'siteId' => 1], write: true));
+            self::assertNull(Entry::find()->id($entryId)->siteId(1)->status(null)->one());
+        } finally {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
+    public function testAdminWithoutFullAccessCannotSetRestrictedUserAttributes(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->addSelect(['users.password'])->one();
+        $password = $target->password;
+
+        foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@crafttest.com']] as $attributes) {
+            $result = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes], write: true, error: true);
+            self::assertStringContainsString(array_key_first($attributes), $result['error']);
+            self::assertStringContainsString('restricted user attributes', $result['error']);
+        }
+
+        $result = $this->call('elements_create', ['type' => 'users', 'attributes' => [
+            'email' => 'mcp-admin@crafttest.com',
+            'username' => 'mcp-admin',
+            'admin' => true,
+        ]], write: true, error: true);
+        self::assertStringContainsString('admin', $result['error']);
+        self::assertNull(User::find()->username('mcp-admin')->status(null)->one());
+
+        $saved = User::find()->id($target->id)->status(null)->addSelect(['users.password'])->one();
+        self::assertFalse($saved->admin);
+        self::assertSame($password, $saved->password);
+        self::assertSame($target->username, $saved->username);
+        self::assertSame($target->email, $saved->email);
+
+        // Attributes any user with the right permissions may set still work
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']], write: true)['element'];
+        self::assertSame('Renamed', $updated['firstName']);
+    }
+
+    public function testAdminWithFullAccessCanSetRestrictedUserAttributes(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['admin' => true]], scopes: [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN])['element'];
+
+        self::assertTrue($updated['admin']);
+        self::assertTrue(User::find()->id($target->id)->status(null)->one()->admin);
+    }
+
+    public function testAdminWithoutFullAccessCannotAssignPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        $fullAccess = [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN];
+        // Nested permissions are only saved with their parents
+        $permissions = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
+        // Each MCP request runs in its own process, so drop the permissions this one has cached
+        $has = function(string $permission) use ($target): bool {
+            Craft::$app->getUserPermissions()->reset();
+            return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
+        };
+
+        $result = $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        $result = $this->call('user_permissions_user_update', ['add' => $permissions, 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertFalse($has('administrateUsers'));
+        self::assertFalse($has('accessCp'));
+
+        // With full access the admin can assign them, and without it they can still keep or remove what the user has
+        $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], scopes: $fullAccess);
+        self::assertTrue($has('administrateUsers'));
+        $this->call('user_permissions_user_update', ['remove' => ['administrateUsers'], 'userId' => $target->id], write: true);
+        self::assertFalse($has('administrateUsers'));
+        self::assertTrue($has('editUsers'));
+
+        // An admin target has every permission, but that doesn't let a client without full access grant new ones
+        Db::update(Table::USERS, ['admin' => true], ['id' => $target->id]);
+        $result = $this->call('user_permissions_user_update', ['add' => ['administrateUsers'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        Db::update(Table::USERS, ['admin' => false], ['id' => $target->id]);
+        self::assertFalse($has('administrateUsers'));
+    }
+
+    public function testAdminWithoutFullAccessCannotCopyGroupPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        Craft::$app->getUserPermissions()->saveGroupPermissions(1000, ['accessCp']);
+        Craft::$app->getUsers()->assignUserToGroups($target->id, [1000]);
+
+        // The user has accessCp through its group, but a client without full access can't make it a direct grant
+        $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertSame([], $this->call('user_permissions_user_get', ['userId' => $target->id])['directPermissions']);
+    }
+
+    private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
+    {
+        Craft::$app->get('mcp')->tokenScopes = $scopes ?? ($write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ]);
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
         $request = new ServerRequest('POST', 'http://localhost/mcp', [
             'Content-Type' => 'application/json',

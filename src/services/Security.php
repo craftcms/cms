@@ -31,9 +31,6 @@ class Security extends \yii\base\Security
      */
     public array $sensitiveKeywords = [];
 
-    /**
-     * @var mixed
-     */
     private mixed $_blowFishHashCost = null;
 
     /**
@@ -52,9 +49,6 @@ class Security extends \yii\base\Security
         );
     }
 
-    /**
-     * @return int
-     */
     public function getMinimumPasswordLength(): int
     {
         return 6;
@@ -170,8 +164,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given key appears to be sensitive.
      *
-     * @param string $key
-     * @return bool
      * @since 3.7.24
      */
     public function isSensitive(string $key): bool
@@ -182,8 +174,6 @@ class Security extends \yii\base\Security
     /**
      * Checks the given key to see if it looks like it contains sensitive info, and if so, redacts the given value.
      *
-     * @param string $key
-     * @param mixed $value
      * @return mixed The possibly-redacted value
      */
     public function redactIfSensitive(string $key, #[SensitiveParameter] mixed $value): mixed
@@ -202,8 +192,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located within or above any Craft-specific system directories.
      *
-     * @param string $path
-     * @return bool
      * @since 5.4.2
      */
     public function isSystemDir(string $path): bool
@@ -223,8 +211,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located in what's considered a sensitive/restricted directory.
      *
-     * @param string $path
-     * @return bool
      * @since 5.10.9
      */
     public function isRestrictedDir(string $path): bool
