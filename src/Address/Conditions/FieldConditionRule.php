@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Address\Conditions;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\HintableConditionRuleTrait;
@@ -62,7 +63,17 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
         } elseif ($this->operator === self::OPERATOR_EMPTY) {
             $fieldIds = false;
         } else {
-            $fieldIds = $this->paramValue(fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
+            $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
+        }
+
+        if ($this->operator === self::OPERATOR_NOT_IN && $fieldIds !== null) {
+            // Addresses outside any field aren’t in the selected fields either.
+            $query->where(function (Builder $query) use ($fieldIds, $elementQuery) {
+                AddressQuery::applyFieldId($query, $fieldIds, $elementQuery);
+                $query->orWhereNull(AddressQuery::getFieldIdColumn());
+            });
+
+            return;
         }
 
         AddressQuery::applyFieldId($query, $fieldIds, $elementQuery);
