@@ -62,6 +62,7 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
 
         return $recipient !== null
             && $subject !== null
+            && ($channel !== MailChannel::class || $subject->getCpEditUrl() !== null)
             && app(ActivityComments::class)->canMention($recipient, $subject);
     }
 
