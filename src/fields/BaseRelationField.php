@@ -1779,10 +1779,9 @@ JS, [
     protected function viewMode(): string
     {
         $supportedViewModes = $this->supportedViewModes();
-        $viewMode = $this->viewMode;
 
-        if ($viewMode && isset($supportedViewModes[$viewMode])) {
-            return $viewMode;
+        if ($this->viewMode && isset($supportedViewModes[$this->viewMode])) {
+            return $this->viewMode;
         }
 
         return self::VIEW_MODE_LIST;

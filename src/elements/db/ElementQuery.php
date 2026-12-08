@@ -3045,15 +3045,13 @@ class ElementQuery extends Query implements ElementQueryInterface
             return;
         }
 
-        $notRelatedToParam = $this->notRelatedTo;
-
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
                 fn(FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
-        $condition = $parser->parse($notRelatedToParam, $this->siteId !== '*' ? $this->siteId : null);
+        $condition = $parser->parse($this->notRelatedTo, $this->siteId !== '*' ? $this->siteId : null);
 
         if ($condition === false) {
             // just don't modify the query
