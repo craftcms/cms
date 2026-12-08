@@ -116,6 +116,24 @@ class McpServersCest
         $I->dontSeeResponseCodeIs(403);
     }
 
+    public function testControlPanelEndpointPagesAreOpenToEveryone(FunctionalTester $I): void
+    {
+        $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
+        $this->settings(['enabled' => true, 'route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+        $I->haveHttpHeader('Accept', 'text/html');
+
+        foreach ([null, [], ['accessCp']] as $permissions) {
+            if ($permissions !== null) {
+                $I->amLoggedInAs($this->user($permissions));
+            }
+
+            $I->amOnPage("/$cpTrigger/mcp");
+            $I->seeResponseCodeIs(200);
+            $I->see('Manage this site from your AI assistant');
+            $I->seeInSource("$cpTrigger/mcp/auth");
+        }
+    }
+
     public function testUploadUrlsWorkOnControlPanelEndpoints(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
