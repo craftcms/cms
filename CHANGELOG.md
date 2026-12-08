@@ -5,6 +5,7 @@
 - The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
 - Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
+- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`.
 - Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
 - The web updater and Plugin Store installer now have an “Updating license info…” step.
 - The `up` command now updates the license info after running migrations or applying project config changes.
@@ -65,7 +66,7 @@
 - Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
 - Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerabilities. (GHSA-2x6c-x5p4-57vh, GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r, GHSA-vc65-5w85-qw47)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
 
