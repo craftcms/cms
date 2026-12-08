@@ -303,10 +303,14 @@ class UserPermissions
         $actor = $this->actor->user();
         // Admins have every permission, but their clients without full access may only keep what the target has
         $limited = $actor->admin && !$this->actor->hasFullAccess();
+        // An admin target also has every permission, so check what it was actually granted
+        $targetHas = $limited && $target instanceof User
+            ? fn(string $permission): bool => $this->permissions->doesUserHavePermission($target->id, $permission)
+            : fn(string $permission): bool => $target->can($permission);
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn(string $permission): bool => !$target->can($permission) && ($limited || !$actor->can($permission)),
+            static fn(string $permission): bool => !$targetHas($permission) && ($limited || !$actor->can($permission)),
         ));
 
         if ($unauthorized !== [] && $limited) {

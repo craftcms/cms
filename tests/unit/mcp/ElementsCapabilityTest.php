@@ -3,9 +3,11 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\helpers\Db;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
@@ -326,6 +328,13 @@ class ElementsCapabilityTest extends TestCase
         $this->call('user_permissions_user_update', ['remove' => ['administrateUsers'], 'userId' => $target->id], write: true);
         self::assertFalse($has('administrateUsers'));
         self::assertTrue($has('editUsers'));
+
+        // An admin target has every permission, but that doesn't let a client without full access grant new ones
+        Db::update(Table::USERS, ['admin' => true], ['id' => $target->id]);
+        $result = $this->call('user_permissions_user_update', ['add' => ['administrateUsers'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        Db::update(Table::USERS, ['admin' => false], ['id' => $target->id]);
+        self::assertFalse($has('administrateUsers'));
     }
 
     private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
