@@ -103,9 +103,7 @@ class RecentEntries extends Widget
         }
 
         /** @noinspection UnSafeIsSetOverArrayInspection - FP */
-        if (!isset($title)) {
-            $title = Craft::t('app', 'Recent Entries');
-        }
+        $title ??= Craft::t('app', 'Recent Entries');
 
         // See if they are pulling entries from a different site
         $targetSiteId = $this->_getTargetSiteId();

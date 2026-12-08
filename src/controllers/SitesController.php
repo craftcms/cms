@@ -237,9 +237,7 @@ class SitesController extends Controller
             throw new ServerErrorHttpException('No site groups exist');
         }
 
-        if ($groupId === null) {
-            $groupId = $siteModel->groupId ?? $allGroups[0]->id;
-        }
+        $groupId ??= $siteModel->groupId ?? $allGroups[0]->id;
 
         $siteGroup = $sitesService->getGroupById($groupId, true);
 

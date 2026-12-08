@@ -208,9 +208,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     {
         parent::init();
 
-        if (!isset($this->addRowLabel)) {
-            $this->addRowLabel = Craft::t('app', 'Add a row');
-        }
+        $this->addRowLabel ??= Craft::t('app', 'Add a row');
 
         if ($this->staticRows) {
             $this->minRows = null;

@@ -1410,9 +1410,7 @@ class ProjectConfig extends Component
                 $insertionPoint = &$generatedConfig;
 
                 foreach ($configPath as $pathSegment) {
-                    if (!isset($insertionPoint[$pathSegment])) {
-                        $insertionPoint[$pathSegment] = [];
-                    }
+                    $insertionPoint[$pathSegment] ??= [];
 
                     $insertionPoint = &$insertionPoint[$pathSegment];
                 }
@@ -1450,9 +1448,7 @@ class ProjectConfig extends Component
 
         $currentConfig = $this->getCurrentWorkingConfig()->export();
 
-        if ($configData === null) {
-            $configData = $this->getExternalConfig()->export();
-        }
+        $configData ??= $this->getExternalConfig()->export();
 
         unset($configData['imports'], $currentConfig['imports']);
 
@@ -1555,9 +1551,7 @@ class ProjectConfig extends Component
      */
     private function _findConfigFiles(?string $path = null): array
     {
-        if ($path === null) {
-            $path = Craft::$app->getPath()->getProjectConfigPath(false);
-        }
+        $path ??= Craft::$app->getPath()->getProjectConfigPath(false);
         if (!is_dir($path)) {
             return [];
         }
@@ -1808,9 +1802,7 @@ class ProjectConfig extends Component
      */
     protected function getExternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_externalConfig === null) {
-            $this->_externalConfig = $this->_loadExternalConfig();
-        }
+        $this->_externalConfig ??= $this->_loadExternalConfig();
 
         return $this->_externalConfig;
     }
@@ -1820,9 +1812,7 @@ class ProjectConfig extends Component
      */
     protected function getInternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_internalConfig === null) {
-            $this->_internalConfig = $this->_loadInternalConfig();
-        }
+        $this->_internalConfig ??= $this->_loadInternalConfig();
 
         return $this->_internalConfig;
     }
@@ -1832,12 +1822,10 @@ class ProjectConfig extends Component
      */
     protected function getCurrentWorkingConfig(): ProjectConfigData
     {
-        if ($this->_currentWorkingConfig === null) {
-            $this->_currentWorkingConfig = Craft::createObject(ProjectConfigData::class, [
-                'data' => $this->getInternalConfig()->export(),
-                'projectConfig' => $this,
-            ]);
-        }
+        $this->_currentWorkingConfig ??= Craft::createObject(ProjectConfigData::class, [
+            'data' => $this->getInternalConfig()->export(),
+            'projectConfig' => $this,
+        ]);
 
         return $this->_currentWorkingConfig;
     }

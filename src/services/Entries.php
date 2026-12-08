@@ -950,9 +950,7 @@ class Entries extends Component
         // Get the section's supported sites
         // ---------------------------------------------------------------------
 
-        if ($siteSettings === null) {
-            $siteSettings = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_SECTIONS . '.' . $section->uid . '.siteSettings');
-        }
+        $siteSettings ??= Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_SECTIONS . '.' . $section->uid . '.siteSettings');
 
         if (empty($siteSettings)) {
             throw new Exception('No site settings exist for section ' . $section->id);
@@ -1404,12 +1402,10 @@ SQL)->execute();
      */
     private function _entryTypes(): MemoizableArray
     {
-        if (!isset($this->_entryTypes)) {
-            $this->_entryTypes = new MemoizableArray(
-                $this->_createEntryTypeQuery()->all(),
-                fn(array $result): EntryType => new EntryType($result),
-            );
-        }
+        $this->_entryTypes ??= new MemoizableArray(
+            $this->_createEntryTypeQuery()->all(),
+            fn(array $result): EntryType => new EntryType($result),
+        );
 
         return $this->_entryTypes;
     }
@@ -2073,14 +2069,12 @@ SQL)->execute();
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = (new Query())
-                ->select(['sections.structureId'])
-                ->from(['entries' => Table::ENTRIES])
-                ->innerJoin(['sections' => Table::SECTIONS], '[[sections.id]] = [[entries.sectionId]]')
-                ->where(['entries.id' => $entryId])
-                ->scalar();
-        }
+        $criteria['structureId'] ??= (new Query())
+            ->select(['sections.structureId'])
+            ->from(['entries' => Table::ENTRIES])
+            ->innerJoin(['sections' => Table::SECTIONS], '[[sections.id]] = [[entries.sectionId]]')
+            ->where(['entries.id' => $entryId])
+            ->scalar();
 
         return Craft::$app->getElements()->getElementById($entryId, Entry::class, $siteId, $criteria);
     }
@@ -2098,9 +2092,7 @@ SQL)->execute();
         $siteId = Craft::$app->getSites()->getCurrentSite()->id;
         $missingEntries = [];
 
-        if (!isset($this->_singleEntries[$siteId])) {
-            $this->_singleEntries[$siteId] = [];
-        }
+        $this->_singleEntries[$siteId] ??= [];
 
         foreach ($handles as $handle) {
             if (isset($this->_singleEntries[$siteId][$handle])) {

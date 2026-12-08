@@ -449,9 +449,7 @@ class UrlHelper
         }
 
         // Default to showing index.php if there's a pathParam
-        if ($showScriptName === null) {
-            $showScriptName = (bool)$generalConfig->pathParam;
-        }
+        $showScriptName ??= (bool)$generalConfig->pathParam;
 
         return self::_createUrl($path, $params, $scheme, $cpUrl, true, $showScriptName, false);
     }
@@ -729,9 +727,7 @@ class UrlHelper
             }
         }
 
-        if ($showScriptName === null) {
-            $showScriptName = !$generalConfig->omitScriptNameInUrls;
-        }
+        $showScriptName ??= !$generalConfig->omitScriptNameInUrls;
 
         if ($useRequestHostInfo) {
             $baseUrl = self::fallbackBaseUrl($request);

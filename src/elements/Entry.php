@@ -3352,9 +3352,7 @@ JS;
      */
     private function isEntryTypeAllowed(array|null $entryTypes = null): bool
     {
-        if ($entryTypes === null) {
-            $entryTypes = $this->getAvailableEntryTypes();
-        }
+        $entryTypes ??= $this->getAvailableEntryTypes();
 
         return in_array($this->typeId, array_map(fn($entryType) => $entryType->id, $entryTypes));
     }

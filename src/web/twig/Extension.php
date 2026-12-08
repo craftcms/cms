@@ -411,9 +411,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $category = 'site';
         }
 
-        if ($params === null) {
-            $params = [];
-        }
+        $params ??= [];
 
         try {
             return Craft::t($category, (string)$message, $params, $language);

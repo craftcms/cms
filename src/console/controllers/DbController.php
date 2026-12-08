@@ -441,17 +441,13 @@ class DbController extends Controller
 
         $dbConfig = Craft::$app->getConfig()->getDb();
 
-        if ($charset === null) {
-            $charset = $this->prompt('Which character set should be used?', [
-                'default' => $dbConfig->getCharset(),
-            ]);
-        }
+        $charset ??= $this->prompt('Which character set should be used?', [
+            'default' => $dbConfig->getCharset(),
+        ]);
 
-        if ($collation === null) {
-            $collation = $this->prompt('Which collation should be used?', [
-                'default' => $dbConfig->collation ?? Db::defaultCollation($db),
-            ]);
-        }
+        $collation ??= $this->prompt('Which collation should be used?', [
+            'default' => $dbConfig->collation ?? Db::defaultCollation($db),
+        ]);
 
         // Disable FK checks
         $queryBuilder = $db->getSchema()->getQueryBuilder();

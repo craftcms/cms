@@ -83,13 +83,9 @@ abstract class BaseCondition extends Component implements ConditionInterface
     {
         parent::init();
 
-        if (!isset($this->id)) {
-            $this->id = 'condition' . mt_rand();
-        }
+        $this->id ??= 'condition' . mt_rand();
 
-        if (!isset($this->addRuleLabel)) {
-            $this->addRuleLabel = Craft::t('app', 'Add a rule');
-        }
+        $this->addRuleLabel ??= Craft::t('app', 'Add a rule');
 
         if (!isset($this->_conditionRules)) {
             $this->setConditionRules([]);

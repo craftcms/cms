@@ -437,12 +437,10 @@ class Fields extends Component
     {
         $context ??= $this->fieldContext;
 
-        if (!isset($this->_fields)) {
-            $this->_fields = new MemoizableArray(
-                $this->_createFieldQuery()->all(),
-                fn(array $config) => $this->createField($config),
-            );
-        }
+        $this->_fields ??= new MemoizableArray(
+            $this->_createFieldQuery()->all(),
+            fn(array $config) => $this->createField($config),
+        );
 
         if ($context === false) {
             return $this->_fields;

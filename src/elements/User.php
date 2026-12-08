@@ -1568,9 +1568,7 @@ class User extends Element implements IdentityInterface
     #[AllowedInSandbox]
     public function getName(): string
     {
-        if (!isset($this->_name)) {
-            $this->_name = $this->_defineName();
-        }
+        $this->_name ??= $this->_defineName();
 
         return $this->_name;
     }

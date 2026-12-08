@@ -75,9 +75,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public function asDate($value, $format = null): string
     {
-        if ($format === null) {
-            $format = $this->dateFormat;
-        }
+        $format ??= $this->dateFormat;
 
         if (isset($this->dateTimeFormats[$format]['date'])) {
             $format = $this->dateTimeFormats[$format]['date'];
@@ -148,9 +146,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public function asTime($value, $format = null, bool $withTimeZone = false): string
     {
-        if ($format === null) {
-            $format = $this->timeFormat;
-        }
+        $format ??= $this->timeFormat;
 
         if (isset($this->dateTimeFormats[$format]['time'])) {
             $format = $this->dateTimeFormats[$format]['time'];
@@ -181,9 +177,7 @@ class Formatter extends \yii\i18n\Formatter
     {
         $value = DateTimeHelper::toDateTime($value, false, false);
 
-        if ($format === null) {
-            $format = $this->datetimeFormat;
-        }
+        $format ??= $this->datetimeFormat;
 
         if (isset($this->dateTimeFormats[$format]['datetime'])) {
             $format = $this->dateTimeFormats[$format]['datetime'];

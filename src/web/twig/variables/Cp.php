@@ -390,23 +390,15 @@ class Cp extends Component
                 $item['sel'] = false;
             }
 
-            if (!isset($item['subnav'])) {
-                $item['subnav'] = false;
-            }
+            $item['subnav'] ??= false;
 
-            if (!isset($item['id'])) {
-                $item['id'] = 'nav-' . preg_replace('/[^\w\-_]/', '', StringHelper::toAscii(str_replace('/', '-', $item['url'])));
-            }
+            $item['id'] ??= 'nav-' . preg_replace('/[^\w\-_]/', '', StringHelper::toAscii(str_replace('/', '-', $item['url'])));
 
             $item['url'] = UrlHelper::url($item['url']);
 
-            if (!isset($item['external'])) {
-                $item['external'] = false;
-            }
+            $item['external'] ??= false;
 
-            if (!isset($item['badgeCount'])) {
-                $item['badgeCount'] = 0;
-            }
+            $item['badgeCount'] ??= 0;
         }
 
         return $navItems;

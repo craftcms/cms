@@ -166,12 +166,10 @@ class UserPermissions extends Component
      */
     public function getPermissionsByGroupId(int $groupId): array
     {
-        if (!isset($this->_permissionsByGroupId[$groupId])) {
-            $this->_permissionsByGroupId[$groupId] = $this->_createUserPermissionsQuery()
-                ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
-                ->where(['p_g.groupId' => $groupId])
-                ->column();
-        }
+        $this->_permissionsByGroupId[$groupId] ??= $this->_createUserPermissionsQuery()
+            ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
+            ->where(['p_g.groupId' => $groupId])
+            ->column();
 
         return $this->_permissionsByGroupId[$groupId];
     }

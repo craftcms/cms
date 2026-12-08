@@ -33,9 +33,7 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
 
             $userIdsByPermission = [];
             foreach ($records as $record) {
-                if (!isset($userIdsByPermission[$record['name']])) {
-                    $userIdsByPermission[$record['name']] = [];
-                }
+                $userIdsByPermission[$record['name']] ??= [];
                 $userIdsByPermission[$record['name']][] = $record['userId'];
             }
 

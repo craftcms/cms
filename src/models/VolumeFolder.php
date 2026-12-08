@@ -240,9 +240,7 @@ class VolumeFolder extends Model
      */
     public function addChild(VolumeFolder $folder): void
     {
-        if (!isset($this->_children)) {
-            $this->_children = [];
-        }
+        $this->_children ??= [];
 
         $this->_children[] = $folder;
     }

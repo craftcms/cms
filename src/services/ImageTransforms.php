@@ -135,15 +135,13 @@ class ImageTransforms extends Component
      */
     private function _transforms(): MemoizableArray
     {
-        if (!isset($this->_transforms)) {
-            $this->_transforms = new MemoizableArray(
-                $this->_createTransformQuery()->all(),
-                fn(array $result) => Craft::createObject([
-                    'class' => ImageTransform::class,
-                    ...$result,
-                ]),
-            );
-        }
+        $this->_transforms ??= new MemoizableArray(
+            $this->_createTransformQuery()->all(),
+            fn(array $result) => Craft::createObject([
+                'class' => ImageTransform::class,
+                ...$result,
+            ]),
+        );
 
         return $this->_transforms;
     }

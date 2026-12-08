@@ -536,9 +536,7 @@ class View extends \yii\web\View
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderTemplate($template, $variables, $templateMode)) {
             return '';
@@ -621,9 +619,7 @@ class View extends \yii\web\View
      */
     public function renderPageTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderPageTemplate($template, $variables, $templateMode)) {
             return '';
@@ -1552,9 +1548,7 @@ class View extends \yii\web\View
      */
     public function registerHtml(string $html, int $position = self::POS_END, ?string $key = null): void
     {
-        if ($key === null) {
-            $key = md5($html);
-        }
+        $key ??= md5($html);
         $this->_html[$position][$key] = $html;
     }
 
@@ -2567,9 +2561,7 @@ JS;
 
             foreach ($event->roots as $templatePath => $dir) {
                 $templatePath = strtolower(trim($templatePath, '/'));
-                if (!isset($this->_templateRoots[$which][$templatePath])) {
-                    $this->_templateRoots[$which][$templatePath] = [];
-                }
+                $this->_templateRoots[$which][$templatePath] ??= [];
                 array_push($this->_templateRoots[$which][$templatePath], ...(array)$dir);
             }
 

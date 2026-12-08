@@ -101,9 +101,7 @@ class Connection extends \yii\db\Connection
      */
     public function getIsMaria(): bool
     {
-        if (!isset($this->_isMaria)) {
-            $this->_isMaria = $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
-        }
+        $this->_isMaria ??= $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
         return $this->_isMaria;
     }
 

@@ -2420,9 +2420,7 @@ JS, [
 
             $transform = ImageTransforms::normalizeTransform($transform);
 
-            if ($immediately === null) {
-                $immediately = Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
-            }
+            $immediately ??= Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
 
             // Fire a 'beforeGenerateTransform' event
             if ($this->hasEventHandlers(self::EVENT_BEFORE_GENERATE_TRANSFORM)) {

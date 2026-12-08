@@ -49,14 +49,10 @@ class UserPasswordValidator extends StringValidator
     public function __construct(array $config = [])
     {
         // Default min
-        if (!isset($config['min'])) {
-            $config['min'] = self::MIN_PASSWORD_LENGTH;
-        }
+        $config['min'] ??= self::MIN_PASSWORD_LENGTH;
 
         // Default max
-        if (!isset($config['max'])) {
-            $config['max'] = self::MAX_PASSWORD_LENGTH;
-        }
+        $config['max'] ??= self::MAX_PASSWORD_LENGTH;
 
         parent::__construct($config);
     }

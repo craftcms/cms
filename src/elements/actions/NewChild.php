@@ -40,11 +40,9 @@ class NewChild extends ElementAction
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Create a new child {type}', [
-                'type' => $elementType::lowerDisplayName(),
-            ]);
-        }
+        $this->label ??= Craft::t('app', 'Create a new child {type}', [
+            'type' => $elementType::lowerDisplayName(),
+        ]);
     }
 
     /**

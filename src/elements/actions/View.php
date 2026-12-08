@@ -28,9 +28,7 @@ class View extends ElementAction
      */
     public function init(): void
     {
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'View');
-        }
+        $this->label ??= Craft::t('app', 'View');
     }
 
     /**

@@ -104,9 +104,7 @@ class FieldsController extends Controller
             }
         }
 
-        if ($field === null) {
-            $field = $fieldsService->createField($type ?? PlainText::class);
-        }
+        $field ??= $fieldsService->createField($type ?? PlainText::class);
 
         // Supported translation methods
         // ---------------------------------------------------------------------
