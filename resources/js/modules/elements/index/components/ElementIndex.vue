@@ -488,6 +488,7 @@
           :placeholder-thumb="cardThumbs"
           :item-behavior="itemBehavior"
           :sortable="rowReorder?.enabled.value ?? false"
+          drag-selection
           :interactions-disabled="processing"
           :render-server-actions="!$slots['card-actions']"
           @reorder="(from, to) => rowReorder?.move(from, to)"
