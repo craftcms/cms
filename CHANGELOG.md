@@ -40,7 +40,7 @@
 - Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
 - Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
 - Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
-- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit.
+- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
 
 ## 5.12.5 - 2026-12-01
 
