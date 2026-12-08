@@ -138,7 +138,7 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
 ]);
 
 it('keeps the request’s site token out of its OAuth discovery metadata', function (): void {
-    $headers = ['X-Craft-Site-Token' => Crypt::encrypt((string) Sites::getPrimarySite()->id)];
+    $headers = ['X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time())];
 
     $resource = $this->getJson('https://localhost/.well-known/oauth-protected-resource/actions/graphql/api', $headers)
         ->assertOk()

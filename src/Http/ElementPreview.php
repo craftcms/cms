@@ -152,7 +152,7 @@ class ElementPreview
     private function siteToken(): ?string
     {
         return once(fn (): ?string => (app()->isDownForMaintenance() || ! $this->element->getSite()->getEnabled())
-            ? Crypt::encrypt((string) $this->element->siteId)
+            ? Crypt::encrypt(sprintf('%s:%s', $this->element->siteId, time()))
             : null);
     }
 

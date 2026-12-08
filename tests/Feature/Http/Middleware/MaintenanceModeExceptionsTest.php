@@ -122,7 +122,7 @@ test('valid site tokens do not bypass maintenance mode on plain Laravel routes',
     Route::middleware('web')->get('maintenance-mode-token-test', fn () => 'ok');
 
     get('/maintenance-mode-token-test?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))
         ->assertServiceUnavailable();
 });
@@ -133,7 +133,7 @@ test('valid but unvalidated site tokens do not bypass maintenance mode on Craft 
         ->get('maintenance-mode-unvalidated-site-token-test', fn () => 'ok');
 
     get('/maintenance-mode-unvalidated-site-token-test?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))
         ->assertServiceUnavailable();
 });
