@@ -815,9 +815,7 @@ class App
     public static function silence(Closure|string $callable, ?int $mask = null): mixed
     {
         // loosely based on Composer\Util\Silencer
-        if (!isset($mask)) {
-            $mask = E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
-        }
+        $mask ??= E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
 
         $old = error_reporting();
         error_reporting($old & ~$mask);
@@ -1002,9 +1000,7 @@ class App
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
     {
-        if ($dbConfig === null) {
-            $dbConfig = Craft::$app->getConfig()->getDb();
-        }
+        $dbConfig ??= Craft::$app->getConfig()->getDb();
 
         $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : Connection::DRIVER_MYSQL;
 
@@ -1070,9 +1066,7 @@ class App
      */
     public static function mailerConfig(?MailSettings $settings = null): array
     {
-        if ($settings === null) {
-            $settings = static::mailSettings();
-        }
+        $settings ??= static::mailSettings();
 
         try {
             $adapter = MailerHelper::createTransportAdapter($settings->transportType, $settings->transportSettings);

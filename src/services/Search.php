@@ -534,9 +534,7 @@ class Search extends Component
         // Loop through results and calculate score per element
         foreach ($results as $row) {
             $key = sprintf('%s-%s', $row['elementId'], $row['siteId']);
-            if (!isset($scores[$key])) {
-                $scores[$key] = 0;
-            }
+            $scores[$key] ??= 0;
             $scores[$key] += $this->_scoreRow($row);
         }
 

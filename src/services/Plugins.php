@@ -494,10 +494,8 @@ class Plugins extends Component
         }
 
         // Set the edition
-        if ($edition === null) {
-            // See if one is already set in the project config
-            $edition = $projectConfig->get($configKey . '.edition');
-        }
+        // See if one is already set in the project config
+        $edition ??= $projectConfig->get($configKey . '.edition');
         $editions = $plugin::editions();
         if ($edition === null || !in_array($edition, $editions, true)) {
             $edition = reset($editions);

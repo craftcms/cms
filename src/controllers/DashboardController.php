@@ -111,14 +111,12 @@ class DashboardController extends Controller
             }
 
             // If this widget type didn't come back in our getAllWidgetTypes() call, add it now
-            if (!isset($widgetTypeInfo[$info['type']])) {
-                $widgetTypeInfo[$info['type']] = [
-                    'iconSvg' => $this->_getWidgetIconSvg($widget),
-                    'name' => $widget::displayName(),
-                    'maxColspan' => $widget::maxColspan(),
-                    'selectable' => false,
-                ];
-            }
+            $widgetTypeInfo[$info['type']] ??= [
+                'iconSvg' => $this->_getWidgetIconSvg($widget),
+                'name' => $widget::displayName(),
+                'maxColspan' => $widget::maxColspan(),
+                'selectable' => false,
+            ];
 
             $variables['widgets'][] = $info;
 

@@ -35,9 +35,7 @@ class InvalidSubpathException extends Exception
     {
         $this->subpath = $subpath;
 
-        if ($message === null) {
-            $message = "Could not resolve the subpath “{$subpath}”.";
-        }
+        $message ??= "Could not resolve the subpath “{$subpath}”.";
 
         parent::__construct($message, $code, $previous);
     }

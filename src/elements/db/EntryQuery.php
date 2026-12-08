@@ -219,11 +219,9 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     public function __construct($elementType, array $config = [])
     {
         // Default status
-        if (!isset($config['status'])) {
-            $config['status'] = [
-                Entry::STATUS_LIVE,
-            ];
-        }
+        $config['status'] ??= [
+            Entry::STATUS_LIVE,
+        ];
 
         parent::__construct($elementType, $config);
     }

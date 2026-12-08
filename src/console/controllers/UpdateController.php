@@ -437,9 +437,7 @@ class UpdateController extends Controller
             return;
         }
 
-        if ($to === null) {
-            $to = $update->getLatest()->version ?? $from;
-        }
+        $to ??= $update->getLatest()->version ?? $from;
 
         if ($to === $from) {
             $this->stdout("Skipping $handle because it’s already up to date." . PHP_EOL, Console::FG_GREY);

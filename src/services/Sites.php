@@ -226,12 +226,10 @@ class Sites extends Component
      */
     private function _groups(): MemoizableArray
     {
-        if (!isset($this->_groups)) {
-            $this->_groups = new MemoizableArray(
-                $this->_createGroupQuery()->all(),
-                fn(array $result): SiteGroup => new SiteGroup($result),
-            );
-        }
+        $this->_groups ??= new MemoizableArray(
+            $this->_createGroupQuery()->all(),
+            fn(array $result): SiteGroup => new SiteGroup($result),
+        );
 
         return $this->_groups;
     }

@@ -33,9 +33,7 @@ class InvalidFieldException extends Exception
      */
     public function __construct(string $handle, ?string $message = null, int $code = 0, Throwable $previous = null)
     {
-        if ($message === null) {
-            $message = "Invalid field handle: $handle";
-        }
+        $message ??= "Invalid field handle: $handle";
 
         parent::__construct($message, $code, $previous);
     }

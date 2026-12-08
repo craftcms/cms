@@ -677,14 +677,12 @@ SQL)->execute();
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = (new Query())
-                ->select(['categorygroups.structureId'])
-                ->from(['categories' => Table::CATEGORIES])
-                ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
-                ->where(['categories.id' => $categoryId])
-                ->scalar();
-        }
+        $criteria['structureId'] ??= (new Query())
+            ->select(['categorygroups.structureId'])
+            ->from(['categories' => Table::CATEGORIES])
+            ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
+            ->where(['categories.id' => $categoryId])
+            ->scalar();
 
         // All categories are part of a structure
         if (!$criteria['structureId']) {

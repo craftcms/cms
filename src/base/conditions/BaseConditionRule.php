@@ -90,9 +90,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     {
         parent::init();
 
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
     }
 
     /**

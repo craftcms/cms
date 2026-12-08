@@ -2917,9 +2917,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                     $field = $layoutElement->getField();
-                    if (!isset($attributes[$field->handle])) {
-                        $attributes[$field->handle] = $this->getFieldValue($field->handle);
-                    }
+                    $attributes[$field->handle] ??= $this->getFieldValue($field->handle);
                 }
             }
         }
@@ -3331,15 +3329,13 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         // Just fetch that one value ourselves
-        if (!isset($this->_canonicalUid)) {
-            $this->_canonicalUid = static::find()
-                ->id($this->_canonicalId)
-                ->site('*')
-                ->status(null)
-                ->ignorePlaceholders()
-                ->select(['elements.uid'])
-                ->scalar();
-        }
+        $this->_canonicalUid ??= static::find()
+            ->id($this->_canonicalId)
+            ->site('*')
+            ->status(null)
+            ->ignorePlaceholders()
+            ->select(['elements.uid'])
+            ->scalar();
 
         return $this->_canonicalUid;
     }
@@ -4421,9 +4417,7 @@ JS,
                 continue;
             }
             $previewTarget['url'] = UrlHelper::siteUrl($previewTarget['url'], siteId: $this->siteId);
-            if (!isset($previewTarget['refresh'])) {
-                $previewTarget['refresh'] = true;
-            }
+            $previewTarget['refresh'] ??= true;
             $normalized[] = $previewTarget;
         }
 
@@ -4573,9 +4567,7 @@ JS,
      */
     public function getEnabledForSite(?int $siteId = null): ?bool
     {
-        if ($siteId === null) {
-            $siteId = $this->siteId;
-        }
+        $siteId ??= $this->siteId;
         if (is_array($this->_enabledForSite)) {
             return $this->_enabledForSite[$siteId] ?? ($siteId == $this->siteId ? true : null);
         }
@@ -4807,9 +4799,7 @@ JS,
      */
     protected function hasNewParent(): bool
     {
-        if (!isset($this->_hasNewParent)) {
-            $this->_hasNewParent = $this->_checkForNewParent();
-        }
+        $this->_hasNewParent ??= $this->_checkForNewParent();
 
         return $this->_hasNewParent;
     }
@@ -5195,16 +5185,14 @@ JS,
             return [];
         }
 
-        if (!isset($this->_modifiedAttributes)) {
-            $this->_modifiedAttributes = array_flip((new Query())
-                ->select(['attribute'])
-                ->from([Table::CHANGEDATTRIBUTES])
-                ->where([
-                    'elementId' => $this->id,
-                    'siteId' => $this->siteId,
-                ])
-                ->column());
-        }
+        $this->_modifiedAttributes ??= array_flip((new Query())
+            ->select(['attribute'])
+            ->from([Table::CHANGEDATTRIBUTES])
+            ->where([
+                'elementId' => $this->id,
+                'siteId' => $this->siteId,
+            ])
+            ->column());
 
         return $this->_modifiedAttributes;
     }
@@ -6891,9 +6879,7 @@ JS,
                     $sourceSiteIds[$field->id] = $localizeRelations ? $this->siteId : null;
                     $relationData[$field->id] ??= [];
                     foreach ($field->getRelationTargetIds($this) as $targetId) {
-                        if (!isset($relationData[$field->id][$targetId])) {
-                            $relationData[$field->id][$targetId] = count($relationData[$field->id]) + 1;
-                        }
+                        $relationData[$field->id][$targetId] ??= count($relationData[$field->id]) + 1;
                     }
                 }
             } else {

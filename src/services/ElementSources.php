@@ -131,9 +131,7 @@ class ElementSources extends Component
      */
     private function sources(string $elementType, string $context): array
     {
-        if (!isset($this->sources[$elementType][$context])) {
-            $this->sources[$elementType][$context] = $this->defineSources($elementType, $context);
-        }
+        $this->sources[$elementType][$context] ??= $this->defineSources($elementType, $context);
 
         return $this->sources[$elementType][$context];
     }
@@ -574,12 +572,8 @@ class ElementSources extends Component
                 $field = $layoutElement->getField();
                 if ($field instanceof SortableFieldInterface) {
                     $sortOption = $field->getSortOption();
-                    if (!isset($sortOption['attribute'])) {
-                        $sortOption['attribute'] = $sortOption['orderBy'];
-                    }
-                    if (!isset($sortOption['defaultDir'])) {
-                        $sortOption['defaultDir'] = 'asc';
-                    }
+                    $sortOption['attribute'] ??= $sortOption['orderBy'];
+                    $sortOption['defaultDir'] ??= 'asc';
                     $sortOptions[] = $sortOption;
                 }
             }
@@ -685,9 +679,7 @@ class ElementSources extends Component
                             // the global field uid and layout element label and handle
                             // to check if a new table attribute should be added to the list
                             $key = $field->uid . " - " . $layoutElement->label() . " - " . $layoutElement->handle;
-                            if (!isset($groupedFieldInstances[$key])) {
-                                $groupedFieldInstances[$key] = $layoutElement;
-                            }
+                            $groupedFieldInstances[$key] ??= $layoutElement;
                         }
                     }
                 }

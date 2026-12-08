@@ -40,9 +40,7 @@ class InvalidTypeException extends Exception
         $this->class = $class;
         $this->requiredType = $requiredType;
 
-        if ($message === null) {
-            $message = "$class doesn’t exist or doesn’t extend/implement $requiredType";
-        }
+        $message ??= "$class doesn’t exist or doesn’t extend/implement $requiredType";
 
         parent::__construct($message, $code);
     }

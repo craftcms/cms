@@ -683,9 +683,7 @@ class Gql extends Component
      */
     public function setCachedResult(string $cacheKey, array $result, ?TagDependency $dependency = null, ?int $duration = null): void
     {
-        if ($dependency === null) {
-            $dependency = new TagDependency();
-        }
+        $dependency ??= new TagDependency();
 
         // Add the global graphql cache tag
         $dependency->tags[] = self::CACHE_TAG;
@@ -1342,9 +1340,7 @@ class Gql extends Component
      */
     public function getOrSetContentArguments(string $elementType, callable $setter): array
     {
-        if (!isset($this->_contentArguments[$elementType])) {
-            $this->_contentArguments[$elementType] = $setter();
-        }
+        $this->_contentArguments[$elementType] ??= $setter();
         return $this->_contentArguments[$elementType];
     }
 
@@ -1359,11 +1355,9 @@ class Gql extends Component
             throw new InvalidArgumentException('Field layout is missing its element type.');
         }
 
-        if (!isset($this->_fieldArguments[$fieldLayout->uid])) {
-            $this->_fieldArguments[$fieldLayout->uid] =
-                $this->defineContentArgumentsForFields($fieldLayout->type, $fieldLayout->getCustomFields()) +
-                $this->defineContentArgumentsForGeneratedFields($fieldLayout->type, $fieldLayout->getGeneratedFields());
-        }
+        $this->_fieldArguments[$fieldLayout->uid] ??=
+            $this->defineContentArgumentsForFields($fieldLayout->type, $fieldLayout->getCustomFields()) +
+            $this->defineContentArgumentsForGeneratedFields($fieldLayout->type, $fieldLayout->getGeneratedFields());
 
         return $this->_fieldArguments[$fieldLayout->uid];
     }
@@ -1525,9 +1519,7 @@ class Gql extends Component
     public function prepareFieldDefinitions(array $fields, string $typeName): array
     {
         if (!array_key_exists($typeName, $this->_typeDefinitions)) {
-            if ($this->_typeManager === null) {
-                $this->_typeManager = Craft::createObject(TypeManager::class);
-            }
+            $this->_typeManager ??= Craft::createObject(TypeManager::class);
 
             $this->_typeDefinitions[$typeName] = $this->_typeManager->registerFieldDefinitions($fields, $typeName);
         }

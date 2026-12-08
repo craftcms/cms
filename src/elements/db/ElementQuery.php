@@ -1558,9 +1558,7 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function cache($duration = true, $dependency = null): \yii\db\Query|ElementQuery
     {
-        if ($dependency === null) {
-            $dependency = new ElementQueryTagDependency($this);
-        }
+        $dependency ??= new ElementQueryTagDependency($this);
 
         return parent::cache($duration, $dependency);
     }
@@ -2213,9 +2211,7 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
     {
-        if ($builder === null) {
-            $builder = Craft::$app->getDb()->getQueryBuilder();
-        }
+        $builder ??= Craft::$app->getDb()->getQueryBuilder();
 
         /** @var Query */
         return $this->prepare($builder)->from['subquery'];
@@ -2692,9 +2688,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         // Add element table cols to the column map
         foreach (Craft::$app->getDb()->getTableSchema($table)->columns as $column) {
-            if (!isset($this->_columnMap[$column->name])) {
-                $this->_columnMap[$column->name] = "$alias.$column->name";
-            }
+            $this->_columnMap[$column->name] ??= "$alias.$column->name";
         }
     }
 

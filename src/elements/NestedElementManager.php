@@ -584,11 +584,9 @@ class NestedElementManager extends Component
             'maxElements' => null,
         ];
 
-        if ($config['createButtonLabel'] === null) {
-            $config['createButtonLabel'] = Craft::t('app', 'New {type}', [
-                'type' => $this->elementType::lowerDisplayName(),
-            ]);
-        }
+        $config['createButtonLabel'] ??= Craft::t('app', 'New {type}', [
+            'type' => $this->elementType::lowerDisplayName(),
+        ]);
 
         $attribute = $this->attribute ?? sprintf('field:%s', $this->field->handle);
 

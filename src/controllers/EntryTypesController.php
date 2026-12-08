@@ -86,9 +86,7 @@ class EntryTypesController extends Controller
 
             $title = trim($entryType->name) ?: Craft::t('app', 'Edit Entry Type');
         } else {
-            if ($entryType === null) {
-                $entryType = new EntryType();
-            }
+            $entryType ??= new EntryType();
 
             $title = Craft::t('app', 'Create a new entry type');
         }

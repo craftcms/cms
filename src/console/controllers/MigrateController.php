@@ -460,9 +460,7 @@ class MigrateController extends BaseMigrateController
      */
     public function getMigrator(?string $track = null): MigrationManager
     {
-        if ($track === null) {
-            $track = $this->track;
-        }
+        $track ??= $this->track;
 
         if (!isset($this->_migrators[$track])) {
             if (preg_match('/^plugin:([\w\-]+)$/', $track, $match)) {

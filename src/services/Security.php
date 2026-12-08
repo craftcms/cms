@@ -90,9 +90,7 @@ class Security extends \yii\base\Security
      */
     public function hashData(#[SensitiveParameter] $data, #[SensitiveParameter] $key = null, $rawHash = false): string
     {
-        if ($key === null) {
-            $key = Craft::$app->getConfig()->getGeneral()->securityKey;
-        }
+        $key ??= Craft::$app->getConfig()->getGeneral()->securityKey;
 
         return parent::hashData($data, $key, $rawHash);
     }
@@ -115,9 +113,7 @@ class Security extends \yii\base\Security
      */
     public function validateData($data, #[SensitiveParameter] $key = null, $rawHash = false): string|false
     {
-        if ($key === null) {
-            $key = Craft::$app->getConfig()->getGeneral()->securityKey;
-        }
+        $key ??= Craft::$app->getConfig()->getGeneral()->securityKey;
 
         return parent::validateData($data, $key, $rawHash);
     }
@@ -135,9 +131,7 @@ class Security extends \yii\base\Security
      */
     public function encryptByKey(#[SensitiveParameter] $data, #[SensitiveParameter] $inputKey = null, $info = null): string
     {
-        if ($inputKey === null) {
-            $inputKey = Craft::$app->getConfig()->getGeneral()->securityKey;
-        }
+        $inputKey ??= Craft::$app->getConfig()->getGeneral()->securityKey;
 
         return parent::encryptByKey($data, $inputKey, $info);
     }
@@ -154,9 +148,7 @@ class Security extends \yii\base\Security
      */
     public function decryptByKey($data, #[SensitiveParameter] $inputKey = null, $info = null): string|false
     {
-        if ($inputKey === null) {
-            $inputKey = Craft::$app->getConfig()->getGeneral()->securityKey;
-        }
+        $inputKey ??= Craft::$app->getConfig()->getGeneral()->securityKey;
 
         return parent::decryptByKey($data, $inputKey, $info);
     }

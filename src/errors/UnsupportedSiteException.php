@@ -34,9 +34,7 @@ class UnsupportedSiteException extends ElementException
     {
         $this->siteId = $siteId;
 
-        if ($message === null) {
-            $message = "The element “{$element}” doesn’t support site $siteId.";
-        }
+        $message ??= "The element “{$element}” doesn’t support site $siteId.";
 
         parent::__construct($element, $message, $code);
     }

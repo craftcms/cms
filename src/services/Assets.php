@@ -678,9 +678,7 @@ class Assets extends Component
      */
     public function getThumbUrl(Asset $asset, int $width, ?int $height = null, $iconFallback = true): ?string
     {
-        if ($height === null) {
-            $height = $width;
-        }
+        $height ??= $width;
 
         // Fire a 'defineThumbUrl' event
         if ($this->hasEventHandlers(self::EVENT_DEFINE_THUMB_URL)) {
@@ -991,10 +989,8 @@ class Assets extends Component
      */
     public function getUserTemporaryUploadFolder(?User $user = null): VolumeFolder
     {
-        if ($user === null) {
-            // Default to the logged-in user, if there is one
-            $user = Craft::$app->getUser()->getIdentity();
-        }
+        // Default to the logged-in user, if there is one
+        $user ??= Craft::$app->getUser()->getIdentity();
 
         $cacheKey = $user->id ?? '__GUEST__';
 

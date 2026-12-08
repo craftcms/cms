@@ -648,9 +648,7 @@ class Raster extends Image
      */
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
-        if (!isset($this->_palette)) {
-            $this->_palette = new RGB();
-        }
+        $this->_palette ??= new RGB();
 
         $this->_font = $this->_instance->font($fontFile, $size, $this->_palette->color($color));
     }

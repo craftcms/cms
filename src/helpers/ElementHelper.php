@@ -712,9 +712,7 @@ class ElementHelper
             }
 
             // Prepare for searching nested sources
-            if ($rootSource === null) {
-                $rootSource = $source;
-            }
+            $rootSource ??= $source;
             $sources = $source['nested'] ?? [];
         }
 

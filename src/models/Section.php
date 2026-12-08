@@ -161,16 +161,14 @@ class Section extends Model implements Chippable, CpEditable, Iconic
      */
     public function init(): void
     {
-        if (!isset($this->previewTargets)) {
-            $this->previewTargets = [
-                [
-                    'label' => Craft::t('app', 'Primary {type} page', [
-                        'type' => Entry::lowerDisplayName(),
-                    ]),
-                    'urlFormat' => '{url}',
-                ],
-            ];
-        }
+        $this->previewTargets ??= [
+            [
+                'label' => Craft::t('app', 'Primary {type} page', [
+                    'type' => Entry::lowerDisplayName(),
+                ]),
+                'urlFormat' => '{url}',
+            ],
+        ];
 
         parent::init();
     }

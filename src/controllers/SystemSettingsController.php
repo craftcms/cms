@@ -116,9 +116,7 @@ class SystemSettingsController extends Controller
      */
     public function actionEditEmailSettings(?MailSettings $settings = null, ?TransportAdapterInterface $adapter = null): Response
     {
-        if ($settings === null) {
-            $settings = App::mailSettings();
-        }
+        $settings ??= App::mailSettings();
 
         if ($adapter === null) {
             try {

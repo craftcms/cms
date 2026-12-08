@@ -434,10 +434,8 @@ EOD;
                     }
                 }
 
-                if ($this->schema === null) {
-                    // Assume 'public'
-                    $this->schema = 'public';
-                }
+                // Assume 'public'
+                $this->schema ??= 'public';
 
                 $this->stdout('Using default schema "' . $this->schema . '".' . PHP_EOL, Console::FG_YELLOW);
             }

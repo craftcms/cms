@@ -1034,9 +1034,7 @@ class Elements extends Component
             return null;
         }
 
-        if ($elementType === null) {
-            $elementType = $this->_elementTypeById($property, $elementId);
-        }
+        $elementType ??= $this->_elementTypeById($property, $elementId);
 
         if ($elementType === null || !class_exists($elementType)) {
             return null;
@@ -1070,10 +1068,8 @@ class Elements extends Component
             $uri = Element::HOMEPAGE_URI;
         }
 
-        if ($siteId === null) {
-            /** @noinspection PhpUnhandledExceptionInspection */
-            $siteId = Craft::$app->getSites()->getCurrentSite()->id;
-        }
+        /** @noinspection PhpUnhandledExceptionInspection */
+        $siteId ??= Craft::$app->getSites()->getCurrentSite()->id;
 
         // See if we already have a placeholder for this element URI
         if (isset($this->_placeholderUris[$uri][$siteId])) {
