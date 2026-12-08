@@ -172,7 +172,7 @@
 - Fixed a bug where comment mention emails for elements without a control panel edit page failed and were retried. ([#21524](https://github.com/craftcms/cms/pull/21524))
 - Fixed a bug where existing assets could be saved with titles longer than 255 characters, or with emoji on databases that don’t support them. ([#21531](https://github.com/craftcms/cms/pull/21531))
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
-- Fixed a bug where garbage collection could delete the file of an asset that was being trashed, so it couldn’t be restored.
+- Fixed a bug where garbage collection could delete the file of an asset that was being trashed, so it couldn’t be restored. ([#21555](https://github.com/craftcms/cms/pull/21555))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
