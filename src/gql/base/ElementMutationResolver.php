@@ -232,11 +232,8 @@ abstract class ElementMutationResolver extends MutationResolver
         }
 
         // Tags aren't available to authenticated requests, and anyone can save them,
-        // so they can't authorize changes to their nested elements
-        if (
-            $element instanceof NestedElementInterface &&
-            ($element->getOwner() instanceof Tag || $element->getPrimaryOwner() instanceof Tag)
-        ) {
+        // so they can't authorize changes to their nested elements, at any depth
+        if ($this->hasTagOwner($element)) {
             throw new Error('Unable to perform the action.');
         }
 
@@ -252,6 +249,40 @@ abstract class ElementMutationResolver extends MutationResolver
         if (!$authorized) {
             throw new Error('Unable to perform the action.');
         }
+    }
+
+    /**
+     * Returns whether a nested element's owners or primary owners, at any depth, include a tag.
+     *
+     * @param ElementInterface $element
+     * @return bool
+     */
+    private function hasTagOwner(ElementInterface $element): bool
+    {
+        $checked = [];
+        $queue = [$element];
+
+        while ($element = array_shift($queue)) {
+            if (!$element instanceof NestedElementInterface) {
+                continue;
+            }
+
+            foreach ([$element->getOwner(), $element->getPrimaryOwner()] as $owner) {
+                if (!$owner) {
+                    continue;
+                }
+                if ($owner instanceof Tag) {
+                    return true;
+                }
+                $key = $owner->id ? "id:$owner->id" : 'object:' . spl_object_id($owner);
+                if (!isset($checked[$key])) {
+                    $checked[$key] = true;
+                    $queue[] = $owner;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -142,6 +142,32 @@ class GeneralMutationResolverTest extends TestCase
             'getOwner' => $entry,
             'getPrimaryOwner' => $entry,
         ]);
+        // A Matrix entry nested in a Matrix entry owned by a tag
+        $tagOwnedOuter = $this->make(Entry::class, [
+            'id' => 30,
+            'getOwner' => $tag,
+            'getPrimaryOwner' => $tag,
+        ]);
+        $tagOwnedInner = $this->make(Entry::class, [
+            'getOwner' => $tagOwnedOuter,
+            'getPrimaryOwner' => $tagOwnedOuter,
+        ]);
+        // Owners that refer to each other, with no tag
+        $cycleA = null;
+        $cycleB = $this->make(Entry::class, [
+            'id' => 41,
+            'getOwner' => function() use (&$cycleA) {
+                return $cycleA;
+            },
+            'getPrimaryOwner' => function() use (&$cycleA) {
+                return $cycleA;
+            },
+        ]);
+        $cycleA = $this->make(Entry::class, [
+            'id' => 40,
+            'getOwner' => $cycleB,
+            'getPrimaryOwner' => $cycleB,
+        ]);
 
         // Schema tokens aren’t affected
         $this->tester->mockCraftMethods('gql', [
@@ -155,9 +181,10 @@ class GeneralMutationResolverTest extends TestCase
 
         // Nested elements owned by other elements are still authorized through their owners
         $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$entryOwned, 'save']);
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$cycleA, 'save']);
 
         foreach (['save', 'saveCanonical', 'delete', 'createDrafts'] as $action) {
-            foreach ([$tagOwned, $tagPrimaryOwned] as $element) {
+            foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner] as $element) {
                 try {
                     $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$element, $action]);
                     self::fail("The “{$action}” action was authorized for a nested element owned by a tag.");
