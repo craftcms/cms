@@ -94,6 +94,7 @@ class FileSizeConditionRuleTest extends TestCase
             'not in only nonnumeric values' => ['KB', 'ni', ['1 KB'], '', [500 => true, 1_000 => true, 'null' => false]],
             'in 1.5 B or 2048 B' => ['B', 'in', ['1.5', '2048'], '', [1 => false, 2 => false, 2_048 => true, 'null' => false]],
             '= 1.5 KB' => ['KB', '=', '1.5', '', [999 => false, 1_000 => true, 1_999 => true, 2_000 => false, 'null' => false]],
+            '= 2.007 KB' => ['KB', '=', '2.007', '', [1_506 => false, 1_507 => true, 2_506 => true, 2_507 => false, 'null' => false]],
             'empty B' => ['B', 'empty', '', '', [0 => false, 1_024 => false, 'null' => true]],
             'not empty B' => ['B', 'notempty', '', '', [0 => true, 1_024 => true, 'null' => false]],
         ];

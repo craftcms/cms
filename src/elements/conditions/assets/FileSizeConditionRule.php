@@ -226,8 +226,10 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     private function _byteRange(string $value): array
     {
+        $isInteger = (bool)preg_match('/^\s*-?\d+\s*$/', $value);
+
         if ($this->unit === self::UNIT_B) {
-            return [(int)ceil((float)$value), (int)floor((float)$value)];
+            return $isInteger ? [(int)$value, (int)$value] : [(int)ceil((float)$value), (int)floor((float)$value)];
         }
 
         $multiplier = 1;
@@ -247,12 +249,17 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         }
 
         // 1 KB == 500 - 1,499 B
-        $maxDiff = $multiplier / 2;
-        $bytes = (float)$value * $multiplier;
-        $minBytes = (int)ceil($bytes - $maxDiff);
-        $maxBytes = (int)ceil($bytes + $maxDiff) - 1;
+        $maxDiff = intdiv($multiplier, 2);
 
-        return [$minBytes, $maxBytes];
+        if ($isInteger) {
+            $bytes = (int)$value * $multiplier;
+            return [$bytes - $maxDiff, $bytes + $maxDiff - 1];
+        }
+
+        // Round off floating-point error, such as 2.007 * 1000 = 2007.0000000000002
+        $bytes = round((float)$value * $multiplier, 6);
+
+        return [(int)ceil($bytes - $maxDiff), (int)ceil($bytes + $maxDiff) - 1];
     }
 
     /**
