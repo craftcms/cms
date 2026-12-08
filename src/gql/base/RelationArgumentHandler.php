@@ -43,7 +43,9 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             // query, so relation arguments can’t set raw SQL on it. Element index requests in
             // `craft\controllers\ElementIndexesController` cleanse their criteria the same way.
             // `orderBy` is a supported argument here (e.g. with `limit`), so it’s kept if it passes
-            // the same check as `ArgumentManager::prepareArguments()`.
+            // the same check as `ArgumentManager::prepareArguments()`. An explicit `null` is kept too,
+            // since it turns off the default order.
+            $hasOrderBy = array_key_exists('orderBy', $criteria);
             $orderBy = $criteria['orderBy'] ?? null;
             $criteria = Component::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
 
@@ -62,6 +64,9 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                         throw new GqlException('Illegal value for `orderBy` argument.');
                     }
                 }
+            }
+
+            if ($hasOrderBy) {
                 $criteria['orderBy'] = $orderBy;
             }
 
