@@ -2496,6 +2496,12 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ElementInterface|false|null $_parent = null;
 
     /**
+     * @var int|null The site the parent was set or loaded for, which a clone propagating to another site doesn’t share
+     * @see getParent()
+     */
+    private ?int $_parentSiteId = null;
+
+    /**
      * @see hasNewParent()
      */
     private ?bool $_hasNewParent = null;
@@ -4729,7 +4735,9 @@ JS,
      */
     public function getParent(): ?ElementInterface
     {
-        if (!isset($this->_parent)) {
+        if (!isset($this->_parent) || $this->_parentSiteId !== $this->siteId) {
+            $this->_parentSiteId = $this->siteId;
+
             if (isset($this->_parentId)) {
                 if ($this->_parentId === false) {
                     return null;
@@ -4743,6 +4751,14 @@ JS,
                         ->one() ?? false;
             } else {
                 $ancestors = $this->getAncestors(1);
+                // A clone propagating to another site keeps the ancestors eager-loaded for the original site
+                if (
+                    $ancestors instanceof ElementCollection &&
+                    $ancestors->isNotEmpty() &&
+                    $ancestors->first()->siteId !== $this->siteId
+                ) {
+                    $ancestors = $this->ancestors()->ancestorDist(1);
+                }
                 // Eager-loaded?
                 if ($ancestors instanceof ElementCollection) {
                     $this->_parent = $ancestors->first();
@@ -4775,6 +4791,7 @@ JS,
     public function setParent(?ElementInterface $parent): void
     {
         $this->_parent = $parent;
+        $this->_parentSiteId = $this->siteId;
 
         if ($parent) {
             $this->level = $parent->level + 1;
@@ -5727,6 +5744,7 @@ JS,
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->_currentRevision = $elements[0] ?? false;
