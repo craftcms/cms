@@ -455,6 +455,7 @@ it('moves the search indexes of transferred entries to the new site', function (
             'fieldId' => 0,
             'siteId' => $siteId,
             'keywords' => $keywords,
+            ...(DB::connection()->isPgsql() ? ['keywords_vector' => $keywords] : []),
         ]);
     }
 
