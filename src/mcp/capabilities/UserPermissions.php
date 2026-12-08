@@ -301,11 +301,20 @@ class UserPermissions
     private function authorizeAssignablePermissions(array $permissions, User|UserGroup $target): void
     {
         $actor = $this->actor->user();
+        // Admins have every permission, but their clients without full access may only keep what the target has
+        $limited = $actor->admin && !$this->actor->hasFullAccess();
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn(string $permission): bool => !$target->can($permission) && !$actor->can($permission),
+            static fn(string $permission): bool => !$target->can($permission) && ($limited || !$actor->can($permission)),
         ));
+
+        if ($unauthorized !== [] && $limited) {
+            throw new ToolCallException(sprintf(
+                'Assigning permissions as an admin requires full access: %s.',
+                implode(', ', $unauthorized),
+            ));
+        }
 
         if ($unauthorized !== []) {
             throw new ToolCallException(sprintf(

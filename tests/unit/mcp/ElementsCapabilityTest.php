@@ -262,7 +262,7 @@ class ElementsCapabilityTest extends TestCase
         $target = User::find()->admin(false)->status(null)->addSelect(['users.password'])->one();
         $password = $target->password;
 
-        foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed']] as $attributes) {
+        foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@crafttest.com']] as $attributes) {
             $result = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes], write: true, error: true);
             self::assertStringContainsString(array_key_first($attributes), $result['error']);
             self::assertStringContainsString('restricted user attributes', $result['error']);
@@ -280,6 +280,7 @@ class ElementsCapabilityTest extends TestCase
         self::assertFalse($saved->admin);
         self::assertSame($password, $saved->password);
         self::assertSame($target->username, $saved->username);
+        self::assertSame($target->email, $saved->email);
 
         // Attributes any user with the right permissions may set still work
         $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']], write: true)['element'];
@@ -296,6 +297,33 @@ class ElementsCapabilityTest extends TestCase
 
         self::assertTrue($updated['admin']);
         self::assertTrue(User::find()->id($target->id)->status(null)->one()->admin);
+    }
+
+    public function testAdminWithoutFullAccessCannotAssignPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        $fullAccess = [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN];
+        // Each MCP request runs in its own process, so drop the permissions this one has cached
+        $has = function(string $permission) use ($target): bool {
+            Craft::$app->getUserPermissions()->reset();
+            return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
+        };
+
+        $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp', 'administrateUsers'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        $result = $this->call('user_permissions_user_update', ['add' => ['assignUserPermissions'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertFalse($has('administrateUsers'));
+        self::assertFalse($has('assignUserPermissions'));
+
+        // With full access the admin can assign them, and without it they can still keep or remove what the user has
+        $this->call('user_permissions_user_set', ['permissions' => ['accessCp', 'administrateUsers'], 'userId' => $target->id], scopes: $fullAccess);
+        self::assertTrue($has('administrateUsers'));
+        $this->call('user_permissions_user_update', ['remove' => ['administrateUsers'], 'userId' => $target->id], write: true);
+        self::assertFalse($has('administrateUsers'));
+        self::assertTrue($has('accessCp'));
     }
 
     private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
