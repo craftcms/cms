@@ -44,7 +44,7 @@
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
-- Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query.
+- Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
 - Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
 - Fixed an error that occurred when opening an MCP endpoint or authorizing an MCP client if `cpTrigger` was empty. ([#21483](https://github.com/craftcms/cms/pull/21483))
