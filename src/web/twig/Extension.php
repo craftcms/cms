@@ -142,17 +142,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
         return CoreExtension::arrayEvery($env, $array, $arrow, $isSandboxed);
     }
 
-    protected ?View $view = null;
-
-    protected ?TwigEnvironment $environment = null;
-
     /**
      * Constructor
      */
-    public function __construct(View $view, TwigEnvironment $environment)
+    public function __construct(protected ?View $view, protected ?TwigEnvironment $environment)
     {
-        $this->view = $view;
-        $this->environment = $environment;
     }
 
     /**

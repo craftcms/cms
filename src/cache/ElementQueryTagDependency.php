@@ -18,14 +18,11 @@ use yii\caching\TagDependency;
  */
 class ElementQueryTagDependency extends TagDependency
 {
-    public ?ElementQuery $elementQuery = null;
-
     /**
      * Constructor
      */
-    public function __construct(ElementQuery $elementQuery, array $config = [])
+    public function __construct(public ?ElementQuery $elementQuery, array $config = [])
     {
-        $this->elementQuery = $elementQuery;
         parent::__construct($config);
     }
 
