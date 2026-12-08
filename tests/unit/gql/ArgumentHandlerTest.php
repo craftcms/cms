@@ -244,7 +244,8 @@ class ArgumentHandlerTest extends TestCase
         } catch (GqlException) {
         }
 
-        self::assertNull($query->orderBy);
+        // `ElementQuery::$orderBy` defaults to an empty string on 4.x
+        self::assertSame('', $query->orderBy);
     }
 
     public static function unsafeRelationOrderByProvider(): array
