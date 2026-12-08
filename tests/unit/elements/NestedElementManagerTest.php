@@ -9,6 +9,7 @@ namespace crafttests\unit\elements;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\FieldInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\db\Table;
 use craft\elements\Address;
@@ -142,6 +143,7 @@ class NestedElementManagerTest extends TestCase
         ]);
 
         $field = $owner->getFieldLayout()->getFieldByHandle('nemMatrix');
+        $this->assertInstanceOf(FieldInterface::class, $field);
         $keywords = $field->getSearchKeywords($owner->getFieldValue('nemMatrix'), $owner);
 
         self::assertStringContainsString('FindThisUniqueString', $keywords);

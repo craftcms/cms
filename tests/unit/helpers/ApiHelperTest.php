@@ -12,6 +12,7 @@ use Craft;
 use craft\helpers\Api;
 use craft\helpers\App;
 use craft\test\TestCase;
+use yii\caching\CacheInterface;
 
 /**
  * Unit tests for the Api Helper class.
@@ -93,6 +94,7 @@ class ApiHelperTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete('licensedDomain');
         $cache->delete(App::CACHE_KEY_LICENSE_INFO);
         $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
