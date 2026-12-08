@@ -25,6 +25,7 @@ class AuthControllerTest extends TestCase
     protected UnitTester $tester;
 
     private ?User $user = null;
+    private ?User $impersonator = null;
     private int $originalElevatedSessionDuration;
     private ?string $originalRequestMethod = null;
 
@@ -51,6 +52,9 @@ class AuthControllerTest extends TestCase
     {
         Craft::$app->getUser()->setImpersonatorId(null);
         Craft::$app->getConfig()->getGeneral()->elevatedSessionDuration = $this->originalElevatedSessionDuration;
+        if ($this->impersonator) {
+            $this->tester->deleteElement($this->impersonator);
+        }
         if ($this->user) {
             $this->tester->deleteElement($this->user);
         }
@@ -80,6 +84,23 @@ class AuthControllerTest extends TestCase
     public function testVerifyPasskeyCreationWhileImpersonating(): void
     {
         $this->impersonate();
+        $this->prepareRequest(['credentials' => '{}']);
+        $this->expectException(ForbiddenHttpException::class);
+        $this->controller()->actionVerifyPasskeyCreation();
+    }
+
+    public function testPasskeyCreationWhileImpersonatingWithoutPermission(): void
+    {
+        // The impersonator lost the impersonateUsers permission after impersonation started
+        $this->impersonator = new User([
+            'active' => true,
+            'username' => 'former-impersonator',
+            'email' => 'former-impersonator@example.com',
+        ]);
+        $this->tester->saveElement($this->impersonator);
+        Craft::$app->getUser()->setImpersonatorId($this->impersonator->id);
+        self::assertNull(Craft::$app->getUser()->getImpersonator());
+
         $this->prepareRequest(['credentials' => '{}']);
         $this->expectException(ForbiddenHttpException::class);
         $this->controller()->actionVerifyPasskeyCreation();

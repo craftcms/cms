@@ -281,11 +281,15 @@ class AuthController extends Controller
      * Throws a 403 error if the current user is being impersonated, so an impersonator
      * can’t add a passkey that would let them sign in as the user later.
      *
+     * This checks the session directly rather than calling `getImpersonator()`, which returns
+     * `null` once the impersonator loses the `impersonateUsers` permission, even though the
+     * session is still signed in as the impersonated user.
+     *
      * @throws ForbiddenHttpException
      */
     private function requireNotImpersonating(): void
     {
-        if (Craft::$app->getUser()->getImpersonator() !== null) {
+        if (SessionHelper::get(Craft::$app->getUser()->impersonatorIdParam)) {
             throw new ForbiddenHttpException('Passkeys can’t be added while impersonating another user.');
         }
     }
