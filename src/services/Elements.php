@@ -2502,10 +2502,11 @@ class Elements extends Component
 
             // Update any structures that the merged element is in
             $structureElements = (new Query())
-                ->select(['id', 'structureId'])
+                ->select(['id', 'structureId', 'lft', 'rgt', 'level'])
                 ->from([Table::STRUCTUREELEMENTS])
                 ->where(['elementId' => $mergedElement->id])
                 ->all();
+            $childIds = [];
 
             foreach ($structureElements as $structureElement) {
                 // Make sure the persisting element isn't already a part of that structure
@@ -2523,6 +2524,29 @@ class Elements extends Component
                     ], [
                         'id' => $structureElement['id'],
                     ]);
+
+                    // The children now have a different parent, so their URIs may change
+                    array_push($childIds, ...(new Query())
+                        ->select(['elementId'])
+                        ->from([Table::STRUCTUREELEMENTS])
+                        ->where(['structureId' => $structureElement['structureId']])
+                        ->andWhere(['>', 'lft', $structureElement['lft']])
+                        ->andWhere(['<', 'rgt', $structureElement['rgt']])
+                        ->andWhere(['level' => $structureElement['level'] + 1])
+                        ->column());
+                }
+            }
+
+            if (!empty($childIds)) {
+                // Update each site separately, so a URI change in any site reaches the children's descendants
+                foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                    Queue::push(new UpdateElementSlugsAndUris([
+                        'elementId' => $childIds,
+                        'elementType' => $mergedElement::class,
+                        'siteId' => $siteId,
+                        'updateOtherSites' => false,
+                        'updateDescendants' => true,
+                    ]));
                 }
             }
 
