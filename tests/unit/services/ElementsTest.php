@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace crafttests\unit\services;
 
 use Closure;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Element;
 use craft\base\Field;
@@ -486,9 +487,7 @@ class ElementsTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider archivedOrTrashedEntryUpdateDataProvider
-     */
+    #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
     public function testUpdatesOtherSiteCopyOfArchivedOrTrashedEntry(Closure $leaveEntry, Closure $updateOtherSite): void
     {
         $section = $this->_createTwoSiteSection('archivedPropagationTestSection', PropagationMethod::All);
@@ -508,9 +507,7 @@ class ElementsTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider archivedOrTrashedEntryDataProvider
-     */
+    #[DataProvider('archivedOrTrashedEntryDataProvider')]
     public function testPropagatesArchivedOrTrashedEntryInBulk(Closure $leaveEntry): void
     {
         $section = $this->_createTwoSiteSection('archivedPropagationTestSection', PropagationMethod::All);
@@ -540,9 +537,7 @@ class ElementsTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider archivedOrTrashedEntryDataProvider
-     */
+    #[DataProvider('archivedOrTrashedEntryDataProvider')]
     public function testRevisionOfArchivedOrTrashedEntryKeepsOtherSiteContent(Closure $leaveEntry): void
     {
         $section = $this->_createTwoSiteSection('archivedRevisionTestSection', PropagationMethod::All, enableVersioning: true);

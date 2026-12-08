@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\FieldInterface;
 use craft\controllers\AppController;
@@ -36,9 +37,7 @@ class AppControllerTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider processApiResponseHeadersDataProvider
-     */
+    #[DataProvider('processApiResponseHeadersDataProvider')]
     public function testProcessApiResponseHeaders(bool $admin, bool $expectAllowTrials): void
     {
         Craft::$app->getUser()->setIdentity(new User([
@@ -83,9 +82,7 @@ class AppControllerTest extends TestCase
         self::assertStringNotContainsString('<svg', $html);
     }
 
-    /**
-     * @dataProvider renderComponentsInvalidTypeDataProvider
-     */
+    #[DataProvider('renderComponentsInvalidTypeDataProvider')]
     public function testRenderComponentsInvalidType(string $type): void
     {
         $this->expectException(BadRequestHttpException::class);

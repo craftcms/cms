@@ -7,6 +7,7 @@
 
 namespace crafttests\unit;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\ArrayHelper;
@@ -25,9 +26,9 @@ use yii\base\InvalidConfigException;
 class AppTest extends TestCase
 {
     /**
-     * @dataProvider craftAppGetMethodsDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('craftAppGetMethodsDataProvider')]
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\Address;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
@@ -87,9 +88,8 @@ class AddressElementTest extends TestCase
      * `Element::$_eagerLoadedElements` array (see `NestedElementTrait::setEagerLoadedElements()`),
      * property access should always match the dedicated getters, whether or not the owner has
      * been eager-loaded.
-     *
-     * @dataProvider ownerHandleDataProvider
      */
+    #[DataProvider('ownerHandleDataProvider')]
     public function testOwnerPropertyMatchesGetter(string $handle): void
     {
         $address = new Address(['id' => 1]);
