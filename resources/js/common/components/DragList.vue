@@ -59,6 +59,8 @@
        * rest.
        */
       draggees?: (item: T) => T[];
+      /** The opacity of the dragged items' copies. Defaults to 1. */
+      helperOpacity?: number;
       /** The item's name, for keyboard move announcements. */
       itemLabel?: (item: T) => string | undefined;
       /** See `useDragAndDrop()`. */
@@ -79,6 +81,7 @@
       itemAttrs: undefined,
       span: undefined,
       draggees: undefined,
+      helperOpacity: undefined,
       itemLabel: undefined,
       type: undefined,
       dropInto: undefined,
@@ -123,6 +126,7 @@
   } = useDragAndDrop({
     getItemIds: () => keys.value,
     getDraggeeIds: (key) => draggeeKeys(key),
+    helperOpacity: props.helperOpacity,
     // Where a single item would land, as the gap a whole span drops into.
     onReorder: (from, to) => moveTo(from, to > from ? to + 1 : to),
     enabled: () => props.enabled,

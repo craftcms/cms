@@ -59,6 +59,8 @@
        * `draggees`; the consumer moves them on `reorder`.
        */
       draggees?: (id: Id) => Id[];
+      /** The opacity of the dragged cards' copies. Defaults to 1. */
+      helperOpacity?: number;
     }>(),
     {
       selectable: false,
@@ -75,6 +77,7 @@
       selectLabel: undefined,
       itemLabel: undefined,
       draggees: undefined,
+      helperOpacity: undefined,
     }
   );
 
@@ -195,6 +198,7 @@
     :item-key="(id) => id"
     :item-label="itemLabel"
     :draggees="draggees"
+    :helper-opacity="helperOpacity"
     :orientation="singleColumn ? 'vertical' : 'grid'"
     indicator="shadow"
     :enabled="sortable && !interactionsDisabled"

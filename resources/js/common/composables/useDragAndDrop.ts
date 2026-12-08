@@ -84,6 +84,8 @@ export interface UseDragAndDropOptions {
    * one's as a stack. The list moves them itself, from `onReorder`.
    */
   getDraggeeIds?: (id: string | number) => Array<string | number>;
+  /** The opacity of the dragged items' copies. Defaults to 1. */
+  helperOpacity?: number;
   /** Tags this list's drags, so another list's `dropInto` can tell them apart. */
   type?: string;
   /**
@@ -322,6 +324,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
               .getDraggeeIds?.(id)
               .map((draggee) => itemElements.get(String(draggee)))
               .filter((draggee): draggee is HTMLElement => !!draggee),
+            opacity: options.helperOpacity,
           }),
         onDragStart({source}) {
           setDragState(id, {

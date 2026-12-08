@@ -62,6 +62,66 @@ const HELPER_LAG = 1.5;
 /** How long a helper takes to settle into the item once it's let go. */
 const RETURN_DURATION = 100;
 
+/** Whether a computed color hides what's behind it: it has no alpha below 1. */
+const isOpaque = (color: string) =>
+  color !== 'transparent' && !color.startsWith('rgba') && !color.includes('/');
+
+/** The element's parent as it's rendered, crossing out of shadow roots. */
+const renderedParent = (element: Element): Element | null =>
+  element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null;
+
+/**
+ * The background an item shows in place, when it doesn't paint one of its
+ * own, such as a Matrix block, whose see-through card shows the page behind
+ * it: the closest opaque background behind it, and the corners of the item's
+ * box.
+ * The box is the item, or an element inside it, through shadow roots, that
+ * fills it. Null when the box paints its own background.
+ */
+function backdropFor(
+  element: HTMLElement
+): {color: string; radius: string} | null {
+  const {width, height} = element.getBoundingClientRect();
+  let radius = '0px';
+
+  for (let box: Element | null = element; box;) {
+    const rect = box.getBoundingClientRect();
+    if (
+      Math.abs(rect.width - width) > 1 ||
+      Math.abs(rect.height - height) > 1
+    ) {
+      break;
+    }
+
+    const style = getComputedStyle(box);
+    if (isOpaque(style.backgroundColor)) {
+      return null;
+    }
+    if (
+      radius === '0px' &&
+      style.borderRadius &&
+      style.borderRadius !== '0px'
+    ) {
+      radius = style.borderRadius;
+    }
+
+    box = box.shadowRoot?.firstElementChild ?? box.firstElementChild;
+  }
+
+  for (
+    let ancestor = renderedParent(element);
+    ancestor;
+    ancestor = renderedParent(ancestor)
+  ) {
+    const color = getComputedStyle(ancestor).backgroundColor;
+    if (isOpaque(color)) {
+      return {color, radius};
+    }
+  }
+
+  return null;
+}
+
 /**
  * A copy of `element` to drag around, at its size. A table row is drawn in a
  * table of its own, its cells as wide as they are in place.
@@ -77,6 +137,12 @@ function createHelper(element: HTMLElement, rect: DOMRect): HTMLElement {
   clone.style.boxSizing = 'border-box';
   clone.style.width = `${rect.width}px`;
   clone.style.height = `${rect.height}px`;
+
+  const backdrop = backdropFor(element);
+  if (backdrop) {
+    clone.style.backgroundColor = backdrop.color;
+    clone.style.borderRadius = backdrop.radius;
+  }
 
   if (!(element instanceof HTMLTableRowElement)) {
     return clone;
@@ -204,7 +270,8 @@ const STACK_LAG = 1.5;
 function startMagneticHelper(
   element: HTMLElement,
   input: Input,
-  stack: HTMLElement[] = []
+  stack: HTMLElement[] = [],
+  opacity = 1
 ): void {
   const rect = element.getBoundingClientRect();
   const offsetX = input.clientX - rect.left;
@@ -226,6 +293,9 @@ function startMagneticHelper(
     helper.inert = true;
     // In the top layer, above any popover or dialog the item is in.
     helper.popover = 'manual';
+    if (opacity !== 1) {
+      helper.style.opacity = String(opacity);
+    }
     helper.append(
       withAncestors(createHelper(source, sourceRect), source, container)
     );
@@ -322,17 +392,23 @@ function startMagneticHelper(
  * in, as Garnish's sorts drew theirs. Pass `magnetic: false` for a drag that
  * drops onto targets rather than into a slot, such as moving assets into a
  * folder, to use the browser's drag image instead. Pass the other items a
- * magnetic drag carries, such as the rest of a selection, as `stack`.
+ * magnetic drag carries, such as the rest of a selection, as `stack`, and an
+ * `opacity` below 1 to let the list show through its copies, as Garnish's
+ * `helperOpacity` did.
  */
 export function setDragPreview(
   element: HTMLElement,
   nativeSetDragImage: DataTransfer['setDragImage'] | null,
   input: Input,
-  {magnetic = true, stack}: {magnetic?: boolean; stack?: HTMLElement[]} = {}
+  {
+    magnetic = true,
+    stack,
+    opacity,
+  }: {magnetic?: boolean; stack?: HTMLElement[]; opacity?: number} = {}
 ): void {
   if (magnetic) {
     disableNativeDragPreview({nativeSetDragImage});
-    startMagneticHelper(element, input, stack);
+    startMagneticHelper(element, input, stack, opacity);
     return;
   }
 
