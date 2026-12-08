@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\ResolveSite;
+use CraftCms\Cms\Http\Middleware\StartLazySession;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Http\Routing\ActionRouteResolver;
@@ -173,6 +174,25 @@ class RequestMixin
     public function getHadSiteToken(): Closure
     {
         return fn (): bool => Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true;
+    }
+
+    /**
+     * Returns whether {@see StartLazySession} saved or refreshed the session for the response.
+     *
+     * @internal
+     */
+    public function getSavedLazySession(): Closure
+    {
+        return function (): bool {
+            /**
+             * @var Request $request
+             *
+             * @phpstan-ignore-next-line
+             */
+            $request = $this;
+
+            return $request->attributes->get(StartLazySession::SAVED_ATTRIBUTE) === true;
+        };
     }
 
     public function siteToken(): Closure
