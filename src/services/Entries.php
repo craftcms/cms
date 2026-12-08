@@ -18,6 +18,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\EntryTypeNotFoundException;
 use craft\errors\InvalidElementException;
+use craft\errors\OperationAbortedException;
 use craft\errors\SectionNotFoundException;
 use craft\errors\UnsupportedSiteException;
 use craft\events\ConfigEvent;
@@ -44,6 +45,7 @@ use craft\models\Site;
 use craft\models\Structure;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
+use craft\queue\jobs\UpdateElementSlugsAndUris;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\records\Section as SectionRecord;
 use craft\records\Section_SiteSettings as Section_SiteSettingsRecord;
@@ -2256,7 +2258,43 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
+                        // Find the entry's children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
+                            ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
+                            ->status(null)
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (!empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
+
                         $structuresService->remove($oldSection->structureId, $entry);
+
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent's URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
+                            Queue::push(new UpdateElementSlugsAndUris([
+                                'elementId' => $childIds,
+                                'elementType' => Entry::class,
+                                'siteId' => $siteId,
+                                'updateOtherSites' => false,
+                            ]));
+                        }
 
                         // remove drafts and revisions from the structure, too
                         foreach (Db::each($draftsQuery) as $draft) {
@@ -2281,6 +2319,25 @@ SQL)->execute();
                         } else {
                             $structuresService->appendToRoot($section->structureId, $entry, Structures::MODE_INSERT);
                         }
+                    }
+                }
+
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                // (Load them on this connection, so they see the uncommitted section change.)
+                $localizedEntries = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
+
+                foreach ($localizedEntries as $localized) {
+                    try {
+                        $elementsService->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
                     }
                 }
 

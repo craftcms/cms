@@ -2663,16 +2663,33 @@ class Elements extends Component
             $transaction = $db->beginTransaction();
             try {
                 // First delete any structure nodes with this element, so NestedSetBehavior can do its thing.
+                $movedChildIds = [];
                 while (($record = StructureElementRecord::findOne(['elementId' => $element->id])) !== null) {
                     // If this element still has any children, move them up before the one getting deleted.
                     while (($child = $record->children(1)->one()) !== null) {
                         /** @var StructureElementRecord $child */
                         $child->insertBefore($record);
+                        $movedChildIds[] = $child->elementId;
                         // Re-fetch the record since its lft and rgt attributes just changed
                         $record = StructureElementRecord::findOne($record->id);
                     }
                     // Delete this element’s node
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
+                if (!empty($movedChildIds)) {
+                    $movedChildIds = array_values(array_unique($movedChildIds));
+                    foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                        Queue::push(new UpdateElementSlugsAndUris([
+                            'elementId' => $movedChildIds,
+                            'elementType' => $element::class,
+                            'siteId' => $siteId,
+                            'updateOtherSites' => false,
+                        ]));
+                    }
                 }
 
                 // Invalidate any caches involving this element
