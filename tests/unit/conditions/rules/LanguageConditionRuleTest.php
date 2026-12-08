@@ -1,0 +1,74 @@
+<?php
+/**
+ * @link https://craftcms.com/
+ * @copyright Copyright (c) Pixel & Tonic, Inc.
+ * @license https://craftcms.github.io/license/
+ */
+
+namespace crafttests\unit\conditions\rules;
+
+use Craft;
+use craft\elements\conditions\ElementCondition;
+use craft\elements\conditions\LanguageConditionRule;
+use craft\elements\Entry;
+use craft\models\Site;
+use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
+
+/**
+ * Unit tests for LanguageConditionRule.
+ *
+ * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
+ * @since 5.12.6
+ */
+class LanguageConditionRuleTest extends TestCase
+{
+    public function _fixtures(): array
+    {
+        return [
+            'entries' => [
+                'class' => EntryFixture::class,
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider unusedLanguageDataProvider
+     */
+    public function testUnusedLanguageMatchesNothing(string $operator, callable $values): void
+    {
+        $entry = Entry::find()->status(null)->one();
+        self::assertNotNull($entry);
+
+        /** @var ElementCondition $condition */
+        $condition = Craft::$app->getConditions()->createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => $values(),
+                ],
+            ],
+        ]);
+        self::assertCount(1, $condition->getConditionRules());
+
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
+
+        self::assertSame(0, (int)$query->count());
+        self::assertFalse($condition->matchElement($entry));
+    }
+
+    public static function unusedLanguageDataProvider(): array
+    {
+        return [
+            'unused language' => ['in', fn() => ['xx-XX']],
+            'excluding every site language' => ['ni', fn() => array_values(array_unique(array_map(
+                fn(Site $site) => $site->language,
+                Craft::$app->getSites()->getAllSites(),
+            )))],
+        ];
+    }
+}
