@@ -7,6 +7,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\Matrix;
 use craft\helpers\ArrayHelper;
 use yii\console\Exception;
 
@@ -98,7 +99,7 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
             ->all();
         $indexedMatrixFieldConfigs = [];
         $matrixFieldConfigs = $projectConfig->find(
-            fn(array $config): bool => ($config['type'] ?? null) === 'craft\fields\Matrix',
+            fn(array $config): bool => ($config['type'] ?? null) === Matrix::class,
         );
         foreach ($matrixFieldConfigs as $matrixFieldPath => $matrixFieldConfig) {
             $matrixFieldUid = ArrayHelper::lastValue(explode('.', $matrixFieldPath));

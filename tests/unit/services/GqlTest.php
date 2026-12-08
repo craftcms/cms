@@ -132,7 +132,7 @@ class GqlTest extends TestCase
             ];
         });
 
-        $this->expectException('craft\errors\GqlException');
+        $this->expectException(GqlException::class);
         Craft::$app->getGql()->getSchemaDef(null, true);
     }
 

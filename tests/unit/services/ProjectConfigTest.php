@@ -325,7 +325,7 @@ class ProjectConfigTest extends TestCase
 
         $incomingConfig = [
             'elementSources' => [
-                'craft\\elements\\Category' => [[
+                Category::class => [[
                     'defaultSort' => ['structure', 'asc'],
                     'tableAttributes' => ['link'],
                     'type' => 'native',
