@@ -227,7 +227,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
      * Actions not needing auth
      */
     Route::any('app/api-headers', [ApiController::class, 'headers']);
-    Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
+    Route::post('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
     Route::any('app/get-utilities-badge-count', [UtilitiesController::class, 'badgeCount']);
     Route::any('app/icon-picker-options', [IconController::class, 'pickerOptions']);
 
@@ -363,7 +363,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('entries/move-to-section', [MoveEntryToSectionController::class, 'move']);
         Route::post('entries/section-entry-ids', [MoveEntryToSectionController::class, 'sectionEntryIds']);
         Route::any('entries/reassign-modal', [ReassignEntriesModalController::class, 'show']);
-        Route::any('entries/reassign', [ReassignEntriesModalController::class, 'store']);
+        Route::post('entries/reassign', [ReassignEntriesModalController::class, 'store']);
 
         // Entry Types
         Route::middleware([

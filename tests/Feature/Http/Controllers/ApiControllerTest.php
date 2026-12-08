@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -73,4 +74,18 @@ test('processResponseHeaders ignores licensing headers for guests', function () 
 
     expect(Cache::has('editionTestableDomain@localhost'))->toBeFalse()
         ->and(Cache::get('licensedDomain'))->toBe('example.com');
+});
+
+test('processResponseHeaders does not apply headers on a GET request', function () {
+    actingAs(UserModel::factory()->admin()->createElement());
+
+    getJson(action([ApiController::class, 'processResponseHeaders']).'?'.http_build_query([
+        'headers' => [
+            'X-Craft-Allow-Trials' => '1',
+            'X-Craft-License-Domain' => 'example.com',
+        ],
+    ]))->assertClientError();
+
+    expect(Cache::has('editionTestableDomain@localhost'))->toBeFalse()
+        ->and(Cache::has('licensedDomain'))->toBeFalse();
 });
