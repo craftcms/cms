@@ -159,7 +159,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'id' => 101,
             'handle' => 'drafts',
             'context' => 'global',
-            'getEagerLoadingGqlConditions' => [],
+            'getEagerLoadingGqlConditions' => ['sectionId' => [5]],
         ]);
         $relatedField = $this->make(Entries::class, [
             'id' => 102,
@@ -220,11 +220,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
                 ],

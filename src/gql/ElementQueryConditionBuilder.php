@@ -14,6 +14,7 @@ use craft\base\Element;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
+use craft\base\GqlInlineFragmentInterface;
 use craft\elements\db\EagerLoadPlan;
 use craft\events\RegisterGqlEagerLoadableFields;
 use craft\fields\Assets as AssetField;
@@ -360,8 +361,9 @@ class ElementQueryConditionBuilder extends Component
      * @param FieldInterface|null $parentField the current parent field, that we are in.
      * @param Node|null $wrappingFragment the wrapping fragment node, if any
      * @param string $context the context in which to search fields
+     * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global'): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -387,6 +389,17 @@ class ElementQueryConditionBuilder extends Component
             if ($subNode instanceof FieldNode) {
                 /** @var FieldInterface|null $craftContentField */
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
+
+                // Within a fragment, a node named like an element attribute such as `drafts` is only a custom field if
+                // the fragment's own field layout has that field
+                if (
+                    $craftContentField &&
+                    $fragmentEntity instanceof FieldLayoutProviderInterface &&
+                    $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
+                    $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName)?->id !== $craftContentField->id
+                ) {
+                    $craftContentField = null;
+                }
 
                 $transformableAssetProperty = ($rootOfAssetQuery || $parentField instanceof AssetField) && in_array($nodeName, $this->_transformableAssetProperties, true);
                 $isAssetField = $craftContentField instanceof AssetField;
@@ -531,7 +544,7 @@ class ElementQueryConditionBuilder extends Component
                     // Build the prefix, load the context and proceed in a recursive manner
                     try {
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext());
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity);
 
                         // Correct the handles and, maybe, aliases.
                         foreach ($plan->nested as $i => $nestedPlan) {
