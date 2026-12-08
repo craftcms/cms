@@ -1,27 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './avatar.js';
 import type CraftAvatar from './avatar.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftAvatar>('craft-avatar');
-
-type AvatarArgs = CraftAvatar & typeof args;
+type AvatarArgs = Partial<CraftAvatar>;
 
 const meta = {
   title: 'Components/Avatar',
   component: 'craft-avatar',
-  args: {...args, label: 'Brad Bell'},
-  argTypes,
+  args: {label: 'Brad Bell'},
   parameters: {layout: 'centered'},
-  render: (args) => template(args),
 } satisfies Meta<AvatarArgs>;
 
 export default meta;

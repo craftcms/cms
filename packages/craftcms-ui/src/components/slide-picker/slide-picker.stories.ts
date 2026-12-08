@@ -1,31 +1,29 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftSlidePicker from './slide-picker.js';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 import './slide-picker.js';
 
 /**
  * `label` and `help-text` can also be given as slots, through the `label-slot`
  * and `help-text-slot` args.
  */
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-slide-picker');
+type SlidePickerArgs = Partial<CraftSlidePicker> &
+  Record<`${string}-slot`, string> &
+  Record<`${string}-event`, unknown>;
 
-const meta: Meta<CraftSlidePicker> = {
+const meta: Meta<SlidePickerArgs> = {
   title: 'Form Controls/Slide Picker',
   component: 'craft-slide-picker',
-  args,
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
+  args: {
+    // Log the value events in the Actions panel.
+    'input-event': fn(),
+    'change-event': fn(),
   },
 };
 
 export default meta;
-type Story = StoryObj<CraftSlidePicker & typeof args>;
+type Story = StoryObj<SlidePickerArgs>;
 
 export const Default: Story = {
   args: {
