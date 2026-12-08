@@ -38,7 +38,6 @@ class FieldsController extends Controller
      * Merges custom fields together.
      *
      * @param string ...$handles
-     * @return int
      */
     public function actionMerge(string ...$handles): int
     {
@@ -168,7 +167,7 @@ EOD,
             $this->warning('Merging relation fields should only be done after all elements using them have been resaved.');
             if ($this->confirm('Resave them now?', true)) {
                 $description = sprintf('Running `resave/all --with-fields=%s`', implode(',', $handles));
-                $this->do($description, function() use ($handles) {
+                $this->do($description, function() use ($handles): void {
                     $this->output();
                     Console::indent();
                     try {
@@ -212,8 +211,6 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
 
     /**
      * Finds fields with identical settings and merges them together.
-     *
-     * @return int
      */
     public function actionAutoMerge(): int
     {
@@ -272,13 +269,13 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
             $this->output();
             $usagesByField = [];
             $group = $group
-                ->each(function(FieldInterface $field) use ($fieldsService, &$usagesByField) {
+                ->each(function(FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
                 ->sortBy(fn(FieldInterface $field) => $field->handle)
                 ->sortBy(fn(FieldInterface $field) => count($usagesByField[$field->id]), SORT_NUMERIC, true)
                 ->keyBy(fn(FieldInterface $field) => $field->handle)
-                ->each(function(FieldInterface $field) use (&$usagesByField) {
+                ->each(function(FieldInterface $field) use (&$usagesByField): void {
                     $this->output($this->markdownToAnsi(sprintf(
                         " - `%s` (%s)",
                         $field->handle,
@@ -302,7 +299,7 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
                 if ($this->confirm('Resave them now?', true)) {
                     $this->do(
                         sprintf('Running `resave/all --with-fields=%s`', implode(',', $handles)),
-                        function() use ($handles) {
+                        function() use ($handles): void {
                             $this->output();
                             Console::indent();
                             try {
@@ -334,7 +331,7 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
 
             $group
                 ->except($choice)
-                ->each(function(FieldInterface $outgoingField) use ($persistentField, $usagesByField, &$migrationPaths) {
+                ->each(function(FieldInterface $outgoingField) use ($persistentField, $usagesByField, &$migrationPaths): void {
                     $this->output($this->markdownToAnsi("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`"));
                     $this->mergeFields($persistentField, $outgoingField, $usagesByField[$outgoingField->id], $migrationPaths);
                     $this->output();
@@ -371,7 +368,6 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', implode(',', $relat
      * @param Collection<string,FieldInterface> $fields
      * @param Collection<string,FieldLayout[]> $layoutsByField
      * @param Collection<string,string> $mergeableFields
-     * @return FieldInterface
      */
     private function choosePersistingField(
         Collection $fields,
@@ -428,8 +424,6 @@ MD, $infoByField->join("\n"))));
     }
 
     /**
-     * @param FieldInterface $persistingField
-     * @param FieldInterface $outgoingField
      * @param FieldLayout[] $outgoingLayouts
      * @param string[] $migrationPaths
      */
@@ -445,11 +439,11 @@ MD, $infoByField->join("\n"))));
             $persistingField,
             $outgoingField,
             $outgoingLayouts,
-        ) {
+        ): void {
             $this->updateFieldUsages($persistingField, $outgoingField, $outgoingLayouts);
         });
 
-        $this->do("Removing `$outgoingField->handle`", function() use ($fieldsService, $outgoingField) {
+        $this->do("Removing `$outgoingField->handle`", function() use ($fieldsService, $outgoingField): void {
             $fieldsService->deleteField($outgoingField);
         });
 
@@ -462,7 +456,7 @@ MD, $infoByField->join("\n"))));
             $outgoingField,
             $migrationName,
             $migrationPath,
-        ) {
+        ): void {
             $content = $this->getView()->renderFile('@app/updates/field-merge.php.template', [
                 'namespace' => Craft::$app->getContentMigrator()->migrationNamespace,
                 'className' => $migrationName,
@@ -477,8 +471,6 @@ MD, $infoByField->join("\n"))));
     }
 
     /**
-     * @param FieldInterface $persistingField
-     * @param FieldInterface $outgoingField
      * @param FieldLayout[] $outgoingLayouts
      */
     private function updateFieldUsages(
@@ -557,7 +549,6 @@ MD, $infoByField->join("\n"))));
      * Deletes custom fields.
      *
      * @param string ...$handles
-     * @return int
      * @since 5.7.0
      */
     public function actionDelete(string ...$handles): int
@@ -576,7 +567,7 @@ MD, $infoByField->join("\n"))));
         }
 
         foreach ($fields as $field) {
-            $this->do("Deleting `$field->name`", function() use ($fieldsService, $field) {
+            $this->do("Deleting `$field->name`", function() use ($fieldsService, $field): void {
                 $fieldsService->deleteField($field);
             });
         }

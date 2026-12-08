@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ed30b6203181195ec4cb74ccd39e3cab",
+    "content-hash": "f08eb13d88e9c8e38a5c2ab83275d82d",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2649,8 +2649,7 @@
                 "issues": "https://github.com/modelcontextprotocol/php-sdk/issues",
                 "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.9.0"
             },
-            "time": "2026-10-18T14:29:29+00:00",
-            "published-time": "2026-10-18T14:45:02+00:00"
+            "time": "2026-10-18T14:29:29+00:00"
         },
         {
             "name": "mikehaertl/php-shellcommand",
@@ -7823,8 +7822,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00",
-            "published-time": "2026-11-24T12:48:53+00:00"
+            "time": "2026-11-24T12:48:40+00:00"
         },
         {
             "name": "voku/portable-ascii",
@@ -9817,16 +9815,16 @@
         },
         {
             "name": "mspirkov/yii2-phpstan",
-            "version": "0.16.1",
+            "version": "0.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mspirkov/yii2-phpstan.git",
-                "reference": "83bd600c2b7745b63dec1e292dc6205dcfa2e044"
+                "reference": "075d91af145b4c4b4540325c9ea3642f1a1e0a2d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/83bd600c2b7745b63dec1e292dc6205dcfa2e044",
-                "reference": "83bd600c2b7745b63dec1e292dc6205dcfa2e044",
+                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/075d91af145b4c4b4540325c9ea3642f1a1e0a2d",
+                "reference": "075d91af145b4c4b4540325c9ea3642f1a1e0a2d",
                 "shasum": ""
             },
             "require": {
@@ -9888,9 +9886,10 @@
             ],
             "support": {
                 "issues": "https://github.com/mspirkov/yii2-phpstan/issues",
-                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.16.1"
+                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.21.0"
             },
-            "time": "2026-10-25T09:37:09+00:00"
+            "time": "2026-11-30T12:34:19+00:00",
+            "published-time": "2026-11-30T12:37:09+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -10265,7 +10264,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-05-28T14:44:12+00:00"
+            "time": "2026-05-28T14:44:12+00:00",
+            "published-time": "2026-05-28T14:44:28+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -12096,12 +12096,12 @@
             "version": "10.3.3",
             "source": {
                 "type": "git",
-                "url": "https://github.com/easy-coding-standard/ecs.git",
+                "url": "https://github.com/ecsphp/ecs.git",
                 "reference": "c93878b3c052321231519b6540e227380f90be17"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/easy-coding-standard/ecs/zipball/c93878b3c052321231519b6540e227380f90be17",
+                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/c93878b3c052321231519b6540e227380f90be17",
                 "reference": "c93878b3c052321231519b6540e227380f90be17",
                 "shasum": ""
             },
@@ -12202,12 +12202,12 @@
             "version": "v5.6.3",
             "source": {
                 "type": "git",
-                "url": "https://github.com/vlucas/phpdotenv.git",
+                "url": "https://github.com/phpdotenv/phpdotenv.git",
                 "reference": "955e7815d677a3eaa7075231212f2110983adecc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vlucas/phpdotenv/zipball/955e7815d677a3eaa7075231212f2110983adecc",
+                "url": "https://api.github.com/repos/phpdotenv/phpdotenv/zipball/955e7815d677a3eaa7075231212f2110983adecc",
                 "reference": "955e7815d677a3eaa7075231212f2110983adecc",
                 "shasum": ""
             },

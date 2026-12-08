@@ -46,8 +46,6 @@ class Structure extends Model
 
     /**
      * Returns whether elements in this structure can be sorted by the current user.
-     *
-     * @return bool
      */
     public function getIsSortable(): bool
     {

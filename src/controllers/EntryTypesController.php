@@ -67,7 +67,6 @@ class EntryTypesController extends Controller
      *
      * @param int|null $entryTypeId The entry type’s ID, if any.
      * @param EntryType|null $entryType The entry type being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested entry type cannot be found
      */
     public function actionEdit(?int $entryTypeId = null, ?EntryType $entryType = null): Response
@@ -146,6 +145,10 @@ class EntryTypesController extends Controller
                 $response->addAltAction(Craft::t('app', 'Delete'), [
                     'action' => 'entry-types/delete',
                     'destructive' => true,
+                    'deletionBlockers' => ['type' => 'entry-type', 'id' => $entryType->id],
+                    'confirm' => Craft::t('app', 'Are you sure you want to delete “{name}” and all entries of that type?', [
+                        'name' => $entryType->getUiLabel(),
+                    ]),
                 ]);
             }
 
@@ -191,7 +194,6 @@ class EntryTypesController extends Controller
     /**
      * Saves an entry type.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?Response
@@ -278,8 +280,6 @@ class EntryTypesController extends Controller
 
     /**
      * Deletes an entry type.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {
@@ -308,7 +308,6 @@ class EntryTypesController extends Controller
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -340,7 +339,6 @@ class EntryTypesController extends Controller
     /**
      * Renders an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionRenderOverrideSettings(): Response
@@ -371,7 +369,6 @@ class EntryTypesController extends Controller
     /**
      * Validates and returns an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionApplyOverrideSettings(): Response

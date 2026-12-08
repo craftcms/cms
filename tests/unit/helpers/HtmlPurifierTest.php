@@ -28,8 +28,6 @@ class HtmlPurifierTest extends TestCase
 {
     /**
      * @dataProvider cleanUtf8DataProvider
-     * @param string $expected
-     * @param string $string
      */
     public function testCleanUtf8(string $expected, string $string): void
     {
@@ -168,16 +166,13 @@ class HtmlPurifierTest extends TestCase
     public function testProcessWithClosureCanEditHtmlDefinition(): void
     {
         for ($i = 0; $i < 2; $i++) {
-            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function(HTMLPurifier_Config $config) {
+            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function(HTMLPurifier_Config $config): void {
                 $config->getHTMLDefinition(true)->addAttribute('p', 'data-foo', 'Text');
             });
             self::assertSame('<p data-foo="bar">Hi</p>', $output);
         }
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

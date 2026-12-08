@@ -178,7 +178,7 @@ class AuthenticatedFieldConditionsTest extends TestCase
         // Instance-level handlers aren't found by class-level handler checks
         $this->layoutElement('plainTextField2')->on(
             FieldLayoutComponent::EVENT_DEFINE_SHOW_IN_FORM,
-            function(DefineShowFieldLayoutComponentInFormEvent $event) {
+            function(DefineShowFieldLayoutComponentInFormEvent $event): void {
                 // Handlers may assume there's an element
                 $event->showInForm = $event->element?->title === 'With URL 1';
             },

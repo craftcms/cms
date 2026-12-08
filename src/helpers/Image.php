@@ -49,10 +49,6 @@ class Image
     /**
      * Calculates a missing target dimension for an image.
      *
-     * @param float|int|null $targetWidth
-     * @param float|int|null $targetHeight
-     * @param float|int $sourceWidth
-     * @param float|int $sourceHeight
      * @return int[] Array of the width and height.
      */
     public static function calculateMissingDimension(float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): array
@@ -84,10 +80,6 @@ class Image
      * Returns the target image width and height for an image, based on its transform type and constraints,
      * and whether the source image should be upscaled.
      *
-     * @param int $sourceWidth
-     * @param int $sourceHeight
-     * @param int|null $transformWidth
-     * @param int|null $transformHeight
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
@@ -142,8 +134,6 @@ class Image
     /**
      * Returns whether an image extension is considered manipulatable.
      *
-     * @param string $extension
-     * @return bool
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -176,8 +166,6 @@ class Image
     /**
      * Returns whether an extension is web-safe.
      *
-     * @param string $extension
-     * @return bool
      * @since 4.3.6
      */
     public static function isWebSafe(string $extension): bool
@@ -252,7 +240,6 @@ class Image
      * Returns whether an image can have EXIF information embedded.
      *
      * @param string $filePath the file path to check.
-     * @return bool
      */
     public static function canHaveExifData(string $filePath): bool
     {
@@ -263,8 +250,6 @@ class Image
 
     /**
      * Clean an image provided by path from all malicious code and the like.
-     *
-     * @param string $imagePath
      */
     public static function cleanImageByPath(string $imagePath): void
     {
@@ -302,7 +287,6 @@ class Image
      * Determines image dimensions by a stream pointing to the start of the image.
      *
      * @param resource $stream
-     * @return array|false
      * @throws TypeError
      */
     public static function imageSizeByStream($stream): array|false
@@ -702,7 +686,6 @@ class Image
     /**
      * Returns a BMP’s dimensions from the bytes following its 2-byte signature.
      *
-     * @param string $buffer
      * @return array{int,int}|null
      */
     private static function _bmpSize(string $buffer): ?array
@@ -1081,8 +1064,6 @@ class Image
     /**
      * Clean EXIF data from an image loaded inside an Imagick instance, taking
      * care not to wipe the ICC profile.
-     *
-     * @param Imagick $imagick
      */
     public static function cleanExifDataFromImagickImage(Imagick $imagick): void
     {
@@ -1108,7 +1089,6 @@ class Image
     /**
      * Returns the multiplier that should be used to convert an image size unit to pixels.
      *
-     * @param string $unit
      * @return float The multiplier
      */
     private static function _getSizeUnitMultiplier(string $unit): float

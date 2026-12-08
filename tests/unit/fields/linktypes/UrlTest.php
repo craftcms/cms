@@ -9,9 +9,8 @@ class UrlTest extends TestCase
 {
     /**
      * @dataProvider validateValueDataProvider
-     * @return void
      */
-    public function testValidateValue(string $value, bool $expected, array $config = [])
+    public function testValidateValue(string $value, bool $expected, array $config = []): void
     {
         $error = null;
         $urlField = new Url($config);

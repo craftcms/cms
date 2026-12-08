@@ -202,7 +202,7 @@ class Uploads extends Component
         try {
             $size = stream_copy_to_stream($stream, $buffer, $limit + 1);
 
-            $this->withLock($id, function() use ($id, $startedAt, $size, $limit, $buffer) {
+            $this->withLock($id, function() use ($id, $startedAt, $size, $limit, $buffer): void {
                 // Read the session again while holding the lock, since other requests may have changed it
                 $session = $this->session($id);
 
@@ -296,7 +296,7 @@ class Uploads extends Component
     {
         $user ??= Craft::$app->getUser()->getIdentity();
 
-        $this->withLock($id, function() use ($id, $user) {
+        $this->withLock($id, function() use ($id, $user): void {
             $session = $this->session($id);
 
             if ($session && hash_equals($session['owner'], $this->owner($user))) {
@@ -322,7 +322,7 @@ class Uploads extends Component
 
         foreach ($ids as $id) {
             try {
-                $this->withLock($id, function() use ($id, &$deleted) {
+                $this->withLock($id, function() use ($id, &$deleted): void {
                     if ($session = $this->session($id)) {
                         $this->deleteSession($session);
                         $deleted++;

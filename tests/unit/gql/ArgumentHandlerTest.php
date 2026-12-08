@@ -37,8 +37,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether it's possible to modify fields
      *
      * @dataProvider integrationTestDataProvider
-     * @param string $argumentString
-     * @param array $expectedResult
      * @throws Exception
      */
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
@@ -47,7 +45,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -80,7 +78,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler) {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 
@@ -92,9 +90,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
      * @dataProvider relationArgumentHandlerProvider
-     * @param array $handlers
-     * @param array $arguments
-     * @param array $expectedRelatedTo
      * @throws InvalidConfigException
      */
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void

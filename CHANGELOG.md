@@ -1,5 +1,74 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
+- Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
+- Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))
+- Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
+- Fixed a bug where routes’ action menus were empty in Settings → Routes when only one route existed. ([#21303](https://github.com/craftcms/cms/issues/21303), [#21339](https://github.com/craftcms/cms/pull/21339))
+- Fixed a bug where “Move down” options in Settings → Routes were missing their icons. ([#21339](https://github.com/craftcms/cms/pull/21339))
+- Fixed a bug where nested `with` params in eager-loading criteria were ignored. ([#21328](https://github.com/craftcms/cms/issues/21328), [#21357](https://github.com/craftcms/cms/pull/21357))
+- Fixed a bug where saving user or user group permissions in the control panel dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
+- Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
+- Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
+- Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations. ([#21419](https://github.com/craftcms/cms/pull/21419))
+- Fixed a bug where card view designers could show Number fields’ sample values with the wrong decimals. ([#21427](https://github.com/craftcms/cms/pull/21427))
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open. ([#21426](https://github.com/craftcms/cms/pull/21426))
+- Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first. ([#21430](https://github.com/craftcms/cms/pull/21430))
+- Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones. ([#21431](https://github.com/craftcms/cms/pull/21431))
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions. ([#21434](https://github.com/craftcms/cms/pull/21434))
+- Fixed a bug where the `update-statuses` command didn’t treat entries without a post date as pending. ([#21435](https://github.com/craftcms/cms/pull/21435))
+- Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
+- Fixed an error that occurred if the token or preview query params were arrays. ([#21418](https://github.com/craftcms/cms/issues/21418), [#21446](https://github.com/craftcms/cms/pull/21446))
+- Fixed a bug where `elements/delete-all-of-type` didn’t fire element deletion events or delete nested elements. ([#21473](https://github.com/craftcms/cms/pull/21473))
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a bug where entry revisions recorded unchanged attributes as changed. ([#21485](https://github.com/craftcms/cms/pull/21485))
+- Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again. ([#21484](https://github.com/craftcms/cms/pull/21484))
+- Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21489](https://github.com/craftcms/cms/pull/21489))
+- Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results. ([#21488](https://github.com/craftcms/cms/pull/21488))
+
+## 5.12.5 - 2026-12-01
+
+- Added support for `illuminate/collections` and `illuminate/support` 11. ([#21234](https://github.com/craftcms/cms/discussions/21234), [#21261](https://github.com/craftcms/cms/pull/21261))
+- MCP tools now delete Matrix entries only when they’re listed in the field’s new `delete` value, and reject `sortOrder` values that leave out existing entries, including within nested Matrix fields. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
+- The `elements_create` and `elements_update` MCP tools now return the nested entries of the Matrix fields they saved. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
+- Added the `nested_entries_move` MCP tool, which moves a nested entry within its field or into another owner’s Matrix field. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
+- MCP nested element summaries now include titles and entry type handles. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
+- Craft now sends an `X-Robots-Tag: none` header for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21291](https://github.com/craftcms/cms/pull/21291))
+- When public registration takes over an existing inactive user account, the user is now removed from the user groups it belonged to before being assigned to the default user group(s).
+- `craft\elements\GlobalSet::canSave()` now returns `false` for users who don’t have permission to edit the global set.
+- Asset filenames can no longer be changed by posting a `filename` param when saving an asset. Use `newFilename` instead.
+- Assets can now only be saved with a new location in another volume, such as via `newLocation` on `elements/save`, if the user has permission to save assets in that volume.
+- `craft\services\Assets::replaceAssetFile()` now throws an exception if the filename’s extension isn’t allowed by the `allowedFileExtensions` config setting.
+- The authenticated MCP server’s element listing and search tools now ignore query builder criteria such as `select`, `where`, and `groupBy`, and only accept `orderBy` values made of column names with an optional `asc` or `desc`.
+- Fixed a bug where punctuation could cause a search to match unrelated results when the `subLeft` search option was enabled.
+- Fixed a bug where the `elements_list` MCP tool listed an owner’s nested entries by ID rather than by their position. ([#21176](https://github.com/craftcms/cms/discussions/21176), [#21271](https://github.com/craftcms/cms/pull/21271))
+- Fixed a bug where MCP field layout updates could save layouts without their mandatory fields. ([#21185](https://github.com/craftcms/cms/issues/21185), [#21192](https://github.com/craftcms/cms/pull/21192))
+- Fixed a bug where the “Replace relations” deletion blocker action didn’t update drafts, provisional drafts, or disabled elements. ([#21231](https://github.com/craftcms/cms/pull/21231))
+- Fixed an error that occurred when saving or propagating an archived or trashed element in a multi-site install. ([#21222](https://github.com/craftcms/cms/pull/21222))
+- Fixed a bug where `CustomFieldBehavior` wasn’t regenerated after its compiled class was deleted, if OPcache’s `enable_file_override` and `validate_permission` settings were enabled. ([#21218](https://github.com/craftcms/cms/issues/21218), [#21255](https://github.com/craftcms/cms/pull/21255))
+- Fixed an error that occurred when running migrations after a failed migration run’s backup was restored. ([#21246](https://github.com/craftcms/cms/issues/21246), [#21276](https://github.com/craftcms/cms/pull/21276))
+- Fixed a bug where `{% cache %}` tags could cache and serve content for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21291](https://github.com/craftcms/cms/pull/21291))
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-7xq7-8wfg-687g)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. (GHSA-v7q4-6hr7-77w6)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-96wg-7qqw-9946)
+
+## 5.12.4 - 2026-11-25
+
+- Improved the Dutch control panel translations. ([#21099](https://github.com/craftcms/cms/discussions/21099))
+- Craft’s Twig tags and control panel templates no longer use features that Twig 3 deprecated, apart from the `spaceless` filter. ([#21117](https://github.com/craftcms/cms/pull/21117))
+- Fixed a JavaScript error that could occur when formatting translated messages with commas inside plural or select options, which kept elements from being deleted in some languages. ([#21100](https://github.com/craftcms/cms/issues/21100), [#21126](https://github.com/craftcms/cms/pull/21126))
+- Fixed an error that occurred when `{% namespace %}` tags were nested. ([#21117](https://github.com/craftcms/cms/pull/21117))
+- Fixed a bug where Number fields and Table fields’ Number columns could save `0`, or drop the minus sign, for numbers written with the formatting locale’s own digits or minus sign, such as Arabic digits or Swedish negative numbers. ([#21110](https://github.com/craftcms/cms/pull/21110))
+- Fixed a bug where typing a character that a number input doesn’t allow could move the cursor to the wrong place. ([#21110](https://github.com/craftcms/cms/pull/21110))
+- Fixed a bug where the “Replace” action on component select chips could add the new component instead of replacing the old one. ([#21116](https://github.com/craftcms/cms/issues/21116), [#21124](https://github.com/craftcms/cms/pull/21124))
+
 ## 5.12.3 - 2026-11-24
 
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
@@ -293,8 +362,8 @@
 - Added `craft\helpers\StringHelper::areConfusable()`.
 - Added `craft\helpers\StringHelper::stripPrivateAndUnassignedChars()`.
 - `craft\helpers\StringHelper::invisibleCharsRegex()` now also matches bidirectional embedding, override, and isolate characters; non-whitespace control characters; the word joiner, function application, combining grapheme joiner, and Mongolian vowel separator characters; and blank Hangul filler and braille characters.
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-hgwm-4xxx-w8jq)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vvm6-wrc8-5fgh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. ([GHSA-hgwm-4xxx-w8jq](https://github.com/craftcms/cms/security/advisories/GHSA-hgwm-4xxx-w8jq))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-vvm6-wrc8-5fgh](https://github.com/craftcms/cms/security/advisories/GHSA-vvm6-wrc8-5fgh))
 
 ### Performance
 

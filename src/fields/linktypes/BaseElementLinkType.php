@@ -53,7 +53,6 @@ abstract class BaseElementLinkType extends BaseLinkType
     /**
      * Returns the GraphQL type that elements of this type should
      *
-     * @return Type
      * @since 5.7.0
      */
     public static function elementGqlType(): Type
@@ -85,7 +84,6 @@ abstract class BaseElementLinkType extends BaseLinkType
 
     /**
      * Returns the HTML for the “Sources” setting
-     * @return string|null
      */
     protected function sourcesSettingHtml(): ?string
     {
@@ -169,8 +167,6 @@ JS, [
     /**
      * Returns all sources available to the field, based on
      * [[availableSources()]] plus any custom sources for the element type.
-     *
-     * @return array
      */
     protected function availableSources(): array
     {
@@ -198,8 +194,6 @@ JS, [
 
     /**
      * Returns the config array that will be passed to [[Cp::elementSelectHtml()]].
-     *
-     * @return array
      */
     protected function elementSelectConfig(): array
     {
@@ -288,8 +282,6 @@ JS, [
     /**
      * Returns an element query that will fetch the element the field is supposed to link to.
      *
-     * @param string|null $value
-     * @return ElementQueryInterface|null
      * @since 5.6.0
      */
     public function elementQuery(?string $value): ?ElementQueryInterface
@@ -325,8 +317,6 @@ JS, [
     /**
      * Returns an Element that the field is supposed to link to.
      *
-     * @param string|null $value
-     * @return ElementInterface|null
      * @throws SiteNotFoundException
      */
     public function element(?string $value): ?ElementInterface

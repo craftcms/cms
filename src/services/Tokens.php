@@ -29,9 +29,6 @@ use yii\db\Expression;
  */
 class Tokens extends Component
 {
-    /**
-     * @var bool
-     */
     private bool $_deletedExpiredTokens = false;
 
     /**
@@ -122,8 +119,6 @@ class Tokens extends Component
     /**
      * Searches for a token, and possibly returns a route for the request.
      *
-     * @param string $token
-     * @return array|false
      */
     public function getTokenRoute(string $token): array|false
     {
@@ -174,8 +169,6 @@ class Tokens extends Component
     /**
      * Returns the remaining usage count for a given token, if it has a limit.
      *
-     * @param string $token
-     * @return int|null
      * @since 5.9.12
      */
     public function getRemainingTokenUsages(string $token): ?int
@@ -204,8 +197,6 @@ class Tokens extends Component
     /**
      * Increments a token's usage count.
      *
-     * @param int $tokenId
-     * @return bool
      */
     public function incrementTokenUsageCountById(int $tokenId): bool
     {
@@ -219,8 +210,6 @@ class Tokens extends Component
     /**
      * Deletes a token by its ID.
      *
-     * @param int $tokenId
-     * @return bool
      */
     public function deleteTokenById(int $tokenId): bool
     {
@@ -233,8 +222,6 @@ class Tokens extends Component
 
     /**
      * Deletes any expired tokens.
-     *
-     * @return bool
      */
     public function deleteExpiredTokens(): bool
     {

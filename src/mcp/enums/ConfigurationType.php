@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace craft\mcp\enums;
 
+use Craft;
 use craft\mcp\capabilities\EntryTypes;
 use craft\mcp\capabilities\Fields;
 use craft\mcp\capabilities\ImageTransforms;
@@ -13,12 +14,13 @@ use craft\mcp\capabilities\SiteGroups;
 use craft\mcp\capabilities\Sites;
 use craft\mcp\capabilities\UserGroups;
 use craft\mcp\capabilities\Volumes;
+use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\services\ProjectConfig;
 
 /**
  * @since 5.12.0
  */
-enum ConfigurationType: string
+enum ConfigurationType : string implements ConfigurationTypeInterface
 {
     case Sections = 'sections';
     case EntryTypes = 'entry-types';
@@ -29,6 +31,12 @@ enum ConfigurationType: string
     case UserGroups = 'user-groups';
     case ImageTransforms = 'image-transforms';
     case Routes = 'routes';
+
+    /** @since 5.13.0 */
+    public function handle(): string
+    {
+        return $this->value;
+    }
 
     /** @return class-string */
     public function capability(): string
@@ -91,12 +99,52 @@ enum ConfigurationType: string
         . '.' . $item['uid'];
     }
 
+    /** @since 5.13.0 */
+    public function lookupParameters(ConfigurationOperation $operation): array
+    {
+        return match ($this) {
+            self::Routes => ['uid', 'uri'],
+            self::SiteGroups => ['id', 'uid'],
+            self::Sites => ['id', 'uid', 'handle'],
+            default => ['id', 'uid', $operation === ConfigurationOperation::Update ? 'currentHandle' : 'handle'],
+        };
+    }
+
+    /** @since 5.13.0 */
+    public function scopeParameters(): array
+    {
+        return [];
+    }
+
+    /** @since 5.13.0 */
+    public function acquireLock(): void
+    {
+        Craft::$app->getProjectConfig()->acquireLock();
+    }
+
+    /**
+     * Leaves the project config lock held, as the project config releases it once it saves the change.
+     *
+     * @since 5.13.0
+     */
+    public function releaseLock(): void
+    {
+    }
+
+    /** @since 5.13.0 */
+    public function revisionData(array $item): mixed
+    {
+        $path = $this->configPath($item);
+
+        return [$path => Craft::$app->getProjectConfig()->get($path)];
+    }
+
     /** @return list<string> */
     public function notes(): array
     {
         return match ($this) {
-            self::EntryTypes, self::Volumes => ['On update, an omitted fieldLayout retains the current layout; null clears it.'],
-            self::Fields => ['Creating a field requires a valid, selectable field class. Updates cannot change the field class. Supplied settings merge with existing settings.'],
+            self::EntryTypes, self::Volumes => ['On update, an omitted fieldLayout retains the current layout; null clears it.', 'Field layout tabs and elements take userCondition and elementCondition visibility conditions. Call condition_schema with context field-layout for their rules.', 'When an update removes a field from the last layout of that element type that has it, the result’s warnings list relation field selection and custom source conditions that still refer to it, what each now does, and the tool that edits it.'],
+            self::Fields => ['Creating a field requires a valid, selectable field class. Updates cannot change the field class. Supplied settings merge with existing settings.', 'Relation fields such as Entries, Assets, and Users take settings.selectionCondition, which replaces the saved condition as a whole rather than merging its rules. Call condition_schema with context relation-selection for its rules.'],
             self::UserGroups => ['Assign permissions separately with user_permissions_group_set, which replaces the complete permission list.'],
             self::Routes => ['Lookup accepts UID or computed URI. uriParts contains literal strings or [name, regex] tuples. Lists routes available to the current site.'],
             default => [],

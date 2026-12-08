@@ -169,7 +169,7 @@ JS, [
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var JsonData|null $value */
                     $value = $element->getFieldValue($this->handle);
                     if (isset($value['__ERROR__'])) {

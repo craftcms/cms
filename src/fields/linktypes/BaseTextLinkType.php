@@ -129,8 +129,6 @@ JS, [
 
     /**
      * Returns any additional attributes that should be set ot the text input.
-     *
-     * @return array
      */
     protected function inputAttributes(): array
     {
@@ -145,8 +143,6 @@ JS, [
 
     /**
      * Returns the regular expression pattern (sans delimiters) that should be used to validate link values.
-     *
-     * @return string
      */
     protected function pattern(): string
     {

@@ -7,13 +7,17 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Stub\Expected;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Asset;
+use craft\errors\AssetDisallowedExtensionException;
 use craft\fs\Local;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\VolumeFolder;
+use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
 
@@ -80,6 +84,46 @@ class AssetsTest extends TestCase
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
+    }
+
+    /**
+     * @dataProvider replaceAssetFileDataProvider
+     */
+    public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
+    {
+        // Created with make() so the expectation is verified when the test ends
+        Craft::$app->set('elements', $this->make(Elements::class, [
+            'saveElement' => $allowed ? Expected::once(true) : Expected::never(),
+        ]));
+
+        $tempPath = Craft::$app->getPath()->getTempPath() . '/replace-' . StringHelper::randomString(6) . '.txt';
+        file_put_contents($tempPath, 'test');
+
+        // The stored filename isn't changing, so the asset's own validation wouldn't check its extension
+        $asset = new Asset(['filename' => $filename]);
+
+        if (!$allowed) {
+            $this->expectException(AssetDisallowedExtensionException::class);
+        }
+
+        try {
+            Craft::$app->getAssets()->replaceAssetFile($asset, $tempPath, $asset->getFilename());
+        } finally {
+            FileHelper::unlink($tempPath);
+        }
+
+        self::assertSame($tempPath, $asset->tempFilePath);
+    }
+
+    public static function replaceAssetFileDataProvider(): array
+    {
+        return [
+            ['Test.txt', true],
+            ['Test.PDF', true],
+            ['Test.php', false],
+            ['Test.txt.php', false],
+            ['Test', false],
+        ];
     }
 
     private function storeFolder(int $parentId, string $path): int

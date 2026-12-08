@@ -35,8 +35,6 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the primary owner element’s ID, if the element has one.
-     *
-     * @param int|null $id
      */
     public function setPrimaryOwnerId(?int $id): void;
 
@@ -51,8 +49,6 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the primary owner element, if the element has one.
-     *
-     * @param ElementInterface|null $owner
      */
     public function setPrimaryOwner(?ElementInterface $owner): void;
 
@@ -68,8 +64,6 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the owner element’s ID, if the element has one.
-     *
-     * @param int|null $id
      */
     public function setOwnerId(?int $id): void;
 
@@ -84,8 +78,6 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the owner element, if the element has one.
-     *
-     * @param ElementInterface|null $owner
      */
     public function setOwner(?ElementInterface $owner): void;
 
@@ -119,15 +111,11 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the element’s sort order.
-     *
-     * @param int|null $sortOrder
      */
     public function setSortOrder(?int $sortOrder): void;
 
     /**
      * Sets whether the element’s ownership should be saved when the element is saved.
-     *
-     * @param bool $saveOwnership
      */
     public function setSaveOwnership(bool $saveOwnership): void;
 }

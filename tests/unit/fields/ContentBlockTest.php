@@ -135,7 +135,7 @@ class ContentBlockTest extends TestCase
         self::assertCount(3, $entries);
 
         $entryQueries = 0;
-        $handler = function() use (&$entryQueries) {
+        $handler = function() use (&$entryQueries): void {
             $entryQueries++;
         };
         Event::on(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);

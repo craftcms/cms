@@ -102,8 +102,6 @@ class Money extends Directive
 
     /**
      * Returns the default time zone to be used.
-     *
-     * @return string
      */
     public static function defaultTimeZone(): string
     {

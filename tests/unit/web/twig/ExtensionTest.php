@@ -59,14 +59,8 @@ use yii\web\ServerErrorHttpException;
  */
 class ExtensionTest extends TestCase
 {
-    /**
-     * @var View
-     */
     protected View $view;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -1113,7 +1107,7 @@ class ExtensionTest extends TestCase
                     return $findLeak((string)$value);
                 }
                 if (!$value instanceof Traversable) {
-                    return $value instanceof DateTimeInterface ? null : get_class($value);
+                    return $value instanceof DateTimeInterface ? null : $value::class;
                 }
             }
             if (is_iterable($value) && $depth < 5) {
@@ -1319,10 +1313,6 @@ class ExtensionTest extends TestCase
     }
 
     /**
-     * @param string $renderString
-     * @param array $variables
-     * @param string $expected
-     * @return void
      * @throws LoaderError
      * @throws SyntaxError
      * @dataProvider addressFilterDataProvider
@@ -1570,9 +1560,6 @@ class ExtensionTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public function createFunctionDataProvider(): array
     {
         return [
@@ -1622,9 +1609,6 @@ class ExtensionTest extends TestCase
         $render($this->view);
     }
 
-    /**
-     * @return array
-     */
     public function createFunctionInStringTemplateDataProvider(): array
     {
         $create = '{{ create("stdClass") ? "created" : "not created" }}';
@@ -1634,7 +1618,7 @@ class ExtensionTest extends TestCase
                 fn(View $view) => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
-                function(View $view) use ($create) {
+                function(View $view) use ($create): void {
                     $generalConfig = Craft::$app->getConfig()->getGeneral();
                     $generalConfig->enableTwigSandbox = false;
                     try {
@@ -1976,9 +1960,6 @@ class ExtensionTest extends TestCase
 
     /**
      * @dataProvider collectFunctionDataProvider
-     *
-     * @param string $expectedClass
-     * @param array $items
      */
     public function testCollectFunction(string $expectedClass, array $items): void
     {
@@ -2183,10 +2164,6 @@ EOL;
     }
 
     /**
-     * @param string $expectedString
-     * @param string $renderString
-     * @param array $variables
-     * @param string $templateMode
      * @throws LoaderError
      * @throws SyntaxError
      */

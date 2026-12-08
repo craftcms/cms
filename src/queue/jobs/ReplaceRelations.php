@@ -58,6 +58,37 @@ class ReplaceRelations extends BaseBatchedElementJob
     public int $newTargetId;
 
     /**
+     * Creates a job that replaces relations to elements with another element, in the relation and Link fields of every
+     * element of a type that relates to them, including drafts and revisions.
+     *
+     * Create it before the elements are deleted, while their relations can still be found.
+     *
+     * @param class-string<ElementInterface> $sourceElementType The element type that contains the relations
+     * @param class-string<ElementInterface> $targetElementType The element type that is being related
+     * @param int[] $oldTargetIds The element IDs to replace
+     * @param int $newTargetId The element ID to use as a replacement
+     * @since 5.13.0
+     */
+    public static function create(string $sourceElementType, string $targetElementType, array $oldTargetIds, int $newTargetId): self
+    {
+        return new self([
+            'sourceElementType' => $sourceElementType,
+            'targetElementType' => $targetElementType,
+            'sourceIds' => $sourceElementType::find()
+                ->siteId('*')
+                ->unique()
+                ->relatedTo(['targetElement' => $oldTargetIds])
+                ->status(null)
+                ->drafts(null)
+                ->provisionalDrafts(null)
+                ->revisions(null)
+                ->ids(),
+            'oldTargetIds' => $oldTargetIds,
+            'newTargetId' => $newTargetId,
+        ]);
+    }
+
+    /**
      * @inheritdoc
      */
     protected function loadData(): Batchable
@@ -65,6 +96,10 @@ class ReplaceRelations extends BaseBatchedElementJob
         $query = $this->sourceElementType::find()
             ->id($this->sourceIds)
             ->siteId('*')
+            // Drafts and disabled elements are collected as sources too. Revisions are left as they were saved.
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->status(null)
             ->orderBy([
                 'elements.id' => SORT_ASC,
                 'elements_sites.siteId' => SORT_ASC,

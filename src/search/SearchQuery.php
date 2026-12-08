@@ -22,13 +22,9 @@ class SearchQuery
      */
     private const ALLOWED_DEFAULT_TERM_OPTIONS = ['subLeft', 'subRight', 'exclude', 'exact'];
 
-    /**
-     * @var string
-     */
     private string $_query;
 
     /**
-     * @var array
      * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
     private array $_defaultTermOptions;
@@ -41,8 +37,6 @@ class SearchQuery
     /**
      * Constructor
      *
-     * @param string $query
-     * @param array $defaultTermOptions
      * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
@@ -73,8 +67,6 @@ class SearchQuery
 
     /**
      * Returns the given query.
-     *
-     * @return string
      */
     public function getQuery(): string
     {
@@ -157,6 +149,11 @@ class SearchQuery
             } else {
                 // subRight messes `attr:*` queries up
                 $term->subRight = false;
+            }
+
+            if ($token === '') {
+                // Only an explicit wildcard can enable subLeft for an empty token.
+                $term->subLeft ??= false;
             }
 
             // If either subLeft or subRight have been enabled, make sure the other is set to false if not also set

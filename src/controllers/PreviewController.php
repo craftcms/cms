@@ -52,7 +52,6 @@ class PreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -65,9 +64,24 @@ class PreviewController extends Controller
         $redirect = $this->request->getParam('redirect');
 
         if ($token) {
-            $token = Craft::$app->getSecurity()->validateData($token);
-            if ($token === false) {
+            // Element editors sign pre-generated tokens as `preview:<token>:<userId>`
+            $data = explode(':', (string)Craft::$app->getSecurity()->validateData($token));
+            if (
+                count($data) !== 3 ||
+                $data[0] !== 'preview' ||
+                $data[2] !== (string)Craft::$app->getUser()->getId()
+            ) {
                 throw new BadRequestHttpException('Request contained an invalid preview token');
+            }
+            $token = $data[1];
+        }
+
+        // Only redirect to URLs that include the pre-generated token
+        if ($redirect) {
+            parse_str((string)parse_url($redirect, PHP_URL_QUERY), $redirectParams);
+            $tokenParam = Craft::$app->getConfig()->getGeneral()->tokenParam;
+            if (!$token || ($redirectParams[$tokenParam] ?? null) !== $token) {
+                throw new BadRequestHttpException('Invalid redirect URL');
             }
         }
 
@@ -106,12 +120,6 @@ class PreviewController extends Controller
      * Substitutes an element for the element being previewed for the remainder of the request, and reroutes the request.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param int $canonicalId
-     * @param int $siteId
-     * @param int|null $draftId
-     * @param int|null $revisionId
-     * @param int|null $userId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable
      */

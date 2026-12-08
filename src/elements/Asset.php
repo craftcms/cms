@@ -996,9 +996,6 @@ class Asset extends Element
     /**
      * Transforms an VolumeFolderModel into a source info array.
      *
-     * @param VolumeFolder $folder
-     * @param User|null $user
-     * @return array
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
     {
@@ -1191,9 +1188,6 @@ class Asset extends Element
      */
     private string $_filename;
 
-    /**
-     * @var string|null
-     */
     private ?string $_mimeType = null;
 
     /**
@@ -1211,25 +1205,18 @@ class Asset extends Element
      */
     private ?array $_focalPoint = null;
 
-    /**
-     * @var ImageTransform|null
-     */
     private ?ImageTransform $_transform = null;
 
-    /**
-     * @var Volume|null
-     */
     private ?Volume $_volume = null;
 
-    /**
-     * @var User|null
-     */
     private ?User $_uploader = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldVolumeId = null;
+
+    /**
+     * @var int|null The folder ID the asset was loaded with
+     */
+    private ?int $_oldFolderId = null;
 
     /**
      * @inheritdoc
@@ -1308,6 +1295,7 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     /**
@@ -1323,8 +1311,6 @@ class Asset extends Element
 
     /**
      * Sets the volume’s ID.
-     *
-     * @param int|null $id
      */
     public function setVolumeId(?int $id = null): void
     {
@@ -1384,6 +1370,17 @@ class Asset extends Element
         $scenarios[self::SCENARIO_INDEX] = [];
 
         return $scenarios;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setAttributesFromRequest(array $values): void
+    {
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
+
+        parent::setAttributesFromRequest($values);
     }
 
     /**
@@ -1502,18 +1499,93 @@ class Asset extends Element
             return true;
         }
 
-        $volume = $this->getVolume();
+        if (!$this->canSaveInVolume($user, $this->getVolume())) {
+            return false;
+        }
 
+        // If the volume ID was changed, make sure the user can save the asset in its original volume too
+        if ($this->id && $this->getVolumeId() !== $this->_oldVolumeId) {
+            $volumesService = Craft::$app->getVolumes();
+            $oldVolume = $this->_oldVolumeId !== null
+                ? $volumesService->getVolumeById($this->_oldVolumeId)
+                : $volumesService->getTemporaryVolume();
+
+            if (!$oldVolume || !$this->canSaveInVolume($user, $oldVolume)) {
+                return false;
+            }
+        }
+
+        // Make sure the user can also save assets in the folder the file is in, if it’s in another volume,
+        // and in the folder it’s being moved to
+        if ($this->folderId && !$this->canSaveInFolder($user, $this->folderId, [$this->getVolumeId(), $this->_oldVolumeId])) {
+            return false;
+        }
+
+        // beforeSave() may use either of these as the destination, so check both
+        $newFolderIds = [$this->newFolderId];
+
+        if (isset($this->newLocation)) {
+            try {
+                [$locationFolderId] = Assets::parseFileLocation($this->newLocation);
+                $newFolderIds[] = $locationFolderId;
+            } catch (InvalidArgumentException) {
+                return false;
+            }
+        }
+
+        foreach ($newFolderIds as $newFolderId) {
+            if ($newFolderId && $newFolderId !== $this->folderId && !$this->canSaveInFolder($user, $newFolderId, [$this->getVolumeId()])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given volume.
+     */
+    private function canSaveInVolume(User $user, Volume $volume): bool
+    {
         if ($this->uploaderId !== $user->id) {
             return $user->can("savePeerAssets:$volume->uid");
         }
 
         // Users can save their own temporary uploads
-        if (Assets::isTempUploadFs($volume->getFs())) {
+        if ($volume->id === null && Assets::isTempUploadFs($volume->getFs())) {
             return true;
         }
 
         return $user->can("saveAssets:$volume->uid");
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given folder.
+     *
+     * @param array $checkedVolumeIds The IDs of volumes the user is already known to be able to save the asset in
+     */
+    private function canSaveInFolder(User $user, int $folderId, array $checkedVolumeIds): bool
+    {
+        $assetsService = Craft::$app->getAssets();
+        $folder = $assetsService->getFolderById($folderId);
+
+        if (!$folder) {
+            return false;
+        }
+
+        if ($folder->volumeId !== null) {
+            return (
+                in_array($folder->volumeId, $checkedVolumeIds, true) ||
+                $user->can("saveAssets:{$folder->getVolume()->uid}")
+            );
+        }
+
+        // Temporary upload folders: only the user’s own, unless it’s the folder the temporary asset is already in
+        return (
+            $user->admin ||
+            ($this->getVolumeId() === null && $this->_oldVolumeId === null && $folderId === $this->_oldFolderId) ||
+            $folderId === $assetsService->getUserTemporaryUploadFolder($user)->id
+        );
     }
 
     /**
@@ -2144,7 +2216,6 @@ JS, [
     /**
      * Returns the Alternative Text field’s translation key.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getAltTranslationKey(): string
@@ -2239,7 +2310,6 @@ JS, [
     /**
      * Sets the asset's uploader.
      *
-     * @param User|null $uploader
      * @since 3.4.0
      */
     public function setUploader(?User $uploader = null): void
@@ -2251,7 +2321,6 @@ JS, [
      * Sets the transform.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function setTransform(mixed $transform): Asset
@@ -2270,7 +2339,6 @@ JS, [
      * image If an array is passed, it can optionally include a `transform` key that defines a base transform
      * which the rest of the settings should be applied to.
      * @param bool|null $immediately Whether the image should be transformed immediately
-     * @return string|null
      * @throws InvalidConfigException
      */
     public function getUrl(mixed $transform = null, ?bool $immediately = null): ?string
@@ -2461,9 +2529,6 @@ JS, [
     /**
      * Returns preview thumb image HTML.
      *
-     * @param int $desiredWidth
-     * @param int $desiredHeight
-     * @return string
      * @since 3.4.0
      */
     public function getPreviewThumbImg(int $desiredWidth, int $desiredHeight): string
@@ -2527,7 +2592,6 @@ JS, [
     /**
      * Sets the filename (with extension).
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public function setFilename(string $filename): void
@@ -2581,7 +2645,6 @@ JS, [
     /**
      * Sets the file’s MIME type.
      *
-     * @param string|null $mimeType
      * @since 5.8.0
      */
     public function setMimeType(?string $mimeType): void
@@ -2727,8 +2790,6 @@ JS, [
 
     /**
      * Return the path where the source for this Asset's transforms should be.
-     *
-     * @return string
      */
     public function getImageTransformSourcePath(): string
     {
@@ -2745,7 +2806,6 @@ JS, [
     /**
      * Get a temporary copy of the actual file.
      *
-     * @return string
      * @throws VolumeException If unable to fetch file from volume.
      * @throws InvalidConfigException If no volume can be found.
      */
@@ -2801,8 +2861,6 @@ JS, [
 
     /**
      * Returns whether this asset can be edited by the image editor.
-     *
-     * @return bool
      */
     public function getSupportsImageEditor(): bool
     {
@@ -2846,7 +2904,6 @@ JS, [
     /**
      * Sets the asset's focal point.
      *
-     * @param array|string|null $value
      * @throws \InvalidArgumentException if $value is invalid
      */
     public function setFocalPoint(array|string|null $value): void
@@ -2971,7 +3028,6 @@ JS, [
      * Assets field’s editor slideout.
      *
      * @param string $elementJs JavaScript expression for a jQuery object within the slideout
-     * @return string
      */
     private function _replaceSlideoutAssetJs(string $elementJs): string
     {
@@ -2990,7 +3046,6 @@ JS;
     /**
      * Returns the HTML for asset previews.
      *
-     * @return string
      * @throws InvalidConfigException
      */
     public function getPreviewHtml(): string
@@ -3302,7 +3357,6 @@ JS;
      * Returns a copy of the asset with the given transform applied to it.
      *
      * @param ImageTransform|string|array|null $transform The transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function copyWithTransform(mixed $transform): Asset
@@ -3682,7 +3736,6 @@ JS;
     /**
      * Returns the filesystem the asset is stored in.
      *
-     * @return FsInterface
      * @throws InvalidConfigException
      * @since 4.0.0
      * @deprecated in 4.4.0
@@ -3696,7 +3749,6 @@ JS;
      * Returns the width and height of the image.
      *
      * @param ImageTransform|string|array|null $transform
-     * @return array
      */
     private function _dimensions(mixed $transform = null): array
     {
@@ -3853,8 +3905,6 @@ JS;
 
     /**
      * Validates that the temp file path exists and is someplace safe.
-     *
-     * @return bool
      */
     private function _validateTempFilePath(): bool
     {
@@ -3909,8 +3959,6 @@ JS;
     /**
      * Returns a normalized temp path or false, if realpath fails.
      *
-     * @param string|false $path
-     * @return string|false
      */
     private function _normalizeTempPath(string|false $path): string|false
     {
@@ -3925,7 +3973,6 @@ JS;
      * Returns whether transforming given asset is allowed
      * based on its mime type and general settings.
      *
-     * @return bool
      * @throws ImageTransformException
      */
     private function allowTransforms(): bool
@@ -3941,8 +3988,6 @@ JS;
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
      *
-     * @param string $filePath
-     * @return string|null
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
     {
@@ -3990,8 +4035,6 @@ JS;
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
      *
-     * @param string $filePath
-     * @return string|null
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string
     {
