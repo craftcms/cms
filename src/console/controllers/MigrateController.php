@@ -554,7 +554,7 @@ class MigrateController extends BaseMigrateController
      */
     protected function truncateDatabase(): void
     {
-        throw new NotSupportedException('This command is not implemented in ' . $this::class);
+        throw new NotSupportedException('This command is not implemented in ' . static::class);
     }
 
     /**
