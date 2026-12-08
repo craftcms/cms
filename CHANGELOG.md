@@ -189,6 +189,7 @@
 - Fixed a bug where front-end sign-in pages without a site template exposed the control panel URL. ([#21552](https://github.com/craftcms/cms/pull/21552))
 - Fixed a bug where garbage collection could delete the file of an asset that was being trashed, so it couldn’t be restored. ([#21555](https://github.com/craftcms/cms/pull/21555))
 - Fixed a bug where Link fields’ entry and asset pickers could get their sources as an object instead of a list. ([#21553](https://github.com/craftcms/cms/pull/21553))
+- Fixed a bug where version and site links in the Compare screen’s editors carried the Compare screen’s query parameters. ([#21557](https://github.com/craftcms/cms/pull/21557))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
