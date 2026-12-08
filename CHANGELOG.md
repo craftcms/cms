@@ -46,7 +46,7 @@
 - Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
 - Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
-- Fixed an error that occurred when an element condition’s Language rule had no languages selected.
+- Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
 
 ## 5.12.5 - 2026-12-01
 
