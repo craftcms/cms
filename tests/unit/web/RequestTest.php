@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\models\Site;
 use craft\services\Sites;
@@ -214,9 +215,7 @@ class RequestTest extends TestCase
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -290,9 +289,7 @@ class RequestTest extends TestCase
         self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getUserIpDataProvider
-     */
+    #[DataProvider('getUserIpDataProvider')]
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
         if ($headerName !== null) {
@@ -302,9 +299,7 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->request->getUserIP($filterOptions));
     }
 
-    /**
-     * @dataProvider getClientOsDataProvider
-     */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -366,12 +361,12 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider validateCsrfTokenDataProvider
      * @param bool $expected
      * @param bool $originOnly
      * @param array $headers
      * @param bool $withToken
      */
+    #[DataProvider('validateCsrfTokenDataProvider')]
     public function testValidateCsrfToken(bool $expected, bool $originOnly, array $headers, bool $withToken = false): void
     {
         Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = $originOnly;
@@ -387,9 +382,9 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -467,9 +462,7 @@ class RequestTest extends TestCase
         self::assertNull($this->request->getToken());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [

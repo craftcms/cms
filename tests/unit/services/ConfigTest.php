@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\services\Config;
@@ -34,9 +35,7 @@ class ConfigTest extends TestCase
         self::assertEquals(CRAFT_TESTS_PATH . '/.env', $path);
     }
 
-    /**
-     * @dataProvider setDotEnvVarThrowsOnNewlineDataProvider
-     */
+    #[DataProvider('setDotEnvVarThrowsOnNewlineDataProvider')]
     public function testSetDotEnvVarThrowsOnNewline(string $value): void
     {
         $originalAlias = Craft::getAlias('@dotenv');

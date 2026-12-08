@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\db;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Connection;
 use craft\errors\ShellCommandException;
@@ -21,9 +22,9 @@ use craft\test\TestCase;
 class ConnectionTest extends TestCase
 {
     /**
-     * @dataProvider failedBackupCommandDataProvider
      * @param string[] $secrets The parts of the password that must not be reported
      */
+    #[DataProvider('failedBackupCommandDataProvider')]
     public function testFailedBackupDoesNotExposePgPassword(string $backupCommand, string $password, array $secrets): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

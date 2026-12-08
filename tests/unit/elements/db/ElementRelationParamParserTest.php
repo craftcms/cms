@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\db\ElementRelationParamParser;
 use craft\test\TestCase;
 use yii\base\InvalidArgumentException;
@@ -19,9 +20,7 @@ use yii\base\InvalidArgumentException;
  */
 class ElementRelationParamParserTest extends TestCase
 {
-    /**
-     * @dataProvider normalizeRelatedToParamDataProvider
-     */
+    #[DataProvider('normalizeRelatedToParamDataProvider')]
     public function testNormalizeRelatedToParam(array $expected, mixed $param): void
     {
         self::assertEquals($expected, ElementRelationParamParser::normalizeRelatedToParam($param));
@@ -40,9 +39,7 @@ class ElementRelationParamParserTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider normalizeRelatedToCriteriaDataProvider
-     */
+    #[DataProvider('normalizeRelatedToCriteriaDataProvider')]
     public function testNormalizeRelatedToCriteria(array|false $expected, mixed $param): void
     {
         if ($expected === false) {

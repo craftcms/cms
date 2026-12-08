@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\conditions\rules;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\elements\conditions\DateCreatedConditionRule;
@@ -27,9 +28,7 @@ use DateTimeZone;
  */
 class DateCreatedConditionRuleTest extends TestCase
 {
-    /**
-     * @dataProvider setAttributesDataProvider
-     */
+    #[DataProvider('setAttributesDataProvider')]
     public function testSetAttributes(array $config, ?array $expected = null): void
     {
         $expected ??= $config;
@@ -56,9 +55,7 @@ class DateCreatedConditionRuleTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider queryParamValueDataProvider
-     */
+    #[DataProvider('queryParamValueDataProvider')]
     public function testQueryParamValue(array $config, array $expected): void
     {
         /** @var DateCreatedConditionRule $rule */

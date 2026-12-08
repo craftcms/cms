@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\services\Security;
 use craft\test\TestCase;
@@ -48,9 +49,9 @@ class SecurityTest extends TestCase
     }
 
     /**
-     * @dataProvider redactIfSensitiveDataProvider
      * @param string[] $sensitiveKeywords
      */
+    #[DataProvider('redactIfSensitiveDataProvider')]
     public function testRedactIfSensitive(mixed $expected, string $name, mixed $value, array $sensitiveKeywords): void
     {
         $security = new Security(['sensitiveKeywords' => $sensitiveKeywords]);

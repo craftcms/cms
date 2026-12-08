@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\db\Connection;
@@ -92,9 +93,7 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
     }
 
-    /**
-     * @dataProvider tokenScopeProvider
-     */
+    #[DataProvider('tokenScopeProvider')]
     public function testTokenScopeControlsDiscovery(?array $scopes, array $expected): void
     {
         $this->app->identity->admin = true;

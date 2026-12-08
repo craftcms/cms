@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\elements\User;
@@ -100,9 +101,8 @@ class ElementsCapabilityTest extends TestCase
 
     /**
      * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
-     *
-     * @dataProvider unsafeWithProvider
      */
+    #[DataProvider('unsafeWithProvider')]
     public function testApplyDropsUnsafeEagerLoading(mixed $with): void
     {
         $query = Entry::find();

@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\mcp\AssetUploads;
 use CraftCms\UrlValidator\UrlValidator;
@@ -26,7 +27,7 @@ class AssetUploadsTest extends TestCase
         Craft::$app = $this->originalApp;
     }
 
-    /** @dataProvider unsafeFileReferences */
+    #[DataProvider('unsafeFileReferences')]
     public function testRejectsUnsafeFileReferences(array $file, ?string $filename, string $message): void
     {
         $this->expectException(ToolCallException::class);

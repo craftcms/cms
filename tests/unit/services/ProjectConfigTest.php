@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\db\Table;
@@ -133,17 +134,15 @@ class ProjectConfigTest extends TestCase
 
     /**
      * @throws Exception
-     * @dataProvider getValueDataProvider
      */
+    #[DataProvider('getValueDataProvider')]
     public function testGettingValue(?string $path, bool $useExternal, mixed $expectedValue): void
     {
         $actualValue = $this->getProjectConfig()->get($path, $useExternal);
         self::assertSame($expectedValue, $actualValue);
     }
 
-    /**
-     * @dataProvider setValueDataProvider
-     */
+    #[DataProvider('setValueDataProvider')]
     public function testSettingValue(string $path, mixed $value): void
     {
         $projectConfig = $this->getProjectConfig();

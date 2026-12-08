@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields\data;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\fields\data\ColorData;
 use craft\test\TestCase;
@@ -20,9 +21,7 @@ use craft\validators\ColorValidator;
  */
 class ColorDataTest extends TestCase
 {
-    /**
-     * @dataProvider rgbDataProvider
-     */
+    #[DataProvider('rgbDataProvider')]
     public function testRgb(int $r, int $g, int $b, string $hex): void
     {
         $color = new ColorData($hex);
@@ -36,9 +35,7 @@ class ColorDataTest extends TestCase
         self::assertSame("rgba($r,$g,$b,1)", $color->getRgba());
     }
 
-    /**
-     * @dataProvider hslDataProvider
-     */
+    #[DataProvider('hslDataProvider')]
     public function testHsl(int $h, int $s, int $l, string $hex): void
     {
         $color = new ColorData($hex);
@@ -52,9 +49,7 @@ class ColorDataTest extends TestCase
         self::assertSame("hsla($h,$s%,$l%,1)", $color->getHsla());
     }
 
-    /**
-     * @dataProvider alphaDataProvider
-     */
+    #[DataProvider('alphaDataProvider')]
     public function testAlpha(float $alpha, string $hex, string $opaqueHex): void
     {
         $color = new ColorData($hex);
@@ -79,9 +74,7 @@ class ColorDataTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider oklchDataProvider
-     */
+    #[DataProvider('oklchDataProvider')]
     public function testOklch(string $oklch, string $hex): void
     {
         self::assertSame($oklch, (new ColorData($hex))->getOklch());
@@ -92,9 +85,7 @@ class ColorDataTest extends TestCase
         self::assertSame('229 66 43', (new ColorData('#e5422b80'))->getRgbChannels());
     }
 
-    /**
-     * @dataProvider contrastDataProvider
-     */
+    #[DataProvider('contrastDataProvider')]
     public function testContrast(float $ratio, string $contrastColor, string $hex, string $other): void
     {
         $color = new ColorData($hex);

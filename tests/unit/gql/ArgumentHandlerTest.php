@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
@@ -36,9 +37,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider integrationTestDataProvider
      * @throws Exception
      */
+    #[DataProvider('integrationTestDataProvider')]
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
     {
         $gql = Craft::$app->getGql();
@@ -89,9 +90,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
-     * @dataProvider relationArgumentHandlerProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
     {
         $argumentManager = new ArgumentManager();

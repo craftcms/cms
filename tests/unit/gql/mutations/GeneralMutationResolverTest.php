@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\base\Element;
@@ -110,8 +111,8 @@ class GeneralMutationResolverTest extends TestCase
      * Test whether populating an element with data behaves as expected.
      *
      * @throws ReflectionException
-     * @dataProvider populatingElementWithDataProvider
      */
+    #[DataProvider('populatingElementWithDataProvider')]
     public function testPopulatingElementWithData(array $contentFields, array $arguments): void
     {
         $entry = $this->make(Entry::class, [

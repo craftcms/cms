@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\db\Query;
@@ -205,9 +206,7 @@ class AssetsTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider replaceAssetFileDataProvider
-     */
+    #[DataProvider('replaceAssetFileDataProvider')]
     public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
     {
         // Created with make() so the expectation is verified when the test ends
