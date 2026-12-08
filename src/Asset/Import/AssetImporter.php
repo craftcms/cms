@@ -229,20 +229,8 @@ class AssetImporter extends ElementImporter
                 $element->setFilename($attributes['filename']);
                 // beforeSave() sets the kind from the filename, but a preview validates the asset without saving it
                 $element->kind = AssetsHelper::getFileKindByExtension($attributes['filename']);
-            } else {
+            } elseif ($attributes['filename'] !== $element->getFilename()) {
                 $element->newFilename = $attributes['filename'];
-            }
-
-            unset($attributes['filename']);
-        }
-
-        // assets don't take a filename like their other attributes: a new one is given it,
-        // and an existing one renames its file to it
-        if (isset($attributes['filename'])) {
-            if ($element->id !== null && $attributes['filename'] !== $element->getFilename()) {
-                $element->newFilename = $attributes['filename'];
-            } else {
-                $element->setFilename($attributes['filename']);
             }
 
             unset($attributes['filename']);
