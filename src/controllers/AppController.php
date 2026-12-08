@@ -356,6 +356,10 @@ class AppController extends Controller
         }
 
         Craft::$app->disableMaintenanceMode();
+
+        // Send the new Craft and plugin versions to the Craft API after responding
+        $updatesService->markLicenseInfoRefreshPending();
+
         return $this->response;
     }
 

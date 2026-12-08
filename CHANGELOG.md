@@ -5,6 +5,11 @@
 - The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
 - Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
+- Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
+- The web updater and Plugin Store installer now have an “Updating license info…” step.
+- The `up` command now updates the license info after running migrations or applying project config changes.
+- The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
+- Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Template routes no longer accept template variables from the `variables` query string parameter.
 - Criteria that a GraphQL schema enforces on relational fields, such as allowed section, entry type, volume, or group IDs, now always take precedence over the `section`, `type`, `volume`, and `group` arguments.
@@ -12,6 +17,7 @@
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
 - `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `craft\web\Request::getUserIP()` now only reads IP headers listed in the `ipHeaders` config setting when the request comes from a host listed in the `trustedHosts` config setting, and ignores addresses that were added before the first untrusted host.
