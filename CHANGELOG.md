@@ -15,6 +15,9 @@
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-7h84-hgqm-9qjr)
+- Non-admin users can no longer change other users’ usernames from user edit screens or element saves. (GHSA-7h84-hgqm-9qjr)
+- Added `craft\elements\User::canChangeUsername()`. (GHSA-7h84-hgqm-9qjr)
 
 ## 5.12.5 - 2026-12-01
 

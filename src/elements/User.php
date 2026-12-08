@@ -1084,6 +1084,13 @@ class User extends Element implements IdentityInterface
             $values['verificationCodeIssuedDate'],
         );
 
+        if (array_key_exists('username', $values)) {
+            $currentUser = Craft::$app->getUser()->getIdentity();
+            if (!$currentUser || !$this->canChangeUsername($currentUser)) {
+                unset($values['username']);
+            }
+        }
+
         if (isset($values['email'])) {
             $values['email'] = trim($values['email']);
             if ($values['email'] === '' || $values['email'] === $this->email) {
@@ -1815,6 +1822,23 @@ XML;
         }
 
         return $user->can('editUsers');
+    }
+
+    /**
+     * Returns whether the given user is allowed to change this user’s username.
+     *
+     * Only admins can change other users’ usernames, except while the user is being created.
+     *
+     * @since 5.12.6
+     */
+    public function canChangeUsername(User $user): bool
+    {
+        return (
+            !$this->id ||
+            $this->getIsUnpublishedDraft() ||
+            $user->id === $this->getCanonicalId() ||
+            $user->admin
+        );
     }
 
     /**
