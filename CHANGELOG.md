@@ -15,6 +15,7 @@
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- The `configuration_delete` and `elements_delete` MCP tools’ condition blockers now say which tool and record to update to fix each condition. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Improved the performance of the Releases index, release pages, and release readiness checks for releases with many drafts. ([#21548](https://github.com/craftcms/cms/pull/21548))
@@ -27,6 +28,7 @@
 - Site tokens now expire after the `security.defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
 - The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
+- Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
@@ -55,11 +57,13 @@
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
 - Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
+- Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Fixed an error that occurred when the `relatedToAll` argument was passed to GraphQL element queries. ([#21530](https://github.com/craftcms/cms/pull/21530))
+- Fixed an error that occurred when querying `filename` on Link field values via GraphQL. ([#21573](https://github.com/craftcms/cms/pull/21573))
 - Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
 - Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
@@ -241,6 +245,7 @@
 - Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
 - Fixed an error that occurred when getting the HSL values of gray colors. ([#21570](https://github.com/craftcms/cms/pull/21570))
+- Fixed a bug where saving or deleting an Eloquent element in its editor redirected to the dashboard instead of the element type’s index. ([#21571](https://github.com/craftcms/cms/pull/21571))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
