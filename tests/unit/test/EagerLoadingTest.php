@@ -241,15 +241,15 @@ class EagerLoadingTest extends TestCase
         self::assertCount(2, $nestedEntryIds);
         $reversedIds = array_reverse($nestedEntryIds);
 
-        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy(['elements.id' => SORT_DESC])));
+        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query->orderBy('id desc')));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query->orderBy(['elements.id' => SORT_DESC])));
         self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->limit(1)));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->inReverse()));
-        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->inReverse()));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query->inReverse()));
+        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query->orderBy('id desc')->inReverse()));
         self::assertSame([$reversedIds[1]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->offset(1)));
         self::assertSame([$nestedEntryIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->limit(1)));
-        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc'), true));
+        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query): EntryQuery => $query->orderBy('id desc'), true));
     }
 
     /**
@@ -275,7 +275,7 @@ class EagerLoadingTest extends TestCase
         // make sure they were actually eager-loaded
         self::assertTrue($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"));
 
-        return array_map(fn(ElementInterface $element) => $element->id, $nestedEntries);
+        return array_map(fn(ElementInterface $element): ?int => $element->id, $nestedEntries);
     }
 
     /**
@@ -292,6 +292,6 @@ class EagerLoadingTest extends TestCase
 
         self::assertNotNull($entry);
 
-        return array_map(fn(ElementInterface $element) => $element->id, $entry->getEagerLoadedElements('matrixSecond')->all());
+        return array_map(fn(ElementInterface $element): ?int => $element->id, $entry->getEagerLoadedElements('matrixSecond')->all());
     }
 }

@@ -867,7 +867,7 @@ class Db
         if (is_array($value)) {
             return [
                 'or',
-                ...array_map(fn($val) => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
+                ...array_map(fn($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
             ];
         }
 

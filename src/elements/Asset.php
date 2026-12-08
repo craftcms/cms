@@ -313,7 +313,7 @@ class Asset extends Element
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = (new Query())
                 ->select(['id as source', 'uploaderId as target'])
@@ -474,7 +474,7 @@ class Asset extends Element
             $volumes = Craft::$app->getVolumes()->getAllVolumes();
         }
 
-        return array_map(fn(Volume $volume) => $volume->getFieldLayout(), $volumes);
+        return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     /**
@@ -722,15 +722,15 @@ class Asset extends Element
             ],
             'link' => [
                 'label' => Craft::t('app', 'Link'),
-                'placeholder' => fn() => ElementHelper::linkAttributeHtml(null),
+                'placeholder' => fn(): string => ElementHelper::linkAttributeHtml(null),
             ],
             'dateModified' => [
                 'label' => Craft::t('app', 'File Modified Date'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'uploader' => [
                 'label' => Craft::t('app', 'Uploaded By'),
-                'placeholder' => fn() => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
+                'placeholder' => fn(): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
             ],
         ]);
 
@@ -783,7 +783,7 @@ class Asset extends Element
 
                 $folders = array_map(fn(array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
 
-                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder) => rtrim($folder->path, '/'));
+                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder): string => rtrim($folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -1783,7 +1783,7 @@ JS, [
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn(array $item) => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn(array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -3249,7 +3249,7 @@ JS;
     protected function metadata(): array
     {
         return [
-            Craft::t('app', 'Location') => fn() => $this->locationHtml(),
+            Craft::t('app', 'Location') => fn(): string => $this->locationHtml(),
             Craft::t('app', 'File size') => function() {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {

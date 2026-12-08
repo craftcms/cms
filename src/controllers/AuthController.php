@@ -49,7 +49,7 @@ class AuthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['verify-totp', 'verify-recovery-code'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => IpRateLimitIdentity::createDefault('auth-verify'),
+                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
             ],
         ];
     }

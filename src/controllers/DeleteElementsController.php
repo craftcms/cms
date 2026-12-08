@@ -149,11 +149,11 @@ class DeleteElementsController extends Controller
             // filter out elements that primarily belong to a different element,
             // as they won't actually be getting deleted
             /** @phpstan-ignore-next-line */
-            $elements = $elements->filter(fn(NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element));
+            $elements = $elements->filter(fn(NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
         }
 
         $blockers = Collection::make($this->elementType::deletionBlockers($elements, $this->hardDelete))
-            ->filter(fn(DeletionBlockerInterface $blocker) => $blocker->isActive())
+            ->filter(fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive())
             ->map(fn(DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),

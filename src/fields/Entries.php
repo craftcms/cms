@@ -181,7 +181,7 @@ class Entries extends BaseRelationField
                 $sectionIds[] = $section->id;
                 array_push(
                     $entryTypeIds,
-                    ...array_map(fn(EntryType $entryType) => $entryType->id, $section->getEntryTypes()),
+                    ...array_map(fn(EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes()),
                 );
             }
         }

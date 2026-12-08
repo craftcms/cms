@@ -143,7 +143,7 @@ class Addresses extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id) => $id instanceof Address ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["addresses_$ns.id" => $ids]);
         }
@@ -203,7 +203,7 @@ class Addresses extends Field implements
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(ElementInterface $owner) => $this->createAddressQuery($owner),
+                fn(ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -922,7 +922,7 @@ JS, [
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

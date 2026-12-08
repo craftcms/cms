@@ -84,7 +84,7 @@ class AssetsTest extends TestCase
                 'recordOnly' => 'Renamed/record-only/',
                 'unicodeMoved' => 'Unicode/moved/',
                 'foldedMoved' => 'Folded/moved/',
-            ], array_map(fn(int $id) => array_search($id, $paths), $folderIds));
+            ], array_map(fn(int $id): int|string|false => array_search($id, $paths), $folderIds));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }

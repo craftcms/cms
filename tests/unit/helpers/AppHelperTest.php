@@ -340,7 +340,7 @@ class AppHelperTest extends TestCase
     public function testSilence(): void
     {
         self::assertSame('foo', App::silence(fn(): string => 'foo'));
-        self::assertNull(App::silence(fn() => null));
+        self::assertNull(App::silence(fn(): null => null));
         self::assertNull(App::silence(function(): void {
         }));
     }

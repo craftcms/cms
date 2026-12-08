@@ -135,7 +135,7 @@ class Json extends \yii\helpers\Json
     public static function reindent(string $json, string $indent = '  '): string
     {
         if ($indent !== '    ') {
-            return preg_replace_callback('/^ {4,}/m', fn(array $match) => strtr($match[0], ['    ' => $indent]), $json);
+            return preg_replace_callback('/^ {4,}/m', fn(array $match): string => strtr($match[0], ['    ' => $indent]), $json);
         }
         return $json;
     }

@@ -190,7 +190,7 @@ class ElementsCapabilityTest extends TestCase
         [$a, $b] = array_column($owner['nemMatrix'], 'id');
         $ownerId = $owner['id'];
         $texts = fn(int $ownerId, string $field): array => array_map(
-            fn(Entry $entry) => $entry->getFieldValue('nemText'),
+            fn(Entry $entry): mixed => $entry->getFieldValue('nemText'),
             Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
         );
         [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();

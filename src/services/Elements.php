@@ -949,9 +949,9 @@ class Elements extends Component
                 ->pairs();
         } else {
             $oldSortOrders = $nestedElements
-                ->keyBy(fn(ElementInterface $element) => $element->id)
+                ->keyBy(fn(ElementInterface $element): ?int => $element->id)
                 /** @phpstan-ignore-next-line */
-                ->map(fn(NestedElementInterface $element) => $element->getSortOrder())
+                ->map(fn(NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();
         }
 
@@ -1620,7 +1620,7 @@ class Elements extends Component
         // if we're working with a revision, ensure we mark element's custom fields as dirty;
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn(FieldInterface $field) => $field->handle,
+                fn(FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }
@@ -2451,7 +2451,7 @@ class Elements extends Component
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
                                     $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn($v) => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
+                                    $value = array_map(fn($v): mixed => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
                                 $element->setFieldValue($field->handle, $value);
                             }
@@ -2776,7 +2776,7 @@ class Elements extends Component
         // (element queries ignore the siteId param when there's only one site, so check that first)
         if (Craft::$app->getIsMultiSite(false, true)) {
             $multiSiteElementIds = $firstElement::find()
-                ->id(array_map(fn(ElementInterface $element) => $element->id, $elements))
+                ->id(array_map(fn(ElementInterface $element): ?int => $element->id, $elements))
                 ->status(null)
                 ->drafts(null)
                 ->provisionalDrafts(null)
@@ -4491,7 +4491,7 @@ class Elements extends Component
             if ($updateSearchIndex && !$element->getIsRevision() && !ElementHelper::isRevision($element)) {
                 $searchableDirtyFields = array_filter(
                     $dirtyFields,
-                    fn(string $handle) => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                    fn(string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                 );
 
                 if (

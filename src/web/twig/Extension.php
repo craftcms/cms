@@ -557,7 +557,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         $source = new Source('', "$filterName filter");
-        return fn(mixed $item) => TemplateHelper::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
+        return fn(mixed $item): mixed => TemplateHelper::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
     }
 
     /**
@@ -1061,7 +1061,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 $regex === false ||
                 (
                     $regex === null &&
-                    !ArrayHelper::contains(array_keys($search), fn(string $str) => $this->isRegex($str))
+                    !ArrayHelper::contains(array_keys($search), fn(string $str): bool => $this->isRegex($str))
                 )
             ) {
                 return strtr($str, $search);
@@ -1404,7 +1404,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         $array = $this->sandboxItems($isSandboxed, $array);
         $key = $this->sandboxKey($env, $isSandboxed, $key, 'index');
-        $groups = array_map(fn($group) => $this->sandboxKey($env, $isSandboxed, $group, 'index'), (array)$this->sandboxItems($isSandboxed, $groups));
+        $groups = array_map(fn($group): mixed => $this->sandboxKey($env, $isSandboxed, $group, 'index'), (array)$this->sandboxItems($isSandboxed, $groups));
 
         return ArrayHelper::index($array, $key, $groups);
     }
@@ -1558,7 +1558,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         $array = $this->sandboxItems($isSandboxed, $array);
         $key = is_array($key)
-            ? array_map(fn($k) => $this->sandboxKey($env, $isSandboxed, $k, 'multisort'), $key)
+            ? array_map(fn($k): mixed => $this->sandboxKey($env, $isSandboxed, $k, 'multisort'), $key)
             : $this->sandboxKey($env, $isSandboxed, $key, 'multisort');
 
         if ($isSandboxed) {
@@ -1635,12 +1635,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('csrfInput', Html::csrfInput(...), ['is_safe' => ['html']]),
             new TwigFunction('failMessageInput', Html::failMessageInput(...), ['is_safe' => ['html']]),
             new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('h1', fn(array|string $attributes = '') => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h2', fn(array|string $attributes = '') => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h3', fn(array|string $attributes = '') => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h4', fn(array|string $attributes = '') => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h5', fn(array|string $attributes = '') => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h6', fn(array|string $attributes = '') => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h1', fn(array|string $attributes = ''): string => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h2', fn(array|string $attributes = ''): string => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h3', fn(array|string $attributes = ''): string => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h4', fn(array|string $attributes = ''): string => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h5', fn(array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h6', fn(array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('hiddenInput', [Html::class, 'hiddenInput'], ['is_safe' => ['html']]),
             new TwigFunction('input', [Html::class, 'input'], ['is_safe' => ['html']]),

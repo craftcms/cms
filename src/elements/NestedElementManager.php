@@ -431,7 +431,7 @@ class NestedElementManager extends Component
 
                 if (!empty($elements)) {
                     $html .= Html::ul(array_map(
-                        fn(ElementInterface $element) => Cp::elementCardHtml($element, [
+                        fn(ElementInterface $element): string => Cp::elementCardHtml($element, [
                             'context' => 'field',
                             'showActionMenu' => true,
                             'selectable' => $config['selectable'],
@@ -519,7 +519,7 @@ class NestedElementManager extends Component
                 $settings['indexSettings'] = [
                     'namespace' => $view->getNamespace(),
                     'allowedViewModes' => $config['allowedViewModes']
-                        ? array_map(fn($mode) => StringHelper::toString($mode), $config['allowedViewModes'])
+                        ? array_map(fn($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
                         : null,
                     'showHeaderColumn' => $config['showHeaderColumn'],
                     'criteria' => array_merge($criteria, $this->criteria),

@@ -180,7 +180,7 @@ trait NestedElementQueryTrait
         }
         $this->ownerId = array_keys($this->_owners);
         if ($this->elementType::isLocalized()) {
-            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o) => $o->siteId, $owners)));
+            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o): ?int => $o->siteId, $owners)));
             $this->siteId = count($siteIds) === 1 ? $siteIds[0] : $siteIds;
         }
         return $this;

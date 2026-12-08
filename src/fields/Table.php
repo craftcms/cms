@@ -753,7 +753,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
-            'fields' => fn() => TableRow::prepareRowFieldDefinition($this->columns),
+            'fields' => fn(): array => TableRow::prepareRowFieldDefinition($this->columns),
         ])));
     }
 

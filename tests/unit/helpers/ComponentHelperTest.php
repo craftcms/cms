@@ -123,10 +123,10 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn() => Component::createComponent(ComponentExample::class),
+                fn(): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn() => Component::createComponent([
+                fn(): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],

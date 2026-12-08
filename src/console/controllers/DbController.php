@@ -533,7 +533,7 @@ MD);
             function(string $name) {
                 // based on Schema::getRawTableName()
                 $name = preg_replace('/\\{\\{(.*?)}}/', '\1', $name);
-                $name = preg_replace_callback('/[^%]+/', fn($match) => preg_quote($match[0], '/'), $name);
+                $name = preg_replace_callback('/[^%]+/', fn($match): string => preg_quote($match[0], '/'), $name);
                 return sprintf('/^%s$/', str_replace('%', '(\w+)_', $name));
             },
             [Table::ELEMENTS, Table::ENTRIES, Table::INFO, Table::SECTIONS],

@@ -172,7 +172,7 @@ class ElementIndexSettingsController extends BaseElementsController
         }
         unset($source);
 
-        $viewModes = array_map(fn(array $viewMode) => array_merge($viewMode, [
+        $viewModes = array_map(fn(array $viewMode): array => array_merge($viewMode, [
             'iconSvg' => Cp::iconSvg($viewMode['icon'] ?? 'table'),
         ]), $elementType::indexViewModes());
 
@@ -354,7 +354,7 @@ class ElementIndexSettingsController extends BaseElementsController
         $sourcesService->saveSources($elementType, $newSourceConfigs);
         if ($multiPage) {
             $sourcesService->savePageSettings($elementType, array_map(
-                fn(array $settings) => array_filter($settings, fn($setting): bool => $setting !== null && $setting !== ''),
+                fn(array $settings): array => array_filter($settings, fn($setting): bool => $setting !== null && $setting !== ''),
                 $pageSettings,
             ));
         }

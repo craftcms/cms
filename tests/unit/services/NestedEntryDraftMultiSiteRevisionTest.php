@@ -408,7 +408,7 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
             ->revisions($block->getIsRevision() ? null : false)
             ->status(null)
             ->all();
-        return array_map(fn(Entry $child) => $child->title, $children);
+        return array_map(fn(Entry $child): ?string => $child->title, $children);
     }
 
     private function _makeFieldLayout(FieldInterface ...$fields): FieldLayout

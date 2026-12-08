@@ -195,14 +195,14 @@ class UsersController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['send-password-reset-email'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => IpRateLimitIdentity::createDefault('reset-password'),
+                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
             ],
             'loginRateLimiter' => [
                 'class' => RateLimiter::class,
                 'only' => ['login'],
                 'enableRateLimitHeaders' => false,
                 // only count login attempts, not login page requests
-                'user' => fn() => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
+                'user' => fn(): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
             ],
         ];
     }
@@ -723,7 +723,7 @@ class UsersController extends Controller
             $this->_randomlyDelayResponse(microtime(true) - $time);
 
             if (!empty($errors)) {
-                $list = implode("\n", array_map(fn(string $error) => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
@@ -1235,7 +1235,7 @@ class UsersController extends Controller
         $response->action('users/save-permissions');
         $response->contentTemplate('users/_permissions', [
             'user' => $user,
-            'currentGroupIds' => array_map(fn(UserGroup $group) => $group->id, $user->getGroups()),
+            'currentGroupIds' => array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups()),
         ]);
 
         if (!$user->getIsCredentialed() && $user->username && static::currentUser()->can('moderateUsers')) {
@@ -3051,7 +3051,7 @@ JS, ['users/token-modal']);
         $allGroups = ArrayHelper::index(Craft::$app->getUserGroups()->getAllGroups(), 'id');
 
         // See if there are any new groups in here
-        $oldGroupIds = array_map(fn(UserGroup $group) => $group->id, $user->getGroups());
+        $oldGroupIds = array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups());
         $hasNewGroups = false;
         $newGroups = [];
 

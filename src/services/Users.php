@@ -1483,7 +1483,7 @@ class Users extends Component
             }
         }
 
-        $groupIds = array_map(fn(UserGroup $group) => $group->id, $groups);
+        $groupIds = array_map(fn(UserGroup $group): ?int => $group->id, $groups);
         if (!$this->assignUserToGroups($user->id, $groupIds)) {
             return false;
         }

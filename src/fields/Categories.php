@@ -131,7 +131,7 @@ class Categories extends BaseRelationField
                         $structuresService->applyBranchLimitToElements($categories, $this->branchLimit);
                     }
 
-                    $finalIds = array_map(fn(Category $category) => $category->id, $categories);
+                    $finalIds = array_map(fn(Category $category): ?int => $category->id, $categories);
                     $query->where(['elements.id' => $finalIds]);
                     if (!empty($finalIds)) {
                         $query->orderBy([new FixedOrderExpression('elements.id', $finalIds, Craft::$app->getDb())]);

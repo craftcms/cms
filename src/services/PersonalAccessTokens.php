@@ -150,7 +150,7 @@ class PersonalAccessTokens extends Component
     public function create(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
         $grantable = array_merge(...array_values(array_map(
-            fn(ScopeGroup $group) => $group->scopesFor($user),
+            fn(ScopeGroup $group): array => $group->scopesFor($user),
             $this->scopeGroupsFor($user),
         )));
 

@@ -366,8 +366,8 @@ class ElementQueryConditionBuilder extends Component
             $query = $field::elementType()::find();
             $query->$param(ArrayHelper::remove($arguments, $param));
             $predicates = array_map(
-                fn($predicate) => QueryParam::parse($predicate),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn($predicate) => $predicate !== null),
+                fn($predicate): \craft\db\QueryParam => QueryParam::parse($predicate),
+                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn($predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 
@@ -709,7 +709,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
-        $allowedSiteIds = array_map(fn(Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $allowedSiteIds = array_map(fn(Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
         }

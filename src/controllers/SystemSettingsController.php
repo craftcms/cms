@@ -353,7 +353,7 @@ class SystemSettingsController extends Controller
         $settings->transportType = $this->request->getBodyParam('transportType');
         $settings->transportSettings = Component::cleanseConfig($this->request->getBodyParam(sprintf('transportTypes.%s', Html::id($settings->transportType))) ?? []);
         $settings->siteOverrides = array_filter(array_map(
-            fn(array $overrides) => array_filter($overrides),
+            fn(array $overrides): array => array_filter($overrides),
             $this->request->getBodyParam('siteOverrides') ?? [],
         ));
 

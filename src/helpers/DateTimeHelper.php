@@ -971,7 +971,7 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v) => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];

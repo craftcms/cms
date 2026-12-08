@@ -101,7 +101,7 @@ MD) . "\n\n");
 
         /** @var Collection<string,FieldInterface> $persistingFields */
         $persistingFields = Collection::make($persistingEntryType->getFieldLayout()->getCustomFields())
-            ->keyBy(fn(FieldInterface $field) => $field->handle);
+            ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
 
         // Track field instances that need to be added to the layout,
         // including the new field handles we're going to need to assign them.
@@ -186,7 +186,7 @@ MD));
                 $fieldLayout = $persistingEntryType->getFieldLayout();
                 /** @var array<string,true> $uidIdx */
                 $uidIdx = Collection::make($fieldLayout->getAllElements())
-                    ->keyBy(fn(FieldLayoutElement $layoutElement) => $layoutElement->uid)
+                    ->keyBy(fn(FieldLayoutElement $layoutElement): ?string => $layoutElement->uid)
                     ->map(fn(): bool => true)
                     ->all();
                 $tabs = $fieldLayout->getTabs();

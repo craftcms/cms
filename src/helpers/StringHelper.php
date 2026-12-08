@@ -2063,7 +2063,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn(array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2075,7 +2075,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn(array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2201,7 +2201,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn(array $matches): string => static::upperCaseFirst($matches[1]),
             $str
         );
 
@@ -2213,7 +2213,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn(array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2287,7 +2287,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toKebabCase(string $str, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
         $words = self::toWords($str, $lower, $removePunctuation);
-        $words = ArrayHelper::filterEmptyStringsFromArray(array_map(fn($str) => trim($str, $glue), $words));
+        $words = ArrayHelper::filterEmptyStringsFromArray(array_map(fn($str): string => trim($str, $glue), $words));
 
         return implode($glue, $words);
     }
@@ -2669,13 +2669,13 @@ class StringHelper extends \yii\helpers\StringHelper
         // Add delimiters around all 4-byte chars
         $dl = '__MB4_DL__';
         $dr = '__MB4_DR__';
-        $str = static::replaceMb4($str, fn($char) => sprintf('%s%s%s', $dl, $char, $dr));
+        $str = static::replaceMb4($str, fn($char): string => sprintf('%s%s%s', $dl, $char, $dr));
 
         // Strip out consecutive delimiters
         $str = str_replace(sprintf('%s%s', $dr, $dl), '', $str);
 
         // Replace all 4-byte sequences individually
-        return preg_replace_callback("/$dl(.+?)$dr/", fn($m) => LitEmoji::unicodeToShortcode($m[1]), $str);
+        return preg_replace_callback("/$dl(.+?)$dr/", fn($m): string => LitEmoji::unicodeToShortcode($m[1]), $str);
     }
 
     /**
@@ -2782,7 +2782,7 @@ class StringHelper extends \yii\helpers\StringHelper
 
         array_walk(
             $invisibleCharCodes,
-            fn(&$charCode) => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn(&$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));

@@ -253,7 +253,7 @@ class CategoryGroup extends Model implements
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(CategoryGroup_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(CategoryGroup_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {

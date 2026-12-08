@@ -324,7 +324,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -465,7 +465,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType) => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

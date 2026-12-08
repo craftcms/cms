@@ -159,7 +159,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     private function _byteRanges(): array
     {
-        return array_map(fn(array $range) => $this->_intRange(...$range), $this->_unboundedByteRanges());
+        return array_map(fn(array $range): array => $this->_intRange(...$range), $this->_unboundedByteRanges());
     }
 
     /**
@@ -188,7 +188,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
             }
 
             // Nonnumeric values get a range that no size falls within
-            return array_values(array_map(fn(mixed $value) => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
+            return array_values(array_map(fn(mixed $value): array => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
         }
 
         if ($this->value === '') {

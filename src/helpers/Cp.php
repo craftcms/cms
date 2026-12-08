@@ -600,7 +600,7 @@ class Cp
                 $element,
                 $config,
                 $config['attributes'],
-                fn() => $element->getChipLabelHtml(),
+                fn(): string => $element->getChipLabelHtml(),
             );
         }
 
@@ -674,7 +674,7 @@ class Cp
         if ($showEditButton) {
             $editId = sprintf('action-edit-%s', mt_rand());
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $elementType, $settings, $cpEditUrl) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings, $cpEditUrl): string => <<<JS
 $('#' + $id).on('activate', (ev) => {
   if ($cpEditUrl && Garnish.isCtrlKeyPressed(ev.originalEvent)) {
     window.open($cpEditUrl);
@@ -1355,7 +1355,7 @@ JS, [
                 ]);
             }
             $html .= Html::tag('span', '+' . Craft::$app->getFormatter()->asInteger(count($elements)), [
-                'title' => implode(', ', array_map(fn(ElementInterface $element) => $element->id, $elements)),
+                'title' => implode(', ', array_map(fn(ElementInterface $element): ?int => $element->id, $elements)),
                 'class' => 'btn small',
                 'role' => 'button',
                 'tabindex' => 0,
@@ -1396,7 +1396,7 @@ JS, [
                 $otherHtml .= static::chipHtml($other, $chipConfig);
             }
             $html .= Html::tag('span', '+' . Craft::$app->getFormatter()->asInteger(count($components)), [
-                'title' => implode(', ', array_map(fn(Chippable $component) => $component->getId(), $components)),
+                'title' => implode(', ', array_map(fn(Chippable $component): string|int|null => $component->getId(), $components)),
                 'class' => 'btn small',
                 'role' => 'button',
                 'tabindex' => '0',
@@ -1450,7 +1450,7 @@ JS, [
         $siteIds = $config['siteIds'] ?? Craft::$app->getSites()->getEditableSiteIds();
 
         $sortOptions = Collection::make($elementType::sortOptions())
-            ->map(fn($option, $key) => [
+            ->map(fn($option, $key): array => [
                 'label' => $option['label'] ?? $option,
                 'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -1539,7 +1539,7 @@ JS, [
                 $elementSourcesService = Craft::$app->getElementSources();
                 $sortOptions = array_merge(
                     $sortOptions,
-                    array_map(fn(array $option) => [
+                    array_map(fn(array $option): array => [
                         'label' => $option['label'],
                         'attr' => $option['attribute'],
                         'defaultDir' => $option['defaultDir'],
@@ -1558,7 +1558,7 @@ JS, [
         // If all the sources are site-specific, filter out any unneeded site IDs
         if (
             $config['showSiteMenu'] &&
-            ArrayHelper::onlyContains($sources, fn(array $source) => $source['type'] === 'heading' || isset($source['sites']))
+            ArrayHelper::onlyContains($sources, fn(array $source): bool => $source['type'] === 'heading' || isset($source['sites']))
         ) {
             $representedSiteIds = [];
             foreach ($sources as $source) {
@@ -1568,13 +1568,13 @@ JS, [
                     }
                 }
             }
-            $siteIds = array_values(array_filter($siteIds, fn(int $siteId) => isset($representedSiteIds[$siteId])));
+            $siteIds = array_values(array_filter($siteIds, fn(int $siteId): bool => isset($representedSiteIds[$siteId])));
         }
 
         $view = Craft::$app->getView();
 
         if ($config['registerJs']) {
-            $view->registerJsWithVars(fn($elementType, $id, $settings) => <<<JS
+            $view->registerJsWithVars(fn($elementType, $id, $settings): string => <<<JS
 Craft.createElementIndex($elementType, $('#' + $id), $settings);
 JS, [
                 $elementType,
@@ -2812,7 +2812,7 @@ JS, [
         }
 
         // sort the remaining attributes alphabetically, by label
-        usort($remainingOptions, fn(array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($remainingOptions, fn(array $a, array $b): int => $a['label'] <=> $b['label']);
 
         $checkboxSelect = self::checkboxSelectFieldHtml([
             'label' => Craft::t('app', 'Card Attributes'),
@@ -3001,7 +3001,7 @@ JS, [
         }
 
         $thumbOptions = array_values(self::cardThumbOptions($fieldLayout));
-        usort($thumbOptions, fn(array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($thumbOptions, fn(array $a, array $b): int => $a['label'] <=> $b['label']);
         array_push($options, ...$thumbOptions);
 
         $thumbnailAlignment = $fieldLayout->getCardThumbAlignment();
@@ -3275,7 +3275,7 @@ JS;
             Html::beginTag('div', ['class' => 'fld-workspace']) .
             Html::beginTag('div', ['class' => 'fld-tabs']) .
             implode('', array_map(
-                fn(FieldLayoutTab $tab) => self::_fldTabHtml($tab, $config['customizableTabs'], $config['disabled']),
+                fn(FieldLayoutTab $tab): string => self::_fldTabHtml($tab, $config['customizableTabs'], $config['disabled']),
                 $tabs,
             )) .
             Html::endTag('div') . // .fld-tabs
@@ -3324,11 +3324,11 @@ JS;
             ]) .
             Html::endTag('div') . // .texticon
             self::_fldFieldSelectorsHtml(Craft::t('app', 'Native Fields'), $availableNativeFields, $fieldLayout) .
-            implode('', array_map(fn(string $groupName) => self::_fldFieldSelectorsHtml($groupName, $availableCustomFields[$groupName], $fieldLayout), array_keys($availableCustomFields))) .
+            implode('', array_map(fn(string $groupName): string => self::_fldFieldSelectorsHtml($groupName, $availableCustomFields[$groupName], $fieldLayout), array_keys($availableCustomFields))) .
             Html::endTag('div') . // .fld-field-library
             ($config['customizableUi']
                 ? Html::beginTag('div', ['class' => ['fld-ui-library', 'hidden']]) .
-                implode('', array_map(fn(FieldLayoutElement $element) => self::layoutElementSelectorHtml($element, true, [
+                implode('', array_map(fn(FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, true, [
                     'class' => array_filter([
                         !self::_showFldUiElementSelector($fieldLayout, $element) ? 'hidden' : null,
                     ]),
@@ -3376,7 +3376,7 @@ JS;
             ]) .
             Html::endTag('div') . // .tabs
             Html::beginTag('div', ['class' => 'fld-tabcontent']) .
-            implode('', array_map(fn(FieldLayoutElement $element) => self::layoutElementSelectorHtml($element, false), $tab->getElements())) .
+            implode('', array_map(fn(FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, false), $tab->getElements())) .
             Html::button(Craft::t('app', 'Add'), [
                 'class' => ['btn', 'add', 'icon', 'dashed', 'fullwidth', 'fld-add-btn'],
                 'disabled' => $disabled,
@@ -3451,7 +3451,7 @@ JS;
     {
         $showGroup = ArrayHelper::contains(
             $groupFields,
-            fn(BaseField $field) => self::_showFldFieldSelector($fieldLayout, $field),
+            fn(BaseField $field): bool => self::_showFldFieldSelector($fieldLayout, $field),
         );
 
         return
@@ -3463,7 +3463,7 @@ JS;
                 'data' => ['name' => mb_strtolower($groupName)],
             ]) .
             Html::tag('h6', Html::encode($groupName)) .
-            implode('', array_map(fn(BaseField $field) => self::layoutElementSelectorHtml($field, true, [
+            implode('', array_map(fn(BaseField $field): string => self::layoutElementSelectorHtml($field, true, [
                 'class' => array_filter([
                     !self::_showFldFieldSelector($fieldLayout, $field) ? 'hidden' : null,
                 ]),
@@ -3491,7 +3491,7 @@ JS;
     {
         return $uiElement->isMultiInstance() ||
             !$fieldLayout->isUiElementIncluded(
-                fn(FieldLayoutElement $element) => $uiElement::class === $element::class
+                fn(FieldLayoutElement $element): bool => $uiElement::class === $element::class
             );
     }
 
@@ -3547,7 +3547,7 @@ JS;
         ];
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $name, $cols, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $name, $cols, $settings): string => <<<JS
 (() => {
   new Craft.GeneratedFieldsTable($id, $name, $cols, $settings);
 })();
@@ -3645,7 +3645,7 @@ JS, [
 
         // Place all the destructive items at the end
         $destructiveItems = $items->filter(fn(array $item) => $item['destructive'] ?? false);
-        $items = $items->filter(fn(array $item) => !($item['destructive'] ?? false))
+        $items = $items->filter(fn(array $item): bool => !($item['destructive'] ?? false))
             ->push(['type' => MenuItemType::HR->value])
             ->push(...$destructiveItems->all());
 
@@ -3657,7 +3657,7 @@ JS, [
             $items->pop();
         }
         $items = $items->values();
-        $items = $items->filter(fn(array $item, int $i) => (
+        $items = $items->filter(fn(array $item, int $i): bool => (
             ($item['type'] ?? null) !== MenuItemType::HR->value ||
             ($items->get($i + 1)['type'] ?? null) !== MenuItemType::HR->value
         ));
@@ -3793,7 +3793,7 @@ JS, [
         // Normalize and index the sites
         /** @var array<int,array{site:Site,status?:string}> $sites */
         $sites = Collection::make($sites)
-            ->map(fn(Site|array $site) => $site instanceof Site ? ['site' => $site] : $site)
+            ->map(fn(Site|array $site): array => $site instanceof Site ? ['site' => $site] : $site)
             ->keyBy(fn(array $site) => $site['site']->id)
             ->all();
 
@@ -3807,7 +3807,7 @@ JS, [
         foreach ($siteGroups as $siteGroup) {
             $groupSites = $siteGroup->getSites();
             if (!$config['includeOmittedSites']) {
-                $groupSites = array_filter($groupSites, fn(Site $site) => isset($sites[$site->id]));
+                $groupSites = array_filter($groupSites, fn(Site $site): bool => isset($sites[$site->id]));
             }
 
             if (empty($groupSites)) {
@@ -3846,7 +3846,7 @@ JS, [
                 $items[] = [
                     'heading' => Craft::t('site', $siteGroup->name),
                     'items' => $groupSiteItems,
-                    'hidden' => !ArrayHelper::contains($groupSiteItems, fn(array $item) => !$item['hidden']),
+                    'hidden' => !ArrayHelper::contains($groupSiteItems, fn(array $item): bool => !$item['hidden']),
                 ];
             } else {
                 array_push($items, ...$groupSiteItems);

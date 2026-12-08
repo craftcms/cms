@@ -117,7 +117,7 @@ class SitesController extends Controller
 
         $view = Craft::$app->getView();
         $view->startJsBuffer();
-        $html = $view->namespaceInputs(fn() => Cp::autosuggestFieldHtml([
+        $html = $view->namespaceInputs(fn(): string => Cp::autosuggestFieldHtml([
             'label' => Craft::t('app', 'Group Name'),
             'instructions' => Craft::t('app', 'What this group will be called in the control panel.'),
             'id' => 'name',

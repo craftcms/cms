@@ -1689,11 +1689,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         $attributes = [
             'dateCreated' => [
                 'label' => Craft::t('app', 'Date Created'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P16D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P16D')),
             ],
             'dateUpdated' => [
                 'label' => Craft::t('app', 'Date Updated'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P15D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P15D')),
             ],
             'id' => [
                 'label' => Craft::t('app', 'ID'),
@@ -1709,7 +1709,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             $attributes = array_merge($attributes, [
                 'link' => [
                     'label' => Craft::t('app', 'Link'),
-                    'placeholder' => fn() => ElementHelper::linkAttributeHtml('#'),
+                    'placeholder' => fn(): string => ElementHelper::linkAttributeHtml('#'),
                 ],
                 'slug' => [
                     'label' => Craft::t('app', 'Slug'),
@@ -1717,7 +1717,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 ],
                 'uri' => [
                     'label' => Craft::t('app', 'URI'),
-                    'placeholder' => fn() => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
+                    'placeholder' => fn(): string => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
                 ],
             ]);
         }
@@ -2107,7 +2107,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapCurrentRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2137,7 +2137,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDrafts(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2165,7 +2165,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2193,7 +2193,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDraftCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2221,7 +2221,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisionCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2848,7 +2848,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn() => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn(): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -2997,7 +2997,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ['title'],
             'required',
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
-            'when' => fn() => $this->shouldValidateTitle(),
+            'when' => fn(): bool => $this->shouldValidateTitle(),
         ];
         $rules[] = [
             ['title'],
@@ -4072,7 +4072,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $items = [
             ...$this->safeActionMenuItems(),
-            ...array_map(fn(array $item) => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
+            ...array_map(fn(array $item): array => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
         ];
 
         // Fire a 'defineActionMenuItems' event
@@ -5514,7 +5514,7 @@ JS,
     public function getDirtyFields(): array
     {
         if ($this->_allDirty()) {
-            return array_map(fn(FieldInterface $field) => $field->handle, $this->fieldLayoutFields());
+            return array_map(fn(FieldInterface $field): ?string => $field->handle, $this->fieldLayoutFields());
         }
 
         return array_keys($this->_dirtyFields);
@@ -6480,7 +6480,7 @@ JS,
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn($site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
@@ -6719,7 +6719,7 @@ JS,
         $formatter = Craft::$app->getFormatter();
 
         return array_merge([
-            Craft::t('app', 'ID') => fn() => $this->id ?? false,
+            Craft::t('app', 'ID') => fn(): int|false => $this->id ?? false,
             Craft::t('app', 'Status') => function() {
                 if (!static::hasStatuses()) {
                     return false;

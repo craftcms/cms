@@ -179,14 +179,14 @@ class AssetElementTest extends TestCase
             40 => new VolumeFolder(['id' => 40, 'volumeId' => null, 'path' => 'user_6/']),
         ];
         $this->tester->mockCraftMethods('assets', [
-            'getFolderById' => fn(int $id) => $folders[$id] ?? null,
+            'getFolderById' => fn(int $id): ?VolumeFolder => $folders[$id] ?? null,
             'getUserTemporaryUploadFolder' => $folders[30],
         ]);
 
         $user = $this->make(User::class, [
             'id' => 5,
             'admin' => false,
-            'can' => fn(string $permission) => in_array($permission, $permissions, true),
+            'can' => fn(string $permission): bool => in_array($permission, $permissions, true),
         ]);
 
         $asset = new Asset([

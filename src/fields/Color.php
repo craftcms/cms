@@ -115,7 +115,7 @@ class Color extends Field implements
 
         if (isset($config['palette'])) {
             $config['palette'] = array_map(
-                fn(array $color) => [
+                fn(array $color): array => [
                     'color' => $color['color'] ? ColorValidator::normalizeColor($color['color']) : null,
                 ] + $color,
                 $config['palette']
@@ -166,7 +166,7 @@ class Color extends Field implements
      */
     public function setDefaultValue(?string $defaultColor): void
     {
-        $this->palette = Arr::map($this->palette, fn(array $color) => ['default' => false] + $color);
+        $this->palette = Arr::map($this->palette, fn(array $color): array => ['default' => false] + $color);
 
         if ($defaultColor) {
             $defaultColor = ColorValidator::normalizeColor($defaultColor);
@@ -188,7 +188,7 @@ class Color extends Field implements
      */
     public function getPresets(): array
     {
-        return array_values(array_filter(array_map(fn(array $color) => $color['color'], $this->palette)));
+        return array_values(array_filter(array_map(fn(array $color): string => $color['color'], $this->palette)));
     }
 
     /**

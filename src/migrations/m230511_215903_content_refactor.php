@@ -25,8 +25,8 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
 
         $projectConfigService = Craft::$app->getProjectConfig();
         $layoutConfigs = array_merge(
-            array_values($projectConfigService->find(fn(array $item, string $itemPath) => str_ends_with($itemPath, '.fieldLayout'))),
-            ...array_values($projectConfigService->find(fn(array $item, string $itemPath) => str_ends_with($itemPath, '.fieldLayouts'))),
+            array_values($projectConfigService->find(fn(array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayout'))),
+            ...array_values($projectConfigService->find(fn(array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayouts'))),
         );
 
         foreach ($layoutConfigs as $layoutConfig) {

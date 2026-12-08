@@ -319,7 +319,7 @@ class ElementsController extends Controller
         $sitesService = Craft::$app->getSites();
         $supportedSites = ElementHelper::supportedSitesForElement($element, true);
         $allEditableSiteIds = $sitesService->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn($site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
@@ -388,9 +388,9 @@ class ElementsController extends Controller
 
         $notice = null;
         if ($element->isProvisionalDraft) {
-            $notice = fn() => $this->_draftNotice();
+            $notice = fn(): string => $this->_draftNotice();
         } elseif ($isRevision) {
-            $notice = fn() => $this->_revisionNotice($element::lowerDisplayName());
+            $notice = fn(): string => $this->_revisionNotice($element::lowerDisplayName());
         }
 
         if ($element->enabled && $element->id) {
@@ -409,7 +409,7 @@ class ElementsController extends Controller
                 'status' => isset($enabledSiteIds[$siteId]) ? 'enabled' : 'disabled',
             ], $propEditableSiteIds))
             ->crumbs($this->_crumbs($element))
-            ->contextMenuItems(fn() => $this->_contextMenuItems(
+            ->contextMenuItems(fn(): array => $this->_contextMenuItems(
                 $element,
                 $isUnpublishedDraft,
                 $canCreateDrafts,
@@ -421,7 +421,7 @@ class ElementsController extends Controller
                 ($this->_isSlideout() ? '' : Html::tag('div', options: ['class' => 'flex-grow'])) .
                 Html::tag('div', options: ['class' => 'activity-container']),
             )
-            ->additionalButtonsHtml(fn() => $this->_additionalButtons(
+            ->additionalButtonsHtml(fn(): string => $this->_additionalButtons(
                 $element,
                 $canonical,
                 $isRevision,
@@ -435,9 +435,9 @@ class ElementsController extends Controller
                 $isUnpublishedDraft,
                 $isDraft
             ))
-            ->actionMenuItems(fn() => $this->_actionMenuItems($element, $previewTargets))
+            ->actionMenuItems(fn(): array => $this->_actionMenuItems($element, $previewTargets))
             ->noticeHtml($notice)
-            ->errorSummary(fn() => $this->_errorSummary($element))
+            ->errorSummary(fn(): string => $this->_errorSummary($element))
             ->prepareScreen(
                 fn(Response $response, string $containerId) => $this->_prepareEditor(
                     $element,
@@ -445,8 +445,8 @@ class ElementsController extends Controller
                     $canSave,
                     $response,
                     $containerId,
-                    fn(?FieldLayoutForm $form) => $this->_editorContent($element, $canSave, $form),
-                    fn(?FieldLayoutForm $form) => $this->_editorSidebar($element, $mergeCanonicalChanges, $canSave),
+                    fn(?FieldLayoutForm $form): string => $this->_editorContent($element, $canSave, $form),
+                    fn(?FieldLayoutForm $form): string => $this->_editorSidebar($element, $mergeCanonicalChanges, $canSave),
                     fn(?FieldLayoutForm $form): array => [
                         'additionalSites' => $addlEditableSites,
                         'canCreateDrafts' => $canCreateDrafts,
@@ -643,7 +643,7 @@ JS, [
         }
 
         $view = $this->getView();
-        $html = $view->namespaceInputs(fn() => $layoutElement->formHtml($element), $namespace);
+        $html = $view->namespaceInputs(fn(): ?string => $layoutElement->formHtml($element), $namespace);
 
         if ($html) {
             $html = Html::modifyTagAttributes($html, [

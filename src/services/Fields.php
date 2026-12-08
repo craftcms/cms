@@ -439,7 +439,7 @@ class Fields extends Component
 
         $this->_fields ??= new MemoizableArray(
             $this->_createFieldQuery()->all(),
-            fn(array $config) => $this->createField($config),
+            fn(array $config): FieldInterface => $this->createField($config),
         );
 
         if ($context === false) {
@@ -911,7 +911,7 @@ class Fields extends Component
                 $layoutConfigs = [];
             }
 
-            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config) => $this->_layoutFromConfig($config));
+            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config): FieldLayout => $this->_layoutFromConfig($config));
         }
 
         return $this->_layouts;

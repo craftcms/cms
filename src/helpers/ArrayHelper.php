@@ -454,7 +454,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function isNumeric(array $array): bool
     {
-        return Collection::make($array)->every(fn($v) => is_numeric($v));
+        return Collection::make($array)->every(fn($v): bool => is_numeric($v));
     }
 
     /**

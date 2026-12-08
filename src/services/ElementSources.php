@@ -264,7 +264,7 @@ class ElementSources extends Component
         }
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn(array $sources) => ArrayHelper::contains($sources, function(array $source): bool {
+        $pages = array_filter($pages, fn(array $sources): bool => ArrayHelper::contains($sources, function(array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }
@@ -370,7 +370,7 @@ class ElementSources extends Component
     public function saveSources(string $elementType, array $sources): void
     {
         // config cleanup
-        $sources = array_map(fn(array $s) => array_filter([
+        $sources = array_map(fn(array $s): array => array_filter([
             'type' => $s['type'] ?? self::TYPE_NATIVE,
             'key' => $s['key'] ?? null,
             'page' => $s['page'] ?? null,
@@ -543,7 +543,7 @@ class ElementSources extends Component
             ->groupBy('attribute')
             ->map(function(Collection $group) {
                 $orderBys = $group->pluck('orderBy');
-                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy) => is_string($orderBy))) {
+                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy): bool => is_string($orderBy))) {
                     return $group->first();
                 }
                 $expression = new CoalesceColumnsExpression($orderBys->all());
@@ -704,7 +704,7 @@ class ElementSources extends Component
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn(CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn(CustomField $layoutElement): ?string => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
                 'label' => count($labels) === 1 ? $labels[0] : Craft::t('site', $field->name),
             ];

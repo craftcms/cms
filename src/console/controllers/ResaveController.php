@@ -449,7 +449,7 @@ class ResaveController extends Controller
             $this->output('The following commands don’t support the provided options, and will be skipped:', Console::FG_YELLOW);
             foreach ($actionsToSkip as $id) {
                 $invalidParams = array_map(
-                    fn($param) => sprintf('`--%s`', StringHelper::toKebabCase($param)),
+                    fn($param): string => sprintf('`--%s`', StringHelper::toKebabCase($param)),
                     $this->getUnsupportedOptions($id, $params)
                 );
                 $this->output(' ' . $this->markdownToAnsi(sprintf(
@@ -521,8 +521,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume) => $this->hasTheFields($volume->getFieldLayout()))
-                ->map(fn(Volume $volume) => $volume->handle)
+                ->filter(fn(Volume $volume): bool => $this->hasTheFields($volume->getFieldLayout()))
+                ->map(fn(Volume $volume): ?string => $volume->handle)
                 ->all();
             if (isset($criteria['volume'])) {
                 $criteria['volume'] = array_intersect($criteria['volume'], $handles);
@@ -550,8 +550,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                ->filter(fn(CategoryGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(CategoryGroup $group) => $group->handle)
+                ->filter(fn(CategoryGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn(CategoryGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -590,8 +590,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getEntries()->getAllEntryTypes())
-                ->filter(fn(EntryType $entryType) => $this->hasTheFields($entryType->getFieldLayout()))
-                ->map(fn(EntryType $entryType) => $entryType->handle)
+                ->filter(fn(EntryType $entryType): bool => $this->hasTheFields($entryType->getFieldLayout()))
+                ->map(fn(EntryType $entryType): ?string => $entryType->handle)
                 ->all();
             if (isset($criteria['type'])) {
                 $criteria['type'] = array_intersect($criteria['type'], $handles);
@@ -619,8 +619,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getTags()->getAllTagGroups())
-                ->filter(fn(TagGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(TagGroup $group) => $group->handle)
+                ->filter(fn(TagGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn(TagGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -684,7 +684,7 @@ class ResaveController extends Controller
             Queue::push(new ResaveElements([
                 'elementType' => $elementType,
                 'criteria' => $criteria,
-                'withFields' => array_map(fn(FieldInterface $field) => $field->handle, $this->withFields),
+                'withFields' => array_map(fn(FieldInterface $field): ?string => $field->handle, $this->withFields),
                 'set' => $this->set,
                 'to' => $this->to,
                 'toDefault' => $this->toDefault,
@@ -816,7 +816,7 @@ class ResaveController extends Controller
                                 $fields = [$element->getFieldLayout()?->getFieldByHandle($this->set)];
                             } else {
                                 $fields = array_map(
-                                    fn(FieldInterface $field) => $element->getFieldLayout()?->getFieldByUid($field->uid),
+                                    fn(FieldInterface $field): ?FieldInterface => $element->getFieldLayout()?->getFieldByUid($field->uid),
                                     $this->withFields,
                                 );
                             }

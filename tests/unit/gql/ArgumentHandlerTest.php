@@ -126,7 +126,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
@@ -152,11 +152,11 @@ class ArgumentHandlerTest extends TestCase
     public function testRelatedViaSite(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[4]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[4]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
-        $relatedTo = fn(array $sites) => ElementRelationParamParser::normalizeRelatedToParam(
+        $relatedTo = fn(array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
             $argumentManager->prepareArguments([
                 'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
             ])['relatedTo'],

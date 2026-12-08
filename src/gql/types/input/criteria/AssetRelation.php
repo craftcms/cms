@@ -26,7 +26,7 @@ class AssetRelation extends InputObjectType
 
         return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => AssetArguments::getArguments() + RelationCriteria::getArguments(),
+            'fields' => fn(): array => AssetArguments::getArguments() + RelationCriteria::getArguments(),
         ]));
     }
 }

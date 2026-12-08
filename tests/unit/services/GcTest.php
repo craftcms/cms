@@ -155,7 +155,7 @@ class GcTest extends TestCase
     public function testRunDeletesStaleOAuthData(): void
     {
         $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
-        $date = fn(string $time) => Db::prepareDateForDb(new DateTime($time));
+        $date = fn(string $time): ?string => Db::prepareDateForDb(new DateTime($time));
 
         // id => [provider, revoked, created, last authorized]
         $clients = [
@@ -229,7 +229,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids) => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn(string $table, array $ids): array => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(

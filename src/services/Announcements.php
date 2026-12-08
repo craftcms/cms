@@ -79,7 +79,7 @@ class Announcements extends Component
         // Any enabled plugins?
         $pluginsService = Craft::$app->getPlugins();
         $enabledPluginHandles = array_map(
-            fn(PluginInterface $plugin) => $plugin->getHandle(),
+            fn(PluginInterface $plugin): string => $plugin->getHandle(),
             $pluginsService->getAllPlugins(),
         );
         if (!empty($enabledPluginHandles)) {
