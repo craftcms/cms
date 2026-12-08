@@ -23,6 +23,7 @@ use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\ImportLog;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Url;
 use CraftCms\UrlValidator\UrlValidator;
 use Override;
 use Throwable;
@@ -80,7 +81,7 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
         $conflict = ImportFileConflict::tryFrom((string) ($importSettings['fileConflict'] ?? '')) ?? ImportFileConflict::UseExisting;
 
         if ($importer->previewing) {
-            return $this->previewedAssets($field, $items, $conflict, $rootOwner);
+            return $this->previewedAssets($field, $items, $conflict, $importer, $rootOwner);
         }
 
         // resolve files that are already there up front, so they don’t make the element look changed
@@ -117,7 +118,8 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
     /**
      * Returns the assets a preview relates, in their incoming order. A preview can't upload anything, so each file the
      * import would upload is an unsaved asset in its place, and the field validates and compares as it would after the
-     * import. A file whose extension isn't allowed is left out, as the import would leave it.
+     * import. A file whose extension isn't allowed, or a local file the import can't read, is left out, as the import
+     * would leave it.
      *
      * An asset is related once, and so is a file, by its name, unless the import keeps both: the import reuses the
      * asset a file's first upload made for any later file of the same name, but keeping both uploads each one anew.
@@ -125,7 +127,7 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
      * @param  list<int|string>  $items
      * @return ElementCollection<int, Asset>
      */
-    private function previewedAssets(AssetsField $field, array $items, ImportFileConflict $conflict, ?ElementInterface $rootOwner): ElementCollection
+    private function previewedAssets(AssetsField $field, array $items, ImportFileConflict $conflict, BaseImporter $importer, ?ElementInterface $rootOwner): ElementCollection
     {
         if ($conflict !== ImportFileConflict::KeepBoth && $rootOwner !== null) {
             $items = $this->resolveExistingFiles($field, $items, $rootOwner);
@@ -135,8 +137,22 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
         $existing = collect($ids === [] ? [] : Asset::find()->id($ids)->status(null)->site('*')->unique()->all())->keyBy('id');
         $assets = [];
         $related = [];
+        $allowLocalPath = ! $importer::isRemoteSource($importer->source);
 
         foreach ($items as $item) {
+            // a local file the import can't read relates nothing
+            if (is_string($item) && ! Url::isAbsoluteUrl($item)) {
+                try {
+                    if (! $allowLocalPath) {
+                        continue;
+                    }
+
+                    AssetsHelper::resolveImportFilePath($item);
+                } catch (Throwable) {
+                    continue;
+                }
+            }
+
             $key = match (true) {
                 is_int($item) => "id:$item",
                 $conflict === ImportFileConflict::KeepBoth => null,
