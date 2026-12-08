@@ -4731,7 +4731,8 @@ JS,
      */
     public function getParent(): ?ElementInterface
     {
-        if (!isset($this->_parent)) {
+        // A clone propagating to another site keeps the parent loaded for the original site
+        if (!isset($this->_parent) || ($this->_parent && $this->_parent->siteId !== $this->siteId)) {
             if (isset($this->_parentId)) {
                 if ($this->_parentId === false) {
                     return null;
