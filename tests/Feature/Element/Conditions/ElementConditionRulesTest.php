@@ -24,6 +24,8 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -485,18 +487,34 @@ describe('LanguageConditionRule', function () {
         expect($query->count())->toBeGreaterThan(0);
     });
 
-    it('modifyQuery throws when a bogus language is used', function () {
-        createEntryWithAttributes();
+    it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values) {
+        Site::factory()->create(['handle' => 'german', 'language' => 'de']);
+        Sites::refreshSites();
 
-        [, $rule] = createElementRule(LanguageConditionRule::class, [
-            'operator' => 'in',
-            'values' => ['not-a-real-language'],
+        $entry = createEntryWithAttributes();
+
+        $condition = Conditions::createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => $values(),
+                ],
+            ],
         ]);
 
-        $query = Entry::find();
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
 
-        expect(fn () => $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query)))->toThrow(InvalidArgumentException::class);
-    });
+        expect(Entry::find()->status(null)->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(0)
+            ->and($condition->matchElement($entry))->toBeFalse();
+    })->with([
+        'unused language' => ['in', fn () => ['xx-XX']],
+        'excluding every site language' => ['ni', fn () => Sites::getAllSites()->pluck('language')->unique()->values()->all()],
+    ]);
 });
 
 describe('SiteConditionRule', function () {
