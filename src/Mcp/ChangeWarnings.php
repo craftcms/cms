@@ -5,21 +5,22 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp;
 
 use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
+use CraftCms\Cms\DeletionBlocker\ConditionReferencesBlocker;
 use CraftCms\Cms\DeletionBlocker\Contracts\ResolvableDeletionBlockerInterface;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
 use CraftCms\Cms\Element\DeletionBlockers\EntryAuthorsBlocker;
-use CraftCms\Cms\Element\DeletionBlockers\RelationDeletionBlocker;
 use CraftCms\Cms\Element\ElementCollection;
-use CraftCms\Cms\Element\Jobs\ReplaceRelations;
+use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface;
 use CraftCms\Cms\Mcp\Enums\ConfigurationType;
 use CraftCms\Cms\Support\Json;
 
 /**
- * Describes what deletes affect: the deletion blockers the control panel shows before configuration or elements are
- * deleted.
+ * Describes what writes affect: the deletion blockers the control panel shows before configuration or elements are
+ * deleted, and the conditions a field layout change leaves referring to a field that’s gone.
  *
  * @since 6.0.0
  */
@@ -28,6 +29,7 @@ readonly class ChangeWarnings
     public function __construct(
         private SubjectTypeRegistry $subjectTypes,
         private BlockerRegistry $blockers,
+        private Fields $fields,
     ) {}
 
     /**
@@ -38,28 +40,15 @@ readonly class ChangeWarnings
      */
     public function configurationBlockers(ConfigurationTypeInterface $type, array $item): array
     {
-        [$subjectType, $id] = match ($type) {
-            ConfigurationType::Sections => ['section', $item['id']],
-            ConfigurationType::EntryTypes => ['entry-type', $item['id']],
-            ConfigurationType::Fields => ['field', $item['id']],
-            ConfigurationType::Volumes => ['volume', $item['id']],
-            ConfigurationType::Sites => ['site', $item['id']],
-            ConfigurationType::SiteGroups => ['site-group', $item['id']],
-            ConfigurationType::UserGroups => ['user-group', $item['id']],
-            ConfigurationType::ImageTransforms => ['image-transform', $item['id']],
-            // Routes are found by their UID, which is their key in project config
-            ConfigurationType::Routes => ['route', $item['uid']],
-            // Other types, including those plugins register, have no deletion subject type
-            default => [null, null],
-        };
+        $subject = $type->deletionSubject($item);
 
-        if ($subjectType === null) {
+        if ($subject === null) {
             return [];
         }
 
-        $subject = $this->subjectTypes->find($subjectType, $id);
+        $found = $this->subjectTypes->find($subject['type'], $subject['id']);
 
-        return $subject !== null ? $this->format($this->blockers->blockers($subjectType, $subject)) : [];
+        return $found !== null ? $this->format($this->blockers->blockers($subject['type'], $found)) : [];
     }
 
     /**
@@ -67,8 +56,8 @@ readonly class ChangeWarnings
      *
      * @param  bool  $transfersContent  Whether a user’s entries will be transferred to another user, which takes care
      *                                  of the blocker for the entries they author
-     * @param  bool  $replacesRelations  Whether relations to the element will be replaced, which takes care of the
-     *                                   blockers for elements that relate to it
+     * @param  bool  $replacesRelations  Whether references to the element will be replaced with another element,
+     *                                   which takes care of the blockers that can replace them
      * @return list<array<string, mixed>>
      */
     public function elementBlockers(ElementInterface $element, bool $hardDelete, bool $transfersContent = false, bool $replacesRelations = false): array
@@ -77,27 +66,25 @@ readonly class ChangeWarnings
             $element::deletionBlockers(ElementCollection::make([$element]), $hardDelete),
             fn (DeletionBlockerInterface $blocker): bool => (
                 (! $transfersContent || ! $blocker instanceof EntryAuthorsBlocker) &&
-                (! $replacesRelations || ! $blocker instanceof RelationDeletionBlocker)
+                (! $replacesRelations || ! $blocker instanceof ReplaceableDeletionBlockerInterface)
             ),
         ));
     }
 
     /**
-     * Returns the jobs that replace relations to an element with another element, as the control panel’s “Replace
-     * relations” action does. Call it before the element is deleted, while its relations can still be found.
+     * Returns the jobs that replace references to an element with another element, as the control panel’s “Replace
+     * relations” action does. Call it before the element is deleted, while its references can still be found.
      *
-     * @return list<ReplaceRelations>
+     * @return list<object>
      */
-    public function relationReplacements(ElementInterface $element, bool $hardDelete, int $newTargetId): array
+    public function replacementJobs(ElementInterface $element, bool $hardDelete, ElementInterface $replacement): array
     {
         $jobs = [];
 
         foreach ($element::deletionBlockers(ElementCollection::make([$element]), $hardDelete) as $blocker) {
-            if (! $blocker instanceof RelationDeletionBlocker || ! $blocker->isActive()) {
-                continue;
+            if ($blocker instanceof ReplaceableDeletionBlockerInterface && $blocker->isActive()) {
+                array_push($jobs, ...$blocker->getReplacementJobs($replacement));
             }
-
-            $jobs[] = ReplaceRelations::create($blocker->getSourceElementType(), $element::class, [$element->id], $newTargetId);
         }
 
         return $jobs;
@@ -128,6 +115,7 @@ readonly class ChangeWarnings
         return array_values(array_map(fn (DeletionBlockerInterface $blocker): array => array_filter([
             'key' => $blocker instanceof ResolvableDeletionBlockerInterface ? $blocker->getKey() : null,
             'summary' => $blocker->getSummary(),
+            'replaceable' => $blocker instanceof ReplaceableDeletionBlockerInterface ? true : null,
             'items' => $blocker instanceof ResolvableDeletionBlockerInterface
                 ? array_map(fn (array $item): array => array_filter([
                     'label' => $item['label'],
@@ -136,5 +124,114 @@ readonly class ChangeWarnings
                 ], fn (mixed $value): bool => $value !== null), $blocker->getItems())
                 : null,
         ], fn (mixed $value): bool => $value !== null), $active));
+    }
+
+    /**
+     * Returns the conditions that a field layout update will leave referring to fields it removes. Call it before the
+     * write: Craft drops rules for fields that are gone, so afterward they can no longer be found.
+     *
+     * @param  array<string, mixed>  $item  The record as configuration_get returns it, before the write
+     * @param  array<string, mixed>  $attributes  The attributes the update changes
+     * @return list<array<string, mixed>>
+     */
+    public function layoutWarnings(ConfigurationTypeInterface $type, array $item, array $attributes): array
+    {
+        // Layouts the update replaces, grouped by element type
+        $changes = [];
+
+        foreach ($type->fieldLayoutElementTypes() as $attribute => $elementType) {
+            if (array_key_exists($attribute, $attributes)) {
+                $changes[$elementType][] = [$item[$attribute]['id'] ?? null, $this->layoutFieldUids($attributes[$attribute])];
+            }
+        }
+
+        $warnings = [];
+
+        foreach ($changes as $elementType => $layouts) {
+            // Layout conditions only find fields in their own layout, which the new layout is validated against, and
+            // the old layout’s conditions go away with it. Selection and source conditions find fields in any layout of
+            // the element type, so only fields that leave all of them matter.
+            $layoutIds = array_column($layouts, 0);
+            $kept = array_merge(...array_column($layouts, 1));
+
+            foreach ($this->fields->getLayoutsByType($elementType) as $layout) {
+                if (! in_array($layout->id, $layoutIds, true)) {
+                    foreach ($layout->getCustomFields() as $field) {
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+
+            foreach ($layoutIds as $layoutId) {
+                foreach ($this->fields->getLayoutById($layoutId ?? 0)?->getCustomFields() ?? [] as $field) {
+                    if (! in_array($field->uid, $kept, true)) {
+                        array_push($warnings, ...$this->conditionItems(new ConditionReferencesBlocker($field->uid, $field->name, $layoutId, $elementType)));
+                        $kept[] = $field->uid;
+                    }
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Returns the UIDs of the fields in a field layout config.
+     *
+     * @return list<string>
+     */
+    private function layoutFieldUids(mixed $config): array
+    {
+        $config = is_array($config) ? $config : [];
+        $config = is_array($config['config'] ?? null) ? $config['config'] : $config;
+        $uids = [];
+
+        // The layout hasn’t been validated yet, so this skips anything malformed and leaves it to the write to reject
+        foreach (is_array($config['tabs'] ?? null) ? $config['tabs'] : [] as $tab) {
+            // Elements can also be passed as JSON, as FieldLayoutConfig accepts them
+            $elements = is_array($tab) ? ($tab['elements'] ?? null) : null;
+            $elements = is_string($elements) ? Json::decodeIfJson($elements) : $elements;
+
+            foreach (is_array($elements) ? $elements : [] as $element) {
+                if (is_array($element) && is_string($element['fieldUid'] ?? null)) {
+                    $uids[] = $element['fieldUid'];
+                }
+            }
+        }
+
+        return $uids;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function conditionItems(ConditionReferencesBlocker $blocker): array
+    {
+        return array_map(fn (array $reference): array => array_filter([
+            'label' => $reference['label'],
+            'description' => $reference['description'],
+            'fix' => $this->fix($reference['owner']),
+        ]), $blocker->getReferences());
+    }
+
+    /**
+     * Returns the tool and arguments that change a condition’s owner.
+     *
+     * @param  array{type: string, uid?: string, elementType?: string}|null  $owner
+     * @return array<string, mixed>|null
+     */
+    private function fix(?array $owner): ?array
+    {
+        return match ($owner['type'] ?? null) {
+            'entryType', 'volume', 'field' => [
+                'tool' => 'configuration_update',
+                'type' => match ($owner['type']) {
+                    'entryType' => ConfigurationType::EntryTypes->value,
+                    'volume' => ConfigurationType::Volumes->value,
+                    default => ConfigurationType::Fields->value,
+                },
+                'identifier' => ['uid' => $owner['uid'] ?? null],
+            ],
+            'elementSources' => ['tool' => 'element_sources_save', 'elementType' => $owner['elementType'] ?? null],
+            default => null,
+        };
     }
 }
