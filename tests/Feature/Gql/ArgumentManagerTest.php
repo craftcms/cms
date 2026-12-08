@@ -171,6 +171,8 @@ it('ignores query builder keys inside relation criteria', function () {
             'id' => [$alpha->id, $bravo->id],
             'where' => ['elements.id' => 0],
             'orders' => [['sql' => 'notAColumn']],
+            '__construct' => ['orders' => [['sql' => 'notAColumn']]],
+            '__CONSTRUCT' => ['orders' => [['sql' => 'notAColumn']]],
         ]],
     ]);
 
