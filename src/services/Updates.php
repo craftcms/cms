@@ -468,13 +468,9 @@ class Updates extends Component
 
         $this->_isLicenseInfoRefreshPending = false;
 
-        // Tests shouldn’t call the Craft API
-        if (YII_ENV_TEST) {
-            return;
-        }
-
         try {
-            if (!Craft::$app->getIsInstalled()) {
+            // Tests shouldn’t call the Craft API
+            if (YII_ENV_TEST || !Craft::$app->getIsInstalled()) {
                 return;
             }
 
