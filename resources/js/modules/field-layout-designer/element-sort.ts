@@ -1,13 +1,8 @@
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
 import {
   draggable,
   dropTargetForElements,
   monitorForElements,
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
@@ -59,6 +54,8 @@ export class ElementSort {
   #pressed: Element | null = null;
   #shadow: HTMLElement | null = null;
   #source: HTMLElement | null = null;
+  /** The source's height, measured before it's hidden. */
+  #sourceHeight = 0;
   #session: ReorderSession | null = null;
 
   constructor(designer: FieldLayoutDesigner) {
@@ -85,9 +82,8 @@ export class ElementSort {
     }
 
     for (const tab of designer.tabElements()) {
-      this.#cleanups.push(this.#registerTab(tab));
       for (const element of this.#placedElements(tab)) {
-        this.#cleanups.push(this.#registerElement(element));
+        this.#cleanups.push(this.#draggable(element));
       }
     }
 
@@ -97,7 +93,7 @@ export class ElementSort {
       for (const element of library.querySelectorAll<HTMLElement>(
         '.fld-element'
       )) {
-        this.#cleanups.push(this.#registerSource(element));
+        this.#cleanups.push(this.#draggable(element));
       }
     }
 
@@ -152,7 +148,7 @@ export class ElementSort {
       return;
     }
 
-    this.#source = element;
+    this.#setSource(element);
     element.classList.add('cp-drag-source');
     this.#session = new ReorderSession({
       button,
@@ -259,44 +255,6 @@ export class ElementSort {
   #canDrop = ({source}: {source: {data: Record<string | symbol, unknown>}}) =>
     source.data.instance === this.#instance;
 
-  #registerElement(element: HTMLElement): () => void {
-    return combine(
-      this.#draggable(element),
-      dropTargetForElements({
-        element,
-        canDrop: this.#canDrop,
-        // Keeps the shadow where it was while the pointer crosses a gap.
-        getIsSticky: () => true,
-        getData: ({input}) =>
-          attachClosestEdge(
-            {element},
-            {element, input, allowedEdges: ['top', 'bottom']}
-          ),
-      })
-    );
-  }
-
-  #registerSource(element: HTMLElement): () => void {
-    return this.#draggable(element);
-  }
-
-  /**
-   * The tab's content, rather than the whole tab, which `TabSort` registers.
-   * An element can only be one drop target.
-   */
-  #registerTab(tab: HTMLElement): () => void {
-    const content = tab.querySelector<HTMLElement>(':scope > .fld-tabcontent');
-    if (!content) {
-      return () => {};
-    }
-
-    return dropTargetForElements({
-      element: content,
-      canDrop: this.#canDrop,
-      getData: () => ({tab}),
-    });
-  }
-
   #registerRemoveArea(element: HTMLElement): () => void {
     return dropTargetForElements({
       element,
@@ -318,7 +276,7 @@ export class ElementSort {
    * and puts the shadow in its slot. A library element stays, faded.
    */
   #lift(element: HTMLElement): void {
-    this.#source = element;
+    this.#setSource(element);
     document.body.classList.add('dragging');
 
     if (this.#isLibraryElement(element)) {
@@ -328,6 +286,15 @@ export class ElementSort {
 
     this.#placeShadow({target: element, before: true});
     element.classList.add('cp-drag-lifted');
+  }
+
+  /**
+   * Keeps the element being moved, and its height for the shadow, which a
+   * shadow made after the element is hidden can't measure.
+   */
+  #setSource(element: HTMLElement): void {
+    this.#source = element;
+    this.#sourceHeight = element.getBoundingClientRect().height;
   }
 
   /** Moves the shadow to where the element would land now. */
@@ -344,39 +311,40 @@ export class ElementSort {
   }
 
   /**
-   * Where the element would land: beside the element under the pointer, or
-   * in the tab under it, where the shadow already is or at its end. Null
-   * outside the tabs.
+   * Where the element would land, as Garnish placed it: anywhere over a tab,
+   * it goes before the first element whose middle is
+   * below the pointer, or else at the tab's end. Null outside the tabs, or
+   * over the library.
    */
   #placementFor(location: DragLocationHistory): Placement | null {
-    for (const target of location.current.dropTargets) {
-      const element = target.data.element;
-      if (element instanceof HTMLElement) {
-        return {
-          target: element,
-          before: extractClosestEdge(target.data) === 'top',
-        };
-      }
-
-      const tab = target.data.tab;
-      if (tab instanceof HTMLElement) {
-        const content = tab.querySelector(':scope > .fld-tabcontent');
-        if (!content) {
-          return null;
-        }
-        if (this.#shadow?.parentElement === content) {
-          return {target: this.#shadow, before: true};
-        }
-        const addBtn = content.querySelector(
-          ':scope > [command="--add-field"]'
-        );
-        return addBtn
-          ? {target: addBtn, before: true}
-          : {target: content, before: false};
-      }
+    const {dropTargets, input} = location.current;
+    if (dropTargets[0]?.element !== this.#designer.$container) {
+      return null;
     }
 
-    return null;
+    const {clientX: x, clientY: y} = input;
+    const tab = (this.#designer.tabElements() as HTMLElement[]).find((tab) => {
+      const rect = tab.getBoundingClientRect();
+      return (
+        x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+      );
+    });
+    const content = tab?.querySelector(':scope > .fld-tabcontent');
+    if (!tab || !content) {
+      return null;
+    }
+
+    const next = this.#placedElements(tab).find((element) => {
+      if (element === this.#source) {
+        return false;
+      }
+      const rect = element.getBoundingClientRect();
+      return y < rect.top + rect.height / 2;
+    });
+    const end =
+      next ?? content.querySelector(':scope > [command="--add-field"]');
+
+    return end ? {target: end, before: true} : {target: content, before: false};
   }
 
   /**
@@ -391,7 +359,7 @@ export class ElementSort {
       this.#shadow = document.createElement('div');
       this.#shadow.className = 'cp-drag-shadow';
       this.#shadow.setAttribute('aria-hidden', 'true');
-      this.#shadow.style.blockSize = `${this.#source.getBoundingClientRect().height}px`;
+      this.#shadow.style.blockSize = `${this.#sourceHeight}px`;
     }
 
     const {target, before} = placement;
@@ -426,6 +394,11 @@ export class ElementSort {
   }
 
   #drop(location: DragLocationHistory): void {
+    // From where it was let go, which `onDrag` may not have caught up with.
+    // A cancelled drag ends over no target.
+    if (location.current.dropTargets.length) {
+      this.#follow(location);
+    }
     const source = this.#source;
     const shadow = this.#shadow;
     // Escape, or letting go outside the designer, ends over no target.

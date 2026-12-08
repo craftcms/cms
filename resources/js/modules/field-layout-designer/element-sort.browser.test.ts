@@ -14,10 +14,12 @@ afterEach(() => {
 /**
  * Two tabs, a mandatory element in the first, and room outside them in the
  * workspace. Each element and tab is a stub that records what the sorter
- * asks of it.
+ * asks of it. A lifted element leaves the layout, as the control panel's
+ * drag styles have it.
  */
 function mount() {
   document.body.innerHTML = `
+    <style>.cp-drag-lifted { display: none !important; }</style>
     <div class="designer" style="padding-block-end: 200px">
       <div class="fld-tab" data-name="One">
         <div class="fld-tabcontent" style="display: grid; gap: 8px; padding: 16px">
@@ -93,6 +95,17 @@ it('moves an element into another tab, and moves its config with it', async () =
   expect(alpha.tab).toBe(tabs.get('Two'));
   expect(alpha.updatePositionInConfig).toHaveBeenCalledOnce();
   expect(document.querySelector('.cp-drag-shadow')).toBeNull();
+});
+
+it('drops an element beside the closest element anywhere in a tab', async () => {
+  mount();
+  const two = document.querySelector<HTMLElement>('[data-name="Two"]')!;
+  // In the tab's padding, above its first element.
+  await userEvent.dragAndDrop(el('Alpha'), two, {
+    targetPosition: {x: two.offsetWidth - 4, y: 4},
+  });
+
+  expect(names('Two')).toEqual(['Alpha', 'Charlie']);
 });
 
 it('takes an element out of the layout when it’s dropped outside the tabs', async () => {
