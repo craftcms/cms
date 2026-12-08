@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Import\Enums\ItemPreviewResult;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User as UserElement;
@@ -141,4 +142,20 @@ it('returns address elements from the imported user', function () {
 
     expect($user->getAddresses()->all())->toHaveCount(1)
         ->each->toBeInstanceOf(Address::class);
+});
+
+it('says the addresses are why a preview updates a user they leave unchanged', function () {
+    $data = ($this->userData)([$this->address]);
+    $newPreview = $this->import->previewItem($this->importer, $data);
+
+    $this->import->importItem($this->importer, $data);
+    $preview = $this->import->previewItem($this->importer, $data);
+    $previewWithoutAddresses = $this->import->previewItem($this->importer, ($this->userData)([]));
+
+    expect($newPreview->result)->toBe(ItemPreviewResult::New)
+        ->and($newPreview->alwaysSaved)->toBe([])
+        ->and($preview->result)->toBe(ItemPreviewResult::Update)
+        ->and($preview->alwaysSaved)->toBe(['Addresses'])
+        ->and($previewWithoutAddresses->result)->toBe(ItemPreviewResult::Unchanged)
+        ->and($previewWithoutAddresses->alwaysSaved)->toBe([]);
 });

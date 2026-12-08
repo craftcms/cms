@@ -597,7 +597,7 @@ abstract class ElementImporter extends BaseImporter
             }
         }
 
-        return new ItemPreview($result, $element, $matchCriteria);
+        return new ItemPreview($result, $element, $matchCriteria, alwaysSaved: $prepared['alwaysSaved']);
     }
 
     /**
@@ -605,7 +605,9 @@ abstract class ElementImporter extends BaseImporter
      * create or update the element the item matches.
      *
      * @param  array<string, mixed>  $data
-     * @return array{element: ElementInterface, isNew: bool, hasChanges: bool, createDraft: bool, publishDraft: bool, staysDraft: bool}|null
+     *                                      `alwaysSaved` holds the labels of the container properties the item fills on an existing element, which save it
+     *                                      whether or not anything in them changes.
+     * @return array{element: ElementInterface, isNew: bool, hasChanges: bool, alwaysSaved: list<string>, createDraft: bool, publishDraft: bool, staysDraft: bool}|null
      */
     private function prepareItem(array $data): ?array
     {
@@ -649,7 +651,12 @@ abstract class ElementImporter extends BaseImporter
         // If any container property has data present in $item, treat the element as changed
         // (there's no cheap/reliable way to diff this,
         // plus the container handling may depend on the parent being re-saved, like it does for User addresses)
-        $hasContainerData = collect($containerProps)->contains(fn ($prop) => isset($item[$prop['name']]));
+        $filledContainerLabels = collect($containerProps)
+            ->filter(fn ($prop) => isset($item[$prop['name']]))
+            ->map(fn ($prop) => t($prop['label']))
+            ->values()
+            ->all();
+        $hasContainerData = $filledContainerLabels !== [];
 
         // no need to snapshot old values when the element will be saved unconditionally anyway
         $skipChangeDetection = $isNew || $hasContainerData;
@@ -689,6 +696,7 @@ abstract class ElementImporter extends BaseImporter
             'element' => $element,
             'isNew' => $isNew,
             'hasChanges' => $hasChanges,
+            'alwaysSaved' => $isNew ? [] : $filledContainerLabels,
             'createDraft' => $createDraft,
             'publishDraft' => $publishDraft,
             // a draft that stays a draft only needs to meet the essentials, like a draft saved from the control panel

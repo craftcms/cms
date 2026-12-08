@@ -12,7 +12,7 @@
   import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/pane/pane';
   import '@craftcms/ui/components/spinner/spinner';
-  import {isHttpError, t} from '@craftcms/ui';
+  import {formattingLocale, isHttpError, t} from '@craftcms/ui';
   import {useEventListener} from '@vueuse/core';
   import {computed, shallowReactive, watch} from 'vue';
   import Modal from '@/common/components/Modal.vue';
@@ -210,6 +210,21 @@
             class="item-preview__message text-quiet"
           >
             {{ t('The plan leaves this item out, so nothing changes.') }}
+          </p>
+          <p
+            v-if="preview.result === 'update' && preview.alwaysSaved?.length"
+            class="item-preview__message text-quiet"
+          >
+            {{
+              t(
+                '{properties} are always saved, so this item is updated even when nothing else in it changes.',
+                {
+                  properties: new Intl.ListFormat(formattingLocale()).format(
+                    preview.alwaysSaved
+                  ),
+                }
+              )
+            }}
           </p>
           <CompareView
             v-if="preview.comparison"

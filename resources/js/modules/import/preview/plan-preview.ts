@@ -85,6 +85,8 @@ export interface ItemPreview {
   result?: PreviewResult;
   title?: string | null;
   errors?: string[];
+  /** Labels of the properties that save the element whenever the item fills them. */
+  alwaysSaved?: string[];
   comparison?: ItemComparison | null;
 }
 

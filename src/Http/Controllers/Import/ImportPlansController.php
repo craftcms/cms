@@ -514,6 +514,7 @@ class ImportPlansController
             'result' => $preview->result->value,
             'title' => ImportPreviews::itemTitle($preview->element),
             'errors' => $preview->errors,
+            'alwaysSaved' => $preview->alwaysSaved,
             'comparison' => null,
         ];
         $element = $preview->element;
