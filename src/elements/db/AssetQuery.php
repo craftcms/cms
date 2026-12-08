@@ -1191,10 +1191,16 @@ class AssetQuery extends ElementQuery
         $first = reset($value);
         $operator = 'or';
 
-        if (is_string($first) && in_array(strtolower($first), ['and', 'or'], true)) {
-            $operator = strtolower(array_shift($value));
+        if (is_string($first) && in_array(strtolower(trim($first)), ['and', 'or', 'not'], true)) {
+            $operator = strtolower(trim(array_shift($value)));
         }
 
-        return [$operator, ...array_values(array_filter(array_map(fn($v) => $this->_sizeCondition($v), $value)))];
+        $conditions = array_values(array_filter(array_map(fn($v) => $this->_sizeCondition($v), $value)));
+
+        if ($operator === 'not') {
+            return ['not', ['or', ...$conditions]];
+        }
+
+        return [$operator, ...$conditions];
     }
 }

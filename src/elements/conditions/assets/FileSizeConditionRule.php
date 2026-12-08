@@ -177,9 +177,8 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
                 return [];
             }
 
-            $values = array_filter($values, fn(mixed $value) => is_numeric($value));
-
-            return array_values(array_map(fn(mixed $value) => $this->_byteRange((string)$value), $values));
+            // Nonnumeric values get a range that no size falls within
+            return array_values(array_map(fn(mixed $value) => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
         }
 
         if ($this->value === '') {
@@ -228,7 +227,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     private function _byteRange(string $value): array
     {
         if ($this->unit === self::UNIT_B) {
-            return [(int)$value, (int)$value];
+            return [(int)ceil((float)$value), (int)floor((float)$value)];
         }
 
         $multiplier = 1;
@@ -249,8 +248,9 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         // 1 KB == 500 - 1,499 B
         $maxDiff = $multiplier / 2;
-        $minBytes = (int)$value * $multiplier - $maxDiff;
-        $maxBytes = (int)$value * $multiplier + $maxDiff - 1;
+        $bytes = (float)$value * $multiplier;
+        $minBytes = (int)ceil($bytes - $maxDiff);
+        $maxBytes = (int)ceil($bytes + $maxDiff) - 1;
 
         return [$minBytes, $maxBytes];
     }
