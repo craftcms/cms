@@ -375,6 +375,21 @@ class ElementsTest extends TestCase
                 ->one();
             self::assertNotNull($draftOnly);
             self::assertTrue($this->elements->canSaveCanonical($draftOnly, $viewer));
+            self::assertTrue($this->elements->canSaveWithOwners($draftOnly, $viewer));
+
+            // ...but can't be added to the live entry, as its owner or its primary owner
+            $draftOnly->setOwnerId($owner->id);
+            self::assertFalse($this->elements->canSaveWithOwners($draftOnly, $viewer));
+            self::assertTrue($this->elements->canSaveWithOwners($draftOnly, User::findOne(1)));
+            $draftOnly->setOwnerId($draft->id);
+            $draftOnly->setPrimaryOwnerId($owner->id);
+            self::assertFalse($this->elements->canSaveWithOwners($draftOnly, $viewer));
+            $draftOnly->setPrimaryOwnerId($draft->id);
+            self::assertTrue($this->elements->canSaveWithOwners($draftOnly, $viewer));
+
+            // Shared live nested entries still can't be saved directly
+            self::assertFalse($this->elements->canSaveWithOwners($nested, $viewer));
+            self::assertFalse($this->elements->canSaveWithOwners($nestedViaDraft, $viewer));
 
             // Nested entries in the viewer's own unpublished draft don't need permission to save live entries
             $unpublished = new Entry();

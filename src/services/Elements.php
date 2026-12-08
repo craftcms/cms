@@ -5104,38 +5104,58 @@ SQL;
         if ($element->getIsUnpublishedDraft()) {
             $fakeCanonical = clone $element;
             $fakeCanonical->draftId = null;
-            return $this->canSave($fakeCanonical, $user) && $this->canChangePrimaryOwnerContent($fakeCanonical, $user);
+            return $this->canSave($fakeCanonical, $user) && $this->canChangeOwnersContent($fakeCanonical, $user);
         }
 
         $canonical = $element->getCanonical(true);
-        return $this->canSave($canonical, $user) && $this->canChangePrimaryOwnerContent($canonical, $user);
+        return $this->canSave($canonical, $user) && $this->canChangeOwnersContent($canonical, $user);
     }
 
     /**
-     * Returns whether a user may change a canonical nested element, which is part of its primary owner’s content.
+     * Returns whether a user is authorized to save the given element as it is, including the content it will
+     * become part of in its owner and primary owner.
+     *
+     * Unlike [[canSaveCanonical()]], this checks the given element itself, rather than its canonical element,
+     * so it should be used when the given element (which may be a derivative) is what gets saved.
+     *
+     * @since 5.12.6
+     */
+    public function canSaveWithOwners(ElementInterface $element, ?User $user = null): bool
+    {
+        return $this->canSave($element, $user) && $this->canChangeOwnersContent($element, $user);
+    }
+
+    /**
+     * Returns whether a user may save a nested element as part of its owner’s and primary owner’s content.
      *
      * Drafts share their canonical owner’s nested elements until they’re edited, so a draft the user can save
-     * can authorize saving a shared nested element (to edit it within the draft), but changing the canonical
-     * nested element directly changes its primary owner as well.
+     * can authorize saving a shared nested element (to edit it within the draft). But saving a nested element
+     * whose owner or primary owner is live changes that owner’s content, which needs permission to save it.
      */
-    private function canChangePrimaryOwnerContent(ElementInterface $element, ?User $user): bool
+    private function canChangeOwnersContent(ElementInterface $element, ?User $user): bool
     {
-        if (!$element instanceof NestedElementInterface || !$element->getIsCanonical()) {
+        if (!$element instanceof NestedElementInterface || $element->getIsDraft() || $element->getIsRevision()) {
             return true;
         }
 
-        $primaryOwner = $element->getPrimaryOwner();
-
-        if (!$primaryOwner) {
-            return $element->getPrimaryOwnerId() === null;
+        try {
+            $owners = [$element->getPrimaryOwner(), $element->getOwner()];
+        } catch (InvalidConfigException) {
+            return false;
         }
 
-        if ($primaryOwner->getIsDraft() || !$primaryOwner->getIsCanonical()) {
-            // It belongs to a draft (including an unpublished one) or revision
-            return true;
+        foreach (array_filter($owners) as $owner) {
+            if ($owner->getIsDraft() || !$owner->getIsCanonical()) {
+                // It belongs to a draft (including an unpublished one) or revision
+                continue;
+            }
+
+            if (!$this->canSaveCanonical($owner, $user)) {
+                return false;
+            }
         }
 
-        return $this->canSaveCanonical($primaryOwner, $user);
+        return true;
     }
 
     /**

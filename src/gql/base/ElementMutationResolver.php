@@ -240,7 +240,8 @@ abstract class ElementMutationResolver extends MutationResolver
             $elementsService->canSaveCanonical($element, $user)
         );
         $authorized = match ($action) {
-            'save' => $elementsService->canSave($element, $user) && $canChangeCanonical(),
+            // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+            'save' => $elementsService->canSaveWithOwners($element, $user),
             'saveCanonical' => $elementsService->canSaveCanonical($element, $user),
             'delete' => $elementsService->canDelete($element, $user) && $canChangeCanonical(),
             'createDrafts' => $elementsService->canCreateDrafts($element, $user),

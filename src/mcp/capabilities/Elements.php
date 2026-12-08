@@ -289,13 +289,8 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
-        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
-        if (
-            $element instanceof NestedElementInterface &&
-            $element->getIsCanonical() &&
-            !$element->getIsDraft() &&
-            !$this->elements->canSaveCanonical($element, $actor)
-        ) {
+        // A draft that shares a nested element can't authorize changing it in a live owner
+        if ($element instanceof NestedElementInterface && !$this->elements->canSaveWithOwners($element, $actor)) {
             throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
         }
 

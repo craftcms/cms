@@ -599,10 +599,8 @@ class ElementIndexesController extends BaseElementsController
         }
 
         // make sure they're editable
-        // (canonical elements are saved directly, so they need canSaveCanonical())
-        $canSave = fn(ElementInterface $element) => $element->getIsDraft() || !$element->getIsCanonical()
-            ? $elementsService->canSave($element, $user)
-            : $elementsService->canSaveCanonical($element, $user);
+        // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+        $canSave = fn(ElementInterface $element) => $elementsService->canSaveWithOwners($element, $user);
 
         foreach ($elements as $element) {
             if (!$canSave($element)) {
