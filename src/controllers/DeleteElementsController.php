@@ -119,6 +119,7 @@ class DeleteElementsController extends Controller
                     $element instanceof NestedElementInterface &&
                     $element->getPrimaryOwnerId() &&
                     $this->elementOwnedByPrimaryOwner($element) &&
+                    $element->getIsCanonical() &&
                     !$element->getIsDraft() &&
                     !$elementsService->canSaveCanonical($element, $user)
                 )

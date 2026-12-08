@@ -235,6 +235,7 @@ abstract class ElementMutationResolver extends MutationResolver
         $canChangeCanonical = fn() => (
             !$element instanceof NestedElementInterface ||
             !$element->getPrimaryOwnerId() ||
+            !$element->getIsCanonical() ||
             $element->getIsDraft() ||
             $elementsService->canSaveCanonical($element, $user)
         );

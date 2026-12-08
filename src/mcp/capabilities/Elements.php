@@ -292,6 +292,7 @@ readonly class Elements
         // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
         if (
             $element instanceof NestedElementInterface &&
+            $element->getIsCanonical() &&
             !$element->getIsDraft() &&
             !$this->elements->canSaveCanonical($element, $actor)
         ) {
@@ -334,6 +335,7 @@ readonly class Elements
         if (
             $element instanceof NestedElementInterface &&
             $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
             !$this->elements->canSaveCanonical($element, $this->actor->user())
         ) {
             throw $this->notFound($adapter);

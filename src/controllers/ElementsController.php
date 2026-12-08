@@ -1436,14 +1436,18 @@ JS, [
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        // (This saves the canonical element, so a draft that shares a nested element can't authorize it.)
-        if (!$elementsService->canSaveCanonical($element, $user)) {
+        // (Canonical elements are live, so a draft that shares a nested element can't authorize saving it.)
+        $canSave = fn() => $element->getIsCanonical()
+            ? $elementsService->canSaveCanonical($element, $user)
+            : $elementsService->canSave($element, $user);
+
+        if (!$canSave()) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
         $this->_applyParamsToElement($element);
 
-        if (!$elementsService->canSaveCanonical($element, $user)) {
+        if (!$canSave()) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
@@ -1862,6 +1866,7 @@ JS, [
             (
                 $element instanceof NestedElementInterface &&
                 $element->getPrimaryOwnerId() &&
+                $element->getIsCanonical() &&
                 !$elementsService->canSaveCanonical($element, $user)
             )
         ) {

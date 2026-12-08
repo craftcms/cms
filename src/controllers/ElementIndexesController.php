@@ -600,7 +600,7 @@ class ElementIndexesController extends BaseElementsController
 
         // make sure they're editable
         // (canonical elements are saved directly, so they need canSaveCanonical())
-        $canSave = fn(ElementInterface $element) => $element->getIsDraft()
+        $canSave = fn(ElementInterface $element) => $element->getIsDraft() || !$element->getIsCanonical()
             ? $elementsService->canSave($element, $user)
             : $elementsService->canSaveCanonical($element, $user);
 
