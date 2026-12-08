@@ -145,10 +145,14 @@ class NestedFieldEmptyParamTest extends TestCase
             'title' => 'Home',
         ]));
 
-        $query = fn() => Entry::find()->id([$filled->id, $other->id]);
+        $ids = function(mixed $value) use ($filled, $other): array {
+            $query = Entry::find()->id([$filled->id, $other->id]);
+            Craft::configure($query, ['testAddresses' => $value]);
+            return $query->ids();
+        };
 
-        self::assertSame([$other->id], $query()->testAddresses(':empty:')->ids());
-        self::assertSame([$other->id], $query()->testAddresses([':empty:'])->ids());
+        self::assertSame([$other->id], $ids(':empty:'));
+        self::assertSame([$other->id], $ids([':empty:']));
     }
 
     private function _saveField(FieldInterface $field): void
