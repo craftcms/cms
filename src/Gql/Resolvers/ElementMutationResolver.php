@@ -95,8 +95,12 @@ abstract class ElementMutationResolver extends MutationResolver
                 }
             } elseif ($element->canSetProperty($argument)) {
                 // GraphQL passes `ID` arguments as strings, but element ID properties are typed as integers
-                if (is_numeric($value) && (ElementProperty::all($element::class)[$argument] ?? null)?->type === ElementPropertyType::Id) {
-                    $value = (int) $value;
+                if (
+                    is_string($value) &&
+                    (ElementProperty::all($element::class)[$argument] ?? null)?->type === ElementPropertyType::Id &&
+                    ($id = filter_var($value, FILTER_VALIDATE_INT)) !== false
+                ) {
+                    $value = $id;
                 }
                 $element->{$argument} = $value;
             }

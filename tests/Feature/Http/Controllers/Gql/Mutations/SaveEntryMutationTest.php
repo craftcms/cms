@@ -148,7 +148,7 @@ it('places a new structure entry with the save entry mutation', function (string
 
     graphQL(<<<GRAPHQL
 mutation {
-  save_pages_page_Entry(title: "New", slug: "new", {$argument}: {$target->id}) {
+  save_pages_page_Entry(title: "New", slug: "new", {$argument}: "{$target->id}") {
     slug
   }
 }
@@ -168,6 +168,32 @@ GRAPHQL)
     'insertBefore' => ['insertBefore', ['new:1', 'target:1', 'child:2', 'other:1']],
     'insertAfter' => ['insertAfter', ['target:1', 'child:2', 'new:1', 'other:1']],
 ]);
+
+it('rejects a structure target ID that isn’t an integer', function () {
+    $fixture = createGraphqlMutationSectionFixture(
+        sectionName: 'Pages',
+        sectionHandle: 'pages',
+        entryTypeName: 'Page',
+        entryTypeHandle: 'page',
+        sectionType: SectionType::Structure,
+    );
+    Sections::refreshSections();
+    $section = Sections::getSectionById($fixture['section']->id);
+    $target = saveEntryWithSlug($section, $fixture['entryType'], 'target', [Sites::getPrimarySite()->id]);
+
+    gqlActivateFullAccessSchema();
+
+    $response = graphQL(<<<GRAPHQL
+mutation {
+  save_pages_page_Entry(title: "New", slug: "new", prependTo: "{$target->id}junk") {
+    slug
+  }
+}
+GRAPHQL)->assertOk();
+
+    expect($response->json('errors.0.message'))->toBe('Unable to move element in a structure')
+        ->and(Entry::find()->slug('new')->status(null)->one()->level)->toBe(1);
+});
 
 it('creates a nested entry for an owner with the save entry mutation', function () {
     $blockType = EntryType::factory()->create(['handle' => 'block']);

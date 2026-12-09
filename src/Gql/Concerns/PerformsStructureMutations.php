@@ -25,14 +25,28 @@ trait PerformsStructureMutations
         }
 
         match (true) {
-            ! empty($arguments['prependTo']) => Structures::prepend($structureId, $element, $this->getRelatedElement((int) $arguments['prependTo'])),
-            ! empty($arguments['appendTo']) => Structures::append($structureId, $element, $this->getRelatedElement((int) $arguments['appendTo'])),
+            ! empty($arguments['prependTo']) => Structures::prepend($structureId, $element, $this->getRelatedElementFromArgument($arguments['prependTo'])),
+            ! empty($arguments['appendTo']) => Structures::append($structureId, $element, $this->getRelatedElementFromArgument($arguments['appendTo'])),
             ! empty($arguments['prependToRoot']) => Structures::prependToRoot($structureId, $element),
             ! empty($arguments['appendToRoot']) => Structures::appendToRoot($structureId, $element),
-            ! empty($arguments['insertBefore']) => Structures::moveBefore($structureId, $element, $this->getRelatedElement((int) $arguments['insertBefore'])),
-            ! empty($arguments['insertAfter']) => Structures::moveAfter($structureId, $element, $this->getRelatedElement((int) $arguments['insertAfter'])),
+            ! empty($arguments['insertBefore']) => Structures::moveBefore($structureId, $element, $this->getRelatedElementFromArgument($arguments['insertBefore'])),
+            ! empty($arguments['insertAfter']) => Structures::moveAfter($structureId, $element, $this->getRelatedElementFromArgument($arguments['insertAfter'])),
             default => null,
         };
+    }
+
+    /**
+     * GraphQL passes `ID` arguments as strings, so only a whole integer can identify the related element.
+     */
+    private function getRelatedElementFromArgument(int|string $elementId): ElementInterface
+    {
+        $elementId = filter_var($elementId, FILTER_VALIDATE_INT);
+
+        if ($elementId === false) {
+            throw new Error('Unable to move element in a structure');
+        }
+
+        return $this->getRelatedElement($elementId);
     }
 
     protected function getRelatedElement(int $elementId): ElementInterface
