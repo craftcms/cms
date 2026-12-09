@@ -26,6 +26,7 @@ describe('useElementAutosave', () => {
   afterEach(() => {
     app?.unmount();
     container?.remove();
+    vi.useRealTimers();
   });
 
   function mount(overrides: AutosaveOverrides = {}) {
@@ -305,28 +306,30 @@ describe('useElementAutosave', () => {
    * save just consumed.
    */
   it('skips scheduling while a real submission is in flight', async () => {
+    vi.useFakeTimers();
     const {autosave, form} = mount({debounceMs: {discrete: 5}});
 
     form.processing = true;
     autosave.schedule();
     form.processing = false;
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
 
     expect(postSpy).not.toHaveBeenCalled();
   });
 
   it('skips scheduling while suspended, and resumes afterwards', async () => {
+    vi.useFakeTimers();
     const {autosave} = mount({debounceMs: {discrete: 5}});
 
     autosave.suspend(() => autosave.schedule());
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
 
     expect(postSpy).not.toHaveBeenCalled();
     expect(autosave.hasPendingChanges.value).toBe(false);
 
     autosave.schedule();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
 
     expect(postSpy).toHaveBeenCalledTimes(1);
   });

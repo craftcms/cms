@@ -1,9 +1,13 @@
-import {beforeEach, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
 import './thumbnail.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function imageFixture(width: number, height: number) {
@@ -19,6 +23,25 @@ function imageFixture(width: number, height: number) {
 }
 
 const opaqueImage = imageFixture(300, 300);
+
+function imageObserved(): Promise<void> {
+  const observe = ResizeObserver.prototype.observe;
+  return new Promise((resolve) => {
+    const observer = vi
+      .spyOn(ResizeObserver.prototype, 'observe')
+      .mockImplementation(function (
+        this: ResizeObserver,
+        target: Element,
+        options?: ResizeObserverOptions
+      ) {
+        observe.call(this, target, options);
+        if (target instanceof HTMLImageElement) {
+          observer.mockRestore();
+          resolve();
+        }
+      });
+  });
+}
 
 it('freezes an animated source instead of autoplaying, via the attribute or a .gif/.webp extension', async () => {
   document.body.innerHTML = `
@@ -87,9 +110,6 @@ it('keeps the frozen frame at the thumbnail’s size once the image is hidden', 
   await vi.waitFor(() =>
     expect(image.classList.contains('cp-visually-hidden')).toBe(true)
   );
-  await new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve))
-  );
 
   const cover = thumbnail
     .shadowRoot!.querySelector('canvas[part="cover"]')!
@@ -99,6 +119,7 @@ it('keeps the frozen frame at the thumbnail’s size once the image is hidden', 
 });
 
 it('freezes once a thumbnail becomes visible, even if it was hidden when its image loaded', async () => {
+  const observed = imageObserved();
   document.body.innerHTML = `
     <div id="hidden-host" hidden>
       <craft-thumbnail
@@ -118,7 +139,9 @@ it('freezes once a thumbnail becomes visible, even if it was hidden when its ima
 
   // The image loads and decodes normally while hidden (display:none
   // doesn't block that), but has no layout box yet.
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await observed;
+  expect(image.getBoundingClientRect().width).toBe(0);
+  expect(image.classList.contains('cp-visually-hidden')).toBe(false);
 
   host.hidden = false;
 
@@ -132,6 +155,7 @@ it('freezes once a thumbnail becomes visible, even if it was hidden when its ima
 });
 
 it('freezes once moved somewhere visible, even if it was hidden when its image loaded', async () => {
+  const observed = imageObserved();
   document.body.innerHTML = `
     <div id="hidden-host" hidden>
       <craft-thumbnail
@@ -148,7 +172,9 @@ it('freezes once moved somewhere visible, even if it was hidden when its image l
   await thumbnail.updateComplete;
   const image = thumbnail.shadowRoot!.querySelector('img')!;
   await image.decode();
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await observed;
+  expect(image.getBoundingClientRect().width).toBe(0);
+  expect(image.classList.contains('cp-visually-hidden')).toBe(false);
 
   document.body.append(thumbnail);
 

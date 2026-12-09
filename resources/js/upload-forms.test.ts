@@ -1,3 +1,4 @@
+import {setImmediate as flush} from 'node:timers/promises';
 import {afterEach, beforeAll, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type {UploadOptions} from './upload-client';
 
@@ -63,8 +64,6 @@ function choose(input: HTMLInputElement, names: string[]) {
 }
 
 const upload = (index: number) => uploads[index]!;
-
-const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 function fileInput() {
   return document.querySelector<HTMLInputElement>('input[type=file]')!;

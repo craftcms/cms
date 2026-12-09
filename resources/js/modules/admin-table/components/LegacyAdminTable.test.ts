@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
-import {createApp, h, type App} from 'vue';
+import {createApp, h, nextTick, type App} from 'vue';
 import {actionClient} from '@craftcms/ui';
 import LegacyAdminTable from './LegacyAdminTable.vue';
 import type {Table} from '@tanstack/vue-table';
@@ -62,7 +62,7 @@ async function mount(props: Record<string, unknown>) {
 
   app = createApp(LegacyAdminTable, props);
   app.mount(host);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
 
   return host;
 }
@@ -163,7 +163,7 @@ it('posts the delete and drops the row', async () => {
   });
 
   await vnode.children[0].props.onClick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
 
   expect(post).toHaveBeenCalledWith('plugin/sync/delete', {
     id: 7,
@@ -190,7 +190,7 @@ it('reports a failed delete and keeps the row', async () => {
   });
 
   await vnode.children[0].props.onClick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
 
   expect(messages.showError).toHaveBeenCalledWith('Sync could not be deleted');
   expect(captured.table!.getRowModel().rows).toHaveLength(1);

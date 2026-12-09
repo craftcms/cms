@@ -46,6 +46,7 @@ afterEach(() => {
   legacyWindow.Craft = originalCraft;
   legacyWindow.Garnish = originalGarnish;
   legacyWindow.jQuery = originalJquery;
+  vi.useRealTimers();
 });
 
 it('lets an HTML plugin open and close its settings through the Yii API after revisiting the dashboard', async () => {
@@ -98,6 +99,8 @@ it('lets an HTML plugin open and close its settings through the Yii API after re
     },
   };
 
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+
   for (let visit = 0; visit < 2; visit++) {
     host = document.createElement('div');
     document.body.append(host);
@@ -146,8 +149,7 @@ it('lets an HTML plugin open and close its settings through the Yii API after re
         'Example Settings'
       )
     );
-    // Allow the legacy delayed flip to finish before cancelling.
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await vi.runOnlyPendingTimersAsync();
     Array.from(host.querySelectorAll('.settings-face craft-button'))
       .find((button) => button.textContent?.trim() === 'Cancel')!
       .dispatchEvent(new MouseEvent('click', {bubbles: true}));

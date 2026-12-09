@@ -75,7 +75,7 @@ describe('craft-tooltip', () => {
     expect(button.getAttribute('aria-describedby')).toBe(`help ${id}`);
 
     tooltip.remove();
-    await new Promise((resolve) => setTimeout(resolve));
+    await tooltip.updateComplete;
 
     expect(button.getAttribute('aria-describedby')).toBe('help');
   });
@@ -99,7 +99,7 @@ describe('craft-tooltip', () => {
     await tooltip.show();
 
     tooltip.remove();
-    await new Promise((resolve) => setTimeout(resolve));
+    await tooltip.updateComplete;
 
     expect(tooltip.open).toBe(false);
   });
@@ -117,8 +117,13 @@ describe('craft-tooltip', () => {
       events.push('craft-after-show')
     );
 
+    const shown = new Promise<void>((resolve) => {
+      tooltip.addEventListener('craft-after-show', () => resolve(), {
+        once: true,
+      });
+    });
     await tooltip.show();
-    await new Promise((resolve) => setTimeout(resolve));
+    await shown;
 
     expect(tooltip.open).toBe(true);
     expect(events).toEqual(['craft-show', 'craft-after-show']);
@@ -133,9 +138,13 @@ describe('craft-tooltip', () => {
     );
 
     await tooltip.show();
-    await new Promise((resolve) => setTimeout(resolve));
+    const hidden = new Promise<void>((resolve) => {
+      tooltip.addEventListener('craft-after-hide', () => resolve(), {
+        once: true,
+      });
+    });
     await tooltip.hide();
-    await new Promise((resolve) => setTimeout(resolve));
+    await hidden;
 
     expect(tooltip.open).toBe(false);
     expect(events).toEqual(['craft-hide', 'craft-after-hide']);

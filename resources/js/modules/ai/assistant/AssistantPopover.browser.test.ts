@@ -211,7 +211,7 @@ function askAiButton(): HTMLElement {
   return document.getElementById('cp-assistant-toggle')!;
 }
 
-function askAiPopover(): HTMLElement & {open: boolean; placement: string} {
+function askAiPopover(): LitElement & {open: boolean; placement: string} {
   return document.querySelector('.assistant-popover')!;
 }
 
@@ -340,7 +340,8 @@ it('keeps a chat open while a modal dialog is, such as the element picker it ope
   dialog.showModal();
   button.focus();
   button.click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
+  await askAiPopover().updateComplete;
 
   expect(askAiPopover().open).toBe(true);
   dialog.close();
@@ -827,7 +828,7 @@ it('stops resizing a chat’s popover at its conversation’s height, keeping th
   const handle = resizeHandle(askAiPopover());
 
   await dragHandle(handle, -150);
-  await new Promise(requestAnimationFrame);
+  await nextTick();
 
   expect(paneHeight(askAiPopover())).toBe(fitted);
   expect(handle.getAttribute('aria-valuemax')).toBe(String(fitted));
