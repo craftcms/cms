@@ -291,10 +291,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
      *
      * @param string $arguments The field’s arguments
      * @param string[] $expectedUsernames The usernames of the users the eager-loading query should find
+     * @param int[] $allowedGroupIds The IDs of the user groups the schema allows
      * @throws SyntaxError
      */
     #[DataProvider('userRelationFieldGroupArgumentsProvider')]
-    public function testUserRelationFieldGroupArguments(string $arguments, array $expectedUsernames): void
+    public function testUserRelationFieldGroupArguments(string $arguments, array $expectedUsernames, array $allowedGroupIds = [1000, 1001]): void
     {
         $usersService = Craft::$app->getUsers();
         $usersService->assignUserToGroups(User::find()->username('user1')->status(null)->one()->id, [1000, 1001]);
@@ -306,7 +307,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 $this->make(Users::class, [
                     'handle' => 'users',
                     'context' => 'global',
-                    'getEagerLoadingGqlConditions' => ['groupId' => [1000, 1001]],
+                    'getEagerLoadingGqlConditions' => ['groupId' => $allowedGroupIds],
                 ]),
             ],
         ]);
@@ -330,6 +331,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'users outside a group' => ['group: ["not", "group2"]', ['user2']],
             'users in both groups' => ['group: ["and", "group1", "group2"]', ['user1']],
             'users in another group' => ['group: "group3"', []],
+            'users in a nonexistent group' => ['group: "nonexistent"', []],
+            'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
         ];
     }
 

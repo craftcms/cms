@@ -372,6 +372,12 @@ class ElementQueryConditionBuilder extends Component
             unset($conditions[$idParam]);
 
             if ($field instanceof UserField) {
+                // An empty list wouldn't limit which groups users belong to
+                if (empty($allowedIds)) {
+                    $arguments['id'] = ['and', 1, 2];
+                    continue;
+                }
+
                 // Users can belong to several groups, so the schema’s groups and each predicate are checked separately
                 $checks = [$allowedIds];
                 foreach ($predicates as $predicate) {

@@ -52,6 +52,7 @@
 - Fixed a bug where structure entries propagated to other sites could get URIs based on their parent’s URI in the original site. ([#21565](https://github.com/craftcms/cms/pull/21565))
 - Fixed a bug where dates formatted with a time zone abbreviation, including by the `@formatDateTime` GraphQL directive, could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
 - Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred when querying users by a user group handle that didn’t exist. ([#21598](https://github.com/craftcms/cms/pull/21598))
 
 ## 5.12.5 - 2026-12-01
 

@@ -459,11 +459,12 @@ class UserQuery extends ElementQuery
         if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
-            $operator = QueryParam::extractOperator($value);
+            $values = QueryParam::toArray($value);
+            $operator = QueryParam::extractOperator($values);
             $this->groupId = (new Query())
                 ->select(['id'])
                 ->from([Table::USERGROUPS])
-                ->where(Db::parseParam('handle', $value))
+                ->where(Db::parseParam('handle', $values))
                 ->column();
             if ($this->groupId && $operator !== null) {
                 array_unshift($this->groupId, $operator);
