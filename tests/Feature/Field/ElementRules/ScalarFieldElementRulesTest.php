@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Color;
@@ -60,6 +61,21 @@ test('invalid scalar field values add element errors', function (string $handle,
     ['colorField', Color::class, ['allowCustomColors' => false, 'palette' => [['color' => '#000000']]], '#ffffff'],
     ['colorField', Color::class, ['allowCustomColors' => true], '#ff000080'],
     ['colorField', Color::class, ['allowCustomColors' => true, 'allowCustomAlpha' => true], '#ff00008'],
+]);
+
+test('empty required fields only report that they are required', function (string $fieldType, mixed $value) {
+    $result = EntryModel::factory()
+        ->withField('testField', $fieldType, ['name' => 'Test Field'], required: true, value: $value)
+        ->withScenario(ElementRules::SCENARIO_LIVE)
+        ->createElementWithFields(save: false);
+
+    $result->element->validate();
+
+    expect($result->element->errors()->get('testField'))->toBe(['The Test Field field is required.']);
+})->with([
+    'plain text' => [PlainText::class, ''],
+    'email' => [Email::class, ''],
+    'number' => [Number::class, null],
 ]);
 
 test('time range errors name the field', function () {
