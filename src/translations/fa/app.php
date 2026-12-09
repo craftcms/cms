@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'کپی آدرس اینترنتی',
     'Copy the activation URL' => 'لینک فعال‌سازی را کپی کنید',
     'Copy the impersonation URL, and open it in a new private window.' => 'URL هویت جعلی را کپی و آن را در یک پنجره خصوصی جدید باز کنید.',
+    'Copy the password reset URL' => 'کپی آدرس اینترنتی بازنشانی رمز عبور',
     'Copy the reference tag' => 'کپی برچسب مرجع',
     'Copy this token now. You won’t be able to see it again.' => 'این توکن را همین حالا کپی کنید. دیگر نمی‌توانید آن را ببینید.',
     'Copy to clipboard' => 'کپی به کلیپ بورد',

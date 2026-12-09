@@ -2023,7 +2023,7 @@ XML;
                         if ($canAdministrateUsers && (!$this->admin || $currentUser->admin)) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (!$this->password) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy activation URL…'), $view);
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy activation URL…'), Craft::t('app', 'Copy the activation URL'), $view);
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -2079,7 +2079,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (!$this->admin || $currentUser->admin)) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy password reset URL…'), $view);
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy password reset URL…'), Craft::t('app', 'Copy the password reset URL'), $view);
                         }
                     }
                     break;
@@ -2220,7 +2220,7 @@ JS, [
         ];
     }
 
-    private function _copyPasswordResetUrlActionItem(string $label, View $view): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt, View $view): array
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
@@ -2242,7 +2242,7 @@ $('#' + $id).on('activate', () => {
 JS, [
             $view->namespaceInputId($id),
             $this->id,
-            Craft::t('app', 'Copy the activation URL'),
+            $prompt,
         ]);
 
         return [

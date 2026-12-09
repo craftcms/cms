@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Kopiera URL',
     'Copy the activation URL' => 'Kopiera aktiverings-URL',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopiera imiterings-URL och öppna den i ett nytt privat fönster.',
+    'Copy the password reset URL' => 'Kopiera länken för återställning av lösenord',
     'Copy the reference tag' => 'Kopiera referenstaggen',
     'Copy this token now. You won’t be able to see it again.' => 'Kopiera den här token nu. Du kommer inte att kunna se den igen.',
     'Copy to clipboard' => 'Kopiera till urklipp',

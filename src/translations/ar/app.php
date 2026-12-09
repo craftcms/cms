@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'نسخ عنوان URL',
     'Copy the activation URL' => 'نسخ عنوان URL الخاص بالتنشيط',
     'Copy the impersonation URL, and open it in a new private window.' => 'انسخ عنوان URL الخاص بانتحال الهوية وافتحه في نافذة خاصة جديدة.',
+    'Copy the password reset URL' => 'نسخ عنوان URL الخاص بإعادة تعيين كلمة المرور',
     'Copy the reference tag' => 'نسخ علامة المرجع',
     'Copy this token now. You won’t be able to see it again.' => 'انسخ هذا الرمز المميز الآن. لن تتمكن من رؤيته مرة أخرى.',
     'Copy to clipboard' => 'النسخ إلى الحافظة',

@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Скопировать URL',
     'Copy the activation URL' => 'Скопировать URL активации',
     'Copy the impersonation URL, and open it in a new private window.' => 'Копировать URL олицетворения и открыть его в новом окне приватного просмотра.',
+    'Copy the password reset URL' => 'Скопировать URL сброса пароля',
     'Copy the reference tag' => 'Скопировать ссылочный тег',
     'Copy this token now. You won’t be able to see it again.' => 'Скопируйте этот токен сейчас. Вы больше не сможете его увидеть.',
     'Copy to clipboard' => 'Копировать в буфер обмена',

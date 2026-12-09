@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Afritaðu slóðina',
     'Copy the activation URL' => 'Afritaðu virkjunarslóðina',
     'Copy the impersonation URL, and open it in a new private window.' => 'Afritaðu vefslóðina og opnaðu hana í nýjum einkaglugga.',
+    'Copy the password reset URL' => 'Afritaðu endurstillingarslóð lykilorðsins',
     'Copy the reference tag' => 'Afritaðu tilvísunarmerkið',
     'Copy this token now. You won’t be able to see it again.' => 'Afritaðu þetta tákn núna. Þú munt ekki geta séð það aftur.',
     'Copy to clipboard' => 'Afritaðu á klemmuspjald',

@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'העתק את כתובת ה-URL',
     'Copy the activation URL' => 'העתק את URL ההפעלה',
     'Copy the impersonation URL, and open it in a new private window.' => 'העתק את URL ההתחזות ופתח אותו בחלון פרטי חדש.',
+    'Copy the password reset URL' => 'העתק את URL איפוס הסיסמה',
     'Copy the reference tag' => 'העתק את תגית ההפניה',
     'Copy this token now. You won’t be able to see it again.' => 'העתק את האסימון הזה עכשיו. לא תוכל לראות אותו שוב.',
     'Copy to clipboard' => 'העתק ללוח גזירים',

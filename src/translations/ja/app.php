@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'URLをコピー',
     'Copy the activation URL' => '認証URLをコピー',
     'Copy the impersonation URL, and open it in a new private window.' => '偽装URLをコピーし、新しいプライベートウィンドウで開きます。',
+    'Copy the password reset URL' => 'パスワードリセット URL をコピー',
     'Copy the reference tag' => '参照タグをコピー',
     'Copy this token now. You won’t be able to see it again.' => 'このトークンを今すぐコピーしてください。後で再び表示することはできません。',
     'Copy to clipboard' => 'クリップボードにコピー',

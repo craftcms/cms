@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Az URL-cím másolása',
     'Copy the activation URL' => 'Aktivációs URL másolása',
     'Copy the impersonation URL, and open it in a new private window.' => 'A megszemélyesítés URL-címének másolása, és megnyitás egy új, privát ablakban.',
+    'Copy the password reset URL' => 'Jelszó-visszaállítási URL másolása',
     'Copy the reference tag' => 'Referenciacímke másolása',
     'Copy this token now. You won’t be able to see it again.' => 'Másolja ki most ezt a tokent. Később már nem fogja tudni megtekinteni.',
     'Copy to clipboard' => 'Másolás a vágólapra',

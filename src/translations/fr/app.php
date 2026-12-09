@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Copier l’URL',
     'Copy the activation URL' => 'Copier l’URL d’activation',
     'Copy the impersonation URL, and open it in a new private window.' => 'Copiez l’URL d’imitation, et ouvrez-la dans une nouvelle fenêtre de navigation privée.',
+    'Copy the password reset URL' => 'Copier l’URL de réinitialisation du mot de passe',
     'Copy the reference tag' => 'Copier l’étiquette de référence',
     'Copy this token now. You won’t be able to see it again.' => 'Copiez ce jeton maintenant. Vous ne pourrez plus le voir par la suite.',
     'Copy to clipboard' => 'Copier dans le presse-papiers',

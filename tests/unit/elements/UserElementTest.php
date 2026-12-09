@@ -405,6 +405,35 @@ class UserElementTest extends TestCase
         self::assertSame($user3->getAddresses(), $user3->addresses);
     }
 
+    public function testCopyUrlActionsPromptWithTheUrlTheyCopy(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        $pendingUser = new User([
+            'username' => 'pendingUser',
+            'email' => 'pending@user.com',
+            'pending' => true,
+        ]);
+        $this->tester->saveElement($pendingUser);
+
+        try {
+            foreach ([
+                [$pendingUser, 'Copy activation URL…', 'Copy the activation URL'],
+                [$this->activeUser, 'Copy password reset URL…', 'Copy the password reset URL'],
+            ] as [$user, $label, $prompt]) {
+                $view = Craft::$app->getView();
+                $view->startJsBuffer();
+                $labels = array_column($user->getActionMenuItems(), 'label');
+                $js = $view->clearJsBuffer(false);
+
+                self::assertContains($label, $labels);
+                self::assertStringContainsString(sprintf('label: "%s"', $prompt), $js);
+            }
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+            $this->tester->deleteElement($pendingUser);
+        }
+    }
+
     /**
      * @inheritdoc
      */
