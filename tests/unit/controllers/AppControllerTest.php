@@ -114,6 +114,9 @@ class AppControllerTest extends TestCase
         return $controller->actionRenderComponents()->data;
     }
 
+    /**
+     * @param array<string, string> $headers
+     */
     private function processApiResponseHeaders(array $headers): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';

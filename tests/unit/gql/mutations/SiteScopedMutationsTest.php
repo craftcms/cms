@@ -211,6 +211,7 @@ class SiteScopedMutationsTest extends TestCase
     /**
      * @param Site[] $sites
      * @param 'entry'|'category'|'tag'|'asset' $type
+     * @param string[] $extraScope
      */
     private function setSchema(array $sites, string $type, string $action, array $extraScope = []): void
     {

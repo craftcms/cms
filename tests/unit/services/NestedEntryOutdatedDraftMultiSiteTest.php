@@ -241,6 +241,9 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         return $this->drafts->applyDraft($draft);
     }
 
+    /**
+     * @param string[] $titles
+     */
     private function _newBlocks(array $titles): array
     {
         $blocks = [];

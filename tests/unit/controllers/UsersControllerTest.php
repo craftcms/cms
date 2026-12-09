@@ -320,6 +320,9 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, bool> $attributes
+     */
     private function createInactiveUser(array $attributes = []): User
     {
         $user = new User(array_merge([
@@ -333,6 +336,9 @@ class UsersControllerTest extends TestCase
         return $user;
     }
 
+    /**
+     * @param string[] $permissions
+     */
     private function createGroup(string $handle, array $permissions): UserGroup
     {
         $group = new UserGroup([

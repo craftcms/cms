@@ -2471,6 +2471,9 @@ JS, [
         return $this->_asSuccess('Field layout updated.', $element, $data, true);
     }
 
+    /**
+     * @param array<string, bool> $formConfig
+     */
     private function _fieldLayoutData(ElementInterface $element, array $formConfig = []): array
     {
         $view = Craft::$app->getView();

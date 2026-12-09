@@ -555,6 +555,9 @@ TWIG;
         $this->view->setTemplateMode(View::TEMPLATE_MODE_SITE);
     }
 
+    /**
+     * @param array<string, string> $messages
+     */
     private function _generateTranslationJs(mixed $category, array $messages): string
     {
         $category = Json::encode($category);
