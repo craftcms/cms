@@ -11,6 +11,7 @@ use Craft;
 use craft\base\ElementInterface as BaseElementInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\elements\db\ElementQuery;
+use craft\elements\db\ElementQueryInterface;
 use craft\gql\ArgumentManager;
 use craft\gql\base\ElementResolver;
 use craft\gql\base\ObjectType;
@@ -88,8 +89,18 @@ class Element extends ObjectType
 
         if ($fieldName === 'localized') {
             // Only return the elements for sites the schema can read, whether they were eager-loaded or not
-            $allowedSiteIds = array_flip(array_map(fn(Site $site) => $site->id, GqlHelper::getAllowedSites()));
-            return Collection::make(parent::resolve($source, $arguments, $context, $resolveInfo))
+            $allowedSiteIds = array_map(fn(Site $site) => $site->id, GqlHelper::getAllowedSites());
+            $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
+
+            // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
+            if ($localized instanceof ElementQueryInterface) {
+                $siteIds = array_values(array_diff($allowedSiteIds, [$source->siteId]));
+                // An empty siteId would fall back to the current site, so return nothing instead
+                return $siteIds ? $localized->siteId($siteIds)->all() : [];
+            }
+
+            $allowedSiteIds = array_flip($allowedSiteIds);
+            return Collection::make($localized)
                 ->filter(fn(BaseElementInterface $element) => isset($allowedSiteIds[$element->siteId]))
                 ->values()
                 ->all();

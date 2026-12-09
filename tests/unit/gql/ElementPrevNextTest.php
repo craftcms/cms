@@ -154,21 +154,34 @@ class ElementPrevNextTest extends TestCase
         $sitesService = Craft::$app->getSites();
         $primarySite = $sitesService->getPrimarySite();
         $otherSite = $sitesService->getSiteByHandle('testSite1');
-        $section = $this->_makeSection('prevNextTestSectionC', $primarySite->id, $otherSite->id);
+        $excludedSite = $sitesService->getSiteByHandle('testSite2');
+        $section = $this->_makeSection('prevNextTestSectionC', $primarySite->id, $otherSite->id, $excludedSite->id);
 
         try {
             $this->_makeEntry($section, 'Entry C1', $primarySite->id);
             $this->_makeEntry($section, 'Entry C2', $primarySite->id);
 
-            $query = '{ entries(section: "prevNextTestSectionC") { id next { id localized { id siteId } } } }';
+            $query = '{ entries(section: "prevNextTestSectionC") { id next { id localized { id siteId prev { siteId } next { siteId } } } } }';
+            $siteIds = fn(array $localized) => array_map(fn(array $element) => (string)$element['siteId'], $localized);
 
-            // Control: with both sites in scope, `localized` returns the other site's copy.
+            // Control: with every site in scope, `localized` returns the other two sites' copies.
+            $localized = $this->_queryNextLocalized($query, [
+                "sections.$section->uid:read",
+                "sites.$primarySite->uid:read",
+                "sites.$otherSite->uid:read",
+                "sites.$excludedSite->uid:read",
+            ]);
+            self::assertEqualsCanonicalizing([(string)$otherSite->id, (string)$excludedSite->id], $siteIds($localized));
+
+            // With the third site out of scope, its copy isn't returned, or reachable through prev/next.
             $localized = $this->_queryNextLocalized($query, [
                 "sections.$section->uid:read",
                 "sites.$primarySite->uid:read",
                 "sites.$otherSite->uid:read",
             ]);
-            self::assertSame([(string)$otherSite->id], array_map(fn(array $element) => (string)$element['siteId'], $localized));
+            self::assertSame([(string)$otherSite->id], $siteIds($localized));
+            self::assertNull($localized[0]['prev']);
+            self::assertNull($localized[0]['next']);
 
             // With only the primary site in scope, it returns nothing.
             $localized = $this->_queryNextLocalized($query, [
