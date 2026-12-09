@@ -102,14 +102,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-08 00:00:00', $utc), DateTimeHelper::thisWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-04-07 00:00:00', $utc), DateTimeHelper::thisWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
@@ -123,14 +123,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-15 00:00:00', $utc), DateTimeHelper::nextWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-04-14 00:00:00', $utc), DateTimeHelper::nextWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
@@ -144,14 +144,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-01 00:00:00', $utc), DateTimeHelper::lastWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-03-31 00:00:00', $utc), DateTimeHelper::lastWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
