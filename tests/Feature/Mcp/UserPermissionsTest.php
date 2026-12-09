@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Data\Permission;
@@ -10,6 +11,7 @@ use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\User\Users;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 
 it('preserves direct permission assignments without copying inherited grants during replacement', function (): void {
@@ -109,4 +111,53 @@ it('keeps stored group permissions whose provider is not registered', function (
     expect($callUser('user_permissions_user_update', ['remove' => ['probe:view']])
         ->json('result.structuredContent.directPermissions'))
         ->toEqualCanonicalizing(['accessCp', 'probe:edit']);
+});
+
+it('only lets an admin’s client without full access keep or remove direct permissions', function (): void {
+    Edition::set(Edition::Pro);
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    $admin = User::query()->where('admin', true)->firstOrFail();
+    Passport::actingAs($admin, ['mcp:read', 'mcp:write'], 'craft-mcp');
+
+    $user = User::factory()->create();
+    $group = UserGroup::factory()->create();
+    app(UserPermissions::class)->saveGroupPermissions($group->id, ['accessSiteWhenSystemIsOff']);
+    app(Users::class)->assignUserToGroups($user->id, [$group->id]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'viewUsers']);
+    // Nested permissions are only saved with their parents
+    $escalation = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
+
+    $call = fn (string $tool, array $arguments) => McpRequest::send($this, 'tools/call', [
+        'name' => $tool,
+        'arguments' => ['userId' => $user->id, ...$arguments],
+    ])->assertOk();
+    $direct = function () use ($user): array {
+        app()->forgetInstance(UserPermissions::class);
+
+        return app(UserPermissions::class)->getDirectPermissionsByUserId($user->id)->values()->all();
+    };
+    $refused = fn (string $tool, array $arguments) => expect($call($tool, $arguments)->assertJsonPath('result.isError', true)->json('result.content.0.text'))
+        ->toStartWith('Assigning permissions as an admin requires full access:');
+
+    // New grants, including ones the user only has through its group
+    $refused('user_permissions_user_set', ['permissions' => $escalation]);
+    $refused('user_permissions_user_update', ['add' => ['editUsers', 'administrateUsers']]);
+    $refused('user_permissions_user_update', ['add' => ['accessSiteWhenSystemIsOff']]);
+    expect($direct())->toEqualCanonicalizing(['accessCp', 'viewUsers']);
+
+    // An admin target has every permission, but that doesn't count as having it directly
+    DB::table(Table::USERS)->where('id', $user->id)->update(['admin' => true]);
+    $refused('user_permissions_user_update', ['add' => ['editUsers', 'administrateUsers']]);
+    DB::table(Table::USERS)->where('id', $user->id)->update(['admin' => false]);
+    expect($direct())->toEqualCanonicalizing(['accessCp', 'viewUsers']);
+
+    // Keeping and removing direct grants still works
+    $call('user_permissions_user_update', ['remove' => ['viewUsers']])->assertJsonPath('result.isError', false);
+    expect($direct())->toBe(['accessCp']);
+
+    // With full access, the admin can grant them
+    Passport::actingAs($admin, ['mcp:admin'], 'craft-mcp');
+    $call('user_permissions_user_set', ['permissions' => $escalation])->assertJsonPath('result.isError', false);
+    expect($direct())->toEqualCanonicalizing($escalation);
 });
