@@ -706,9 +706,6 @@ class UsersController extends Controller
             }
         }
 
-        // keep track of how long email sending takes
-        $time = microtime(true);
-
         // Don't try to send the email if there are already error or there is no user
         try {
             if (empty($errors) && !empty($user) && !Craft::$app->getUsers()->sendPasswordResetEmail($user)) {
@@ -720,7 +717,7 @@ class UsersController extends Controller
 
         if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
             // Randomly delay the response
-            $this->_randomlyDelayResponse(microtime(true) - $time);
+            $this->_randomlyDelayResponse();
 
             if (!empty($errors)) {
                 $list = implode("\n", array_map(fn(string $error) => sprintf('- %s', $error), $errors));
@@ -2680,7 +2677,7 @@ JS, ['users/token-modal']);
         // Pad the response time, so it doesn't reveal whether the account exists, or whether the request locked it
         // and sent an email
         if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
-            $this->_randomlyDelayResponse(microtime(true) - ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true)));
+            $this->_randomlyDelayResponse();
         }
 
         [$authError, $message] = UserHelper::getLoginFailureInfo($authError, $user);
@@ -3293,12 +3290,16 @@ JS, ['users/token-modal']);
         Craft::$app->getSecurity()->validatePassword('p@ss1w0rd', '$2y$13$nj9aiBeb7RfEfYP3Cum6Revyu14QelGGxwcnFUKXIrQUitSodEPRi');
     }
 
-    private function _randomlyDelayResponse(float $maxOffset = 0): void
+    /**
+     * Delays the response until a random total time of 1 to 2 seconds since the request started, so the time spent
+     * on the request (such as sending an email) doesn’t show in the response time.
+     */
+    private function _randomlyDelayResponse(): void
     {
-        // Delay randomly between 0.5 and 1.5 seconds.
-        $max = 1500000 - (int)($maxOffset * 1000000);
-        if ($max > 500000) {
-            usleep(random_int(500000, $max));
+        $start = $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true);
+        $remaining = $start + random_int(1000000, 2000000) / 1000000 - microtime(true);
+        if ($remaining > 0) {
+            usleep((int)($remaining * 1000000));
         }
     }
 
