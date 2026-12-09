@@ -512,6 +512,7 @@ class Users extends Component
     public function sendAccountLockedEmail(User $user, ?int $siteId = null): bool
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $siteId ??= $this->_userSiteId($user);
 
         if ($user->can('accessCp')) {
             $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1], siteId: $siteId);

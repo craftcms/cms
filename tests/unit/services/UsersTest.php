@@ -494,7 +494,11 @@ class UsersTest extends TestCase
             'getIsCpRequest' => true,
         ]);
         $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $generalConfig->setPasswordRequestPath = 'request-password';
+        // Only the affiliated site has a Set Password Request page
+        $generalConfig->setPasswordRequestPath = [
+            Craft::$app->getSites()->getCurrentSite()->handle => null,
+            'testSite3' => 'request-password',
+        ];
         $this->activeUser->affiliatedSiteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
 
         try {
