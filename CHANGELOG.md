@@ -10,6 +10,7 @@
 - `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
+- Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
 - Fixed an error that occurred on My Account screens when the primary site’s base URL was relative. ([#21624](https://github.com/craftcms/cms/issues/21624), [#21630](https://github.com/craftcms/cms/pull/21630))
 - Fixed a bug where GraphQL asset mutations returned a generic error, rather than the validation message, when the uploaded file had a disallowed extension. ([#21612](https://github.com/craftcms/cms/pull/21612))
 - Fixed a bug where `addressLine3` values weren’t saved for Addresses fields via GraphQL mutations. ([#21604](https://github.com/craftcms/cms/pull/21604))
