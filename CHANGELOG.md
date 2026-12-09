@@ -253,7 +253,7 @@
 - Fixed a bug where the two-step verification setup screen and its errors were sent without the control panel’s security headers, such as `X-Frame-Options`. ([#21576](https://github.com/craftcms/cms/pull/21576))
 - Fixed a bug where `CraftCms\Cms\Cp\Events\FormActionsResolving` wasn’t fired for release pages or control panel screens built with `CraftCms\Cms\Http\Responses\CpScreenResponse` or `asCpScreen()`. ([#21600](https://github.com/craftcms/cms/pull/21600))
 - Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
-- Fixed a bug where restoring entries that were deleted along with their descendants could put them at the wrong level in their structure.
+- Fixed a bug where restoring entries that were deleted along with their descendants could put them at the wrong level in their structure. ([#21614](https://github.com/craftcms/cms/pull/21614))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
