@@ -122,3 +122,32 @@ it('opens on the challenge it was given', async () => {
   expect((rendered as unknown as {data: unknown}).data).toBe(challenge);
   expect(login.shadowRoot!.querySelector('craft-input-password')).toBeNull();
 });
+
+it('opens on the reset-password form when asked to', async () => {
+  const login = new CraftLoginForm();
+  login.showPasskeyBtn = false;
+  login.showResetPassword = true;
+  login.showResetPasswordForm = true;
+  document.body.append(login);
+  await login.updateComplete;
+
+  expect(
+    login.shadowRoot!.querySelector('craft-login-reset-password')
+  ).not.toBeNull();
+  expect(login.shadowRoot!.querySelector('craft-input-password')).toBeNull();
+});
+
+it('ignores the reset-password form without the reset-password option', async () => {
+  const login = new CraftLoginForm();
+  login.showPasskeyBtn = false;
+  login.showResetPasswordForm = true;
+  document.body.append(login);
+  await login.updateComplete;
+
+  expect(
+    login.shadowRoot!.querySelector('craft-login-reset-password')
+  ).toBeNull();
+  expect(
+    login.shadowRoot!.querySelector('craft-input-password')
+  ).not.toBeNull();
+});

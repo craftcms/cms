@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Users;
 
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
+use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Elements;
@@ -22,7 +23,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Timebox;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,6 +36,7 @@ readonly class PasswordController
 {
     use ConfirmsPasswords;
     use EditUserTrait;
+    use PadsEnumerationSensitiveResponses;
     use RespondsWithFlash;
 
     public function index(Request $request, AuthMethods $auth): CpScreenResponse
@@ -204,33 +205,31 @@ readonly class PasswordController
 
         $loginName ??= null;
 
-        return new Timebox()->call(function (Timebox $timebox) use ($loginName, &$errors, $user, $users, $generalConfig): Response {
-            // Don't try to send the email if there are already errors or there is no user
-            try {
-                if (empty($errors) && $user !== null && ! $users->sendPasswordResetEmail($user)) {
-                    throw new Exception;
-                }
-            } catch (Exception) {
-                $errors[] = t('There was a problem sending the password reset email.');
+        // Don't try to send the email if there are already errors or there is no user
+        try {
+            if (empty($errors) && $user !== null && ! $users->sendPasswordResetEmail($user)) {
+                throw new Exception;
             }
+        } catch (Exception) {
+            $errors[] = t('There was a problem sending the password reset email.');
+        }
 
-            if ($generalConfig->security->preventUserEnumeration) {
-                if (! empty($errors)) {
-                    $list = implode("\n", array_map(fn (string $error) => sprintf('- %s', $error), $errors));
-                    Log::warning(sprintf("Password reset email not sent:\n%s", $list), [__METHOD__]);
-                    $errors = [];
-                }
-            } else {
-                $timebox->returnEarly();
+        if ($generalConfig->security->preventUserEnumeration) {
+            $this->padEnumerationSensitiveResponse($request);
+
+            if (! empty($errors)) {
+                $list = implode("\n", array_map(fn (string $error) => sprintf('- %s', $error), $errors));
+                Log::warning(sprintf("Password reset email not sent:\n%s", $list), [__METHOD__]);
+                $errors = [];
             }
+        }
 
-            if (empty($errors)) {
-                return $this->asSuccess(t('Check your email for instructions to reset your password.'));
-            }
+        if (empty($errors)) {
+            return $this->asSuccess(t('Check your email for instructions to reset your password.'));
+        }
 
-            // Handle the errors.
-            return $this->handleSendPasswordResetError($errors, $loginName);
-        }, 100_000);
+        // Handle the errors.
+        return $this->handleSendPasswordResetError($errors, $loginName);
     }
 
     /** @param list<string> $errors */

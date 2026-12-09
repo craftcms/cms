@@ -29,6 +29,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -61,6 +62,7 @@ use CraftCms\Cms\User\Events\UserUnlocking;
 use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Notifications\AccountLockedNotification;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
 use DateTimeInterface;
@@ -279,6 +281,32 @@ class Users
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
         $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $user, $recipient));
+
+        return true;
+    }
+
+    /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * `setPasswordRequestPath` page, if it’s set.
+     *
+     * @param  User  $user  The locked user
+     * @return bool Whether the email was sent successfully.
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $siteId = $this->userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->userUrl($user, CpAuthPath::Login->value, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId !== null ? Sites::getSiteById($siteId)?->handle : null;
+            $path = Cms::config()->routing->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->userUrl($user, $path, false) : null;
+        }
+
+        $user->notify(new AccountLockedNotification($url, $siteId ?? Sites::getCurrentSite()->id));
 
         return true;
     }
@@ -640,6 +668,17 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if (! $alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = (int) Cms::config()->security->cooldownDuration;
+
+            if (! $cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
             event(new UserLocked($user));
         }
 
@@ -1330,26 +1369,44 @@ class Users
             'uid' => $user->uid,
         ];
 
-        $isCpRequest = request()->isCpRequest();
-
         $cp = (
             Edition::get()->value < Edition::Pro->value ||
-            (($isCpRequest || app()->runningInConsole()) && $user->can('accessCp')) ||
+            ((request()->isCpRequest() || app()->runningInConsole()) && $user->can('accessCp')) ||
             (Cms::config()->headlessMode && ! Url::isAbsoluteUrl($fePath))
         );
         $scheme = Url::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function userSiteId(User $user): ?int
+    {
+        return request()->isCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $isCpRequest = request()->isCpRequest();
+        $siteId = $this->userSiteId($user);
 
         if (! $cp) {
-            return Url::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
         if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
-            $url = Url::cpUrl($cpPath, $params, $scheme);
+            $url = Url::cpUrl($path, $params, $scheme);
         } else {
-            $path = Url::prependCpTrigger($cpPath);
+            $path = Url::prependCpTrigger($path);
             $url = Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
