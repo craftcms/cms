@@ -18,6 +18,8 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField as CustomFieldElement;
+use CraftCms\Cms\Support\Json;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -340,9 +342,10 @@ describe('createConditionFromRequest', function () {
         expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe('{{ object.authorId }}');
     });
 
-    it('ignores a signature that does not match the config', function () {
+    it('ignores a signed config that the app key did not encrypt', function () {
         $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
-        $config['signedConfig'] = str_replace('object.authorId', 'object.title', $config['signedConfig']);
+        $cipher = config('app.cipher');
+        $config['signedConfig'] = new Encrypter(Encrypter::generateKey($cipher), $cipher)->encryptString(Json::encode($config));
 
         $this->service->createConditionFromRequest($config);
     })->throws(InvalidArgumentException::class);

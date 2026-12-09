@@ -12,7 +12,8 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
-use Illuminate\Encryption\MissingAppKeyException;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 use ReflectionException;
 use ReflectionProperty;
@@ -90,7 +91,7 @@ readonly class Conditions
     /**
      * Returns a condition’s config for the browser to send back, such as an element selector’s selection condition.
      *
-     * The config gets a signed copy of itself in `signedConfig`, which {@see createConditionFromRequest()} trusts.
+     * The config gets an encrypted copy of itself in `signedConfig`, which {@see createConditionFromRequest()} trusts.
      *
      * @return array<string, mixed>
      *
@@ -99,9 +100,8 @@ readonly class Conditions
     public function configForRequest(ConditionInterface $condition): array
     {
         $config = $condition->getConfig();
-        $json = Json::encode($config);
 
-        return [...$config, 'signedConfig' => $this->signature($json).$json];
+        return [...$config, 'signedConfig' => Crypt::encryptString(Json::encode($config))];
     }
 
     /**
@@ -151,31 +151,18 @@ readonly class Conditions
         }
     }
 
-    private function signature(string $json): string
-    {
-        $key = (string) config('app.key');
-
-        if ($key === '') {
-            throw new MissingAppKeyException;
-        }
-
-        return hash_hmac('sha256', "craft-condition|$json", $key);
-    }
-
     /** @return array<string, mixed>|null */
     private function verifiedConfig(mixed $signedConfig): ?array
     {
-        if (! is_string($signedConfig) || strlen($signedConfig) <= 64) {
+        if (! is_string($signedConfig)) {
             return null;
         }
 
-        $json = substr($signedConfig, 64);
-
-        if (! hash_equals($this->signature($json), substr($signedConfig, 0, 64))) {
+        try {
+            $config = Json::decode(Crypt::decryptString($signedConfig));
+        } catch (DecryptException) {
             return null;
         }
-
-        $config = Json::decode($json);
 
         return is_array($config) ? $config : null;
     }
