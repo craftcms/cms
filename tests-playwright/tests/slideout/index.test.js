@@ -119,3 +119,84 @@ test('completes cleanup immediately with reduced motion', async ({page}) => {
     shadeDisplay: 'none',
   });
 });
+
+// Element editor slideouts and broadcast reloads (#21610)
+const countEditRequests = (page) => {
+  const requests = {count: 0};
+  page.on('request', (request) => {
+    if (decodeURIComponent(request.url()).includes('elements/edit')) {
+      requests.count++;
+    }
+  });
+  return requests;
+};
+
+const openUserSlideout = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        window.testSlideout = window.Craft.createElementEditor(
+          'craft\\elements\\User',
+          {elementId: window.Craft.userId}
+        );
+        window.testSlideout.once('load', () => resolve());
+      })
+  );
+
+const broadcastUserSaves = (page, count) =>
+  page.evaluate((count) => {
+    const channel = new BroadcastChannel(`CraftCMS:${window.Craft.appId}`);
+    for (let i = 0; i < count; i++) {
+      channel.postMessage({event: 'saveElement', id: window.Craft.userId});
+    }
+    setTimeout(() => channel.close(), 1000);
+  }, count);
+
+test('ignores broadcasts once an element editor slideout closes', async ({
+  page,
+}) => {
+  await openUserSlideout(page);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        window.testSlideout.once('close', () => setTimeout(resolve, 100));
+        window.testSlideout.close();
+      })
+  );
+
+  const requests = countEditRequests(page);
+  await broadcastUserSaves(page, 3);
+  await page.waitForTimeout(1000);
+  expect(requests.count).toBe(0);
+
+  await expect(
+    page.evaluate(() => window.testSlideout.$container === null)
+  ).resolves.toBe(true);
+});
+
+test('reloads an open element editor slideout once for queued broadcasts', async ({
+  page,
+}) => {
+  await openUserSlideout(page);
+  const requests = countEditRequests(page);
+
+  // Simulate a hidden tab, which holds the reloads in the queue
+  await page.evaluate(() => {
+    window.craftIsVisible = window.Craft.isVisible;
+    window.Craft.isVisible = () => false;
+  });
+  await broadcastUserSaves(page, 5);
+  await page.waitForTimeout(500);
+  expect(requests.count).toBe(0);
+
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        window.testSlideout.once('load', () => resolve());
+        window.Craft.isVisible = window.craftIsVisible;
+        document.dispatchEvent(new Event('visibilitychange'));
+      })
+  );
+  await page.waitForTimeout(1000);
+  expect(requests.count).toBe(1);
+});

@@ -71,6 +71,15 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
         });
       });
 
+      // Closed slideouts aren't reopened, so destroy them, or they'll keep
+      // polling for activity and reloading on broadcast messages
+      this.on('close', () => {
+        // Let other close handlers run, and pending saves finish, first
+        setTimeout(() => {
+          this._destroyIfClosed();
+        });
+      });
+
       this.on('submit', (ev) => {
         if (Craft.broadcaster) {
           Craft.broadcaster.postMessage({
@@ -243,8 +252,24 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
       }
     },
 
+    _destroyIfClosed: function () {
+      if (this.isOpen || !this.$container) {
+        return;
+      }
+
+      const queue = this.elementEditor?.queue;
+      if (queue?.running) {
+        queue.once('afterRun', () => {
+          this._destroyIfClosed();
+        });
+        return;
+      }
+
+      this.destroy();
+    },
+
     destroy: function () {
-      this.elementEditor.destroy();
+      this.elementEditor?.destroy();
       delete this.elementEditor;
       this.base();
     },
