@@ -399,6 +399,36 @@ describe('PageScreen', () => {
     ).not.toBeNull();
   });
 
+  it('hides the footer of a read-only page, as its form shows nothing there', async () => {
+    stubViewport(true);
+    pageProps.readOnly = true;
+
+    const form = {
+      hasErrors: false,
+      errors: {},
+      processing: false,
+      isDirty: false,
+    } as unknown as InstanceType<typeof Object>;
+    const container = document.createElement('div');
+    document.body.append(container);
+
+    const app = createApp({
+      render: () => h(PageScreen, {form, defaultFormActions: []} as never),
+    });
+    app.mount(container);
+    teardown = () => {
+      app.unmount();
+      container.remove();
+    };
+    await nextTick();
+
+    expect(
+      container
+        .querySelector('.content-footer')
+        ?.closest<HTMLElement>('[style*="display: none"]')
+    ).not.toBeNull();
+  });
+
   it.each([
     {handlesReadOnly: false, notice: true, revert: false},
     {handlesReadOnly: true, notice: false, revert: true},

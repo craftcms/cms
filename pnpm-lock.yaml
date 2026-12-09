@@ -792,9 +792,6 @@ importers:
       '@total-typescript/tsconfig':
         specifier: 'catalog:'
         version: 1.0.4
-      '@types/humanize-duration':
-        specifier: ^3.27.4
-        version: 3.27.4
       '@types/jquery':
         specifier: ^4.0.1
         version: 4.0.1
@@ -828,9 +825,6 @@ importers:
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4
-      humanize-duration:
-        specifier: ^3.36.0
-        version: 3.36.0
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -3831,9 +3825,6 @@ packages:
   '@types/http-errors@2.0.5':
     resolution: {integrity: sha512-r8Tayk8HJnX0FztbZN7oVqGccWgw98T/0neJphO91KkmOzug1KkofZURD4UaD5uH8AqcFLfdPErnBod0u71/qg==}
 
-  '@types/humanize-duration@3.27.4':
-    resolution: {integrity: sha512-yaf7kan2Sq0goxpbcwTQ+8E9RP6HutFBPv74T/IA/ojcHKhuKVlk2YFYyHhWZeLvZPzzLE3aatuQB4h0iqyyUA==}
-
   '@types/inquirer@9.0.10':
     resolution: {integrity: sha512-vFW2WbXwO9eZpRT5GJGFJ/shgyMNnYozmnjakt9jCQSS1lvqX8pZEQMjJ9RdDPct/YxwciQ8+V8OYn9euIrZDA==}
 
@@ -6426,9 +6417,6 @@ packages:
 
   httpxy@0.5.6:
     resolution: {integrity: sha512-iqc3nOxvNb5FxbhJozt8wNmHgjlmk4zzba512jMEXVwHCEBCbGAj49eGfy5PI8ts3/LFSFq8siiSNqwfY1AlfQ==}
-
-  humanize-duration@3.36.0:
-    resolution: {integrity: sha512-z7zl0LBFbuQSxTdVRkim+11eIpwnaw6neLQWLuCxBA5D+nzY+hQQH8/zEfMXe8lTaTP5vrV0iGPsUr9LhZ+xOw==}
 
   hyperdyperid@1.2.0:
     resolution: {integrity: sha512-Y93lCzHYgGWdrJ66yIktxiaGULYc6oGiABxhcO5AufBeOyoIdZF7bIfLaOrbM0iGIOXQQgxxRrFEnb+Y6w1n4A==}
@@ -12526,8 +12514,6 @@ snapshots:
 
   '@types/http-errors@2.0.5': {}
 
-  '@types/humanize-duration@3.27.4': {}
-
   '@types/inquirer@9.0.10':
     dependencies:
       '@types/through': 0.0.33
@@ -15358,8 +15344,6 @@ snapshots:
     optional: true
 
   httpxy@0.5.6: {}
-
-  humanize-duration@3.36.0: {}
 
   hyperdyperid@1.2.0: {}
 

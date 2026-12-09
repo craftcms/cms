@@ -36,7 +36,9 @@ it('normalizes storage disk configuration', function () {
 
     expect($assets->getTempUploadDisk())->toBe('asset-uploads')
         ->and($assets->getUploadSessionDisk())->toBe('upload-sessions')
-        ->and($assets->getTrashDisk())->toBeNull();
+        ->and($assets->getTrashDisk())->toBeNull()
+        ->and(GeneralConfig::create()->importDisk('imports')->getImportDisk())->toBe('imports')
+        ->and(GeneralConfig::create()->getImportDisk())->toBe('craft-tmp');
 });
 
 it('automatically eager loads elements by default', function () {
