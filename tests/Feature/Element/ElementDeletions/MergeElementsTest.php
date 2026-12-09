@@ -14,6 +14,7 @@ use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -311,4 +312,34 @@ test('queries unique related elements when a relation source site id is null', f
         ->where('sourceId', $sourceModel->id)
         ->where('fieldId', $this->field->id)
         ->value('targetId'))->toBe($this->prevailingEntry->id);
+});
+
+test('updates child URIs in every site when the prevailing element takes over a structure node', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $pagesSection = createSectionWithUriFormats(SectionType::Structure, $this->entryType, [
+        $primarySiteId => 'pages/{slug}',
+        $otherSiteId => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $newsSection = createSectionWithUriFormats(SectionType::Channel, $this->entryType, [
+        $primarySiteId => 'news/{slug}',
+        $otherSiteId => 'news/{slug}',
+    ]);
+    $siteIds = [$otherSiteId, $primarySiteId];
+    $mergedParent = saveEntryWithSlug($pagesSection, $this->entryType, 'old-parent', $siteIds);
+    $child = saveEntryWithSlug($pagesSection, $this->entryType, 'child', $siteIds, $mergedParent->id);
+    $grandchild = saveEntryWithSlug($pagesSection, $this->entryType, 'grandchild', $siteIds, $child->id);
+    $prevailing = saveEntryWithSlug($newsSection, $this->entryType, 'new-parent', $siteIds);
+
+    expect(elementUri($grandchild->id, $otherSiteId))->toBe('pages/old-parent/child/grandchild');
+
+    expect(app(ElementDeletions::class)->mergeElements(
+        entryQuery()->id($mergedParent->id)->siteId($primarySiteId)->one(),
+        entryQuery()->id($prevailing->id)->siteId($primarySiteId)->one(),
+    ))->toBeTrue()
+        ->and(entryQuery()->id($child->id)->siteId($primarySiteId)->one()->getParent()?->id)->toBe($prevailing->id)
+        ->and(elementUri($child->id, $primarySiteId))->toBe('pages/child')
+        ->and(elementUri($child->id, $otherSiteId))->toBe('news/new-parent/child')
+        ->and(elementUri($grandchild->id, $otherSiteId))->toBe('news/new-parent/child/grandchild');
 });

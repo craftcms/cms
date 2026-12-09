@@ -173,7 +173,7 @@ class ElementExporters
     {
         return match ($format) {
             'csv' => $this->binaryResponse(
-                content: $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Csv($spreadsheet)),
+                content: $data === [] ? '' : $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Csv($spreadsheet)),
                 filename: $filename,
                 contentType: 'text/csv; charset=UTF-8',
             ),
@@ -287,10 +287,6 @@ class ElementExporters
     private function spreadsheetContent(array $data, callable $writerFactory): string|false
     {
         [$headers, $rows] = $this->spreadsheetRows($data);
-
-        if ($headers === [] && $rows === []) {
-            return '';
-        }
 
         $spreadsheet = new Spreadsheet;
         $worksheet = $spreadsheet->getActiveSheet();
