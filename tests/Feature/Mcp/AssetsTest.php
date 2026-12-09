@@ -190,7 +190,7 @@ it('sets an asset’s uploader through elements_update', function (bool $peer, b
     $user = User::factory()->create(['admin' => false]);
     $volume = Volume::findOrFail($this->folder->volumeId);
     app(UserPermissions::class)->saveUserPermissions($user->id, [
-        'accessCp',
+        'accessCp', 'accessMcp',
         ...array_map(
             static fn (string $permission): string => "$permission:$volume->uid",
             ['viewAssets', 'saveAssets', ...($peer ? ['viewPeerAssets', 'savePeerAssets'] : [])],
@@ -263,7 +263,7 @@ it('checks destination permissions before downloading a file reference', functio
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
     Http::fake();

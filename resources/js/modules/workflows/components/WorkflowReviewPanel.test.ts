@@ -620,6 +620,11 @@ describe('WorkflowReviewPanel', () => {
         {
           message:
             'Every stage needs enough eligible reviewers to meet its approval threshold.',
+          errors: {
+            workflow: [
+              'Every stage needs enough eligible reviewers to meet its approval threshold.',
+            ],
+          },
         },
         422
       )

@@ -90,9 +90,8 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             $relatedTo = ['and'];
         }
 
-        foreach ($idSets as $idSet) {
-            $relationParams = array_shift($relationParams) ?? [];
-            $relatedTo[] = ['element' => $idSet] + $relationParams;
+        foreach ($idSets as $i => $idSet) {
+            $relatedTo[] = ['element' => $idSet] + ($relationParams[$i] ?? []);
         }
 
         $argumentList['relatedTo'] = $relatedTo;

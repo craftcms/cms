@@ -149,6 +149,35 @@ it('deletes a trashed file when its asset is hard-deleted', function () {
         ->and(AssetModel::find($asset->id))->toBeNull();
 });
 
+it('leaves a file that has taken a trashed asset’s place when the asset is hard-deleted', function (bool $useTrashDisk) {
+    if (! $useTrashDisk) {
+        Cms::config()->assets->trashDisk(null);
+    }
+
+    $asset = ($this->upload)('report.pdf', 'pdf bytes');
+
+    Elements::deleteElement($asset);
+    $this->volumeDisk->put('report.pdf', 'newer bytes');
+    Elements::deleteElement(($this->findTrashed)($asset->id), hardDelete: true);
+
+    expect($this->volumeDisk->get('report.pdf'))->toBe('newer bytes')
+        ->and(AssetModel::find($asset->id))->toBeNull();
+})->with([
+    'with a trashed asset disk' => true,
+    'without a trashed asset disk' => false,
+]);
+
+it('deletes the file of an asset deleted with its volume when the asset is hard-deleted', function () {
+    $asset = ($this->upload)('report.pdf', 'pdf bytes');
+    $asset->deletedWithVolume = true;
+    $asset->keepFileOnDelete = true;
+
+    Elements::deleteElement($asset);
+    Elements::deleteElement(($this->findTrashed)($asset->id), hardDelete: true);
+
+    expect($this->volumeDisk->exists('report.pdf'))->toBeFalse();
+});
+
 it('doesn’t move files to the trashed asset disk when an asset is hard-deleted', function () {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 

@@ -179,9 +179,9 @@ Registering a type adds three routes beneath its `cpIndexUri()`. Their names sta
 | `customers/new` | Creates a new element's draft, then opens its editor |
 | `customers/{id}` | The element's editor |
 
-The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. The edit route only opens elements of its own type.
+The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. Saving or deleting an element returns to the index it was opened from, or else to the type’s own index. The edit route only opens elements of its own type.
 
-Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL.
+Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL, and saving or deleting one returns to the `postCpLoginRedirect` page, the dashboard by default.
 
 Registering a type whose index URI another control panel route already answers throws, such as `users` for a model named `User`. Override `cpIndexUri()` to give it another.
 

@@ -6,7 +6,7 @@ Craft runs three MCP servers:
 
 | Server        | URL                             | Who can use it                                                     |
 | ------------- | ------------------------------- | ------------------------------------------------------------------ |
-| Authenticated | Configurable, `/{cpTrigger}/mcp` by default, or `/mcp` with public registration | Any active user, through OAuth |
+| Authenticated | Configurable, `/{cpTrigger}/mcp` by default, or `/mcp` with public registration | Admins and users with the **Access the authenticated MCP server** permission, through OAuth |
 | Public        | Configurable, `/mcp` by default | Anyone, but only for capabilities and content an administrator has approved |
 | Stdio         | `php craft mcp:serve --user=…`  | Whoever can run Craft's CLI, acting as the named user              |
 
@@ -174,7 +174,7 @@ Each upload session from `assets_upload_prepare` comes with its own token in `up
 
 Craft adds its scopes and guard alongside the host application's Passport configuration. It does not replace existing scopes, the default scope, or the authorization guard.
 
-After authentication, the user needs no particular permission, unless the endpoint is under the control panel. Individual capabilities can require more. Capabilities that expose control panel details, such as `info_get`, `elements_schema`, and `preferences_*`, require `accessCp`.
+Users need the **Access the authenticated MCP server** (`accessMcp`) permission to authorize clients and to use the server. Admins don't need it. Craft checks it on every request, so a user's tokens stop working when they lose it. Endpoints under the control panel also require `accessCp`. Individual capabilities can require more. Capabilities that expose control panel details, such as `info_get`, `elements_schema`, and `preferences_*`, require `accessCp`.
 
 ### Configuration
 
@@ -437,7 +437,7 @@ Use a plugin-specific URI scheme. `craft://` is reserved for core.
 
 ### Authorization
 
-Capabilities on the authenticated server are available to any active user by default. Add these attributes to require more:
+Capabilities on the authenticated server are available to every user who can connect to it by default. Add these attributes to require more:
 
 | Attribute                         | Requirement                                                                         |
 | --------------------------------- | ----------------------------------------------------------------------------------- |
@@ -586,6 +586,12 @@ Prefix each type's `handle()` with your plugin handle, such as `acme-widgets`.
 `list` returns the records under `itemsKey()` along with their `count`. `get`, `create`, and `update` return the record under `itemKey()`.
 
 Each record's revision is a hash of `revisionData()`, which returns the record's complete stored configuration. For project config records, return the record's project config. For records stored elsewhere, such as in their own database table, derive it from the item itself when the item holds the complete record. Reads don't hold the type's lock, so reading the record again from storage could pair the item with a newer revision. When a client passes `expectedRevision`, Craft calls `acquireLock()`, reads the record again, and refuses the change if its revision differs. It calls `releaseLock()` afterward, even when the check or the change fails. For project config records, acquire the project config lock in `acquireLock()` and leave it held in `releaseLock()`, as the project config releases it once it saves the change. Records stored elsewhere need a lock that your own services also acquire before saving them, so that the check excludes their writes too.
+
+Before `configuration_delete` deletes a record, it returns the deletion blockers the control panel would show and waits for the client to acknowledge them. Register your record's subject type with `CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry`, add blockers with `CraftCms\Cms\DeletionBlocker\BlockerRegistry`, and return the subject's type and ID from `deletionSubject()`. Return `null` when the record has no blockers.
+
+If a record has field layouts, return their element types from `fieldLayoutElementTypes()`, indexed by the attributes that hold them, such as `['fieldLayout' => Product::class, 'variantFieldLayout' => Variant::class]`. When an update removes fields from one of them, `configuration_update` then warns about conditions that still refer to those fields. The record must include each layout's ID under its attribute, such as `fieldLayout.id`, and `update` must take a parameter for each attribute with the `CraftCms\Cms\Mcp\Schema\FieldLayoutConfig::Schema` schema.
+
+Element deletion blockers that implement `CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface` can move their references to another element, as the control panel's "Replace relations" action does. When a client passes `replaceRelationsWith` to `elements_delete`, Craft calls `getReplacementJobs()` before the element is deleted, and dispatches the jobs it returns once it's gone.
 
 ### Exposing a custom element type publicly
 

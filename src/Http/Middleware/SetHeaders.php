@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
-use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +47,7 @@ class SetHeaders
             $request->getHadToken() ||
             Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true ||
             $hasPreviewParam ||
-            ($request->isActionRequest() && ! ($request->route()?->getActionName() === LoginController::class && $request->isMethod('GET')))
+            $request->isActionRequest()
         ) {
             $response->headers->set('X-Robots-Tag', 'none');
         }

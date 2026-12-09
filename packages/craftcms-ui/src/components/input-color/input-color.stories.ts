@@ -1,23 +1,20 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-color.js';
 import type CraftInputColor from './input-color.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-color.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-color.ts` surfaces it here without touching this file.
  *
- * The template is written out rather than generated: the value is the
- * `value` property rather than an attribute, and the label is a slot.
+ * The template is written out rather than left to the default render so the
+ * label is slotted as a `<label>` element.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftInputColor>('craft-input-color');
-
-type CraftInputColorArgs = CraftInputColor & typeof args;
+type CraftInputColorArgs = Partial<CraftInputColor> &
+  Record<`${string}-${string}`, unknown>;
 
 /** The shell every story shares, so each one only supplies its args. */
 const field = (args: Record<string, unknown>, extra: unknown = '') => html`
@@ -27,9 +24,11 @@ const field = (args: Record<string, unknown>, extra: unknown = '') => html`
     .presets="${(args.presets as string[]) ?? []}"
   >
     <label slot="label">${args['label-slot']}</label>
-    ${args['help-text-slot']
-      ? html`<span slot="help-text">${args['help-text-slot']}</span>`
-      : ''}
+    ${
+      args['help-text-slot']
+        ? html`<span slot="help-text">${args['help-text-slot']}</span>`
+        : ''
+    }
     ${extra}
   </craft-input-color>
 `;
@@ -37,8 +36,7 @@ const field = (args: Record<string, unknown>, extra: unknown = '') => html`
 const meta = {
   title: 'Form Controls/Text Controls/Input Color',
   component: 'craft-input-color',
-  args: {...args, 'label-slot': 'Fill Color', value: '7ab55c'},
-  argTypes,
+  args: {'label-slot': 'Fill Color', value: '7ab55c'},
   render: (args) => field(args),
 } satisfies Meta<CraftInputColorArgs>;
 

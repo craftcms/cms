@@ -6,8 +6,12 @@ use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
 use CraftCms\Cms\Element\Element as BaseElement;
 use CraftCms\Cms\Element\ElementTypes;
+use CraftCms\Cms\Element\Events\DefineDeletionBlockers;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -20,6 +24,7 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
@@ -123,7 +128,7 @@ it('deletes elements only once the deletion blockers are acknowledged', function
         ->assertJsonPath('result.isError', false)
         ->json('result.structuredContent');
 
-    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'The entry is related by 1 other entry.']]])
+    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'The entry is related by 1 other entry.', 'replaceable' => true]]])
         ->and(($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => 'made-up'])->json('result.structuredContent.deleted'))->toBeFalse()
         ->and(Entry::find()->id($target->id)->status(null)->exists())->toBeTrue();
 
@@ -151,6 +156,37 @@ it('replaces relations to a deleted element with another element the user can ed
         ->assertJsonPath('result.structuredContent', ['deleted' => true]);
 
     expect($relatedIds())->toBe([$replacement->id]);
+});
+
+it('resolves every replaceable blocker when replacing references, and dispatches their jobs after the delete', function (): void {
+    $target = EntryModel::factory()->createElement();
+    $replacement = EntryModel::factory()->createElement();
+    McpTestReplaceFormReferences::$replaced = [];
+
+    // A plugin keeps references to entries in its own table, and other plugin data refers to them too
+    Event::listen(function (DefineDeletionBlockers $event) use ($target): void {
+        if ($event->elements->ids()->all() === [$target->id]) {
+            $event->blockers[] = new McpTestFormReferencesBlocker([$target->id]);
+            $event->blockers[] = new McpTestReportsBlocker;
+        }
+    });
+
+    expect(($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id])->json('result.structuredContent.blockers'))->toBe([
+        ['summary' => '1 form redirects to the entry.', 'replaceable' => true],
+        ['summary' => 'Reports include the entry.'],
+    ]);
+
+    // Replacing references takes care of the plugin’s blocker, but not of blockers it can’t replace
+    $refused = ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id])
+        ->json('result.structuredContent');
+
+    expect($refused['blockers'])->toBe([['summary' => 'Reports include the entry.']])
+        ->and(McpTestReplaceFormReferences::$replaced)->toBe([]);
+
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id, 'acknowledgement' => $refused['acknowledgement']])
+        ->assertJsonPath('result.structuredContent', ['deleted' => true]);
+
+    expect(McpTestReplaceFormReferences::$replaced)->toBe([[[$target->id], $replacement->id, false]]);
 });
 
 it('transfers a deleted user’s entries to another user when asked', function (): void {
@@ -296,3 +332,73 @@ it('explains when the edition’s user limit prevents creating users', function 
     expect(McpRequest::send($this, 'tools/call', ['name' => 'info_get'])->json('result.structuredContent.instructions'))
         ->toContain('- More than 5 users (Craft Pro): elements_create with type: users');
 });
+
+/** References to entries that a plugin keeps in its own table, which it can move to another entry. */
+class McpTestFormReferencesBlocker implements ReplaceableDeletionBlockerInterface
+{
+    /** @param  int[]  $elementIds */
+    public function __construct(private readonly array $elementIds) {}
+
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [new McpTestReplaceFormReferences($this->elementIds, $replacement->id)];
+    }
+
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return '1 form redirects to the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
+
+class McpTestReplaceFormReferences
+{
+    /** @var list<array{int[], int, bool}> */
+    public static array $replaced = [];
+
+    /** @param  int[]  $oldIds */
+    public function __construct(private readonly array $oldIds, private readonly int $newId) {}
+
+    public function handle(): void
+    {
+        // Records whether the target still exists, as jobs run once it's deleted
+        self::$replaced[] = [$this->oldIds, $this->newId, Entry::find()->id($this->oldIds)->status(null)->exists()];
+    }
+}
+
+class McpTestReportsBlocker implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Reports include the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
