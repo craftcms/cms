@@ -10,7 +10,7 @@
   import '@craftcms/ui/components/button/button';
   import {ButtonVariant, t, type BaseAction} from '@craftcms/ui';
   import {router} from '@inertiajs/vue3';
-  import {computed, shallowRef} from 'vue';
+  import {computed, shallowRef, useTemplateRef} from 'vue';
   import {run as runAction} from '@actions/Import/ImportPlansController';
   import type {ActionItemButton, FormAction} from '@/common/types';
   import UiPage from '@/pages/Ui.vue';
@@ -80,18 +80,25 @@
     });
   }
 
+  const uiPage = useTemplateRef('uiPage');
+  /** Whether the form has changes that a run wouldn't include, as it runs the plan as it's saved. */
+  const unsaved = computed(() => uiPage.value?.form.isDirty ?? false);
+
   /** Runs the plan as it's saved, beside the Save button that can save and run it. */
   const additionalButtons = computed<ActionItemButton[]>(() =>
     props.canTrigger
       ? [
           {
             label: t('Run plan'),
-            disabled: starting.value || running.value,
+            disabled: starting.value || running.value || unsaved.value,
+            disabledReason: unsaved.value
+              ? t('Save the plan before running it.')
+              : null,
             onClick: startRun,
             menu: [
               {
                 label: t('Run in the background'),
-                disabled: starting.value || running.value,
+                disabled: starting.value || running.value || unsaved.value,
                 action: {
                   type: 'http',
                   method: 'POST',
@@ -150,6 +157,7 @@
   />
 
   <UiPage
+    ref="uiPage"
     :ui="ui"
     :submit="submit"
     :content-max-width="false"
