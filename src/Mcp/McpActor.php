@@ -37,7 +37,7 @@ readonly class McpActor
      */
     public function hasFullAccess(): bool
     {
-        $user = $this->request->user('craft-mcp');
+        $user = $this->request->user();
         $token = is_object($user) && method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
 
         return ! $token instanceof ScopeAuthorizable || McpScope::Admin->isGrantedTo($token);
