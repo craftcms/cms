@@ -19,11 +19,12 @@ beforeEach(function () {
     $this->siteC = Site::factory()->create(['language' => 'nl']);
     Sites::refreshSites();
 
-    $entryType = EntryType::factory()->create();
+    // GraphQL type names come from these handles, so they can't use the factories' hyphenated slugs
+    $entryType = EntryType::factory()->create(['handle' => 'siteScopedArticle']);
     $this->section = Section::factory()
         ->withEntryTypes($entryType)
         ->withSites($this->siteB, $this->siteC)
-        ->create(['propagationMethod' => PropagationMethod::Custom]);
+        ->create(['handle' => 'siteScopedNews', 'propagationMethod' => PropagationMethod::Custom]);
     EntryTypes::refreshEntryTypes();
 
     foreach (range(1, 2) as $i) {
@@ -72,13 +73,20 @@ it('limits the language argument to the sites the schema can read', function (st
     'excludes a disallowed site with the same language' => ['["nl"]', ['primarySite', 'siteB'], ['siteB']],
     'no allowed site has the language' => ['["nl"]', ['primarySite'], []],
     'not only negates within allowed sites' => ['["not", "nl"]', ['primarySite', 'siteB'], ['primarySite']],
+    'not excludes a disallowed site that it would otherwise match' => ['["not", "en-US"]', ['primarySite', 'siteB'], ['siteB']],
     'every allowed site with the language' => ['["nl"]', ['primarySite', 'siteB', 'siteC'], ['siteB', 'siteC']],
 ]);
 
 it('limits localized under next to the sites the schema can read', function () {
-    $query = "{ entries(section: \"{$this->section->handle}\") { next { localized { siteHandle } } } }";
-    $localizedHandles = fn (array $data) => array_column($data['entries'][0]['next']['localized'], 'siteHandle');
+    $query = "{ entries(section: \"{$this->section->handle}\") { next { localized { siteHandle prev { siteHandle } next { siteHandle } } } } }";
+    $localized = fn (Site ...$sites) => ($this->query)($query, ...$sites)['entries'][0]['next']['localized'];
 
-    expect($localizedHandles(($this->query)($query, $this->primarySite, $this->siteB)))->toBe([$this->siteB->handle])
-        ->and($localizedHandles(($this->query)($query, $this->primarySite)))->toBe([]);
+    // Control: with every site in scope, the other two sites' copies come back
+    expect(array_column($localized($this->primarySite, $this->siteB, $this->siteC), 'siteHandle'))
+        ->toEqualCanonicalizing([$this->siteB->handle, $this->siteC->handle]);
+
+    // The excluded site's copy can't be reached through the allowed copy's prev/next either
+    expect($localized($this->primarySite, $this->siteB))->toBe([
+        ['siteHandle' => $this->siteB->handle, 'prev' => null, 'next' => null],
+    ])->and($localized($this->primarySite))->toBe([]);
 });

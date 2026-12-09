@@ -42,7 +42,7 @@ class Language extends ArgumentHandler
             }
         }
 
-        // If we're left with nothing, create a value that will hopefully net 0 results.
-        return $siteIds ?: [99999];
+        // An empty array matches no sites
+        return $siteIds;
     }
 }

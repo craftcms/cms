@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql\Types\Elements;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Gql;
@@ -80,9 +81,19 @@ class Element extends ObjectType
 
         if ($fieldName === 'localized') {
             // Only return the elements for sites the schema can read, whether they were eager-loaded or not
-            $allowedSiteIds = array_flip(array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites()));
+            $allowedSiteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+            $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
 
-            return Collection::make(parent::resolve($source, $arguments, $context, $resolveInfo))
+            // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
+            if ($localized instanceof ElementQueryInterface) {
+                return $localized
+                    ->siteId(array_values(array_diff($allowedSiteIds, [$source->siteId])))
+                    ->all();
+            }
+
+            $allowedSiteIds = array_flip($allowedSiteIds);
+
+            return Collection::make($localized)
                 ->filter(fn (BaseElementInterface $element) => isset($allowedSiteIds[$element->siteId]))
                 ->values()
                 ->all();
