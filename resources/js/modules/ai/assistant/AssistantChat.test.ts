@@ -1,4 +1,5 @@
 import {actionClient, ConfigService} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {uuid} from '@/common/craft/strings';
 import type {ActionMenuItemButton} from '@craftcms/ui/components/action-menu/action-menu.types';
 import {
@@ -62,10 +63,8 @@ vi.mock('@tanstack/ai-vue', async (importOriginal) => ({
 }));
 
 const flush = async () => {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 describe('AssistantChat', () => {

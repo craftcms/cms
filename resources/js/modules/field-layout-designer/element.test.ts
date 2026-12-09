@@ -37,8 +37,7 @@ it('names the width button by its width, describes it by the field it sizes, and
     'craft-slide-picker-button'
   ) as CraftSlidePickerButton;
   await button.updateComplete;
-  // The tooltip names the button once it has set up.
-  await new Promise((resolve) => setTimeout(resolve));
+  await button.shadowRoot!.querySelector('craft-tooltip')!.updateComplete;
   const invoker =
     button.shadowRoot!.querySelector<HTMLElement>('craft-button')!;
   const slider = button.shadowRoot!.querySelector<HTMLElement>(

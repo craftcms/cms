@@ -323,18 +323,21 @@ describe('ElementSelectorModal', () => {
     await nextTick();
 
     let refreshed = false;
-    stub.refresh.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) =>
-          setTimeout(() => {
-            refreshed = true;
-            resolve();
-          })
-        )
+    let complete!: () => void;
+    const completed = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    stub.refresh.mockImplementationOnce(() =>
+      completed.then(() => {
+        refreshed = true;
+      })
     );
 
     const index = modal().controller!.index!;
-    await index.refresh!();
+    const refreshing = index.refresh!();
+    expect(refreshed).toBe(false);
+    complete();
+    await refreshing;
     expect(refreshed).toBe(true);
 
     index.selectElements!([7]);
