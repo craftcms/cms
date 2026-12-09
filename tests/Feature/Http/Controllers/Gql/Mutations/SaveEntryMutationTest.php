@@ -197,6 +197,40 @@ GRAPHQL)
         ]);
 });
 
+it('saves a single’s own entry when its entry type is shared with another section', function () {
+    $fixture = createGraphqlMutationSectionFixture(
+        sectionName: 'Homepage',
+        sectionHandle: 'homepage',
+        entryTypeName: 'Page',
+        entryTypeHandle: 'page',
+        sectionType: SectionType::Single,
+    );
+    $channel = Section::factory()->withEntryTypes($fixture['entryType'])->create(['handle' => 'pages']);
+    Sections::refreshSections();
+
+    $singleEntry = createGraphqlMutationEntry($fixture['section'], $fixture['entryType'], 'Homepage', 'homepage');
+    $channelEntry = createGraphqlMutationEntry($channel, $fixture['entryType'], 'Other Page', 'other-page');
+
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<'GRAPHQL'
+mutation {
+  save_homepage_page_Entry(title: "Homepage Title") { id sectionHandle }
+}
+GRAPHQL)
+        ->assertOk()
+        ->assertExactJson([
+            'data' => [
+                'save_homepage_page_Entry' => [
+                    'id' => (string) $singleEntry->id,
+                    'sectionHandle' => 'homepage',
+                ],
+            ],
+        ]);
+
+    expect(Entry::find()->id($channelEntry->id)->one()->title)->toBe('Other Page');
+});
+
 it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree) {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Pages',
