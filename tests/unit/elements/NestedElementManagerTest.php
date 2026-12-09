@@ -203,7 +203,7 @@ class NestedElementManagerTest extends TestCase
 
         $nested = $this->_nestedEntries($owner);
         self::assertCount(2, $nested);
-        $added = array_values(array_filter($nested, fn(Entry $e) => $e->getFieldValue('nemText') === 'Added during resave'));
+        $added = array_values(array_filter($nested, fn(Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
         self::assertCount(1, $added);
 
         // And the new element's ownership row must actually exist in the DB (not just be

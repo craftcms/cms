@@ -146,7 +146,7 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {

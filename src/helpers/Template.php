@@ -184,8 +184,6 @@ class Template
     }
 
     /**
-     * Paginates a query.
-     *
      * @since 3.6.0
      */
     public static function paginateQuery(QueryInterface $query): array
@@ -503,7 +501,7 @@ class Template
     public static function contextWithoutTemplate(array $context): array
     {
         // Template check copied from twig_var_dump()
-        return array_filter($context, fn($value) => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
+        return array_filter($context, fn($value): bool => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
     }
 
     /**

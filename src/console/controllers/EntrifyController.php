@@ -290,7 +290,7 @@ class EntrifyController extends Controller
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn(array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn(array $config): bool => (
                 ($config['type'] ?? null) === Categories::class &&
                 ($config['settings']['source'] ?? null) === "group:$categoryGroup->uid"
             ));
@@ -460,7 +460,7 @@ class EntrifyController extends Controller
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn(array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn(array $config): bool => (
                 ($config['type'] ?? null) === Tags::class &&
                 ($config['settings']['source'] ?? null) === "taggroup:$tagGroup->uid"
             ));
@@ -697,7 +697,7 @@ class EntrifyController extends Controller
                 $what = $generalConfig->useEmailAsUsername ? 'email' : 'username or email';
                 $usernameOrEmail = $this->prompt("Enter the $what of the author that the entries should have:", [
                     'required' => true,
-                    'validator' => fn(string $value) => $usersService->getUserByUsernameOrEmail($value) !== null,
+                    'validator' => fn(string $value): bool => $usersService->getUserByUsernameOrEmail($value) !== null,
                     'error' => "Invalid $what.",
                 ]);
                 $this->_author = $usersService->getUserByUsernameOrEmail($usernameOrEmail);

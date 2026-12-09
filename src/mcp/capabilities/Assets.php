@@ -206,13 +206,10 @@ readonly class Assets
             $tempFolder = $selectionCondition ? $this->assets->getUserTemporaryUploadFolder($actor) : null;
             $staged = $tempFolder && $tempFolder->id !== $folder->id;
 
-            if ($staged) {
-                $filename = $this->assets->getNameReplacementInFolder($filename, $folder->id);
-            }
-
             // Like the control panel, stage files for fields with selection conditions in the user’s temporary
             // folder, so rejected files never reach the destination volume
             if ($staged) {
+                $filename = $this->assets->getNameReplacementInFolder($filename, $folder->id);
                 $asset->newFolderId = $tempFolder->id;
                 $asset->setVolumeId($tempFolder->volumeId);
                 $asset->title ??= \craft\helpers\Assets::filename2Title(pathinfo($filename, PATHINFO_FILENAME));

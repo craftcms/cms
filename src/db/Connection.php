@@ -318,7 +318,7 @@ class Connection extends \yii\db\Connection
             );
 
             // Sort them by file modified time descending (newest first).
-            usort($files, static fn($a, $b) => filemtime($b) <=> filemtime($a));
+            usort($files, static fn($a, $b): int => filemtime($b) <=> filemtime($a));
 
             if (count($files) >= $generalConfig->maxBackups) {
                 $backupsToDelete = array_slice($files, $generalConfig->maxBackups);

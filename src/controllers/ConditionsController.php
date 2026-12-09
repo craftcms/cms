@@ -82,7 +82,7 @@ class ConditionsController extends Controller
     {
         $ruleUid = $this->request->getRequiredBodyParam('uid');
         $conditionRules = Collection::make($this->_condition->getConditionRules())
-            ->filter(fn(ConditionRuleInterface $rule) => $rule->uid !== $ruleUid)
+            ->filter(fn(ConditionRuleInterface $rule): bool => $rule->uid !== $ruleUid)
             ->all();
         $this->_condition->setConditionRules($conditionRules);
         return $this->_condition->getBuilderInnerHtml(true);

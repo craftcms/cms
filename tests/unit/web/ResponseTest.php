@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\DateTimeHelper;
 use craft\test\TestCase;
@@ -23,9 +24,7 @@ class ResponseTest extends TestCase
 {
     public Response $response;
 
-    /**
-     * @dataProvider getContentTypeDataProvider
-     */
+    #[DataProvider('getContentTypeDataProvider')]
     public function testGetContentType(?string $expected, ?string $format = null, ?string $contentType = null): void
     {
         $this->response->format = $format ?? Response::FORMAT_RAW;
@@ -68,9 +67,7 @@ class ResponseTest extends TestCase
         self::assertSame(gmdate('D, d M Y H:i:s', $modifiedTime) . ' GMT', $this->response->getHeaders()->get('Last-Modified'));
     }
 
-    /**
-     * @dataProvider redirectDataProvider
-     */
+    #[DataProvider('redirectDataProvider')]
     public function testRedirect(string $expected, mixed $url): void
     {
         self::assertEquals($expected, $this->response->redirect($url)->headers->get('location'));

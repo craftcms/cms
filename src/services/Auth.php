@@ -347,14 +347,14 @@ class Auth extends Component
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = ArrayHelper::contains(
             $methods,
-            fn(AuthMethodInterface $method) => !$method instanceof RecoveryCodes && $method->isActive(),
+            fn(AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
             return $methods;
         }
 
-        return array_values(array_filter($methods, fn($method) => !$method instanceof RecoveryCodes));
+        return array_values(array_filter($methods, fn($method): bool => !$method instanceof RecoveryCodes));
     }
 
     /**
@@ -640,9 +640,6 @@ class Auth extends Component
         return true;
     }
 
-    /**
-     * Deletes a passkey.
-     */
     public function deletePasskey(User $user, string $uid): void
     {
         WebAuthnRecord::findOne(['userId' => $user->id, 'uid' => $uid])?->delete();

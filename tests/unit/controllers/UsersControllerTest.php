@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
 use craft\elements\User;
@@ -42,9 +43,7 @@ class UsersControllerTest extends TestCase
      */
     private array $groups = [];
 
-    /**
-     * @dataProvider publicRegistrationDataProvider
-     */
+    #[DataProvider('publicRegistrationDataProvider')]
     public function testPublicRegistration(
         bool $deactivateByDefault,
         bool $requireEmailVerification,
@@ -176,9 +175,7 @@ class UsersControllerTest extends TestCase
         self::assertSame([], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
     }
 
-    /**
-     * @dataProvider inactiveUserGroupsDataProvider
-     */
+    #[DataProvider('inactiveUserGroupsDataProvider')]
     public function testPublicRegistrationResetsInactiveUserGroups(bool $requireEmailVerification, bool $useDefaultGroup): void
     {
         $staffGroup = $this->createGroup('staff', ['accesscp']);
@@ -289,9 +286,7 @@ class UsersControllerTest extends TestCase
         self::assertFalse($permissions->doesUserHavePermission($existingUser->id, 'editusers'));
     }
 
-    /**
-     * @dataProvider suspendedInactiveUserDataProvider
-     */
+    #[DataProvider('suspendedInactiveUserDataProvider')]
     public function testPublicRegistrationIgnoresSuspendedInactiveUser(bool $requireEmailVerification): void
     {
         $this->setUserSettings([

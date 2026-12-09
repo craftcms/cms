@@ -23,7 +23,7 @@ class User extends InputObjectType
     {
         $typeName = 'UserCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => fn() => UserArguments::getArguments(),
         ]));

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\db\Table;
@@ -97,7 +98,7 @@ class ProjectConfigTest extends TestCase
         $external ??= static::$external;
 
         $mockConfig = [
-            'getExternalConfig' => fn() => new ReadOnlyProjectConfigData($external),
+            'getExternalConfig' => fn(): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
             'getInternalConfig' => new ReadOnlyProjectConfigData($internal),
             'persistInternalConfigValues' => null,
             'removeInternalConfigValuesByPaths' => null,
@@ -133,17 +134,15 @@ class ProjectConfigTest extends TestCase
 
     /**
      * @throws Exception
-     * @dataProvider getValueDataProvider
      */
+    #[DataProvider('getValueDataProvider')]
     public function testGettingValue(?string $path, bool $useExternal, mixed $expectedValue): void
     {
         $actualValue = $this->getProjectConfig()->get($path, $useExternal);
         self::assertSame($expectedValue, $actualValue);
     }
 
-    /**
-     * @dataProvider setValueDataProvider
-     */
+    #[DataProvider('setValueDataProvider')]
     public function testSettingValue(string $path, mixed $value): void
     {
         $projectConfig = $this->getProjectConfig();
@@ -275,7 +274,7 @@ class ProjectConfigTest extends TestCase
             'fields' => [$fieldUid => ['handle' => 'body']],
         ];
         $pc = $this->make(ProjectConfig::class, [
-            'getCurrentWorkingConfig' => function() use (&$config) {
+            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
                 return new ProjectConfigData($config);
             },
         ]);

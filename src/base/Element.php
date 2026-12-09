@@ -1115,7 +1115,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         $actions = Collection::make(static::defineActions($source));
 
         $hasActionType = fn(string $type) => $actions->contains(
-            fn($action) => (
+            fn($action): bool => (
                 $action === $type ||
                 $action instanceof $type ||
                 is_subclass_of($action, $type) ||
@@ -1697,11 +1697,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ],
             'id' => [
                 'label' => Craft::t('app', 'ID'),
-                'placeholder' => fn() => 4321,
+                'placeholder' => fn(): int => 4321,
             ],
             'uid' => [
                 'label' => Craft::t('app', 'UID'),
-                'placeholder' => fn() => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'placeholder' => fn(): string => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
             ],
         ];
 
@@ -1835,7 +1835,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 // filter out elements, if field is not part of its layout
                 // https://github.com/craftcms/cms/issues/12539
                 $fieldSourceElements = array_values(
-                    array_filter($sourceElements, function($sourceElement) use ($field) {
+                    array_filter($sourceElements, function($sourceElement) use ($field): bool {
                         $layoutField = $sourceElement->getFieldLayout()?->getFieldByHandle($field->handle);
                         return $layoutField && $layoutField->id === $field->id;
                     })
@@ -2496,6 +2496,12 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ElementInterface|false|null $_parent = null;
 
     /**
+     * @var int|null The site the parent was set or loaded for, which a clone propagating to another site doesn’t share
+     * @see getParent()
+     */
+    private ?int $_parentSiteId = null;
+
+    /**
      * @see hasNewParent()
      */
     private ?bool $_hasNewParent = null;
@@ -3014,7 +3020,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             $rules[] = [
                 ['slug'],
                 'required',
-                'when' => fn() => (bool)preg_match('/\bslug\b/', $this->getUriFormat() ?? ''),
+                'when' => fn(): bool => (bool)preg_match('/\bslug\b/', $this->getUriFormat() ?? ''),
                 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
             ];
             $rules[] = [['uri'], ElementUriValidator::class, 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE, self::SCENARIO_ESSENTIALS]];
@@ -4114,7 +4120,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 ]),
             ];
 
-            $view->registerJsWithVars(fn($id) => <<<JS
+            $view->registerJsWithVars(fn($id): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   btn.on('activate', () => {
@@ -4168,7 +4174,7 @@ JS, [
                 ])),
             ];
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.createElementEditor($elementType, $settings);
 });
@@ -4197,7 +4203,7 @@ JS, [
                 ];
 
                 $view = Craft::$app->getView();
-                $view->registerJsWithVars(fn($id, $elementInfo) => <<<JS
+                $view->registerJsWithVars(fn($id, $elementInfo): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.cp.copyElements([$elementInfo]);
@@ -4315,7 +4321,7 @@ JS, [
                     $ownerId,
                     $confirmationMessage,
                     $redirect,
-                ) => <<<JS
+                ): string => <<<JS
 $('#' + $id).on('activate', async () => {
   new Craft.ElementDeletionManager($elementType, [$elementId], {
     siteId: $siteId,
@@ -4585,7 +4591,7 @@ JS,
     public function setEnabledForSite(array|bool $enabledForSite): void
     {
         if (is_array($enabledForSite)) {
-            $this->_enabledForSite = array_map(fn($value) => (bool)$value, $enabledForSite);
+            $this->_enabledForSite = array_map(fn($value): bool => (bool)$value, $enabledForSite);
         } else {
             $this->_enabledForSite = $enabledForSite;
         }
@@ -4711,8 +4717,6 @@ JS,
     }
 
     /**
-     * Sets the parent ID.
-     *
      * @param int|int[]|string|false|null $parentId
      * @since 4.0.0
      */
@@ -4731,7 +4735,9 @@ JS,
      */
     public function getParent(): ?ElementInterface
     {
-        if (!isset($this->_parent)) {
+        if (!isset($this->_parent) || $this->_parentSiteId !== $this->siteId) {
+            $this->_parentSiteId = $this->siteId;
+
             if (isset($this->_parentId)) {
                 if ($this->_parentId === false) {
                     return null;
@@ -4745,6 +4751,14 @@ JS,
                         ->one() ?? false;
             } else {
                 $ancestors = $this->getAncestors(1);
+                // A clone propagating to another site keeps the ancestors eager-loaded for the original site
+                if (
+                    $ancestors instanceof ElementCollection &&
+                    $ancestors->isNotEmpty() &&
+                    $ancestors->first()->siteId !== $this->siteId
+                ) {
+                    $ancestors = $this->ancestors()->ancestorDist(1);
+                }
                 // Eager-loaded?
                 if ($ancestors instanceof ElementCollection) {
                     $this->_parent = $ancestors->first();
@@ -4777,6 +4791,7 @@ JS,
     public function setParent(?ElementInterface $parent): void
     {
         $this->_parent = $parent;
+        $this->_parentSiteId = $this->siteId;
 
         if ($parent) {
             $this->level = $parent->level + 1;
@@ -4858,7 +4873,7 @@ JS,
             if ($dist === null) {
                 return $ancestors;
             }
-            return $ancestors->filter(fn(ElementInterface $element) => $element->level >= $this->level - $dist);
+            return $ancestors->filter(fn(ElementInterface $element): bool => $element->level >= $this->level - $dist);
         }
 
         return $this->ancestors()->ancestorDist($dist);
@@ -4887,7 +4902,7 @@ JS,
             if ($dist === null) {
                 return $descendants;
             }
-            return $descendants->filter(fn(ElementInterface $element) => $element->level <= $this->level + $dist);
+            return $descendants->filter(fn(ElementInterface $element): bool => $element->level <= $this->level + $dist);
         }
 
         return $this->descendants()->descendantDist($dist);
@@ -4992,9 +5007,6 @@ JS,
     public function getTotalDescendants(): int
     {
         $descendants = $this->getDescendants();
-        if ($descendants instanceof ElementCollection) {
-            return $descendants->count();
-        }
         return $descendants->count();
     }
 
@@ -5732,6 +5744,7 @@ JS,
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->_currentRevision = $elements[0] ?? false;
@@ -6279,7 +6292,7 @@ JS,
 
         // get all field layouts for this element type sans the layout used by this element
         $fieldLayouts = Collection::make(Craft::$app->getFields()->getLayoutsByType(static::class))
-            ->filter(fn($fieldLayout) => $fieldLayout->uid !== $currentLayout?->uid);
+            ->filter(fn($fieldLayout): bool => $fieldLayout->uid !== $currentLayout?->uid);
 
         if ($fieldLayouts->isEmpty()) {
             return null;
@@ -6479,7 +6492,7 @@ JS,
         $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site) => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
 
         if (count($supportedSites) > 1) {
             $expandStatusBtn = (count($propEditableSiteIds) > 1 || $addlEditableSites)
@@ -6565,7 +6578,7 @@ JS,
         $supportedSites = Collection::make(ElementHelper::supportedSitesForElement($this, true));
         $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
         // Only list the sites the user can edit
-        $propSites = $supportedSites->filter(fn(array $site) => (
+        $propSites = $supportedSites->filter(fn(array $site): bool => (
             $site['propagate'] &&
             in_array($site['siteId'], $allEditableSiteIds)
         ));
@@ -6573,13 +6586,16 @@ JS,
         // Include status toggles for each site, if the element type has per-site statuses
         $withStatuses = static::hasStatuses() && $this->showStatusField();
         $siteStatuses = $withStatuses ? ElementHelper::siteStatusesForElement($this, true) : [];
+        $siteStatus = fn(Site $site) => $site->id === $this->siteId
+            ? $this->enabled && $this->getEnabledForSite()
+            : ($siteStatuses[$site->id] ?? false);
 
         $sitesService = Craft::$app->getSites();
         $cpEditUrl = $this->getCpEditUrl();
         $sites = $propSites
             ->map(fn(array $site) => $sitesService->getSiteById($site['siteId'], true))
             ->filter();
-        [$currentSites, $otherSites] = $sites->partition(fn(Site $site) => $site->id === $this->siteId);
+        [$currentSites, $otherSites] = $sites->partition(fn(Site $site): bool => $site->id === $this->siteId);
 
         // If there are more than 10 sites, list the other sites within a disclosure
         $idPrefix = sprintf('element-sites-%s', StringHelper::randomString(10));
@@ -6609,9 +6625,7 @@ JS,
                 ? Html::tag('div', Cp::lightswitchHtml([
                     'id' => "$idPrefix-$site->id-status",
                     'name' => "enabledForSite[$site->id]",
-                    'on' => $site->id === $this->siteId
-                        ? $this->enabled && $this->getEnabledForSite()
-                        : ($siteStatuses[$site->id] ?? false),
+                    'on' => $siteStatus($site),
                     'labelledBy' => "$idPrefix-$site->id-name",
                     'small' => true,
                 ]), [
@@ -6639,7 +6653,7 @@ JS,
                 'class' => ['toggle', 'element-sites-toggle'],
                 'aria' => [
                     'expanded' => 'false',
-                    'controls' => $otherSites->map(fn(Site $site) => "$idPrefix-$site->id")->implode(' '),
+                    'controls' => $otherSites->map(fn(Site $site): string => "$idPrefix-$site->id")->implode(' '),
                 ],
             ]), [
                 'class' => 'heading',
@@ -6650,8 +6664,38 @@ JS,
 
         $siteFields .= $otherSites->map($siteField)->implode('');
 
-        return Html::beginTag('fieldset') .
+        // Let authors enable or disable the element for all of its sites at once
+        // (hidden until there are 2+ sites, which ElementEditor.js keeps up to date as sites are added)
+        $statusActions = '';
+        if ($withStatuses) {
+            $statuses = $sites->map($siteStatus);
+            $statusActions = Html::tag('div', Cp::disclosureMenu([
+                [
+                    'label' => Craft::t('app', 'Enable for all sites'),
+                    'disabled' => !$statuses->contains(false),
+                    'attributes' => ['data' => ['site-statuses' => 'on']],
+                ],
+                [
+                    'label' => Craft::t('app', 'Disable for all sites'),
+                    'disabled' => !$statuses->contains(true),
+                    'attributes' => ['data' => ['site-statuses' => 'off']],
+                ],
+            ], [
+                'hiddenLabel' => Craft::t('app', 'Actions'),
+                'buttonAttributes' => [
+                    'class' => ['action-btn', 'small'],
+                ],
+            ]), [
+                'class' => array_filter([
+                    'element-sites-status-actions',
+                    $sites->count() < 2 ? 'hidden' : null,
+                ]),
+            ]);
+        }
+
+        return Html::beginTag('fieldset', ['class' => 'element-sites-fieldset']) .
             Html::tag('legend', Craft::t('app', 'Sites'), ['class' => 'h6']) .
+            $statusActions .
             Html::tag('div', $siteFields, [
                 'class' => ['meta', 'element-sites-pane'],
                 'data' => ['statuses' => $withStatuses],
@@ -7241,7 +7285,7 @@ JS,
     {
         try {
             $fieldLayout = $this->getFieldLayout();
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             return [];
         }
 

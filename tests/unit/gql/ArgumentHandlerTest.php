@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
@@ -36,9 +37,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider integrationTestDataProvider
      * @throws Exception
      */
+    #[DataProvider('integrationTestDataProvider')]
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
     {
         $gql = Craft::$app->getGql();
@@ -89,9 +90,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
-     * @dataProvider relationArgumentHandlerProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
     {
         $argumentManager = new ArgumentManager();
@@ -105,6 +106,32 @@ class ArgumentHandlerTest extends TestCase
         $arguments = $argumentManager->prepareArguments($arguments);
 
         self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+    }
+
+    /**
+     * Test whether each relation criterion keeps its own `relatedViaField` value.
+     */
+    public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            'relatedToEntries' => [
+                ['id' => 3, 'relatedViaField' => ['fieldA']],
+                ['id' => 4],
+                ['id' => 5, 'relatedViaField' => ['fieldC']],
+            ],
+        ]);
+
+        self::assertSame([
+            'and',
+            ['element' => [3], 'field' => ['fieldA']],
+            ['element' => [4]],
+            ['element' => [5], 'field' => ['fieldC']],
+        ], $arguments['relatedTo']);
     }
 
     public function relationArgumentHandlerProvider(): array

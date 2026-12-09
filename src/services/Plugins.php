@@ -1206,8 +1206,6 @@ class Plugins extends Component
     }
 
     /**
-     * Normalizes a plugin license key.
-     *
      * @throws InvalidLicenseKeyException
      */
     public function normalizePluginLicenseKey(?string $licenseKey = null): ?string

@@ -260,8 +260,6 @@ class Routes extends Component
     }
 
     /**
-     * Updates the route order.
-     *
      * @param array $routeUids An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void

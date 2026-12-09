@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\DateTimeHelper;
@@ -37,9 +38,7 @@ class DateTimeHelperTest extends TestCase
 
     protected DateTimeZone $asiaTokyoTimezone;
 
-    /**
-     * @dataProvider constantsDataProvider
-     */
+    #[DataProvider('constantsDataProvider')]
     public function testConstants(int $expected, int $actual): void
     {
         self::assertSame($expected, $actual);
@@ -255,9 +254,9 @@ class DateTimeHelperTest extends TestCase
      *
      * toDateTime must start the DateTime from Asia/Tokyo instead of UTC(The default starting point) and then convert it to the system timezone.
      *
-     * @dataProvider formatsWithTimezoneDataProvider
      * @throws Exception
      */
+    #[DataProvider('formatsWithTimezoneDataProvider')]
     public function testUtcIgnorance(mixed $value, callable $expectedResult): void
     {
         $expectedResult = $expectedResult();
@@ -276,9 +275,9 @@ class DateTimeHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider toDateTimeDataProvider
      * @throws Exception
      */
+    #[DataProvider('toDateTimeDataProvider')]
     public function testToDateTime(callable|DateTime|false $expected, mixed $value): void
     {
         if (is_callable($expected)) {
@@ -302,9 +301,9 @@ class DateTimeHelperTest extends TestCase
     /**
      * Test that if we set the $setToSystemTimezone value to false that toDateTime creates a tz in UTC.
      *
-     * @dataProvider simpleDateTimeFormatsDataProvider
      * @throws Exception
      */
+    #[DataProvider('simpleDateTimeFormatsDataProvider')]
     public function testUtcDefault(mixed $value): void
     {
         $toDateTime = DateTimeHelper::toDateTime($value, false, false);
@@ -314,9 +313,9 @@ class DateTimeHelperTest extends TestCase
     /**
      * Test that dateTime is created with the passed in timezone IF $setSystemTimezone is set to false.
      *
-     * @dataProvider toDateTimeWithTzFormatsDataProvider
      * @throws Exception
      */
+    #[DataProvider('toDateTimeWithTzFormatsDataProvider')]
     public function testToDateTimeRespectsTz(mixed $value, DateTime $expectedResult, DateTimeZone $expectedTimezone): void
     {
         $toDateTime = DateTimeHelper::toDateTime($value, false, false);
@@ -328,9 +327,9 @@ class DateTimeHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider toDateTimeFormatsDataProvider
      * @throws Exception
      */
+    #[DataProvider('toDateTimeFormatsDataProvider')]
     public function testToDateTimeCreation(mixed $value, callable $expectedResult, ?string $closureParam = null): void
     {
         $expectedResult = $closureParam ? $expectedResult($closureParam) : $expectedResult();
@@ -355,18 +354,16 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($comparable->format('Y-m-d H:i:s'), $dt->format('Y-m-d H:i:s'));
     }
 
-    /**
-     * @dataProvider normalizeTimeZoneDataProvider
-     */
+    #[DataProvider('normalizeTimeZoneDataProvider')]
     public function testNormalizeTimeZone(string|false $expected, string $timeZone): void
     {
         self::assertSame($expected, DateTimeHelper::normalizeTimeZone($timeZone));
     }
 
     /**
-     * @dataProvider timeZoneAbbreviationProvider
      * @param DateTime|null $date
      */
+    #[DataProvider('timeZoneAbbreviationProvider')]
     public function testTimeZoneAbbreviation(
         string|false $expected,
         string|DateTimeZone $timeZone,
@@ -381,18 +378,16 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($expected, DateTimeHelper::timeZoneAbbreviation($timeZone, $date));
     }
 
-    /**
-     * @dataProvider isIsIso8601DataProvider
-     */
+    #[DataProvider('isIsIso8601DataProvider')]
     public function testIsIso8601(bool $expected, mixed $value): void
     {
         self::assertSame($expected, DateTimeHelper::isIso8601($value));
     }
 
     /**
-     * @dataProvider humanDurationDataProvider
      * @throws Exception
      */
+    #[DataProvider('humanDurationDataProvider')]
     public function testHumanDuration(
         string $expected,
         string|int $duration,
@@ -402,17 +397,13 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($expected, DateTimeHelper::humanDuration($duration, $showSeconds, $language));
     }
 
-    /**
-     * @dataProvider relativeTimeStatementDataProvider
-     */
+    #[DataProvider('relativeTimeStatementDataProvider')]
     public function testRelativeTimeStatement(string $expected, int $number, string $unit): void
     {
         self::assertSame($expected, DateTimeHelper::relativeTimeStatement($number, $unit));
     }
 
-    /**
-     * @dataProvider relativeTimeToSecondsDataProvider
-     */
+    #[DataProvider('relativeTimeToSecondsDataProvider')]
     public function testRelativeTimeToSeconds(int $expected, int $number, string $unit): void
     {
         // account for DST changes
@@ -524,18 +515,14 @@ class DateTimeHelperTest extends TestCase
         self::assertFalse(DateTimeHelper::isThisMonth($dateTime));
     }
 
-    /**
-     * @dataProvider toDateIntervalDataProvider
-     */
+    #[DataProvider('toDateIntervalDataProvider')]
     public function testToDateInterval(int $result, int $input): void
     {
         $interval = DateTimeHelper::toDateInterval($input);
         self::assertSame($result, DateTimeHelper::intervalToSeconds($interval));
     }
 
-    /**
-     * @dataProvider secondsToIntervalDataProvider
-     */
+    #[DataProvider('secondsToIntervalDataProvider')]
     public function testSecondsToInterval(int $shortResult, int $longResult, int $input): void
     {
         $interval = DateTimeHelper::secondsToInterval($input);
@@ -544,9 +531,9 @@ class DateTimeHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider intervalToSecondsDataProvider
      * @throws Exception
      */
+    #[DataProvider('intervalToSecondsDataProvider')]
     public function testIntervalToSeconds(int $expected, string $duration): void
     {
         $dateInterval = new DateInterval($duration);
@@ -557,33 +544,25 @@ class DateTimeHelperTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider toIso8601DataProvider
-     */
+    #[DataProvider('toIso8601DataProvider')]
     public function testToIso8601(string|false $expected, mixed $date): void
     {
         self::assertSame($expected, DateTimeHelper::toIso8601($date));
     }
 
-    /**
-     * @dataProvider isValidTimeStampDataProvider
-     */
+    #[DataProvider('isValidTimeStampDataProvider')]
     public function testIsValidTimeStamp(bool $expected, mixed $timestamp): void
     {
         self::assertSame($expected, DateTimeHelper::isValidTimeStamp($timestamp));
     }
 
-    /**
-     * @dataProvider isInvalidIntervalStringDataProvider
-     */
+    #[DataProvider('isInvalidIntervalStringDataProvider')]
     public function testIsValidIntervalString(bool $expected, string $intervalString): void
     {
         self::assertSame($expected, DateTimeHelper::isValidIntervalString($intervalString));
     }
 
-    /**
-     * @dataProvider timeToSecondsDataProvider
-     */
+    #[DataProvider('timeToSecondsDataProvider')]
     public function testTimeToSeconds(?int $expected, int|string|DateTimeInterface|null $time): void
     {
         self::assertSame($expected, DateTimeHelper::timeToSeconds($time));
@@ -610,7 +589,7 @@ class DateTimeHelperTest extends TestCase
         return [
             'timestamp' => [new DateTime('@1625575906'), 1625575906],
             'now' => [
-                fn() => new DateTime(),
+                fn(): DateTime => new DateTime(),
                 'now',
             ],
             'no-params' => [false, ['date' => '', 'time' => '']],
@@ -619,16 +598,16 @@ class DateTimeHelperTest extends TestCase
             'empty-string' => [false, ''],
             'empty-array' => [false, []],
             'year' => [
-                fn() => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
+                fn(): DateTime => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
                 '2021',
             ],
             'datetime-with-timezone' => [
-                fn() => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
+                fn(): DateTime => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
                 ['datetime' => '2021-09-01T12:00', 'timezone' => 'Europe/Berlin'],
             ],
             'datetime-immutable' => [
-                fn() => new DateTime('@1625575906'),
-                fn() => new DateTimeImmutable('@1625575906'),
+                fn(): DateTime => new DateTime('@1625575906'),
+                fn(): DateTimeImmutable => new DateTimeImmutable('@1625575906'),
             ],
             'other-locale' => [
                 new DateTime('2023-09-26 00:00:00', new DateTimeZone('UTC')),
@@ -702,7 +681,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function toDateTimeWithTzFormatsDataProvider(): array
     {
-        $basicDateTimeCreator = function($timezone) {
+        $basicDateTimeCreator = function($timezone): DateTime {
             $tz = new DateTimezone($timezone);
             return new DateTime('2018-08-09 20:00:00', $tz);
         };

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\FileHelper;
@@ -18,34 +19,26 @@ use yii\base\InvalidArgumentException;
 
 class ProjectConfigHelperTest extends TestCase
 {
-    /**
-     * @dataProvider packedUnpackedDataProvider
-     */
+    #[DataProvider('packedUnpackedDataProvider')]
     public function testAssociativeArrayConfigTransforms(array $unpackedData, array $packedData): void
     {
         self::assertSame($packedData, ProjectConfigHelper::packAssociativeArrays($unpackedData));
         self::assertSame($unpackedData, ProjectConfigHelper::unpackAssociativeArrays($packedData));
     }
 
-    /**
-     * @dataProvider cleanupConfigDataProvider
-     */
+    #[DataProvider('cleanupConfigDataProvider')]
     public function testCleanupConfig(array $inputData, array $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::cleanupConfig($inputData));
     }
 
-    /**
-     * @dataProvider splitIntoComponentsProvider
-     */
+    #[DataProvider('splitIntoComponentsProvider')]
     public function testSplitIntoComponents(array $inputData, array $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::splitConfigIntoComponents($inputData));
     }
 
-    /**
-     * @dataProvider touchDataProvider
-     */
+    #[DataProvider('touchDataProvider')]
     public function testTouch(string $input, string $expected): void
     {
         // Make sure they both end in a newline
@@ -72,19 +65,16 @@ class ProjectConfigHelperTest extends TestCase
         rename($backup, $path);
     }
 
-    /**
-     * @dataProvider encodeTestDataProvider
-     */
+    #[DataProvider('encodeTestDataProvider')]
     public function testEncodeData(mixed $incomingData, string $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::encodeValueAsString($incomingData));
     }
 
     /**
-     * @dataProvider pathSegmentsDataProvider
-     *
      * @param string[]|false $expected
      */
+    #[DataProvider('pathSegmentsDataProvider')]
     public function testPathSegments(array|false$expected, string $path): void
     {
         if ($expected === false) {
@@ -95,9 +85,7 @@ class ProjectConfigHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider lastPathSegmentDataProvider
-     */
+    #[DataProvider('lastPathSegmentDataProvider')]
     public function testLastPathSegment(string|false $expected, string $path): void
     {
         if ($expected === false) {
@@ -108,9 +96,7 @@ class ProjectConfigHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider pathWithoutLastSegmentDataProvider
-     */
+    #[DataProvider('pathWithoutLastSegmentDataProvider')]
     public function testPathWithoutLastSegment(string|null|false $expected, string $path): void
     {
         if ($expected === false) {
@@ -244,7 +230,7 @@ class ProjectConfigHelperTest extends TestCase
         ];
     }
 
-    public function splitIntoComponentsProvider(): array
+    public static function splitIntoComponentsProvider(): array
     {
         return [
             [

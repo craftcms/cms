@@ -63,7 +63,7 @@ class ResaveController extends Controller
     {
         // empty
         if ($to === ':empty:') {
-            return fn() => '';
+            return fn(): string => '';
         }
 
         // object template
@@ -492,7 +492,7 @@ class ResaveController extends Controller
     {
         $criteria = [];
         if (isset($this->ownerId)) {
-            $criteria['ownerId'] = array_map(fn(string $id) => (int)$id, explode(',', (string)$this->ownerId));
+            $criteria['ownerId'] = array_map(fn(string $id): int => (int)$id, explode(',', (string)$this->ownerId));
         }
         if (isset($this->countryCode)) {
             $criteria['countryCode'] = explode(',', (string)$this->countryCode);
@@ -582,7 +582,7 @@ class ResaveController extends Controller
             $criteria['field'] = explode(',', $this->field);
         }
         if (isset($this->ownerId)) {
-            $criteria['ownerId'] = array_map(fn(string $id) => (int)$id, explode(',', (string)$this->ownerId));
+            $criteria['ownerId'] = array_map(fn(string $id): int => (int)$id, explode(',', (string)$this->ownerId));
         }
         if (isset($this->type)) {
             $criteria['type'] = explode(',', $this->type);
@@ -821,7 +821,7 @@ class ResaveController extends Controller
                                 );
                             }
 
-                            $fields = array_filter($fields, fn(?FieldInterface $field) => $field instanceof DefaultableFieldInterface);
+                            $fields = array_filter($fields, fn(?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
                             foreach ($fields as $field) {
                                 $set = true;

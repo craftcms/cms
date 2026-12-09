@@ -37,7 +37,7 @@ class ElementSelectorModalsController extends BaseElementsController
             if ($condition) {
                 /** @var StatusConditionRule|null $statusRule */
                 $statusRule = Collection::make($condition->getConditionRules())
-                    ->firstWhere(fn($rule) => $rule instanceof StatusConditionRule);
+                    ->firstWhere(fn($rule): bool => $rule instanceof StatusConditionRule);
 
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();

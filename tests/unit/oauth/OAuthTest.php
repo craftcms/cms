@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\oauth;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\config\OAuthConfig;
@@ -289,9 +290,7 @@ class OAuthTest extends TestCase
         self::assertSame(['api:read'], $this->tokenScopes($fresh['access_token']));
     }
 
-    /**
-     * @dataProvider accessLevelProvider
-     */
+    #[DataProvider('accessLevelProvider')]
     public function testChosenAccessLevelIsGranted(bool $admin, ?string $level, array $expected): void
     {
         $this->app->identity->admin = $admin;

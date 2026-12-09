@@ -23,6 +23,7 @@
 
 ### Control Panel
 
+- Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
 - Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Filesystems can no longer be deleted from the control panel while a volume uses them. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Plugins can now show deletion blockers for any configuration deleted in the control panel. ([#21104](https://github.com/craftcms/cms/pull/21104))
@@ -70,8 +71,8 @@
 - Added `craft\elements\deletionblockers\EntryTypeUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\FieldUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\FilesystemUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
-- Added `craft\elements\deletionblockers\RelationDeletionBlocker::getSourceElementType()`. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Added `craft\queue\jobs\ReplaceRelations::create()`. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
 - Added `craft\elements\deletionblockers\ResolvableDeletionBlockerInterface`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\SiteSectionsBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\elements\deletionblockers\SourceUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
@@ -107,9 +108,10 @@
 - Added `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\configuration\ConfigurationTypeRegistry`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\mcp\elements\BaseElementAdapter::savedDraftResult()` and `saveExistingDraft()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
-- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `handle()`, `lookupParameters()`, `releaseLock()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `deletionSubject()`, `fieldLayoutElementTypes()`, `handle()`, `lookupParameters()`, `releaseLock()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228), [#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
 - Added `craft\mcp\events\RegisteringConfigurationTypes`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `craft\services\Mcp::getConfigurationTypeRegistry()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- `craft\elements\deletionblockers\RelationDeletionBlocker` now implements `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
 - Deprecated `craft\models\CraftSupport`, `craft\web\assets\craftsupport\CraftSupportAsset`, and the `dashboard/send-support-request` action. ([#21368](https://github.com/craftcms/cms/pull/21368))

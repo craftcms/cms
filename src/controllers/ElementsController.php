@@ -322,7 +322,7 @@ class ElementsController extends Controller
         $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site) => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
         $canEditMultipleSites = count($propEditableSiteIds) > 1 || $addlEditableSites;
 
         // Permissions
@@ -404,7 +404,7 @@ class ElementsController extends Controller
             ->docTitle($docTitle)
             ->title($title)
             ->site($element::isLocalized() ? $element->getSite() : null)
-            ->selectableSites(array_map(fn(int $siteId) => [
+            ->selectableSites(array_map(fn(int $siteId): array => [
                 'site' => $sitesService->getSiteById($siteId),
                 'status' => isset($enabledSiteIds[$siteId]) ? 'enabled' : 'disabled',
             ], $propEditableSiteIds))
@@ -447,7 +447,7 @@ class ElementsController extends Controller
                     $containerId,
                     fn(?FieldLayoutForm $form) => $this->_editorContent($element, $canSave, $form),
                     fn(?FieldLayoutForm $form) => $this->_editorSidebar($element, $mergeCanonicalChanges, $canSave),
-                    fn(?FieldLayoutForm $form) => [
+                    fn(?FieldLayoutForm $form): array => [
                         'additionalSites' => $addlEditableSites,
                         'canCreateDrafts' => $canCreateDrafts,
                         'canEditMultipleSites' => $canEditMultipleSites,
@@ -559,7 +559,7 @@ class ElementsController extends Controller
             $revisionId,
             $siteId,
             $redirectUrl,
-        ) => <<<JS
+        ): string => <<<JS
 (() => {
   const preview = new Craft.Preview({
     elementType: $elementType,
@@ -833,7 +833,7 @@ JS, [
         // if we're viewing a revision, make sure it's in the list
         if (
             $element->getIsRevision() &&
-            !ArrayHelper::contains($revisions, fn(ElementInterface $revision) => $revision->id === $element->id)
+            !ArrayHelper::contains($revisions, fn(ElementInterface $revision): bool => $revision->id === $element->id)
         ) {
             $revisions[] = $element;
         }
@@ -890,7 +890,7 @@ JS, [
             $items[] = [
                 'heading' => Craft::t('app', 'Drafts'),
                 'listAttributes' => ['class' => ['revision-group-drafts']],
-                'items' => array_map(function($draft) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => array_map(function($draft) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     /** @var ElementInterface&DraftBehavior $draft */
                     $creator = $draft->getCreator();
                     $timestamp = $formatter->asTimestamp($draft->dateUpdated, Locale::LENGTH_SHORT, true);
@@ -921,7 +921,7 @@ JS, [
             $items[] = [
                 'heading' => Craft::t('app', 'Recent Revisions'),
                 'listAttributes' => ['class' => ['revision-group-revisions']],
-                'items' => array_map(function($revision) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => array_map(function($revision) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     /** @var ElementInterface&RevisionBehavior $revision */
                     $creator = $revision->getCreator();
                     $timestamp = $formatter->asTimestamp($revision->dateCreated, Locale::LENGTH_SHORT, true);
@@ -1076,7 +1076,7 @@ JS, [
         callable $contentFn,
         callable $sidebarFn,
         callable $jsSettingsFn,
-    ) {
+    ): void {
         $fieldLayout = $element->getFieldLayout();
         $form = $fieldLayout?->createForm($element, !$canSave, [
             'registerDeltas' => true,
@@ -1132,13 +1132,13 @@ JS, [
         $settings = $jsSettingsFn($form);
 
         if ($this->_isSlideout()) {
-            $this->view->registerJsWithVars(fn($settings) => <<<JS
+            $this->view->registerJsWithVars(fn($settings): string => <<<JS
 $('#$containerId').data('elementEditorSettings', $settings);
 JS, [
                 $settings,
             ]);
         } else {
-            $this->view->registerJsWithVars(fn($settings) => <<<JS
+            $this->view->registerJsWithVars(fn($settings): string => <<<JS
 new Craft.ElementEditor($('#$containerId'), $settings);
 JS, [
                 $settings,
@@ -1318,7 +1318,7 @@ JS, [
 
         return array_filter(
             $element->getActionMenuItems(),
-            function(array $item) use ($hideViewAction) {
+            function(array $item) use ($hideViewAction): bool {
                 // filter out "Edit" item - no point showing edit action on the edit page,
                 if (str_starts_with($item['id'] ?? '', 'action-edit-')) {
                     return false;
@@ -2553,7 +2553,7 @@ JS, [
         $elementsService->trackActivity($element, ElementActivity::TYPE_VIEW, $currentUser);
 
         return $this->asJson([
-            'activity' => array_map(function(ElementActivity $record) use ($element) {
+            'activity' => array_map(function(ElementActivity $record) use ($element): array {
                 $recordIsCanonical = $record->element->getIsCanonical() || $record->element->isProvisionalDraft;
                 $recordIsCanonicalAndPublished = $recordIsCanonical && !$record->element->getIsUnpublishedDraft();
                 $isSameOrUpstream = $element->id === $record->element->id || $recordIsCanonical;

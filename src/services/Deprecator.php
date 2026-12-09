@@ -229,9 +229,6 @@ class Deprecator extends Component
         return (bool)$affectedRows;
     }
 
-    /**
-     * Deletes all logs.
-     */
     public function deleteAllLogs(): bool
     {
         $affectedRows = Db::delete(Table::DEPRECATIONERRORS);

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\StringHelper;
@@ -26,9 +27,7 @@ class RoutesTest extends TestCase
 {
     protected Routes $routes;
 
-    /**
-     * @dataProvider saveRouteDataProvider
-     */
+    #[DataProvider('saveRouteDataProvider')]
     public function testSaveRoute(array $expected, array $uriParts, string $template, ?string $siteUid = null, ?string $routeUid = null): void
     {
         $uid = $this->routes->saveRoute($uriParts, $template, $siteUid, $routeUid);

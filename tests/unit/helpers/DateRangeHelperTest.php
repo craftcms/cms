@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\DateRange;
 use craft\helpers\DateTimeHelper;
@@ -37,8 +38,8 @@ class DateRangeHelperTest extends TestCase
      * @phpstan-param DateRange::TYPE_* $rangeType
      * @phpstan-param callable():DateTime $expectedStartDate
      * @phpstan-param callable():DateTime $expectedEndDate
-     * @dataProvider dateRangeByTypeDataProvider
      */
+    #[DataProvider('dateRangeByTypeDataProvider')]
     public function testDateRangeByType(string $rangeType, callable $expectedStartDate, callable $expectedEndDate): void
     {
         [$startDate, $endDate] = DateRange::dateRangeByType($rangeType);
@@ -92,9 +93,7 @@ class DateRangeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getDateIntervalByTimePeriodDataProvider
-     */
+    #[DataProvider('getDateIntervalByTimePeriodDataProvider')]
     public function testGetDateIntervalByTimePeriod(DateInterval $expected, float|int $length, string $periodType): void
     {
         $now = DateTimeHelper::now();

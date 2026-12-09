@@ -77,7 +77,7 @@ abstract class BaseTextLinkType extends BaseLinkType
         ], $this->inputAttributes());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 (() => {
   new Craft.LinkInput('#' + $id, $settings);
 })();

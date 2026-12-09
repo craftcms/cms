@@ -912,7 +912,7 @@ abstract class BaseField extends FieldLayoutElement
 
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id, $promptLabel, $attribute) => <<<JS
+        $view->registerJsWithVars(fn($id, $promptLabel, $attribute): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.ui.createCopyTextPrompt({

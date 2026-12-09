@@ -3,17 +3,31 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\elements\Asset;
+use craft\elements\conditions\assets\AssetCondition;
+use craft\elements\deletionblockers\DeletionBlockerInterface;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\events\DefineDeletionBlockersEvent;
+use craft\events\RegisterDeletionSubjectTypesEvent;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\Assets as AssetsField;
+use craft\fields\conditions\TextFieldConditionRule;
+use craft\fields\PlainText;
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\enums\ConfigurationOperation;
 use craft\mcp\enums\ConfigurationType;
 use craft\mcp\events\RegisteringConfigurationTypes;
 use craft\mcp\schema\ConfigurationSchema;
+use craft\mcp\schema\FieldLayoutConfig;
 use craft\mcp\ServerFactory;
+use craft\services\DeletionBlockers;
 use craft\test\TestCase;
+use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
 use Mcp\Server\Transport\StdioTransport;
+use yii\base\BaseObject;
 use yii\base\Event;
 
 /** Exercises a plugin configuration type, stored outside project config, through the configuration tools. */
@@ -30,6 +44,8 @@ class ConfigurationTypesTest extends TestCase
         Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event): void {
             $event->types[] = new McpTestNotesType();
             $event->types[] = new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []);
+            $event->types[] = new McpTestNotesType('test-blocked-notes', subjectType: 'test-note');
+            $event->types[] = new McpTestNotesType('test-forms', McpTestForms::class, 'form', 'forms', [], layoutElementTypes: ['fieldLayout' => Entry::class, 'submissionFieldLayout' => Asset::class]);
         });
     }
 
@@ -114,6 +130,66 @@ class ConfigurationTypesTest extends TestCase
         self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the delete.');
     }
 
+    public function testPluginTypesReturnTheirSubjectsBlockers(): void
+    {
+        McpTestNotes::$notes[1]['returns'] = ['uid' => 'returns', 'storeId' => 1, 'name' => 'Returns'];
+        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event): void {
+            $event->types['test-note'] = ['find' => fn(string $uid) => McpTestNotes::$notes[1][$uid] ?? null];
+        };
+        $defineHandler = function(DefineDeletionBlockersEvent $event): void {
+            if ($event->type === 'test-note' && $event->subject['uid'] === 'returns') {
+                $event->blockers[] = new McpTestNoteBlocker();
+            }
+        };
+        Event::on(DeletionBlockers::class, DeletionBlockers::EVENT_REGISTER_SUBJECT_TYPES, $registerHandler);
+        Event::on(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $defineHandler);
+        $arguments = ['type' => 'test-blocked-notes', 'scope' => ['storeId' => 1], 'identifier' => ['uid' => 'returns']];
+
+        try {
+            $refused = $this->callTool('configuration_delete', $arguments)['structuredContent'];
+            self::assertSame([['summary' => 'Orders use the note.']], $refused['blockers']);
+            self::assertFalse($refused['deleted']);
+            self::assertArrayHasKey('returns', McpTestNotes::$notes[1]);
+
+            $deleted = $this->callTool('configuration_delete', [...$arguments, 'acknowledgement' => $refused['acknowledgement']]);
+            self::assertSame(['type' => 'test-blocked-notes', 'deleted' => true], $deleted['structuredContent'], json_encode($deleted));
+            self::assertSame([], McpTestNotes::$notes[1]);
+        } finally {
+            Event::off(DeletionBlockers::class, DeletionBlockers::EVENT_REGISTER_SUBJECT_TYPES, $registerHandler);
+            Event::off(DeletionBlockers::class, DeletionBlockers::EVENT_DEFINE_BLOCKERS, $defineHandler);
+        }
+    }
+
+    public function testPluginTypesWarnAboutConditionsForFieldsTheirLayoutsRemove(): void
+    {
+        $summary = new PlainText(['name' => 'Form Summary', 'handle' => 'formSummary']);
+        self::assertTrue(Craft::$app->getFields()->saveField($summary), json_encode($summary->getErrors()));
+        $layout = Craft::$app->getFields()->createLayout(['type' => Asset::class, 'tabs' => [
+            ['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $summary->uid]]],
+        ]]);
+        self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
+        McpTestForms::$submissionLayoutId = $layout->id;
+        $related = new AssetsField(['name' => 'Form Related', 'handle' => 'formRelated']);
+        $related->setSelectionCondition(['class' => AssetCondition::class, 'elementType' => Asset::class, 'conditionRules' => [
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $summary->uid, 'operator' => '=', 'value' => 'Yes'],
+        ]]);
+        self::assertTrue(Craft::$app->getFields()->saveField($related), json_encode($related->getErrors()));
+
+        try {
+            // Forms have a layout for their own entries and another for submissions, and the update only changes the second
+            $updated = $this->callTool('configuration_update', ['type' => 'test-forms', 'identifier' => ['uid' => 'contact'], 'attributes' => ['submissionFieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => []]]]]]);
+            self::assertSame([[
+                'label' => 'Form Related',
+                'description' => 'The field’s selection condition will no longer filter by Form Summary.',
+                'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+            ]], $updated['structuredContent']['warnings'] ?? null, json_encode($updated));
+        } finally {
+            Craft::$app->getFields()->deleteField($related);
+            Craft::$app->getFields()->deleteLayoutById($layout->id);
+            Craft::$app->getFields()->deleteField($summary);
+        }
+    }
+
     public function testArgumentsStillAcceptFiveArguments(): void
     {
         $arguments = Craft::$app->get('mcp')->getCapabilityContainer()->get(ConfigurationSchema::class)
@@ -183,6 +259,8 @@ class McpTestNotesType implements ConfigurationTypeInterface
         private string $itemKey = 'note',
         private string $itemsKey = 'notes',
         private array $scope = ['storeId'],
+        private ?string $subjectType = null,
+        private array $layoutElementTypes = [],
     ) {
     }
 
@@ -243,6 +321,16 @@ class McpTestNotesType implements ConfigurationTypeInterface
     public function deletionEffects(): array
     {
         return ['Deletes the note.'];
+    }
+
+    public function deletionSubject(array $item): ?array
+    {
+        return $this->subjectType !== null ? ['type' => $this->subjectType, 'id' => $item['uid']] : null;
+    }
+
+    public function fieldLayoutElementTypes(): array
+    {
+        return $this->layoutElementTypes;
     }
 }
 
@@ -310,5 +398,49 @@ class McpTestBags
     public function update(string $attributes, ?string $uid = null): array
     {
         return ['bag' => ['uid' => $uid, 'attributes' => $attributes]];
+    }
+}
+
+/** A form with field layouts for two element types, standing in for a plugin record that has several. */
+class McpTestForms
+{
+    public static ?int $submissionLayoutId = null;
+
+    public function get(?string $uid = null): array
+    {
+        return ['form' => ['uid' => $uid, 'fieldLayout' => ['id' => null], 'submissionFieldLayout' => ['id' => self::$submissionLayoutId]]];
+    }
+
+    public function update(
+        ?string $uid = null,
+        #[Schema(definition: FieldLayoutConfig::Schema)]
+        ?array $fieldLayout = null,
+        #[Schema(definition: FieldLayoutConfig::Schema)]
+        ?array $submissionFieldLayout = null,
+    ): array {
+        return $this->get($uid);
+    }
+}
+
+class McpTestNoteBlocker extends BaseObject implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Orders use the note.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
     }
 }

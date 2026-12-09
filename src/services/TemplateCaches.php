@@ -135,8 +135,6 @@ class TemplateCaches extends Component
     }
 
     /**
-     * Ends a template cache.
-     *
      * @param string $key The template cache key.
      * @param bool $global Whether the cache should be stored globally.
      * @param string|null $duration How long the cache should be stored for. Should be a [relative time statement](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative).
@@ -205,7 +203,7 @@ class TemplateCaches extends Component
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
             $bufferedAssetBundles = Collection::make($bufferedAssetBundles)
-                ->map(fn(AssetBundle $bundle, string $name) => [$name, $bundle->jsOptions['position'] ?? null])
+                ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
                 ->values()
                 ->all();
 
@@ -266,7 +264,7 @@ class TemplateCaches extends Component
 
     private function _parseInlineResourceTags(array $tags): array
     {
-        return array_map(function($tag) {
+        return array_map(function($tag): array {
             $tag = Html::parseTag($tag);
             return [$tag['children'][0]['value'], $tag['attributes']];
         }, $tags);
@@ -284,7 +282,7 @@ class TemplateCaches extends Component
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array
     {
-        return array_map(function($tag) use ($urlAttribute) {
+        return array_map(function($tag) use ($urlAttribute): array {
             [$tag, $condition] = Html::unwrapCondition($tag);
             [$tag, $noscript] = Html::unwrapNoscript($tag);
             $tag = Html::parseTag($tag);

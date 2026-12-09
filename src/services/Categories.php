@@ -411,12 +411,10 @@ class Categories extends Component
                         $siteSettingsRecord->delete();
                     }
                 }
-            }
 
-            // Finally, deal with the existing categories...
-            // -----------------------------------------------------------------
+                // Finally, deal with the existing categories...
+                // -----------------------------------------------------------------
 
-            if (!$isNewCategoryGroup) {
                 // Get all of the category IDs in this group
                 $categoryIds = Category::find()
                     ->groupId($groupRecord->id)

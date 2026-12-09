@@ -30,9 +30,9 @@ class Addresses extends InputObjectType
     {
         $typeName = 'AddressesInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => function() {
+            'fields' => function(): array {
                 $fields = [
                     'id' => [
                         'name' => 'id',
@@ -133,7 +133,7 @@ class Addresses extends InputObjectType
 
                 return $fields;
             },
-            'normalizeValue' => [self::class, 'normalizeValue'],
+            'normalizeValue' => self::normalizeValue(...),
         ]));
     }
 
@@ -172,8 +172,6 @@ class Addresses extends InputObjectType
                     $normalized = [];
 
                     foreach ($nativeFields as $field) {
-                        if (array_key_exists($field, $addressData)) {
-                        }
                         $normalized[$field] = ArrayHelper::remove($addressData, $field);
                     }
 

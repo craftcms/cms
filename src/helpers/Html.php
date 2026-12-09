@@ -734,8 +734,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param string $inputName The input name
      * @param string|null $namespace The namespace
      * @return string The namespaced input name
@@ -751,8 +749,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param string $id The ID
      * @param string|null $namespace The namespace
      * @return string The namespaced ID
@@ -917,7 +913,7 @@ class Html extends \yii\helpers\Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace) {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -929,7 +925,7 @@ class Html extends \yii\helpers\Html
         // CSS selectors
         $html = preg_replace_callback(
             '/(<style\b[^>]*>)(.*?)(<\/style>)/is',
-            function(array $match) use ($namespace, $withClasses, $ids) {
+            function(array $match) use ($namespace, $withClasses, $ids): string {
                 $html = preg_replace_callback(
                     "/(?<![\w'\"])#([^'\"\s]*)(?=[,\\s\\{])/",
                     function(array $match) use ($namespace, $ids): string {
@@ -1013,8 +1009,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Sanitizes an SVG.
-     *
      * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      * @since 3.5.0
      */

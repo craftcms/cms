@@ -134,7 +134,7 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         $fields['elementType'] = fn() => $this->getElement() ? $this->getElement()::class : null;
         $fields['elementId'] = fn() => $this->getElement()?->id;
         $fields['elementSiteId'] = fn() => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn() => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['elementTitle'] = fn(): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }

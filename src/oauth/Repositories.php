@@ -203,7 +203,7 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
     {
         try {
             Craft::$app->getDb()->createCommand()->insert($table, $row + ['revoked' => false])->execute();
-        } catch (IntegrityException $e) {
+        } catch (IntegrityException) {
             throw UniqueTokenIdentifierConstraintViolationException::create();
         }
     }

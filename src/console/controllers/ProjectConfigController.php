@@ -175,7 +175,7 @@ class ProjectConfigController extends Controller
     {
         try {
             $parsedValue = Yaml::parse($value);
-        } catch (ParseException $e) {
+        } catch (ParseException) {
             $this->stderr('Input value must be valid YAML.' . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }

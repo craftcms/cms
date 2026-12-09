@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\User as UserElement;
 use craft\helpers\App;
@@ -161,9 +162,8 @@ class UserTest extends TestCase
     /**
      * Test that logging in with an identity cookie after the PHP session has expired keeps the remembered session duration,
      * even when the request said not to extend the session.
-     *
-     * @dataProvider cookieLoginDataProvider
      */
+    #[DataProvider('cookieLoginDataProvider')]
     public function testCookieLoginKeepsRememberedDuration(bool $extendSession): void
     {
         $duration = 1209600;
@@ -235,12 +235,12 @@ class UserTest extends TestCase
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
      */
-    private function _sessionGetStub(?int $returnValue)
+    private function _sessionGetStub(?int $returnValue): void
     {
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
+            'getHasSessionId' => fn(): bool => true,
             'get' => fn($tokenParam) => $returnValue,
         ]);
     }

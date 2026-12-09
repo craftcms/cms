@@ -697,7 +697,7 @@ class FieldLayout extends Model
      */
     public function isUiElementIncluded(callable $filter): bool
     {
-        $element = $this->_element(fn(FieldLayoutElement $layoutElement) => (
+        $element = $this->_element(fn(FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
@@ -719,11 +719,11 @@ class FieldLayout extends Model
     {
         if (is_string($filter)) {
             $attribute = $filter;
-            $filter = fn(BaseField $field) => $field->attribute() === $attribute;
+            $filter = fn(BaseField $field): bool => $field->attribute() === $attribute;
         }
 
         /** @var BaseField|null $field */
-        $field = $this->_element(fn(FieldLayoutElement $layoutElement) => (
+        $field = $this->_element(fn(FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         ));
@@ -744,7 +744,7 @@ class FieldLayout extends Model
      */
     public function getFields(callable $filter): array
     {
-        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         )));
@@ -817,7 +817,7 @@ class FieldLayout extends Model
      */
     public function getElementByUid(string $uid): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement->uid === $uid;
+        $filter = fn(FieldLayoutElement $layoutElement): bool => $layoutElement->uid === $uid;
         return $this->_element($filter);
     }
 
@@ -882,7 +882,7 @@ class FieldLayout extends Model
      */
     public function getElementsByType(string $class): array
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn(FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return iterator_to_array($this->_elements($filter));
     }
 
@@ -896,7 +896,7 @@ class FieldLayout extends Model
      */
     public function getVisibleElementsByType(string $class, ElementInterface $element): array
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn(FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return iterator_to_array($this->_elements($filter, $element));
     }
 
@@ -910,7 +910,7 @@ class FieldLayout extends Model
      */
     public function getFirstElementByType(string $class): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn(FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return $this->_element($filter);
     }
 
@@ -924,7 +924,7 @@ class FieldLayout extends Model
      */
     public function getFirstVisibleElementByType(string $class, ElementInterface $element): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn(FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return $this->_element($filter, $element);
     }
 
@@ -937,7 +937,7 @@ class FieldLayout extends Model
     public function getCustomFieldElements(): array
     {
         return Collection::make($this->getElementsByType(CustomField::class))
-            ->filter(function(CustomField $layoutElement) {
+            ->filter(function(CustomField $layoutElement): bool {
                 try {
                     $layoutElement->getField();
                 } catch (FieldNotFoundException) {
@@ -957,7 +957,7 @@ class FieldLayout extends Model
      */
     public function getVisibleCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) {
+        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement): bool {
             if (!$layoutElement instanceof CustomField) {
                 return false;
             }
@@ -980,7 +980,7 @@ class FieldLayout extends Model
      */
     public function getEditableCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($element) {
+        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($element): bool {
             if (!$layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1168,7 +1168,7 @@ class FieldLayout extends Model
     {
         $cardViewItems = array_flip($this->getCardView());
         /** @var BaseField[] */
-        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $layoutElement->previewable() &&
             (isset($cardViewItems[$layoutElement->attribute()]) || isset($cardViewItems["layoutElement:$layoutElement->uid"]))
@@ -1188,7 +1188,7 @@ class FieldLayout extends Model
         // filter only the selected attributes
         $attributes = array_filter(
             $this->type::cardAttributes($this),
-            fn($cardAttribute, $key) => isset($cardViewItems[$key]),
+            fn($cardAttribute, $key): bool => isset($cardViewItems[$key]),
             ARRAY_FILTER_USE_BOTH
         );
 
@@ -1352,7 +1352,7 @@ class FieldLayout extends Model
     {
         return array_map(
             fn(CustomField $layoutElement) => $layoutElement->getField(),
-            iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($filter) {
+            iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($filter): bool {
                 if (
                     !$layoutElement instanceof CustomField ||
                     ($filter && !$filter($layoutElement))

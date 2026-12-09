@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -44,9 +45,7 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider searchElementsDataProvider
-     */
+    #[DataProvider('searchElementsDataProvider')]
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
         // Repackage the dataProvider data into something that can be used by the filter function
@@ -98,7 +97,7 @@ class SearchTest extends TestCase
 
         $inserts = array_filter(
             $this->_recordStatements(fn() => $this->search->indexElementAttributes($user)),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
         self::assertCount(1, $inserts);
 
@@ -184,7 +183,7 @@ class SearchTest extends TestCase
 
         $inserts = array_filter(
             $this->_recordStatements(fn() => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
 
         // 20 rows × ~60KB should be split into two statements, to stay under ~1MB each
