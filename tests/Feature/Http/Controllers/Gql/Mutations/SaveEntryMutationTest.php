@@ -157,6 +157,27 @@ GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
         ->and($address->postalCode)->toBe('1000');
 });
 
+it('saves addressLine3 from an address input', function () {
+    $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    $entry = createGraphqlMutationEntry($section, $entryType, 'Office', 'office');
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{
+    title: "HQ", countryCode: "BE", addressLine1: "Veldstraat 1", addressLine3: "Building C", locality: "Brussels", postalCode: "1000"
+  }]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    expect(Address::find()->ownerId($entry->id)->fieldId($field->id)->one()->addressLine3)->toBe('Building C');
+});
+
 it('saves a single entry with the single-section mutation', function () {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Homepage',
