@@ -1,8 +1,6 @@
 <?php
-
 /**
  * @link https://craftcms.com/
- *
  * @copyright Copyright (c) Pixel & Tonic, Inc.
  * @license https://craftcms.github.io/license/
  */
@@ -38,10 +36,9 @@ class ScalarTypesTest extends TestCase
      * Test the serialization of scalar data types
      *
      * @dataProvider serializationDataProvider
-     *
      * @throws Error
      */
-    public function test_serialization(ScalarType $type, mixed $testValue, mixed $match): void
+    public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
     {
         self::assertSame($match, $type->serialize($testValue));
     }
@@ -50,10 +47,9 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingValueDataProvider
-     *
      * @throws Error
      */
-    public function test_parsing_value(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
+    public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
             $this->expectException($exceptionThrown);
@@ -68,7 +64,7 @@ class ScalarTypesTest extends TestCase
      *
      * @throws Error
      */
-    public function test_date_time_parse_value_and_literal(): void
+    public function testDateTimeParseValueAndLiteral(): void
     {
         $timeAsStr = (new \DateTime('now'))->format('Y-m-d H:i:s');
 
@@ -80,10 +76,9 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingLiteralDataProvider
-     *
      * @throws Exception
      */
-    public function test_parsing_literal(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
+    public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
             $this->expectException($exceptionThrown);
@@ -102,7 +97,7 @@ class ScalarTypesTest extends TestCase
      *
      * @throws Error
      */
-    public function test_time_zone_config_setting(): void
+    public function testTimeZoneConfigSetting(): void
     {
         $this->markTestSkipped('Mocking fields no longer works.');
 
