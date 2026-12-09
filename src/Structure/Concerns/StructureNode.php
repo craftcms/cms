@@ -21,7 +21,7 @@ trait StructureNode
     {
         static::creating(function (self $model) {
             $operation = $model->nestedSetOperation;
-            $operation?->target?->refresh();
+            $operation?->target?->refreshForUpdate();
 
             match ($operation?->type) {
                 Operation::MakeRoot => $model->beforeSavingRootNode(),
@@ -44,17 +44,18 @@ trait StructureNode
                         'root' => $model->root,
                     ]);
 
-                $model->refresh();
+                $model->refreshForUpdate();
             }
 
-            $model->refresh();
-            $model->nestedSetOperation?->target?->refresh();
+            $model->refreshForUpdate();
+            $model->nestedSetOperation?->target?->refreshForUpdate();
 
             $model->nestedSetOperationHandledOnCreate = true;
         });
 
         static::saving(function (self $model) {
             $operation = $model->nestedSetOperation;
+            $operation?->target?->refreshForUpdate();
 
             switch ($operation?->type) {
                 case Operation::MakeRoot:
@@ -93,6 +94,12 @@ trait StructureNode
 
             $operation = $model->nestedSetOperation;
 
+            // Another operation may have shifted both nodes since they were loaded
+            if ($operation !== null) {
+                $operation->target?->refreshForUpdate();
+                $model->refreshForUpdate();
+            }
+
             switch ($operation?->type) {
                 case Operation::MakeRoot:
                     $model->moveNodeAsRoot();
@@ -113,8 +120,8 @@ trait StructureNode
                     return;
             }
 
-            $operation->target?->refresh();
-            $model->refresh();
+            $operation->target?->refreshForUpdate();
+            $model->refreshForUpdate();
         });
 
         static::deleting(function (self $model) {
@@ -165,7 +172,7 @@ trait StructureNode
             throw new RuntimeException('Can not create a node when the target node is root.');
         }
 
-        $target->refresh();
+        $target->refreshForUpdate();
 
         $this->lft = $value;
         $this->rgt = $value + 1;
@@ -193,12 +200,12 @@ trait StructureNode
 
         $this->shiftLeftRightAttribute($rightValue + 1, $leftValue - $rightValue - 1);
 
-        $this->refresh();
+        $this->refreshForUpdate();
     }
 
     protected function moveNode(int $value, int $depth, self $target): void
     {
-        $target->refresh();
+        $target->refreshForUpdate();
 
         $leftValue = $this->lft;
         $rightValue = $this->rgt;
@@ -271,6 +278,26 @@ trait StructureNode
                     $attribute => DB::raw($attribute.sprintf('%+d', $delta)),
                 ]);
         }
+    }
+
+    /**
+     * Reloads the node's position with a locking read, which sees changes other transactions committed after this
+     * transaction's snapshot.
+     */
+    public function refreshForUpdate(): static
+    {
+        if (! $this->exists) {
+            return $this;
+        }
+
+        $fresh = $this->setKeysForSelectQuery($this->newQueryWithoutScopes())
+            ->useWritePdo()
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $this->setRawAttributes($fresh->getAttributes(), true);
+
+        return $this;
     }
 
     public function makeRoot(): bool

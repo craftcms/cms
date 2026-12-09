@@ -26,6 +26,7 @@ use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures as StructuresFacade;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -297,6 +298,24 @@ it('holds the structure lock until the enclosing transaction commits', function 
         ->and($lock->get())->toBeTrue();
 
     $lock->release();
+});
+
+it('takes the structure lock inside the release transaction, after its row locks', function () {
+    ['nested' => [$grandChild]] = createStructureHierarchy();
+
+    $outerLevel = DB::transactionLevel();
+    $lockLevels = [];
+
+    StructuresFacade::partialMock()
+        ->shouldReceive('withLock')
+        ->andReturnUsing(function (int $structureId, Closure $callback) use (&$lockLevels) {
+            $lockLevels[] = DB::transactionLevel();
+
+            return $callback();
+        });
+
+    expect($this->deletions->deleteElement($grandChild))->toBeTrue()
+        ->and($lockLevels)->toBe([$outerLevel + 1]);
 });
 
 it('remembers an archived entry’s parent so it’s restored under it', function () {

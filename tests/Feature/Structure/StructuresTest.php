@@ -123,6 +123,40 @@ it('rolls back a cancelled node operation and releases the structure lock', func
     $contender->release();
 });
 
+it('moves a node from positions another operation shifted while the move waited', function () {
+    [
+        'structure' => $structure,
+        'root' => $root,
+        'children' => [$child1, $child2],
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    // Close the grandchild's gap once both nodes have been loaded, as a delete committed while the move
+    // waited for the structure lock would.
+    $shifted = false;
+    Event::listen(StructureElementUpdating::class, function () use ($grandChild, &$shifted) {
+        if (! $shifted) {
+            $shifted = true;
+            StructureElement::where('elementId', $grandChild->id)->firstOrFail()->deleteWithChildren();
+        }
+    });
+
+    expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
+
+    $nodes = StructureElement::where('structureId', $structure->id)
+        ->orderBy('lft')
+        ->get()
+        ->map(fn (StructureElement $node) => [$node->elementId, $node->lft, $node->rgt])
+        ->all();
+
+    expect($shifted)->toBeTrue()
+        ->and($nodes)->toBe([
+            [$root->id, 1, 6],
+            [$child2->id, 2, 3],
+            [$child1->id, 4, 5],
+        ]);
+});
+
 it('holds the structure lock until the transaction commits', function () {
     [
         'structure' => $structure,
