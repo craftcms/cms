@@ -6,13 +6,21 @@
   import '@/modules/auth/components/login/login-form.js';
   import {useMessageOutlet} from '@/modules/messages/useMessages';
   import type {CpMessage} from '@/modules/messages';
+  import type {TwoFactorData} from '@/modules/auth/components/login/login-challenge';
 
   const props = defineProps<{
     errors?: Record<string, string[]>;
-    authFormData?: Record<string, string>;
+    authFormData?: Omit<TwoFactorData, 'headHtml' | 'bodyHtml'>;
     oauthLoginButtons?: string[];
     action: string;
   }>();
+
+  // The page already includes the auth form's head and body HTML.
+  const challenge = computed<TwoFactorData | null>(() =>
+    props.authFormData
+      ? {...props.authFormData, headHtml: '', bodyHtml: ''}
+      : null
+  );
 
   const oauthLoginButtonsHtml = computed(
     () => props.oauthLoginButtons?.join('') ?? ''
@@ -41,6 +49,7 @@
   <AuthBase>
     <craft-login-form
       :action="action"
+      :challenge.prop="challenge"
       show-reset-password
       show-remember-me
       :username="page.props.username"

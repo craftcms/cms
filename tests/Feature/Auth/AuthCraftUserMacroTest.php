@@ -46,7 +46,7 @@ it('throws when the current auth user is not a Craft user', function () {
             return null;
         }
 
-        public function setRememberToken($value) {}
+        public function setRememberToken($value): void {}
 
         public function getRememberTokenName()
         {

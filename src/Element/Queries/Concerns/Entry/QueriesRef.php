@@ -58,7 +58,7 @@ trait QueriesRef
                     continue;
                 }
 
-                $q->where(function (Builder $q) use ($parts) {
+                $q->orWhere(function (Builder $q) use ($parts) {
                     $q->whereParam('sections.handle', $parts[0])
                         ->whereParam('elements_sites.slug', $parts[1]);
                 });

@@ -170,6 +170,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -1904,15 +1909,15 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
     {
-        $entryTypeHandle = Str::between($fragmentName, $this->handle.'_', '_Entry');
-
-        $entryType = Collection::make($this->_entryTypes)->firstWhere('handle', $entryTypeHandle);
+        $entryType = Collection::make($this->_entryTypes)
+            ->first(fn (EntryType $entryType) => Entry::gqlTypeName($entryType) === $fragmentName);
 
         if (! $entryType) {
             throw new InvalidArgumentException('Invalid fragment name: '.$fragmentName);
         }
 
-        return $entryType;
+        // GraphQL types and eager-loading prefixes use the entry type's own handle, not the field's override
+        return $entryType->original ?? $entryType;
     }
 
     // Events

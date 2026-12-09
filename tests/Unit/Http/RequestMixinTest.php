@@ -63,7 +63,7 @@ describe('craftUser', function () {
                 return null;
             }
 
-            public function setRememberToken($value) {}
+            public function setRememberToken($value): void {}
 
             public function getRememberTokenName()
             {
@@ -237,6 +237,13 @@ describe('previewParam', function () {
     it('returns a preview param via the X-Craft-Preview-Token header', function () {
         expect(Request::create('/news', server: ['HTTP_X_CRAFT_PREVIEW_TOKEN' => ['foobar']])->previewParam())->toBe('foobar');
     });
+
+    it('returns null for array preview params', function (string $param) {
+        $request = Request::create('/news', parameters: [$param => ['foobar']]);
+
+        expect($request->previewParam())->toBeNull()
+            ->and($request->isPreview())->toBeFalse();
+    })->with(['x-craft-preview', 'x-craft-live-preview']);
 });
 
 describe('isPreview', function () {

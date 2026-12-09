@@ -83,7 +83,7 @@ class LatLongField extends BaseNativeField implements ImportableFieldLayoutEleme
             return '';
         }
 
-        return sprintf('%s, %s', $element->longitude ?? '0', $element->latitude ?? '0');
+        return sprintf('%s, %s', $element->latitude ?? '0', $element->longitude ?? '0');
     }
 
     #[Override]

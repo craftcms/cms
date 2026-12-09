@@ -245,3 +245,24 @@ test('refuses control panel requests from users who can’t access the control p
         ->assertOk()
         ->assertViewIs('_special.setup-2fa');
 });
+
+test('sends the control panel’s security headers with the 2fa setup screen and its json error', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
+    ProjectConfig::set('users.require2fa', 'all');
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+
+    $responses = [
+        $this->actingAs($user)->get("/$cpTrigger/dashboard")->assertOk()->assertViewIs('_special.setup-2fa'),
+        $this->actingAs($user)->postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/users/save-user')->assertForbidden(),
+    ];
+
+    foreach ($responses as $response) {
+        $response
+            ->assertHeader('X-Robots-Tag', 'none')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'")
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Powered-By', 'Craft CMS');
+    }
+});

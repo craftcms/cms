@@ -441,6 +441,22 @@ it('offers to publish and schedule releases that can be published', function () 
         ]);
 });
 
+it('offers to schedule releases in the statuses the release page schedules them in', function (ReleaseStatus $status, bool $offered) {
+    app(SchedulerHeartbeat::class)->record();
+    $actor = User::findOne();
+    $releases = app(Releases::class);
+    $release = $releases->create('Palette retry', null, $actor);
+    $releases->attach($release, paletteDraft($actor), $actor);
+    $release->update(['status' => $status]);
+
+    expect(collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id')->contains("schedule-release-$release->id"))->toBe($offered);
+})->with([
+    'draft' => [ReleaseStatus::Draft, true],
+    'failed' => [ReleaseStatus::Failed, true],
+    // Scheduled releases are unscheduled before they're scheduled again.
+    'scheduled' => [ReleaseStatus::Scheduled, false],
+]);
+
 it('doesn’t offer to schedule releases while Laravel’s scheduler is stopped', function () {
     $actor = User::findOne();
     $releases = app(Releases::class);

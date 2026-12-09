@@ -15,6 +15,7 @@ use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
  * Hard-deletes eligible elements.
  *
  * Any soft-deleted nested elements that have revisions will be skipped, as their revisions may still be needed by the owner element.
+ * Section entries aren’t nested, so they are hard-deleted along with their drafts and revisions.
  *
  * @since 6.0.0
  */
@@ -77,6 +78,23 @@ class HardDeleteElements extends GarbageCollectionAction
         if (empty($nestedElementTypes)) {
             return;
         }
+
+        // section entries aren't nested, so their revisions can't hold them back
+        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+            ->join(Table::ENTRIES.' as en', 'en.id', 'e.id')
+            ->whereIn('e.type', $nestedElementTypes)
+            ->whereNull('en.fieldId')
+            ->pluck('e.id')
+            ->chunk($this->garbageCollection::CHUNK_SIZE)
+            ->each(function ($idsChunk) {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('canonicalId', $idsChunk)
+                    ->delete();
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('id', $idsChunk)
+                    ->delete();
+            });
 
         // first get nested elements which are not nested (owned) and that don't have any revisions
         $ids1 = $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
