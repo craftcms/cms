@@ -268,6 +268,8 @@
 - Fixed a bug where saving or deleting an Eloquent element in its editor redirected to the dashboard instead of the element type’s index. ([#21571](https://github.com/craftcms/cms/pull/21571))
 - Fixed a bug where GraphQL mutations truncated Money field arguments that weren’t a whole number of the currency’s minor unit, rather than rejecting them. ([#21597](https://github.com/craftcms/cms/pull/21597))
 - Fixed a bug where the two-step verification setup screen and its errors were sent without the control panel’s security headers, such as `X-Frame-Options`. ([#21576](https://github.com/craftcms/cms/pull/21576))
+- Fixed a bug where `CraftCms\Cms\Cp\Events\FormActionsResolving` wasn’t fired for release pages or control panel screens built with `CraftCms\Cms\Http\Responses\CpScreenResponse` or `asCpScreen()`. ([#21600](https://github.com/craftcms/cms/pull/21600))
+- Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
 - Fixed a bug where a database backup made in the same second as another one overwrote its zip file. ([#21370](https://github.com/craftcms/cms/pull/21370))
 
 ## 6.0.0-beta.3 - 2026-12-01
