@@ -2,7 +2,7 @@
 /* globals module, require */
 const {getConfig} = require('@craftcms/webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-const pkgDir = require('pkg-dir');
+const {packageDirectorySync} = require('package-directory');
 const path = require('path');
 
 module.exports = getConfig({
@@ -16,7 +16,7 @@ module.exports = getConfig({
         patterns: [
           {
             context: path.join(
-              pkgDir.sync(require.resolve('inputmask')),
+              packageDirectorySync({cwd: require.resolve('inputmask')}),
               'dist'
             ),
             from: './jquery.inputmask.js',

@@ -1,29 +1,23 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './status.js';
 import type CraftStatus from './status.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftStatus>('craft-status');
-
-type StatusArgs = CraftStatus & typeof args;
+type StatusArgs = Partial<CraftStatus>;
 
 const STATUSES = ['live', 'pending', 'expired', 'disabled', 'enabled'] as const;
 
 const meta = {
   title: 'Components/Status',
   component: 'craft-status',
-  args: {...args, status: 'live'},
-  argTypes,
+  args: {status: 'live'},
   parameters: {layout: 'centered'},
-  render: (args) => template(args),
 } satisfies Meta<StatusArgs>;
 
 export default meta;

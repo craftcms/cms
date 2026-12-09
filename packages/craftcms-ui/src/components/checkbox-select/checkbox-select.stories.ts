@@ -1,21 +1,16 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './checkbox-select.js';
 import type CraftCheckboxSelect from './checkbox-select.js';
 import type {CheckboxSelectOption} from './checkbox-select.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes} = getStorybookHelpers<CraftCheckboxSelect>(
-  'craft-checkbox-select'
-);
-
-type CheckboxSelectArgs = CraftCheckboxSelect & typeof args;
+type CheckboxSelectArgs = Partial<CraftCheckboxSelect>;
 
 const columns: CheckboxSelectOption[] = [
   {value: 'title', label: 'Title', checked: true},
@@ -28,8 +23,7 @@ const columns: CheckboxSelectOption[] = [
 const meta = {
   title: 'Form Controls/Choice Controls/Checkbox Select',
   component: 'craft-checkbox-select',
-  args: {...args, name: 'columns', label: 'Columns'},
-  argTypes,
+  args: {name: 'columns', label: 'Columns'},
   render: (args) => html`
     <craft-checkbox-select
       name=${args.name ?? ''}

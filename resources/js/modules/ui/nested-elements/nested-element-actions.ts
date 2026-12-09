@@ -15,7 +15,10 @@ import {
 import {withoutStraySeparators} from '@/modules/matrix/selection-menu';
 import type {Selectable} from '@/common/composables/useSelectable';
 import {copyElements} from '@/modules/elements/index/copy-elements';
-import {runElementAction} from '@/modules/elements/index/element-actions';
+import {
+  checkDeletionBlockers,
+  runElementAction,
+} from '@/modules/elements/index/element-actions';
 import {
   nestedIndexParams,
   nestedOwnerParams,
@@ -99,18 +102,27 @@ export function useNestedElementActions(options: {
     }
 
     await perform(item, async (overrides) => {
-      await runElementAction(
-        item,
-        {
-          ...nestedOwnerParams(manager, manager.ownerId),
-          elementType: manager.elementType,
-          source: '__IMP__',
-          context: 'embeddedIndex',
-          elementIds: ids,
-          ...overrides,
-        },
-        {trigger}
-      );
+      const params = {
+        ...nestedOwnerParams(manager, manager.ownerId),
+        elementType: manager.elementType,
+        source: '__IMP__',
+        context: 'embeddedIndex',
+        elementIds: ids,
+        ...overrides,
+      };
+      // Checked against the owner the action is performed on, which may be a
+      // draft prepared for it
+      const checkedItem = await checkDeletionBlockers(item, {
+        elementType: manager.elementType,
+        elementIds: ids,
+        siteId: manager.ownerSiteId,
+        ownerId: params.ownerId,
+      });
+      if (!checkedItem) {
+        return false;
+      }
+
+      await runElementAction(checkedItem, params, {trigger});
       return true;
     });
   }

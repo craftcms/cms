@@ -20,7 +20,7 @@ it('registers cache commands after all service providers have booted', function 
         {
             public ?Closure $capturedBootedCallback = null;
 
-            public function booted($callback)
+            public function booted($callback): void
             {
                 $this->capturedBootedCallback = $callback;
             }

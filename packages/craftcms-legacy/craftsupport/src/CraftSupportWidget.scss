@@ -122,7 +122,7 @@
             .status {
               position: absolute;
               inset-block-start: 6px;
-              @include left(0);
+              inset-inline-start: 0;
             }
           }
         }
@@ -251,7 +251,7 @@
           .spinner {
             position: absolute;
             inset-block-end: 0;
-            @include right(-24px);
+            inset-inline-end: -24px;
           }
         }
       }

@@ -686,8 +686,10 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     width: 0;
 
     &:has(.cp-table-input):not(
-      :has(.cp-table-input:is([type='checkbox'], [type='radio'], craft-switch))
-    ) {
+        :has(
+          .cp-table-input:is([type='checkbox'], [type='radio'], craft-switch)
+        )
+      ) {
       padding: 0;
     }
   }

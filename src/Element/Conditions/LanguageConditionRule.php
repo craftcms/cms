@@ -37,8 +37,14 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
+        $value = $this->paramValue();
+
+        if ($value === null) {
+            return;
+        }
+
         try {
-            $siteIds = ElementQuery::siteIdsFromLanguage($this->paramValue());
+            $siteIds = ElementQuery::siteIdsFromLanguage($value);
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $siteIds = [];

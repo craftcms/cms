@@ -1,22 +1,16 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './resize-grips.js';
 import type CraftResizeGrips from './resize-grips.js';
 import type {ResizeGripsSize} from './resize-grips.js';
 
-const {args, argTypes} =
-  getStorybookHelpers<CraftResizeGrips>('craft-resize-grips');
-
-type ResizeGripsArgs = CraftResizeGrips & typeof args;
+type ResizeGripsArgs = Partial<CraftResizeGrips>;
 
 const meta = {
   title: 'Components/Resize Grips',
   component: 'craft-resize-grips',
-  args,
-  argTypes,
 } satisfies Meta<ResizeGripsArgs>;
 
 export default meta;

@@ -88,12 +88,26 @@ it('measures every item before sizing any when equalizing rows', () => {
   const items = Array.from(container.children) as HTMLElement[];
   items.forEach((item, i) => {
     let height = '';
-    Object.defineProperty(item.style, 'height', {
-      get: () => height,
-      set: (value: string) => {
-        log.push('write');
-        height = value;
-      },
+    // happy-dom's declaration refuses new properties, so wrap it instead.
+    const style = item.style;
+    Object.defineProperty(item, 'style', {
+      value: new Proxy(style, {
+        get(target, property) {
+          if (property === 'height') {
+            return height;
+          }
+          const value: unknown = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set(target, property, value: string) {
+          if (property !== 'height') {
+            return Reflect.set(target, property, value, target);
+          }
+          log.push('write');
+          height = value;
+          return true;
+        },
+      }),
     });
     Object.defineProperty(item, 'clientHeight', {
       get: () => {

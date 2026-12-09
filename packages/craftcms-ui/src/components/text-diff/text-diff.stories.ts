@@ -1,19 +1,15 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './text-diff.js';
 import type CraftTextDiff from './text-diff.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftTextDiff>('craft-text-diff');
-
-type TextDiffArgs = CraftTextDiff & typeof args;
+type TextDiffArgs = Partial<CraftTextDiff>;
 
 const filler =
   'Keepers lived at the lighthouse, often with their families, for years at a time. The work was repetitive: cleaning the lens, trimming the wick, and winding the clockwork that turned the light. ';
@@ -22,14 +18,11 @@ const meta = {
   title: 'Components/Text Diff',
   component: 'craft-text-diff',
   args: {
-    ...args,
     current:
       'The first lighthouse on the coast was build in 1790, after a series of shipwrecks that cost hundreds of lifes.',
     proposed:
       'The first lighthouse on the coast was built in 1790, after a series of shipwrecks that cost hundreds of lives.',
   },
-  argTypes,
-  render: (args) => template(args),
 } satisfies Meta<TextDiffArgs>;
 
 export default meta;

@@ -30,6 +30,7 @@ class LinkData extends ObjectType
             'defaultLabel' => $source->getLabel(false),
             'url' => $source->getUrl(),
             'link' => $source->getLink(),
+            'filename' => $source->getFilename(),
             'elementType' => $source->getElement() ? $source->getElement()::class : null,
             'elementId' => $source->getElement()?->id,
             'elementSiteId' => $source->getElement()?->siteId,

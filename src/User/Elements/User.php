@@ -848,7 +848,8 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                     'primaryOwnerId as source',
                     'id as target',
                 ])
-                ->where('primaryOwnerId', $sourceElementIds)
+                ->whereIn('primaryOwnerId', $sourceElementIds)
+                ->whereNull('fieldId')
                 ->get()
                 ->map(fn (object $row) => (array) $row)
                 ->all();

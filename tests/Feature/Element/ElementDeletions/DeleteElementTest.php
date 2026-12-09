@@ -6,6 +6,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementDeleting;
@@ -19,8 +20,11 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Support\Facades\DB;
@@ -382,4 +386,57 @@ it('rolls back the delete when afterDelete throws', function () {
         ->and($afterDeleteElementDispatched)->toBeFalse()
         ->and(DB::table(Table::ELEMENTS)->where('id', $entry->id)->value('dateDeleted'))->toBeNull()
         ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->exists())->toBeTrue();
+});
+
+it('updates the URIs of structure children it moves up', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteId => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $entries = [];
+    $parentId = null;
+
+    foreach (['grandparent', 'parent', 'child', 'grandchild'] as $slug) {
+        $entries[$slug] = saveEntryWithSlug($section, $entryType, $slug, [$siteId], $parentId);
+        $parentId = $entries[$slug]->id;
+    }
+
+    $uris = fn () => [
+        elementUri($entries['child']->id, $siteId),
+        elementUri($entries['grandchild']->id, $siteId),
+    ];
+
+    expect($uris())->toBe(['pages/grandparent/parent/child', 'pages/grandparent/parent/child/grandchild']);
+
+    expect($this->deletions->deleteElement($entries['parent']))->toBeTrue()
+        ->and($uris())->toBe(['pages/grandparent/child', 'pages/grandparent/child/grandchild']);
+
+    expect($this->deletions->deleteElement($entries['grandparent']))->toBeTrue()
+        ->and($uris())->toBe(['pages/child', 'pages/child/grandchild']);
+});
+
+it('updates the URIs of structure children it moves up in every site', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $primarySiteId => '{slug}',
+        $otherSiteId => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$otherSiteId, $primarySiteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$otherSiteId, $primarySiteId], $parent->id);
+    $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$otherSiteId, $primarySiteId], $child->id);
+    $otherSiteChild = saveEntryWithSlug($section, $entryType, 'other-site-child', [$otherSiteId], $parent->id);
+
+    expect(elementUri($grandchild->id, $otherSiteId))->toBe('pages/parent/child/grandchild')
+        ->and(elementUri($otherSiteChild->id, $otherSiteId))->toBe('pages/parent/other-site-child');
+
+    expect($this->deletions->deleteElement(Entry::find()->id($parent->id)->siteId($primarySiteId)->one()))->toBeTrue()
+        ->and(elementUri($child->id, $otherSiteId))->toBe('pages/child')
+        ->and(elementUri($grandchild->id, $otherSiteId))->toBe('pages/child/grandchild')
+        ->and(elementUri($otherSiteChild->id, $otherSiteId))->toBe('pages/other-site-child')
+        ->and(elementUri($child->id, $primarySiteId))->toBe('child')
+        ->and(elementUri($grandchild->id, $primarySiteId))->toBe('grandchild');
 });

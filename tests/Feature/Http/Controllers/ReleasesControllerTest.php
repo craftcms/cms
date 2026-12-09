@@ -379,6 +379,7 @@ it('attaches and edits the same draft, and explicitly removes it from the releas
         ->assertOk()
         ->assertJsonPath('props.ui.nodes.0.props.rows', [])
         ->assertJsonPath('props.readiness', null)
+        ->assertJsonPath('props.readOnly', false)
         ->assertJsonPath('props.release.canPublish', false);
 
     expect($this->releases->releaseForDraft($draft))->toBeNull()

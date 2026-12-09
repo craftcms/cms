@@ -47,7 +47,7 @@ trait ControllerTrait
      * @see \yii\base\BaseObject::init()
      * @since 4.4.0
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->checkTty();

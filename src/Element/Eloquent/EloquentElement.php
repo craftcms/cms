@@ -708,6 +708,17 @@ abstract class EloquentElement extends Element
             : Url::cpUrl("$uri/{$this->getCanonicalId()}");
     }
 
+    /**
+     * The element type's index, or `null` to fall back to the post-login redirect when it has none.
+     */
+    #[Override]
+    public function getPostEditUrl(): ?string
+    {
+        $uri = static::cpIndexUri();
+
+        return $uri === null ? null : Url::cpUrl($uri);
+    }
+
     #[Override]
     protected function crumbs(): array
     {

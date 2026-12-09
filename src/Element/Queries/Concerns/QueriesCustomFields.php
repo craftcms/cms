@@ -271,7 +271,7 @@ trait QueriesCustomFields
                 throw new QueryAbortedException("No custom field with the handle \"$handle\" exists in the field layouts involved with this element query.");
             }
 
-            $glue = $value === ':empty:'
+            $glue = in_array($value, [':empty:', [':empty:']], true)
                 ? QueryParam::AND
                 : QueryParam::OR;
 

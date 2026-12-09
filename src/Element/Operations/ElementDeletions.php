@@ -26,6 +26,7 @@ use CraftCms\Cms\Element\Events\ElementRestored;
 use CraftCms\Cms\Element\Events\ElementRestoring;
 use CraftCms\Cms\Element\Events\ElementsMerged;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
 use CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\BaseRelationField;
@@ -160,7 +161,7 @@ readonly class ElementDeletions
             }
 
             $structureElements = DB::table(Table::STRUCTUREELEMENTS)
-                ->select(['id', 'structureId'])
+                ->select(['id', 'structureId', 'lft', 'rgt', 'level'])
                 ->where('elementId', $mergedElement->id)
                 ->get();
 
@@ -169,17 +170,33 @@ readonly class ElementDeletions
                     ->where('elementId', $prevailingElement->id)
                     ->whereIn('structureId', $structureElements->pluck('structureId'))
                     ->pluck('structureId', 'structureId');
-                $structureElementIds = $structureElements
-                    ->reject(fn (object $structureElement) => $prevailingStructureIds->has($structureElement->structureId))
-                    ->pluck('id');
+                $takenOverStructureElements = $structureElements
+                    ->reject(fn (object $structureElement) => $prevailingStructureIds->has($structureElement->structureId));
 
-                if ($structureElementIds->isNotEmpty()) {
+                if ($takenOverStructureElements->isNotEmpty()) {
                     DB::table(Table::STRUCTUREELEMENTS)
-                        ->whereIn('id', $structureElementIds)
+                        ->whereIn('id', $takenOverStructureElements->pluck('id'))
                         ->update([
                             'elementId' => $prevailingElement->id,
                             'dateUpdated' => Query::prepareDateForDb(now()),
                         ]);
+
+                    // The children now have a different parent, so their URIs may change
+                    $childIds = $takenOverStructureElements
+                        ->flatMap(fn (object $structureElement) => DB::table(Table::STRUCTUREELEMENTS)
+                            ->where('structureId', $structureElement->structureId)
+                            ->where('lft', '>', $structureElement->lft)
+                            ->where('rgt', '<', $structureElement->rgt)
+                            ->where('level', $structureElement->level + 1)
+                            ->pluck('elementId'))
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    if (! empty($childIds)) {
+                        // Update each site separately, so a URI change in any site reaches the children’s descendants
+                        $this->updateSlugsAndUrisInEachSite($mergedElement::class, $childIds);
+                    }
                 }
             }
 
@@ -319,13 +336,22 @@ readonly class ElementDeletions
                     $this->elements->touchElementAndOwners($owner);
                 }
 
+                $movedChildIds = [];
                 while (($record = StructureElementModel::where('elementId', $element->id)->first()) !== null) {
                     while (($child = $record->children(1)->first()) !== null) {
                         /** @var StructureElementModel $child */
                         $child->insertBefore($record);
+                        $movedChildIds[] = $child->elementId;
                         $record->refresh();
                     }
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
+                if (! empty($movedChildIds)) {
+                    $this->updateSlugsAndUrisInEachSite($element::class, array_values(array_unique($movedChildIds)));
                 }
 
                 // After commit, so another process can't cache the element as it was before the delete
@@ -729,6 +755,24 @@ readonly class ElementDeletions
                 ->update([
                     'dateDeleted' => $delete ? Query::prepareDateForDb(now()) : null,
                 ]);
+        }
+    }
+
+    /**
+     * Queues slug and URI updates for elements (and their descendants) in every site, including disabled ones.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  int[]  $elementIds
+     */
+    private function updateSlugsAndUrisInEachSite(string $elementType, array $elementIds): void
+    {
+        foreach (Sites::getAllSiteIds(true) as $siteId) {
+            dispatch(new UpdateElementSlugsAndUris(
+                elementType: $elementType,
+                elementId: $elementIds,
+                siteId: $siteId,
+                updateOtherSites: false,
+            ))->afterCommit();
         }
     }
 }

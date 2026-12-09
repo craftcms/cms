@@ -125,7 +125,10 @@ it('returns focus to the badge when Escape or the close button closes it', async
 
   await userEvent.click(invoker!);
   await expect.poll(() => popover.open).toBe(true);
-  await userEvent.click(document.body, {position: {x: 600, y: 600}});
+  // Inside the test frame, which is 414px wide, and clear of the popover.
+  await userEvent.click(document.body, {
+    position: {x: 10, y: window.innerHeight - 10},
+  });
   await expect.poll(() => popover.open).toBe(false);
 });
 

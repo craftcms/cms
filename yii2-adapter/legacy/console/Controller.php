@@ -108,7 +108,7 @@ class Controller extends YiiController
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         if ($this->_isCustomOption($name)) {
             $this->_actions[$this->_actionId]['options'][$name] = $value;

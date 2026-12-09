@@ -54,7 +54,7 @@ class SearchQueryTest extends TestCase
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(Arr::pluck((array) $one, $properties), Arr::pluck((array) $two, $properties));
