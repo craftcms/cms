@@ -347,3 +347,28 @@ describe('createConditionFromRequest', function () {
         $this->service->createConditionFromRequest($config);
     })->throws(InvalidArgumentException::class);
 });
+
+it('validates element select rules without evaluating their element ID templates', function () {
+    $rule = new class(['operator' => 'in', 'elementIds' => '{{ object.authorId }}']) extends AuthorConditionRule
+    {
+        private static int $parses = 0;
+
+        public static function parses(): int
+        {
+            return self::$parses;
+        }
+
+        #[Override]
+        public function getElementIds(bool $parse = true): array|string
+        {
+            if ($parse) {
+                self::$parses++;
+            }
+
+            return parent::getElementIds($parse);
+        }
+    };
+
+    expect($rule->validate())->toBeTrue()
+        ->and($rule::parses())->toBe(0);
+});

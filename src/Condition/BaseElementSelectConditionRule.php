@@ -222,6 +222,15 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
+     * Leaves out `elementId`, whose getter evaluates element ID templates, which validation mustn't do.
+     */
+    #[Override]
+    public function validationData(): array
+    {
+        return Arr::except(parent::validationData(), ['elementId']);
+    }
+
+    /**
      * Returns whether the condition rule matches the given value.
      *
      * @param  ElementInterface|int|array<ElementInterface|int>|null  $value
