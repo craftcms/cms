@@ -15,13 +15,16 @@ use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Jobs\ReplaceRelations;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Http\Controllers\Elements\DeleteElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -220,6 +223,37 @@ describe('destroy', function () {
         ])->assertOk();
 
         expect($deletedIds)->toContain($hierarchy['root']->id, ...$descendantIds);
+    });
+
+    it('keeps the structure when restoring elements deleted with their descendants', function () {
+        $siteId = Sites::getPrimarySite()->id;
+        $entryType = EntryType::factory()->create();
+        $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
+        $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+        $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+        $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$siteId], $child->id);
+
+        postJson(action([DeleteElementsController::class, 'destroy']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$parent->id],
+            'withDescendants' => true,
+        ])->assertOk();
+
+        foreach ([$parent, $child, $grandchild] as $entry) {
+            $trashed = Entry::find()->id($entry->id)->status(null)->trashed()->one();
+            expect(Elements::restoreElement($trashed))->toBeTrue();
+        }
+
+        $levels = Entry::find()
+            ->id([$parent->id, $child->id, $grandchild->id])
+            ->status(null)
+            ->pluck('structureelements.level', 'elements.id');
+
+        expect($levels->all())->toEqual([
+            $parent->id => 1,
+            $child->id => 2,
+            $grandchild->id => 3,
+        ]);
     });
 
     it('skips elements the user cannot view or delete', function (string $blockedAbility) {

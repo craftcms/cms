@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\Components\ActionMenu;
 use CraftCms\Cms\Cp\Components\Button;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\MenuHtml;
 use CraftCms\Cms\Cp\LegacyTabsShim;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
@@ -955,7 +956,7 @@ class CpScreenResponse implements Responsable
     private function slideoutInertiaResponse(Request $request, array $parts): Response
     {
         $props = $parts['inertiaProps'];
-        $props['formActions'] = array_merge($this->resolvedAltActions(), $props['formActions'] ?? []);
+        $props['formActions'] = $this->formActions(null, $props['formActions'] ?? []);
 
         return Inertia::render($this->inertiaPage ?? 'cp/Screen', $props)
             ->with($this->screenProps('slideout', [
@@ -1080,7 +1081,6 @@ class CpScreenResponse implements Responsable
             'mainAttributes' => $this->mainAttributes,
             'mainFormAttributes' => $this->formAttributes,
             'redirectUrl' => $this->redirectUrl ? Crypt::encrypt($this->redirectUrl) : null,
-            'formActions' => $this->resolvedAltActions($altActions ?? []),
             'saveShortcutRedirect' => $this->saveShortcutRedirectUrl,
             'contentNotice' => $notice,
             'content' => $content,
@@ -1159,15 +1159,27 @@ class CpScreenResponse implements Responsable
             ? $this->inertiaProps->toArray()
             : $this->inertiaProps;
 
-        $templateProps['formActions'] = array_merge(
-            $templateProps['formActions'],
-            $props['formActions'] ?? [],
-        );
+        $templateProps['formActions'] = $this->formActions($altActions ?? [], $props['formActions'] ?? []);
 
         return Inertia::render($page, $props)
             ->with($templateProps)
             ->with($this->screenProps('page', withAssets: $request->inertia()))
             ->toResponse($request);
+    }
+
+    /**
+     * The Save menu's actions: the screen's alternate actions, then the page's
+     * own, as {@see FormActionsResolving} listeners leave them.
+     *
+     * @param  list<array<string, mixed>>|null  $altActions
+     * @param  list<array<string, mixed>>  $pageActions
+     * @return list<array<string, mixed>>
+     */
+    private function formActions(?array $altActions, array $pageActions): array
+    {
+        event($event = new FormActionsResolving(array_merge($this->resolvedAltActions($altActions), $pageActions)));
+
+        return $event->formActions;
     }
 
     /**

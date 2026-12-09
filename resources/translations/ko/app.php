@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'URL을 복사하여 새 비공개 창에서 여십시오.',
     'Copy the activation URL' => '활성화 URL 복사',
     'Copy the impersonation URL, and open it in a new private window.' => '가장 URL을 복사하고 새로운 비공개 창에서 여십시오.',
+    'Copy the password reset URL' => '패스워드 초기화 URL 복사',
     'Copy the reference tag' => '참조 태그 복사',
     'Copy to clipboard' => '클립보드에 복사',
     'Copy value' => '값 복사',

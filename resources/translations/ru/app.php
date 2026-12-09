@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Скопируйте URL и откройте его в новом окне приватного просмотра.',
     'Copy the activation URL' => 'Скопировать URL активации',
     'Copy the impersonation URL, and open it in a new private window.' => 'Копировать URL олицетворения и открыть его в новом окне приватного просмотра.',
+    'Copy the password reset URL' => 'Скопировать URL сброса пароля',
     'Copy the reference tag' => 'Скопировать ссылочный тег',
     'Copy to clipboard' => 'Копировать в буфер обмена',
     'Copy value' => 'Копировать значение',
