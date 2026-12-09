@@ -391,7 +391,7 @@ describe('onElementChanged()', () => {
       onBroadcast(
         'saveElement',
         () => {
-          vi.setSystemTime(Date.now() + 3);
+          vi.advanceTimersByTime(3);
         },
         {includeSelf: true}
       ),
