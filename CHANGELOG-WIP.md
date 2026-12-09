@@ -119,7 +119,6 @@
 - `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
 - Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
 - Deprecated `craft\models\CraftSupport`, `craft\web\assets\craftsupport\CraftSupportAsset`, and the `dashboard/send-support-request` action. ([#21368](https://github.com/craftcms/cms/pull/21368))
-- Added `craft\queue\jobs\SendAccountLockedEmail`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - `craft\services\Elements::EVENT_AFTER_BULK_OP` is now triggered when a batched element job is released or fails partway through. ([#21224](https://github.com/craftcms/cms/pull/21224))
 

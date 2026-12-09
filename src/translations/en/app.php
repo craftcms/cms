@@ -1645,7 +1645,6 @@ return [
     'Send password reset email' => 'Send password reset email',
     'Send' => 'Send',
     'Sender Name' => 'Sender Name',
-    'Sending account locked email' => 'Sending account locked email',
     'Sendmail Command' => 'Sendmail Command',
     'Separate multiple values with spaces.' => 'Separate multiple values with spaces.',
     'Server Error' => 'Server Error',

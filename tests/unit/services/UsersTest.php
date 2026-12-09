@@ -17,8 +17,6 @@ use craft\helpers\Db;
 use craft\helpers\Session;
 use craft\helpers\StringHelper;
 use craft\mail\Message;
-use craft\queue\jobs\SendAccountLockedEmail;
-use craft\queue\Queue;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
@@ -383,18 +381,14 @@ class UsersTest extends TestCase
         $generalConfig->invalidLoginWindowDuration = 3600;
         $generalConfig->cooldownDuration = 300;
         $generalConfig->setPasswordRequestPath = 'request-password';
-        /** @var Queue $queue */
-        $queue = Craft::$app->getQueue();
 
         try {
             // The first invalid login doesn't lock the account, so no email
             $this->users->handleInvalidLogin($this->activeUser);
             self::assertCount(0, $this->tester->grabSentEmails());
 
-            // The second one locks it, and queues the email instead of sending it during the request
+            // The second one locks it
             $this->users->handleInvalidLogin($this->activeUser);
-            self::assertCount(0, $this->tester->grabSentEmails());
-            $queue->run();
             $emails = $this->tester->grabSentEmails();
             self::assertCount(1, $emails);
             /** @var Message $email */
@@ -409,74 +403,25 @@ class UsersTest extends TestCase
             // The email doesn't replace any reset or activation code the user already has
             self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
 
-            // Further invalid logins while locked don't queue another one
+            // Further invalid logins while locked don't send another one
             $this->users->handleInvalidLogin($this->activeUser);
-            $queue->run();
             self::assertCount(1, $this->tester->grabSentEmails());
         } finally {
             $generalConfig->setPasswordRequestPath = null;
         }
     }
 
-    public function testSendAccountLockedEmailJobUsesRemainingCooldownTime(): void
+    public function testHandleInvalidLoginSkipsAccountLockedEmailForShortCooldown(): void
     {
-        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
-        $lockoutDate = $this->lockActiveUser('-100 seconds');
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->cooldownDuration = 90;
 
-        $this->tester->runQueue(SendAccountLockedEmail::class, [
-            'userId' => $this->activeUser->id,
-            'lockoutDate' => $lockoutDate,
-        ]);
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
 
-        /** @var Message $email */
-        $email = $this->tester->grabLastSentEmail();
-        // 200 seconds are left, rounded to the nearest minute
-        self::assertStringContainsString('You can try signing in again in 3 minutes.', $email->getSymfonyEmail()->getTextBody());
-    }
-
-    public function testSendAccountLockedEmailJobSkipsNearlyEndedCooldown(): void
-    {
-        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
-        // 110 seconds are left
-        $lockoutDate = $this->lockActiveUser('-190 seconds');
-
-        $this->tester->runQueue(SendAccountLockedEmail::class, [
-            'userId' => $this->activeUser->id,
-            'lockoutDate' => $lockoutDate,
-        ]);
-
+        self::assertTrue($this->activeUser->locked);
         self::assertCount(0, $this->tester->grabSentEmails());
-    }
-
-    public function testSendAccountLockedEmailJobSkipsUnlockedUser(): void
-    {
-        $lockoutDate = $this->lockActiveUser('-10 seconds');
-        $this->updateUser(['locked' => false, 'lockoutDate' => null], ['id' => $this->activeUser->id]);
-
-        $this->tester->runQueue(SendAccountLockedEmail::class, [
-            'userId' => $this->activeUser->id,
-            'lockoutDate' => $lockoutDate,
-        ]);
-
-        self::assertCount(0, $this->tester->grabSentEmails());
-    }
-
-    public function testSendAccountLockedEmailJobSendsForExtendedLockout(): void
-    {
-        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
-        $oldLockoutDate = Db::prepareDateForDb(new DateTime('-4 minutes'));
-        // More failed logins extended the lockout since the job was queued
-        $this->lockActiveUser('-10 seconds');
-
-        $this->tester->runQueue(SendAccountLockedEmail::class, [
-            'userId' => $this->activeUser->id,
-            'lockoutDate' => $oldLockoutDate,
-        ]);
-
-        /** @var Message $email */
-        $email = $this->tester->grabLastSentEmail();
-        // The remaining time comes from the newer lockout date
-        self::assertStringContainsString('You can try signing in again in 5 minutes.', $email->getSymfonyEmail()->getTextBody());
     }
 
     public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
@@ -514,40 +459,6 @@ class UsersTest extends TestCase
 
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
-    }
-
-    public function testSendAccountLockedEmailJobKeepsLockoutRequestSite(): void
-    {
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $generalConfig->maxInvalidLogins = 2;
-        $generalConfig->setPasswordRequestPath = 'request-password';
-        $siteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
-        $this->activeUser->affiliatedSiteId = $siteId;
-        $request = Craft::$app->getRequest();
-
-        try {
-            // Lock them during a control panel request
-            $this->tester->mockCraftMethods('request', [
-                'getIsSiteRequest' => false,
-                'getIsCpRequest' => true,
-            ]);
-            $this->users->handleInvalidLogin($this->activeUser);
-            $this->users->handleInvalidLogin($this->activeUser);
-
-            // The queue runs outside of that request
-            Craft::$app->set('request', $request);
-            /** @var Queue $queue */
-            $queue = Craft::$app->getQueue();
-            $queue->run();
-        } finally {
-            Craft::$app->set('request', $request);
-            $generalConfig->setPasswordRequestPath = null;
-        }
-
-        /** @var Message $email */
-        $email = $this->tester->grabLastSentEmail();
-        self::assertSame($siteId, $email->siteId);
         self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
     }
 
@@ -740,16 +651,6 @@ class UsersTest extends TestCase
         return Craft::$app->getDb()->createCommand()
             ->update(Table::USERS, $collumns, $conditions)
             ->execute();
-    }
-
-    /**
-     * Locks the active user in the database, and returns the lockout date formatted for the database.
-     */
-    protected function lockActiveUser(string $lockedAgo): string
-    {
-        $lockoutDate = Db::prepareDateForDb(new DateTime($lockedAgo));
-        $this->updateUser(['locked' => true, 'lockoutDate' => $lockoutDate], ['id' => $this->activeUser->id]);
-        return $lockoutDate;
     }
 
     protected function getUserQuery(?int $userId): ?array

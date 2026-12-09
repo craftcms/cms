@@ -2677,6 +2677,12 @@ JS, ['users/token-modal']);
      */
     private function _handleLoginFailure(?string $authError = null, ?User $user = null): ?Response
     {
+        // Pad the response time, so it doesn't reveal whether the account exists, or whether the request locked it
+        // and sent an email
+        if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
+            $this->_randomlyDelayResponse(microtime(true) - ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true)));
+        }
+
         [$authError, $message] = UserHelper::getLoginFailureInfo($authError, $user);
 
         // Fire a 'loginFailure' event
