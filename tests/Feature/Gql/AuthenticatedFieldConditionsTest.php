@@ -189,6 +189,27 @@ it('only resolves reference tags to elements and fields the user can view', func
         ->toBe("hidden hidden hidden Two hidden hidden hidden {$this->user->email}");
 });
 
+it('only resolves reference tags to nested entries in fields the user can view', function (): void {
+    executeAuthenticated($this->user, "mutation { save_news_article_Entry(id: {$this->entryOne->id}, blocks: { sortOrder: [\"new:1\"], entries: [{ block: { id: \"new:1\", title: \"Block\", subfield: \"Nested\" } }] }) { id } }");
+    $block = entryQuery()->id($this->entryOne->id)->one()->getFieldValue('blocks')->one();
+    expect($block->getFieldValue('subfield'))->toBe('Nested');
+
+    $entry = EntryModel::factory()->forSection(Section::where('handle', 'news')->firstOrFail())->forEntryType($this->entryType)
+        ->createElement(['title' => "{entry:$block->id:subfield||hidden} {entry:$block->id:title||hidden}"]);
+    $query = "{ entries(id: $entry->id) { title @parseRefs } }";
+
+    expect(executeAuthenticated($this->user, $query)['data']['entries'][0]['title'])->toBe('Nested Block');
+
+    // The Matrix field is hidden on the block's owner
+    conditionalLayoutElement($this->entryType, 'blocks')->setUserCondition(adminUserCondition());
+    expect(executeAuthenticated($this->user, $query)['data']['entries'][0]['title'])->toBe('hidden hidden');
+
+    // User conditions are checked against the schema user, even if someone else is logged in
+    $admin = UserModel::factory()->createElement(['admin' => true]);
+    actingAs(UserModel::findOrFail($admin->id));
+    expect(executeAuthenticated($this->user, $query)['data']['entries'][0]['title'])->toBe('hidden hidden');
+});
+
 it('resolves hidden non-null fields to null', function (): void {
     conditionalLayoutElement($this->entryType, 'blocks')->setElementCondition(entryTitleCondition('One'));
 

@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Element\Operations;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Eloquent\EloquentElement;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
@@ -97,7 +99,7 @@ readonly class ElementRefs
 
                     $elements = [];
                     foreach ($elementQuery->all() as $element) {
-                        if ($user && ! Gate::forUser($user)->allows('view', $element)) {
+                        if ($user && ! $this->canView($element, $user)) {
                             continue;
                         }
 
@@ -116,7 +118,7 @@ readonly class ElementRefs
                             $search[] = $token;
 
                             // Custom fields hidden from the user by field layout conditions get the fallback too
-                            if ($user && $element && $attribute && $this->isFieldHidden($element, $attribute)) {
+                            if ($user && $element && $attribute && $this->isFieldHidden($element, $attribute, $user)) {
                                 $replace[] = $fallback;
 
                                 continue;
@@ -287,20 +289,57 @@ readonly class ElementRefs
     }
 
     /**
-     * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
-     * from the current user.
+     * Returns whether a user can view an element, including, for nested elements, whether the field that contains
+     * them is visible to the user on each owner in the chain.
      */
-    private function isFieldHidden(ElementInterface $element, string $attribute): bool
+    private function canView(ElementInterface $element, User $user): bool
+    {
+        if (! Gate::forUser($user)->allows('view', $element)) {
+            return false;
+        }
+
+        while ($element instanceof NestedElementInterface) {
+            $owner = $element->getOwner();
+            $field = $element->getField();
+
+            if (! $owner || ! $field) {
+                break;
+            }
+
+            if ($this->isFieldHidden($owner, "field:$field->handle", $user)) {
+                return false;
+            }
+
+            $element = $owner;
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
+     * from the user.
+     */
+    private function isFieldHidden(ElementInterface $element, string $attribute, User $user): bool
     {
         // Elements read `field:handle` as the field with that handle
         if (str_starts_with($attribute, 'field:')) {
             $attribute = substr($attribute, 6);
+        } elseif ($element instanceof EloquentElement && $element->isModelAttribute($attribute)) {
+            // Model attributes take precedence over same-named custom fields
+            return false;
         }
 
         $layout = $element->getFieldLayout();
+        $field = $layout?->getFieldByHandle($attribute);
 
-        if (! $layout || ! $layout->getFieldByHandle($attribute)) {
+        if (! $field) {
             return false;
+        }
+
+        // Check user conditions against the schema user, as the schema does, whoever the current user is
+        if (! GqlHelper::isFieldVisibleToUser($field, $user)) {
+            return true;
         }
 
         foreach ($layout->getVisibleCustomFields($element) as $field) {
@@ -344,7 +383,7 @@ readonly class ElementRefs
             $value = $transform !== null ? $element->transform($transform)->url : $element->$attribute;
 
             // Elements returned by the attribute (e.g. `parent` or `author`) must be viewable too
-            if ($user && $value instanceof ElementInterface && ! Gate::forUser($user)->allows('view', $value)) {
+            if ($user && $value instanceof ElementInterface && ! $this->canView($value, $user)) {
                 return $fallback;
             }
 
