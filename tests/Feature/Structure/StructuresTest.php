@@ -157,6 +157,28 @@ it('moves a node from positions another operation shifted while the move waited'
         ]);
 });
 
+it('rejects moving a node under its own child after another operation shifted it', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1],
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    // Shift both nodes once they've been loaded, as an insert committed while the move waited for the lock would
+    $shifted = false;
+    Event::listen(StructureElementUpdating::class, function () use ($structure, &$shifted) {
+        if (! $shifted) {
+            $shifted = true;
+            (new StructureElement(['structureId' => $structure->id]))
+                ->prependTo(StructureElement::where('structureId', $structure->id)->where('level', 0)->firstOrFail());
+        }
+    });
+
+    expect(fn () => app(Structures::class)->append($structure->id, $child1, $grandChild))
+        ->toThrow(RuntimeException::class, 'Can not move a node when the target node is child.');
+    expect($shifted)->toBeTrue();
+});
+
 it('holds the structure lock until the transaction commits', function () {
     [
         'structure' => $structure,

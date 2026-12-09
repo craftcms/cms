@@ -55,7 +55,12 @@ trait StructureNode
 
         static::saving(function (self $model) {
             $operation = $model->nestedSetOperation;
-            $operation?->target?->refreshForUpdate();
+
+            // Validate against current positions, which another operation may have shifted since they were loaded
+            if ($operation !== null) {
+                $operation->target?->refreshForUpdate();
+                $model->refreshPositionForUpdate();
+            }
 
             switch ($operation?->type) {
                 case Operation::MakeRoot:
@@ -298,6 +303,27 @@ trait StructureNode
         $this->setRawAttributes($fresh->getAttributes(), true);
 
         return $this;
+    }
+
+    /**
+     * Reloads only the node's position with a locking read, keeping its other unsaved changes.
+     */
+    protected function refreshPositionForUpdate(): void
+    {
+        if (! $this->exists) {
+            return;
+        }
+
+        $attributes = ['lft', 'rgt', 'level', 'root'];
+        $fresh = $this->setKeysForSelectQuery($this->newQueryWithoutScopes())
+            ->useWritePdo()
+            ->lockForUpdate()
+            ->firstOrFail($attributes);
+
+        foreach ($attributes as $attribute) {
+            $this->setAttribute($attribute, $fresh->getAttribute($attribute));
+            $this->syncOriginalAttribute($attribute);
+        }
     }
 
     public function makeRoot(): bool
