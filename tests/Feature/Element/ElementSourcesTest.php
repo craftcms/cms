@@ -8,7 +8,11 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
+use CraftCms\Cms\Entry\Conditions\TypeConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -244,6 +248,28 @@ it('rejects invalid custom source conditions before writing project config', fun
     ]))->toThrow(ValidationException::class);
     expect(app(ProjectConfig::class)->get($path))->toBe($original);
 });
+
+it('limits a custom source’s field layouts to the ones its section or entry type rule allows', function (string $ruleClass) {
+    $includedType = EntryType::factory()->withFieldLayout()->create();
+    $otherType = EntryType::factory()->withFieldLayout()->create();
+    $includedSection = Section::factory()->withEntryTypes($includedType)->create();
+    Section::factory()->withEntryTypes($otherType)->create();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->addConditionRule($condition->createConditionRule([
+        'class' => $ruleClass,
+        'values' => [$ruleClass === SectionConditionRule::class ? $includedSection->uid : $includedType->uid],
+    ]));
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:limited', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:limited')->pluck('id')->all())
+        ->toBe([$includedType->fieldLayoutId]);
+})->with([
+    'section rule' => SectionConditionRule::class,
+    'entry type rule' => TypeConditionRule::class,
+]);
 
 it('offers named generated fields as table columns', function () {
     $layout = FieldLayout::createFromConfig(['type' => Entry::class])->generatedFields([
