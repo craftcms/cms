@@ -504,28 +504,34 @@ class Users extends Component
      * [[handleInvalidLogin()]] sends it via a [[SendAccountLockedEmail]] job when it locks a user.
      *
      * @param User $user The locked user
+     * @param int|null $siteId The site to send the email from and link to. Defaults to the site that other user
+     * emails use for the current request.
      * @return bool Whether the email was sent successfully.
      * @since 5.13.0
      */
-    public function sendAccountLockedEmail(User $user): bool
+    public function sendAccountLockedEmail(User $user, ?int $siteId = null): bool
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
 
         if ($user->can('accessCp')) {
-            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1]);
+            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1], siteId: $siteId);
         } else {
-            $path = $generalConfig->getSetPasswordRequestPath();
-            $url = $path !== null ? $this->_userUrl($user, $path, false) : null;
+            $siteHandle = $siteId ? Craft::$app->getSites()->getSiteById($siteId)?->handle : null;
+            $path = $generalConfig->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->_userUrl($user, $path, false, siteId: $siteId) : null;
         }
 
-        return Craft::$app->getMailer()
-            ->composeFromKey('account_locked', [
-                'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
-                // Formatted by the template, in the recipient’s language
-                'remainingCooldownTime' => $user->getRemainingCooldownTime(),
-            ])
-            ->setTo($user)
-            ->send();
+        $message = Craft::$app->getMailer()->composeFromKey('account_locked', [
+            'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
+            // Formatted by the template, in the recipient’s language
+            'remainingCooldownTime' => $user->getRemainingCooldownTime(),
+        ]);
+
+        if ($siteId) {
+            $message->siteId = $siteId;
+        }
+
+        return $message->setTo($user)->send();
     }
 
     /**
@@ -850,6 +856,8 @@ class Users extends Component
                 Queue::push(new SendAccountLockedEmail([
                     'userId' => $user->id,
                     'lockoutDate' => Db::prepareDateForDb($user->lockoutDate),
+                    // The queue runner won't know which site this request was for
+                    'siteId' => $this->_userSiteId($user) ?? Craft::$app->getSites()->getCurrentSite()->id,
                 ]));
             } catch (Throwable $e) {
                 Craft::$app->getErrorHandler()->logException($e);
@@ -1728,13 +1736,27 @@ class Users extends Component
     }
 
     /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function _userSiteId(User $user): ?int
+    {
+        return Craft::$app->getRequest()->getIsCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
      * Returns a control panel or site URL to send to a user in an email.
      */
-    private function _userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
-    {
+    private function _userUrl(
+        User $user,
+        string $path,
+        bool $cp,
+        array $params = [],
+        ?string $scheme = null,
+        ?int $siteId = null,
+    ): string {
         $request = Craft::$app->getRequest();
         $isCpRequest = $request->getIsCpRequest();
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+        $siteId ??= $this->_userSiteId($user);
 
         if (!$cp) {
             return UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);

@@ -42,6 +42,11 @@ class SendAccountLockedEmail extends BaseJob
     public string $lockoutDate;
 
     /**
+     * @var int|null The ID of the site to send the email from and link to
+     */
+    public ?int $siteId = null;
+
+    /**
      * @inheritdoc
      */
     public function execute($queue): void
@@ -67,7 +72,7 @@ class SendAccountLockedEmail extends BaseJob
             return;
         }
 
-        if (!Craft::$app->getUsers()->sendAccountLockedEmail($user)) {
+        if (!Craft::$app->getUsers()->sendAccountLockedEmail($user, $this->siteId)) {
             throw new Exception("Unable to send the account locked email to user $user->id.");
         }
     }

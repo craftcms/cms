@@ -508,6 +508,40 @@ class UsersTest extends TestCase
         self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
     }
 
+    public function testSendAccountLockedEmailJobKeepsLockoutRequestSite(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->setPasswordRequestPath = 'request-password';
+        $siteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
+        $this->activeUser->affiliatedSiteId = $siteId;
+        $request = Craft::$app->getRequest();
+
+        try {
+            // Lock them during a control panel request
+            $this->tester->mockCraftMethods('request', [
+                'getIsSiteRequest' => false,
+                'getIsCpRequest' => true,
+            ]);
+            $this->users->handleInvalidLogin($this->activeUser);
+            $this->users->handleInvalidLogin($this->activeUser);
+
+            // The queue runs outside of that request
+            Craft::$app->set('request', $request);
+            /** @var Queue $queue */
+            $queue = Craft::$app->getQueue();
+            $queue->run();
+        } finally {
+            Craft::$app->set('request', $request);
+            $generalConfig->setPasswordRequestPath = null;
+        }
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertSame($siteId, $email->siteId);
+        self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
+    }
+
     public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
     {
         Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
