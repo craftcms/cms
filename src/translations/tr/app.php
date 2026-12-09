@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'URL’yi kopyala',
     'Copy the activation URL' => 'Etkinleştirme URL’sini kopyala',
     'Copy the impersonation URL, and open it in a new private window.' => 'Taklit URL’sini kopyalayın ve yeni bir özel pencerede açın.',
+    'Copy the password reset URL' => 'Şifre sıfırlama URL’sini kopyala',
     'Copy the reference tag' => 'Referans etiketini kopyala',
     'Copy this token now. You won’t be able to see it again.' => 'Bu belirteci şimdi kopyalayın. Onu bir daha göremeyeceksiniz.',
     'Copy to clipboard' => 'Panoya kopyala',

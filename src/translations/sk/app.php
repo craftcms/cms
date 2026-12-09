@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Kopírovať URL',
     'Copy the activation URL' => 'Kopírovať aktivačnú URL',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopírovať URL zosobnenia a otvoriť ho v novom súkromnom okne.',
+    'Copy the password reset URL' => 'Kopírovať URL na obnovenie hesla',
     'Copy the reference tag' => 'Skopírovať referenčnú značku',
     'Copy this token now. You won’t be able to see it again.' => 'Skopírujte si tento token teraz. Neskôr ho už nebudete môcť zobraziť.',
     'Copy to clipboard' => 'Skopírovať do schránky',
