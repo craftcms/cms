@@ -224,91 +224,91 @@ class Extension extends AbstractExtension implements GlobalsInterface
     public function getFilters(): array
     {
         return [
-            new TwigFilter('address', $this->addressFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('append', $this->appendFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('ascii', StringHelper::toAscii(...)),
-            new TwigFilter('atom', $this->atomFilter(...), ['needs_environment' => true]),
-            new TwigFilter('attr', $this->attrFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('address', [$this, 'addressFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('append', [$this, 'appendFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('ascii', [StringHelper::class, 'toAscii']),
+            new TwigFilter('atom', [$this, 'atomFilter'], ['needs_environment' => true]),
+            new TwigFilter('attr', [$this, 'attrFilter'], ['is_safe' => ['html']]),
             new TwigFilter('base64_decode', 'base64_decode'),
             new TwigFilter('base64_encode', 'base64_encode'),
             new TwigFilter('boolean', 'boolval'),
-            new TwigFilter('camel', $this->camelFilter(...)),
-            new TwigFilter('capitalize', $this->capitalizeFilter(...), ['needs_charset' => true]),
-            new TwigFilter('column', $this->columnFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('contains', $this->containsFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('currency', $this->currencyFilter(...)),
-            new TwigFilter('date', $this->dateFilter(...), ['needs_environment' => true]),
-            new TwigFilter('datetime', $this->datetimeFilter(...), ['needs_environment' => true]),
-            new TwigFilter('default', $this->defaultFilter(...), ['node_class' => DefaultFilter::class]),
+            new TwigFilter('camel', [$this, 'camelFilter']),
+            new TwigFilter('capitalize', [$this, 'capitalizeFilter'], ['needs_charset' => true]),
+            new TwigFilter('column', [$this, 'columnFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('contains', [$this, 'containsFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('currency', [$this, 'currencyFilter']),
+            new TwigFilter('date', [$this, 'dateFilter'], ['needs_environment' => true]),
+            new TwigFilter('datetime', [$this, 'datetimeFilter'], ['needs_environment' => true]),
+            new TwigFilter('default', [$this, 'defaultFilter'], ['node_class' => DefaultFilter::class]),
             new TwigFilter('diff', 'array_diff'),
-            new TwigFilter('duration', DateTimeHelper::humanDuration(...)),
-            new TwigFilter('encenc', $this->encencFilter(...)),
-            new TwigFilter('explodeClass', Html::explodeClass(...)),
-            new TwigFilter('explodeStyle', Html::explodeStyle(...)),
-            new TwigFilter('filesize', $this->filesizeFilter(...)),
-            new TwigFilter('filter', $this->filterFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('filterByValue', $this->filterByValueFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
-            new TwigFilter('firstWhere', $this->firstWhereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('duration', [DateTimeHelper::class, 'humanDuration']),
+            new TwigFilter('encenc', [$this, 'encencFilter']),
+            new TwigFilter('explodeClass', [Html::class, 'explodeClass']),
+            new TwigFilter('explodeStyle', [Html::class, 'explodeStyle']),
+            new TwigFilter('filesize', [$this, 'filesizeFilter']),
+            new TwigFilter('filter', [$this, 'filterFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('filterByValue', [$this, 'filterByValueFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
+            new TwigFilter('firstWhere', [$this, 'firstWhereFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('flatten', [Arr::class, 'flatten']),
-            new TwigFilter('group', $this->groupFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('hash', $this->hashFilter(...)),
-            new TwigFilter('httpdate', $this->httpdateFilter(...), ['needs_environment' => true]),
-            new TwigFilter('id', Html::id(...)),
-            new TwigFilter('index', $this->indexFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('indexOf', $this->indexOfFilter(...)),
+            new TwigFilter('group', [$this, 'groupFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('hash', [$this, 'hashFilter']),
+            new TwigFilter('httpdate', [$this, 'httpdateFilter'], ['needs_environment' => true]),
+            new TwigFilter('id', [Html::class, 'id']),
+            new TwigFilter('index', [$this, 'indexFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('indexOf', [$this, 'indexOfFilter']),
             new TwigFilter('integer', 'intval'),
             new TwigFilter('intersect', 'array_intersect'),
             new TwigFilter('float', 'floatval'),
-            new TwigFilter('json_encode', $this->jsonEncodeFilter(...)),
+            new TwigFilter('json_encode', [$this, 'jsonEncodeFilter']),
             new TwigFilter('json_decode', [Json::class, 'decode']),
-            new TwigFilter('kebab', $this->kebabFilter(...)),
-            new TwigFilter('length', $this->lengthFilter(...), ['needs_environment' => true]),
-            new TwigFilter('lcfirst', $this->lcfirstFilter(...)),
-            new TwigFilter('literal', $this->literalFilter(...)),
-            new TwigFilter('lower', $this->lowerFilter(...)),
-            new TwigFilter('map', $this->mapFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('markdown', $this->markdownFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('md', $this->markdownFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('merge', $this->mergeFilter(...)),
-            new TwigFilter('money', $this->moneyFilter(...)),
-            new TwigFilter('multisort', $this->multisortFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('namespace', $this->view->namespaceInputs(...), ['is_safe' => ['html']]),
-            new TwigFilter('namespaceAttributes', Html::namespaceAttributes(...), ['is_safe' => ['html']]),
-            new TwigFilter('ns', $this->view->namespaceInputs(...), ['is_safe' => ['html']]),
-            new TwigFilter('namespaceInputName', $this->view->namespaceInputName(...)),
-            new TwigFilter('namespaceInputId', $this->view->namespaceInputId(...)),
-            new TwigFilter('number', $this->numberFilter(...)),
-            new TwigFilter('parseAttr', $this->parseAttrFilter(...)),
-            new TwigFilter('parseRefs', $this->parseRefsFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('pascal', $this->pascalFilter(...)),
-            new TwigFilter('percentage', $this->percentageFilter(...)),
-            new TwigFilter('prepend', $this->prependFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('purify', $this->purifyFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('push', $this->pushFilter(...)),
-            new TwigFilter('reduce', $this->reduceFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('removeClass', $this->removeClassFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('replace', $this->replaceFilter(...)),
-            new TwigFilter('rss', $this->rssFilter(...), ['needs_environment' => true]),
-            new TwigFilter('snake', $this->snakeFilter(...)),
-            new TwigFilter('sort', $this->sortFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('kebab', [$this, 'kebabFilter']),
+            new TwigFilter('length', [$this, 'lengthFilter'], ['needs_environment' => true]),
+            new TwigFilter('lcfirst', [$this, 'lcfirstFilter']),
+            new TwigFilter('literal', [$this, 'literalFilter']),
+            new TwigFilter('lower', [$this, 'lowerFilter']),
+            new TwigFilter('map', [$this, 'mapFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('markdown', [$this, 'markdownFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('md', [$this, 'markdownFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('merge', [$this, 'mergeFilter']),
+            new TwigFilter('money', [$this, 'moneyFilter']),
+            new TwigFilter('multisort', [$this, 'multisortFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('namespace', [$this->view, 'namespaceInputs'], ['is_safe' => ['html']]),
+            new TwigFilter('namespaceAttributes', [Html::class, 'namespaceAttributes'], ['is_safe' => ['html']]),
+            new TwigFilter('ns', [$this->view, 'namespaceInputs'], ['is_safe' => ['html']]),
+            new TwigFilter('namespaceInputName', [$this->view, 'namespaceInputName']),
+            new TwigFilter('namespaceInputId', [$this->view, 'namespaceInputId']),
+            new TwigFilter('number', [$this, 'numberFilter']),
+            new TwigFilter('parseAttr', [$this, 'parseAttrFilter']),
+            new TwigFilter('parseRefs', [$this, 'parseRefsFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('pascal', [$this, 'pascalFilter']),
+            new TwigFilter('percentage', [$this, 'percentageFilter']),
+            new TwigFilter('prepend', [$this, 'prependFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('purify', [$this, 'purifyFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('push', [$this, 'pushFilter']),
+            new TwigFilter('reduce', [$this, 'reduceFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('removeClass', [$this, 'removeClassFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('replace', [$this, 'replaceFilter']),
+            new TwigFilter('rss', [$this, 'rssFilter'], ['needs_environment' => true]),
+            new TwigFilter('snake', [$this, 'snakeFilter']),
+            new TwigFilter('sort', [$this, 'sortFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('string', 'strval'),
-            new TwigFilter('time', $this->timeFilter(...), ['needs_environment' => true]),
-            new TwigFilter('timestamp', $this->timestampFilter(...)),
-            new TwigFilter('title', $this->titleFilter(...)),
-            new TwigFilter('translate', $this->translateFilter(...)),
-            new TwigFilter('truncate', $this->truncateFilter(...)),
-            new TwigFilter('t', $this->translateFilter(...)),
-            new TwigFilter('ucfirst', $this->ucfirstFilter(...)),
-            new TwigFilter('ucwords', $this->ucwordsFilter(...), ['needs_environment' => true]),
+            new TwigFilter('time', [$this, 'timeFilter'], ['needs_environment' => true]),
+            new TwigFilter('timestamp', [$this, 'timestampFilter']),
+            new TwigFilter('title', [$this, 'titleFilter']),
+            new TwigFilter('translate', [$this, 'translateFilter']),
+            new TwigFilter('truncate', [$this, 'truncateFilter']),
+            new TwigFilter('t', [$this, 'translateFilter']),
+            new TwigFilter('ucfirst', [$this, 'ucfirstFilter']),
+            new TwigFilter('ucwords', [$this, 'ucwordsFilter'], ['needs_environment' => true]),
             new TwigFilter('unique', 'array_unique'),
-            new TwigFilter('unshift', $this->unshiftFilter(...)),
-            new TwigFilter('upper', $this->upperFilter(...)),
-            new TwigFilter('url_encode', $this->urlEncodeFilter(...), ['needs_is_sandboxed' => true]),
+            new TwigFilter('unshift', [$this, 'unshiftFilter']),
+            new TwigFilter('upper', [$this, 'upperFilter']),
+            new TwigFilter('url_encode', [$this, 'urlEncodeFilter'], ['needs_is_sandboxed' => true]),
             new TwigFilter('values', 'array_values'),
-            new TwigFilter('where', $this->whereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('widont', $this->widontFilter(...), ['is_safe' => ['html']]),
-            new TwigFilter('without', $this->withoutFilter(...), ['needs_is_sandboxed' => true]),
-            new TwigFilter('withoutKey', $this->withoutKeyFilter(...), ['needs_is_sandboxed' => true]),
+            new TwigFilter('where', [$this, 'whereFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('widont', [$this, 'widontFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('without', [$this, 'withoutFilter'], ['needs_is_sandboxed' => true]),
+            new TwigFilter('withoutKey', [$this, 'withoutKeyFilter'], ['needs_is_sandboxed' => true]),
         ];
     }
 
@@ -339,9 +339,9 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 return CoreExtension::testEmpty($obj);
             }, [...$typeTest, 'needs_is_sandboxed' => true]),
             new TwigTest('float', fn($obj): bool => is_float($obj), $typeTest),
-            new TwigTest('instance of', fn($obj, $class): bool => $obj instanceof $class, $typeTest),
+            new TwigTest('instance of', fn($obj, $class) => $obj instanceof $class, $typeTest),
             new TwigTest('integer', fn($obj): bool => is_int($obj), $typeTest),
-            new TwigTest('missing', fn($obj): bool => $obj instanceof MissingComponentInterface, $typeTest),
+            new TwigTest('missing', fn($obj) => $obj instanceof MissingComponentInterface, $typeTest),
             new TwigTest('numeric', fn($obj): bool => is_numeric($obj), $typeTest),
             new TwigTest('object', fn($obj): bool => is_object($obj), $typeTest),
             new TwigTest('resource', fn($obj): bool => is_resource($obj), $typeTest),
@@ -891,7 +891,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::parseTagAttributes($tag, 0, $start, $end, true);
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException $e) {
             return [];
         }
     }
@@ -1027,14 +1027,14 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             $oldClasses = Html::parseTagAttributes($tag)['class'] ?? [];
-            $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
+            $newClasses = array_filter($oldClasses, fn(string $oldClass) => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
             if (!empty($newClasses)) {
                 $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException $e) {
             return $tag;
         }
     }
@@ -1174,7 +1174,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::modifyTagAttributes($tag, $attributes);
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException $e) {
             return $tag;
         }
     }
@@ -1589,37 +1589,38 @@ class Extension extends AbstractExtension implements GlobalsInterface
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('actionUrl', UrlHelper::actionUrl(...)),
-            new TwigFunction('alias', Craft::getAlias(...)),
+            new TwigFunction('actionUrl', [UrlHelper::class, 'actionUrl']),
+            new TwigFunction('alias', [Craft::class, 'getAlias']),
             new TwigFunction('ceil', 'ceil'),
             new TwigFunction('className', 'get_class'),
-            new TwigFunction('clone', $this->cloneFunction(...)),
-            new TwigFunction('collect', $this->collectFunction(...), ['needs_is_sandboxed' => true]),
+            new TwigFunction('clone', [$this, 'cloneFunction']),
+            new TwigFunction('collect', [$this, 'collectFunction'], ['needs_is_sandboxed' => true]),
             new TwigFunction('combine', 'array_combine'),
             new TwigFunction('configure', [Craft::class, 'configure']),
-            new TwigFunction('cpUrl', UrlHelper::cpUrl(...)),
-            new TwigFunction('create', $this->createFunction(...)),
-            new TwigFunction('dataUrl', $this->dataUrlFunction(...)),
-            new TwigFunction('date', $this->dateFunction(...), ['needs_environment' => true]),
-            new TwigFunction('dump', $this->dumpFunction(...), ['is_safe' => ['html'], 'needs_context' => true, 'is_variadic' => true]),
-            new TwigFunction('encodeUrl', UrlHelper::encodeUrl(...)),
-            new TwigFunction('entryType', $this->entryTypeFunction(...)),
-            new TwigFunction('expression', $this->expressionFunction(...)),
-            new TwigFunction('fieldValueSql', $this->fieldValueSqlFunction(...)),
+            new TwigFunction('craftCommand', [App::class, 'craftCommand']),
+            new TwigFunction('cpUrl', [UrlHelper::class, 'cpUrl']),
+            new TwigFunction('create', [$this, 'createFunction']),
+            new TwigFunction('dataUrl', [$this, 'dataUrlFunction']),
+            new TwigFunction('date', [$this, 'dateFunction'], ['needs_environment' => true]),
+            new TwigFunction('dump', [$this, 'dumpFunction'], ['is_safe' => ['html'], 'needs_context' => true, 'is_variadic' => true]),
+            new TwigFunction('encodeUrl', [UrlHelper::class, 'encodeUrl']),
+            new TwigFunction('entryType', [$this, 'entryTypeFunction']),
+            new TwigFunction('expression', [$this, 'expressionFunction']),
+            new TwigFunction('fieldValueSql', [$this, 'fieldValueSqlFunction']),
             new TwigFunction('floor', 'floor'),
-            new TwigFunction('getenv', App::env(...)),
-            new TwigFunction('gql', $this->gqlFunction(...)),
-            new TwigFunction('parseEnv', App::parseEnv(...)),
-            new TwigFunction('parseBooleanEnv', App::parseBooleanEnv(...)),
-            new TwigFunction('plugin', $this->pluginFunction(...)),
-            new TwigFunction('randomString', StringHelper::randomString(...)),
-            new TwigFunction('raw', TemplateHelper::raw(...)),
-            new TwigFunction('renderObjectTemplate', $this->renderObjectTemplate(...)),
-            new TwigFunction('seq', $this->seqFunction(...)),
-            new TwigFunction('shuffle', $this->shuffleFunction(...)),
-            new TwigFunction('siteUrl', UrlHelper::siteUrl(...)),
-            new TwigFunction('url', UrlHelper::url(...)),
-            new TwigFunction('uuid', StringHelper::UUID(...)),
+            new TwigFunction('getenv', [App::class, 'env']),
+            new TwigFunction('gql', [$this, 'gqlFunction']),
+            new TwigFunction('parseEnv', [App::class, 'parseEnv']),
+            new TwigFunction('parseBooleanEnv', [App::class, 'parseBooleanEnv']),
+            new TwigFunction('plugin', [$this, 'pluginFunction']),
+            new TwigFunction('randomString', [StringHelper::class, 'randomString']),
+            new TwigFunction('raw', [TemplateHelper::class, 'raw']),
+            new TwigFunction('renderObjectTemplate', [$this, 'renderObjectTemplate']),
+            new TwigFunction('seq', [$this, 'seqFunction']),
+            new TwigFunction('shuffle', [$this, 'shuffleFunction']),
+            new TwigFunction('siteUrl', [UrlHelper::class, 'siteUrl']),
+            new TwigFunction('url', [UrlHelper::class, 'url']),
+            new TwigFunction('uuid', [StringHelper::class, 'UUID']),
 
             // Element authorization functions
             new TwigFunction('canCreateDrafts', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canCreateDrafts($element, $user)),
@@ -1630,31 +1631,31 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('canView', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canView($element, $user)),
 
             // HTML generation functions
-            new TwigFunction('actionInput', Html::actionInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('actionInput', [Html::class, 'actionInput'], ['is_safe' => ['html']]),
             new TwigFunction('attr', [Html::class, 'renderTagAttributes'], ['is_safe' => ['html']]),
-            new TwigFunction('csrfInput', Html::csrfInput(...), ['is_safe' => ['html']]),
-            new TwigFunction('failMessageInput', Html::failMessageInput(...), ['is_safe' => ['html']]),
-            new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('csrfInput', [Html::class, 'csrfInput'], ['is_safe' => ['html']]),
+            new TwigFunction('failMessageInput', [Html::class, 'failMessageInput'], ['is_safe' => ['html']]),
+            new TwigFunction('h', [$this, 'headingFunction'], ['is_safe' => ['html']]),
             new TwigFunction('h1', fn(array|string $attributes = '') => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h2', fn(array|string $attributes = '') => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h3', fn(array|string $attributes = '') => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h4', fn(array|string $attributes = '') => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h5', fn(array|string $attributes = '') => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h6', fn(array|string $attributes = '') => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('heading', [$this, 'headingFunction'], ['is_safe' => ['html']]),
             new TwigFunction('hiddenInput', [Html::class, 'hiddenInput'], ['is_safe' => ['html']]),
             new TwigFunction('input', [Html::class, 'input'], ['is_safe' => ['html']]),
             new TwigFunction('ol', [Html::class, 'ol'], ['is_safe' => ['html']]),
-            new TwigFunction('redirectInput', Html::redirectInput(...), ['is_safe' => ['html']]),
-            new TwigFunction('successMessageInput', Html::successMessageInput(...), ['is_safe' => ['html']]),
-            new TwigFunction('svg', $this->svgFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('tag', $this->tagFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('redirectInput', [Html::class, 'redirectInput'], ['is_safe' => ['html']]),
+            new TwigFunction('successMessageInput', [Html::class, 'successMessageInput'], ['is_safe' => ['html']]),
+            new TwigFunction('svg', [$this, 'svgFunction'], ['is_safe' => ['html']]),
+            new TwigFunction('tag', [$this, 'tagFunction'], ['is_safe' => ['html']]),
             new TwigFunction('ul', [Html::class, 'ul'], ['is_safe' => ['html']]),
 
             // DOM event functions
             new TwigFunction('head', [$this->view, 'head']),
             new TwigFunction('beginBody', [$this->view, 'beginBody']),
-            new TwigFunction('endBody', $this->view->endBody(...)),
+            new TwigFunction('endBody', [$this->view, 'endBody']),
         ];
     }
 
@@ -1677,7 +1678,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         $collection = Collection::make($this->sandboxItems($isSandboxed, $var));
 
         // If all the items are elements, return an ElementCollection instead
-        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item): bool => !$item instanceof ElementInterface)) {
+        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item) => !$item instanceof ElementInterface)) {
             return ElementCollection::make($collection);
         }
 

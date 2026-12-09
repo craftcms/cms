@@ -139,6 +139,12 @@ abstract class BaseBatchedJob extends BaseJob
             $this->itemOffset++;
             $i++;
 
+            // Make sure the job is still reserved before continuing or spawning the next batch
+            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
+                $this->stopped();
+                return;
+            }
+
             // Make sure we're not getting uncomfortably close to the memory limit
             if ($startMemory !== null) {
                 $memory = memory_get_usage();
@@ -153,11 +159,6 @@ abstract class BaseBatchedJob extends BaseJob
             $avgRunningTime = $runningTime / $i;
             if ($this->ttr !== null && $runningTime + ($avgRunningTime * 2) > $this->ttr) {
                 break;
-            }
-
-            // Make sure the job is still reserved before continuing
-            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
-                return;
             }
         }
 
@@ -194,6 +195,32 @@ abstract class BaseBatchedJob extends BaseJob
      */
     protected function after(): void
     {
+    }
+
+    /**
+     * Does things when the job stops before the last item of the last batch, because
+     * it was released between items or failed without being retried automatically.
+     *
+     * It can be called before [[before()]] if the first batch fails while loading its items.
+     * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
+     * may be called after this.
+     *
+     * It isn't called if the process running the job crashes or exceeds its TTR.
+     *
+     * @since 5.13.0
+     */
+    protected function stopped(): void
+    {
+    }
+
+    /**
+     * Called by [[Queue::handleError()]] once the job has failed and won’t be retried automatically.
+     *
+     * @internal
+     */
+    public function handleFailure(): void
+    {
+        $this->stopped();
     }
 
     /**

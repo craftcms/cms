@@ -15,6 +15,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\conditions\ElementCondition;
+use craft\elements\User;
 use craft\errors\AssetDisallowedExtensionException;
 use craft\errors\AssetException;
 use craft\errors\DeprecationException;
@@ -84,7 +85,12 @@ class AssetsController extends Controller
     /**
      * @inheritdoc
      */
-    protected array|bool|int $allowAnonymous = ['generate-thumb', 'generate-transform'];
+    protected array|bool|int $allowAnonymous = [
+        'generate-thumb',
+        'generate-transform',
+        // The token in the URL authorizes the request on behalf of the user it was created for
+        'download-file' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
+    ];
 
     /**
      * Displays the Assets index page.
@@ -1133,6 +1139,38 @@ class AssetsController extends Controller
         }
 
         return $this->asSuccess(data: $output);
+    }
+
+    /**
+     * Sends an asset’s file for a single-use token, such as one from MCP’s `assets_download_url` tool. The token routes
+     * the request, and the user it was created for must still be able to view the asset.
+     *
+     * @param int $assetId
+     * @param int $userId
+     * @return Response
+     * @throws NotFoundHttpException if the asset doesn’t exist or the user can’t view it
+     * @since 5.13.0
+     */
+    public function actionDownloadFile(int $assetId, int $userId): Response
+    {
+        $this->requireToken();
+
+        $user = Craft::$app->getUsers()->getUserById($userId);
+        $asset = Craft::$app->getAssets()->getAssetById($assetId);
+
+        if (
+            !$user ||
+            $user->getStatus() !== User::STATUS_ACTIVE ||
+            !$asset ||
+            !Craft::$app->getElements()->canView($asset, $user)
+        ) {
+            throw new NotFoundHttpException('Asset not found');
+        }
+
+        return $this->response->sendStreamAsFile($asset->getStream(), $asset->getFilename(), [
+            'fileSize' => $asset->size,
+            'mimeType' => $asset->getMimeType(),
+        ]);
     }
 
     /**

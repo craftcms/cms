@@ -471,6 +471,17 @@ class UserPermissions extends Component
                 break;
         }
 
+        $generalPermissions['accessMcp'] = [
+            'label' => Craft::t('app', 'Access the authenticated MCP server'),
+        ];
+
+        if (Craft::$app->getConfig()->getGeneral()->enableGql) {
+            $generalPermissions['accessGraphql'] = [
+                'label' => Craft::t('app', 'Access the authenticated GraphQL API'),
+                'info' => Craft::t('app', 'Lets users query the GraphQL API with access tokens tied to their account. GraphQL tokens aren’t affected.'),
+            ];
+        }
+
         $permissions[] = [
             'heading' => Craft::t('app', 'General'),
             'permissions' => $generalPermissions,

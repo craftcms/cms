@@ -284,6 +284,7 @@ class DashboardController extends Controller
      * Creates a new support ticket for the CraftSupport widget.
      *
      * @throws BadRequestHttpException
+     * @deprecated in 5.13.0. Support requests are sent from craftcms.com/contact now.
      */
     public function actionSendSupportRequest(): Response
     {

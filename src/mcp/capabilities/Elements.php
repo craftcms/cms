@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace craft\mcp\capabilities;
 
 use craft\elements\Entry;
+use craft\elements\User;
+use craft\helpers\Queue;
 use craft\mcp\attributes\RequiresPermission;
+use craft\mcp\ChangeWarnings;
 use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\ElementResourceLinks;
 use craft\mcp\elements\ElementAdapter;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
+use craft\mcp\schema\ConfigurationSchema;
 use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements as ElementService;
+use craft\services\Users;
 use Illuminate\Support\Arr;
 use Mcp\Capability\Attribute\McpResource;
 use Mcp\Capability\Attribute\McpResourceTemplate;
@@ -76,6 +81,8 @@ readonly class Elements
         private ElementQueryCriteria $elementQueryCriteria,
         private ElementResourceLinks $resourceLinks,
         private SchemaValidator $schemaValidator,
+        private ChangeWarnings $warnings,
+        private Users $users,
         private ElementSerializer $elementSerializer,
     ) {
     }
@@ -293,11 +300,11 @@ readonly class Elements
 
     /**
      * @param  int|null  $siteId  Site ID to load the element in.
-     * @return array{deleted: true}
+     * @return array<string, mixed>
      */
     #[McpTool(
         name: 'elements_delete',
-        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true.',
+        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true. When something will be affected, such as entries that relate to the element or that a user authors, nothing is deleted: the result lists the blockers the control panel would show and an acknowledgement. Show the blockers to the user, and delete only if they confirm, passing the acknowledgement.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     public function delete(
@@ -308,6 +315,12 @@ readonly class Elements
         ?string $uid = null,
         ?int $siteId = null,
         bool $hardDelete = false,
+        #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
+        ?int $transferContentTo = null,
+        #[Schema(description: 'The ID of another element of the same type to replace references to the deleted element with. It resolves every blocker that has replaceable: true, such as the one for elements that relate to the deleted element in their relation and Link fields. It must be an element you can edit, and can’t be combined with hardDelete. The references are replaced in queued jobs.')]
+        ?int $replaceRelationsWith = null,
+        #[Schema(definition: ConfigurationSchema::Acknowledgement)]
+        ?string $acknowledgement = null,
     ): array {
         $adapter = $this->adapter($type);
         $element = $adapter->find($id, $uid, $siteId);
@@ -320,8 +333,56 @@ readonly class Elements
             throw new ToolCallException('Use drafts_delete to delete a draft.');
         }
 
+        if ($transferContentTo !== null) {
+            if (!$element instanceof User) {
+                throw new ToolCallException('transferContentTo only applies to users.');
+            }
+
+            $inheritor = $this->users->getUserById($transferContentTo);
+
+            if ($inheritor === null || $inheritor->id === $element->id) {
+                throw new ToolCallException("transferContentTo: No other user exists with the ID $transferContentTo.");
+            }
+
+            $element->inheritorOnDelete = $inheritor;
+        }
+
+        $replacement = null;
+
+        if ($replaceRelationsWith !== null) {
+            // Hard deletes remove the relations before the queued job could replace them
+            if ($hardDelete) {
+                throw new ToolCallException('replaceRelationsWith can’t be combined with hardDelete.');
+            }
+
+            $replacement = $replaceRelationsWith !== $element->id ? $adapter->find($replaceRelationsWith, null, null) : null;
+
+            if ($replacement === null || !$adapter->canView($this->actor->user(), $replacement)) {
+                throw new ToolCallException('replaceRelationsWith: No other ' . $element::lowerDisplayName() . " exists with the ID $replaceRelationsWith.");
+            }
+
+            // The control panel only offers replacements the user can edit
+            if (!$this->elements->canSave($replacement, $this->actor->user())) {
+                throw new ToolCallException('replaceRelationsWith: You can’t edit the ' . $element::lowerDisplayName() . " with the ID $replaceRelationsWith.");
+            }
+        }
+
+        $blockers = $this->warnings->elementBlockers($element, $hardDelete, $transferContentTo !== null, $replaceRelationsWith !== null);
+        $expected = $this->warnings->acknowledgement($blockers, [$element::class, $element->id, $hardDelete]);
+
+        if ($expected !== null && $acknowledgement !== $expected) {
+            return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
+        }
+
+        // References are found before the deletion, which removes relations from the relations table when it's permanent
+        $replacements = $replacement !== null ? $this->warnings->replacementJobs($element, $hardDelete, $replacement) : [];
+
         if (!$this->elements->deleteElement($element, $hardDelete)) {
             throw new ToolCallException($element::displayName() . ' could not be deleted.');
+        }
+
+        foreach ($replacements as $job) {
+            Queue::push($job);
         }
 
         return ['deleted' => true];
