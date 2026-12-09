@@ -480,6 +480,16 @@ it('saves new entries as drafts for users who can only create entries in a secti
 
     $entry = Entry::find()->sectionId($this->section->id)->title('Reviewed')->drafts(null)->status(null)->one();
     expect($entry?->getIsUnpublishedDraft())->toBeTrue();
+
+    McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => 'Disabled', 'enabled' => false], 'fields' => ['summary' => 'Summary']],
+    ])
+        ->assertOk()
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'asUnpublishedDraft'));
+
+    expect(Entry::find()->sectionId($this->section->id)->title('Disabled')->drafts(null)->status(null)->one())->toBeNull();
 });
 
 /**
