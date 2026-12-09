@@ -30,8 +30,8 @@ it('exposes native widget settings as typed UIs', function () {
     $uis = [
         Feed::class => ['url', 'title', 'limit'],
         MyDrafts::class => ['limit'],
-        NewUsers::class => ['dateRange', 'userGroupId'],
-        QuickPost::class => ['section', 'entryType', 'customTitle'],
+        NewUsers::class => ['dateRange', 'userGroupUid'],
+        QuickPost::class => ['sectionUid', 'entryTypeUid', 'customTitle'],
         RecentEntries::class => ['condition', 'limit', 'customTitle'],
     ];
 
@@ -52,7 +52,7 @@ it('exposes native widget settings as typed UIs', function () {
         )->all())->toBe($paths);
 
         if ($widget instanceof QuickPost) {
-            expect(collect($nodes)->firstWhere('control.path', ['settings', 'entryType'])['props']['label'])
+            expect(collect($nodes)->firstWhere('control.path', ['settings', 'entryTypeUid'])['props']['label'])
                 ->toBe('Entry Type');
         }
     }

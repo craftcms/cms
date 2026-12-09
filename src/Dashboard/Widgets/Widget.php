@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Component\Concerns\ConfigurableComponent;
 use CraftCms\Cms\Component\Concerns\SavableComponent;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Component\Exceptions\MissingComponentException;
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\Dashboard;
@@ -33,6 +34,12 @@ abstract class Widget extends Component implements WidgetInterface
      */
     public ?string $color = Color::Gray->value;
 
+    /**
+     * Whether the widget's settings will be kept in project config, as on the dashboards admins set up in
+     * Settings → Dashboard. Only widgets that implement {@see ProjectConfigCompatible} are.
+     */
+    public bool $forProjectConfig = false;
+
     abstract public function component(): ?string;
 
     /** @return array<string, mixed> */
@@ -44,11 +51,26 @@ abstract class Widget extends Component implements WidgetInterface
     #[Override]
     public static function isSelectable(): bool
     {
+        if (static::isProjectConfigOnly()) {
+            return false;
+        }
+
         if (static::allowMultipleInstances()) {
             return true;
         }
 
         return ! app(Dashboard::class)->doesUserHaveWidget(static::class);
+    }
+
+    /**
+     * Returns whether the widget can only be added in Settings → Dashboard, to
+     * the dashboards admins set up, and not by users to their own. Such
+     * widgets aren't selectable (see {@see isSelectable()}), but users still
+     * get the ones admins add.
+     */
+    public static function isProjectConfigOnly(): bool
+    {
+        return false;
     }
 
     /**
@@ -159,7 +181,12 @@ abstract class Widget extends Component implements WidgetInterface
             $config = $config->toArray();
         }
 
-        $config = Arr::except($config, ['uid', 'userId', 'sortOrder', 'enabled']);
+        $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden', 'tab']);
+
+        // Legacy widgets throw on properties they don't have.
+        if (! property_exists((string) ($config['type'] ?? ''), 'forProjectConfig')) {
+            unset($config['forProjectConfig']);
+        }
 
         try {
             return ComponentHelper::createComponent($config, WidgetInterface::class);

@@ -850,7 +850,6 @@ return [
     'When changes are requested:' => 'Коли запитано зміни:',
     'Where' => 'Де',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Чи має Craft генерувати публічні URL-адреси для ресурсів у цьому томі.',
-    'Widget Settings' => 'Налаштування віджета',
     'Width Unit' => 'Одиниця ширини',
     'Workflow' => 'Робочий процес',
     'Workflow approval overridden.' => 'Схвалення робочого процесу перевизначено.',

@@ -43,6 +43,7 @@ use CraftCms\Cms\Http\Controllers\QueueController;
 use CraftCms\Cms\Http\Controllers\ReleasesController;
 use CraftCms\Cms\Http\Controllers\Settings\AddressSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\CpNavigationController;
+use CraftCms\Cms\Http\Controllers\Settings\DashboardSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EmailSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
 use CraftCms\Cms\Http\Controllers\Settings\GeneralSettingsController;
@@ -403,6 +404,25 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
                 });
 
                 Route::get('{groupUid}', [CpNavigationController::class, 'edit'])->name('edit');
+            });
+        });
+
+        // The default dashboard
+        Route::prefix('settings/dashboard')->name('settings.dashboard.')->group(function () {
+            Route::get('/', [DashboardSettingsController::class, 'index'])->name('index');
+            Route::post('preview', [DashboardSettingsController::class, 'preview'])->name('preview');
+            Route::put('/', [DashboardSettingsController::class, 'updateDefault'])
+                ->middleware(RequireAdminChanges::class)
+                ->name('update-default');
+
+            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
+                Route::middleware(RequireAdminChanges::class)->group(function () {
+                    Route::post('reorder', [DashboardSettingsController::class, 'reorder'])->name('reorder');
+                    Route::put('{groupUid}', [DashboardSettingsController::class, 'update'])->name('update');
+                    Route::delete('{groupUid}', [DashboardSettingsController::class, 'destroy'])->name('destroy');
+                });
+
+                Route::get('{groupUid}', [DashboardSettingsController::class, 'edit'])->name('edit');
             });
         });
 

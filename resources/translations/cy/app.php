@@ -850,7 +850,6 @@ return [
     'When changes are requested:' => 'Pan ofynnir am newidiadau:',
     'Where' => 'Lle',
     'Whether Craft should generate public URLs for assets in this volume.' => 'A ddylai Craft gynhyrchu URLau cyhoeddus ar gyfer asedau yn y gyfrol hon.',
-    'Widget Settings' => 'Gosodiadau’r Teclyn',
     'Width Unit' => 'Uned Lled',
     'Workflow' => 'Llif gwaith',
     'Workflow approval overridden.' => 'Diystyrwyd cymeradwyaeth y llif gwaith.',

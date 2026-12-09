@@ -1,27 +1,36 @@
 <script setup lang="ts">
-  import {t} from '@craftcms/ui';
+  import {t, type ReorderMove} from '@craftcms/ui';
   import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {computed} from 'vue';
+  import ActionMenu from '@/common/components/ActionMenu.vue';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
   import type {DashboardWidget} from './types';
   import {widgetName} from './widgetName';
 
-  const props = defineProps<{
-    widgets: DashboardWidget[];
-    columns: number;
-    busy: boolean;
-    /** The colors a widget can have. */
-    colors: CraftCms.Cms.Shared.Enums.Color[];
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      widgets: DashboardWidget[];
+      columns: number;
+      busy: boolean;
+      /** The colors a widget can have. */
+      colors: CraftCms.Cms.Shared.Enums.Color[];
+      /** Shown when there are no widgets. */
+      emptyLabel?: string;
+      /** Other tabs a widget can be moved to, as its handle's "Move to" items. */
+      moves?: ReorderMove[];
+    }>(),
+    {
+      emptyLabel: () => t('You don’t have any widgets yet.'),
+      moves: () => [],
+    }
+  );
 
   /** The color select's value for "No color". */
   const NO_COLOR = '__blank__';
-
-  const opened = defineModel<boolean>('opened', {default: false});
 
   const emit = defineEmits<{
     remove: [widget: DashboardWidget];
@@ -31,7 +40,51 @@
       color: CraftCms.Cms.Shared.Enums.Color | null,
     ];
     reorder: [from: number, to: number];
+    /** Move a widget to another of the dashboard's tabs, by its `moves` value. */
+    move: [widget: DashboardWidget, tab: string];
+    /** Show a widget's settings, in place of the list. */
+    editSettings: [widget: DashboardWidget];
+    /** A widget from another tab was dropped into the list, at `index`. */
+    dropIn: [id: number, index: number];
   }>();
+
+  /** A widget's menu, at the end of its row. */
+  function widgetActions(widget: DashboardWidget) {
+    return [
+      ...(widget.hasSettings
+        ? [
+            {
+              label: t('Widget settings'),
+              icon: 'gear',
+              onClick: () => emit('editSettings', widget),
+            },
+          ]
+        : []),
+      {
+        label: t('Remove widget'),
+        icon: 'trash',
+        variant: 'danger',
+        disabled: props.busy,
+        onClick: () => emit('remove', widget),
+      },
+    ];
+  }
+
+  /**
+   * Shows a widget's settings when its row is double-clicked, like fields in
+   * field layout designers. Double-clicks on the row's controls are theirs.
+   */
+  function openSettings(widget: DashboardWidget, event: MouseEvent) {
+    const target = event.target as Element;
+    if (
+      !widget.hasSettings ||
+      target.closest('craft-reorder-button, .widget-manager__controls')
+    ) {
+      return;
+    }
+
+    emit('editSettings', widget);
+  }
 
   function recolor(widget: DashboardWidget, event: Event) {
     const value = String((event.target as CraftSelectColor).value ?? '');
@@ -44,12 +97,32 @@
     );
   }
 
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.widgets.map((widget) => widget.id),
-      enabled: () => !props.busy,
-      onReorder: (from, to) => emit('reorder', from, to),
-    });
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropIndex,
+    getDropIntoId,
+    getDropIntoEdge,
+    getRowPosition,
+  } = useReorderableItems({
+    getItemIds: () => props.widgets.map((widget) => widget.id),
+    enabled: () => !props.busy,
+    onReorder: (from, to) => emit('reorder', from, to),
+    // Other tabs' lists, and the tabs themselves (see `DashboardSettings`),
+    // take a widget dropped into them.
+    type: 'dashboard-widget',
+    dropInto: {
+      accepts: ({type, id}) =>
+        type === 'dashboard-widget' &&
+        !props.busy &&
+        !props.widgets.some((widget) => widget.id === id),
+      onDrop: (targetId, {id}, edge) => {
+        const index = props.widgets.findIndex(({id}) => id === targetId);
+        emit('dropIn', Number(id), index + (edge === 'bottom' ? 1 : 0));
+      },
+    },
+  });
 
   function isDragging(widget: DashboardWidget): boolean {
     return getDragState(widget.id).type !== 'idle';
@@ -63,8 +136,14 @@
    * so the line between two rows has one owner.
    */
   function dropEdge(index: number): Edge | null {
-    const gap = getDropIndex();
-    const from = draggingIndex.value;
+    // A widget from another tab goes beside the row it's over, in the gap
+    // that edge borders, drawn as it would be for one of this tab's own.
+    const into = props.widgets.findIndex(({id}) => id === getDropIntoId());
+    const gap =
+      into === -1
+        ? getDropIndex()
+        : into + (getDropIntoEdge() === 'bottom' ? 1 : 0);
+    const from = into === -1 ? draggingIndex.value : -1;
 
     // Nowhere new: the widget would land back where it is.
     if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
@@ -81,141 +160,129 @@
 </script>
 
 <template>
-  <craft-popover
-    placement="bottom-end"
-    .open="opened"
-    @craft-show.self="opened = true"
-    @craft-hide.self="opened = false"
-  >
-    <craft-button
-      slot="invoker"
-      type="button"
-      icon="gear"
-      :aria-label="t('Settings')"
-      :aria-expanded="opened"
-    ></craft-button>
-    <div
-      slot="content-body"
-      role="region"
-      aria-labelledby="widget-settings-heading"
-    >
-      <h2 id="widget-settings-heading" class="cp-h4 mb-md">
-        {{ t('Widget Settings') }}
-      </h2>
-      <craft-empty
-        v-if="!widgets.length"
-        :label="t('You don’t have any widgets yet.')"
-      ></craft-empty>
-      <ul v-else class="m-0 p-0 grid gap-sm">
-        <li
-          v-for="(widget, index) in widgets"
-          :key="widget.id"
-          :ref="(el) => setItemRef(el, widget.id)"
-          class="widget-manager__item relative flex flex-wrap items-center gap-sm px-sm py-md rounded bg-(--c-color-fill-quiet)"
-          :class="{'widget-manager__item--dragging': isDragging(widget)}"
-        >
-          <craft-reorder-button
-            :ref="
-              (el: Parameters<typeof setHandleRef>[0]) =>
-                setHandleRef(el, widget.id)
+  <div>
+    <craft-empty v-if="!widgets.length" :label="emptyLabel"></craft-empty>
+    <ul v-else class="m-0 p-0 grid gap-sm">
+      <li
+        v-for="(widget, index) in widgets"
+        :key="widget.id"
+        :ref="(el) => setItemRef(el, widget.id)"
+        class="widget-manager__item fld-element fld-field"
+        :class="{'widget-manager__item--dragging': isDragging(widget)}"
+        @dblclick="openSettings(widget, $event)"
+      >
+        <craft-reorder-button
+          :ref="
+            (el: Parameters<typeof setHandleRef>[0]) =>
+              setHandleRef(el, widget.id)
+          "
+          :label="`${t('Reorder')} ${widgetName(widget)}`"
+          :position="getRowPosition(index)"
+          flush="inline-start"
+          .moves="moves"
+          .disabled="busy"
+          @craft-move="emit('move', widget, $event.detail.value)"
+          @craft-reorder="
+            emit(
+              'reorder',
+              index,
+              index + ($event.detail.direction === 'up' ? -1 : 1)
+            )
+          "
+        ></craft-reorder-button>
+        <div class="field-name widget-manager__name">
+          <div class="fld-element-label">
+            <h4 :id="`widget-label-${widget.id}`">{{ widgetName(widget) }}</h4>
+          </div>
+          <div
+            v-if="widget.title && widget.title !== widget.name"
+            class="fld-attribute"
+          >
+            <div class="text-xs smalltext">{{ widget.name }}</div>
+          </div>
+        </div>
+        <div class="widget-manager__controls flex items-center gap-sm">
+          <craft-select-color
+            class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
+            .colors="colors"
+            swatch-only
+            small
+            allow-transparent
+            :blank-label="t('No color')"
+            .value="widget.color ?? NO_COLOR"
+            .disabled="busy"
+            :label="`${t('Color')} ${widgetName(widget)}`"
+            label-sr-only
+            @change="recolor(widget, $event)"
+          ></craft-select-color>
+          <craft-slide-picker-button
+            flush="inline"
+            :min="1"
+            :max="Math.min(columns, widget.maxColspan)"
+            :step="1"
+            .value="Math.min(widget.colspan, columns)"
+            .disabled="busy"
+            :slider-label="t('Columns')"
+            :item-label="widgetName(widget)"
+            .valueLabel="
+              (num: number) =>
+                t('{num, number} {num, plural, =1{column} other{columns}}', {
+                  num,
+                })
             "
-            :label="`${t('Reorder')} ${widgetName(widget)}`"
-            :position="getRowPosition(index)"
-            @craft-reorder="
+            @change="
               emit(
-                'reorder',
-                index,
-                index + ($event.detail.direction === 'up' ? -1 : 1)
+                'resize',
+                widget,
+                ($event.target as CraftSlidePickerButton).value
               )
             "
-          ></craft-reorder-button>
-          <span :id="`widget-label-${widget.id}`" class="flex-1">{{
-            widgetName(widget)
-          }}</span>
-          <div class="flex items-center gap-3">
-            <craft-select-color
-              class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
-              .colors="colors"
-              swatch-only
-              small
-              allow-transparent
-              :blank-label="t('No color')"
-              .value="widget.color ?? NO_COLOR"
-              .disabled="busy"
-              :label="`${t('Color')} ${widgetName(widget)}`"
-              label-sr-only
-              @change="recolor(widget, $event)"
-            ></craft-select-color>
-            <craft-slide-picker-button
-              flush="inline"
-              :min="1"
-              :max="Math.min(columns, widget.maxColspan)"
-              :step="1"
-              .value="Math.min(widget.colspan, columns)"
-              .disabled="busy"
-              :slider-label="t('Columns')"
-              :item-label="widgetName(widget)"
-              .valueLabel="
-                (num: number) =>
-                  t('{num, number} {num, plural, =1{column} other{columns}}', {
-                    num,
-                  })
-              "
-              @change="
-                emit(
-                  'resize',
-                  widget,
-                  ($event.target as CraftSlidePickerButton).value
-                )
-              "
-            ></craft-slide-picker-button>
-            <craft-button
-              :id="`widget-delete-${widget.id}`"
-              type="button"
-              size="small"
-              variant="danger-plain"
-              flush="inline-start"
-              icon
-              :aria-labelledby="`widget-delete-${widget.id} widget-label-${widget.id}`"
-              .disabled="busy"
-              @click="emit('remove', widget)"
-            >
-              <craft-icon name="trash" :label="t('Delete')"></craft-icon>
-            </craft-button>
-          </div>
-          <DropIndicator
-            contained
-            class="widget-manager__drop-indicator"
-            :edge="dropEdge(index)"
+          ></craft-slide-picker-button>
+          <ActionMenu
+            :data-widget-actions="widget.id"
+            :label="`${t('Actions')} ${widgetName(widget)}`"
+            :actions="widgetActions(widget)"
+            flush="inline-start"
+            lazy
           />
-        </li>
-      </ul>
-    </div>
-  </craft-popover>
+        </div>
+        <DropIndicator
+          contained
+          class="widget-manager__drop-indicator"
+          :edge="dropEdge(index)"
+        />
+      </li>
+    </ul>
+  </div>
 </template>
 
 <style scoped>
+  /* Only the handle drags, unlike the field layout designer elements these
+     are styled after. */
+  .widget-manager__item.fld-element {
+    cursor: auto;
+  }
+
+  .widget-manager__name {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
   /* The widget being dragged stays where it was, faded, so you can see where
      it came from while the line shows where it's going. */
   .widget-manager__item--dragging {
     opacity: 0.4;
   }
 
-  /* Centered in the gap between rows rather than on a row's own edge. Scoped
-     under the item to outrank DropIndicator's contained offsets. */
+  /* Centered in the gap between rows rather than on a row's own edge: half
+     the gap, half the 2px line, and the row's 1px border, since offsets start
+     inside it. Scoped under the item to outrank DropIndicator's contained
+     offsets. */
   .widget-manager__item .widget-manager__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--c-spacing-sm) / -2 - 1px);
+    inset-block-start: calc(var(--c-spacing-sm) / -2 - 2px);
   }
 
   .widget-manager__item .widget-manager__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--c-spacing-sm) / -2 - 1px);
-  }
-</style>
-
-<style scoped>
-  craft-popover::part(popup) {
-    width: min(26rem, calc(100vw - 2rem));
-    max-width: none;
-    max-height: min(36rem, calc(100dvh - 8rem));
+    inset-block-end: calc(var(--c-spacing-sm) / -2 - 2px);
   }
 </style>

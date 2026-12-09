@@ -23,15 +23,29 @@ import {
   reorder as reorderWidgets,
   updateColspan,
   updateColor,
+  reset as resetWidgets,
+  undoReset as undoResetWidgets,
 } from '@actions/Dashboard/WidgetsController';
+import {moveWidget} from '@actions/Dashboard/DashboardTabsController';
 import type {DashboardWidget, WidgetType} from './types';
 import {widgetName} from './widgetName';
 import {loadSettingsUi} from './settingsUi';
 
-export function useDashboard(props: {
-  widgets: DashboardWidget[];
-  widgetTypes: Record<string, WidgetType>;
-}) {
+export function useDashboard(
+  props: {
+    widgets: DashboardWidget[];
+    widgetTypes: Record<string, WidgetType>;
+    /** The tab being shown, which new widgets go on. */
+    selectedTab?: string;
+  },
+  options: {
+    /**
+     * Shows a new widget's settings, which are filled in before it's added.
+     * It's in `widgets` with a negative ID until then.
+     */
+    showNewSettings?: (id: number) => void;
+  } = {}
+) {
   const messages = useMessages();
   const {announce} = useAnnouncer();
 
@@ -44,19 +58,26 @@ export function useDashboard(props: {
   const busy = ref(false);
   const columns = ref(4);
   const deleted = shallowRef<DashboardWidget>();
+  /** Whether the dashboard was just reset, which Undo can take back. */
+  const wasReset = shallowRef(false);
   let nextId = -1;
   let grid: Grid;
   let mountedElement: HTMLElement;
   const actions = computed(() =>
     Object.entries(props.widgetTypes)
       .filter(([, type]) => type.selectable)
-      .map(([type, info]) => ({label: info.name, onClick: () => add(type)}))
+      .map(([type, info]) => ({
+        label: info.name,
+        iconSvg: info.iconSvg ?? undefined,
+        onClick: () => add(type),
+      }))
   );
   const savedWidgets = computed(() =>
     widgets.value.filter((widget) => widget.id > 0)
   );
 
-  onMounted(async () => {
+  /** Lays out a grid in the container, and tells plugins it's there. */
+  function mountGrid() {
     mountedElement = container.value!;
     grid = new Grid(mountedElement, {
       maxCols: 4,
@@ -82,6 +103,19 @@ export function useDashboard(props: {
         },
       })
     );
+  }
+
+  function unmountGrid() {
+    grid?.destroy();
+    window.dispatchEvent(
+      new CustomEvent('craft:dashboard-unmounted', {
+        detail: {element: mountedElement},
+      })
+    );
+  }
+
+  onMounted(async () => {
+    mountGrid();
     ready.value = true;
 
     await nextTick();
@@ -90,13 +124,20 @@ export function useDashboard(props: {
 
   onUnmounted(() => {
     ready.value = false;
-    grid?.destroy();
-    window.dispatchEvent(
-      new CustomEvent('craft:dashboard-unmounted', {
-        detail: {element: mountedElement},
-      })
-    );
+    unmountGrid();
   });
+
+  // Each dashboard tab's panel has a grid container of its own.
+  watch(
+    container,
+    (element) => {
+      if (!ready.value || !element || element === mountedElement) return;
+      unmountGrid();
+      mountGrid();
+      refreshGrid();
+    },
+    {flush: 'post'}
+  );
 
   /**
    * Widgets whose settings are open. Reloaded widgets remount where their
@@ -117,9 +158,23 @@ export function useDashboard(props: {
     if (!left) router.reload({only: ['widgets']});
   }
 
+  /** The tab `widgets` are on. */
+  let widgetsTab = props.selectedTab;
+
   watch(
     () => props.widgets,
     (value) => {
+      // Another tab's widgets are shown straight away. Settings open in the
+      // sidebar stay open, as do new widgets' settings, which go on the tab
+      // they were added to.
+      if (props.selectedTab !== widgetsTab) {
+        widgetsTab = props.selectedTab;
+        widgets.value = [
+          ...value,
+          ...widgets.value.filter((widget) => widget.id < 0),
+        ];
+        return;
+      }
       if (settingsOpen.size) {
         reloadAfterSettings = true;
         return;
@@ -153,6 +208,58 @@ export function useDashboard(props: {
     );
     grid.refreshCols(true);
     if (!grid.items.length) grid.container.style.height = 'auto';
+  }
+
+  /**
+   * Makes a change to the dashboard's width, such as showing its settings
+   * beside it. If that changes how many columns it has, its widgets slide
+   * from where they were into their new places.
+   *
+   * The grid lays itself out again from a resize observer created before
+   * this one, so by the time this one reports, the widgets are in their new
+   * places but not yet painted there.
+   */
+  function reflow(change: () => void) {
+    const element = container.value;
+
+    if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      change();
+      return;
+    }
+
+    const items = () =>
+      Array.from(element.children).filter((child): child is HTMLElement =>
+        child.matches('.item')
+      );
+    const before = new Map(
+      items().map((item) => [item, item.getBoundingClientRect()])
+    );
+    const cols = columns.value;
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+
+      if (columns.value === cols) return;
+
+      for (const item of items()) {
+        const from = before.get(item);
+        const to = item.getBoundingClientRect();
+
+        if (from && (from.left !== to.left || from.top !== to.top)) {
+          item.animate(
+            {
+              translate: [
+                `${from.left - to.left}px ${from.top - to.top}px`,
+                '0 0',
+              ],
+            },
+            {duration: 250, easing: 'ease-out'}
+          );
+        }
+      }
+    });
+
+    observer.observe(element);
+    change();
   }
 
   function refreshTypes() {
@@ -193,24 +300,53 @@ export function useDashboard(props: {
     )
   );
 
+  /** A new widget's move onto the tab it was added to, which tabs' widgets wait for. */
+  let pendingMove: Promise<unknown> = Promise.resolve();
+
+  /** The tabs new widgets whose settings are being filled in were added to. */
+  const newWidgetTabs = new Map<number, string>();
+
+  /** The tab a new widget whose settings are being filled in goes on. */
+  function newWidgetTab(id: number): string | undefined {
+    return newWidgetTabs.get(id) ?? props.selectedTab;
+  }
+
   function saved(id: number, widget: DashboardWidget | false) {
+    const tab = id < 0 ? newWidgetTab(id) : undefined;
+    newWidgetTabs.delete(id);
+    // One added to a tab that isn't shown goes there, not on screen.
+    const elsewhere = isOtherTab(tab);
+
     widgets.value = widgets.value.flatMap((current) =>
-      current.id === id ? (widget ? [widget] : []) : [current]
+      current.id === id ? (widget && !elsewhere ? [widget] : []) : [current]
     );
     refreshTypes();
+
+    // A new widget is saved by its settings form, which doesn't know the
+    // tab, so it's moved onto the tab it was added to once it's saved.
+    if (widget && tab) {
+      pendingMove = actionClient
+        .post(moveWidget.url(), {id: widget.id, tab})
+        .then(() => {
+          if (elsewhere && !left) router.reload({only: ['dashboardTabs']});
+        })
+        .catch(() => messages.error(t('Couldn’t save widget.')));
+    }
   }
 
   function cancel(id: number) {
+    newWidgetTabs.delete(id);
     widgets.value = widgets.value.filter((widget) => widget.id !== id);
   }
 
-  async function add(type: string) {
+  /** Adds a widget to the tab shown, or given `tab`, another one. */
+  async function add(type: string, tab = props.selectedTab) {
     const info = props.widgetTypes[type]!;
 
     if (info.hasSettings) {
       if (busy.value) return;
 
-      // Shown with its settings open, once they've loaded.
+      // Its settings are shown once they've loaded.
       busy.value = true;
       const id = nextId--;
       let settingsUi;
@@ -243,6 +379,8 @@ export function useDashboard(props: {
           fragment: {html: '', headHtml: '', bodyHtml: ''},
         },
       ];
+      if (tab) newWidgetTabs.set(id, tab);
+      options.showNewSettings?.(id);
       return;
     }
 
@@ -251,8 +389,12 @@ export function useDashboard(props: {
     busy.value = true;
 
     try {
-      const {data} = await actionClient.post(store.url(), {type});
-      if (data.info) widgets.value = [...widgets.value, data.info];
+      const {data} = await actionClient.post(store.url(), {type, tab});
+      if (isOtherTab(tab)) {
+        router.reload({only: ['dashboardTabs']});
+      } else if (data.info) {
+        widgets.value = [...widgets.value, data.info];
+      }
       refreshTypes();
     } catch {
       messages.error(t('Couldn’t save widget.'));
@@ -261,7 +403,16 @@ export function useDashboard(props: {
     }
   }
 
-  async function remove(widget: DashboardWidget) {
+  /** The tab the deleted widget was on, which Undo puts it back on. */
+  let deletedTab: string | undefined;
+
+  /** Whether `tab` is another tab than the one shown, whose widgets aren't loaded. */
+  function isOtherTab(tab?: string): tab is string {
+    return !!tab && tab !== props.selectedTab;
+  }
+
+  /** Deletes a widget, from the tab shown or, given `tab`, another one. */
+  async function remove(widget: DashboardWidget, tab?: string) {
     if (busy.value) return;
 
     busy.value = true;
@@ -269,8 +420,14 @@ export function useDashboard(props: {
     try {
       await actionClient.post(deleteMethod.url(), {id: widget.id});
 
-      cancel(widget.id);
+      if (isOtherTab(tab)) {
+        router.reload({only: ['dashboardTabs']});
+      } else {
+        cancel(widget.id);
+      }
       deleted.value = widget;
+      deletedTab = tab;
+      wasReset.value = false;
       refreshTypes();
     } catch {
       messages.error(t('Couldn’t delete widget.'));
@@ -286,12 +443,21 @@ export function useDashboard(props: {
 
     try {
       const {data} = await actionClient.post(store.url(), {
+        id: deleted.value.id,
         type: deleted.value.type,
         settings: deleted.value.settings,
         color: deleted.value.color,
+        tab: deletedTab,
       });
 
-      if (data.info) widgets.value = [...widgets.value, data.info];
+      // An inherited widget comes back in its own place, and one from another
+      // tab goes back there, so the dashboard reloads to show it. Others are
+      // added at the end.
+      if (data.restored || isOtherTab(deletedTab)) {
+        if (!left) router.reload({only: ['widgets', 'dashboardTabs']});
+      } else if (data.info) {
+        widgets.value = [...widgets.value, data.info];
+      }
       deleted.value = undefined;
       refreshTypes();
     } catch {
@@ -382,6 +548,48 @@ export function useDashboard(props: {
     }
   }
 
+  /** Puts the dashboard back to the one the user inherits. */
+  async function reset() {
+    if (busy.value) return;
+
+    busy.value = true;
+
+    try {
+      await actionClient.post(resetWidgets.url());
+      deleted.value = undefined;
+      wasReset.value = true;
+      managing.value = false;
+      reloadAfterReset();
+    } catch {
+      messages.error(t('Couldn’t reset dashboard.'));
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /** Puts back the dashboard the user just reset. */
+  async function undoReset() {
+    if (!wasReset.value || busy.value) return;
+
+    busy.value = true;
+
+    try {
+      await actionClient.post(undoResetWidgets.url());
+      wasReset.value = false;
+      reloadAfterReset();
+    } catch {
+      messages.error(t('Couldn’t restore dashboard.'));
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  function reloadAfterReset() {
+    router.reload({
+      only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
+    });
+  }
+
   return {
     widgets,
     savedWidgets,
@@ -391,6 +599,7 @@ export function useDashboard(props: {
     busy,
     columns,
     deleted,
+    wasReset,
     actions,
     saved,
     cancel,
@@ -399,7 +608,14 @@ export function useDashboard(props: {
     reorder,
     resize,
     recolor,
+    reset,
+    undoReset,
     refreshGrid,
+    reflow,
     settingsToggled,
+    newWidgetTab,
+    /** Resolves once a new widget is on the tab it was added to. */
+    movesSettled: () => pendingMove,
+    add,
   };
 }

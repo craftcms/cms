@@ -1070,15 +1070,31 @@ class Install extends Migration
             $table->char('uid', 36)->default('0');
         });
 
+        $logger?->subLabel('dashboardtabs');
+        Schema::create(Table::DASHBOARD_TABS, function (Blueprint $table) {
+            $table->integer('id', true);
+            $table->integer('userId');
+            $table->string('key');
+            $table->string('name')->nullable();
+            $table->unsignedSmallInteger('sortOrder')->nullable();
+            $table->boolean('hidden')->default(false);
+            $table->dateTime('dateCreated');
+            $table->dateTime('dateUpdated');
+            $table->char('uid', 36)->default('0');
+        });
+
         $logger?->subLabel('widgets');
         Schema::create(Table::WIDGETS, function (Blueprint $table) {
             $table->integer('id', true);
             $table->integer('userId');
+            $table->string('inheritedKey')->nullable();
+            $table->string('tab')->nullable();
             $table->string('type');
             $table->unsignedSmallInteger('sortOrder')->nullable();
             $table->tinyInteger('colspan')->nullable();
             $table->string('color')->nullable()->default('gray');
             $table->jsonb('settings')->nullable();
+            $table->boolean('hidden')->default(false);
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');
@@ -1226,6 +1242,8 @@ class Install extends Migration
         Schema::createIndex(Table::VOLUMES, ['fieldLayoutId']);
         Schema::createIndex(Table::VOLUMES, ['dateDeleted']);
         Schema::createIndex(Table::WIDGETS, ['userId']);
+        Schema::createIndex(Table::WIDGETS, ['userId', 'inheritedKey'], unique: true);
+        Schema::createIndex(Table::DASHBOARD_TABS, ['userId', 'key'], unique: true);
 
         Schema::create(Table::SEARCHINDEX, function (Blueprint $table) {
             $table->integer('elementId');
@@ -1356,6 +1374,7 @@ class Install extends Migration
         Schema::table(Table::VOLUMEFOLDERS, fn (Blueprint $table) => $table->foreign('volumeId')->references('id')->on(Table::VOLUMES)->cascadeOnDelete());
         Schema::table(Table::VOLUMES, fn (Blueprint $table) => $table->foreign('fieldLayoutId')->references('id')->on(Table::FIELDLAYOUTS)->nullOnDelete());
         Schema::table(Table::WEBAUTHN, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
+        Schema::table(Table::DASHBOARD_TABS, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
         Schema::table(Table::WIDGETS, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Data\CustomWidgetDefinition;
 use CraftCms\Cms\Support\Facades\Markdown;
@@ -14,7 +15,7 @@ use Override;
 /**
  * @since 6.0.0
  */
-class Custom extends Widget
+class Custom extends Widget implements ProjectConfigCompatible
 {
     public string $definitionId = '';
 

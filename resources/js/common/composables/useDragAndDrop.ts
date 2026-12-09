@@ -46,7 +46,12 @@ export interface UseDragAndDropOptions {
    */
   dropInto?: {
     accepts: (dragged: DraggedItem, targetId: string | number) => boolean;
-    onDrop: (targetId: string | number, dragged: DraggedItem) => void;
+    /** `edge` is the target's edge nearest the pointer, for a list that puts it beside the target. */
+    onDrop: (
+      targetId: string | number,
+      dragged: DraggedItem,
+      edge: Edge | null
+    ) => void;
   };
 }
 
@@ -71,6 +76,8 @@ export interface UseDragAndDropReturn {
   getDropIndex: () => number | null;
   /** The item another list's drag would be dropped onto, if any (`dropInto`). */
   getDropIntoId: () => string | number | null;
+  /** That item's edge nearest the pointer. */
+  getDropIntoEdge: () => Edge | null;
   setupMonitor: () => () => void;
 }
 
@@ -185,6 +192,12 @@ export function useDragAndDrop(
 
   function getDropIntoId(): string | number | null {
     return dropIntoId.value;
+  }
+
+  const dropIntoEdge = ref<Edge | null>(null);
+
+  function getDropIntoEdge(): Edge | null {
+    return dropIntoEdge.value;
   }
 
   // Use reactive objects for state - keys are stringified IDs
@@ -359,6 +372,7 @@ export function useDragAndDrop(
         onDragEnter({source, self}) {
           if (!isOwnItem(source.data)) {
             dropIntoId.value = id;
+            dropIntoEdge.value = extractClosestEdge(self.data);
             return;
           }
 
@@ -375,7 +389,12 @@ export function useDragAndDrop(
           });
         },
         onDrag({source, self}) {
-          if (!isOwnItem(source.data)) return;
+          if (!isOwnItem(source.data)) {
+            if (dropIntoId.value === id) {
+              dropIntoEdge.value = extractClosestEdge(self.data);
+            }
+            return;
+          }
 
           // Ignore if dragging over self
           if (source.data.id === id) return;
@@ -400,7 +419,10 @@ export function useDragAndDrop(
         },
         onDragLeave({source}) {
           if (!isOwnItem(source.data)) {
-            if (dropIntoId.value === id) dropIntoId.value = null;
+            if (dropIntoId.value === id) {
+              dropIntoId.value = null;
+              dropIntoEdge.value = null;
+            }
             return;
           }
 
@@ -413,19 +435,21 @@ export function useDragAndDrop(
           // Otherwise, clear this item's drop state
           setDropState(id, idleDropState);
         },
-        onDrop({source, location}) {
+        onDrop({source, location, self}) {
           setDropState(id, idleDropState);
 
           if (isOwnItem(source.data) || !isItemData(source.data)) return;
 
           dropIntoId.value = null;
+          dropIntoEdge.value = null;
 
           // Only the innermost target takes the drop.
           if (location.current.dropTargets[0]?.element === element) {
-            options.dropInto?.onDrop(id, {
-              type: source.data.type,
-              id: source.data.id,
-            });
+            options.dropInto?.onDrop(
+              id,
+              {type: source.data.type, id: source.data.id},
+              extractClosestEdge(self.data)
+            );
           }
         },
       })
@@ -481,6 +505,7 @@ export function useDragAndDrop(
     getDropState,
     getDropIndex,
     getDropIntoId,
+    getDropIntoEdge,
     setupMonitor,
   };
 }
