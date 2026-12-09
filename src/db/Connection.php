@@ -355,6 +355,14 @@ class Connection extends \yii\db\Connection
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
         }
 
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($this->getIsPgsql()) {
+            /** @var PgsqlSchema $schema */
+            $schema = $this->getSchema();
+            $schema->ensureTrigramExtension();
+        }
+
         // Create the shell command
         $restoreCommand = $this->_parseCommandTokens($restoreCommand, $filePath);
         $command = $this->_createShellCommand($restoreCommand);
