@@ -145,6 +145,29 @@ it('invalidates cached results that load releases when releases change', functio
     expect($query()['releases'])->toBe([['name' => 'Spring launch', 'status' => 'published']]);
 });
 
+it('invalidates cached element queries narrowed by release when drafts are attached', function () {
+    Cms::config()->gql->enableCaching = true;
+    $releases = app(Releases::class);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
+    $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
+    $draft->setAuthorIds([$this->actor->id]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $launch = $releases->create('Launch', null, $this->actor);
+
+    $gql = app(Gql::class);
+    $schema = GqlHelper::createFullAccessSchema();
+    $query = fn () => [
+        'entries' => $gql->executeQuery($schema, "{ entries(releaseId: {$launch->id}) { id } }")['data']['entries'],
+        'entryCount' => $gql->executeQuery($schema, "{ entryCount(releaseId: {$launch->id}) }")['data']['entryCount'],
+    ];
+
+    expect($query())->toBe(['entries' => [], 'entryCount' => 0]);
+
+    $releases->attach($launch, $draft, $this->actor);
+
+    expect($query())->toBe(['entries' => [['id' => (string) $draft->id]], 'entryCount' => 1]);
+});
+
 it('queries whether a volume’s assets have URLs', function () {
     $asset = Asset::factory()->createElement();
     gqlActivateFullAccessSchema();
