@@ -26,15 +26,13 @@ class UploadFailedException extends FileException
      */
     public function __construct(public int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)
     {
-        if ($message === null) {
-            $message = match ($this->errorCode) {
-                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => Craft::t('app', 'The uploaded file exceeds the maximum allowed size.'),
-                UPLOAD_ERR_PARTIAL, UPLOAD_ERR_NO_FILE => Craft::t('app', 'The file failed to upload to the server properly.'),
-                UPLOAD_ERR_NO_TMP_DIR => Craft::t('app', 'Could not write to the temporary upload folder.'),
-                UPLOAD_ERR_CANT_WRITE => Craft::t('app', 'There was a problem with writing the file to the disk.'),
-                default => Craft::t('app', 'There was a problem with uploading the file.'),
-            };
-        }
+        $message ??= match ($errorCode) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => Craft::t('app', 'The uploaded file exceeds the maximum allowed size.'),
+            UPLOAD_ERR_PARTIAL, UPLOAD_ERR_NO_FILE => Craft::t('app', 'The file failed to upload to the server properly.'),
+            UPLOAD_ERR_NO_TMP_DIR => Craft::t('app', 'Could not write to the temporary upload folder.'),
+            UPLOAD_ERR_CANT_WRITE => Craft::t('app', 'There was a problem with writing the file to the disk.'),
+            default => Craft::t('app', 'There was a problem with uploading the file.'),
+        };
 
         parent::__construct($message, 0, $previous);
     }

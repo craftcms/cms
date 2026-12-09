@@ -26,9 +26,7 @@ class InvalidLicenseKeyException extends Exception
      */
     public function __construct(public string $licenseKey, ?string $message = null, int $code = 0)
     {
-        if ($message === null) {
-            $message = "The license key “{$this->licenseKey}” is invalid.";
-        }
+        $message ??= "The license key “{$licenseKey}” is invalid.";
 
         parent::__construct($message, $code);
     }

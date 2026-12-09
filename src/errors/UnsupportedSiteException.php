@@ -27,9 +27,7 @@ class UnsupportedSiteException extends ElementException
      */
     public function __construct(ElementInterface $element, public int $siteId, ?string $message = null, int $code = 0)
     {
-        if ($message === null) {
-            $message = "The element “{$element}” doesn’t support site {$this->siteId}.";
-        }
+        $message ??= "The element “{$element}” doesn’t support site $siteId.";
 
         parent::__construct($element, $message, $code);
     }
