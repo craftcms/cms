@@ -84,37 +84,21 @@ class NavTokenParser extends AbstractTokenParser
         return new NavNode($keyTarget, $valueTarget, $seq, $upperBody, $lowerBody, $indent, $outdent, $lineno);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNavFork(Token $token): bool
     {
         return $token->test(['ifchildren', 'children', 'endnav']);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideChildrenFork(Token $token): bool
     {
         return $token->test('children');
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideChildrenEnd(Token $token): bool
     {
         return $token->test('endifchildren');
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNavEnd(Token $token): bool
     {
         return $token->test('endnav');

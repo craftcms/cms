@@ -861,7 +861,6 @@ class UserQuery extends ElementQuery
     /**
      * Narrows the query results to users who are the author of the given entry.
      *
-     * @param Entry|null $value
      * @return static self reference
      * @uses $authorOf
      * @since 5.0.0

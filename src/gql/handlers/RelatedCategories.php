@@ -33,7 +33,7 @@ class RelatedCategories extends RelationArgumentHandler
     /**
      * @inheritdoc
      */
-    protected function elementResolverClass(): string
+    protected function elementResolverClass(): ?string
     {
         return CategoryResolver::class;
     }

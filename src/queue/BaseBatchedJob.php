@@ -80,15 +80,11 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Loads the batchable data.
-     *
-     * @return Batchable
      */
     abstract protected function loadData(): Batchable;
 
     /**
      * Returns the batchable data.
-     *
-     * @return Batchable
      */
     final protected function data(): Batchable
     {
@@ -100,8 +96,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Returns the total number of items across all the batches.
-     *
-     * @return int
      */
     final protected function totalItems(): int
     {
@@ -113,8 +107,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Returns the total number of batches.
-     *
-     * @return int
      */
     final protected function totalBatches(): int
     {
@@ -187,8 +179,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Processes an item.
-     *
-     * @param mixed $item
      */
     abstract protected function processItem(mixed $item): void;
 

@@ -45,8 +45,6 @@ class Site extends ObjectType implements SingularTypeInterface
 
     /**
      * Returns the type’s field definitions.
-     *
-     * @return array
      */
     public static function getFieldDefinitions(): array
     {

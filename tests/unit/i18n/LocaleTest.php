@@ -19,8 +19,6 @@ use craft\test\TestCase;
 class LocaleTest extends TestCase
 {
     /**
-     * @param string $expected
-     * @param string $locale
      * @dataProvider languageIdDataProvider
      */
     public function testLanguageId(string $expected, string $locale): void
@@ -46,8 +44,6 @@ class LocaleTest extends TestCase
     }
 
     /**
-     * @param string $expected
-     * @param string $locale
      * @dataProvider orientationDataProvider
      */
     public function testOrientation(string $expected, string $locale): void

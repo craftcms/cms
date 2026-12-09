@@ -29,20 +29,12 @@ class ClearCacheAction extends Action
      */
     public $action;
 
-    /**
-     * @var string
-     */
     public string $label;
 
-    /**
-     * @var array|null
-     */
     public ?array $params = null;
 
     /**
      * Clears the caches.
-     *
-     * @return int
      */
     public function run(): int
     {

@@ -124,8 +124,6 @@ class InstallController extends Controller
 
     /**
      * Validates the DB connection settings.
-     *
-     * @return Response
      */
     public function actionValidateDb(): Response
     {
@@ -183,8 +181,6 @@ class InstallController extends Controller
 
     /**
      * Validates the user account credentials.
-     *
-     * @return Response
      */
     public function actionValidateAccount(): Response
     {
@@ -215,8 +211,6 @@ class InstallController extends Controller
 
     /**
      * Validates the site settings.
-     *
-     * @return Response
      */
     public function actionValidateSite(): Response
     {
@@ -247,8 +241,6 @@ class InstallController extends Controller
 
     /**
      * Install action.
-     *
-     * @return Response
      */
     public function actionInstall(): Response
     {
@@ -357,7 +349,6 @@ class InstallController extends Controller
     /**
      * Returns whether Dev Mode is enabled.
      *
-     * @return bool
      * @internal
      */
     protected function devMode(): bool
@@ -385,8 +376,6 @@ class InstallController extends Controller
 
     /**
      * Returns whether it looks like we have control over the DB config settings.
-     *
-     * @return bool
      */
     private function _canControlDbConfig(): bool
     {

@@ -52,8 +52,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Re-kicks off the sync, after the user has had a chance to run `composer install`
-     *
-     * @return Response
      */
     public function actionRetry(): Response
     {
@@ -63,7 +61,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Applies changes in `project.yaml` to the project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionApplyYamlChanges(): Response
@@ -92,7 +89,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Regenerates `project.yaml` based on the loaded project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionRegenerateYaml(): Response
@@ -104,8 +100,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Uninstalls a plugin.
-     *
-     * @return Response
      */
     public function actionUninstallPlugin(): Response
     {
@@ -116,8 +110,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Installs a plugin.
-     *
-     * @return Response
      */
     public function actionInstallPlugin(): Response
     {
@@ -300,8 +292,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns the next action that should be run for applying new project.yaml changes.
-     *
-     * @return string
      */
     private function _nextApplyYamlAction(): string
     {
@@ -319,8 +309,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Returns a plugin’s name by its handle.
      *
-     * @param string $handle
-     * @return string
      */
     private function _pluginName(string $handle): string
     {

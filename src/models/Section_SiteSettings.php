@@ -57,15 +57,11 @@ class Section_SiteSettings extends Model
      */
     public ?string $template = null;
 
-    /**
-     * @var Section|null
-     */
     private ?Section $_section = null;
 
     /**
      * Returns the section.
      *
-     * @return Section
      * @throws InvalidConfigException if [[sectionId]] is missing or invalid
      */
     public function getSection(): Section
@@ -87,8 +83,6 @@ class Section_SiteSettings extends Model
 
     /**
      * Sets the section.
-     *
-     * @param Section $section
      */
     public function setSection(Section $section): void
     {
@@ -98,7 +92,6 @@ class Section_SiteSettings extends Model
     /**
      * Returns the site.
      *
-     * @return Site
      * @throws InvalidConfigException if [[siteId]] is missing or invalid
      */
     public function getSite(): Site

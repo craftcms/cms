@@ -269,7 +269,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     /**
      * @deprecated in 5.6.0
-     * @return bool
      */
     public function getShowTargetField(): bool
     {
@@ -598,9 +597,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     /**
      * Localize the value of the link field when linking to an element.
      *
-     * @param LinkData $value
-     * @param ElementInterface $element
-     * @return LinkData|array
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {
@@ -857,7 +853,7 @@ JS;
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var LinkData $value */
                     $value = $element->getFieldValue($this->handle);
                     $linkTypes = $this->getLinkTypes();

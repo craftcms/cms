@@ -54,8 +54,6 @@ class SystemMessagesController extends Controller
 
     /**
      * Returns the HTML for a system email message modal.
-     *
-     * @return Response
      */
     public function actionGetMessageModal(): Response
     {
@@ -80,8 +78,6 @@ class SystemMessagesController extends Controller
 
     /**
      * Saves a system email message.
-     *
-     * @return Response
      */
     public function actionSaveMessage(): Response
     {

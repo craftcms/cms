@@ -159,7 +159,6 @@ class TextField extends BaseNativeField
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return array
      * @since 5.0.0
      */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array

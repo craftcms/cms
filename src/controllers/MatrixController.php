@@ -46,8 +46,6 @@ class MatrixController extends Controller
 
     /**
      * Renders an updated “Default Table Columns” input for the selected entry types.
-     *
-     * @return Response
      */
     public function actionDefaultTableColumnOptions(): Response
     {
@@ -70,8 +68,6 @@ class MatrixController extends Controller
 
     /**
      * Creates a new entry and renders its block UI.
-     *
-     * @return Response
      */
     public function actionCreateEntry(): Response
     {
@@ -194,7 +190,6 @@ class MatrixController extends Controller
     /**
      * Renders the blocks for newly-created entries.
      *
-     * @return Response
      * @since 5.7.0
      */
     public function actionRenderBlocks(): Response

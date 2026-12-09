@@ -124,8 +124,6 @@ class EnvAttributeParserBehavior extends Behavior
     /**
      * Returns the original value of an attribute, or `null` if it wasn’t set to an environment variable or alias.
      *
-     * @param string $attribute
-     * @return string|null
      */
     public function getUnparsedAttribute(string $attribute): ?string
     {

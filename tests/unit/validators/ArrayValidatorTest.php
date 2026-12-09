@@ -22,14 +22,8 @@ use craft\validators\ArrayValidator;
  */
 class ArrayValidatorTest extends TestCase
 {
-    /**
-     * @var ArrayValidator
-     */
     protected ArrayValidator $arrayValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**
@@ -37,12 +31,10 @@ class ArrayValidatorTest extends TestCase
      * they will be provided automatically.
      *
      * @dataProvider paramsToTestOnEmptyDataProvider
-     * @param ArrayValidator $validator
-     * @param string $variableName
      */
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertTrue(strlen($validator->$variableName) > 2);
+        self::assertGreaterThan(2, strlen($validator->$variableName));
 
         self::assertIsString($validator->$variableName);
     }
@@ -63,8 +55,6 @@ class ArrayValidatorTest extends TestCase
 
     /**
      * @dataProvider arrayValidatorValuesDataProvider
-     * @param mixed $inputValue
-     * @param bool $mustValidate
      */
     public function testValidation(mixed $inputValue, bool $mustValidate): void
     {
@@ -93,9 +83,6 @@ class ArrayValidatorTest extends TestCase
         self::assertSame('aint right', $this->model->getErrors('exampleParam')[0]);
     }
 
-    /**
-     * @return array
-     */
     public static function paramsToTestOnEmptyDataProvider(): array
     {
         $newValidator = new ArrayValidator(['min' => 1, 'max' => 10, 'count' => 4]);
@@ -105,9 +92,6 @@ class ArrayValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function arrayValidatorValuesDataProvider(): array
     {
         return [

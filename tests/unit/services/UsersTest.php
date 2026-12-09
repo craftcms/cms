@@ -41,34 +41,16 @@ use yii\web\ServerErrorHttpException;
  */
 class UsersTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Users
-     */
     protected Users $users;
 
-    /**
-     * @var User
-     */
     protected User $pendingUser;
 
-    /**
-     * @var User
-     */
     protected User $lockedUser;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $suspendedUser;
 
     public function _fixtures(): array
@@ -367,7 +349,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime) {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -521,10 +503,6 @@ class UsersTest extends TestCase
     }
 
 
-    /**
-     * @param string $desiredKey
-     * @param string $desiredLinkResult
-     */
     protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
     {
         /* @var Message $lastEmail */
@@ -544,9 +522,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param array $collumns
-     * @param array $conditions
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -557,10 +532,6 @@ class UsersTest extends TestCase
             ->execute();
     }
 
-    /**
-     * @param int|null $userId
-     * @return array|null
-     */
     protected function getUserQuery(?int $userId): ?array
     {
         return (new Query())
@@ -570,10 +541,6 @@ class UsersTest extends TestCase
             ->one();
     }
 
-    /**
-     * @param int|null $userId
-     * @return User|null
-     */
     protected function getUser(?int $userId): ?User
     {
         return Craft::$app->getUsers()->getUserById($userId);

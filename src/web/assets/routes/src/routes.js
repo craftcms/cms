@@ -35,10 +35,19 @@ import './routes.scss';
       this.$addRouteBtn = $('#add-route-btn');
 
       this.addListener(this.$addRouteBtn, 'click', 'addRoute');
+      this.updateActionBtns();
     },
 
     getRoutes: function () {
       return this.$container.children('.route');
+    },
+
+    // The action menu only has move actions, so hide it when there's nothing to move
+    updateActionBtns: function () {
+      const $routes = this.getRoutes();
+      $routes
+        .find('> .actions > .action-btn')
+        .toggleClass('hidden', $routes.length < 2);
     },
 
     updateRouteOrder: function () {
@@ -595,6 +604,7 @@ import './routes.scss';
         this.route.modal = this;
 
         Craft.routes.sorter?.addItems($route);
+        Craft.routes.updateActionBtns();
 
         // Was this the first one?
         if (Craft.routes.sorter?.$items.length === 1) {
@@ -706,6 +716,7 @@ import './routes.scss';
 
         Craft.routes.sorter?.removeItems(this.route.$container);
         this.route.$container.remove();
+        Craft.routes.updateActionBtns();
         this.$triggerElement = Craft.routes.$addRouteBtn;
         this.hide();
 

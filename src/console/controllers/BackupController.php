@@ -50,8 +50,6 @@ class BackupController extends Controller
     /**
      * DEPRECATED. Use `db/backup` instead.
      *
-     * @param string|null $path
-     * @return int
      */
     public function actionDb(?string $path = null): int
     {

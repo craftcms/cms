@@ -329,8 +329,6 @@ class Controller extends YiiController
      *   (shown when running `craft help controller-id/action-id`)
      * - `optionsHelp` – Sub-array that defines help text for the options, indexed by option names
      *   (shown when running `craft help controller-id/action-id`)
-     *
-     * @return array
      */
     protected function defineActions(): array
     {
@@ -346,7 +344,6 @@ class Controller extends YiiController
 
     /**
      * @param Action $action
-     * @return ReflectionFunctionAbstract
      */
     protected function getActionMethodReflection($action): ReflectionFunctionAbstract
     {
@@ -367,8 +364,6 @@ class Controller extends YiiController
     /**
      * Returns whether the given option is defined by a custom action.
      *
-     * @param string $name
-     * @return bool
      */
     private function _isCustomOption(string $name): bool
     {
@@ -458,7 +453,6 @@ class Controller extends YiiController
      *
      * @param string[]|array[] $headers The table headers
      * @param array[] $data The table data
-     * @param array $options
      * @since 3.7.23
      */
     public function table(array $headers, array $data, array $options = []): void
@@ -530,7 +524,7 @@ class Controller extends YiiController
         $path = FileHelper::relativePath($path);
         $this->do(
             sprintf('Creating %s', $this->ansiFormat("$path/", Console::FG_CYAN)),
-            function() use ($path) {
+            function() use ($path): void {
                 FileHelper::createDirectory($path);
             },
         );
@@ -548,7 +542,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $contents, $options) {
+        $this->do($description, function() use ($file, $contents, $options): void {
             FileHelper::writeToFile($file, $contents, $options);
         });
     }
@@ -564,7 +558,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $value) {
+        $this->do($description, function() use ($file, $value): void {
             Json::encodeToFile($file, $value);
         });
     }

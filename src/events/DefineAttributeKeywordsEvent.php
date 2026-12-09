@@ -22,8 +22,5 @@ class DefineAttributeKeywordsEvent extends Event
      */
     public string $attribute;
 
-    /**
-     * @var string $keywords
-     */
     public string $keywords = '';
 }

@@ -67,15 +67,11 @@ abstract class BaseUiElement extends FieldLayoutElement
 
     /**
      * Returns the selector label.
-     *
-     * @return string
      */
     abstract protected function selectorLabel(): string;
 
     /**
      * Returns the selector label HTML attributes.
-     *
-     * @return array
      */
     protected function selectorLabelAttributes(): array
     {
@@ -89,8 +85,6 @@ abstract class BaseUiElement extends FieldLayoutElement
      * the path to an SVG file, or raw SVG markup.
      *
      * System icons can be found in `src/icons/solid/`.
-     *
-     * @return string|null
      */
     protected function selectorIcon(): ?string
     {

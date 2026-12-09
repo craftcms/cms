@@ -17,10 +17,8 @@ use craft\gql\ArgumentManager;
  */
 abstract class ArgumentHandler implements ArgumentHandlerInterface
 {
-    /** @var ArgumentManager */
     protected ArgumentManager $argumentManager;
 
-    /** @var string */
     protected string $argumentName;
 
     /**
@@ -34,8 +32,6 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
     /**
      * Handle a single argument value
      *
-     * @param mixed $argumentValue
-     * @return mixed
      */
     abstract protected function handleArgument(mixed $argumentValue): mixed;
 

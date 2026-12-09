@@ -173,6 +173,35 @@ $.extend(Craft, {
     return tokens;
   },
 
+  /**
+   * Returns the CLDR plural category (`zero`, `one`, `two`, `few`, `many`, or `other`) for a number in the current language.
+   *
+   * @param {number} n
+   * @returns {string}
+   */
+  _pluralCategory: function (n) {
+    if (this._pluralRulesLanguage !== Craft.language) {
+      this._pluralRulesLanguage = Craft.language;
+      this._pluralRules = null;
+      // Try the full language, then without its region
+      for (const language of [
+        Craft.language,
+        `${Craft.language}`.split(/[-_]/)[0],
+      ]) {
+        try {
+          this._pluralRules = new Intl.PluralRules(language);
+          break;
+        } catch (e) {}
+      }
+    }
+
+    if (this._pluralRules) {
+      return this._pluralRules.select(n);
+    }
+
+    return n === 1 ? 'one' : 'other';
+  },
+
   _parseToken: function (token, args) {
     // parsing pattern based on ICU grammar:
     // http://icu-project.org/apiref/icu4c/classMessageFormat.html#details
@@ -241,7 +270,7 @@ $.extend(Craft, {
           }
           let plural = this._tokenizePattern(token[2]);
           const c = plural.length;
-          let message = false;
+          const branches = Object.create(null);
           let offset = 0;
           for (let i = 0; i + 1 < c; i++) {
             if (
@@ -264,23 +293,29 @@ $.extend(Craft, {
                 .join('')
                 .trim();
             }
-            if (
-              (message === false && selector === 'other') ||
-              (selector[0] === '=' &&
-                parseInt(
-                  selectorChars.slice(1, 1 + selectorChars.length).join('')
-                ) === arg) ||
-              (selector === 'one' && arg - offset === 1)
-            ) {
-              message = (
-                typeof plural[i] === 'string' ? [plural[i]] : plural[i]
-              )
-                .map((p) => {
-                  return p.replace('#', arg - offset);
-                })
-                .join(',');
+            // As in ICU, the first branch for each selector wins
+            if (!(selector in branches)) {
+              branches[selector] = plural[i];
             }
           }
+
+          // Exact matches compare the argument itself; keywords use it minus the offset
+          const n = arg - offset;
+          let branch = Object.entries(branches).find(
+            ([selector]) =>
+              selector[0] === '=' && parseInt(selector.substring(1)) === arg
+          )?.[1];
+          if (branch === undefined) {
+            branch = branches[this._pluralCategory(n)] ?? branches.other;
+          }
+          let message =
+            branch === undefined
+              ? false
+              : (typeof branch === 'string' ? [branch] : branch)
+                  .map((p) => {
+                    return p.replace('#', n);
+                  })
+                  .join(',');
           if (message === false) {
             return false;
           }

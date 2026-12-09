@@ -42,16 +42,12 @@ interface ElementConditionInterface extends ConditionInterface
 
     /**
      * Modifies a given query based on the configured condition rules.
-     *
-     * @param ElementQueryInterface $query
      */
     public function modifyQuery(ElementQueryInterface $query): void;
 
     /**
      * Returns whether the given element matches the condition.
      *
-     * @param ElementInterface $element
-     * @return bool
      */
     public function matchElement(ElementInterface $element): bool;
 }

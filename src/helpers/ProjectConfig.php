@@ -27,8 +27,6 @@ class ProjectConfig
     /**
      * Returns a project config compatible value encoded for storage.
      *
-     * @param mixed $value
-     * @return string
      * @since 4.0.0
      */
     public static function encodeValueAsString(mixed $value): string
@@ -271,7 +269,6 @@ class ProjectConfig
      * Traverse and clean a config array, removing empty values and sorting keys.
      *
      * @param array $config Config array to clean
-     * @return array
      * @throws InvalidConfigException if config contains unexpected data.
      * @since 3.1.14
      */
@@ -295,8 +292,6 @@ class ProjectConfig
     /**
      * Cleans a config value.
      *
-     * @param mixed $value
-     * @return mixed
      * @throws InvalidConfigException
      */
     private static function _cleanupConfigValue(mixed $value): mixed
@@ -347,9 +342,7 @@ class ProjectConfig
      * Loops through an array, and prepares any nested associative arrays for storage in project config,
      * so that the order of its items will be remembered.
      *
-     * @param array $array
      * @param bool $recursive Whether to process nested associative arrays as well
-     * @return array
      * @since 3.4.0
      */
     public static function packAssociativeArrays(array $array, bool $recursive = true): array
@@ -385,9 +378,7 @@ class ProjectConfig
      * Craft::$app->projectConfig->set($configKey, $packedArray);
      * ```
      *
-     * @param array $array
      * @param bool $recursive Whether to process nested associative arrays as well
-     * @return array
      * @since 3.4.0
      */
     public static function packAssociativeArray(array $array, bool $recursive = true): array
@@ -424,8 +415,6 @@ class ProjectConfig
      * Loops through an array, and restores any arrays that were prepared via [[packAssociativeArray()]]
      * to their original form.
      *
-     * @param array $array
-     * @return array
      * @since 3.4.0
      */
     public static function unpackAssociativeArrays(array $array): array
@@ -442,9 +431,7 @@ class ProjectConfig
     /**
      * Restores an array that was prepared via [[packAssociativeArray()]] to its original form.
      *
-     * @param array $array
      * @param bool $recursive Whether to process nested associative arrays as well
-     * @return array
      * @since 3.4.0
      */
     public static function unpackAssociativeArray(array $array, bool $recursive = true): array
@@ -477,9 +464,6 @@ class ProjectConfig
     /**
      * Flatten a config array to a dot.based.key array.
      *
-     * @param array $array
-     * @param string $path
-     * @param array $result
      * @since 3.4.0
      */
     public static function flattenConfigArray(array $array, string $path, array &$result): void
@@ -501,7 +485,6 @@ class ProjectConfig
      * Take a project config array and split it into components.
      * Components are defined per each second-level config entry, where all the sibling entries are keyed by UIDs.
      *
-     * @param array $config
      * @return array in the form of [$file => $config], where `$file` is the relative config file path in Project Config folder
      * @since 3.5.0
      */
@@ -523,7 +506,6 @@ class ProjectConfig
      * @param string|string[] $path Path used to traverse the array. Either an array or a dot.based.path
      * @param mixed $value Value to set at the destination. If null, will return the value, unless deleting
      * @param bool $delete Whether to delete the value at the destination or not.
-     * @return mixed
      * @since 4.0.0
      */
     public static function traverseDataArray(array &$data, string|array $path, mixed $value = null, bool $delete = false): mixed
@@ -568,9 +550,6 @@ class ProjectConfig
     /**
      * Recursively looks for an array of component configs (sub-arrays indexed by UUIDs), within the given config array.
      *
-     * @param array $config
-     * @param array $splitConfig
-     * @param string|null $path
      * @return bool whether the config was split
      */
     private static function splitConfigIntoComponentsInternal(array &$config, array &$splitConfig, ?string $path = null): bool
@@ -613,8 +592,6 @@ class ProjectConfig
     /**
      * Returns whether the given project config item is an array of component configs, where each key is a UUID, and each item is a sub-array.
      *
-     * @param array $item
-     * @return bool
      */
     private static function isComponentArray(array $item): bool
     {
@@ -635,7 +612,6 @@ class ProjectConfig
      * Returns a diff of the pending project config YAML changes, compared to the currently loaded project config.
      *
      * @param bool $invert Whether to reverse the diff, so the loaded config is treated as the source of truth
-     * @return string
      * @since 3.5.6
      */
     public static function diff(bool $invert = false): string
@@ -776,7 +752,6 @@ class ProjectConfig
     /**
      * Returns an array of the individual segments in a given project config path.
      *
-     * @param string $path
      * @return string[]
      * @throws InvalidArgumentException if `$path` is an empty string
      * @since 3.7.44
@@ -798,8 +773,6 @@ class ProjectConfig
     /**
      * Returns the number of segments in the given path.
      *
-     * @param string $path
-     * @return int
      * @since 5.9.19
      */
     public static function pathDepth(string $path): int
@@ -814,8 +787,6 @@ class ProjectConfig
     /**
      * Returns the last segment in a given project config path.
      *
-     * @param string $path
-     * @return string|null
      * @throws InvalidArgumentException if `$path` is an empty string
      * @since 3.7.44
      */
@@ -828,8 +799,6 @@ class ProjectConfig
     /**
      * Returns the given project config path with all but its last segment, or `null` if the path only had one segment.
      *
-     * @param string $path
-     * @return string|null
      * @throws InvalidArgumentException if `$path` is an empty string
      * @since 3.7.44
      */

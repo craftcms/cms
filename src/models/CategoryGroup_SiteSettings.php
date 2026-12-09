@@ -51,15 +51,11 @@ class CategoryGroup_SiteSettings extends Model
      */
     public ?string $template = null;
 
-    /**
-     * @var CategoryGroup|null
-     */
     private ?CategoryGroup $_group = null;
 
     /**
      * Returns the group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     public function getGroup(): CategoryGroup
@@ -81,8 +77,6 @@ class CategoryGroup_SiteSettings extends Model
 
     /**
      * Sets the group.
-     *
-     * @param CategoryGroup $group
      */
     public function setGroup(CategoryGroup $group): void
     {
@@ -92,7 +86,6 @@ class CategoryGroup_SiteSettings extends Model
     /**
      * Returns the site.
      *
-     * @return Site
      * @throws InvalidConfigException if [[siteId]] is missing or invalid
      */
     public function getSite(): Site

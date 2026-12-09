@@ -41,8 +41,6 @@ class Rebrand
 
     /**
      * Returns whether a custom logo has been uploaded.
-     *
-     * @return bool
      */
     public function isLogoUploaded(): bool
     {
@@ -51,8 +49,6 @@ class Rebrand
 
     /**
      * Returns whether a custom site icon has been uploaded.
-     *
-     * @return bool
      */
     public function isIconUploaded(): bool
     {
@@ -63,7 +59,6 @@ class Rebrand
      * Return whether the specified type of image has been uploaded for the site.
      *
      * @param string $type 'logo' or 'icon'.
-     * @return bool
      */
     public function isImageUploaded(string $type): bool
     {
@@ -72,8 +67,6 @@ class Rebrand
 
     /**
      * Returns the logo variable, or null if a logo hasn't been uploaded.
-     *
-     * @return Image|null
      */
     public function getLogo(): ?Image
     {
@@ -82,8 +75,6 @@ class Rebrand
 
     /**
      * Returns the icon variable, or null if a site icon hasn't been uploaded.
-     *
-     * @return Image|null
      */
     public function getIcon(): ?Image
     {
@@ -93,8 +84,6 @@ class Rebrand
     /**
      * Get the ImageVariable for type.
      *
-     * @param string $type
-     * @return Image|null
      */
     public function getImageVariable(string $type): ?Image
     {
@@ -120,7 +109,6 @@ class Rebrand
      * Returns the path to a rebrand image by type or false if it hasn't been uploaded.
      *
      * @param string $type logo or image.
-     * @return string|false
      * @throws Exception in case of failure
      */
     private function _getImagePath(string $type): string|false

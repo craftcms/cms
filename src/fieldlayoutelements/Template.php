@@ -26,9 +26,6 @@ class Template extends BaseUiElement
 {
     private static Environment $twig;
 
-    /**
-     * @return Environment
-     */
     private static function twig(): Environment
     {
         if (!isset(self::$twig)) {
@@ -160,9 +157,6 @@ class Template extends BaseUiElement
     /**
      * Renders an error message.
      *
-     * @param string $error
-     * @param string $errorClass
-     * @return string
      */
     private function _error(string $error, string $errorClass): string
     {

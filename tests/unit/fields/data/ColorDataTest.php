@@ -22,10 +22,6 @@ class ColorDataTest extends TestCase
 {
     /**
      * @dataProvider rgbDataProvider
-     * @param int $r
-     * @param int $g
-     * @param int $b
-     * @param string $hex
      */
     public function testRgb(int $r, int $g, int $b, string $hex): void
     {
@@ -42,10 +38,6 @@ class ColorDataTest extends TestCase
 
     /**
      * @dataProvider hslDataProvider
-     * @param int $h
-     * @param int $s
-     * @param int $l
-     * @param string $hex
      */
     public function testHsl(int $h, int $s, int $l, string $hex): void
     {
@@ -62,9 +54,6 @@ class ColorDataTest extends TestCase
 
     /**
      * @dataProvider alphaDataProvider
-     * @param float $alpha
-     * @param string $hex
-     * @param string $opaqueHex
      */
     public function testAlpha(float $alpha, string $hex, string $opaqueHex): void
     {
@@ -92,8 +81,6 @@ class ColorDataTest extends TestCase
 
     /**
      * @dataProvider oklchDataProvider
-     * @param string $oklch
-     * @param string $hex
      */
     public function testOklch(string $oklch, string $hex): void
     {
@@ -107,10 +94,6 @@ class ColorDataTest extends TestCase
 
     /**
      * @dataProvider contrastDataProvider
-     * @param float $ratio
-     * @param string $contrastColor
-     * @param string $hex
-     * @param string $other
      */
     public function testContrast(float $ratio, string $contrastColor, string $hex, string $other): void
     {

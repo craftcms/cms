@@ -21,14 +21,11 @@ interface ArgumentHandlerInterface
      * Handle an argument collection
      *
      * @param array $argumentList argument list to be used for the query
-     * @return array
      */
     public function handleArgumentCollection(array $argumentList = []): array;
 
     /**
      * Set the current argument manager. Required for recursive argument preparation.
-     *
-     * @param ArgumentManager $argumentManager
      */
     public function setArgumentManager(ArgumentManager $argumentManager): void;
 }

@@ -22,8 +22,6 @@ class ConnectionTest extends TestCase
 {
     /**
      * @dataProvider failedBackupCommandDataProvider
-     * @param string $backupCommand
-     * @param string $password
      * @param string[] $secrets The parts of the password that must not be reported
      */
     public function testFailedBackupDoesNotExposePgPassword(string $backupCommand, string $password, array $secrets): void
@@ -54,9 +52,6 @@ class ConnectionTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function failedBackupCommandDataProvider(): array
     {
         return [

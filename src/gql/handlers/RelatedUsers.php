@@ -33,7 +33,7 @@ class RelatedUsers extends RelationArgumentHandler
     /**
      * @inheritdoc
      */
-    protected function elementResolverClass(): string
+    protected function elementResolverClass(): ?string
     {
         return UserResolver::class;
     }

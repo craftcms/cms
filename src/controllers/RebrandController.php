@@ -47,8 +47,6 @@ class RebrandController extends Controller
 
     /**
      * Handles control panel logo and site icon uploads.
-     *
-     * @return Response
      */
     public function actionUploadSiteImage(): Response
     {
@@ -99,8 +97,6 @@ class RebrandController extends Controller
 
     /**
      * Deletes control panel logo and site icon images.
-     *
-     * @return Response|null
      */
     public function actionDeleteSiteImage(): ?Response
     {

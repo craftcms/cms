@@ -1037,10 +1037,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
-     * @param string $peerDraftPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(

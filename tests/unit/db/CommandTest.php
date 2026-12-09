@@ -26,14 +26,8 @@ use yii\db\Exception;
  */
 class CommandTest extends TestCase
 {
-    /**
-     * @var DateTime
-     */
     protected DateTime $sessionDate;
 
-    /**
-     * @var array
-     */
     private array $_sessionData = [
         'userId' => 1,
         'token' => 'test',
@@ -50,7 +44,6 @@ class CommandTest extends TestCase
     /**
      * Ensure a session row exists
      *
-     * @return array
      * @throws Exception
      */
     public function ensureSession(): array
@@ -79,8 +72,6 @@ class CommandTest extends TestCase
     /**
      * Updates a session row.
      *
-     * @param array $values
-     * @return array
      * @throws Exception
      */
     public function updateSession(array $values): array
@@ -100,8 +91,6 @@ class CommandTest extends TestCase
     /**
      * Gets a session row
      *
-     * @param array $condition
-     * @return array
      */
     public function getSession(array $condition): array
     {

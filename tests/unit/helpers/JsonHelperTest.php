@@ -22,8 +22,6 @@ class JsonHelperTest extends TestCase
 {
     /**
      * @dataProvider decodeIfJsonDataProvider
-     * @param mixed $expected
-     * @param string $str
      */
     public function testDecodeIfJson(mixed $expected, string $str): void
     {
@@ -45,8 +43,6 @@ class JsonHelperTest extends TestCase
 
     /**
      * @dataProvider isJsonObjectDataProvider
-     * @param bool $expected
-     * @param string $str
      */
     public function testIsJsonObject(bool $expected, string $str): void
     {
@@ -64,8 +60,6 @@ class JsonHelperTest extends TestCase
 
     /**
      * @dataProvider detectIndentDataProvider
-     * @param string $expected
-     * @param string $json
      */
     public function testDetectIndent(string $expected, string $json): void
     {

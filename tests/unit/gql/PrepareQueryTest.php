@@ -34,9 +34,6 @@ use UnitTester;
 
 class PrepareQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Volume $_volume;

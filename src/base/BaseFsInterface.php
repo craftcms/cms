@@ -21,8 +21,6 @@ interface BaseFsInterface
 {
     /**
      * Returns the root URL for a filesystem, if it has one.
-     *
-     * @return string|null
      */
     public function getRootUrl(): ?string;
 
@@ -31,7 +29,6 @@ interface BaseFsInterface
      *
      * @param string $directory The path of the directory to list files of
      * @param bool $recursive whether to fetch file list recursively, defaults to true
-     * @return Generator
      * @throws FsException
      */
     public function getFileList(string $directory = '', bool $recursive = true): Generator;
@@ -39,8 +36,6 @@ interface BaseFsInterface
     /**
      * Return the file size.
      *
-     * @param string $uri
-     * @return int
      * @throws FsException
      */
     public function getFileSize(string $uri): int;
@@ -48,8 +43,6 @@ interface BaseFsInterface
     /**
      * Returns the last time the file was modified.
      *
-     * @param string $uri
-     * @return int
      * @throws FsException
      */
     public function getDateModified(string $uri): int;
@@ -69,7 +62,6 @@ interface BaseFsInterface
      * Reads contents of a file to a string.
      *
      * @param string $path The path of the file
-     * @return string
      */
     public function read(string $path): string;
 
@@ -87,7 +79,6 @@ interface BaseFsInterface
      * Returns whether a file exists.
      *
      * @param string $path The path of the file, relative to the source’s root
-     * @return bool
      * @throws FsException
      */
     public function fileExists(string $path): bool;
@@ -122,7 +113,6 @@ interface BaseFsInterface
     /**
      * Gets a stream ready for reading by a file's URI.
      *
-     * @param string $uriPath
      * @return resource
      * @throws FsException if a stream cannot be created
      */
@@ -132,7 +122,6 @@ interface BaseFsInterface
      * Returns whether a directory exists at the given path.
      *
      * @param string $path The directory path to check
-     * @return bool
      * @throws FsException
      */
     public function directoryExists(string $path): bool;

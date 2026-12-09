@@ -21,9 +21,6 @@ use craft\elements\Category;
  */
 abstract class CategoryFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     protected array $groupIds = [];
 
     /**

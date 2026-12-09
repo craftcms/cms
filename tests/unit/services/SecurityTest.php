@@ -49,9 +49,6 @@ class SecurityTest extends TestCase
 
     /**
      * @dataProvider redactIfSensitiveDataProvider
-     * @param mixed $expected
-     * @param string $name
-     * @param mixed $value
      * @param string[] $sensitiveKeywords
      */
     public function testRedactIfSensitive(mixed $expected, string $name, mixed $value, array $sensitiveKeywords): void
@@ -60,9 +57,6 @@ class SecurityTest extends TestCase
         self::assertSame($expected, $security->redactIfSensitive($name, $value));
     }
 
-    /**
-     * @return array
-     */
     public static function redactIfSensitiveDataProvider(): array
     {
         return [

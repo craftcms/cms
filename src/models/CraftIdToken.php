@@ -18,45 +18,22 @@ use DateTime;
  */
 class CraftIdToken extends Model
 {
-    /**
-     * @var int|null
-     */
     public ?int $id = null;
 
-    /**
-     * @var int|null
-     */
     public ?int $userId = null;
 
-    /**
-     * @var string|null
-     */
     public ?string $accessToken = null;
 
-    /**
-     * @var DateTime|null
-     */
     public ?DateTime $expiryDate = null;
 
-    /**
-     * @var DateTime|null
-     */
     public ?DateTime $dateCreated = null;
 
-    /**
-     * @var DateTime|null
-     */
     public ?DateTime $dateUpdated = null;
 
-    /**
-     * @var string|null
-     */
     public ?string $uid = null;
 
     /**
      * Has token expired.
-     *
-     * @return bool
      */
     public function hasExpired(): bool
     {
@@ -68,8 +45,6 @@ class CraftIdToken extends Model
 
     /**
      * Remaining seconds before token expiry.
-     *
-     * @return int
      */
     public function getRemainingSeconds(): int
     {

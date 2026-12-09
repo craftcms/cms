@@ -31,7 +31,7 @@ class UserPermissionsCapabilityTest extends TestCase
         Craft::$app->edition = CmsEdition::Pro;
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
         $service = Craft::$app->getUserPermissions();
-        $handler = function(RegisterUserPermissionsEvent $event) {
+        $handler = function(RegisterUserPermissionsEvent $event): void {
             $event->permissions[] = ['heading' => 'Probe', 'permissions' => [
                 'probe:view' => ['label' => 'View', 'nested' => ['probe:edit' => ['label' => 'Edit']]],
             ]];

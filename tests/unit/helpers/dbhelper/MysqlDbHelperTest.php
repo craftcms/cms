@@ -27,8 +27,6 @@ class MysqlDbHelperTest extends TestCase
 {
     /**
      * @dataProvider sqlTypesDataProvider
-     * @param string $type
-     * @param bool $supported
      * @throws NotSupportedException
      */
     public function testTypeSupport(string $type, bool $supported): void
@@ -38,17 +36,12 @@ class MysqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider getTextualColumnStorageCapacityDataProvider
-     * @param int|null|false $expected
-     * @param string $columnType
      */
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -58,11 +51,7 @@ class MysqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider parseParamDataProvider
-     * @param mixed $expected
-     * @param string $column
      * @param string|int|array $value
-     * @param string $defaultOperator
-     * @param bool $caseInsensitive
      */
     public function testParseParam(mixed $expected, string $column, mixed $value, string $defaultOperator = '=', bool $caseInsensitive = false): void
     {
@@ -71,8 +60,6 @@ class MysqlDbHelperTest extends TestCase
 
     /**
      * @dataProvider getTextualColumnTypeByContentLengthDataProvider
-     * @param string $expected
-     * @param int $contentLength
      * @throws Exception
      */
     public function testGetTextualColumnTypeByContentLength(string $expected, int $contentLength): void
@@ -80,9 +67,6 @@ class MysqlDbHelperTest extends TestCase
         self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnTypeByContentLengthDataProvider(): array
     {
         return [
@@ -93,9 +77,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -143,9 +124,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sqlTypesDataProvider(): array
     {
         $mysqlSchema = new MysqlSchema();

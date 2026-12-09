@@ -92,7 +92,6 @@ class PersonalAccessTokens extends Component
     /**
      * Registers a scope group.
      *
-     * @param string $handle
      * @param Closure $factory Returns the [[ScopeGroup]] with that handle, or `null` if it isn’t available.
      */
     public function registerScopeGroup(string $handle, Closure $factory): void

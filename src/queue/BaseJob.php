@@ -69,8 +69,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
      * Run the description through [[\craft\i18n\Translation::prep()]] rather than [[\yii\BaseYii::t()|Craft::t()]]
      * so it can be lazy-translated for users’ preferred languages rather that the current app language.
      * :::
-     *
-     * @return string|null
      */
     protected function defaultDescription(): ?string
     {
@@ -85,7 +83,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
      * so it can be lazy-translated for users’ preferred languages rather that the current app language.
      * :::
      *
-     * @param \yii\queue\Queue|QueueInterface $queue
      * @param float $progress A number between 0 and 1
      * @param string|null $label The progress label
      */

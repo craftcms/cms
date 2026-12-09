@@ -23,8 +23,6 @@ class ArrayHelperTest extends TestCase
 {
     /**
      * @dataProvider toArrayDataProvider
-     * @param array $expected
-     * @param mixed $object
      */
     public function testToArray(array $expected, mixed $object): void
     {
@@ -33,9 +31,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider prependDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param array $values
      */
     public function testPrepend(array $expected, array $array, array $values): void
     {
@@ -45,9 +40,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider appendDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param array $values
      */
     public function testAppend(array $expected, array $array, array $values): void
     {
@@ -57,10 +49,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider prependOrAppendDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $appendable
-     * @param bool $prepend
      */
     public function testPrependOrAppend(array $expected, array $array, mixed $appendable, bool $prepend): void
     {
@@ -325,11 +313,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider containsDataProvider
-     * @param bool $expected
-     * @param array $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
      */
     public function testContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
@@ -338,12 +321,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider onlyContainsDataProvider
-     *
-     * @param bool $expected
-     * @param array $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
      */
     public function testOnlyContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
@@ -371,8 +348,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider firstValueDataProvider
-     * @param mixed $expected
-     * @param array $array
      */
     public function testFirstValue(mixed $expected, array $array): void
     {
@@ -381,11 +356,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider renameDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param string $oldKey
-     * @param string $newKey
-     * @param mixed $default
      */
     public function testRename(array $expected, array $array, string $oldKey, string $newKey, mixed $default = null): void
     {
@@ -395,9 +365,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider withoutDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param string $key
      */
     public function testWithout(array $expected, array $array, string $key): void
     {
@@ -406,9 +373,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider withoutValueDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $value
      */
     public function testWithoutValue(array $expected, array $array, mixed $value): void
     {
@@ -417,8 +381,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider ensureNonAssociativeDataProvider
-     * @param array $expected
-     * @param array $array
      */
     public function testEnsureNonAssociative(array $expected, array $array): void
     {
@@ -428,8 +390,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider isOrderedDataProvider
-     * @param bool $expected
-     * @param array $array
      */
     public function testIsOrdered(bool $expected, array $array): void
     {
@@ -438,8 +398,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider isNumericDataProvider
-     * @param bool $expected
-     * @param array $array
      */
     public function testIsNumeric(bool $expected, array $array): void
     {
@@ -448,9 +406,6 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider getValueDataProvider
-     * @param string $expected
-     * @param array $array
-     * @param string $key
      */
     public function testGetValue(string $expected, array $array, string $key): void
     {
@@ -459,20 +414,13 @@ class ArrayHelperTest extends TestCase
 
     /**
      * @dataProvider removeValueDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $value
-     * @param bool $strict
      */
-    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false)
+    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false): void
     {
         ArrayHelper::removeValue($array, $value, $strict);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $stdClass2 = new stdClass();
@@ -491,9 +439,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -502,9 +447,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -513,9 +455,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependOrAppendDataProvider(): array
     {
         return [
@@ -526,9 +465,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -537,9 +473,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function onlyContainsDataProvider(): array
     {
         return [
@@ -549,9 +482,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstValueDataProvider(): array
     {
         $std = new stdClass();
@@ -563,9 +493,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameDataProvider(): array
     {
         return [
@@ -576,9 +503,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutDataProvider(): array
     {
         return [
@@ -588,9 +512,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutValueDataProvider(): array
     {
         return [
@@ -601,9 +522,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureNonAssociativeDataProvider(): array
     {
         return [
@@ -611,9 +529,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isOrderedDataProvider(): array
     {
         return [
@@ -625,9 +540,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isNumericDataProvider(): array
     {
         return [

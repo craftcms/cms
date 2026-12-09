@@ -658,6 +658,7 @@ class AssetQuery extends ElementQuery
      * | `1000` | with a size of 1,000 bytes (1KB).
      * | `'< 1000000'` | with a size of less than 1,000,000 bytes (1MB).
      * | `['>= 1000', '< 1000000']` | with a size between 1KB and 1MB.
+     * | `['or', ['and', '>= 500', '< 1500'], ['and', '>= 2500', '< 3500']]` | with a size between 500 and 1,499 bytes, or 2,500 and 3,499 bytes.
      *
      * ---
      *
@@ -995,7 +996,7 @@ class AssetQuery extends ElementQuery
         }
 
         if ($this->size) {
-            $this->subQuery->andWhere(Db::parseNumericParam('assets.size', $this->size, '=', Schema::TYPE_BIGINT));
+            $this->subQuery->andWhere($this->_sizeCondition($this->size));
         }
 
         if ($this->dateModified) {
@@ -1039,9 +1040,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(?bool $value, string $permissionPrefix, string $peerPermissionPrefix): void
@@ -1179,5 +1177,30 @@ class AssetQuery extends ElementQuery
         }
 
         return parent::fieldLayouts();
+    }
+
+    /**
+     * Returns the condition for a `size` param value, which may contain nested param values.
+     */
+    private function _sizeCondition(mixed $value): ?array
+    {
+        if (!is_array($value) || empty(array_filter($value, 'is_array'))) {
+            return Db::parseNumericParam('assets.size', $value, '=', Schema::TYPE_BIGINT);
+        }
+
+        $first = reset($value);
+        $operator = 'or';
+
+        if (is_string($first) && in_array(strtolower(trim($first)), ['and', 'or', 'not'], true)) {
+            $operator = strtolower(trim(array_shift($value)));
+        }
+
+        $conditions = array_values(array_filter(array_map(fn($v) => $this->_sizeCondition($v), $value)));
+
+        if ($operator === 'not') {
+            return ['not', ['or', ...$conditions]];
+        }
+
+        return [$operator, ...$conditions];
     }
 }

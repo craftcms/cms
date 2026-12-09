@@ -124,6 +124,11 @@ class Addresses extends Field implements
                 "[[elements_owners_$ns.ownerId]]" => new Expression('[[elements.id]]'),
             ]);
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -567,7 +572,7 @@ class Addresses extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     AddressQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously

@@ -29,8 +29,6 @@ class ExecController extends Controller
     /**
      * Executes a PHP statement and outputs the result.
      *
-     * @param string $command
-     * @return int
      */
     public function actionExec(string $command): int
     {

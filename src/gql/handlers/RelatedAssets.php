@@ -33,7 +33,7 @@ class RelatedAssets extends RelationArgumentHandler
     /**
      * @inheritdoc
      */
-    protected function elementResolverClass(): string
+    protected function elementResolverClass(): ?string
     {
         return AssetResolver::class;
     }

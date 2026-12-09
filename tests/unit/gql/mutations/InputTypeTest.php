@@ -31,8 +31,6 @@ class InputTypeTest extends TestCase
     /**
      * Test allowed multiple options for field types.
      *
-     * @param Field $field
-     * @param bool $isMulti
      * @dataProvider multipleOptionsDataProvider
      */
     public function testMultipleOptions(Field $field, bool $isMulti): void
@@ -75,8 +73,6 @@ class InputTypeTest extends TestCase
      * Test Matrix input type normalizing values
      *
      * @dataProvider matrixInputValueNormalizerDataProvider
-     * @param array $input
-     * @param array $normalized
      */
     public function testMatrixInputValueNormalization(array $input, array $normalized): void
     {

@@ -27,9 +27,6 @@ class QueryBatcher implements Batchable
      * The query should have [[QueryInterface::orderBy()|`orderBy`]] set on it, ideally to the table’s primary key
      * column. That will ensure that the rows returned in result batches are consecutive.
      * :::
-     *
-     * @param QueryInterface $query
-     * @param YiiConnection|null $db
      */
     public function __construct(
         private QueryInterface $query,

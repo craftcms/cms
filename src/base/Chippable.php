@@ -19,15 +19,11 @@ interface Chippable extends Identifiable
     /**
      * Returns a component by its ID.
      *
-     * @param string|int $id
-     * @return static|null
      */
     public static function get(string|int $id): ?static;
 
     /**
      * Returns what the component should be called within the control panel.
-     *
-     * @return string
      */
     public function getUiLabel(): string;
 }

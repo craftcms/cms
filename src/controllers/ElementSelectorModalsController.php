@@ -22,8 +22,6 @@ class ElementSelectorModalsController extends BaseElementsController
 {
     /**
      * Renders and returns the body of an ElementSelectorModal.
-     *
-     * @return Response
      */
     public function actionBody(): Response
     {

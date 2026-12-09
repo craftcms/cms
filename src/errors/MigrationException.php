@@ -44,7 +44,7 @@ class MigrationException extends UserException
         $this->output = $output;
 
         if ($message === null) {
-            $message = 'An error occurred while executing the "' . get_class($migration) . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
+            $message = 'An error occurred while executing the "' . $migration::class . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
         }
 
         parent::__construct($message, $code, $previous);

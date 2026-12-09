@@ -1703,4 +1703,160 @@ Craft.ui = {
 
     return $(Craft.icons[icon])[0];
   },
+
+  /**
+   * Creates a badge for an update release that names the most severe security advisory it patched.
+   *
+   * When the release has advisories, the badge is a disclosure button that lists them.
+   * When it has none but is critical, the badge just says “Critical”.
+   *
+   * @param {Object} release A release with `version`, `critical`, and `securityAdvisories` keys
+   * @returns {jQuery|null}
+   */
+  createReleaseBadge: function (release) {
+    const severityRanks = {critical: 4, high: 3, medium: 2, low: 1};
+    const advisories = [...(release.securityAdvisories || [])].sort(
+      (a, b) =>
+        (severityRanks[b.severity] || 0) - (severityRanks[a.severity] || 0)
+    );
+
+    if (!advisories.length && !release.critical) {
+      return null;
+    }
+
+    const severityLabels = {
+      critical: Craft.t('app', 'Critical'),
+      high: Craft.t('app', 'High'),
+      medium: Craft.t('app', 'Moderate'),
+      low: Craft.t('app', 'Low'),
+    };
+    const createBadge = (tag, severity, withIcon) => {
+      if (!severityRanks[severity]) {
+        severity = 'low';
+      }
+      const $badge = $(`<${tag}/>`, {
+        class: `release-badge release-badge--${severity}`,
+      });
+      if (withIcon) {
+        // Heroicons v1 outline “shield”, matching plugins.craftcms.com
+        $badge.append(
+          '<svg class="release-badge-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>'
+        );
+      }
+      return $badge.append(
+        $('<span/>', {
+          class: 'release-badge-label',
+          text: severityLabels[severity],
+        })
+      );
+    };
+
+    if (!advisories.length) {
+      return createBadge('span', 'critical', true);
+    }
+
+    const title = Craft.t(
+      'app',
+      '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
+      {num: advisories.length, version: release.version}
+    );
+    const menuId = `release-advisories-${Math.floor(Math.random() * 1000000)}`;
+
+    const $btn = createBadge('button', advisories[0].severity, true).attr({
+      type: 'button',
+      'aria-controls': menuId,
+      'aria-label': `${severityLabels[advisories[0].severity] || severityLabels.low}: ${title}`,
+    });
+
+    const $menu = $('<div/>', {
+      id: menuId,
+      class: 'menu menu--disclosure release-advisories',
+      role: 'dialog',
+      'aria-label': title,
+    });
+
+    const $header = $('<div class="release-advisories-header"/>').appendTo(
+      $menu
+    );
+    $('<h2/>', {class: 'h4', text: title}).appendTo($header);
+    const $closeBtn = $('<button/>', {
+      type: 'button',
+      class: 'close-btn',
+      title: Craft.t('app', 'Close'),
+      'aria-label': Craft.t('app', 'Close'),
+    }).appendTo($header);
+
+    // Only list the affected ranges that overlap this release’s major version, unless none do
+    const major = parseInt(release.version);
+    const affectsMajor = (range) =>
+      range.split(',').every((constraint) => {
+        const [, op, version] =
+          constraint.trim().match(/^([<>]?=?)\s*v?([\d.]+.*)$/) || [];
+        if (!version) {
+          return true;
+        }
+        const versionMajor = parseInt(version);
+        switch (op) {
+          case '>':
+          case '>=':
+            return versionMajor <= major;
+          case '<':
+            // `< X.0.0` (or any X.0.0 pre-release) excludes all of X.x
+            return (
+              versionMajor > major ||
+              (versionMajor === major && !/^\d+(\.0)*(-.*)?$/.test(version))
+            );
+          case '<=':
+            return versionMajor >= major;
+          default:
+            return versionMajor === major;
+        }
+      });
+    const listFormat = new Intl.ListFormat(Craft.language, {
+      type: 'disjunction',
+    });
+    const $list = $('<ul/>').appendTo($menu);
+
+    for (const advisory of advisories) {
+      const $item = $('<li/>').appendTo($list);
+      $('<div class="release-advisory-summary"/>')
+        .append(createBadge('span', advisory.severity, false))
+        .append(document.createTextNode(advisory.summary || advisory.ghsaId))
+        .appendTo($item);
+      const $meta = $('<div class="release-advisory-meta"/>').appendTo($item);
+      $('<a/>', {
+        href:
+          advisory.url || `https://github.com/advisories/${advisory.ghsaId}`,
+        class: 'code',
+        target: '_blank',
+        rel: 'noopener',
+        text: advisory.ghsaId,
+      }).appendTo($meta);
+      if (advisory.affectedVersions) {
+        const ranges = advisory.affectedVersions.split(' || ');
+        const matching = ranges.filter(affectsMajor);
+        $('<span/>', {
+          text: Craft.t('app', 'Affects {versions}', {
+            versions: listFormat.format(matching.length ? matching : ranges),
+          }),
+        }).appendTo($meta);
+      }
+    }
+
+    // The disclosure menu finds its container next to the trigger, then moves it to <body>
+    $('<div/>').append($btn, $menu);
+    const disclosureMenu = new Garnish.DisclosureMenu($btn);
+    $closeBtn.on('click', () => disclosureMenu.hide());
+
+    // Clicking outside the menu on something that can't take focus would leave focus on <body>
+    disclosureMenu.on('hide', () => {
+      setTimeout(() => {
+        if (document.activeElement === document.body) {
+          $btn.focus();
+        }
+      });
+    });
+
+    return $btn;
+  },
 };

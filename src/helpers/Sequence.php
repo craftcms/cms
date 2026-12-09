@@ -27,7 +27,6 @@ class Sequence
      *
      * @param string $name The sequence name.
      * @param int|null $length The minimum string length that should be returned. (Numbers that are too short will be left-padded with `0`s.)
-     * @return int|string
      * @since 3.0.32
      */
     public static function current(string $name, ?int $length = null): int|string
@@ -41,7 +40,6 @@ class Sequence
      *
      * @param string $name The sequence name.
      * @param int|null $length The minimum string length that should be returned. (Numbers that are too short will be left-padded with `0`s.)
-     * @return int|string
      * @throws Exception if a lock could not be acquired for the sequence
      * @throws Throwable if reasons
      */
@@ -81,8 +79,6 @@ class Sequence
     /**
      * Returns the next value in the given sequence, without incrementing it.
      *
-     * @param string $name
-     * @return int
      */
     private static function _next(string $name): int
     {
@@ -96,9 +92,6 @@ class Sequence
     /**
      * Possibly formats a number based on the given length.
      *
-     * @param int $num
-     * @param int|null $length
-     * @return int|string
      */
     private static function _format(int $num, ?int $length = null): int|string
     {

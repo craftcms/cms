@@ -21,15 +21,10 @@ use UnitTester;
  */
 class RedirectRuleTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * @dataProvider getMatchDataProvider
-     * @param string|null $expected
-     * @param array $config
      */
     public function testGetMatch(?string $expected, string $path, ?string $url, array $config): void
     {

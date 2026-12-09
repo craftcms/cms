@@ -61,8 +61,6 @@ class NestedElementsController extends Controller
 
     /**
      * Moves the given elements to a new starting offset
-     *
-     * @return Response
      */
     public function actionReorder(): Response
     {
@@ -90,8 +88,6 @@ class NestedElementsController extends Controller
 
     /**
      * Deletes a given element.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {

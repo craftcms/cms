@@ -90,8 +90,6 @@ class Response extends \yii\web\Response
 
     /**
      * Returns the Content-Type header (sans `charset=X`) that the response will most likely include.
-     *
-     * @return string|null
      */
     public function getContentType(): ?string
     {
@@ -302,6 +300,13 @@ class Response extends \yii\web\Response
         // Prevent the script from ending when the browser closes the connection
         ignore_user_abort(true);
 
+        // Format the response data first, so the content length is known
+        if (!$this->isSent) {
+            $this->trigger(self::EVENT_BEFORE_SEND);
+            $this->prepare();
+            $this->trigger(self::EVENT_AFTER_PREPARE);
+        }
+
         // Prepend any current OB content
         while (ob_get_length() !== false) {
             // If ob_start() didn't have the PHP_OUTPUT_HANDLER_CLEANABLE flag, ob_get_clean() will cause a PHP notice
@@ -321,7 +326,12 @@ class Response extends \yii\web\Response
             ->set('Connection', 'close')
             ->set('Content-Length', (string)$length);
 
-        $this->send();
+        if (!$this->isSent) {
+            $this->sendHeaders();
+            $this->sendContent();
+            $this->trigger(self::EVENT_AFTER_SEND);
+            $this->isSent = true;
+        }
 
         // Close the session.
         Session::close();

@@ -47,7 +47,6 @@ class ColorData extends Model implements Serializable
     private string $_hex;
 
     /**
-     * @var array
      * @see _hsl()
      */
     private array $_hsl;
@@ -65,9 +64,6 @@ class ColorData extends Model implements Serializable
         parent::__construct($config);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->_hex;
@@ -342,9 +338,6 @@ class ColorData extends Model implements Serializable
         return $this->getLightness();
     }
 
-    /**
-     * @return array
-     */
     private function _hsl(): array
     {
         if (!isset($this->_hsl)) {
@@ -404,7 +397,6 @@ class ColorData extends Model implements Serializable
     /**
      * Returns the color’s relative luminance, per WCAG 2.
      *
-     * @return float
      * @see https://www.w3.org/TR/WCAG22/#dfn-relative-luminance
      */
     private function _relativeLuminance(): float

@@ -41,7 +41,6 @@ class SiteGroup extends Model
      * Returns the site group’s name.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return string
      * @since 3.7.0
      */
     public function getName(bool $parse = true): string
@@ -52,7 +51,6 @@ class SiteGroup extends Model
     /**
      * Sets the site’s name.
      *
-     * @param string $name
      * @since 3.7.0
      */
     public function setName(string $name): void
@@ -95,8 +93,6 @@ class SiteGroup extends Model
 
     /**
      * Use the group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -126,7 +122,6 @@ class SiteGroup extends Model
     /**
      * Returns the site group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

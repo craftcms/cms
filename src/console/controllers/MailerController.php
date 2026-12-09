@@ -46,7 +46,6 @@ class MailerController extends Controller
     /**
      * Tests sending an email with the current mailer settings.
      *
-     * @return int
      * @throws InvalidConfigException
      */
     public function actionTest(): int

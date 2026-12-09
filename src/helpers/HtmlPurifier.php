@@ -20,20 +20,11 @@ use HTMLPurifier_Encoder;
  */
 class HtmlPurifier extends \yii\helpers\HtmlPurifier
 {
-    /**
-     * @param string $string
-     * @return string
-     */
     public static function cleanUtf8(string $string): string
     {
         return HTMLPurifier_Encoder::cleanUTF8($string);
     }
 
-    /**
-     * @param string $string
-     * @param HTMLPurifier_Config $config
-     * @return string
-     */
     public static function convertToUtf8(string $string, HTMLPurifier_Config $config): string
     {
         /** @phpstan-ignore-next-line */

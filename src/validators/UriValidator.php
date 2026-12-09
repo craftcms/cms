@@ -18,9 +18,6 @@ use yii\validators\Validator;
  */
 class UriValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public string $pattern = '/^\S+$/u';
 
     /**

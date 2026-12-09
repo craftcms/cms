@@ -76,8 +76,6 @@ class Search
 
     /**
      * Returns a regex pattern for elisions.
-     *
-     * @return string
      */
     private static function _getElisionsRegex(): string
     {
@@ -107,8 +105,6 @@ class Search
 
     /**
      * Returns the asciiPunctuation array.
-     *
-     * @return array
      */
     private static function _getPunctuation(): array
     {

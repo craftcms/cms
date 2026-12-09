@@ -63,15 +63,13 @@ class QueueController extends Controller
 
         $queue = Craft::$app->getQueue();
         if (!$queue instanceof QueueInterface) {
-            throw new ServerErrorHttpException(sprintf('The queue class %s doesn’t support web-based runners.', get_class($queue)));
+            throw new ServerErrorHttpException(sprintf('The queue class %s doesn’t support web-based runners.', $queue::class));
         }
         $this->queue = $queue;
     }
 
     /**
      * Runs any waiting jobs.
-     *
-     * @return Response
      */
     public function actionRun(): Response
     {
@@ -103,7 +101,6 @@ class QueueController extends Controller
     /**
      * Re-adds a failed job to the queue, and runs any waiting jobs.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.1.21
      */
@@ -121,7 +118,6 @@ class QueueController extends Controller
     /**
      * Releases a job from the queue.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionRelease(): Response
@@ -138,7 +134,6 @@ class QueueController extends Controller
     /**
      * Releases ALL jobs
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws YiiDbException
      * @throws ForbiddenHttpException
@@ -157,7 +152,6 @@ class QueueController extends Controller
     /**
      * Retries ALL jobs
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 3.4.0
@@ -174,8 +168,6 @@ class QueueController extends Controller
 
     /**
      * Returns info about all the jobs in the queue.
-     *
-     * @return Response
      */
     public function actionGetJobInfo(): Response
     {
@@ -193,7 +185,6 @@ class QueueController extends Controller
     /**
      * Returns the details for a particular job. This includes the `job` column containing a lot of raw data.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 3.4.0

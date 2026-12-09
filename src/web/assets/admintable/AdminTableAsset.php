@@ -17,14 +17,8 @@ use craft\web\View;
  */
 class AdminTableAsset extends AssetBundle
 {
-    /**
-     * @var bool
-     */
     private bool $useDevServer = false;
 
-    /**
-     * @var string
-     */
     private string $devServerBaseUrl = 'http://localhost:8082/';
 
     /**

@@ -21,9 +21,6 @@ interface Batchable extends Countable
     /**
      * Returns a slice of the items
      *
-     * @param int $offset
-     * @param int $limit
-     * @return iterable
      */
     public function getSlice(int $offset, int $limit): iterable;
 }

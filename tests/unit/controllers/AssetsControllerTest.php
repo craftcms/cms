@@ -23,9 +23,6 @@ use UnitTester;
  */
 class AssetsControllerTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private ?string $originalRequestMethod = null;

@@ -33,7 +33,7 @@ class RelatedEntries extends RelationArgumentHandler
     /**
      * @inheritdoc
      */
-    protected function elementResolverClass(): string
+    protected function elementResolverClass(): ?string
     {
         return EntryResolver::class;
     }

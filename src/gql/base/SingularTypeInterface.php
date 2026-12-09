@@ -20,15 +20,11 @@ interface SingularTypeInterface
 {
     /**
      * Return the name of the GraphQL type.
-     *
-     * @return string
      */
     public static function getName(): string;
 
     /**
      * Return an instance of the GraphQL type.
-     *
-     * @return Type
      */
     public static function getType(): Type;
 }

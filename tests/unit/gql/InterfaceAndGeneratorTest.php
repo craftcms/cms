@@ -41,9 +41,6 @@ use yii\base\UnknownMethodException;
 
 class InterfaceAndGeneratorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -150,7 +147,7 @@ class InterfaceAndGeneratorTest extends TestCase
 
             // Make sure the generated types are pre-loaded, when asserting valid.
             if ($preloaded) {
-                self::assertTrue(array_key_exists($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap()));
+                self::assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
             }
         }
     }
@@ -212,7 +209,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock the volumes for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockVolumes(): array
@@ -242,7 +238,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock entry contexts for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockEntryContexts(): array
@@ -327,7 +322,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock the global sets for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockGlobalSets(): array
@@ -349,7 +343,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a category group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockCategoryGroups(): array
@@ -371,7 +364,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a tag group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockTagGroups(): array

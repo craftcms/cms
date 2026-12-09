@@ -18,9 +18,6 @@ class ImageTransformsTest extends TestCase
      * Makes sure that extending transform correctly updates it.
      *
      * @dataProvider extendTransformDataProvider
-     * @param ImageTransform $transform
-     * @param array $parameters
-     * @param array $resultCheck
      */
     public function testExtendTransform(ImageTransform $transform, array $parameters, array $resultCheck): void
     {

@@ -19,8 +19,6 @@ interface DefaultableFieldInterface extends FieldInterface
 {
     /**
      * Returns the default value that should be set on existing elements.
-     *
-     * @return mixed
      */
     public function getDefaultValue(): mixed;
 }

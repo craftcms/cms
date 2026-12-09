@@ -284,11 +284,11 @@ class ElementSaveOptimizationsTest extends TestCase
 
         $types = [];
         $statements = [];
-        $handler = function(ModelEvent $event) use ($owner, &$types, &$statements) {
+        $handler = function(ModelEvent $event) use ($owner, &$types, &$statements): void {
             if ($event->sender !== $owner) {
                 return;
             }
-            $statements = $this->_recordStatements(function() use ($owner, &$types) {
+            $statements = $this->_recordStatements(function() use ($owner, &$types): void {
                 for ($i = 0; $i < 3; $i++) {
                     $types[] = $this->elements->getElementTypeById($owner->id);
                 }
@@ -320,7 +320,7 @@ class ElementSaveOptimizationsTest extends TestCase
             $this->_setElementType($owner->id, Entry::class);
         }
 
-        $statements = $this->_recordStatements(function() use ($owner) {
+        $statements = $this->_recordStatements(function() use ($owner): void {
             $this->elements->getElementTypeById($owner->id);
             $this->elements->getElementTypeById($owner->id);
         });
@@ -333,7 +333,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $otherOwner = $this->_createOwner([]);
 
         // Memoize the other owner’s type during a save
-        $handler = function(ModelEvent $event) use ($owner, $otherOwner) {
+        $handler = function(ModelEvent $event) use ($owner, $otherOwner): void {
             if ($event->sender->id === $owner->id) {
                 $this->elements->getElementTypeById($otherOwner->id);
             }
@@ -359,7 +359,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $owner = $this->_createOwner([]);
         $otherOwner = $this->_createOwner([]);
 
-        $handler = function(ModelEvent $event) use ($otherOwner) {
+        $handler = function(ModelEvent $event) use ($otherOwner): void {
             $this->elements->getElementTypeById($otherOwner->id);
             throw new RuntimeException('Save failed');
         };
@@ -392,7 +392,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $owner = $this->_reloadOwner($owner);
         $before = null;
         $after = 'not checked';
-        $handler = function(ModelEvent $event) use ($owner, $doomed, &$before, &$after) {
+        $handler = function(ModelEvent $event) use ($owner, $doomed, &$before, &$after): void {
             if ($event->sender !== $owner) {
                 return;
             }

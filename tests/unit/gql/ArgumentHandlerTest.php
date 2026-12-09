@@ -10,9 +10,11 @@ namespace crafttests\unit\gql;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\Tag;
 use craft\elements\User;
+use craft\errors\GqlException;
 use craft\events\RegisterGqlArgumentHandlersEvent;
 use craft\events\RegisterGqlQueriesEvent;
 use craft\gql\ArgumentManager;
@@ -23,6 +25,7 @@ use craft\gql\handlers\RelatedEntries;
 use craft\gql\handlers\RelatedTags;
 use craft\gql\handlers\RelatedUsers;
 use craft\models\GqlSchema;
+use craft\services\Elements;
 use craft\services\Gql;
 use craft\test\TestCase;
 use Exception;
@@ -37,8 +40,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether it's possible to modify fields
      *
      * @dataProvider integrationTestDataProvider
-     * @param string $argumentString
-     * @param array $expectedResult
      * @throws Exception
      */
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
@@ -47,7 +48,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -80,7 +81,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler) {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 
@@ -92,9 +93,6 @@ class ArgumentHandlerTest extends TestCase
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
      * @dataProvider relationArgumentHandlerProvider
-     * @param array $handlers
-     * @param array $arguments
-     * @param array $expectedRelatedTo
      * @throws InvalidConfigException
      */
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
@@ -110,6 +108,32 @@ class ArgumentHandlerTest extends TestCase
         $arguments = $argumentManager->prepareArguments($arguments);
 
         self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+    }
+
+    /**
+     * Test whether each relation criterion keeps its own `relatedViaField` value.
+     */
+    public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            'relatedToEntries' => [
+                ['id' => 3, 'relatedViaField' => ['fieldA']],
+                ['id' => 4],
+                ['id' => 5, 'relatedViaField' => ['fieldC']],
+            ],
+        ]);
+
+        self::assertSame([
+            'and',
+            ['element' => [3], 'field' => ['fieldA']],
+            ['element' => [4]],
+            ['element' => [5], 'field' => ['fieldC']],
+        ], $arguments['relatedTo']);
     }
 
     public function relationArgumentHandlerProvider(): array
@@ -183,5 +207,98 @@ class ArgumentHandlerTest extends TestCase
             ['initial: 3 multiplier: -2', ['initial' => 3, 'multiplier' => -2, 'result' => -6]],
             ['initial: 3 multiplier: -2 wipeInitial: true', ['multiplier' => -2, 'result' => -6, 'wipeInitial' => true]],
         ];
+    }
+
+    /**
+     * Test that getIds() strips query builder keys from relation criteria, so they can’t set raw
+     * SQL on the element query, while keeping legitimate criteria and a safe `orderBy`.
+     */
+    public function testRelationArgumentHandlerCleansesCriteria(): void
+    {
+        $query = $this->_mockRelationQuery();
+
+        $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+            Entry::class,
+            [
+                [
+                    'status' => 'live',
+                    'orderBy' => 'postDate desc',
+                    'where' => '1=1 AND (SELECT 1 FROM (SELECT SLEEP(3))x)=1',
+                    'join' => [['INNER JOIN', 'users', '1=1']],
+                    'having' => '1=1',
+                    'select' => '*',
+                    'groupBy' => 'id',
+                    'union' => [['query' => 'SELECT 1']],
+                    'with' => ['field'],
+                    'as injected' => 'not-a-behavior',
+                ],
+            ],
+        ]);
+
+        // Legitimate criteria and a safe `orderBy` are kept.
+        self::assertSame('live', $query->status);
+        self::assertSame('postDate desc', $query->orderBy);
+
+        // Query builder keys are stripped, so none of them reached the query.
+        self::assertNull($query->where);
+        self::assertNull($query->join);
+        self::assertNull($query->having);
+        self::assertNull($query->select);
+        self::assertNull($query->groupBy);
+        self::assertNull($query->union);
+        self::assertNull($query->with);
+    }
+
+    /**
+     * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
+     *
+     * @dataProvider unsafeRelationOrderByProvider
+     */
+    public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void
+    {
+        $query = $this->_mockRelationQuery();
+
+        try {
+            $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+                Entry::class,
+                [['orderBy' => $orderBy]],
+            ]);
+            self::fail('An unsafe `orderBy` was accepted.');
+        } catch (GqlException) {
+        }
+
+        self::assertNull($query->orderBy);
+    }
+
+    public static function unsafeRelationOrderByProvider(): array
+    {
+        return [
+            ['(SELECT 1 FROM (SELECT SLEEP(3))x)'],
+            ['postDate desc, (SELECT 1)'],
+            [['(SELECT 1)' => SORT_ASC]],
+        ];
+    }
+
+    private function _mockRelationQuery(): EntryQuery
+    {
+        $query = $this->make(EntryQuery::class, ['ids' => fn() => []]);
+        Craft::$app->set('elements', $this->make(Elements::class, [
+            'createElementQuery' => $query,
+        ]));
+        return $query;
+    }
+
+    private function _relatedEntriesHandler(): RelatedEntries
+    {
+        // Use the unscoped query, which the mocked Elements service creates, so the test can read the
+        // criteria that reached it. Criteria are cleansed before either query is built.
+        $handler = new class() extends RelatedEntries {
+            protected function elementResolverClass(): ?string
+            {
+                return null;
+            }
+        };
+        $handler->setArgumentManager(new ArgumentManager());
+        return $handler;
     }
 }

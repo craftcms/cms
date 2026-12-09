@@ -41,8 +41,6 @@ enum Color: string
     /**
      * Returns the color associated with a given status name, if known.
      *
-     * @param string $status
-     * @return self|null
      * @since 5.2.0
      */
     public static function tryFromStatus(string $status): ?self
@@ -60,8 +58,6 @@ enum Color: string
     /**
      * Returns the color’s CSS `var()` property for a given shade (50, 100, 200, ... 900).
      *
-     * @param int $shade
-     * @return string
      */
     public function cssVar(int $shade): string
     {

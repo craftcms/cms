@@ -17,9 +17,6 @@ use Twig\Error\LoaderError;
  */
 class TemplateLoaderException extends LoaderError
 {
-    /**
-     * @var string|null
-     */
     public ?string $template = null;
 
     /**

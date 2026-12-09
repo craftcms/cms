@@ -20,15 +20,10 @@ use yii\base\NotSupportedException;
  */
 class UsernameValidatorTest extends TestCase
 {
-    /**
-     * @var UsernameValidator
-     */
     protected UsernameValidator $usernameValidator;
 
     /**
      * @dataProvider validateValueDataProvider
-     * @param array|null $expected
-     * @param string|null $value
      * @throws NotSupportedException
      */
     public function testValidateValue(?array $expected, ?string $value): void

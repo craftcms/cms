@@ -58,8 +58,6 @@ class AuthTest extends TestCase
      * or the base64url-encoded UID as their user handle.
      *
      * @dataProvider verifyPasskeyDataProvider
-     * @param bool $rawCredentialUserHandle
-     * @param bool|null $rawResponseUserHandle
      */
     public function testVerifyPasskey(bool $rawCredentialUserHandle, ?bool $rawResponseUserHandle): void
     {
@@ -107,7 +105,6 @@ class AuthTest extends TestCase
      * Test that a passkey whose user handle belongs to a different user fails verification.
      *
      * @dataProvider verifyPasskeyForOtherUserDataProvider
-     * @param bool $rawUserHandle
      */
     public function testVerifyPasskeyForOtherUser(bool $rawUserHandle): void
     {

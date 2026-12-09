@@ -26,11 +26,6 @@ class FieldNotFoundException extends Exception
 
     /**
      * Constructor
-     *
-     * @param int|string $fieldId
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(int|string $fieldId, string $message = '', int $code = 0, ?Throwable $previous = null)
     {

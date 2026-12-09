@@ -43,9 +43,6 @@ class IconData implements Serializable
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->name;

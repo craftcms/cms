@@ -62,13 +62,11 @@ class QuickPost extends Widget
     public ?string $customTitle = null;
 
     /**
-     * @var Section|false
      * @see section()
      */
     private Section|false $_section;
 
     /**
-     * @var EntryType|false
      * @see entryType()
      */
     private EntryType|false $_entryType;

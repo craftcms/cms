@@ -21,8 +21,6 @@ class PathHelperTest extends TestCase
 {
     /**
      * @dataProvider ensurePathIsContainedDataProvider
-     * @param bool $expected
-     * @param string $path
      */
     public function testEnsurePathIsContained(bool $expected, string $path): void
     {

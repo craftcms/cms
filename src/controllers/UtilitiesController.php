@@ -71,7 +71,6 @@ class UtilitiesController extends Controller
     /**
      * Index
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to any utilities
      */
     public function actionIndex(): Response
@@ -101,8 +100,6 @@ class UtilitiesController extends Controller
     /**
      * Show a utility page.
      *
-     * @param string $id
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the requested utility
      * @throws Exception in case of failure
      */
@@ -134,7 +131,6 @@ class UtilitiesController extends Controller
     /**
      * View stack trace for a deprecator log entry.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Deprecation Warnings utility
      */
     public function actionGetDeprecationErrorTracesModal(): Response
@@ -155,7 +151,6 @@ class UtilitiesController extends Controller
     /**
      * Deletes all deprecation warnings.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Deprecation Warnings utility
      */
     public function actionDeleteAllDeprecationErrors(): Response
@@ -171,7 +166,6 @@ class UtilitiesController extends Controller
     /**
      * Deletes a deprecation error.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Deprecation Warnings utility
      */
     public function actionDeleteDeprecationError(): Response
@@ -188,7 +182,6 @@ class UtilitiesController extends Controller
     /**
      * Performs a Clear Caches action
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Clear Caches utility
      * @throws BadRequestHttpException
      */
@@ -203,7 +196,6 @@ class UtilitiesController extends Controller
     /**
      * Performs an Invalidate Data Caches action.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Clear Caches utility
      * @throws BadRequestHttpException
      * @since 3.5.0
@@ -223,7 +215,6 @@ class UtilitiesController extends Controller
     /**
      * Performs a DB Backup action
      *
-     * @return Response|null
      * @throws ForbiddenHttpException if the user doesn’t have access to the DB Backup utility
      * @throws Exception if the backup could not be created
      */
@@ -255,7 +246,6 @@ class UtilitiesController extends Controller
     /**
      * Performs a Find And Replace action
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Find and Replace utility
      */
     public function actionFindAndReplacePerformAction(): Response
@@ -275,7 +265,6 @@ class UtilitiesController extends Controller
     /**
      * Applies new migrations
      *
-     * @return Response
      * @throws ForbiddenHttpException if the user doesn’t have access to the Migrations utility
      */
     public function actionApplyNewMigrations(): Response
@@ -294,8 +283,6 @@ class UtilitiesController extends Controller
 
     /**
      * Returns info about all of the utilities.
-     *
-     * @return array
      */
     private function _utilityInfo(): array
     {
@@ -319,7 +306,6 @@ class UtilitiesController extends Controller
      * Returns a utility type’s SVG icon.
      *
      * @param class-string<UtilityInterface> $class
-     * @return string
      */
     private function _getUtilityIconSvg(string $class): string
     {
@@ -344,7 +330,6 @@ class UtilitiesController extends Controller
      * Returns the default icon SVG for a given utility type.
      *
      * @param class-string<UtilityInterface> $class
-     * @return string
      */
     private function _getDefaultUtilityIconSvg(string $class): string
     {

@@ -28,10 +28,6 @@ class ExcludeDescendantIdsExpression implements ExpressionInterface
     ) {
     }
 
-    /**
-     * @param array $params
-     * @return string
-     */
     public function getSql(array &$params): string
     {
         return Craft::$app->getDb()->getQueryBuilder()->buildCondition(['not', ['elements.id' => $this->elementIds]], $params);

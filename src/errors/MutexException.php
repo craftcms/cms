@@ -15,11 +15,6 @@ class MutexException extends Exception
 {
     /**
      * Constructor
-     *
-     * @param string $name
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(
         public string $name,

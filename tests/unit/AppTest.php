@@ -26,8 +26,6 @@ class AppTest extends TestCase
 {
     /**
      * @dataProvider craftAppGetMethodsDataProvider
-     * @param string $instance
-     * @param array $map
      * @throws InvalidConfigException
      */
     public function testCraftAppGetMethods(string $instance, array $map): void
@@ -39,9 +37,6 @@ class AppTest extends TestCase
         self::assertInstanceOf($instance, Craft::$app->{$map[1]});
     }
 
-    /**
-     * @return array
-     */
     public static function craftAppGetMethodsDataProvider(): array
     {
         $content = TestSetup::getCraftServiceMap();

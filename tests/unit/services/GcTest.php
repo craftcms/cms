@@ -20,6 +20,7 @@ use craft\services\Gc;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\EntryTypeFixture;
+use crafttests\fixtures\EntryWithMatrixFixture;
 use crafttests\fixtures\SectionsFixture;
 use crafttests\fixtures\SessionsFixture;
 use crafttests\fixtures\UserFixture;
@@ -39,14 +40,8 @@ use yii\base\InvalidArgumentException;
  */
 class GcTest extends TestCase
 {
-    /**
-     * @var Gc
-     */
     protected Gc $gc;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -58,6 +53,9 @@ class GcTest extends TestCase
             ],
             'entries' => [
                 'class' => EntryFixture::class,
+            ],
+            'entries-with-matrix' => [
+                'class' => EntryWithMatrixFixture::class,
             ],
             'users' => [
                 'class' => UserFixture::class,
@@ -111,10 +109,6 @@ class GcTest extends TestCase
 
     /**
      * @dataProvider gcDataProvider
-     * @param int $remainingCount
-     * @param string $leftoverId
-     * @param string $table
-     * @param array $ids
      */
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
@@ -283,8 +277,79 @@ class GcTest extends TestCase
             ->scalar());
     }
 
+    public function testHardDeletesOnlyTrashedStructuresWithoutRevisions(): void
+    {
+        $db = Craft::$app->getDb();
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $revisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $unrevisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::REVISIONS, ['canonicalId' => $revisedElementId, 'num' => 1]);
+        $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
+
+        $createStructure = function(int ...$elementIds) use ($db): int {
+            Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
+            $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
+
+            foreach ([null, ...$elementIds] as $elementId) {
+                Db::insert(Table::STRUCTUREELEMENTS, [
+                    'structureId' => $structureId,
+                    'elementId' => $elementId,
+                    'lft' => 0,
+                    'rgt' => 0,
+                    'level' => 0,
+                ]);
+            }
+
+            return $structureId;
+        };
+
+        $empty = $createStructure();
+        $unrevised = $createStructure($unrevisedElementId);
+        $mixed = $createStructure($revisedElementId, $unrevisedElementId);
+        $revised = $createStructure($revisedElementId);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())
+            ->select('id')
+            ->from(Table::STRUCTURES)
+            ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
+            ->column();
+
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+    }
+
+    public function testHardDeletesTrashedSectionEntriesWithRevisions(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $revisionsService = Craft::$app->getRevisions();
+
+        $sectionEntry = Entry::find()->title('Theories of life')->one();
+        $revisionId = $revisionsService->createRevision($sectionEntry, force: true);
+
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $revisionsService->createRevision($owner, force: true);
+        $nestedEntry = Entry::find()->ownerId($owner->id)->status(null)->one();
+
+        foreach ([$sectionEntry, $nestedEntry] as $entry) {
+            self::assertTrue($elementsService->deleteElement($entry));
+        }
+
+        Db::update(Table::ELEMENTS, [
+            'dateDeleted' => Db::prepareDateForDb(new DateTime('40 days ago')),
+        ], ['id' => [$sectionEntry->id, $nestedEntry->id]]);
+
+        $this->gc->hardDeleteElements();
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        self::assertFalse($exists($sectionEntry->id));
+        self::assertFalse($exists($revisionId));
+        self::assertTrue($exists($nestedEntry->id));
+    }
+
     /**
-     * @return array
      * @todo Other GC tables
      */
     public static function gcDataProvider(): array
@@ -311,9 +376,6 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
-     *
-     * @param int $expectedRemoval
-     * @param array $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
     {

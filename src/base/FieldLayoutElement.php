@@ -47,7 +47,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
     /**
      * Returns whether the element can be included multiple times.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function isMultiInstance(): bool
@@ -57,8 +56,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
 
     /**
      * Returns whether the element can have a custom width.
-     *
-     * @return bool
      */
     public function hasCustomWidth(): bool
     {
@@ -67,8 +64,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
 
     /**
      * Returns the selector HTML that should be displayed within field layout designers.
-     *
-     * @return string
      */
     abstract public function selectorHtml(): string;
 
@@ -79,14 +74,12 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     abstract public function formHtml(?ElementInterface $element = null, bool $static = false): ?string;
 
     /**
      * Returns whether the layout element should always be re-rendered, even if it’s already included in the form.
      *
-     * @return bool
      * @since 5.7.0
      */
     public function alwaysRefresh(): bool
@@ -99,7 +92,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return array
      */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {

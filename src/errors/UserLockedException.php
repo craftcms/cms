@@ -26,11 +26,6 @@ class UserLockedException extends Exception
 
     /**
      * Constructor
-     *
-     * @param User $user
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
      */
     public function __construct(User $user, string $message = '', int $code = 0, ?Throwable $previous = null)
     {

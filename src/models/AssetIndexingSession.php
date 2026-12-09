@@ -51,8 +51,6 @@ class AssetIndexingSession extends Model
 
     /**
      * Whether this session runs in CLI.
-     *
-     * @var bool
      */
     public bool $isCli = false;
 

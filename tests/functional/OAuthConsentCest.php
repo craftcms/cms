@@ -173,7 +173,7 @@ class OAuthConsentCest
         // Translate the system name into a language other than the registration request’s
         $systemName = Craft::$app->getSystemName();
         $source = Craft::$app->getI18n()->getMessageSource('site');
-        $handler = function(MissingTranslationEvent $event) use ($systemName) {
+        $handler = function(MissingTranslationEvent $event) use ($systemName): void {
             if ($event->language === 'fr' && $event->message === $systemName) {
                 $event->translatedMessage = 'Boutique';
             }

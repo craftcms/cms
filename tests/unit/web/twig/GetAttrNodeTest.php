@@ -23,9 +23,6 @@ use UnitTester;
  */
 class GetAttrNodeTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

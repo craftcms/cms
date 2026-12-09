@@ -114,9 +114,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @param View $view
-     */
     private function _registerTranslations(View $view): void
     {
         $view->registerTranslations('app', [
@@ -127,6 +124,7 @@ JS;
             'Add Group',
             'Add',
             'Add…',
+            'Affects {versions}',
             'All',
             'Announcements',
             'Another page already has that name.',
@@ -190,6 +188,7 @@ JS;
             'Couldn’t save new order.',
             'Create {type}',
             'Create',
+            'Critical',
             'Custom',
             'Customize sources',
             'Default Sort',
@@ -255,6 +254,7 @@ JS;
             'Height unit',
             'Hide sidebar',
             'Hide',
+            'High',
             'Incorrect password.',
             'Indexing assets: {progress}',
             'Information',
@@ -272,6 +272,7 @@ JS;
             'Limit',
             'Loading complete',
             'Loading',
+            'Low',
             'Make not required',
             'Make optional',
             'Make required',
@@ -279,6 +280,7 @@ JS;
             'Missing or empty {items}',
             'Missing {items}',
             'Mobile',
+            'Moderate',
             'More info',
             'More items',
             'More',
@@ -473,6 +475,7 @@ JS;
             '{num, number} {num, plural, =1{degree} other{degrees}}',
             '{num, number} {num, plural, =1{notification} other{notifications}}',
             '{num, number} {num, plural, =1{result} other{results}}',
+            '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
             '{num} percent complete',
             '{pct} width',
             '{total, number} {total, plural, =1{error} other{errors}} found in {num, number} {num, plural, =1{tab} other{tabs}}.',
@@ -704,10 +707,6 @@ JS;
         return $groups;
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null
-     */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
     {
         if (!$generalConfig->httpProxy) {
@@ -727,10 +726,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null|false
-     */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false
     {
         if (!$generalConfig->useIframeResizer) {

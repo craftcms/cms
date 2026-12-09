@@ -44,8 +44,6 @@ class GcController extends Controller
 
     /**
      * Runs garbage collection.
-     *
-     * @return int
      */
     public function actionRun(): int
     {

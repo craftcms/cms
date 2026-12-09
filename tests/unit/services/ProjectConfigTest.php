@@ -34,9 +34,6 @@ use yii\mutex\Mutex as YiiMutex;
  */
 class ProjectConfigTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected array $internal = [
@@ -77,10 +74,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param array|null $internal
-     * @param array|null $external
-     * @param array $additionalConfig
-     * @return ProjectConfig
      * @throws Exception
      */
     protected function getProjectConfig(?array $internal = null, ?array $external = null, array $additionalConfig = []): ProjectConfig
@@ -110,7 +103,7 @@ class ProjectConfigTest extends TestCase
         $readOnly = $projectConfig->readOnly;
         $projectConfig->readOnly = true;
 
-        $failToSet = function() use ($projectConfig) {
+        $failToSet = function() use ($projectConfig): void {
             $projectConfig->set('oops', true);
         };
 
@@ -124,9 +117,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param string|null $path
-     * @param bool $useExternal
-     * @param mixed $expectedValue
      * @throws Exception
      * @dataProvider getValueDataProvider
      */
@@ -137,8 +127,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param string $path
-     * @param mixed $value
      * @dataProvider setValueDataProvider
      */
     public function testSettingValue(string $path, mixed $value): void
@@ -188,7 +176,7 @@ class ProjectConfigTest extends TestCase
 
         // Expect the external storage to be unaware of anything
         self::assertSame('bax', $pc->get('common.box', true));
-        self::assertSame(null, $pc->get('common.fizz', true));
+        self::assertNull($pc->get('common.fizz', true));
     }
 
     public function testPreventChangesIfReadOnly(): void
@@ -226,7 +214,7 @@ class ProjectConfigTest extends TestCase
     {
         $persisted = [];
         $pc = $this->getProjectConfig(null, null, [
-            'persistInternalConfigValues' => function(array $values) use (&$persisted) {
+            'persistInternalConfigValues' => function(array $values) use (&$persisted): void {
                 $persisted[] = array_keys($values);
             },
             'storeYamlHistory' => null,
@@ -372,7 +360,7 @@ class ProjectConfigTest extends TestCase
         Craft::$app->set('projectConfig', $projectConfig);
         Craft::$app->set('elementSources', new \craft\services\ElementSources());
 
-        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled) {
+        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled): void {
             $handlerWasCalled = true;
             Craft::$app->getElementSources()->getSources(Category::class);
         });
@@ -394,7 +382,7 @@ class ProjectConfigTest extends TestCase
         $internalConfigProperty->setValue($projectConfig, new ReadOnlyProjectConfigData($this->internal, $projectConfig));
 
         $handled = [];
-        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled) {
+        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled): void {
             $handled[] = [$event->oldValue, $event->newValue];
         });
 

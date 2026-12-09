@@ -46,6 +46,19 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
     /**
      * @inheritdoc
      */
+    public function format($response): void
+    {
+        parent::format($response);
+
+        // CSV responses without data or headers should be empty files
+        if ((!is_iterable($response->data) || empty($response->data)) && empty($this->headers)) {
+            $response->content = '';
+        }
+    }
+
+    /**
+     * @inheritdoc
+     */
     protected function createWriter(Spreadsheet $spreadsheet): BaseWriter
     {
         $writer = new Csv($spreadsheet);

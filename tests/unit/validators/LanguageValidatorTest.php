@@ -23,21 +23,12 @@ use yii\base\NotSupportedException;
  */
 class LanguageValidatorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var LanguageValidator
-     */
     protected LanguageValidator $languageValidator;
 
     /**
      * @dataProvider validateValueDataProvider
-     * @param array|null $expected
-     * @param string $value
-     * @param bool $onlySiteLangs
      * @throws NotSupportedException
      */
     public function testValidateValue(?array $expected, string $value, bool $onlySiteLangs = true): void
@@ -50,9 +41,6 @@ class LanguageValidatorTest extends TestCase
 
     /**
      * @dataProvider validateAttributeDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param bool $onlySiteLocalIds
      */
     public function testValidateAttribute(bool $mustValidate, string $input, bool $onlySiteLocalIds = true): void
     {
@@ -70,9 +58,6 @@ class LanguageValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         $returnArray = [];
@@ -103,9 +88,6 @@ class LanguageValidatorTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [

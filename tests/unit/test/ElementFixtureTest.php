@@ -23,9 +23,6 @@ use yii\base\ModelEvent;
  */
 class ElementFixtureTest extends TestCase
 {
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -40,7 +37,6 @@ class ElementFixtureTest extends TestCase
      * @param bool $contentFixture Whether to update an existing entry through a content fixture
      * @param bool $createRevisions Whether the fixture opts into revisions
      * @param bool $enableVersioning Whether the section enables revisions
-     * @return void
      */
     public function testRevisionSettings(bool $contentFixture, bool $createRevisions, bool $enableVersioning): void
     {
@@ -96,7 +92,6 @@ class ElementFixtureTest extends TestCase
      * @dataProvider failedSaveProvider
      * @param bool $contentFixture Whether to use a content fixture
      * @param bool $throw Whether saving throws instead of returning false
-     * @return void
      */
     public function testFailedSaveRestoresVersioning(bool $contentFixture, bool $throw): void
     {
@@ -150,9 +145,6 @@ class ElementFixtureTest extends TestCase
         ];
     }
 
-    /**
-     * @return void
-     */
     public function testNestedMatrixRevisionsAreSuppressed(): void
     {
         $template = Entry::find()->title('Matrix with relational field')->one();
@@ -195,7 +187,6 @@ class ElementFixtureTest extends TestCase
 
     /**
      * @param bool $contentFixture Whether to create a content fixture
-     * @return EntryFixture|BaseContentFixture
      */
     private function createFixture(bool $contentFixture): EntryFixture|BaseContentFixture
     {
@@ -208,9 +199,6 @@ class ElementFixtureTest extends TestCase
         };
     }
 
-    /**
-     * @return Entry
-     */
     private function createEntry(): Entry
     {
         return new Entry([

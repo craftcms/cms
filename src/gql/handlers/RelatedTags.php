@@ -33,7 +33,7 @@ class RelatedTags extends RelationArgumentHandler
     /**
      * @inheritdoc
      */
-    protected function elementResolverClass(): string
+    protected function elementResolverClass(): ?string
     {
         return TagResolver::class;
     }

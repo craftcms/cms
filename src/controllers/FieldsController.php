@@ -84,7 +84,6 @@ class FieldsController extends Controller
      * @param int|null $fieldId The field’s ID, if editing an existing field
      * @param FieldInterface|null $field The field being edited, if there were any validation errors
      * @param string|null $type The field type to use by default
-     * @return Response
      */
     public function actionEditField(?int $fieldId = null, ?FieldInterface $field = null, ?string $type = null): Response
     {
@@ -117,7 +116,7 @@ class FieldsController extends Controller
         $allFieldTypes = $fieldsService->getAllFieldTypes();
 
         foreach ($allFieldTypes as $class) {
-            if ($class === get_class($field) || $class::isSelectable()) {
+            if ($class === $field::class || $class::isSelectable()) {
                 $supportedTranslationMethods[$class] = $class::supportedTranslationMethods();
             }
         }
@@ -139,7 +138,7 @@ class FieldsController extends Controller
         $multiInstanceTypesOnly = (bool)$this->request->getParam('multiInstanceTypesOnly');
 
         foreach ($allFieldTypes as $class) {
-            $isCurrent = $class === ($field instanceof MissingField ? $field->expectedType : get_class($field));
+            $isCurrent = $class === ($field instanceof MissingField ? $field->expectedType : $field::class);
             $foundCurrent = $foundCurrent || $isCurrent;
 
             if (
@@ -222,7 +221,7 @@ class FieldsController extends Controller
         }
 
         $response
-                ->prepareScreen(function() {
+                ->prepareScreen(function(): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
                     $view->registerJsWithVars(fn($typeId, $settingsId, $namespace) => <<<JS
@@ -346,7 +345,6 @@ JS, [
     /**
      * Renders a field's settings.
      *
-     * @return Response
      * @since 3.4.22
      */
     public function actionRenderSettings(): Response
@@ -398,7 +396,6 @@ JS, [
     /**
      * Saves a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveField(): ?Response
@@ -456,7 +453,6 @@ JS, [
     /**
      * Deletes a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -510,7 +506,6 @@ JS, [
     /**
      * Applies a field layout tab’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -528,7 +523,6 @@ JS, [
     /**
      * Applies a field layout element’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -562,7 +556,7 @@ JS, [
         $selectorHtml = Cp::layoutElementSelectorHtml($element);
 
         return $this->asJson([
-            'config' => ['type' => get_class($element)] + $element->toArray(),
+            'config' => ['type' => $element::class] + $element->toArray(),
             'selectorHtml' => $selectorHtml,
         ]);
     }
@@ -570,7 +564,6 @@ JS, [
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -624,7 +617,6 @@ JS, [
      * Returns the field layout component being edited, populated with the posted config/settings.
      *
      * @param array|null $settings The `settings` array that might have been posted
-     * @return FieldLayoutComponent
      */
     private function _fldComponent(?array &$settings = null): FieldLayoutComponent
     {

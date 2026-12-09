@@ -101,9 +101,6 @@ class ArgumentManager extends Component
 
     /**
      * Set the argument handler for an argument name.
-     *
-     * @param string $argumentName
-     * @param string|ArgumentHandlerInterface $handler
      */
     public function setHandler(string $argumentName, ArgumentHandlerInterface|string $handler): void
     {
@@ -117,8 +114,6 @@ class ArgumentManager extends Component
     /**
      * Prepare GraphQL arguments according to the registered argument handlers.
      *
-     * @param array $arguments
-     * @return array
      * @throws GqlException
      * @throws InvalidConfigException
      */
@@ -163,10 +158,6 @@ class ArgumentManager extends Component
         return $arguments;
     }
 
-    /**
-     * @param string $handler
-     * @return ArgumentHandlerInterface|string
-     */
     protected function createHandler(string $handler): ArgumentHandlerInterface|string
     {
         if (is_a($handler, ArgumentHandlerInterface::class, true)) {
