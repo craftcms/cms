@@ -131,30 +131,50 @@ class GeneralMutationResolverTest extends TestCase
         ]);
 
         $tagOwned = $this->make(Entry::class, [
+            'getOwners' => [],
             'getOwner' => $tag,
             'getPrimaryOwner' => $tag,
         ]);
         $tagPrimaryOwned = $this->make(Entry::class, [
+            'getOwners' => [],
             'getOwner' => $entry,
             'getPrimaryOwner' => $tag,
         ]);
         $entryOwned = $this->make(Entry::class, [
+            'getOwners' => [],
             'getOwner' => $entry,
             'getPrimaryOwner' => $entry,
         ]);
         // A Matrix entry nested in a Matrix entry owned by a tag
         $tagOwnedOuter = $this->make(Entry::class, [
+            'getOwners' => [],
             'id' => 30,
             'getOwner' => $tag,
             'getPrimaryOwner' => $tag,
         ]);
         $tagOwnedInner = $this->make(Entry::class, [
+            'getOwners' => [],
             'getOwner' => $tagOwnedOuter,
             'getPrimaryOwner' => $tagOwnedOuter,
+        ]);
+        // A nested entry shared with another owner entry that's owned by a tag
+        $shared = $this->make(Entry::class, [
+            'id' => 50,
+            'getOwners' => [$entry, $this->make(Entry::class, ['id' => 31, 'getOwners' => [], 'getOwner' => $tag, 'getPrimaryOwner' => $tag])],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $entry,
+        ]);
+        // A nested entry shared with another owner entry that isn't
+        $sharedEntryOwned = $this->make(Entry::class, [
+            'id' => 51,
+            'getOwners' => [$entry, $this->make(Entry::class, ['id' => 32, 'getOwners' => [], 'getOwner' => $entry, 'getPrimaryOwner' => $entry])],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $entry,
         ]);
         // Owners that refer to each other, with no tag
         $cycleA = null;
         $cycleB = $this->make(Entry::class, [
+            'getOwners' => [],
             'id' => 41,
             'getOwner' => function() use (&$cycleA) {
                 return $cycleA;
@@ -164,6 +184,7 @@ class GeneralMutationResolverTest extends TestCase
             },
         ]);
         $cycleA = $this->make(Entry::class, [
+            'getOwners' => [],
             'id' => 40,
             'getOwner' => $cycleB,
             'getPrimaryOwner' => $cycleB,
@@ -181,10 +202,11 @@ class GeneralMutationResolverTest extends TestCase
 
         // Nested elements owned by other elements are still authorized through their owners
         $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$entryOwned, 'save']);
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$sharedEntryOwned, 'save']);
         $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$cycleA, 'save']);
 
         foreach (['save', 'saveCanonical', 'delete', 'createDrafts'] as $action) {
-            foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner] as $element) {
+            foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner, $shared] as $element) {
                 try {
                     $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$element, $action]);
                     self::fail("The “{$action}” action was authorized for a nested element owned by a tag.");

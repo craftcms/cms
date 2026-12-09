@@ -252,7 +252,7 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Returns whether a nested element's owners or primary owners, at any depth, include a tag.
+     * Returns whether a nested element's owners, at any depth, include a tag.
      *
      * @param ElementInterface $element
      * @return bool
@@ -267,7 +267,7 @@ abstract class ElementMutationResolver extends MutationResolver
                 continue;
             }
 
-            foreach ([$element->getOwner(), $element->getPrimaryOwner()] as $owner) {
+            foreach ([$element->getOwner(), $element->getPrimaryOwner(), ...$element->getOwners(['revisions' => false])] as $owner) {
                 if (!$owner) {
                     continue;
                 }
