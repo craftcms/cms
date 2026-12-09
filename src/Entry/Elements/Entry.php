@@ -3150,8 +3150,12 @@ JS;
         ];
 
         if ($this->structureId) {
-            // Remember the parent ID, in case the entry needs to be restored later
-            $parentId = $this->ancestors()
+            // Remember the parent ID, in case the entry needs to be restored later. Pass the ID so the query
+            // loads the entry's current position, which deleting other entries in the same batch may have shifted.
+            $parentId = self::find()
+                ->structureId($this->structureId)
+                ->ancestorOf($this->id)
+                ->siteId($this->siteId)
                 ->ancestorDist(1)
                 ->status(null)
                 ->limit(1)
