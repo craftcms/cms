@@ -1545,7 +1545,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             return parent::previewTargets();
         }
 
-        return array_map(function($previewTarget) {
+        return array_map(function(array $previewTarget) {
             $previewTarget['label'] = Craft::t('site', $previewTarget['label']);
             return $previewTarget;
         }, $this->getSection()->previewTargets ?? []);

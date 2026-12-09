@@ -1552,7 +1552,7 @@ class App
      */
     public static function licensingIssuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn($issue) => Json::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn(array $issue) => Json::encode($issue[2]), $issues);
         sort($resolveItems);
         return md5(implode('', $resolveItems));
     }

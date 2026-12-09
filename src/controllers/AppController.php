@@ -423,7 +423,7 @@ class AppController extends Controller
 
         $consoleUrl = rtrim(Craft::$app->getPluginStore()->craftIdEndpoint, '/');
         $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
-            'items' => array_map(fn($issue) => $issue[2], $issues),
+            'items' => array_map(fn(array $issue) => $issue[2], $issues),
         ]);
 
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
