@@ -79,7 +79,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
 
         // find all the Matrix field configs
         $fieldConfigs = $projectConfig->find(
-            fn(array $config): bool => ($config['type'] ?? null) === 'craft\fields\Matrix',
+            fn(array $config): bool => ($config['type'] ?? null) === Matrix::class,
         );
 
         $newEntryTypes = [];

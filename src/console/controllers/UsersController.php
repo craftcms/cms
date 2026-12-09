@@ -140,7 +140,7 @@ class UsersController extends Controller
     {
         return parent::defineActions() + [
             // Fix sluggification of the action ID
-            'remove-2fa' => [$this, 'remove2fa'],
+            'remove-2fa' => $this->remove2fa(...),
         ];
     }
 

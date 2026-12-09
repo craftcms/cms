@@ -123,7 +123,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     public function getConfig(): array
     {
         $config = [
-            'class' => $this::class,
+            'class' => static::class,
             'uid' => $this->uid,
         ];
 

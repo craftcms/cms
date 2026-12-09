@@ -291,7 +291,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 ],
             ]);
 
-            $html .= Html::hiddenInput('class', $this::class);
+            $html .= Html::hiddenInput('class', static::class);
             $html .= Html::hiddenInput('config', Json::encode($this->getBuilderConfig()));
 
             foreach ($this->getConditionRules() as $rule) {
@@ -597,7 +597,7 @@ JS,
     public function getConfig(): array
     {
         return array_merge($this->config(), [
-            'class' => $this::class,
+            'class' => static::class,
             'conditionRules' => $this->_conditionRules
                 ->map(function(ConditionRuleInterface $rule) {
                     try {

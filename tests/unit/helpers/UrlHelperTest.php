@@ -595,7 +595,6 @@ class UrlHelperTest extends TestCase
      */
     public static function urlWithTokenDataProvider(): array
     {
-        $https = true;
         $baseUrl = self::ABSOLUTE_URL_HTTPS;
 
         return [

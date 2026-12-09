@@ -21,6 +21,7 @@ use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
+use craft\helpers\StringHelper;
 use craft\helpers\Template as TemplateHelper;
 use craft\models\FieldLayout;
 use craft\test\TestCase;
@@ -1563,7 +1564,7 @@ class ExtensionTest extends TestCase
         return [
             // Ordinary classes remain creatable.
             'Craft model' => [true, FieldLayout::class],
-            'craft\helpers class' => [true, 'craft\\helpers\\StringHelper'],
+            'craft\helpers class' => [true, StringHelper::class],
             // The read gadget from the report: not on the denylist by class or by the
             // Spl*/*Iterator name patterns, so it was reachable despite GHSA-957r-qf9p-67xw.
             'DOMDocument (reported bypass)' => [false, 'DOMDocument'],
