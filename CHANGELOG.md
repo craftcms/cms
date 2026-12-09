@@ -58,6 +58,7 @@
 - Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
+- Fixed a bug where cached GraphQL results that queried releases, including drafts’ `release` field, weren’t updated when releases changed.
 - Fixed a bug where updating an address via a GraphQL mutation cleared the attributes it left out. ([#21605](https://github.com/craftcms/cms/pull/21605))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))

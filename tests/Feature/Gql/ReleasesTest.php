@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Queries\Release as ReleaseQuery;
 use CraftCms\Cms\Release\Releases;
@@ -93,6 +94,55 @@ it('queries releases and the release a draft is attached to', function () {
         ])
         ->assertJsonPath('data.missing', null)
         ->assertJsonPath('data.entries', [['release' => ['id' => $launch->id, 'name' => 'Launch']]]);
+});
+
+it('invalidates cached results that load releases when releases change', function () {
+    Cms::config()->gql->enableCaching = true;
+    $releases = app(Releases::class);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
+    $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
+    $draft->setAuthorIds([$this->actor->id]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $launch = $releases->create('Launch', null, $this->actor);
+    $other = $releases->create('Other', null, $this->actor);
+
+    $gql = app(Gql::class);
+    $schema = GqlHelper::createFullAccessSchema();
+    // Separate queries, so each is cached with only its own tags
+    $query = fn () => [
+        'releases' => $gql->executeQuery($schema, '{ releases { name status } }')['data']['releases'],
+        'entries' => $gql->executeQuery($schema, '{ entries(drafts: true) { release { name } } }')['data']['entries'],
+    ];
+    $expectResult = fn (array $releases, ?string $draftRelease) => expect($query())->toBe([
+        'releases' => array_map(fn ($release) => ['name' => $release[0], 'status' => $release[1]], $releases),
+        'entries' => [['release' => $draftRelease ? ['name' => $draftRelease] : null]],
+    ]);
+
+    $expectResult([['Launch', 'draft'], ['Other', 'draft']], null);
+
+    $releases->attach($launch, $draft, $this->actor);
+    $expectResult([['Launch', 'draft'], ['Other', 'draft']], 'Launch');
+
+    $releases->update($launch, 'Spring launch', null, $this->actor);
+    $expectResult([['Spring launch', 'draft'], ['Other', 'draft']], 'Spring launch');
+
+    $releases->delete($other, $this->actor);
+    $expectResult([['Spring launch', 'draft']], 'Spring launch');
+
+    $launch = $releases->schedule($launch, now()->addHour(), $this->actor);
+    $expectResult([['Spring launch', 'scheduled']], 'Spring launch');
+
+    $launch = $releases->unschedule($launch, $this->actor);
+    $expectResult([['Spring launch', 'draft']], 'Spring launch');
+
+    $releases->detach($launch, $draft, $this->actor);
+    $expectResult([['Spring launch', 'draft']], null);
+
+    $releases->attach($launch, $draft, $this->actor);
+    $expectResult([['Spring launch', 'draft']], 'Spring launch');
+
+    $releases->publish($launch, $this->actor);
+    expect($query()['releases'])->toBe([['name' => 'Spring launch', 'status' => 'published']]);
 });
 
 it('queries whether a volume’s assets have URLs', function () {
