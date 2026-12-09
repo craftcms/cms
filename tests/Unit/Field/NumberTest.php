@@ -88,7 +88,7 @@ test('previewPlaceholderHtml samples a stepped value between min and max', funct
         expect($sample)->toBeNumeric()
             ->and((float) $sample)->toBeGreaterThanOrEqual($config['min'])
             ->and((float) $sample)->toBeLessThanOrEqual($config['max'])
-            ->and(round((float) $sample, $config['decimals']))->toBe((float) $sample);
+            ->and(round((float) $sample, $config['decimals']))->toEqualWithDelta((float) $sample, 2 * PHP_FLOAT_EPSILON * abs((float) $sample));
     }
 })->with([
     'three decimals' => [['decimals' => 3, 'min' => 1, 'max' => 2]],

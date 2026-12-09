@@ -161,6 +161,25 @@ it('applies orderBy inside relation criteria', function () {
     expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
 });
 
+it('ignores query builder keys inside relation criteria', function () {
+    $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
+    $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
+
+    // Applied, `where` would match nothing and `orders` would order by a column that doesn't exist
+    $arguments = new ArgumentManager()->prepareArguments([
+        'relatedToEntries' => [[
+            'id' => [$alpha->id, $bravo->id],
+            'where' => ['elements.id' => 0],
+            'orders' => [['sql' => 'notAColumn']],
+            '__construct' => ['orders' => [['sql' => 'notAColumn']]],
+            '__CONSTRUCT' => ['orders' => [['sql' => 'notAColumn']]],
+        ]],
+    ]);
+
+    expect($arguments['relatedTo'][0])->toBe('and')
+        ->and($arguments['relatedTo'][1]['element'])->toEqualCanonicalizing([$alpha->id, $bravo->id]);
+});
+
 class MultiplyArgumentHandler implements ArgumentHandlerInterface
 {
     public function handleArgumentCollection(array $argumentList = []): array
