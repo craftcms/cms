@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Kopiere die URL und öffne sie in einem neuen privaten Fenster.',
     'Copy the activation URL' => 'Aktivierungs-URL kopieren',
     'Copy the impersonation URL, and open it in a new private window.' => 'URL für den Identitätswechsel kopieren und in privatem Fenster öffnen.',
+    'Copy the password reset URL' => 'URL zum Zurücksetzen des Passworts kopieren',
     'Copy the reference tag' => 'Referenz-Schlagwort kopieren',
     'Copy to clipboard' => 'In die Zwischenablage kopieren',
     'Copy value' => 'Wert kopieren',

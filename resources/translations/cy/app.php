@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Copïwch yr URL, a’i agor mewn ffenestr breifat newydd.',
     'Copy the activation URL' => 'Copïo’r URL actifadu',
     'Copy the impersonation URL, and open it in a new private window.' => 'Copïwch yr URL dynwared, a’i agor mewn ffenestr breifat newydd.',
+    'Copy the password reset URL' => 'Copïo’r URL ailosod cyfrinair',
     'Copy the reference tag' => 'Copïo’r tag cyfeirio',
     'Copy to clipboard' => 'Copïo i’r clipfwrdd',
     'Copy value' => 'Copïo’r gwerth',

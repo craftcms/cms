@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'คัดลอก URL แล้วเปิดในหน้าต่างส่วนตัวใหม่',
     'Copy the activation URL' => 'คัดลอก URL การเปิดใช้งาน',
     'Copy the impersonation URL, and open it in a new private window.' => 'คัดลอก URL เลียนแบบ และเปิดขึ้นมาในหน้าต่างส่วนตัวใหม่',
+    'Copy the password reset URL' => 'คัดลอก URL รีเซ็ตรหัสผ่าน',
     'Copy the reference tag' => 'คัดลอกแท็กอ้างอิง',
     'Copy to clipboard' => 'คัดลอกไปยังคลิปบอร์ด',
     'Copy value' => 'คัดลอกค่า',
