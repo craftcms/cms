@@ -265,6 +265,7 @@
 - Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21616](https://github.com/craftcms/cms/pull/21616))
 - Fixed a bug where element indexes’ Ancestors and Drafts columns were empty in structure view. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields. ([#21617](https://github.com/craftcms/cms/pull/21617))
+- Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21625](https://github.com/craftcms/cms/pull/21625))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
