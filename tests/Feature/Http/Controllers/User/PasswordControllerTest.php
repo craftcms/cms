@@ -90,6 +90,16 @@ it('validates userId is required for requireReset and removeResetRequirement', f
     [[PasswordController::class, 'removeResetRequirement']],
 ]);
 
+it('only lets admins change an admin’s password reset requirement', function (array $action) {
+    $admin = User::find()->admin()->first();
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'administrateUsers'])->create());
+
+    postJson(action($action), ['userId' => $admin->id])->assertForbidden();
+})->with([
+    [[PasswordController::class, 'requireReset']],
+    [[PasswordController::class, 'removeResetRequirement']],
+]);
+
 test('requireReset sets passwordResetRequired to true', function () {
     $user = User::findOne();
     $user->passwordResetRequired = false;
