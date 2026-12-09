@@ -214,6 +214,28 @@ it('closes the gap left by deleting a node with children', function () {
         ->and($sibling->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 4, 'rgt' => 5]);
 });
 
+it('deletes a node loaded before an earlier deletion shifted it', function (string $method) {
+    $root = new StructureElement(['structureId' => $this->structure->id]);
+    $root->makeRoot();
+
+    [$a, $b, $c] = collect(range(1, 3))->map(function () use ($root) {
+        $node = new StructureElement(['structureId' => $this->structure->id]);
+        $node->appendTo($root);
+
+        return $node;
+    })->all();
+
+    $staleB = StructureElement::findOrFail($b->id);
+
+    $a->refresh()->$method();
+    $staleB->$method();
+
+    expect(StructureElement::where('structureId', $this->structure->id)->orderBy('lft')->pluck('id')->all())
+        ->toBe([$root->id, $c->id])
+        ->and($c->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 2, 'rgt' => 3])
+        ->and($root->refresh()->rgt)->toBe(4);
+})->with(['delete', 'deleteWithChildren']);
+
 it('represents direct deletion as a remove operation', function () {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();

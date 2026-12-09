@@ -9,6 +9,7 @@ use CraftCms\Cms\Structure\Events\ElementUpdated;
 use CraftCms\Cms\Structure\Events\StructureElementUpdating;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -177,6 +178,25 @@ it('rejects moving a node under its own child after another operation shifted it
     expect(fn () => app(Structures::class)->append($structure->id, $child1, $grandChild))
         ->toThrow(RuntimeException::class, 'Can not move a node when the target node is child.');
     expect($shifted)->toBeTrue();
+});
+
+it('waits for the structure lock before removing an element', function () {
+    [
+        'structure' => $structure,
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    $contender = Cache::lock("structure:{$structure->id}", 30);
+    expect($contender->get())->toBeTrue();
+    app(Structures::class)->mutexTimeout = 0;
+
+    try {
+        expect(fn () => app(Structures::class)->remove($structure->id, $grandChild))->toThrow(LockTimeoutException::class);
+    } finally {
+        $contender->release();
+    }
+
+    expect(StructureElement::where('elementId', $grandChild->id)->exists())->toBeTrue();
 });
 
 it('holds the structure lock until the transaction commits', function () {

@@ -47,6 +47,13 @@ class Structures
     /** @var array<int, Lock> */
     private array $locks = [];
 
+    /**
+     * The transaction level each lock held until the end of a transaction was taken at.
+     *
+     * @var array<int, int>
+     */
+    private array $transactionLockLevels = [];
+
     public function __construct(
         private readonly ElementCaches $elementCaches,
     ) {}
@@ -333,9 +340,13 @@ class Structures
      */
     public function remove(int $structureId, ElementInterface $element): bool
     {
-        $elementRecord = $this->getElementModel($structureId, $element);
+        $removed = $this->withLock($structureId, function () use ($structureId, $element) {
+            $elementRecord = $this->getElementModel($structureId, $element);
 
-        if ($elementRecord && ! $elementRecord->delete()) {
+            return ! $elementRecord || $elementRecord->delete();
+        });
+
+        if (! $removed) {
             return false;
         }
 
@@ -549,6 +560,7 @@ class Structures
         }
 
         $lock = $this->locks[$structureId];
+        $this->transactionLockLevels[$structureId] = DB::transactionLevel();
 
         try {
             return $callback();
@@ -573,7 +585,15 @@ class Structures
     private function acquireLock(int $structureId): bool
     {
         if (isset($this->locks[$structureId])) {
-            return false;
+            // A transaction-scoped lock outlives its transaction when an earlier after-commit callback throws,
+            // as Laravel then skips the rest, so release it once the transaction it was taken in has ended.
+            $level = $this->transactionLockLevels[$structureId] ?? null;
+
+            if ($level === null || DB::transactionLevel() >= $level) {
+                return false;
+            }
+
+            $this->releaseLock($structureId, true);
         }
 
         $lock = Cache::lock('structure:'.$structureId, 30);
@@ -590,6 +610,6 @@ class Structures
         }
 
         $this->locks[$structureId]->release();
-        unset($this->locks[$structureId]);
+        unset($this->locks[$structureId], $this->transactionLockLevels[$structureId]);
     }
 }

@@ -371,6 +371,9 @@ trait StructureNode
         return $this->performNestedSetOperation(
             Operation::deleteWithChildren(),
             function () {
+                // Earlier deletions may have shifted this node since it was loaded
+                $this->refreshForUpdate();
+
                 $result = $this->treeQuery()
                     ->where('lft', '>=', $this->lft)
                     ->where('rgt', '<=', $this->rgt)
@@ -388,7 +391,12 @@ trait StructureNode
     {
         return $this->performNestedSetOperation(
             Operation::remove(),
-            fn () => parent::delete(),
+            function () {
+                // Earlier deletions may have shifted this node since it was loaded
+                $this->refreshForUpdate();
+
+                return parent::delete();
+            },
         );
     }
 
