@@ -108,6 +108,9 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
         ->and(Entry::find()->id($entry->id)->one()->getFieldValue('price')->getAmount())->toBe($stored);
 })->with([
     'fractional literal' => ['19.99', [], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
+    'fraction lost in float conversion' => ['"19.0000000000000001"', [], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
+    'fraction that underflows a float' => ['1e-400', [], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
+    'below the integer range' => ['-9223372036854775809', [], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
     'fractional variable' => ['$price', ['price' => 19.99], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
     'whole float variable' => ['$price', ['price' => 1999.0], null, '1999'],
 ]);

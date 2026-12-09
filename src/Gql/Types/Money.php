@@ -77,18 +77,53 @@ class Money extends ScalarType implements SingularTypeInterface
     private function minorUnits(int|float|string $value): int
     {
         if (is_string($value)) {
-            $int = filter_var($value, FILTER_VALIDATE_INT);
-            $value = $int !== false ? $int : (is_numeric($value) ? (float) $value : null);
+            $value = $this->integerString($value);
         }
 
-        if (is_int($value)) {
-            return $value;
+        if (is_string($value)) {
+            $value = filter_var($value, FILTER_VALIDATE_INT, ['flags' => FILTER_NULL_ON_FAILURE]);
+        } elseif (is_float($value)) {
+            $value = floor($value) === $value && $value >= PHP_INT_MIN && $value < PHP_INT_MAX ? (int) $value : null;
         }
 
-        if ($value === null || floor($value) !== $value || $value < PHP_INT_MIN || $value >= PHP_INT_MAX) {
+        if ($value === null) {
             throw new Error('Money must be a whole number of the currency’s minor unit, such as cents.');
         }
 
-        return (int) $value;
+        return $value;
+    }
+
+    /**
+     * Returns a decimal or exponent literal as an integer string, read from its digits so no precision is lost, or
+     * `null` if it isn’t a whole number.
+     */
+    private function integerString(string $value): ?string
+    {
+        if (! preg_match('/^(-?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/', $value, $match) || $match[2].($match[3] ?? '') === '') {
+            return null;
+        }
+
+        $allDigits = $match[2].($match[3] ?? '');
+        $digits = ltrim($allDigits, '0');
+
+        if ($digits === '') {
+            return '0';
+        }
+
+        // The number of digits before the decimal point, after applying the exponent and dropping leading zeros
+        $point = strlen($match[2]) + (int) ($match[4] ?? 0) - (strlen($allDigits) - strlen($digits));
+
+        // A fraction below 1, or more digits than an integer holds
+        if ($point <= 0 || $point > 19) {
+            return null;
+        }
+
+        $digits = str_pad($digits, $point, '0');
+
+        if (trim(substr($digits, $point), '0') !== '') {
+            return null;
+        }
+
+        return $match[1].substr($digits, 0, $point);
     }
 }
