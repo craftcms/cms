@@ -2561,8 +2561,12 @@ Craft.ElementEditor = Garnish.Base.extend(
       this.queue?.push(
         () =>
           new Promise((resolve, reject) => {
-            // Stop checking once the slideout has closed
+            // Skip the request while the slideout is closed, but keep
+            // checking in case it's shown again
             if (this.slideout && !this.slideout.isOpen) {
+              this._checkActivityTimeout = setTimeout(() => {
+                this._checkActivity();
+              }, 15000);
               resolve();
               return;
             }
