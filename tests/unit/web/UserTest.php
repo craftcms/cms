@@ -102,7 +102,7 @@ class UserTest extends TestCase
         $this->_sessionGetStub(DateTimeHelper::currentTimeStamp() + 50);
 
         // Give a few seconds depending on how fast tests run.
-        self::assertEquals(Craft::$app->getUser()->getRemainingSessionTime(), 50);
+        self::assertEquals(50, Craft::$app->getUser()->getRemainingSessionTime());
 
         DateTimeHelper::resume();
         Session::reset();

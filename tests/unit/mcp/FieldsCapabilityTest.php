@@ -206,7 +206,7 @@ class FieldsCapabilityTest extends TestCase
     private function assertToolError(array $result, string $message): void
     {
         self::assertTrue($result['isError'] ?? false, json_encode($result));
-        self::assertStringContainsString($message, $result['content'][0]['text']);
+        self::assertStringContainsString($message, (string) $result['content'][0]['text']);
     }
 
     private function callTool(string $name, array $arguments): array

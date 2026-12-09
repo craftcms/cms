@@ -40,7 +40,7 @@ class TestCase extends Unit
     public function assertObjectIsInstanceOfClassCallback(string $class): callable
     {
         return function($object) use ($class): void {
-            $this->assertSame($class, $object::class);
+            $this->assertSame($object::class, $class);
         };
     }
 

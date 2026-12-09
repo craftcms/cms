@@ -22,6 +22,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\web\Response;
 
 /**
  * Unit tests for ElementsController
@@ -95,6 +96,7 @@ class ElementsControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save-nested-element-for-derivative')));
         $response = $controller->actionSaveNestedElementForDerivative();
+        $this->assertInstanceOf(Response::class, $response);
 
         self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
 
@@ -135,6 +137,7 @@ class ElementsControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save')));
         $response = $controller->actionSave();
+        $this->assertInstanceOf(\yii\web\Response::class, $response);
 
         self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
         self::assertArrayHasKey('testAddresses', $response->data['errors']);

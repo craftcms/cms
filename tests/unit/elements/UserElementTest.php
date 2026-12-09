@@ -245,6 +245,7 @@ class UserElementTest extends TestCase
         // Check valid.
         $dateTime = new DateTime('now', new DateTimeZone('UTC'));
         $dateTime->add(new DateInterval('P2D'));
+        $this->assertInstanceOf(DateTime::class, $cooldown);
         $this->tester->assertEqualDates(
             $this,
             $cooldown->format('Y-m-d H:i:s'),
@@ -331,7 +332,7 @@ class UserElementTest extends TestCase
     {
         self::assertTrue($this->activeUser->authenticate('password'));
         self::assertFalse($this->inactiveUser->authenticate('password'));
-        self::assertEquals($this->inactiveUser->authError, User::AUTH_INVALID_CREDENTIALS);
+        self::assertSame(User::AUTH_INVALID_CREDENTIALS, $this->inactiveUser->authError);
         $this->inactiveUser->authError = null;
     }
 
@@ -426,7 +427,7 @@ class UserElementTest extends TestCase
                 $js = $view->clearJsBuffer(false);
 
                 self::assertContains($label, $labels);
-                self::assertStringContainsString(sprintf('label: "%s"', $prompt), $js);
+                self::assertStringContainsString(sprintf('label: "%s"', $prompt), (string) $js);
             }
         } finally {
             Craft::$app->getUser()->setIdentity(null);

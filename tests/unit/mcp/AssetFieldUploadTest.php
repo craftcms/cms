@@ -143,7 +143,7 @@ class AssetFieldUploadTest extends TestCase
             $site->setBaseUrl('/');
             $result = $this->callTool('assets_upload_url', []);
             self::assertTrue($result['isError'] ?? false, json_encode($result));
-            self::assertStringContainsString('absolute base URL', $result['content'][0]['text']);
+            self::assertStringContainsString('absolute base URL', (string) $result['content'][0]['text']);
 
             $site->setBaseUrl('https://example.test/craft/');
             $upload = $this->callTool('assets_upload_url', []);

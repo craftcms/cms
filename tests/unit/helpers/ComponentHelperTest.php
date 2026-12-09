@@ -75,13 +75,6 @@ class ComponentHelperTest extends TestCase
         );
     }
 
-    /**
-     * @todo Figure out a way to test plugin functionality. Probably create a mock plugin under /_support/mockclasses
-     */
-    public function testComponentCreation(): void
-    {
-    }
-
     #[DataProvider('mergeSettingsDataProvider')]
     public function testMergeSettings(array $expected, array $config): void
     {
@@ -94,7 +87,7 @@ class ComponentHelperTest extends TestCase
         if ($icon === null) {
             self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            self::assertStringContainsString($needle, (string) Cp::iconSvg($icon, $label));
         }
     }
 
