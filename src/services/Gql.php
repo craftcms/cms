@@ -920,6 +920,11 @@ class Gql extends Component
             ],
             'resourceUrl' => function(): string {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
+                $request = Craft::$app->getRequest();
+                if (!$request->getIsConsoleRequest()) {
+                    // Site base URLs can be relative, such as `/` on headless sites, but resource URLs must be absolute
+                    $baseUrl = UrlHelper::absoluteUrl($baseUrl, $request->getHostInfo() . '/');
+                }
                 $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;
                 return rtrim($baseUrl, '/') . "/$actionTrigger/graphql/api";
             },
