@@ -240,7 +240,10 @@ class Releases
 
                     $deleted = $delete();
                     if ($deleted) {
-                        if (ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete() > 0) {
+                        ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete();
+
+                        // Hard-deleted drafts' items are already gone, through a cascading foreign key
+                        if ($currentReleaseIds !== []) {
                             Release::invalidateCaches();
                         }
                         foreach ($releases as $release) {

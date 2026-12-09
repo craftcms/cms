@@ -187,6 +187,26 @@ it('keeps cached release results when elements outside releases are deleted', fu
         ->and($query())->toBe([['name' => 'Launch']]);
 });
 
+it('invalidates cached release results when hard-deleting an element removes its drafts from releases', function () {
+    Cms::config()->gql->enableCaching = true;
+    $releases = app(Releases::class);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
+    $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
+    $draft->setAuthorIds([$this->actor->id]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $launch = $releases->create('Launch', null, $this->actor);
+    $releases->attach($launch, $draft, $this->actor);
+
+    $gql = app(Gql::class);
+    $schema = GqlHelper::createFullAccessSchema();
+    $query = fn () => $gql->executeQuery($schema, "{ entryCount(id: {$draft->id}, releaseId: {$launch->id}) }")['data']['entryCount'];
+
+    expect($query())->toBe(1);
+
+    expect(Elements::deleteElement($canonical, hardDelete: true))->toBeTrue()
+        ->and($query())->toBe(0);
+});
+
 it('queries whether a volume’s assets have URLs', function () {
     $asset = Asset::factory()->createElement();
     gqlActivateFullAccessSchema();
