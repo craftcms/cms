@@ -23,6 +23,7 @@ use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -48,11 +49,11 @@ class Structures
     private array $locks = [];
 
     /**
-     * The structures whose locks are held until the end of a transaction.
+     * The transactions that structure locks are held until the end of.
      *
-     * @var array<int, true>
+     * @var array<int, DatabaseTransactionRecord>
      */
-    private array $transactionLocks = [];
+    private array $lockTransactions = [];
 
     public function __construct(
         private readonly ElementCaches $elementCaches,
@@ -560,11 +561,15 @@ class Structures
         }
 
         $lock = $this->locks[$structureId];
-        $this->transactionLocks[$structureId] = true;
 
         try {
             return $callback();
         } finally {
+            // Only once the callback is done, so operations nested in it keep using the lock
+            if ($transaction = $this->rootTransaction()) {
+                $this->lockTransactions[$structureId] = $transaction;
+            }
+
             $release = function () use ($structureId, $lock) {
                 if (($this->locks[$structureId] ?? null) === $lock) {
                     $this->releaseLock($structureId, true);
@@ -586,12 +591,10 @@ class Structures
     {
         if (isset($this->locks[$structureId])) {
             // A transaction-scoped lock outlives its transaction when an earlier after-commit callback throws,
-            // as Laravel then skips the rest. Release it once no transaction whose commit would run its release is
-            // still open, which is when Laravel would have run after-commit callbacks.
-            if (
-                ! isset($this->transactionLocks[$structureId]) ||
-                ! app('db.transactions')->afterCommitCallbacksShouldBeExecuted(DB::transactionLevel())
-            ) {
+            // as Laravel then skips the rest, so release it once the transaction it was held for has ended.
+            $transaction = $this->lockTransactions[$structureId] ?? null;
+
+            if ($transaction === null || $this->rootTransaction() === $transaction) {
                 return false;
             }
 
@@ -605,6 +608,18 @@ class Structures
         return true;
     }
 
+    /**
+     * Returns the outermost open transaction whose commit runs after-commit callbacks.
+     */
+    private function rootTransaction(): ?DatabaseTransactionRecord
+    {
+        $connection = DB::connection()->getName();
+
+        return app('db.transactions')
+            ->callbackApplicableTransactions()
+            ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
+    }
+
     private function releaseLock(int $structureId, bool $ownsLock): void
     {
         if (! $ownsLock) {
@@ -612,6 +627,6 @@ class Structures
         }
 
         $this->locks[$structureId]->release();
-        unset($this->locks[$structureId], $this->transactionLocks[$structureId]);
+        unset($this->locks[$structureId], $this->lockTransactions[$structureId]);
     }
 }

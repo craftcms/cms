@@ -459,7 +459,7 @@ it('keeps the structure lock through later moves until the outer transaction com
     expect($lockAvailable())->toBeTrue();
 });
 
-it('releases the structure lock when an ElementCachesInvalidated listener throws after the commit', function () {
+it('releases the structure lock when an ElementCachesInvalidated listener throws after the commit', function (string $next) {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -478,12 +478,14 @@ it('releases the structure lock when an ElementCachesInvalidated listener throws
         ->and(fn () => DB::commit())->toThrow(RuntimeException::class, 'Listener failed');
 
     // The next operation in the structure must take the lock itself, rather than treat the left-behind one as its own
-    expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
+    $next === 'move'
+        ? expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue()
+        : expect($this->deletions->deleteElement($child2))->toBeTrue();
 
     $contender = Cache::lock('structure:'.$structure->id, 30);
     expect($contender->get())->toBeTrue();
     $contender->release();
-});
+})->with(['move', 'delete']);
 
 it('rolls back the delete when afterDelete throws', function () {
     $entry = EntryModel::factory()->createElement();

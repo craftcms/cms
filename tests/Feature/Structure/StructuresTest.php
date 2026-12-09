@@ -199,6 +199,28 @@ it('waits for the structure lock before removing an element', function () {
     expect(StructureElement::where('elementId', $grandChild->id)->exists())->toBeTrue();
 });
 
+it('keeps the structure lock for the rest of a callback after a nested move', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1, $child2],
+    ] = createStructureHierarchy();
+
+    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2) {
+        expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
+
+        $contender = Cache::lock("structure:{$structure->id}", 30);
+        $acquired = $contender->get();
+
+        if ($acquired) {
+            $contender->release();
+        }
+
+        return ! $acquired;
+    });
+
+    expect($lockHeldAfterMove)->toBeTrue();
+});
+
 it('holds the structure lock until the transaction commits', function () {
     [
         'structure' => $structure,
