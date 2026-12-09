@@ -53,6 +53,8 @@
 - Fixed a bug where dates formatted with a time zone abbreviation, including by the `@formatDateTime` GraphQL directive, could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
 - Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored. ([#21534](https://github.com/craftcms/cms/pull/21534))
 - Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
+- Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred when querying users by a user group handle that didn’t exist. ([#21598](https://github.com/craftcms/cms/pull/21598))
 
 ## 5.12.5 - 2026-12-01
 
