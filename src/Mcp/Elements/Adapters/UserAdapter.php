@@ -25,6 +25,9 @@ class UserAdapter extends BaseElementAdapter
 {
     /**
      * Attributes non-admins may set on any user they are allowed to save.
+     *
+     * `photoId` isn’t one of them: saving a user moves their photo into the user photo volume,
+     * so it must not point to an asset the user can’t manage. (User::safeAttributes() excludes it too.)
      */
     private const array UnrestrictedAttributes = [
         'affiliatedSiteId',
@@ -32,7 +35,6 @@ class UserAdapter extends BaseElementAdapter
         'fullName',
         'hasDashboard',
         'lastName',
-        'photoId',
     ];
 
     public function __construct(
@@ -77,7 +79,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
+            'Only admins may set every attribute. Other users may set names, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
