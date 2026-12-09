@@ -506,15 +506,12 @@ class Users extends Component
     public function sendAccountLockedEmail(User $user): bool
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
-        // Use the same site that craft\mail\Message::setTo() picks for the email
-        $siteId = Craft::$app->getRequest()->getIsSiteRequest() ? null : $user->affiliatedSiteId;
 
         if ($user->can('accessCp')) {
-            $url = $this->_cpUrl(Request::CP_PATH_LOGIN, ['resetPassword' => 1], null, $siteId);
+            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1]);
         } else {
-            $site = $siteId ? Craft::$app->getSites()->getSiteById($siteId) : null;
-            $path = $generalConfig->getSetPasswordRequestPath($site?->handle);
-            $url = $path !== null ? UrlHelper::siteUrl($path, siteId: $site?->id) : null;
+            $path = $generalConfig->getSetPasswordRequestPath();
+            $url = $path !== null ? $this->_userUrl($user, $path, false) : null;
         }
 
         return Craft::$app->getMailer()
@@ -1718,19 +1715,22 @@ class Users extends Component
             ($generalConfig->headlessMode && !UrlHelper::isAbsoluteUrl($fePath))
         );
         $scheme = UrlHelper::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
 
-        if (!$cp) {
-            return UrlHelper::siteUrl($fePath, $params, $scheme, siteId: $siteId);
-        }
-
-        return $this->_cpUrl($cpPath, $params, $scheme, $siteId);
+        return $this->_userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
     }
 
-    private function _cpUrl(string $path, array $params, ?string $scheme, ?int $siteId): string
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     */
+    private function _userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
     {
         $request = Craft::$app->getRequest();
         $isCpRequest = $request->getIsCpRequest();
+        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        if (!$cp) {
+            return UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
+        }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
