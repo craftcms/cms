@@ -268,6 +268,14 @@
 - Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21625](https://github.com/craftcms/cms/pull/21625))
 - Improved the reliability of frontend tests. ([#21631](https://github.com/craftcms/cms/pull/21631))
+- Fixed a bug where dates formatted with a time zone abbreviation could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
+- Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored. ([#21534](https://github.com/craftcms/cms/pull/21534))
+- Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
+- Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
+- Fixed a bug where `addressLine3` values weren’t saved for Addresses fields via GraphQL mutations. ([#21604](https://github.com/craftcms/cms/pull/21604))
+- Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
+- Fixed a bug where restoring a deleted category whose descendants were deleted along with it could put it at the wrong level. ([#21615](https://github.com/craftcms/cms/pull/21615))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
