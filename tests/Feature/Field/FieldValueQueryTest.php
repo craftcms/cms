@@ -8,6 +8,7 @@ use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -115,6 +116,28 @@ test('numeric field comparisons retain their type across field layouts', functio
     expect($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id]);
+});
+
+test('money fields compare and sort amounts above 99,999,999.99', function () {
+    $entry = EntryModel::factory()
+        ->withField('moneyValue', Money::class, ['currency' => 'USD'], value: '20000000000')
+        ->createElementWithFields()->element;
+    $ids = [$entry->id];
+
+    foreach (['1000', '15000000000', '5000'] as $value) {
+        $next = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
+        $next->setFieldValue('moneyValue', $value);
+        expect(Elements::saveElement($next))->toBeTrue();
+        $ids[] = $next->id;
+    }
+
+    $field = $entry->getFieldLayout()->getFieldByHandle('moneyValue');
+    $query = fn () => Entry::find()->id($ids)->orderBy('id');
+
+    expect($query()->moneyValue('>= 100000000')->ids())->toBe([$ids[0], $ids[2]])
+        ->and($query()->moneyValue('< 100000000')->ids())->toBe([$ids[1], $ids[3]])
+        ->and($query()->moneyValue('150000000')->ids())->toBe([$ids[2]])
+        ->and($query()->reorder()->orderBy($field->getValueSql())->ids())->toBe([$ids[1], $ids[3], $ids[2], $ids[0]]);
 });
 
 test('SQLite bigint fields preserve integers beyond floating point precision', function () {
