@@ -24,6 +24,7 @@ use craft\models\FieldLayout;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use crafttests\fixtures\SectionsFixture;
+use crafttests\fixtures\UserFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use crafttests\fixtures\VolumesFixture;
 use Exception;
@@ -128,6 +129,9 @@ class ExtractEagerLoadingParameterTest extends TestCase
             ],
             'userGroups' => [
                 'class' => UserGroupsFixture::class,
+            ],
+            'users' => [
+                'class' => UserFixture::class,
             ],
         ];
     }
@@ -234,7 +238,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
     }
 
     /**
-     * Test that relation field arguments naming a volume, section, entry type, or user group narrow the related
+     * Test that relation field arguments naming a volume, section, or entry type narrow the related
      * elements within what the schema allows, rather than being replaced by it.
      *
      * @param string $field The relation field
@@ -258,11 +262,6 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     'context' => 'global',
                     'getEagerLoadingGqlConditions' => ['sectionId' => [1000], 'typeId' => [1000]],
                 ]),
-                $this->make(Users::class, [
-                    'handle' => 'users',
-                    'context' => 'global',
-                    'getEagerLoadingGqlConditions' => ['groupId' => [1000]],
-                ]),
             ],
         ]);
 
@@ -275,7 +274,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $plan = $conditionBuilder->extractQueryConditions()['with'][0];
 
         // Configure the query the way the eager-loader does
-        $elementType = ['assets' => Asset::class, 'entries' => Entry::class, 'users' => User::class][$field];
+        $elementType = ['assets' => Asset::class, 'entries' => Entry::class][$field];
         $query = Craft::configure($elementType::find(), $plan->criteria);
 
         if ($expectedIds === null) {
@@ -286,6 +285,54 @@ class ExtractEagerLoadingParameterTest extends TestCase
         }
     }
 
+    /**
+     * Test that a Users field’s `group` argument keeps its `and` and `not` operators when the schema limits user groups,
+     * since users can belong to several groups.
+     *
+     * @param string $arguments The field’s arguments
+     * @param string[] $expectedUsernames The usernames of the users the eager-loading query should find
+     * @throws SyntaxError
+     */
+    #[DataProvider('userRelationFieldGroupArgumentsProvider')]
+    public function testUserRelationFieldGroupArguments(string $arguments, array $expectedUsernames): void
+    {
+        $usersService = Craft::$app->getUsers();
+        $usersService->assignUserToGroups(User::find()->username('user1')->status(null)->one()->id, [1000, 1001]);
+        $usersService->assignUserToGroups(User::find()->username('user2')->status(null)->one()->id, [1000]);
+        $usersService->assignUserToGroups(User::find()->username('user3')->status(null)->one()->id, [1001]);
+
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $this->make(Users::class, [
+                    'handle' => 'users',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['groupId' => [1000, 1001]],
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source("{ entry { users($arguments) { id }}}", 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $plan = $conditionBuilder->extractQueryConditions()['with'][0];
+
+        $usernames = Craft::configure(User::find()->status(null), $plan->criteria)->orderBy('username')->select('username')->column();
+        self::assertSame($expectedUsernames, $usernames);
+    }
+
+    public static function userRelationFieldGroupArgumentsProvider(): array
+    {
+        return [
+            'users in a group' => ['group: "group1"', ['user1', 'user2']],
+            'users outside a group' => ['group: ["not", "group2"]', ['user2']],
+            'users in both groups' => ['group: ["and", "group1", "group2"]', ['user1']],
+            'users in another group' => ['group: "group3"', []],
+        ];
+    }
+
     public static function relationFieldScopingArgumentsProvider(): array
     {
         return [
@@ -293,11 +340,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'assets in another volume' => ['assets', 'volume: "testVolume4"', 'volumeId', null],
             'assets outside another volume' => ['assets', 'volume: ["not", "testVolume4"]', 'volumeId', [1000]],
             'assets outside the allowed volume' => ['assets', 'volume: ["not", "testVolume1"]', 'volumeId', null],
+            'assets in two volumes at once' => ['assets', 'volume: ["and", "testVolume1", "testVolume4"]', 'volumeId', null],
             'entries in an allowed section' => ['entries', 'section: "test1"', 'sectionId', [1000]],
             'entries in another section' => ['entries', 'section: "test2"', 'sectionId', null],
             'entries of another type' => ['entries', 'type: "nonexistent"', 'typeId', null],
-            'users in an allowed group' => ['users', 'group: "group1"', 'groupId', [1000]],
-            'users in another group' => ['users', 'group: "group2"', 'groupId', null],
         ];
     }
 
