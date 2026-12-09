@@ -29,6 +29,7 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
+use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Http\Request;
@@ -415,6 +416,70 @@ it('sets entry post and expiry dates from date strings, and rejects invalid ones
     expect(Entry::find()->id($created['id'])->status(null)->one()->expiryDate)->toBeNull()
         ->and(fn () => $elements->update('entries', id: $created['id'], attributes: ['postDate' => 'not-a-date']))
         ->toThrow(ToolCallException::class, '/postDate');
+});
+
+it('creates live entries only for users who can save entries in the section', function (): void {
+    $uid = $this->section->uid;
+    $user = User::factory()->withPermissions([])->create(['admin' => false]);
+    $permissions = app(UserPermissions::class);
+    $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+    $create = fn (string $title, array $arguments = []) => McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => $title], 'fields' => ['summary' => 'Summary'], ...$arguments],
+    ])->assertOk();
+    $find = fn (string $title) => Entry::find()->sectionId($this->section->id)->title($title)->drafts(null)->status(null)->one();
+
+    // “Create entries” alone only allows drafts
+    $create('Live')
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'asUnpublishedDraft'));
+    expect($find('Live'))->toBeNull();
+
+    $create('Draft', ['asUnpublishedDraft' => true])->assertJsonPath('result.isError', false);
+    expect($find('Draft')?->getIsUnpublishedDraft())->toBeTrue();
+
+    // With “Save entries”, the user can create live entries they author, but not ones authored by someone else
+    $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid", "saveEntries:$uid", "viewPeerEntries:$uid"]);
+
+    $create('Live')->assertJsonPath('result.isError', false);
+    expect($find('Live'))->not->toBeNull()
+        ->and($find('Live')->getIsDraft())->toBeFalse();
+
+    $create('Peer', ['attributes' => ['sectionId' => $this->section->id, 'title' => 'Peer', 'authorId' => User::query()->firstOrFail()->id]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'not authorized to create live entries'));
+    expect($find('Peer'))->toBeNull();
+});
+
+it('saves new entries as drafts for users who can only create entries in a section that requires approval', function (): void {
+    Edition::set(Edition::Pro);
+    $workflow = Workflow::query()->create([
+        'uid' => Str::uuid7()->toString(),
+        'name' => 'Editorial review',
+        'stages' => [[
+            'uid' => Str::uuid7()->toString(),
+            'name' => 'Editor approval',
+            'type' => UserReviewStage::class,
+            'settings' => ['approvalsRequired' => 1, 'userGroups' => []],
+        ]],
+    ]);
+    Section::query()->whereKey($this->section->id)->update(['workflowId' => $workflow->id]);
+    Sections::refreshSections();
+    $uid = $this->section->uid;
+    $user = User::factory()->withPermissions([])->create(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+
+    McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => 'Reviewed'], 'fields' => ['summary' => 'Summary']],
+    ])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false);
+
+    $entry = Entry::find()->sectionId($this->section->id)->title('Reviewed')->drafts(null)->status(null)->one();
+    expect($entry?->getIsUnpublishedDraft())->toBeTrue();
 });
 
 /**
