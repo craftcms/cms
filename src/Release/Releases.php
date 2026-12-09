@@ -240,8 +240,9 @@ class Releases
 
                     $deleted = $delete();
                     if ($deleted) {
-                        ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete();
-                        Release::invalidateCaches();
+                        if (ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete() > 0) {
+                            Release::invalidateCaches();
+                        }
                         foreach ($releases as $release) {
                             $this->unscheduleIfEmpty($release);
                         }

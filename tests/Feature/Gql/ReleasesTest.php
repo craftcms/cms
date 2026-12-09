@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -16,6 +17,7 @@ use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -166,6 +168,23 @@ it('invalidates cached element queries narrowed by release when drafts are attac
     $releases->attach($launch, $draft, $this->actor);
 
     expect($query())->toBe(['entries' => [['id' => (string) $draft->id]], 'entryCount' => 1]);
+});
+
+it('keeps cached release results when elements outside releases are deleted', function () {
+    Cms::config()->gql->enableCaching = true;
+    $launch = app(Releases::class)->create('Launch', null, $this->actor);
+    $entry = EntryModel::factory()->createElement();
+
+    $gql = app(Gql::class);
+    $schema = GqlHelper::createFullAccessSchema();
+    $query = fn () => $gql->executeQuery($schema, '{ releases { name } }')['data']['releases'];
+
+    expect($query())->toBe([['name' => 'Launch']]);
+
+    // Rename the release without invalidating caches, so only a cached result keeps the old name
+    DB::table(Table::RELEASES)->where('id', $launch->id)->update(['name' => 'Renamed']);
+    expect(Elements::deleteElement($entry))->toBeTrue()
+        ->and($query())->toBe([['name' => 'Launch']]);
 });
 
 it('queries whether a volume’s assets have URLs', function () {
