@@ -1,6 +1,8 @@
 <?php
+
 /**
  * @link https://craftcms.com/
+ *
  * @copyright Copyright (c) Pixel & Tonic, Inc.
  * @license https://craftcms.github.io/license/
  */
@@ -36,9 +38,10 @@ class ScalarTypesTest extends TestCase
      * Test the serialization of scalar data types
      *
      * @dataProvider serializationDataProvider
+     *
      * @throws Error
      */
-    public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
+    public function test_serialization(ScalarType $type, mixed $testValue, mixed $match): void
     {
         self::assertSame($match, $type->serialize($testValue));
     }
@@ -47,9 +50,10 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingValueDataProvider
+     *
      * @throws Error
      */
-    public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
+    public function test_parsing_value(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
             $this->expectException($exceptionThrown);
@@ -64,7 +68,7 @@ class ScalarTypesTest extends TestCase
      *
      * @throws Error
      */
-    public function testDateTimeParseValueAndLiteral(): void
+    public function test_date_time_parse_value_and_literal(): void
     {
         $timeAsStr = (new \DateTime('now'))->format('Y-m-d H:i:s');
 
@@ -76,9 +80,10 @@ class ScalarTypesTest extends TestCase
      * Test parsing a value provided as a query variable
      *
      * @dataProvider parsingLiteralDataProvider
+     *
      * @throws Exception
      */
-    public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
+    public function test_parsing_literal(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
             $this->expectException($exceptionThrown);
@@ -97,7 +102,7 @@ class ScalarTypesTest extends TestCase
      *
      * @throws Error
      */
-    public function testTimeZoneConfigSetting(): void
+    public function test_time_zone_config_setting(): void
     {
         $this->markTestSkipped('Mocking fields no longer works.');
 
@@ -188,9 +193,10 @@ class ScalarTypesTest extends TestCase
             [QueryArgument::getType(), 2.0, null, GqlException::class],
 
             [Money::getType(), 2, 2],
-            [Money::getType(), 2.0, 2.0],
+            [Money::getType(), 2.0, 2],
             [Money::getType(), null, null],
-            [Money::getType(), -2.0, -2.0],
+            [Money::getType(), -2.0, -2],
+            [Money::getType(), 2.4, null, Error::class],
             [Money::getType(), 'err', null, GqlException::class],
         ];
     }
@@ -217,9 +223,11 @@ class ScalarTypesTest extends TestCase
             [QueryArgument::getType(), new BooleanValueNode(['value' => true]), true],
             [QueryArgument::getType(), new FloatValueNode(['value' => '2']), null, GqlException::class],
 
-            [Money::getType(), new StringValueNode(['value' => '2.4']), 2.4],
-            [Money::getType(), new StringValueNode(['value' => 'fake']), 0.0],
-            [Money::getType(), new FloatValueNode(['value' => '2.4']), 2.4],
+            [Money::getType(), new StringValueNode(['value' => '2']), 2],
+            [Money::getType(), new StringValueNode(['value' => '2.4']), null, Error::class],
+            [Money::getType(), new StringValueNode(['value' => 'fake']), null, Error::class],
+            [Money::getType(), new FloatValueNode(['value' => '2.0']), 2],
+            [Money::getType(), new FloatValueNode(['value' => '2.4']), null, Error::class],
             [Money::getType(), new IntValueNode(['value' => '2']), 2],
             [Money::getType(), new NullValueNode([]), null],
             [Money::getType(), new BooleanValueNode(['value' => false]), null, GqlException::class],
