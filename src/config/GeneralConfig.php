@@ -2873,6 +2873,25 @@ class GeneralConfig extends BaseConfig
     public string $securityKey = '';
 
     /**
+     * @var bool Whether users should be sent an email when their account is locked due to too many failed login attempts.
+     *
+     * The email’s subject and body can be customized from the **Utilities** → **System Messages** utility.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->sendAccountLockedEmails(false)
+     * ```
+     * ```shell Environment Override
+     * CRAFT_SEND_ACCOUNT_LOCKED_EMAILS=false
+     * ```
+     * :::
+     *
+     * @group Security
+     * @since 5.13.0
+     */
+    public bool $sendAccountLockedEmails = true;
+
+    /**
      * @var bool Whether a `Content-Length` header should be sent with responses.
      *
      * ::: code
@@ -6427,6 +6446,25 @@ class GeneralConfig extends BaseConfig
     public function securityKey(string $value): self
     {
         $this->securityKey = $value;
+        return $this;
+    }
+
+    /**
+     * Whether users should be sent an email when their account is locked due to too many failed login attempts.
+     *
+     * The email’s subject and body can be customized from the **Utilities** → **System Messages** utility.
+     *
+     * ```php
+     * ->sendAccountLockedEmails(false)
+     * ```
+     *
+     * @group Security
+     * @see $sendAccountLockedEmails
+     * @since 5.13.0
+     */
+    public function sendAccountLockedEmails(bool $value = true): self
+    {
+        $this->sendAccountLockedEmails = $value;
         return $this;
     }
 

@@ -494,6 +494,30 @@ class Users extends Component
     }
 
     /**
+     * Sends an email to a user letting them know their account has been locked, with a link to reset their password.
+     *
+     * A new verification code will be generated for the user, overwriting any existing one.
+     *
+     * @param User $user The locked user
+     * @return bool Whether the email was sent successfully.
+     * @throws InvalidElementException if the user doesn't validate
+     * @since 5.13.0
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $url = $this->getPasswordResetUrl($user);
+        $cooldownDuration = Craft::$app->getConfig()->getGeneral()->cooldownDuration;
+
+        return Craft::$app->getMailer()
+            ->composeFromKey('account_locked', [
+                'link' => Template::raw($url),
+                'cooldownDuration' => $cooldownDuration ? DateTimeHelper::humanDuration($cooldownDuration) : null,
+            ])
+            ->setTo($user)
+            ->send();
+    }
+
+    /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
      * @throws InvalidElementException if the user doesn't validate
@@ -809,11 +833,21 @@ class Users extends Component
         // Update the User model too
         $user->lastInvalidLoginDate = $now;
 
-        if (!$alreadyLocked && $user->locked && $this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+        if (!$alreadyLocked && $user->locked) {
+            if (Craft::$app->getConfig()->getGeneral()->sendAccountLockedEmails) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
+
             // Fire an 'afterLockUser' event
-            $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
-                'user' => $user,
-            ]));
+            if ($this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+                $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
+                    'user' => $user,
+                ]));
+            }
         }
 
         if ($indexAttributesChanged) {

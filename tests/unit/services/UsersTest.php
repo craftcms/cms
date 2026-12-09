@@ -370,6 +370,63 @@ class UsersTest extends TestCase
         ]));
     }
 
+    public function testHandleInvalidLoginSendsAccountLockedEmail(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->invalidLoginWindowDuration = 3600;
+        $generalConfig->cooldownDuration = 300;
+
+        // The first invalid login doesn't lock the account, so no email
+        $this->users->handleInvalidLogin($this->activeUser);
+        self::assertCount(0, $this->tester->grabSentEmails());
+
+        // The second one locks it
+        $this->users->handleInvalidLogin($this->activeUser);
+        $emails = $this->tester->grabSentEmails();
+        self::assertCount(1, $emails);
+        /** @var Message $email */
+        $email = $emails[0];
+        self::assertSame('account_locked', $email->key);
+        self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
+        self::assertSame('Your account has been locked', $email->getSubject());
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('You can try logging in again in 5 minutes.', $body);
+        self::assertStringContainsString('setpassword?code=', urldecode($body));
+
+        // Further invalid logins while locked don't send another one
+        $this->users->handleInvalidLogin($this->activeUser);
+        self::assertCount(1, $this->tester->grabSentEmails());
+    }
+
+    public function testHandleInvalidLoginAccountLockedEmailWithoutCooldown(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->cooldownDuration = 0;
+
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertStringContainsString(
+            'An administrator will need to unlock it before you can log in again.',
+            $email->getSymfonyEmail()->getTextBody(),
+        );
+    }
+
+    public function testHandleInvalidLoginWithAccountLockedEmailsDisabled(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->sendAccountLockedEmails = false;
+
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
+        self::assertTrue($this->activeUser->locked);
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
     /**
      * @throws \Exception
      */
