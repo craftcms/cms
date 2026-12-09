@@ -412,9 +412,9 @@ class Structures
         Action $action,
         Mode $mode,
     ): bool {
-        $ownsLock = $this->acquireLock($structureId);
-
-        try {
+        // Hold the lock until the enclosing transaction ends, so nothing else in the structure acts on positions
+        // this move changed before they're committed.
+        $moved = $this->withLock($structureId, function () use ($structureId, $element, $targetElementModel, $action, $mode, &$afterEvent, &$targetElementId): bool {
             $structureElementModel = null;
 
             /** @var Element $element */
@@ -525,8 +525,12 @@ class Structures
 
                 throw $e;
             }
-        } finally {
-            $this->releaseLock($structureId, $ownsLock);
+
+            return true;
+        });
+
+        if (! $moved) {
+            return false;
         }
 
         // Invalidate all caches for the element type
@@ -572,7 +576,7 @@ class Structures
 
             $release = function () use ($structureId, $lock) {
                 if (($this->locks[$structureId] ?? null) === $lock) {
-                    $this->releaseLock($structureId, true);
+                    $this->releaseLock($structureId);
                 }
             };
 
@@ -598,7 +602,7 @@ class Structures
                 return false;
             }
 
-            $this->releaseLock($structureId, true);
+            $this->releaseLock($structureId);
         }
 
         $lock = Cache::lock('structure:'.$structureId, 30);
@@ -620,12 +624,8 @@ class Structures
             ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
     }
 
-    private function releaseLock(int $structureId, bool $ownsLock): void
+    private function releaseLock(int $structureId): void
     {
-        if (! $ownsLock) {
-            return;
-        }
-
         $this->locks[$structureId]->release();
         unset($this->locks[$structureId], $this->lockTransactions[$structureId]);
     }
