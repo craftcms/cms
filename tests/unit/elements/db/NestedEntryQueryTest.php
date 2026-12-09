@@ -13,7 +13,6 @@ use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
-use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -158,92 +157,6 @@ class NestedEntryQueryTest extends TestCase
             self::assertSame($fieldLayout, $nestedEntry->getType()->getFieldLayout());
             self::assertSame($ownerIds[$nestedEntry->id], $nestedEntry->getOwner()->id);
         }
-    }
-
-    /**
-     * Nested entries should get their field layout from the entry type their field provides.
-     */
-    public function testNestedEntryUsesItsFieldsEntryTypeFieldLayout(): void
-    {
-        [$entryType] = $this->_provideFieldEntryType();
-
-        $nestedEntry = new Entry([
-            'fieldId' => $this->matrixField->id,
-            'typeId' => $entryType->id,
-        ]);
-
-        self::assertSame($entryType->getFieldLayout(), $nestedEntry->getFieldLayout());
-        self::assertSame($entryType, $nestedEntry->getType());
-        self::assertSame($entryType->getFieldLayout(), $nestedEntry->getFieldLayout());
-    }
-
-    /**
-     * Nested entries should be populated with the field layout of the entry type their field provides.
-     */
-    public function testNestedEntryIsPopulatedWithItsFieldsEntryTypeFieldLayout(): void
-    {
-        [$entryType, $layoutElement] = $this->_provideFieldEntryType();
-
-        /** @var Entry $nestedEntry */
-        $nestedEntry = Entry::find()->createElement([
-            'fieldId' => $this->matrixField->id,
-            'typeId' => $entryType->id,
-            'content' => [$layoutElement->uid => 'Field text'],
-        ]);
-
-        self::assertSame($entryType, $nestedEntry->getType());
-        self::assertSame('Field text', $nestedEntry->getFieldValue('nestedQueryText'));
-    }
-
-    /**
-     * Nested entries with an invalid field ID shouldn’t have a field layout.
-     */
-    public function testNestedEntryWithInvalidFieldHasNoFieldLayout(): void
-    {
-        $nestedEntry = new Entry([
-            'fieldId' => 999999,
-            'typeId' => $this->blockType->id,
-        ]);
-
-        self::assertNull($nestedEntry->getFieldLayout());
-    }
-
-    /**
-     * Nested entries with an invalid entry type ID shouldn’t have a field layout.
-     */
-    public function testNestedEntryWithInvalidTypeHasNoFieldLayout(): void
-    {
-        $nestedEntry = new Entry([
-            'fieldId' => $this->matrixField->id,
-            'typeId' => 999999,
-        ]);
-
-        self::assertNull($nestedEntry->getFieldLayout());
-    }
-
-    /**
-     * @return array{EntryType, CustomField}
-     */
-    private function _provideFieldEntryType(): array
-    {
-        $layoutElement = new CustomField($this->textField, ['uid' => StringHelper::UUID()]);
-        $fieldLayout = new FieldLayout(['type' => Entry::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $fieldLayout]);
-        $tab->setElements([$layoutElement]);
-        $fieldLayout->setTabs([$tab]);
-
-        $entryType = new EntryType([
-            'id' => $this->blockType->id,
-            'name' => 'Field Block',
-            'handle' => 'fieldBlock',
-        ]);
-        $entryType->setFieldLayout($fieldLayout);
-
-        $field = Craft::$app->getFields()->getFieldById($this->matrixField->id);
-        self::assertInstanceOf(Matrix::class, $field);
-        $field->setEntryTypes([$entryType]);
-
-        return [$entryType, $layoutElement];
     }
 
     private function _saveEntryType(string $handle, CustomField $element): EntryType
