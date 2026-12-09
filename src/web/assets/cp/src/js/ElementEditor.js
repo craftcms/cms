@@ -2561,6 +2561,12 @@ Craft.ElementEditor = Garnish.Base.extend(
       this.queue?.push(
         () =>
           new Promise((resolve, reject) => {
+            // Stop checking once the slideout has closed
+            if (this.slideout && !this.slideout.isOpen) {
+              resolve();
+              return;
+            }
+
             Craft.sendActionRequest('POST', 'elements/recent-activity', {
               params: {
                 dontExtendSession: 1,
