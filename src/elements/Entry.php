@@ -1627,6 +1627,19 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function getFieldLayout(): ?FieldLayout
     {
         try {
+            if (!isset($this->_type) && isset($this->_typeId, $this->fieldId)) {
+                $field = Craft::$app->getFields()->getFieldById($this->fieldId);
+                if ($field instanceof Matrix && $field::class === Matrix::class) {
+                    $entryType = ArrayHelper::firstWhere(
+                        $field->getEntryTypes(),
+                        fn(EntryType $entryType): bool => $entryType->id === $this->_typeId,
+                    );
+                    if ($entryType) {
+                        return $entryType->getFieldLayout();
+                    }
+                }
+            }
+
             return $this->getType()->getFieldLayout();
         } catch (InvalidConfigException) {
             // The entry type was probably deleted
