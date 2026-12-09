@@ -9,6 +9,7 @@ use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Query;
@@ -45,7 +46,7 @@ test('numeric custom fields compare and sort by their declared type', function (
 
     $field = $entry->getFieldLayout()->getFieldByHandle('numericValue');
     $query = fn () => Entry::find()->id($ids)->orderBy('id');
-    $notIds = $fieldType === Number::class ? [$ids[1], $ids[3]] : [$ids[1], $ids[3], $ids[4]];
+    $notIds = $fieldType === NumericQueryField::class ? [$ids[1], $ids[3], $ids[4]] : [$ids[1], $ids[3]];
 
     expect($query()->numericValue('>= 4')->ids())->toBe([$ids[0], $ids[2]])
         ->and($query()->numericValue('< 4')->ids())->toBe([$ids[1], $ids[3]])
@@ -57,11 +58,13 @@ test('numeric custom fields compare and sort by their declared type', function (
 })->with([
     'native integer' => [Number::class, ['min' => null], Query::TYPE_INTEGER],
     'native decimal' => [Number::class, ['min' => null, 'decimals' => 3], Query::TYPE_DECIMAL, true],
+    'fractional range' => [Range::class, ['min' => -10, 'max' => 20, 'step' => 0.125], Query::TYPE_DECIMAL, true],
     'plugin tinyint' => [NumericQueryField::class, [], Query::TYPE_TINYINT],
     'plugin smallint' => [NumericQueryField::class, [], Query::TYPE_SMALLINT],
     'plugin integer' => [NumericQueryField::class, [], Query::TYPE_INTEGER],
     'plugin bigint' => [NumericQueryField::class, [], Query::TYPE_BIGINT],
     'plugin decimal' => [NumericQueryField::class, [], 'decimal(12,2)', true],
+    'plugin decimal without precision' => [NumericQueryField::class, [], Query::TYPE_DECIMAL, true],
     'plugin float' => [NumericQueryField::class, [], Query::TYPE_FLOAT, true],
     'plugin double' => [NumericQueryField::class, [], Query::TYPE_DOUBLE, true],
 ]);
