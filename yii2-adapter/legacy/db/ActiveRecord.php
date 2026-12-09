@@ -52,7 +52,7 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
      * @inheritdoc
      * @since 3.4.0
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);
 

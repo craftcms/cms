@@ -177,6 +177,29 @@ class ImageTransformHelper
     }
 
     /**
+     * Stops using the local copy of an asset’s remote image source that was downloaded earlier in the request, so the
+     * next call to {@see getLocalImageSource()} downloads it again. The copy is still deleted when the request ends.
+     *
+     * @internal
+     */
+    public static function forgetLocalImageSource(Asset $asset): void
+    {
+        if (self::$remoteSources === null) {
+            return;
+        }
+
+        $deferred = app(DeferredCallbackCollection::class);
+
+        if (! isset(self::$remoteSources[$deferred])) {
+            return;
+        }
+
+        $sources = self::$remoteSources[$deferred];
+        unset($sources["{$asset->volumeId}:{$asset->getPath()}"]);
+        self::$remoteSources[$deferred] = $sources;
+    }
+
+    /**
      * Downloads a remote image source to a file of its own, so another request or job can't delete it while it's in use.
      */
     private static function downloadRemoteSource(Asset $asset, Filesystem $disk): string

@@ -9,7 +9,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
 /** @deprecated 6.0.0 */
 class JqueryAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\JqueryAsset::class);
     }

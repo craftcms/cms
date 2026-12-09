@@ -129,6 +129,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }

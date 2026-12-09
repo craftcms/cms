@@ -3,12 +3,20 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\ArgumentManager;
+use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Str;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
@@ -100,3 +108,166 @@ GRAPHQL);
 
     expect($conditions['with'][0]->siteIds)->toBe([]);
 });
+
+/**
+ * @param  array<string, array<string, FieldInterface>>  $layoutFieldsByEntryType
+ * @param  array<string, list<string>>  $generatedFieldsByEntryType
+ * @return list<EagerLoadPlan>
+ */
+function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryType, array $generatedFieldsByEntryType = [], array $fields = []): array
+{
+    $blocks = new class(['handle' => 'blocks', 'context' => 'global']) extends Matrix
+    {
+        public Closure $fragmentEntityResolver;
+
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+
+        public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
+        {
+            return ($this->fragmentEntityResolver)($fragmentName);
+        }
+    };
+    $blocks->fragmentEntityResolver = function (string $fragmentName) use ($layoutFieldsByEntryType, $generatedFieldsByEntryType): EntryType {
+        $handle = Str::chopEnd($fragmentName, '_Entry');
+
+        if (! isset($layoutFieldsByEntryType[$handle])) {
+            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+        }
+
+        $fieldLayout = Mockery::mock(FieldLayout::class);
+        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $fieldHandle) => $layoutFieldsByEntryType[$handle][$fieldHandle] ?? null);
+        $fieldLayout->shouldReceive('getGeneratedFields')->andReturn(array_map(
+            fn (string $generatedHandle) => ['uid' => Str::uuid()->toString(), 'handle' => $generatedHandle, 'template' => ''],
+            $generatedFieldsByEntryType[$handle] ?? [],
+        ));
+
+        $entryType = new EntryType(['handle' => $handle]);
+        $entryType->setFieldLayout($fieldLayout);
+
+        return $entryType;
+    };
+
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
+
+    $document = Parser::parse($query);
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entry'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    return $builder->extractQueryConditions()['with'];
+}
+
+/**
+ * @param  list<EagerLoadPlan>  $plans
+ * @return list<array{handle: string|null, alias: string|null, criteria: array<string, mixed>, nested: list<mixed>}>
+ */
+function summarizeEagerLoadPlans(array $plans): array
+{
+    return array_map(fn (EagerLoadPlan $plan) => [
+        'handle' => $plan->handle,
+        'alias' => $plan->alias,
+        'criteria' => $plan->criteria,
+        'nested' => summarizeEagerLoadPlans($plan->nested),
+    ], $plans);
+}
+
+function draftsNamedEntriesField(int $id, string $handle): Entries
+{
+    return new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [5]];
+        }
+    };
+}
+
+it('eager-loads the drafts and revisions of nested entries without an entry type prefix', function (string $fragment) {
+    $plans = eagerLoadPlansForMatrixQuery(
+        "{ entry { blocks { ... on $fragment { drafts { id } revisions { id } } } } }",
+        ['block' => []],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([[
+        'handle' => 'blocks',
+        'alias' => 'blocks',
+        'criteria' => [],
+        'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+            ['handle' => 'revisions', 'alias' => 'revisions', 'criteria' => [], 'nested' => []],
+        ],
+    ]]);
+})->with([
+    'interface fragment' => 'EntryInterface',
+    'entry type fragment' => 'block_Entry',
+]);
+
+it('tells custom fields named like drafts or revisions apart from the element attributes', function (string $query, array $expectedPlans) {
+    $draftsField = draftsNamedEntriesField(101, 'drafts');
+    $relatedField = draftsNamedEntriesField(102, 'related');
+    $overriddenField = clone $relatedField;
+    $overriddenField->handle = 'drafts';
+
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'custom' => ['drafts' => $draftsField],
+        'override' => ['drafts' => $overriddenField],
+        'plain' => [],
+        'generated' => [],
+    ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'aliased custom field' => [
+        '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'aliased custom field in a nested interface fragment' => [
+        '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'drafts attribute in an interface fragment beside a custom field elsewhere' => [
+        '{ entry { blocks { ... on EntryInterface { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+        ]]],
+    ],
+    'field with an overridden handle' => [
+        '{ entry { blocks { ... on override_Entry { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+    ],
+    'aliased drafts attribute beside a custom field elsewhere' => [
+        '{ entry { revisions: drafts { id } } }',
+        [['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'generated field' => [
+        '{ entry { blocks { ... on generated_Entry { drafts } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+    ],
+    'drafts attribute beside a custom field elsewhere' => [
+        '{ entry { blocks { ... on plain_Entry { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+        ]]],
+    ],
+]);

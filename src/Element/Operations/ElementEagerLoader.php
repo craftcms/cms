@@ -120,6 +120,20 @@ readonly class ElementEagerLoader
 
             // Only set the criteria if there's no subpath
             if ($subpath === null) {
+                // Load a nested `with` param as nested plans, since the query won't get it
+                // (see https://github.com/craftcms/cms/issues/21328)
+                $nestedWith = $criteria['with'] ?? null;
+                if ($nestedWith) {
+                    unset($criteria['with']);
+                    $plan->all = true;
+                    if (is_string($nestedWith)) {
+                        $nestedWith = str($nestedWith)->explode(',')->map(fn (string $path) => trim($path))->filter()->all();
+                    }
+                    foreach ($nestedWith as $nestedPath) {
+                        $nestedWiths[$alias][] = $nestedPath;
+                    }
+                }
+
                 if ($criteria !== null) {
                     $plan->criteria = $criteria;
                 }

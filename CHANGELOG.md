@@ -14,6 +14,8 @@
 - The first tab in a tab rail now lines up with the start of the rail. ([#21367](https://github.com/craftcms/cms/pull/21367), [#21481](https://github.com/craftcms/cms/pull/21481))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
+- The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- The `configuration_delete` and `elements_delete` MCP tools’ condition blockers now say which tool and record to update to fix each condition. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Releases can now only be scheduled while Laravel’s scheduler is running, and scheduled releases show a warning to those who can publish them when it isn’t. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Improved the performance of the Releases index, release pages, and release readiness checks for releases with many drafts. ([#21548](https://github.com/craftcms/cms/pull/21548))
@@ -22,7 +24,11 @@
 - Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - `craft:install` no longer asks for confirmation in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
+- Site tokens now expire after the `security.defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
+- The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
+- Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
@@ -37,6 +43,9 @@
 - Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Release\Releases::checkReadinessOfMany()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - Added `CraftCms\Cms\Section\Data\Section::getWorkflow()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
+- Added `CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface`. Element deletion blockers that implement it are resolved by the `elements_delete` MCP tool’s `replaceRelationsWith` argument. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- Added `CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface::deletionSubject()` and `fieldLayoutElementTypes()`, so plugin configuration types get deletion blockers from `configuration_delete` and condition warnings from `configuration_update`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- `CraftCms\Cms\Element\Queries\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))
@@ -64,11 +73,16 @@
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
+- Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
+- Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
+- Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Fixed an error that occurred when the `relatedToAll` argument was passed to GraphQL element queries. ([#21530](https://github.com/craftcms/cms/pull/21530))
+- Fixed errors that occurred when GraphQL mutations were passed `prependTo`, `appendTo`, `insertBefore`, `insertAfter`, `ownerId`, `newFolderId`, or `uploaderId` arguments. ([#21596](https://github.com/craftcms/cms/pull/21596))
+- Fixed an error that occurred when querying `filename` on Link field values via GraphQL. ([#21573](https://github.com/craftcms/cms/pull/21573))
 - Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
 - Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
@@ -197,6 +211,7 @@
 - Fixed a bug where `orderBy` was ignored within GraphQL relation criteria, such as `relatedToEntries`. ([#21533](https://github.com/craftcms/cms/pull/21533))
 - Fixed a bug where release screens listed a multi-site draft’s warnings and validation errors once per site. ([#21541](https://github.com/craftcms/cms/pull/21541))
 - Fixed a bug where searching the Releases index was case-sensitive on PostgreSQL. ([#21542](https://github.com/craftcms/cms/pull/21542))
+- Fixed a bug where partial reloads of release screens didn’t include the `readOnly` prop. ([#21575](https://github.com/craftcms/cms/pull/21575))
 - Fixed a bug where restoring an Eloquent element with the `Keep` trash behavior didn’t restore its soft-deleted model. ([#21546](https://github.com/craftcms/cms/pull/21546))
 - Fixed a bug where Eloquent elements were labeled and searchable by their model’s `name` or `title` column even when the model hid it. ([#21551](https://github.com/craftcms/cms/pull/21551))
 - Fixed a bug where the command palette didn’t offer to schedule failed releases. ([#21547](https://github.com/craftcms/cms/pull/21547))
@@ -211,6 +226,48 @@
 - Fixed a bug where `craft:eloquent-elements:sync` didn’t delete, trash, or restore elements whose model rows had been deleted, soft-deleted, or restored without model events. ([#21549](https://github.com/craftcms/cms/pull/21549))
 - Fixed a bug where a new Eloquent model row that reused a deleted row’s key could take over the deleted row’s element. ([#21549](https://github.com/craftcms/cms/pull/21549))
 - Fixed an error that occurred when an Eloquent element type’s model was saved again from its own `created` event. ([#21549](https://github.com/craftcms/cms/pull/21549))
+- Fixed a bug where nested `with` params in eager-loading criteria were ignored. ([#21328](https://github.com/craftcms/cms/issues/21328), [#21357](https://github.com/craftcms/cms/pull/21357))
+- Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
+- Fixed a bug where saving user group permissions on Craft Team dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
+- Fixed a bug where entry revisions recorded unchanged attributes as changed.
+- Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again.
+- Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results.
+- Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations.
+- Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first.
+- Fixed a bug where card view designers could show Number and Range fields’ sample values with the wrong decimals or outside their steps, or cause an error.
+- Fixed a bug where image transforms generated after replacing a remote asset’s file in the same request used the old file.
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions.
+- Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones.
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open.
+- Fixed a bug where indexing a volume sub-path could report or delete assets and folders outside it.
+- Fixed a bug where `craft:index-assets:one` could delete assets and folders it had skipped when resuming partway.
+- Fixed a bug where `craft:elements:delete-all-of-type` didn’t fire element deletion events or delete nested elements, drafts, revisions, or archived elements.
+- Fixed a bug where the `craft:update-statuses` command didn’t treat entries without a post date as pending.
+- Fixed an error that occurred when a request’s `token` or preview param was an array.
+- Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a PHP 8.5 deprecation warning that was logged when parsing reference tags that didn’t specify a site. ([#21519](https://github.com/craftcms/cms/pull/21519))
+- Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
+- Fixed a bug where exporting no elements as XLSX produced an empty file rather than a workbook. ([#21522](https://github.com/craftcms/cms/pull/21522))
+- Fixed a bug where entries moved to another section kept their old URIs in other sites. ([#21525](https://github.com/craftcms/cms/pull/21525))
+- Fixed a bug where moving an entry out of a Structure section didn’t update its children’s URIs. ([#21526](https://github.com/craftcms/cms/pull/21526))
+- Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
+- Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
+- Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
+- Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
+- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
+- Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
+- Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
+- Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
+- Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
+- Fixed a bug where structure entries propagated to other sites could get URIs based on their parent’s URI in the original site. ([#21566](https://github.com/craftcms/cms/pull/21566))
+- Fixed a bug where the Delete actions in element indexes and nested element fields didn’t show deletion blockers. ([#21493](https://github.com/craftcms/cms/issues/21493))
+- Fixed a bug where element indexes didn’t show an error when a bulk action failed. ([#21493](https://github.com/craftcms/cms/issues/21493))
+- Fixed bugs where eager-loading users’ addresses only returned one user’s addresses, and included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
+- Fixed an error that occurred when getting the HSL values of gray colors. ([#21570](https://github.com/craftcms/cms/pull/21570))
+- Fixed a bug where saving or deleting an Eloquent element in its editor redirected to the dashboard instead of the element type’s index. ([#21571](https://github.com/craftcms/cms/pull/21571))
+- Fixed a bug where GraphQL mutations truncated Money field arguments that weren’t a whole number of the currency’s minor unit, rather than rejecting them. ([#21597](https://github.com/craftcms/cms/pull/21597))
+- Fixed a bug where the two-step verification setup screen and its errors were sent without the control panel’s security headers, such as `X-Frame-Options`. ([#21576](https://github.com/craftcms/cms/pull/21576))
 - Fixed a bug where a database backup made in the same second as another one overwrote its zip file. ([#21370](https://github.com/craftcms/cms/pull/21370))
 
 ## 6.0.0-beta.3 - 2026-12-01

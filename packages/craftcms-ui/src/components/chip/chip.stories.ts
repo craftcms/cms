@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html, nothing} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 import {Color} from '../../constants/colors';
 
 import './chip.js';
@@ -17,11 +17,13 @@ import '../truncate/truncate.js';
 import type CraftChip from './chip.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `chip.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `chip.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} = getStorybookHelpers<CraftChip>('craft-chip');
+type ChipArgs = Partial<CraftChip> &
+  Record<`${string}-slot`, string> &
+  Record<`${string}-event`, unknown>;
 
 const ACTION_BUTTON = `<craft-button icon size="small" variant="plain">
   <craft-icon name="ellipsis" label="Actions"></craft-icon>
@@ -30,12 +32,14 @@ const ACTION_BUTTON = `<craft-button icon size="small" variant="plain">
 const meta = {
   title: 'Components/Chip',
   component: 'craft-chip',
-  args: {...args, 'default-slot': 'Homepage'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
-} satisfies Meta<any>;
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {
+    'default-slot': 'Homepage',
+    // Log selection changes in the Actions panel.
+    'craft-selection-change-event': fn(),
+  },
+} satisfies Meta<ChipArgs>;
 
 export default meta;
 type Story = StoryObj<any>;
@@ -218,10 +222,6 @@ menu.actions = [
 /**
  * `show-thumb` is required. Without it, the `thumbnail` slot is not rendered,
  * and its content does not appear.
- *
- * The arg is the `showThumb` property rather than the `show-thumb` attribute:
- * the helpers' args carry both, and the property's `false` default is applied
- * after the attribute, which would switch the thumbnail back off.
  */
 export const Thumbnail: Story = {
   args: {
@@ -888,21 +888,29 @@ const permutationChip = (
     select-label="Select Homepage"
     title="${description}"
   >
-    ${has('prefix')
-      ? html`<craft-badge fill="amber" slot="prefix">Badge</craft-badge>`
-      : nothing}
-    ${has('thumbnail')
-      ? html`<img slot="thumbnail" src="${permutationThumb}" alt="" />`
-      : nothing}
-    ${has('status')
-      ? html`<craft-status slot="status" status="live"></craft-status>`
-      : nothing}
+    ${
+      has('prefix')
+        ? html`<craft-badge fill="amber" slot="prefix">Badge</craft-badge>`
+        : nothing
+    }
+    ${
+      has('thumbnail')
+        ? html`<img slot="thumbnail" src="${permutationThumb}" alt="" />`
+        : nothing
+    }
+    ${
+      has('status')
+        ? html`<craft-status slot="status" status="live"></craft-status>`
+        : nothing
+    }
     Homepage
-    ${has('suffix')
-      ? html`<craft-button icon size="small" variant="plain" slot="suffix">
-          <craft-icon name="ellipsis" label="Actions"></craft-icon>
-        </craft-button>`
-      : nothing}
+    ${
+      has('suffix')
+        ? html`<craft-button icon size="small" variant="plain" slot="suffix">
+            <craft-icon name="ellipsis" label="Actions"></craft-icon>
+          </craft-button>`
+        : nothing
+    }
   </craft-chip>`;
 };
 

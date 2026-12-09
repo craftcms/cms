@@ -233,6 +233,28 @@ it('renders the endpoint page and consent screen as control panel pages without 
     }
 });
 
+it('shows the control panel endpoint page to guests and users without control panel access', function (?array $permissions): void {
+    Edition::set(Edition::Pro);
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    enableMcp(['route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+
+    if ($permissions !== null) {
+        $user = User::query()->firstOrFail();
+        $user->admin = false;
+        $user->save();
+        app(UserPermissions::class)->saveUserPermissions($user->id, $permissions);
+        $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    }
+
+    $this->get("/$cpTrigger/mcp", ['Accept' => 'text/html'])
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+})->with([
+    'guest' => [null],
+    'no permissions' => [[]],
+    'control panel access' => [['accessCp']],
+]);
+
 it('challenges requests without access tokens when the OAuth signing keys are missing', function (array $headers): void {
     config()->set('passport.private_key');
     config()->set('passport.public_key');
@@ -396,6 +418,54 @@ it('answers CORS preflight requests without authentication or collecting user in
         ->and(explode(', ', $response->headers->get('Access-Control-Allow-Headers')))->toContain('Mcp-Session-Id', 'Mcp-Param-Cursor');
 })->with(['admin server' => false, 'public server' => true]);
 
+it('denies authorization to users without the MCP permission', function (): void {
+    Edition::set(Edition::Pro);
+    $user = User::query()->firstOrFail();
+    $user->admin = false;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    $authorizeUrl = route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId));
+    $callback = function (TestResponse $response): array {
+        $location = $response->assertRedirect()->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+
+        expect($location)->toStartWith('https://client.example/callback?');
+
+        return $query;
+    };
+
+    $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    expect($callback($this->get($authorizeUrl)))->toMatchArray(['error' => 'access_denied', 'state' => 'client-state']);
+
+    // Losing it after seeing the consent screen denies the approval too
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
+    $this->get($authorizeUrl)->assertOk();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+
+    expect($callback($this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])))
+        ->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
+        ->and(Passport::token()->newQuery()->exists())->toBeFalse();
+});
+
+it('stops accepting tokens when their user loses the MCP permission, unless the user is an admin', function (bool $admin): void {
+    Edition::set(Edition::Pro);
+    enableMcp(['route' => '/mcp', 'authorizationRoute' => '/mcp']);
+    $user = User::query()->firstOrFail();
+    $user->admin = $admin;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessMcp']);
+    Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
+    $discover = fn (): TestResponse => $this->postJson('/mcp', McpRequest::payload('server/discover'), McpRequest::headers('server/discover'));
+
+    $discover()->assertOk();
+
+    app(UserPermissions::class)->saveUserPermissions($user->id, []);
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+
+    $admin ? $discover()->assertOk() : $discover()->assertUnauthorized();
+})->with(['non-admin' => false, 'admin' => true]);
+
 it('requires the MCP scope', function (string $method): void {
     $user = User::query()->firstOrFail();
     Passport::actingAs($user, [], 'craft-mcp');
@@ -410,14 +480,14 @@ it('requires control panel access only for endpoints in the control panel', func
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, []);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessMcp']);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
     $headers = McpRequest::headers('server/discover');
 
     $response = $this->json($method, "/$path", McpRequest::payload('server/discover'), $headers);
     $cp ? $response->assertForbidden() : $response->assertStatus($method === 'POST' ? 200 : 400);
 
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     Route::getRoutes()->getByName('craft.mcp.server')->flushController();
 
     $this->json($method, "/$path", McpRequest::payload('server/discover'), $headers)->assertStatus($method === 'POST' ? 200 : 400);
@@ -428,7 +498,7 @@ it('grants the access level chosen on the consent screen', function (bool $admin
     $user = User::query()->firstOrFail();
     $user->admin = $admin;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
 
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     $parameters = mcpAuthorizationParameters($clientId);

@@ -18,6 +18,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
@@ -199,6 +200,28 @@ it('returns download responses for each supported formattable format', function 
     'xml' => ['xml', 'application/xml', Expanded::class],
     'yaml' => ['yaml', 'application/x-yaml', Raw::class],
 ]);
+
+it('exports no elements as a valid xlsx workbook and an empty csv file', function () {
+    $payload = [
+        'type' => Raw::class,
+        'criteria' => ['id' => [999999], 'status' => null],
+    ];
+
+    $xlsx = ($this->export)([...$payload, 'format' => 'xlsx'])->assertOk()->getContent();
+    $path = tempnam(sys_get_temp_dir(), 'export');
+    file_put_contents($path, $xlsx);
+
+    try {
+        $spreadsheet = (new XlsxReader)->load($path);
+    } finally {
+        unlink($path);
+    }
+
+    expect($spreadsheet->getSheetCount())->toBe(1)
+        ->and($spreadsheet->getActiveSheet()->getHighestDataRow())->toBe(1)
+        ->and($spreadsheet->getActiveSheet()->getCell('A1')->getValue())->toBeNull()
+        ->and(($this->export)([...$payload, 'format' => 'csv'])->assertOk()->getContent())->toBe('');
+});
 
 it('uses the entry root tag for xml exports', function () {
     EntryModel::factory()->createElement(['title' => 'Export me']);

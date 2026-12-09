@@ -18,7 +18,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class PasskeySetupAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\PasskeySetupAsset::class);
     }

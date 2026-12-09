@@ -730,7 +730,7 @@
           @back="showScreen('sources')"
         >
           <div ref="settingsPane">
-            <template v-for="source in sources" :key="source.key">
+            <template v-for="source in sources" :key="source.key ?? undefined">
               <div
                 v-if="source.mounted && source.ui && source.key"
                 v-show="source.key === selectedKey"

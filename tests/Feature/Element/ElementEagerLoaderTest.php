@@ -224,6 +224,45 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ->and($duration)->toBeLessThanOrEqual(300);
 });
 
+it('eager loads nested with criteria as nested plans', function (array|string $nestedWith) {
+    $loader = app(ElementEagerLoader::class);
+    $source = new TestElementEagerLoaderSourceElement(['id' => 1, 'siteId' => 1]);
+
+    TestElementEagerLoaderSourceElement::setTestEagerLoadingMap('related', [
+        'elementType' => TestElementEagerLoaderTargetElement::class,
+        'map' => [
+            ['source' => 1, 'target' => 201],
+        ],
+    ]);
+
+    TestElementEagerLoaderTargetElement::setTestEagerLoadingMap('child', [
+        'elementType' => TestElementEagerLoaderNestedTargetElement::class,
+        'map' => [
+            ['source' => 201, 'target' => 401],
+        ],
+    ]);
+
+    TestElementEagerLoaderQuery::setRows(TestElementEagerLoaderTargetElement::class, [
+        ['id' => 201, 'siteId' => 1],
+    ]);
+
+    TestElementEagerLoaderQuery::setRows(TestElementEagerLoaderNestedTargetElement::class, [
+        ['id' => 401, 'siteId' => 1],
+    ]);
+
+    $loader->eagerLoadElements(TestElementEagerLoaderSourceElement::class, [$source], [
+        ['related', ['limit' => 5, 'with' => $nestedWith]],
+    ]);
+
+    $related = $source->getEagerLoadedElements('related');
+
+    expect($related?->pluck('id')->all())->toBe([201])
+        ->and($related?->first()?->getEagerLoadedElements('child')?->pluck('id')->all())->toBe([401]);
+})->with([
+    'array' => [['child']],
+    'string' => ['child'],
+]);
+
 it('skips plans when their filter removes every source element and when maps resolve to null', function () {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
