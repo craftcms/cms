@@ -291,7 +291,7 @@ it('downloads the file a slideout save sends back', async () => {
     instance: {containerId: 'slideout-1'},
     close: vi.fn(),
     reload: vi.fn().mockResolvedValue(undefined),
-    saved: vi.fn(() => false),
+    saved: vi.fn(() => true),
   } as any);
   app.mount(container);
   await nextTick();
