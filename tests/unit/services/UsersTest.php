@@ -391,7 +391,7 @@ class UsersTest extends TestCase
         self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
         self::assertSame('Your account has been locked', $email->getSubject());
         $body = $email->getSymfonyEmail()->getTextBody();
-        self::assertStringContainsString('Otherwise, you can try logging in again in 5 minutes.', $body);
+        self::assertStringContainsString('You can try signing in again in 5 minutes. To sign in immediately, reset your password', $body);
         self::assertStringContainsString('setpassword?code=', urldecode($body));
 
         // Further invalid logins while locked don't send another one
@@ -410,7 +410,7 @@ class UsersTest extends TestCase
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
         self::assertStringContainsString(
-            'Otherwise, an administrator will need to unlock it for you.',
+            'To sign in again, reset your password',
             $email->getSymfonyEmail()->getTextBody(),
         );
     }
