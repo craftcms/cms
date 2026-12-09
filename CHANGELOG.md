@@ -60,6 +60,7 @@
 - Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
 - Fixed a bug where users’ “Copy password reset URL…” action opened a dialog titled “Copy the activation URL”. ([#21613](https://github.com/craftcms/cms/pull/21613))
 - Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21611](https://github.com/craftcms/cms/pull/21611))
+- Fixed a bug where restoring entries or categories that were deleted along with their descendants could put them at the wrong level in their structure. ([#21615](https://github.com/craftcms/cms/pull/21615))
 
 ## 5.12.5 - 2026-12-01
 
