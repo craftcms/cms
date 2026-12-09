@@ -13,10 +13,12 @@ use craft\controllers\UsersController;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\errors\ImageException;
+use craft\helpers\Db;
 use craft\mail\Message;
 use craft\models\UserGroup;
 use craft\records\User as UserRecord;
 use craft\test\TestCase;
+use DateTime;
 use UnitTester;
 use yii\web\Response;
 
@@ -36,6 +38,7 @@ class UsersControllerTest extends TestCase
     private bool $originalDeferPassword;
     private bool $originalAutoLogin;
     private bool $originalRequireUserAgentAndIp;
+    private mixed $originalCooldownDuration;
     private ?string $originalRequestMethod = null;
 
     /**
@@ -320,6 +323,34 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    public function testSetPasswordUnlocksLockedUser(): void
+    {
+        // Even when locked users would otherwise need an admin to unlock them
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $user = $this->createInactiveUser(['active' => true]);
+        $record = UserRecord::findOne($user->id);
+        $record->locked = true;
+        $record->lockoutDate = Db::prepareDateForDb(new DateTime());
+        $record->save();
+        $code = Craft::$app->getUsers()->setVerificationCodeOnUser($user);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'code' => $code,
+            'id' => $user->uid,
+            'newPassword' => 'SuperSecret123!',
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+        $response = (new UsersController('users', Craft::$app))->actionSetPassword();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        $record = UserRecord::findOne($user->id);
+        self::assertFalse((bool)$record->locked);
+        self::assertNull($record->lockoutDate);
+    }
+
     private function createInactiveUser(array $attributes = []): User
     {
         $user = new User(array_merge([
@@ -379,6 +410,7 @@ class UsersControllerTest extends TestCase
         $this->originalDeferPassword = $generalConfig->deferPublicRegistrationPassword;
         $this->originalAutoLogin = $generalConfig->autoLoginAfterAccountActivation;
         $this->originalRequireUserAgentAndIp = $generalConfig->requireUserAgentAndIpForSession;
+        $this->originalCooldownDuration = $generalConfig->cooldownDuration;
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
     }
 
@@ -400,6 +432,7 @@ class UsersControllerTest extends TestCase
         $generalConfig->deferPublicRegistrationPassword = $this->originalDeferPassword;
         $generalConfig->autoLoginAfterAccountActivation = $this->originalAutoLogin;
         $generalConfig->requireUserAgentAndIpForSession = $this->originalRequireUserAgentAndIp;
+        $generalConfig->cooldownDuration = $this->originalCooldownDuration;
 
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);

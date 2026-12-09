@@ -905,6 +905,16 @@ class UsersController extends Controller
             ]);
         }
 
+        // Resetting their password via a verification code proves they own the account,
+        // and invalidates whatever password someone was guessing
+        if ($user->locked) {
+            try {
+                Craft::$app->getUsers()->unlockUser($user);
+            } catch (InvalidElementException) {
+                // An event handler kept them locked
+            }
+        }
+
         // If they're pending, try to activate them, and maybe treat this as an activation request
         if ($user->getStatus() === User::STATUS_PENDING) {
             try {
