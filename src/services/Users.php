@@ -517,7 +517,7 @@ class Users extends Component
 
         return Craft::$app->getMailer()
             ->composeFromKey('account_locked', [
-                'link' => $url !== null ? Template::raw($url) : null,
+                'resetPasswordUrl' => $url !== null ? Template::raw($url) : null,
                 'cooldownDuration' => $cooldownDuration ? DateTimeHelper::humanDuration($cooldownDuration) : null,
             ])
             ->setTo($user)
