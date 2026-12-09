@@ -204,6 +204,26 @@ it('leaves the selected site off the control panel URL', function () {
     expect($cpUrl)->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger);
 });
 
+it('only sends the control panel URL to an HTTPS Craft API endpoint', function (string $endpoint, bool $sent) {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+    $property = new ReflectionProperty(Api::class, 'craftApiEndpoint');
+    $originalEndpoint = Api::craftApiEndpoint();
+    $property->setValue(null, $endpoint);
+
+    try {
+        $headers = $this->api->headers();
+    } finally {
+        $property->setValue(null, $originalEndpoint);
+    }
+
+    expect($headers)->toHaveKey('X-Craft-System-Uid')
+        ->and(isset($headers['X-Craft-Cp-Url']))->toBe($sent);
+})->with([
+    'https' => ['https://api.craftcms.com/v1', true],
+    'uppercase scheme' => ['HTTPS://api.craftcms.com/v1', true],
+    'http' => ['http://api.craftcms.test/v1', false],
+]);
+
 it('sends the control panel host on console requests when baseCpUrl is set', function () {
     $property = new ReflectionProperty(app(), 'isRunningInConsole');
     $runningInConsole = $property->getValue(app());

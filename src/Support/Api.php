@@ -238,7 +238,7 @@ class Api
         }
 
         // The control panel URL contains the cpTrigger, so only send it over HTTPS
-        if (str_starts_with(self::craftApiEndpoint(), 'https://')) {
+        if (str_starts_with(strtolower(self::craftApiEndpoint()), 'https://')) {
             try {
                 // Leave off the selected site, so the URL doesn't change from one request to the next
                 $cpUrl = Url::removeParam(Url::cpUrl(), 'site');
