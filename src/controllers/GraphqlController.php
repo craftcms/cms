@@ -8,6 +8,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\elements\User;
 use craft\errors\GqlException;
 use craft\errors\MissingComponentException;
 use craft\helpers\App;
@@ -292,6 +293,11 @@ class GraphqlController extends Controller
             return $gqlService->getSchemaForUser(static::currentUser(), in_array(GqlService::SCOPE_WRITE, $this->_oauthScopes, true));
         }
 
+        // First-party front ends listed in the statefulDomains config setting authenticate with the session instead
+        if (($user = $this->_statefulUser()) !== null) {
+            return $gqlService->getSchemaForUser($user);
+        }
+
         $token = $this->_token($gqlService);
 
         // If we couldn't find a token, then return the active schema if there is one, otherwise bail
@@ -342,6 +348,43 @@ class GraphqlController extends Controller
         // Set the user as the identity for the request, so permission checks and element queries apply to them
         $session->setIdentity($user);
         $this->_oauthScopes = $scopes;
+    }
+
+    /**
+     * Returns the signed-in user, if the request comes from a first-party front end listed in the statefulDomains
+     * config setting and should run as them.
+     *
+     * Like any other session request from another origin, it must be a `POST` request with a valid CSRF token.
+     * Requests with a GraphQL or OAuth token use that instead, and users without permission to use the GraphQL API
+     * get the public schema.
+     *
+     * @throws BadRequestHttpException if the CSRF token is missing or invalid
+     */
+    private function _statefulUser(): ?User
+    {
+        $headers = $this->request->getHeaders();
+        if (
+            !$this->request->getIsPost() ||
+            $headers->has('x-craft-gql-token') ||
+            $this->request->getBearerToken() !== null ||
+            !$this->request->getIsFromStatefulDomain()
+        ) {
+            return null;
+        }
+
+        $user = static::currentUser();
+        if (!$user?->can('accessGraphql')) {
+            return null;
+        }
+
+        if (!$this->request->validateCsrfToken()) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
+        }
+
+        // The results are the user’s own, so keep them out of shared caches
+        $this->response->setNoCacheHeaders();
+
+        return $user;
     }
 
     private function _token(GqlService $gqlService): ?GqlToken

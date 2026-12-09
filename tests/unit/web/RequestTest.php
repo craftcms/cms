@@ -381,6 +381,20 @@ class RequestTest extends TestCase
         }
     }
 
+    #[DataProvider('getIsFromStatefulDomainDataProvider')]
+    public function testGetIsFromStatefulDomain(bool $expected, array $domains, array $headers): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $general->statefulDomains = $domains;
+        $this->request->getHeaders()->fromArray($headers);
+
+        try {
+            self::assertSame($expected, $this->request->getIsFromStatefulDomain());
+        } finally {
+            $general->statefulDomains = [];
+        }
+    }
+
     /**
      * @throws ReflectionException
      */
@@ -537,6 +551,28 @@ class RequestTest extends TestCase
             ['Mac', 'Mozilla/5.0 (iPhone; CPU iPhone OS 12_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.0 Mobile/15E148 Safari/604.1'],
             ['Windows', 'Mozilla/5.0 (Windows Phone 10.0; Android 4.2.1; Microsoft; Lumia 950) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/46.0.2486.0 Mobile Safari/537.36 Edge/13.1058'],
             ['Other', ''],
+        ];
+    }
+
+    public static function getIsFromStatefulDomainDataProvider(): array
+    {
+        return [
+            'not configured' => [false, [], ['Origin' => 'https://shop.example.com']],
+            'exact host' => [true, ['shop.example.com'], ['Origin' => 'https://shop.example.com']],
+            'case-insensitive' => [true, ['Shop.Example.com'], ['Origin' => 'https://SHOP.example.com']],
+            'scheme in config is ignored' => [true, ['https://shop.example.com/'], ['Origin' => 'http://shop.example.com']],
+            'lookalike suffix' => [false, ['example.com'], ['Origin' => 'https://evil-example.com']],
+            'lookalike prefix' => [false, ['shop.example.com'], ['Origin' => 'https://shop.example.com.evil.test']],
+            'port must match' => [false, ['localhost:3000'], ['Origin' => 'http://localhost:4000']],
+            'port matches' => [true, ['localhost:3000'], ['Origin' => 'http://localhost:3000']],
+            'port required when configured without one' => [false, ['localhost'], ['Origin' => 'http://localhost:3000']],
+            'wildcard subdomain' => [true, ['*.example.com'], ['Origin' => 'https://shop.example.com']],
+            'wildcard needs a subdomain' => [false, ['*.example.com'], ['Origin' => 'https://example.com']],
+            'dots are literal' => [false, ['shop.example.com'], ['Origin' => 'https://shopxexample.com']],
+            'referer fallback' => [true, ['shop.example.com'], ['Referer' => 'https://shop.example.com/cart?x=1']],
+            'null origin falls back to referer' => [true, ['shop.example.com'], ['Origin' => 'null', 'Referer' => 'https://shop.example.com/']],
+            'origin wins over referer' => [false, ['shop.example.com'], ['Origin' => 'https://evil.test', 'Referer' => 'https://shop.example.com/']],
+            'no headers' => [false, ['shop.example.com'], []],
         ];
     }
 

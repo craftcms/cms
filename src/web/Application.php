@@ -221,6 +221,11 @@ class Application extends \yii\web\Application
                 header_remove('X-Powered-By');
             }
 
+            // Let first-party front ends on other origins make credentialed requests
+            if (($response = $this->_processStatefulCors($request)) !== null) {
+                return $response;
+            }
+
             // Process install requests
             if (($response = $this->_processInstallRequest($request)) !== null) {
                 return $response;
@@ -544,6 +549,43 @@ class Application extends \yii\web\Application
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
      */
+    /**
+     * Sends CORS headers that allow credentials to requests from the domains listed in the
+     * <config5:statefulDomains> config setting, and answers their preflight requests.
+     */
+    private function _processStatefulCors(Request $request): ?BaseResponse
+    {
+        if (!$request->getIsSiteRequest() || !$request->getIsFromStatefulDomain()) {
+            return null;
+        }
+
+        $origin = $request->getHeaders()->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            // Same-origin requests and navigations don't need CORS headers
+            return null;
+        }
+
+        $response = $this->getResponse();
+        $headers = $response->getHeaders();
+        $headers->set('Access-Control-Allow-Origin', $origin);
+        $headers->set('Access-Control-Allow-Credentials', 'true');
+        $headers->add('Vary', 'Origin');
+
+        if (!$request->getIsOptions()) {
+            return null;
+        }
+
+        $headers->set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        $headers->set(
+            'Access-Control-Allow-Headers',
+            $request->getHeaders()->get('Access-Control-Request-Headers') ?? 'Accept, Content-Type, X-CSRF-Token',
+        );
+        $headers->set('Access-Control-Max-Age', '600');
+        $response->setStatusCode(204);
+        $response->content = '';
+        return $response;
+    }
+
     private function _processInstallRequest(Request $request): ?BaseResponse
     {
         $isCpRequest = $request->getIsCpRequest();
