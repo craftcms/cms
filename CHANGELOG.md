@@ -223,6 +223,7 @@
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-p2w5-7qfp-jgxh)
 
 ## 6.0.0-beta.3 - 2026-12-01
 
