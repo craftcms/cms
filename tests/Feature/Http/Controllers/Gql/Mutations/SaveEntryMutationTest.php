@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
 
+use function CraftCms\Cms\action_url;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     actingAs(User::findOne());
@@ -75,6 +85,32 @@ GRAPHQL)
             ],
         ]);
 });
+
+it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
+    $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'product']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'products']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    $entry = createGraphqlMutationEntry($section, $entryType, 'Product', 'product');
+    $entry->setFieldValue('price', 500);
+    Elements::saveElement($entry);
+
+    $declaration = $variables ? '($price: Money)' : '';
+    $response = postJson(action_url('graphql/api'), [
+        'query' => "mutation$declaration { save_products_product_Entry(id: {$entry->id}, price: $argument) { id } }",
+        'variables' => $variables,
+    ], ['Accept' => 'application/graphql-response+json']);
+
+    expect($response->json('errors.0.message'))->toBe($error)
+        ->and(Entry::find()->id($entry->id)->one()->getFieldValue('price')->getAmount())->toBe($stored);
+})->with([
+    'fractional literal' => ['19.99', [], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
+    'fractional variable' => ['$price', ['price' => 19.99], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
+    'whole float variable' => ['$price', ['price' => 1999.0], null, '1999'],
+]);
 
 it('saves a single entry with the single-section mutation', function () {
     $fixture = createGraphqlMutationSectionFixture(

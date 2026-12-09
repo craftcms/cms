@@ -8,6 +8,7 @@ use CraftCms\Cms\Gql\Contracts\SingularTypeInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Support\Money as MoneyHelper;
+use GraphQL\Error\Error;
 use GraphQL\Language\AST\FloatValueNode;
 use GraphQL\Language\AST\IntValueNode;
 use GraphQL\Language\AST\NullValueNode;
@@ -24,7 +25,7 @@ class Money extends ScalarType implements SingularTypeInterface
     public string $name = 'Money';
 
     #[Override]
-    public ?string $description = 'The `Money` scalar type represents a money value as a string.';
+    public ?string $description = 'The `Money` scalar type represents a money value as a string. Arguments take a whole number of the currency’s minor unit, such as cents.';
 
     public static function getType(): Money
     {
@@ -49,23 +50,45 @@ class Money extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    public function parseValue($value)
+    public function parseValue($value): ?int
     {
         if (! is_int($value) && ! is_float($value) && ! is_null($value)) {
             throw new GqlException('Money must be either a float, an integer, or null.');
         }
 
-        return $value;
+        return $value === null ? null : $this->minorUnits($value);
     }
 
-    public function parseLiteral($valueNode, ?array $variables = null): float|int|null
+    public function parseLiteral($valueNode, ?array $variables = null): ?int
     {
         return match (true) {
-            // Treat strings as floats
-            $valueNode instanceof StringValueNode, $valueNode instanceof FloatValueNode => (float) $valueNode->value,
-            $valueNode instanceof IntValueNode => (int) $valueNode->value,
+            // Treat strings as numbers
+            $valueNode instanceof StringValueNode, $valueNode instanceof FloatValueNode, $valueNode instanceof IntValueNode => $this->minorUnits($valueNode->value),
             $valueNode instanceof NullValueNode => null,
             default => throw new GqlException('Money must be either a float or an integer.'),
         };
+    }
+
+    /**
+     * Returns an amount in the currency’s minor units, rejecting fractions rather than truncating them.
+     *
+     * @throws Error if the amount isn’t a whole number that fits in an integer.
+     */
+    private function minorUnits(int|float|string $value): int
+    {
+        if (is_string($value)) {
+            $int = filter_var($value, FILTER_VALIDATE_INT);
+            $value = $int !== false ? $int : (is_numeric($value) ? (float) $value : null);
+        }
+
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if ($value === null || floor($value) !== $value || $value < PHP_INT_MIN || $value >= PHP_INT_MAX) {
+            throw new Error('Money must be a whole number of the currency’s minor unit, such as cents.');
+        }
+
+        return (int) $value;
     }
 }
