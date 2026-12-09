@@ -1127,16 +1127,9 @@ JS, [
             array_push($map, ...$missingMappingsQuery->all());
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Craft::$app->getIsMultiSite()) {
-            try {
-                $criteria['siteId'] = Craft::$app->getSites()->getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Craft::warning($exception->getMessage(), __METHOD__);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = ['structureelements.lft' => SORT_ASC];

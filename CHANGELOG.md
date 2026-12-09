@@ -61,6 +61,7 @@
 - Fixed a bug where users’ “Copy password reset URL…” action opened a dialog titled “Copy the activation URL”. ([#21613](https://github.com/craftcms/cms/pull/21613))
 - Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21611](https://github.com/craftcms/cms/pull/21611))
 - Fixed a bug where restoring entries or categories that were deleted along with their descendants could put them at the wrong level in their structure. ([#21615](https://github.com/craftcms/cms/pull/21615))
+- Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21626](https://github.com/craftcms/cms/pull/21626))
 
 ## 5.12.5 - 2026-12-01
 
