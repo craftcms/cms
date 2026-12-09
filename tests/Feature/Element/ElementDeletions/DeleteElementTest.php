@@ -430,6 +430,35 @@ it('invalidates the caches of every deleted element after the commit when an Ele
         ->and(app(ElementCaches::class)->hasPendingInvalidations(["element::$first->id", "element::$second->id"]))->toBeFalse();
 });
 
+it('keeps the structure lock through later moves until the outer transaction commits', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1, $child2],
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    $lockAvailable = function () use ($structure): bool {
+        $contender = Cache::lock('structure:'.$structure->id, 30);
+        $acquired = $contender->get();
+
+        if ($acquired) {
+            $contender->release();
+        }
+
+        return $acquired;
+    };
+
+    DB::beginTransaction();
+
+    expect($this->deletions->deleteElement($grandChild))->toBeTrue()
+        ->and(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue()
+        ->and($lockAvailable())->toBeFalse();
+
+    DB::commit();
+
+    expect($lockAvailable())->toBeTrue();
+});
+
 it('releases the structure lock when an ElementCachesInvalidated listener throws after the commit', function () {
     [
         'structure' => $structure,

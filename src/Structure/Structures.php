@@ -48,11 +48,11 @@ class Structures
     private array $locks = [];
 
     /**
-     * The transaction level each lock held until the end of a transaction was taken at.
+     * The structures whose locks are held until the end of a transaction.
      *
-     * @var array<int, int>
+     * @var array<int, true>
      */
-    private array $transactionLockLevels = [];
+    private array $transactionLocks = [];
 
     public function __construct(
         private readonly ElementCaches $elementCaches,
@@ -560,7 +560,7 @@ class Structures
         }
 
         $lock = $this->locks[$structureId];
-        $this->transactionLockLevels[$structureId] = DB::transactionLevel();
+        $this->transactionLocks[$structureId] = true;
 
         try {
             return $callback();
@@ -586,10 +586,12 @@ class Structures
     {
         if (isset($this->locks[$structureId])) {
             // A transaction-scoped lock outlives its transaction when an earlier after-commit callback throws,
-            // as Laravel then skips the rest, so release it once the transaction it was taken in has ended.
-            $level = $this->transactionLockLevels[$structureId] ?? null;
-
-            if ($level === null || DB::transactionLevel() >= $level) {
+            // as Laravel then skips the rest. Release it once no transaction whose commit would run its release is
+            // still open, which is when Laravel would have run after-commit callbacks.
+            if (
+                ! isset($this->transactionLocks[$structureId]) ||
+                ! app('db.transactions')->afterCommitCallbacksShouldBeExecuted(DB::transactionLevel())
+            ) {
                 return false;
             }
 
@@ -610,6 +612,6 @@ class Structures
         }
 
         $this->locks[$structureId]->release();
-        unset($this->locks[$structureId], $this->transactionLockLevels[$structureId]);
+        unset($this->locks[$structureId], $this->transactionLocks[$structureId]);
     }
 }
