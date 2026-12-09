@@ -263,7 +263,7 @@ class ElementQueryConditionBuilder extends Component
             $query->$param($arguments[$param]);
             unset($arguments[$param]);
             $predicates = array_map(
-                fn (mixed $predicate) => QueryParam::parse($predicate),
+                QueryParam::parse(...),
                 array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate) => $predicate !== null),
             );
             unset($conditions[$idParam]);
