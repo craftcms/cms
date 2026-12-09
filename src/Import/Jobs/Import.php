@@ -124,6 +124,10 @@ class Import extends Job
                 'errors' => $e->errors(),
             ]);
 
+            // fail the job, so its step is marked as failed rather than finishing with no items
+            $this->importRuns()->recordStepError($this->runId, $this->stepUid, $e->getMessage());
+            $this->fail($e);
+
             return;
         }
 

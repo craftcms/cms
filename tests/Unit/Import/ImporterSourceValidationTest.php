@@ -45,9 +45,9 @@ it('rejects an invalid local file', function (?string $file, string $message) {
 })->with([
     'empty' => [null, 'Source must be provided.'],
     'absolute path' => ['/etc/passwd', 'File paths must be relative to the project root or start with an alias.'],
-    'missing file' => ['tests/Fixtures/Import/missing.csv', 'does not exist.'],
+    'missing file' => ['tests/Fixtures/Import/missing.csv', 'File “missing.csv” does not exist.'],
     'directory' => ['tests/Fixtures/Import', 'does not exist.'],
-    'dotfile' => ['tests/Fixtures/Import/.hidden.csv', 'is not permitted.'],
+    'dotfile' => ['tests/Fixtures/Import/.hidden.csv', 'Access to this file (.hidden.csv) is not permitted.'],
     'unsupported type' => ['tests/Fixtures/Import/unsupported.md', 'Only files of these types are allowed'],
     'contents not matching the extension' => ['tests/Fixtures/Import/json-content.csv', 'don’t match its type (csv).'],
     'stream wrapper' => ['data:text/plain,a', 'Access to this file (data:text/plain,a) is not permitted.'],

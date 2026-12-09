@@ -591,15 +591,16 @@ abstract class BaseImporter
         }
 
         // reject any other scheme (e.g. data:, glob://, phar://) so PHP's stream wrappers can't be used
+        // a local file is named without its directory, so the messages don't reveal the server's paths
         if (Url::isAbsoluteUrl($sourcePath) || ! self::isFilepathAllowed($sourcePath)) {
             return t('Access to this file ({sourcePath}) is not permitted.', [
-                'sourcePath' => $sourcePath,
+                'sourcePath' => Url::isAbsoluteUrl($sourcePath) ? $sourcePath : basename($sourcePath),
             ]);
         }
 
         if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
             return t('File “{sourcePath}” does not exist.', [
-                'sourcePath' => $sourcePath,
+                'sourcePath' => basename($sourcePath),
             ]);
         }
 

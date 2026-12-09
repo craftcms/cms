@@ -81,7 +81,9 @@
           {count: step.counts.failed}
         );
       case 'failed':
-        return t('This step stopped before it finished.');
+        return step.error
+          ? t('This step couldn’t run: {reason}', {reason: step.error})
+          : t('This step stopped before it finished.');
     }
 
     return '';
@@ -213,5 +215,7 @@
     padding-block: var(--c-spacing-sm) calc(var(--c-spacing-sm) + 2px);
     padding-inline: var(--c-spacing-md);
     color: var(--_status-color, inherit);
+    /* a step's error can name a long file path */
+    overflow-wrap: anywhere;
   }
 </style>

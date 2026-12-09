@@ -8,10 +8,12 @@ use CraftCms\Cms\Activity\EventTypes\ElementUpdated;
 use CraftCms\Cms\Activity\EventTypes\ImportPlanRan;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Import\Data\ImportPlan as ImportPlanData;
+use CraftCms\Cms\Import\Enums\ImportRunStatus;
 use CraftCms\Cms\Import\Events\ItemImporting;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Import\ImportPlans;
 use CraftCms\Cms\Import\ImportRunOperation;
+use CraftCms\Cms\Import\ImportRuns;
 use CraftCms\Cms\Import\Jobs\ImportPipeline;
 use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\SystemMessage\Import\SystemMessageImporter;
@@ -112,6 +114,21 @@ it('makes what a run records part of the run, and only what it changes the impor
         ->and(array_map(fn (ActivityEvent $event) => $event->snapshots['origin'], $changes))->each->toBe('Import')
         ->and($after->operationId)->toBeNull()
         ->and($after->snapshots)->not->toHaveKeys(['origin', 'operation']);
+});
+
+it('fails a synchronous run whose step can’t run, recording why', function () {
+    config(['queue.batching.database' => config('database.default')]);
+    $this->importPlan->steps[0]->source('tests/Fixtures/Import/missing.json');
+
+    expect(app(Import::class)->dispatchImport($this->importPlan, 'sync'))->toBeTrue();
+
+    $run = app(ImportRuns::class)->latest($this->importPlan);
+    $step = array_first($run->steps);
+
+    expect($run->status)->toBe(ImportRunStatus::Failed)
+        ->and($step['status'])->toBe('failed')
+        ->and($step['error'])->toBeString()->not->toBeEmpty()
+        ->and(app(Import::class)->isRunning($this->importPlan))->toBeFalse();
 });
 
 it('fails a --sync run when an item couldn’t be imported', function () {

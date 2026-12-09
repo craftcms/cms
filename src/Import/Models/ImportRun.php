@@ -40,6 +40,7 @@ use Override;
  *     source: array{name: string|null, size: int|null},
  *     counts: array{created: int, updated: int, unchanged: int, skipped: int, failed: int},
  *     failures: list<Failure>,
+ *     error?: string,
  * }
  * @phpstan-type Failure array{
  *     item: int,

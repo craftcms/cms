@@ -79,6 +79,8 @@ export interface StepRunState {
   source: {name: string | null; size: number | null};
   /** How many items came to each outcome. */
   counts: Record<ItemOutcome, number>;
+  /** Why it couldn't run, such as its source failing validation. */
+  error?: string | null;
   /** Its first failed items; the rest are only counted. Left out where only the status is needed. */
   failures?: RunFailure[];
 }

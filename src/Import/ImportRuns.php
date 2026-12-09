@@ -213,6 +213,18 @@ class ImportRuns
     }
 
     /**
+     * Records why one of a run's steps couldn't run, such as its source failing validation.
+     */
+    public function recordStepError(string $runId, string $stepUid, string $message): void
+    {
+        $this->updateStep($runId, $stepUid, function (array $step) use ($message): array {
+            $step['error'] = $message;
+
+            return $step;
+        });
+    }
+
+    /**
      * Records that one of a run's steps has finished: failed if any of its jobs did, or finished with errors if any of its items did.
      */
     public function stepFinished(string $runId, string $stepUid, bool $jobsFailed): void
@@ -284,6 +296,7 @@ class ImportRuns
                 'total' => $step['total'],
                 'source' => $step['source'],
                 'counts' => $step['counts'],
+                'error' => $step['error'] ?? null,
                 ...($withFailures ? ['failures' => $step['failures']] : []),
             ], $steps),
         ];
