@@ -271,6 +271,36 @@ it('limits a custom source’s field layouts to the ones its section or entry ty
     'entry type rule' => TypeConditionRule::class,
 ]);
 
+it('limits a custom source’s field layouts to the ones all of its section and entry type rules allow', function (bool $typeRule) {
+    $includedType = EntryType::factory()->withFieldLayout()->create();
+    $excludedType = EntryType::factory()->withFieldLayout()->create();
+    $otherType = EntryType::factory()->withFieldLayout()->create();
+    $includedSection = Section::factory()->withEntryTypes($includedType, $excludedType)->create();
+    $otherSection = Section::factory()->withEntryTypes($otherType)->create();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->addConditionRule($condition->createConditionRule([
+        'class' => SectionConditionRule::class,
+        'values' => [$includedSection->uid],
+    ]));
+    $condition->addConditionRule($condition->createConditionRule($typeRule ? [
+        'class' => TypeConditionRule::class,
+        'values' => [$includedType->uid, $otherType->uid],
+    ] : [
+        'class' => SectionConditionRule::class,
+        'values' => [$includedSection->uid, $otherSection->uid],
+    ]));
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:limited', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:limited')->pluck('id')->sort()->values()->all())
+        ->toBe($typeRule ? [$includedType->fieldLayoutId] : [$includedType->fieldLayoutId, $excludedType->fieldLayoutId]);
+})->with([
+    'section and entry type rules' => true,
+    'two section rules' => false,
+]);
+
 it('offers named generated fields as table columns', function () {
     $layout = FieldLayout::createFromConfig(['type' => Entry::class])->generatedFields([
         ['uid' => 'generated-named', 'name' => 'Status label', 'handle' => 'statusLabel', 'template' => '{title|upper}'],
