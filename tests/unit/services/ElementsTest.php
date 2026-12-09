@@ -794,8 +794,14 @@ class ElementsTest extends TestCase
                 $ids[$slug] = $parentId = $entry->id;
             }
 
+            // Archived entries can be deleted too, and must still remember their parent
+            $child = Entry::find()->id($ids['child'])->status(null)->one();
+            $child->archived = true;
+            self::assertTrue($this->elements->saveElement($child));
+
             // Load the entries before deleting any of them, as the Delete action does
-            $entries = Entry::find()->id($ids)->status(null)->indexBy('id')->all();
+            $entries = Entry::find()->id($ids)->status(null)->indexBy('id')->all() +
+                Entry::find()->id($ids['child'])->status(null)->archived()->indexBy('id')->all();
 
             self::assertTrue($this->elements->deleteElement($entries[$ids['grandchild']]));
             self::assertTrue($this->elements->deleteElement($entries[$ids['child']]));

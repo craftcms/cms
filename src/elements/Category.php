@@ -973,13 +973,24 @@ class Category extends Element
         ];
 
         if ($this->structureId) {
-            // Remember the parent ID, in case the category needs to be restored later.
-            // Pass the ID so its current position is used, as it may have changed since it was loaded
-            // (e.g. if its descendants were just deleted).
-            $parentId = static::find()
-                ->structureId($this->structureId)
-                ->ancestorOf($this->id)
-                ->siteId($this->siteId)
+            // Use the category’s current position, which changes if its descendants were deleted first
+            $position = (new Query())
+                ->select(['lft', 'rgt', 'level', 'root'])
+                ->from([Table::STRUCTUREELEMENTS])
+                ->where([
+                    'structureId' => $this->structureId,
+                    'elementId' => $this->id,
+                ])
+                ->one();
+            if ($position) {
+                $this->lft = (int)$position['lft'];
+                $this->rgt = (int)$position['rgt'];
+                $this->level = (int)$position['level'];
+                $this->root = (int)$position['root'];
+            }
+
+            // Remember the parent ID, in case the category needs to be restored later
+            $parentId = $this->ancestors()
                 ->ancestorDist(1)
                 ->status(null)
                 ->select(['elements.id'])
