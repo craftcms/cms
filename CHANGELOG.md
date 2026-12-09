@@ -58,6 +58,7 @@
 - Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
+- Added `CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface`. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where cached GraphQL results that queried releases, including drafts’ `release` field, weren’t updated when releases changed. ([#21622](https://github.com/craftcms/cms/pull/21622))
 - Fixed a bug where updating an address via a GraphQL mutation cleared the attributes it left out. ([#21605](https://github.com/craftcms/cms/pull/21605))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
@@ -261,6 +262,8 @@
 - Fixed a bug where element cards whose only action was “Edit” had an empty action menu. ([#21619](https://github.com/craftcms/cms/pull/21619))
 - Fixed a bug where the “Copy password reset URL…” action in user chip and card menus opened a dialog titled “Copy the activation URL”. ([#21619](https://github.com/craftcms/cms/pull/21619))
 - Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21616](https://github.com/craftcms/cms/pull/21616))
+- Fixed a bug where element indexes’ Ancestors and Drafts columns were empty in structure view. ([#21617](https://github.com/craftcms/cms/pull/21617))
+- Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields. ([#21617](https://github.com/craftcms/cms/pull/21617))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
