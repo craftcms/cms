@@ -17,9 +17,14 @@ beforeEach(() => {
 });
 
 const settle = async (element: CraftCheckboxSelect) => {
-  await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
+  do {
+    await element.updateComplete;
+  } while (element.isUpdatePending);
+  await Promise.all(
+    [...element.querySelectorAll('craft-checkbox')].map(
+      (checkbox) => checkbox.updateComplete
+    )
+  );
 };
 
 async function create(

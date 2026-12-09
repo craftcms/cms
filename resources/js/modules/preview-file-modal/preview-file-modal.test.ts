@@ -8,6 +8,7 @@ import {
   type MockInstance,
 } from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {PreviewFileModal} from './preview-file-modal';
 
 const messages = vi.hoisted(() => ({
@@ -34,14 +35,10 @@ function footerItems(dialog: HTMLElement): HTMLElement[] {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
   // Text previews load the syntax highlighter before they finish.
   await vi.dynamicImportSettled();
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
 }
 
 /** Makes preview content report more height than fits, as a long file's does. */

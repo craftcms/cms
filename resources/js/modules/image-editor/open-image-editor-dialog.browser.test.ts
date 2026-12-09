@@ -100,12 +100,13 @@ function requestEditorClose(): void {
 it('settles `closed` once the editor has closed', async () => {
   const settled = vi.fn();
   void closed.then(settled);
-  await new Promise((resolve) => setTimeout(resolve));
+  await editorDialog().updateComplete;
   expect(settled).not.toHaveBeenCalled();
 
   document.querySelector<CraftDialog>('.image-editor-dialog')!.open = false;
 
-  await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+  await closed;
+  expect(settled).toHaveBeenCalled();
   expect(document.querySelector('.image-editor-dialog')).toBeNull();
 });
 
@@ -139,7 +140,7 @@ it('keeps the editor open when one of its tooltips hides', async () => {
   await vi.waitFor(() => expect(tooltip.open).toBe(true));
   tooltip.open = false;
   await hidden;
-  await new Promise((resolve) => setTimeout(resolve));
+  await editorDialog().updateComplete;
 
   expect(openDialogLabels()).toEqual(['Edit Image']);
   expect(nativeConfirm).not.toHaveBeenCalled();

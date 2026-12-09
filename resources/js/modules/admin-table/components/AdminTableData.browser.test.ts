@@ -74,6 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   teardown?.();
+  vi.useRealTimers();
   ConfigService.resetInstance();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
@@ -904,6 +905,7 @@ it('loads the requested page and returns to page one when the page size changes'
 });
 
 it('renders the initial server page and updates it through Inertia without echoing restored state', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   vi.stubGlobal('Craft', {systemUid: 'admin-table-test'});
   ConfigService.getInstance().initialize({pageTrigger: 'p'});
   const originalPageUrl =
@@ -945,6 +947,7 @@ it('renders the initial server page and updates it through Inertia without echoi
     void visit.onSuccess().then(() => visit.onFinish());
   });
   await setControl(host, 'craft-input-search[name=search]', 'Filtered');
+  await vi.runOnlyPendingTimersAsync();
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Filtered']));
 
   expect(get).toHaveBeenCalledExactlyOnceWith(
@@ -983,7 +986,7 @@ it('renders the initial server page and updates it through Inertia without echoi
       'craft-input-search[name=search]'
     )?.value
   ).toBe('Article');
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  await vi.runOnlyPendingTimersAsync();
   expect(get).toHaveBeenCalledTimes(1);
 });
 

@@ -1,7 +1,7 @@
 import '../../../../css/cp.css';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {page} from 'vite-plus/test/browser/context';
-import {createApp, h, type App} from 'vue';
+import {createApp, h, nextTick, type App} from 'vue';
 import NestedElementsCreateButton from './NestedElementsCreateButton.vue';
 
 let app: App | undefined;
@@ -29,7 +29,7 @@ it('switches to the menu once a hidden tab shows buttons that do not fit', async
       }),
   });
   app.mount(container);
-  await new Promise(requestAnimationFrame);
+  await nextTick();
   expect(container.querySelector('[data-ui-matrix-add]')).not.toBeNull();
 
   container.hidden = false;
