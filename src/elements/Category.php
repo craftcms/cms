@@ -973,8 +973,13 @@ class Category extends Element
         ];
 
         if ($this->structureId) {
-            // Remember the parent ID, in case the category needs to be restored later
-            $parentId = $this->ancestors()
+            // Remember the parent ID, in case the category needs to be restored later.
+            // Pass the ID so its current position is used, as it may have changed since it was loaded
+            // (e.g. if its descendants were just deleted).
+            $parentId = static::find()
+                ->structureId($this->structureId)
+                ->ancestorOf($this->id)
+                ->siteId($this->siteId)
                 ->ancestorDist(1)
                 ->status(null)
                 ->select(['elements.id'])

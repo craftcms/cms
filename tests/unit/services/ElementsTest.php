@@ -764,6 +764,52 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testDeleteRemembersParentAfterDescendantsAreDeleted(): void
+    {
+        $section = new Section([
+            'name' => 'Delete Parent Test Pages',
+            'handle' => 'deleteParentTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => false,
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $ids = [];
+            $parentId = null;
+            foreach (['parent', 'child', 'grandchild'] as $slug) {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $ids[$slug] = $parentId = $entry->id;
+            }
+
+            // Load the entries before deleting any of them, as the Delete action does
+            $entries = Entry::find()->id($ids)->status(null)->indexBy('id')->all();
+
+            self::assertTrue($this->elements->deleteElement($entries[$ids['grandchild']]));
+            self::assertTrue($this->elements->deleteElement($entries[$ids['child']]));
+
+            self::assertSame($ids['parent'], (int)(new Query())
+                ->select(['parentId'])
+                ->from(Table::ENTRIES)
+                ->where(['id' => $ids['child']])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testDeleteUpdatesUrisOfStructureChildrenInEverySite(): void
     {
         // Make sure the sites fixture is accounted for
