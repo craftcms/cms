@@ -103,13 +103,15 @@ export default class CraftTab extends LitElement {
     return html`<slot name="prefix" class="tab__prefix"></slot
       ><span class="tab__label" data-text="${this.textContent?.trim() ?? ''}"
         ><span class="tab__text"><slot></slot></span></span
-      >${this.hasErrors
-        ? html`<craft-icon
-            class="tab__error"
-            name="triangle-exclamation"
-            label=${t('Errors')}
-          ></craft-icon>`
-        : nothing}<slot name="suffix" class="tab__suffix"></slot>`;
+      >${
+        this.hasErrors
+          ? html`<craft-icon
+              class="tab__error"
+              name="triangle-exclamation"
+              label=${t('Errors')}
+            ></craft-icon>`
+          : nothing
+      }<slot name="suffix" class="tab__suffix"></slot>`;
   }
 }
 

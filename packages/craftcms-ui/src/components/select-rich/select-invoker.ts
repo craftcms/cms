@@ -36,12 +36,14 @@ export default class CraftSelectInvoker extends LitElement {
     return html`<div id="content-wrapper">
         <span class="value"><slot></slot></span><slot name="badge"></slot>
       </div>
-      ${this.singleOption || this.plain
-        ? ''
-        : html`<craft-icon
-            class="indicator"
-            name="chevron-down"
-          ></craft-icon>`}`;
+      ${
+        this.singleOption || this.plain
+          ? ''
+          : html`<craft-icon
+              class="indicator"
+              name="chevron-down"
+            ></craft-icon>`
+      }`;
   }
 }
 
