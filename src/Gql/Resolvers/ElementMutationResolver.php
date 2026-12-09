@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Gql\Resolvers;
 
 use CraftCms\Cms\Element\Attributes\ElementProperty;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Enums\ElementPropertyType;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -182,49 +181,9 @@ abstract class ElementMutationResolver extends MutationResolver
             throw new InvalidArgumentException("Invalid action: $action");
         }
 
-        // Tags aren't available to authenticated requests, and anyone can save them,
-        // so they can't authorize changes to their nested elements, at any depth
-        if ($this->hasTagOwner($element)) {
-            throw new Error('Unable to perform the action.');
-        }
-
         if (! Gate::forUser($user)->allows($action, $element)) {
             throw new Error('Unable to perform the action.');
         }
-    }
-
-    /**
-     * Returns whether a nested element's owners, at any depth, include a tag.
-     */
-    private function hasTagOwner(ElementInterface $element): bool
-    {
-        $checked = [];
-        $queue = [$element];
-
-        while ($element = array_shift($queue)) {
-            if (! $element instanceof NestedElementInterface) {
-                continue;
-            }
-
-            foreach ([$element->getOwner(), $element->getPrimaryOwner(), ...$element->getOwners(['revisions' => false])] as $owner) {
-                if (! $owner) {
-                    continue;
-                }
-
-                // Tags are defined by the Yii 2 adapter, so compare the class name without loading it
-                if (is_a($owner, 'craft\\elements\\Tag')) {
-                    return true;
-                }
-
-                $key = $owner->id ? "id:$owner->id" : 'object:'.spl_object_id($owner);
-                if (! isset($checked[$key])) {
-                    $checked[$key] = true;
-                    $queue[] = $owner;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**

@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
-use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Events\ElementPopulated;
 use CraftCms\Cms\Gql\Events\ElementPopulating;
 use CraftCms\Cms\Gql\Gql;
@@ -19,14 +16,12 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
-use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
 
@@ -47,11 +42,6 @@ function createConcreteElementMutationResolver(array $resolutionData = [], array
         public function publicSaveElement($element)
         {
             return $this->saveElement($element);
-        }
-
-        public function publicRequireUserAuthorization($element, string $action): void
-        {
-            $this->requireUserAuthorization($element, $action);
         }
     };
 }
@@ -229,68 +219,5 @@ it('keeps nested argument types local regardless of input order', function () {
 
     foreach ([$arguments, array_reverse($arguments, true), $arguments] as $inputArguments) {
         expect($resolver->publicNormalizeArguments($info, $inputArguments))->toEqual($expected);
-    }
-});
-
-it('refuses authenticated changes to nested elements owned by tags at any depth', function () {
-    // Authorize everything, so only the tag guard can refuse
-    Gate::before(fn () => true);
-
-    // Tags are defined by the Yii 2 adapter, which the core suite doesn't load
-    $tagClass = 'craft\elements\Tag';
-    if (! class_exists($tagClass)) {
-        class_alias((new class extends Element {})::class, $tagClass);
-    }
-    $tag = new $tagClass(['id' => 10]);
-    $owner = new EntryElement(['id' => 20]);
-
-    $nested = function (?ElementInterface $owner, ?ElementInterface $primaryOwner = null, ?int $id = null, array $owners = []): EntryElement {
-        $element = Mockery::mock(EntryElement::class)->makePartial();
-        $element->id = $id;
-        $element->shouldReceive('getOwner')->andReturnUsing(fn () => $owner);
-        $element->shouldReceive('getPrimaryOwner')->andReturnUsing(fn () => $primaryOwner ?? $owner);
-        $element->shouldReceive('getOwners')->andReturn($owners);
-
-        return $element;
-    };
-
-    $tagOwned = $nested($tag);
-    $tagPrimaryOwned = $nested($owner, $tag);
-    $tagOwnedInner = $nested($nested($tag, id: 30));
-    $shared = $nested($owner, id: 50, owners: [$owner, $nested($tag, id: 31)]);
-    $entryOwned = $nested($owner);
-    $sharedEntryOwned = $nested($owner, id: 51, owners: [$owner, $nested($owner, id: 32)]);
-
-    // Owners that refer to each other, with no tag
-    $cycleB = null;
-    $cycleA = Mockery::mock(EntryElement::class)->makePartial();
-    $cycleA->id = 40;
-    $cycleA->shouldReceive('getOwner')->andReturnUsing(function () use (&$cycleB) {
-        return $cycleB;
-    });
-    $cycleA->shouldReceive('getPrimaryOwner')->andReturnUsing(function () use (&$cycleB) {
-        return $cycleB;
-    });
-    $cycleA->shouldReceive('getOwners')->andReturn([]);
-    $cycleB = $nested($cycleA, id: 41);
-
-    $resolver = createConcreteElementMutationResolver();
-
-    // Schema tokens aren’t affected
-    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => []]));
-    $resolver->publicRequireUserAuthorization($tagOwned, 'save');
-
-    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => [], 'user' => User::findOne()]));
-
-    // Nested elements owned by other elements are still authorized through their owners
-    $resolver->publicRequireUserAuthorization($entryOwned, 'save');
-    $resolver->publicRequireUserAuthorization($sharedEntryOwned, 'save');
-    $resolver->publicRequireUserAuthorization($cycleA, 'save');
-
-    foreach (['save', 'saveCanonical', 'delete', 'createDrafts'] as $action) {
-        foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner, $shared] as $element) {
-            expect(fn () => $resolver->publicRequireUserAuthorization($element, $action))
-                ->toThrow(Error::class, 'Unable to perform the action.');
-        }
     }
 });
