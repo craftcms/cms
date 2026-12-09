@@ -107,6 +107,40 @@ class ElementsControllerTest extends TestCase
         self::assertSame('Original', Address::find()->id($address->id)->status(null)->one()->addressLine1);
     }
 
+    public function testSaveOmitsNewInvalidNestedElementsFromInvalidNestedElementIds(): void
+    {
+        $siteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => $siteId,
+            'title' => 'Test Entry',
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'elementId' => $entry->id,
+            'siteId' => $siteId,
+            'fields' => [
+                'testAddresses' => [
+                    'new1' => ['countryCode' => 'US'],
+                ],
+            ],
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementsController('elements', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        self::assertTrue($controller->beforeAction($controller->createAction('save')));
+        $response = $controller->actionSave();
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertArrayHasKey('testAddresses', $response->data['errors']);
+        self::assertSame([], $response->data['invalidNestedElementIds']);
+    }
+
     protected function _before(): void
     {
         parent::_before();

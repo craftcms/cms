@@ -55,6 +55,7 @@
 - Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
 - Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
 - Fixed an error that occurred when querying users by a user group handle that didn’t exist. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
 
 ## 5.12.5 - 2026-12-01
 
