@@ -110,6 +110,7 @@ class McpServiceProvider extends ServiceProvider
                 baseUrl: $settings->baseUrl($settings->authorizationRoute),
                 userLevels: fn (CraftUser $user): array => $user->isAdmin() ? McpScope::values() : [McpScope::Read->value, McpScope::Write->value],
                 routeName: 'craft.mcp.oauth',
+                permissions: ['accessMcp'],
             );
         });
 

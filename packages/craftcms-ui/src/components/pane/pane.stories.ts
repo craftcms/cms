@@ -2,8 +2,7 @@ import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftPane from './pane.js';
 import {expect, waitFor} from 'storybook/test';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-const {events, args, argTypes, template} = getStorybookHelpers('craft-pane');
+import {renderWithContent} from '../../../.storybook/render.js';
 import './pane.js';
 import '../button/button.js';
 import '../icon/icon.js';
@@ -11,7 +10,7 @@ import {SPACING_STEPS} from '@src/mixins/Paddable.js';
 
 /**
  * `padding` is supplied by the `Paddable` mixin, so the analyzer records no
- * resolvable type for it and the helpers cannot derive a control. Build one
+ * resolvable type for it and Storybook cannot derive a control. Build one
  * from the same constant the mixin resolves against, rather than restating
  * the values by hand.
  */
@@ -32,24 +31,20 @@ const longYaml = Array.from(
     `entryTypes:\n  ${String(index).padStart(3, '0')}-a1b2c3d4:\n    handle: entryType${index}\n    name: Entry Type ${index}`
 ).join('\n');
 
-const meta: Meta<CraftPane> = {
+type PaneArgs = Partial<CraftPane> & Record<`${string}-slot`, string>;
+
+const meta: Meta<PaneArgs> = {
   title: 'Components/Pane',
   component: 'craft-pane',
   args: {
-    ...args,
     label: '',
   },
-  argTypes: {...argTypes, padding: paddingArgType},
-  render: (args) => template(args, bodyCopy),
-  parameters: {
-    actions: {
-      handles: events,
-    },
-  },
+  argTypes: {padding: paddingArgType},
+  render: (args, context) => renderWithContent(args, context, bodyCopy),
 };
 
 export default meta;
-type Story = StoryObj<CraftPane & typeof args>;
+type Story = StoryObj<PaneArgs>;
 
 /** A bare pane: the `raised` appearance, `plain` variant, and `lg` padding. */
 export const Default: Story = {

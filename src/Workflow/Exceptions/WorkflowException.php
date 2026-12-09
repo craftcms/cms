@@ -25,7 +25,10 @@ class WorkflowException extends HttpException implements ShouldntReport
     public function render(Request $request): JsonResponse|RedirectResponse|bool
     {
         if ($request->expectsJson()) {
-            return new JsonResponse(['message' => $this->getMessage()], $this->getStatusCode());
+            return new JsonResponse([
+                'message' => $this->getMessage(),
+                'errors' => ['workflow' => [$this->getMessage()]],
+            ], $this->getStatusCode());
         }
 
         if (! $request->isCpRequest()) {

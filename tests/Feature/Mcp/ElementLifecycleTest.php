@@ -102,7 +102,7 @@ it('returns live validation errors for proposed changes without persisting them'
 
 it('allows viewers to validate saved state but requires update permissions for proposals and restore', function (): void {
     $viewer = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
 
@@ -190,7 +190,7 @@ it('duplicates canonical entries and saved drafts as independent content in the 
 
 it('lets creators duplicate as unpublished content without granting canonical duplication', function (): void {
     $creator = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
         "createEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
@@ -209,7 +209,7 @@ it('validates saved drafts without exposing peer drafts to unauthorized viewers'
     $canonical = app(Elements::class)->getElementById($this->entry['id'], Entry::class);
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
     $viewer = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
         "createEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
@@ -255,7 +255,7 @@ it('duplicates addresses without changing ownership and validates owner changes 
         ->assertJsonStructure(['result' => ['structuredContent' => ['errors' => ['countryCode']]]]);
     expect(Address::find()->id($address['id'])->one()->countryCode)->toBe('BE');
 
-    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers'])->create(['admin' => false]);
+    $editor = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers'])->create(['admin' => false]);
     $ownAddress = app(ElementCapabilities::class)->create('addresses', [
         'ownerId' => $editor->id, 'countryCode' => 'BE', 'title' => 'Work',
         'locality' => 'Brussels', 'postalCode' => '1000', 'addressLine1' => 'Example Street 2',
@@ -278,7 +278,7 @@ it('preserves user identity during uniqueness validation and enforces restricted
         ->assertJsonPath('result.structuredContent.valid', false)
         ->assertJsonStructure(['result' => ['structuredContent' => ['errors' => ['email']]]]);
 
-    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+    $editor = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers', 'editUsers'])
         ->create(['admin' => false]);
     ($this->callLifecycle)('elements_validate', ['type' => 'users',
         'id' => $other->id, 'attributes' => ['admin' => true],
@@ -304,7 +304,7 @@ it('validates proposed asset attributes without moving files and still requires 
 
     $volume = $asset->getVolume();
     $editor = User::factory()->withPermissions([
-        'accessCp', "viewAssets:$volume->uid", "viewPeerAssets:$volume->uid",
+        'accessCp', 'accessMcp', "viewAssets:$volume->uid", "viewPeerAssets:$volume->uid",
         "saveAssets:$volume->uid", "savePeerAssets:$volume->uid",
     ])->create(['admin' => false]);
     ($this->callLifecycle)('elements_validate', ['type' => 'assets',

@@ -11,6 +11,8 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Crypt;
 
+use function CraftCms\Cms\currentUser;
+
 /**
  * An element's preview targets, and what's needed to load them on the front
  * end: as links that mint a preview token on the way, or as the payload Live
@@ -152,7 +154,7 @@ class ElementPreview
     private function siteToken(): ?string
     {
         return once(fn (): ?string => (app()->isDownForMaintenance() || ! $this->element->getSite()->getEnabled())
-            ? Crypt::encrypt((string) $this->element->siteId)
+            ? Crypt::encrypt(sprintf('%s:%s', $this->element->siteId, time()))
             : null);
     }
 
@@ -173,7 +175,7 @@ class ElementPreview
             'revisionId' => $element->revisionId,
             'draftId' => $element->isProvisionalDraft ? null : $element->draftId,
             'releaseId' => $this->releaseId,
-            'previewToken' => Crypt::encrypt($this->token()),
+            'previewToken' => Crypt::encrypt(sprintf('preview:%s:%s', $this->token(), currentUser()?->getCraftUserId())),
         ], fn (mixed $value): bool => $value !== null);
     }
 }
