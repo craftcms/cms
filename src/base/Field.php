@@ -1104,6 +1104,9 @@ JS, [
                 [$precision, $scale] = Db::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->getIsMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 

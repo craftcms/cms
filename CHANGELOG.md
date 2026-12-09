@@ -59,6 +59,7 @@
 - Fixed an error that occurred when querying users by a user group handle that didn’t exist. ([#21598](https://github.com/craftcms/cms/pull/21598))
 - Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
 - Fixed a bug where users’ “Copy password reset URL…” action opened a dialog titled “Copy the activation URL”. ([#21613](https://github.com/craftcms/cms/pull/21613))
+- Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21611](https://github.com/craftcms/cms/pull/21611))
 
 ## 5.12.5 - 2026-12-01
 
