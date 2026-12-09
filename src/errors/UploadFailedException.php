@@ -19,19 +19,13 @@ use Throwable;
 class UploadFailedException extends FileException
 {
     /**
-     * @var int Error code
-     */
-    public int $errorCode;
-
-    /**
      * Constructor
      *
+     * @param int $errorCode Error code
      * @param Throwable|null $previous
      */
-    public function __construct(int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)
+    public function __construct(public int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)
     {
-        $this->errorCode = $errorCode;
-
         $message ??= match ($errorCode) {
             UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => Craft::t('app', 'The uploaded file exceeds the maximum allowed size.'),
             UPLOAD_ERR_PARTIAL, UPLOAD_ERR_NO_FILE => Craft::t('app', 'The file failed to upload to the server properly.'),
