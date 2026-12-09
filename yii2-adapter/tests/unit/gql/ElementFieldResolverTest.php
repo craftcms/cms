@@ -304,7 +304,7 @@ class ElementFieldResolverTest extends TestCase
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
-    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result)
+    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $resolveInfo = $this->make(ResolveInfo::class, ['fieldName' => $propertyName]);
         $resolve = function() use ($gqlTypeClass, $element, $resolveInfo) {

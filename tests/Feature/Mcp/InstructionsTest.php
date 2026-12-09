@@ -109,7 +109,7 @@ it('adds plugin guidance to the startup instructions, and points users to info_g
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp'] : []);
+    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp', 'accessMcp'] : ['accessMcp']);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
 
     Event::listen(CollectingServerInstructions::class, function (CollectingServerInstructions $event): void {
@@ -130,7 +130,7 @@ it('sends the configured server instructions to every user when they connect, be
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp'] : []);
+    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp', 'accessMcp'] : ['accessMcp']);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
     Cms::config()->mcp(McpConfig::create()
         ->instructions('Internal editorial notes.')

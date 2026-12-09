@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\License;
 
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Cache;
@@ -63,6 +65,11 @@ class LicenseInfoRefresh
 
         try {
             Cache::lock(self::LOCK_NAME, 30)->get($this->refresh(...));
+
+            // The request already saved its project config changes, so save the ones the refresh made, such as plugin license keys
+            if (Cms::isInstalled()) {
+                app(ProjectConfig::class)->flushChanges();
+            }
         } catch (Throwable $e) {
             Log::warning("Couldn’t refresh the license info: {$e->getMessage()}", [__METHOD__]);
         }
