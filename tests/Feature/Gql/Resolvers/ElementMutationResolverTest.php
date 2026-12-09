@@ -239,11 +239,12 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
     $tag->id = 10;
     $owner = new EntryElement(['id' => 20]);
 
-    $nested = function (?ElementInterface $owner, ?ElementInterface $primaryOwner = null, ?int $id = null): EntryElement {
+    $nested = function (?ElementInterface $owner, ?ElementInterface $primaryOwner = null, ?int $id = null, array $owners = []): EntryElement {
         $element = Mockery::mock(EntryElement::class)->makePartial();
         $element->id = $id;
         $element->shouldReceive('getOwner')->andReturnUsing(fn () => $owner);
         $element->shouldReceive('getPrimaryOwner')->andReturnUsing(fn () => $primaryOwner ?? $owner);
+        $element->shouldReceive('getOwners')->andReturn($owners);
 
         return $element;
     };
@@ -251,7 +252,9 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
     $tagOwned = $nested($tag);
     $tagPrimaryOwned = $nested($owner, $tag);
     $tagOwnedInner = $nested($nested($tag, id: 30));
+    $shared = $nested($owner, id: 50, owners: [$owner, $nested($tag, id: 31)]);
     $entryOwned = $nested($owner);
+    $sharedEntryOwned = $nested($owner, id: 51, owners: [$owner, $nested($owner, id: 32)]);
 
     // Owners that refer to each other, with no tag
     $cycleB = null;
@@ -263,6 +266,7 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
     $cycleA->shouldReceive('getPrimaryOwner')->andReturnUsing(function () use (&$cycleB) {
         return $cycleB;
     });
+    $cycleA->shouldReceive('getOwners')->andReturn([]);
     $cycleB = $nested($cycleA, id: 41);
 
     $resolver = createConcreteElementMutationResolver();
@@ -275,10 +279,11 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
 
     // Nested elements owned by other elements are still authorized through their owners
     $resolver->publicRequireUserAuthorization($entryOwned, 'save');
+    $resolver->publicRequireUserAuthorization($sharedEntryOwned, 'save');
     $resolver->publicRequireUserAuthorization($cycleA, 'save');
 
     foreach (['save', 'saveCanonical', 'delete', 'createDrafts'] as $action) {
-        foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner] as $element) {
+        foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner, $shared] as $element) {
             expect(fn () => $resolver->publicRequireUserAuthorization($element, $action))
                 ->toThrow(Error::class, 'Unable to perform the action.');
         }
