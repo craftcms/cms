@@ -1,24 +1,19 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './link.js';
 import type CraftLink from './link.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes} = getStorybookHelpers<CraftLink>('craft-link');
-
-type LinkArgs = CraftLink & typeof args;
+type LinkArgs = Partial<CraftLink>;
 
 const meta = {
   title: 'Components/Link',
   component: 'craft-link',
-  args,
-  argTypes,
   parameters: {layout: 'centered'},
   render: () => html`
     <craft-link>

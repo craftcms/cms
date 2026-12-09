@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -462,4 +463,160 @@ it('formats dates that UI label formats print in the current locale', function (
     $entry->setFieldValue('startDate', new DateTime('2026-10-09 10:00:00'));
 
     expect($entry->getUiLabel())->toBe('09.10.2026, 10:00 PDT | 04.03.2026, 05:06 | 2026');
+});
+
+it('gives every site the new section’s URIs when moving an entry', function (bool $archived) {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+
+    DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $entry->id)
+        ->where('siteId', $otherSiteId)
+        ->update(['enabled' => false]);
+    DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['archived' => $archived]);
+
+    expect(elementUri($entry->id, $otherSiteId))->toBe('old-b/moving');
+
+    $this->entries->moveEntryToSection(
+        EntryElement::find()->id($entry->id)->siteId($primarySiteId)->status(null)->archived($archived)->one(),
+        $newSection,
+    );
+
+    expect(elementUri($entry->id, $primarySiteId))->toBe('new-a/moving')
+        ->and(elementUri($entry->id, $otherSiteId))->toBe('new-b/moving');
+})->with([
+    'default' => false,
+    'archived entry' => true,
+]);
+
+it('keeps another site’s URI when the new section’s URI would collide there', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/fixed',
+    ]);
+    $existing = saveEntryWithSlug($newSection, $entryType, 'existing', [$primarySiteId, $otherSiteId]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect($this->entries->getEntryById($entry->id)->sectionId)->toBe($newSection->id)
+        ->and(elementUri($entry->id, $primarySiteId))->toBe('new-a/moving')
+        ->and(elementUri($entry->id, $otherSiteId))->toBe('old-b/moving')
+        ->and(elementUri($existing->id, $otherSiteId))->toBe('new-b/fixed');
+});
+
+it('updates child URIs when moving an entry out of a structure', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $structureSection = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteId => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $channel = createSectionWithUriFormats(SectionType::Channel, $entryType, [$siteId => 'news/{slug}']);
+    $parent = saveEntryWithSlug($structureSection, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($structureSection, $entryType, 'child', [$siteId], $parent->id);
+
+    expect(elementUri($child->id, $siteId))->toBe('pages/parent/child');
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($parent->id), $channel);
+
+    expect(EntryElement::find()->id($child->id)->one()->level)->toBe(1)
+        ->and(elementUri($child->id, $siteId))->toBe('pages/child');
+});
+
+it('updates child URIs in each site when moving an entry out of a structure', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $structureSection = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $channel = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $siteA => 'news/{slug}',
+        $siteB => 'news/{slug}',
+    ]);
+    $parent = saveEntryWithSlug($structureSection, $entryType, 'parent', [$siteB, $siteA]);
+    $child = saveEntryWithSlug($structureSection, $entryType, 'child', [$siteB, $siteA], $parent->id);
+    $grandchild = saveEntryWithSlug($structureSection, $entryType, 'grandchild', [$siteB, $siteA], $child->id);
+    $siteBChild = saveEntryWithSlug($structureSection, $entryType, 'site-b-child', [$siteB], $parent->id);
+
+    expect(elementUri($grandchild->id, $siteB))->toBe('pages/parent/child/grandchild')
+        ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/parent/site-b-child');
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($parent->id, $siteA), $channel);
+
+    expect(elementUri($child->id, $siteA))->toBe('child')
+        ->and(elementUri($child->id, $siteB))->toBe('pages/child')
+        ->and(elementUri($grandchild->id, $siteB))->toBe('pages/child/grandchild')
+        ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/site-b-child');
+});
+
+it('builds each site’s URI from that site’s parent when propagating a new structure entry', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA, $siteB], $parent->id);
+    $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$siteA, $siteB], $child->id);
+
+    expect(elementUri($child->id, $siteB))->toBe('pages/parent/child')
+        ->and(elementUri($grandchild->id, $siteB))->toBe('pages/parent/child/grandchild');
+});
+
+it('ignores ancestors eager-loaded for another site when propagating a structure entry', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA], $parent->id);
+
+    $child = EntryElement::find()->id($child->id)->siteId($siteA)->with('ancestors')->one();
+    $child->setEnabledForSite([$siteA => true, $siteB => true]);
+    expect(Elements::saveElement($child))->toBeTrue()
+        ->and(elementUri($child->id, $siteB))->toBe('pages/parent/child');
+});
+
+it('places an entry under a parent that only exists in another site', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{slug}',
+        $siteB => "{parent.uri ?? 'pages'}/{slug}",
+    ], PropagationMethod::Custom);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteB], $parent->id);
+
+    expect(EntryElement::find()->id($child->id)->siteId($siteB)->one()->level)->toBe(2);
 });
