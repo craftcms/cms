@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Resolvers;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Gql\Events\ElementPopulated;
@@ -171,7 +172,22 @@ abstract class ElementMutationResolver extends MutationResolver
             throw new InvalidArgumentException("Invalid action: $action");
         }
 
-        if (! Gate::forUser($user)->allows($action, $element)) {
+        $gate = Gate::forUser($user);
+        $authorized = match ($action) {
+            // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+            'save' => $gate->allows('saveWithOwners', $element),
+            // (a canonical nested element is part of its primary owner's content, which a draft can't authorize changing)
+            'delete' => $gate->allows('delete', $element) && (
+                ! $element instanceof NestedElementInterface ||
+                ! $element->getPrimaryOwnerId() ||
+                ! $element->getIsCanonical() ||
+                $element->getIsDraft() ||
+                $gate->allows('saveCanonical', $element)
+            ),
+            default => $gate->allows($action, $element),
+        };
+
+        if (! $authorized) {
             throw new Error('Unable to perform the action.');
         }
     }

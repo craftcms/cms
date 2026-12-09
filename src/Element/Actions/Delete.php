@@ -265,6 +265,17 @@ JS, [
             }
         }
 
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        if (
+            $element instanceof NestedElementInterface &&
+            $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
+            ! $element->getIsDraft() &&
+            ! Gate::check('saveCanonical', $element)
+        ) {
+            return false;
+        }
+
         return Elements::deleteElement($element, $this->hard);
     }
 }

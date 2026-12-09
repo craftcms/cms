@@ -24,6 +24,7 @@ use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Http\Controllers\Elements\DeleteElementController;
 use CraftCms\Cms\Http\Controllers\Elements\EditElementController;
 use CraftCms\Cms\Http\Controllers\Elements\SaveElementController;
 use CraftCms\Cms\Release\Releases;
@@ -346,6 +347,94 @@ describe('store', function () {
             'siteId' => $entry->siteId,
             'title' => 'Updated Title',
         ])->assertForbidden();
+    });
+
+    it('doesn’t let a draft authorize changes to its canonical entry’s nested entries', function () {
+        $fixture = createSaveElementMatrixFixture();
+        /** @var Entry $owner */
+        $owner = $fixture['owner'];
+        $section = $owner->getSection();
+        $viewer = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', $owner->getSite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+            ])
+            ->createElement();
+        $viewerGate = Gate::forUser($viewer);
+        $adminGate = Gate::forUser(User::findOne());
+
+        // Anyone who can view the entry can create a draft of it, which shares the entry's nested entries
+        $draft = app(Drafts::class)->createDraft($owner, $viewer->id);
+        $sharedBlock = Entry::find()
+            ->id($fixture['canonicalBlock']->id)
+            ->fieldId($fixture['field']->id)
+            ->ownerId($draft->id)
+            ->status(null)
+            ->one();
+
+        // The draft lets the viewer save the shared block within it...
+        expect($viewerGate->check('save', $sharedBlock))->toBeTrue()
+            ->and($viewerGate->check('save', $fixture['canonicalBlock']))->toBeTrue()
+            // ...but not the canonical block, which is also the live entry's content
+            ->and($viewerGate->check('saveCanonical', $sharedBlock))->toBeFalse()
+            ->and($viewerGate->check('saveWithOwners', $sharedBlock))->toBeFalse()
+            ->and($viewerGate->check('saveWithOwners', $fixture['canonicalBlock']))->toBeFalse()
+            ->and($adminGate->check('saveCanonical', $sharedBlock))->toBeTrue()
+            ->and($adminGate->check('saveWithOwners', $sharedBlock))->toBeTrue();
+
+        actingAs($viewer);
+
+        $sharedBlockParams = [
+            'elementType' => Entry::class,
+            'elementId' => $sharedBlock->id,
+            'siteId' => $sharedBlock->siteId,
+            'ownerId' => $draft->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        postJson(action([SaveElementController::class, 'store']), [
+            ...$sharedBlockParams,
+            'title' => 'Changed by a viewer',
+        ])->assertForbidden();
+
+        postJson(action([DeleteElementController::class, 'destroy']), $sharedBlockParams)->assertForbidden();
+
+        $liveBlock = Entry::find()->id($sharedBlock->id)->status(null)->one();
+        expect($liveBlock)->not->toBeNull()
+            ->and($liveBlock->title)->toBe('Block 1');
+
+        // Blocks created in the draft stay editable, but can't be added to the live entry
+        $blockUid = Str::uuid()->toString();
+        $draft->setFieldValueFromRequest('matrixField', [
+            'entries' => [
+                "uid:$blockUid" => [
+                    'type' => 'matrixBlock',
+                    'title' => 'Draft block',
+                    'enabled' => true,
+                ],
+            ],
+            'sortOrder' => [$blockUid],
+        ]);
+        expect(Elements::saveElement($draft))->toBeTrue();
+
+        /** @var Entry $draftBlock */
+        $draftBlock = Entry::find()
+            ->fieldId($fixture['field']->id)
+            ->primaryOwnerId($draft->id)
+            ->status(null)
+            ->one();
+
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeTrue();
+
+        $draftBlock->setOwnerId($owner->id);
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse()
+            ->and($adminGate->check('saveWithOwners', $draftBlock))->toBeTrue();
+
+        $draftBlock->setOwnerId($draft->id);
+        $draftBlock->setPrimaryOwnerId($owner->id);
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse();
     });
 
     it('returns 500 when it cannot acquire a lock for an existing element', function () {

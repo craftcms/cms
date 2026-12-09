@@ -53,11 +53,12 @@ readonly class SaveElementController
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        Gate::authorize('save', $element);
+        // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
+        Gate::authorize('saveWithOwners', $element);
 
         $this->applyParamsToElement($element);
 
-        Gate::authorize('save', $element);
+        Gate::authorize('saveWithOwners', $element);
 
         try {
             $namespace = $this->request->header('X-Craft-Namespace');
