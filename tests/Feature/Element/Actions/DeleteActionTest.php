@@ -8,7 +8,11 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
+use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -90,3 +94,31 @@ it('reports a type-aware message when only part of a page selection can be delet
     'one failure' => [1, 'Could not delete 1 entry.'],
     'two failures' => [2, 'Could not delete 2 entries.'],
 ]);
+
+it('keeps the structure when restoring entries deleted with their descendants', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$siteId], $child->id);
+
+    $action = new Delete(['elementType' => Entry::class, 'withDescendants' => true]);
+    expect($action->performAction(Entry::find()->id($parent->id)->sectionId($section->id)->status(null)))->toBeTrue();
+
+    foreach ([$parent, $child, $grandchild] as $entry) {
+        $trashed = Entry::find()->id($entry->id)->status(null)->trashed()->one();
+        expect(Elements::restoreElement($trashed))->toBeTrue();
+    }
+
+    $levels = Entry::find()
+        ->id([$parent->id, $child->id, $grandchild->id])
+        ->status(null)
+        ->pluck('structureelements.level', 'elements.id');
+
+    expect($levels->all())->toEqual([
+        $parent->id => 1,
+        $child->id => 2,
+        $grandchild->id => 3,
+    ]);
+});

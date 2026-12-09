@@ -41,6 +41,7 @@ use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Query;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -299,7 +300,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, function () use ($element, $recordActivity) {
+        $delete = function () use ($element, $recordActivity) {
             DB::beginTransaction();
             DateTimeHelper::pause();
 
@@ -337,12 +338,13 @@ readonly class ElementDeletions
                 }
 
                 $movedChildIds = [];
-                while (($record = StructureElementModel::where('elementId', $element->id)->first()) !== null) {
-                    while (($child = $record->children(1)->first()) !== null) {
+                // Use locking reads, which see other deletions' committed shifts even in an older transaction snapshot
+                while (($record = StructureElementModel::where('elementId', $element->id)->lockForUpdate()->first()) !== null) {
+                    while (($child = $record->children(1)->lockForUpdate()->first()) !== null) {
                         /** @var StructureElementModel $child */
                         $child->insertBefore($record);
                         $movedChildIds[] = $child->elementId;
-                        $record->refresh();
+                        $record->refreshForUpdate();
                     }
                     $record->deleteWithChildren();
                 }
@@ -413,7 +415,21 @@ readonly class ElementDeletions
             event(new ElementDeleted($element));
 
             return true;
-        }));
+        };
+
+        // Hold each structure's lock until the node is gone and the tree is shifted, so another delete or move in
+        // the structure can't act on bounds this one is changing. Lock the structures in ID order to avoid deadlocks,
+        // and after the release's row locks, as publishing a release takes them in that order too.
+        $structureIds = StructureElementModel::where('elementId', $element->id)
+            ->orderByDesc('structureId')
+            ->pluck('structureId')
+            ->unique();
+
+        foreach ($structureIds as $structureId) {
+            $delete = fn () => Structures::withLock($structureId, $delete);
+        }
+
+        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, $delete));
     }
 
     public function deleteElementForSite(ElementInterface $element): void

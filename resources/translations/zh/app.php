@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => '复制该 URL，并在新的隐私窗口中打开。',
     'Copy the activation URL' => '复制激活 URL',
     'Copy the impersonation URL, and open it in a new private window.' => '复制模拟 URL 并将其在新的无痕浏览窗口中打开。',
+    'Copy the password reset URL' => '复制密码重置 URL',
     'Copy the reference tag' => '复制参考标签',
     'Copy to clipboard' => '复制到剪贴板',
     'Copy value' => '复制值',

@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Kopirajte URL i otvorite ga u novom privatnom prozoru.',
     'Copy the activation URL' => 'Kopiraj URL za aktivaciju',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopirajte URL za oponašanje i otvorite ga u novom privatnom prozoru.',
+    'Copy the password reset URL' => 'Kopiraj URL za ponovno postavljanje lozinke',
     'Copy the reference tag' => 'Kopiraj referentnu oznaku',
     'Copy to clipboard' => 'Kopiraj u međuspremnik',
     'Copy value' => 'Kopiraj vrijednost',

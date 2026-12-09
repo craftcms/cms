@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'انسخ الرابط وافتحه في نافذة خاصة جديدة.',
     'Copy the activation URL' => 'نسخ عنوان URL الخاص بالتنشيط',
     'Copy the impersonation URL, and open it in a new private window.' => 'انسخ عنوان URL الخاص بانتحال الهوية وافتحه في نافذة خاصة جديدة.',
+    'Copy the password reset URL' => 'نسخ عنوان URL الخاص بإعادة تعيين كلمة المرور',
     'Copy the reference tag' => 'نسخ علامة المرجع',
     'Copy to clipboard' => 'النسخ إلى الحافظة',
     'Copy value' => 'نسخ القيمة',
