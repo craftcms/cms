@@ -53,7 +53,7 @@
 - Fixed a bug where dates formatted with a time zone abbreviation, including by the `@formatDateTime` GraphQL directive, could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
 - Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored. ([#21534](https://github.com/craftcms/cms/pull/21534))
 - Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
-- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors.
+- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
 
 ## 5.12.5 - 2026-12-01
 
