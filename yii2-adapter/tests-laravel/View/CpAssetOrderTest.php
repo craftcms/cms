@@ -102,7 +102,9 @@ it('resolves Yii jQuery asset bundles to the internal jQuery asset', function() 
     expect($html)
         ->toContain('legacy/jquery/dist/jquery.js')
         ->and($html)->toContain('https://example.test/assets/depends-on-yii-jquery.js')
-        ->and(strpos($html, 'legacy/jquery/dist/jquery.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/depends-on-yii-jquery.js'))
+        ->and($html)->toContain('legacy/jquery/dist/jquery-migrate.js')
+        ->and(strpos($html, 'legacy/jquery/dist/jquery.js'))->toBeLessThan(strpos($html, 'legacy/jquery/dist/jquery-migrate.js'))
+        ->and(strpos($html, 'legacy/jquery/dist/jquery-migrate.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/depends-on-yii-jquery.js'))
         ->and($html)->not->toContain('cpresources');
 });
 
