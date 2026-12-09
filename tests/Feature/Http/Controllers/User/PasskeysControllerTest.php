@@ -159,7 +159,7 @@ describe('while impersonating', function () {
         app(Impersonation::class)->setImpersonatorId(User::find()->admin()->one()->id);
 
         postJson(action([PasskeysController::class, 'verifyCreation']), [
-            'credentials' => json_encode(['invalid' => 'data']),
+            'credentials' => Json::encode(['invalid' => 'data']),
         ])->assertForbidden();
 
         expect(WebAuthn::where('userId', $this->target->id)->exists())->toBeFalse();
