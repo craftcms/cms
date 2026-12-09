@@ -159,7 +159,11 @@ function update(handle: string): void {
     return;
   }
 
-  if (run.status === 'successful' || run.status === 'failed') {
+  if (
+    run.status === 'successful' ||
+    run.status === 'finishedWithErrors' ||
+    run.status === 'failed'
+  ) {
     finished.add(run.id);
     stop(handle);
 

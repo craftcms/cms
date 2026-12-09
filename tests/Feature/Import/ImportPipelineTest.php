@@ -137,7 +137,7 @@ it('fails a step run whose batch had failed jobs', function () {
         ->and(($this->run)()->steps['step-2']['status'])->toBe('failed');
 });
 
-it('fires the import finished event once with failures and fails the run when a step failed', function () {
+it('fires the import finished event once with failures and finishes the run with errors when an item failed', function () {
     Event::fake([ImportFinished::class]);
     app(ImportRuns::class)->recordItems('run-id', 'step-1', 1, 1, ['failed' => 1]);
     app(ImportRuns::class)->stepFinished('run-id', 'step-1', false);
@@ -149,8 +149,19 @@ it('fires the import finished event once with failures and fails the run when a 
         && count($event->steps) === 2
         && $event->runId === 'run-id'
         && $event->hasFailures);
-    expect(($this->run)()->status)->toBe(ImportRunStatus::Failed)
+    expect(($this->run)()->status)->toBe(ImportRunStatus::FinishedWithErrors)
+        ->and(($this->run)()->steps['step-1']['status'])->toBe('finishedWithErrors')
         ->and(($this->run)()->dateFinished)->not->toBeNull();
+});
+
+it('fails the run when one step had an item fail and another had a job fail', function () {
+    app(ImportRuns::class)->recordItems('run-id', 'step-1', 1, 1, ['failed' => 1]);
+    app(ImportRuns::class)->stepFinished('run-id', 'step-1', false);
+    app(ImportRuns::class)->stepFinished('run-id', 'step-2', true);
+
+    new FinishImport($this->importPlan, 'run-id')->handle();
+
+    expect(($this->run)()->status)->toBe(ImportRunStatus::Failed);
 });
 
 it('fires the import finished event without failures when no step failed', function () {

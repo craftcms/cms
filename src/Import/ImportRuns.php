@@ -213,12 +213,16 @@ class ImportRuns
     }
 
     /**
-     * Records that one of a run's steps has finished, failed if any of its items or jobs did.
+     * Records that one of a run's steps has finished: failed if any of its jobs did, or finished with errors if any of its items did.
      */
     public function stepFinished(string $runId, string $stepUid, bool $jobsFailed): void
     {
         $this->updateStep($runId, $stepUid, function (array $step) use ($jobsFailed): array {
-            $step['status'] = ($jobsFailed || $step['counts']['failed'] > 0 ? ImportRunStatus::Failed : ImportRunStatus::Successful)->value;
+            $step['status'] = (match (true) {
+                $jobsFailed => ImportRunStatus::Failed,
+                $step['counts']['failed'] > 0 => ImportRunStatus::FinishedWithErrors,
+                default => ImportRunStatus::Successful,
+            })->value;
             $step['progress'] = 100;
 
             return $step;
@@ -226,11 +230,13 @@ class ImportRuns
     }
 
     /**
-     * Records that a run has finished, and returns whether any of its steps failed.
+     * Records that a run has finished, and returns whether any of its steps failed or had an item fail.
      */
     public function runFinished(string $runId): bool
     {
-        return $this->update($runId, fn (ImportRun $run) => $this->finish($run)) === ImportRunStatus::Failed;
+        $status = $this->update($runId, fn (ImportRun $run) => $this->finish($run));
+
+        return $status !== null && $status !== ImportRunStatus::Successful;
     }
 
     /**
@@ -303,15 +309,20 @@ class ImportRuns
     }
 
     /**
-     * Marks an unfinished run, and its unfinished steps, as finished; failed if it was interrupted or any step failed.
+     * Marks an unfinished run, and its unfinished steps, as finished: failed if it was interrupted or any step failed,
+     * or finished with errors if any step did.
      */
     private function finish(ImportRun $run, bool $interrupted = false): ImportRunStatus
     {
         $steps = $interrupted ? array_map(self::interruptStep(...), $run->steps) : $run->steps;
-        $failed = $interrupted || array_any($steps, fn (array $step) => $step['status'] === ImportRunStatus::Failed->value);
+        $statuses = array_column($steps, 'status');
 
         $run->steps = $steps;
-        $run->status = $failed ? ImportRunStatus::Failed : ImportRunStatus::Successful;
+        $run->status = match (true) {
+            $interrupted || in_array(ImportRunStatus::Failed->value, $statuses, true) => ImportRunStatus::Failed,
+            in_array(ImportRunStatus::FinishedWithErrors->value, $statuses, true) => ImportRunStatus::FinishedWithErrors,
+            default => ImportRunStatus::Successful,
+        };
         $run->progress = $interrupted ? $run->progress : 100;
         $run->dateFinished = Date::now();
         $run->save();

@@ -5,6 +5,7 @@ export const statusLabels: Record<RunStatus, () => string> = {
   pending: () => t('Pending'),
   running: () => t('Running'),
   successful: () => t('Successful'),
+  finishedWithErrors: () => t('Finished with errors'),
   failed: () => t('Failed'),
 };
 

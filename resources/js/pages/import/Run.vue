@@ -75,13 +75,13 @@
         });
       case 'successful':
         return t('Successful');
+      case 'finishedWithErrors':
+        return t(
+          '{count, plural, =1 {# item} other {# items}} couldn’t be imported.',
+          {count: step.counts.failed}
+        );
       case 'failed':
-        return step.counts.failed
-          ? t(
-              '{count, plural, =1 {# item} other {# items}} couldn’t be imported.',
-              {count: step.counts.failed}
-            )
-          : t('This step stopped before it finished.');
+        return t('This step stopped before it finished.');
     }
 
     return '';
@@ -185,6 +185,12 @@
     --_status-fill: var(--c-color-accent-fill-quiet);
     --step-card-outline-color: var(--c-color-accent-border-quiet);
     --_status-color: var(--c-color-accent-on-quiet);
+  }
+
+  .import-run__step--finishedWithErrors {
+    --_status-fill: var(--c-color-warning-fill-quiet);
+    --step-card-outline-color: var(--c-color-warning-border-quiet);
+    --_status-color: var(--c-color-warning-on-quiet);
   }
 
   .import-run__step--failed {

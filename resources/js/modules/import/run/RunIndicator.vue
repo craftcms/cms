@@ -36,8 +36,10 @@
           : t('Running: {percent, number}% done', {percent: progress});
       case 'successful':
         return t('Successful');
-      case 'failed':
+      case 'finishedWithErrors':
         return t('Finished with errors');
+      case 'failed':
+        return t('Failed');
     }
 
     return '';
@@ -48,7 +50,7 @@
   );
 
   const icon = computed(() =>
-    status === 'failed' ? 'triangle-exclamation' : 'circle-check'
+    status === 'successful' ? 'circle-check' : 'triangle-exclamation'
   );
 
   const color = computed(() => {
@@ -57,6 +59,8 @@
         return 'accent';
       case 'successful':
         return 'success';
+      case 'finishedWithErrors':
+        return 'warning';
       case 'failed':
         return 'danger';
     }

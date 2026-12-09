@@ -19,11 +19,14 @@ enum ImportRunStatus: string
     /** Finished with no failed items. */
     case Successful = 'successful';
 
-    /** Finished with at least one failed item, or didn't finish. */
+    /** Got through all its items, but at least one of them failed. */
+    case FinishedWithErrors = 'finishedWithErrors';
+
+    /** Had a job fail, or didn't finish. */
     case Failed = 'failed';
 
     public function isFinished(): bool
     {
-        return $this === self::Successful || $this === self::Failed;
+        return $this === self::Successful || $this === self::FinishedWithErrors || $this === self::Failed;
     }
 }

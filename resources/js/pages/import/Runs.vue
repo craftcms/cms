@@ -54,6 +54,7 @@
     pending: 'neutral',
     running: 'info',
     successful: 'success',
+    finishedWithErrors: 'warning',
     failed: 'danger',
   };
 

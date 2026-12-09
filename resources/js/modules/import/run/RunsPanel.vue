@@ -37,9 +37,16 @@
     ].join(' · ');
   }
 
-  const alert = computed(() =>
-    runs[0]?.status === 'failed' ? t('The latest run failed.') : null
-  );
+  const alert = computed(() => {
+    switch (runs[0]?.status) {
+      case 'failed':
+        return t('The latest run failed.');
+      case 'finishedWithErrors':
+        return t('The latest run finished with errors.');
+    }
+
+    return null;
+  });
 </script>
 
 <template>

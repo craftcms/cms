@@ -7,7 +7,13 @@ import {useEventListener} from '@vueuse/core';
 import {onScopeDispose, shallowRef, watch, type ShallowRef} from 'vue';
 import {runState as runStateAction} from '@actions/Import/ImportPlansController';
 
-export type RunStatus = 'pending' | 'running' | 'successful' | 'failed';
+export type RunStatus =
+  | 'pending'
+  | 'running'
+  | 'successful'
+  /** Got through all its items, but some of them failed. */
+  | 'finishedWithErrors'
+  | 'failed';
 
 /** What happened to an item in a run. */
 export type ItemOutcome =
