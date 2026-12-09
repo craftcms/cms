@@ -1165,6 +1165,7 @@ class ElementHelper
      * Removes values from a posted element query criteria, which would typically not be user-editable.
      *
      * @since 5.9.9
+     * @param array<string, mixed> $criteria
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {

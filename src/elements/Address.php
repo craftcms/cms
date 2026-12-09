@@ -826,6 +826,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     protected function cacheTags(): array
     {

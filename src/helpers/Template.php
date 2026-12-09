@@ -306,7 +306,7 @@ class Template
      * Registers a JS file or a JS code block.
      *
      * @param string $js the JS file URL, or the content of the JS code block to be registered
-     * @param array $options the HTML attributes for the `<script>` tag.
+     * @param array<string, mixed> $options the HTML attributes for the `<script>` tag.
      * @param string|null $key the key that identifies the JS code block. If null, it will use
      * $css as the key. If two JS code blocks are registered with the same key, the latter
      * will overwrite the former.

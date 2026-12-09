@@ -390,6 +390,7 @@ trait NestedElementQueryTrait
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     protected function cacheTags(): array
     {
