@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Kopier URL’en, og åbn den i et nyt privat vindue.',
     'Copy the activation URL' => 'Kopier aktiverings-url',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopier imiterings-url, og åbn den i et nyt privat vindue.',
+    'Copy the password reset URL' => 'Kopier url til nulstilling af adgangskode',
     'Copy the reference tag' => 'Kopier reference-tag',
     'Copy to clipboard' => 'Kopier til udklipsholder',
     'Copy value' => 'Kopiér værdi',
