@@ -202,6 +202,12 @@ class ElementActions
                 $item['variant'] = 'danger';
             }
 
+            // The index shows the selected elements' deletion blockers first,
+            // as the edit page's Delete action does
+            if ($action instanceof Delete) {
+                $item['deletionBlockers'] = true;
+            }
+
             if (! $action::supportsBulk()) {
                 $item['bulk'] = false;
             } else {

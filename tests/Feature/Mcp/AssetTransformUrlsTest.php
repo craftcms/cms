@@ -117,7 +117,7 @@ it('returns absolute transform URLs for volumes with root-relative URLs', functi
 it('requires asset view permission before generating a preview', function (): void {
     $user = User::query()->firstOrFail();
     $user->update(['admin' => false]);
-    $permissions = ['accessCp'];
+    $permissions = ['accessCp', 'accessMcp'];
     app(UserPermissions::class)->saveUserPermissions($user->id, $permissions);
     Passport::actingAs($user, ['mcp:admin'], 'craft-mcp');
     Cms::config()->allowAdminChanges = false;

@@ -1,24 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-handle.js';
 import '../input/input.js';
 import type CraftInputHandle from './input-handle.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-handle.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-handle.ts` surfaces it here without touching this file.
  *
- * The template is written out rather than generated: the value is the
- * `value` property rather than an attribute, and the label is a slot.
+ * The template is written out rather than left to the default render so the
+ * label is slotted as a `<label>` element.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftInputHandle>('craft-input-handle');
-
-type CraftInputHandleArgs = CraftInputHandle & typeof args;
+type CraftInputHandleArgs = Partial<CraftInputHandle> &
+  Record<`${string}-${string}`, unknown>;
 
 /** The shell every story shares, so each one only supplies its args. */
 const field = (args: Record<string, unknown>) => html`
@@ -30,9 +27,11 @@ const field = (args: Record<string, unknown>) => html`
     .value="${args.value ?? ''}"
   >
     <label slot="label">${args['label-slot']}</label>
-    ${args['help-text-slot']
-      ? html`<span slot="help-text">${args['help-text-slot']}</span>`
-      : ''}
+    ${
+      args['help-text-slot']
+        ? html`<span slot="help-text">${args['help-text-slot']}</span>`
+        : ''
+    }
   </craft-input-handle>
 `;
 
@@ -40,12 +39,10 @@ const meta = {
   title: 'Form Controls/Text Controls/Input Handle',
   component: 'craft-input-handle',
   args: {
-    ...args,
     'label-slot': 'Handle',
     'help-text-slot': 'Used in templates.',
     value: 'entryType',
   },
-  argTypes,
   render: (args) => field(args),
 } satisfies Meta<CraftInputHandleArgs>;
 

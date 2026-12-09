@@ -288,7 +288,7 @@ it('allows matched element template routes with a site token during maintenance 
     $entry = createRoutableEntry('offline-site-token-entry', 'entries/show');
 
     $this->get('/offline-site-token-entry?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) $entry->siteId),
+        Cms::config()->routing->siteToken => Crypt::encrypt($entry->siteId.':'.time()),
     ]))
         ->assertOk()
         ->assertSeeText("entry-template:{$entry->id}:offline-site-token-entry", escape: false);

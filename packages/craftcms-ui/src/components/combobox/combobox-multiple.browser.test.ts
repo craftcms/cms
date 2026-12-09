@@ -229,7 +229,7 @@ it('reads saved values from server-rendered attributes', async () => {
   await control.updateComplete;
   await new Promise((resolve) => setTimeout(resolve));
   expect(control.value).toEqual(['a', 'b']);
-  expect(control.querySelector('ul')).toHaveTextContent('Alpha');
+  expect(control.querySelector('ul')).toMatchTextContent('Alpha');
 });
 
 it('commits free text on Tab without adding duplicates', async () => {

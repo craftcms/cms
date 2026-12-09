@@ -36,7 +36,12 @@ const config: StorybookConfig = {
   ],
   framework: {
     name: getAbsolutePath('@storybook/web-components-vite'),
-    options: {},
+    options: {
+      customElementsManifest: '../dist/custom-elements.json',
+      // The repository root's vite.config.js builds the Laravel app, not this
+      // package, so Storybook shouldn't look for one.
+      builder: {viteConfigPath: null},
+    },
   },
 
   viteFinal(config, {configType}) {
@@ -46,5 +51,23 @@ const config: StorybookConfig = {
       },
     });
   },
+  storySorts: [
+    {
+      method: 'alphabetical',
+      // Everything else sorts alphabetically beneath these. Getting Started
+      // leads because a first-time reader lands on the sidebar, and Tokens
+      // trails because it explains what the component pages reference.
+      order: [
+        'Getting Started',
+        ['Introduction', 'Installation', 'Theming'],
+        'Components',
+        'Form Controls',
+        ['Choice Controls', 'Select Controls', 'Text Controls'],
+        'JavaScript API',
+        ['Factory', 'Utilities', 'Services', 'Reactive Controllers'],
+        'Tokens',
+      ],
+    },
+  ],
 };
 export default config;

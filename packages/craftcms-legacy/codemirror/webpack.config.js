@@ -3,7 +3,7 @@
 const {getConfig} = require('@craftcms/webpack');
 const path = require('path');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-const pkgDir = require('pkg-dir');
+const {packageDirectorySync} = require('package-directory');
 
 module.exports = getConfig({
   context: __dirname,
@@ -16,19 +16,19 @@ module.exports = getConfig({
         patterns: [
           {
             from: path.join(
-              pkgDir.sync(require.resolve('codemirror')),
+              packageDirectorySync({cwd: require.resolve('codemirror')}),
               'lib/codemirror.js'
             ),
           },
           {
             from: path.join(
-              pkgDir.sync(require.resolve('codemirror')),
+              packageDirectorySync({cwd: require.resolve('codemirror')}),
               'mode/javascript/javascript.js'
             ),
           },
           {
             from: path.join(
-              pkgDir.sync(require.resolve('codemirror')),
+              packageDirectorySync({cwd: require.resolve('codemirror')}),
               'lib/codemirror.css'
             ),
           },

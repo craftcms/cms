@@ -26,11 +26,18 @@ use Throwable;
  * @since 6.0.0
  */
 #[Singleton]
-readonly class ElementRefs
+class ElementRefs
 {
+    /**
+     * @var array<string,true> Keys of the element attributes whose values are being parsed for reference tags
+     *
+     * @see getRefTokenReplacement()
+     */
+    private array $parsingRefAttributes = [];
+
     public function __construct(
-        private Elements $elements,
-        private Sites $sites,
+        private readonly Elements $elements,
+        private readonly Sites $sites,
     ) {}
 
     public function parseRefs(string $str, ?int $defaultSiteId = null): string
@@ -64,7 +71,7 @@ readonly class ElementRefs
 
                 $refType = is_numeric($ref) ? 'id' : 'ref';
                 $token = '{'.Str::random(9).'}';
-                $allRefTagTokens[$siteId][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
+                $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
                 return $token;
             },
@@ -88,7 +95,7 @@ readonly class ElementRefs
                 foreach ($tokensByType as $refType => $tokensByName) {
                     $refNames = array_keys($tokensByName);
                     $elementQuery = $this->elements->createElementQuery($elementType)
-                        ->siteId($siteId)
+                        ->siteId($siteId === '*' ? null : $siteId)
                         ->status(null);
 
                     if ($refType === 'id') {
@@ -379,6 +386,15 @@ readonly class ElementRefs
             return (string) $element->getUrl();
         }
 
+        // A value that references an attribute already being parsed would loop forever
+        $key = "$element->id:$element->siteId:$attribute";
+
+        if (isset($this->parsingRefAttributes[$key])) {
+            return $fallback;
+        }
+
+        $this->parsingRefAttributes[$key] = true;
+
         try {
             $value = $transform !== null ? $element->transform($transform)->url : $element->$attribute;
 
@@ -396,6 +412,8 @@ readonly class ElementRefs
             Log::error("An exception was thrown when parsing the ref tag \"$fullMatch\":\n".$throwable->getMessage(), [__METHOD__]);
 
             return $fallback;
+        } finally {
+            unset($this->parsingRefAttributes[$key]);
         }
     }
 }

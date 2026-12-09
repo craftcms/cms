@@ -67,7 +67,7 @@ class BaseConfig extends Model
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         if (isset(static::$renamedSettings[$name])) {
             $newName = static::$renamedSettings[$name];
