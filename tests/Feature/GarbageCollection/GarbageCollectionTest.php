@@ -144,6 +144,7 @@ it('calls hard delete', function (string|array $tables) {
     [[
         Table::ENTRYTYPES,
         Table::FIELDS,
+        Table::IMPORT_PLANS,
         Table::SECTIONS,
     ]],
     [[

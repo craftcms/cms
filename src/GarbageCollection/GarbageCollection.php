@@ -116,6 +116,7 @@ class GarbageCollection
                 'tables' => [
                     Table::ENTRYTYPES,
                     Table::FIELDS,
+                    Table::IMPORT_PLANS,
                     Table::SECTIONS,
                 ],
             ]],
