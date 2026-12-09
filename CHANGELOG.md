@@ -240,7 +240,7 @@
 - Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-h9qp-rmhh-pq76, GHSA-v33m-27fp-4mrr, GHSA-mrr6-44rf-hvgp)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-h9qp-rmhh-pq76, GHSA-88vv-m5h7-723r, GHSA-v33m-27fp-4mrr, GHSA-mrr6-44rf-hvgp)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-3qc6-j4vq-qfwm, GHSA-p2w5-7qfp-jgxh)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
