@@ -29,7 +29,7 @@ class Table implements Node
 {
     use Conditionable;
 
-    /** @var list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool}> */
+    /** @var list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool, rowHeader?: bool}> */
     private array $columns = [];
 
     /** @var list<array<string, mixed>> */
@@ -120,8 +120,9 @@ class Table implements Node
      * `thin` makes the column as narrow as its content, which doesn't wrap.
      * `headerSrOnly` hides only the visible header text.
      * `wrap` lets long cell content wrap instead of widening the column.
+     * `rowHeader` makes the column's cells headers for their rows, such as a setting's name.
      *
-     * @param  list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool}>  $columns
+     * @param  list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool, rowHeader?: bool}>  $columns
      */
     public function columns(array $columns): static
     {
@@ -592,8 +593,9 @@ class Table implements Node
 
             $body = implode('', array_map(
                 fn (array $row) => Html::tag('tr', implode('', array_map(
-                    fn (array $column) => Html::tag('td', $renderCell($column, $row), [
+                    fn (array $column) => Html::tag(($column['rowHeader'] ?? false) ? 'th' : 'td', $renderCell($column, $row), [
                         'class' => ($column['thin'] ?? false) ? ['thin'] : null,
+                        'scope' => ($column['rowHeader'] ?? false) ? 'row' : null,
                     ]),
                     $columns,
                 ))),

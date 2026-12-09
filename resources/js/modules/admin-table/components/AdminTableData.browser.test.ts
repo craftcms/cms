@@ -260,6 +260,24 @@ it('renders HTML icon descriptions and hides only their column header text', asy
     .toBeInTheDocument();
 });
 
+it('makes a row header column’s cells headers for their rows', async () => {
+  mountNode({
+    columns: [
+      {key: 'name', label: 'Name', headerSrOnly: true, rowHeader: true},
+      {key: 'value', label: 'Value', headerSrOnly: true},
+    ],
+    rows: [{id: 1, name: 'memory_limit', value: '512M'}],
+  });
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('rowheader', {name: 'memory_limit'}))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByRole('cell', {name: '512M'}))
+    .toBeInTheDocument();
+});
+
 it.each([false, true])(
   'offers creation in the empty state with page-header placement %s',
   async (createActionInPageHeader) => {

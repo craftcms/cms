@@ -132,7 +132,13 @@
               item.shortcut && item.shift && !item.hidden && !item.disabled
           ),
         transform: currentValues,
-        onSuccess: () => {
+        onSuccess: (data) => {
+          // A slideout's save can't receive a file, so the browser fetches it.
+          const {downloadUrl} = (data ?? {}) as {downloadUrl?: unknown};
+          if (typeof downloadUrl === 'string') {
+            window.location.assign(downloadUrl);
+          }
+
           if (props.resetOnSuccess) {
             renderer.value?.resetValues();
             sidebarRenderer.value?.resetValues();

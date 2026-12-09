@@ -666,6 +666,9 @@
               v-for="(cell, cellIdx) in row.getVisibleCells()"
               :is="cell.column.columnDef.meta?.cellTag ?? 'td'"
               :key="cell.id"
+              :scope="
+                cell.column.columnDef.meta?.cellTag === 'th' ? 'row' : undefined
+              "
               :class="[
                 {
                   'cp-table-cell': true,

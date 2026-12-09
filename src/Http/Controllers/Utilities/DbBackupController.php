@@ -80,19 +80,33 @@ readonly class DbBackupController
     }
 
     /**
-     * Downloads a backup a request created, once.
+     * Downloads a backup a request created, once, for the user who created it.
+     *
+     * The token is only used up once its owner downloads the file, so another
+     * user following the URL can't cancel the owner's download.
      */
     public function download(Request $request): BinaryFileResponse
     {
-        $backup = Cache::pull(self::DOWNLOAD_CACHE_KEY.$request->string('token'));
+        $key = self::DOWNLOAD_CACHE_KEY.$request->string('token');
 
-        abort_unless(
-            is_array($backup)
-            && $backup['userId'] === $request->user()?->getAuthIdentifier()
-            && is_file($backup['path']),
-            404,
-        );
+        $path = Cache::lock("$key.lock", 10)->block(5, function () use ($key, $request): ?string {
+            $backup = Cache::get($key);
 
-        return response()->download($backup['path']);
+            if (
+                ! is_array($backup)
+                || $backup['userId'] !== $request->user()?->getAuthIdentifier()
+                || ! is_file($backup['path'])
+            ) {
+                return null;
+            }
+
+            Cache::forget($key);
+
+            return $backup['path'];
+        });
+
+        abort_if($path === null, 404);
+
+        return response()->download($path);
     }
 }

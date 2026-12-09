@@ -59,6 +59,7 @@
 - Added `CraftCms\Cms\Ui\Nodes\Callout::allowHtml()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Ui\Nodes\Table::spacing()` and `fixedLayout()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - `CraftCms\Cms\Ui\Nodes\Table` rows can now have `actions` cells, which show buttons that post to a URL. An action’s `context`, such as its row’s title, follows its label in the button’s accessible name. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- `CraftCms\Cms\Ui\Nodes\Table` columns can now have `rowHeader`, which makes their cells headers for their rows. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Cp\Enums\TableSpacing`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - `CraftCms\Cms\Ui\Controls\Choice` checkbox options can now have `info`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - `CraftCms\Cms\Ui\Nodes\Group` nodes without a label no longer render a fieldset. ([#21370](https://github.com/craftcms/cms/pull/21370))
@@ -271,6 +272,7 @@
 - Fixed a bug where `CraftCms\Cms\Cp\Events\FormActionsResolving` wasn’t fired for release pages or control panel screens built with `CraftCms\Cms\Http\Responses\CpScreenResponse` or `asCpScreen()`. ([#21600](https://github.com/craftcms/cms/pull/21600))
 - Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
 - Fixed a bug where a database backup made in the same second as another one overwrote its zip file. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Fixed a bug where row headers in control panel tables weren’t announced as row headers by screen readers. ([#21370](https://github.com/craftcms/cms/pull/21370))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

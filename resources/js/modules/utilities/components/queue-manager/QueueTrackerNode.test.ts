@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vite-plus/test';
-import {createApp, h, nextTick, type App} from 'vue';
+import {createApp, h, nextTick, reactive, type App} from 'vue';
 import {SlideoutControllerKey} from '@/common/slideouts/types';
 import {Queue} from '@/common/types/keys';
 import QueueTrackerNode from './QueueTrackerNode.vue';
@@ -17,9 +17,13 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   reload.mockReset();
+  flags.hasReservedJobs = false;
+  flags.hasWaitingJobs = false;
 });
 
-async function mount(slideout?: object): Promise<EventTarget> {
+const flags = reactive({hasReservedJobs: false, hasWaitingJobs: false});
+
+async function mount(slideout?: object) {
   const queue = Object.assign(new EventTarget(), {
     startTracking: vi.fn(),
     runQueue: vi.fn(),
@@ -31,7 +35,7 @@ async function mount(slideout?: object): Promise<EventTarget> {
           type: 'CraftCms\\Cms\\Ui\\Nodes\\QueueTracker',
           component: 'craft:queue-tracker',
           uid: 'tracker',
-          props: {hasReservedJobs: false, hasWaitingJobs: false},
+          props: {...flags},
         },
       }),
   });
@@ -66,4 +70,24 @@ it('reloads the slideout’s screen in place when a job updates in one', async (
 
   expect(panel.reload).toHaveBeenCalledWith({preserveState: true});
   expect(reload).not.toHaveBeenCalled();
+});
+
+it('starts tracking when a reload brings jobs that are running', async () => {
+  const queue = await mount();
+  expect(queue.startTracking).not.toHaveBeenCalled();
+
+  flags.hasReservedJobs = true;
+  await nextTick();
+
+  expect(queue.startTracking).toHaveBeenCalledTimes(1);
+  expect(queue.runQueue).not.toHaveBeenCalled();
+});
+
+it('runs the queue when a reload brings waiting jobs', async () => {
+  const queue = await mount();
+
+  flags.hasWaitingJobs = true;
+  await nextTick();
+
+  expect(queue.runQueue).toHaveBeenCalledTimes(1);
 });

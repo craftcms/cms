@@ -15,6 +15,8 @@ export interface TableColumn {
   thin?: boolean;
   headerSrOnly?: boolean;
   wrap?: boolean;
+  /** Makes the column's cells headers for their rows. */
+  rowHeader?: boolean;
 }
 
 export interface TableLink {

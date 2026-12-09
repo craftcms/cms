@@ -395,6 +395,7 @@
             columnClass: column.thin ? 'thin' : undefined,
             headerSrOnly: column.headerSrOnly,
             wrap: column.wrap,
+            cellTag: column.rowHeader ? 'th' : undefined,
           },
           cell: ({getValue, row}) => {
             const value = getValue();

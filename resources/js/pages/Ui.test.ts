@@ -12,6 +12,8 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
 import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
 import {ScreenContextKey} from '@/common/composables/screen';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
+import {http} from '@craftcms/ui/utilities/api/http';
 import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
 import ErrorSummary from '@/common/form/ErrorSummary.vue';
 import UiPage from './Ui.vue';
@@ -271,6 +273,36 @@ it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a
     }),
     expect.anything()
   );
+  vi.unstubAllGlobals();
+});
+
+it('downloads the file a slideout save sends back', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', {...window.location, assign});
+  const request = vi.spyOn(http, 'request').mockResolvedValue({
+    data: {message: 'Backup created.', downloadUrl: '/admin/backup?token=a'},
+  } as any);
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/utilities/db-backup'},
+  });
+  app.provide(ScreenContextKey, {mode: 'slideout'});
+  app.provide(SlideoutControllerKey, {
+    instance: {containerId: 'slideout-1'},
+    close: vi.fn(),
+    reload: vi.fn().mockResolvedValue(undefined),
+    saved: vi.fn(() => false),
+  } as any);
+  app.mount(container);
+  await nextTick();
+
+  state.layout.mock.calls.at(-1)![0].onSave();
+  await vi.waitFor(() => expect(request).toHaveBeenCalled());
+  await vi.waitFor(() =>
+    expect(assign).toHaveBeenCalledWith('/admin/backup?token=a')
+  );
+
+  request.mockRestore();
   vi.unstubAllGlobals();
 });
 

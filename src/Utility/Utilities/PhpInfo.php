@@ -64,7 +64,7 @@ class PhpInfo extends Utility
                 Heading::make("$uid-heading", $section),
                 Table::make("$uid-table")
                     ->columns([
-                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true, 'rowHeader' => true],
                         ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
                     ])
                     ->rows($rows)

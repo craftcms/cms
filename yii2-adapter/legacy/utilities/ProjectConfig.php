@@ -45,6 +45,14 @@ class ProjectConfig extends Utility
     /**
      * @inheritdoc
      */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\ProjectConfig::ui();
+    }
+
+    /**
+     * @inheritdoc
+     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\ProjectConfig::contentHtml();

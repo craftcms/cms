@@ -102,9 +102,14 @@ test('overlapping backups each download their own file', function () {
 test('only the user who made a backup can download it', function () {
     Cms::config()->backups->command = 'touch {file}';
 
+    $owner = User::findOne();
     $url = postJson(action(DbBackupController::class), ['downloadBackup' => true])->json('downloadUrl');
 
     actingAs(UserModel::factory()->admin()->create());
 
     get($url)->assertNotFound();
+
+    actingAs($owner);
+
+    get($url)->assertOk()->assertDownload();
 });

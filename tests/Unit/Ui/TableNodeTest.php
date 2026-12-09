@@ -125,3 +125,19 @@ it('sends whether its create action opens in a slideout, and how wide', function
     expect($props['createSlideout'])->toBeFalse()
         ->and($props['createSlideoutWidth'])->toBeNull();
 });
+
+it('renders a row header column’s cells as row headers without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('settings')
+            ->columns([
+                ['key' => 'name', 'label' => 'Name', 'rowHeader' => true],
+                ['key' => 'value', 'label' => 'Value'],
+            ])
+            ->rows([['name' => 'memory_limit', 'value' => '512M']]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $row = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('tbody tr');
+
+    expect($row->filter('th[scope="row"]')->text())->toBe('memory_limit')
+        ->and($row->filter('td')->text())->toBe('512M');
+});

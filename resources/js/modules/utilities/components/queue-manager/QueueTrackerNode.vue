@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {router} from '@inertiajs/vue3';
-  import {inject, onMounted, onUnmounted} from 'vue';
+  import {inject, onMounted, onUnmounted, watch} from 'vue';
   import {useSlideout} from '@/common/slideouts/useSlideout';
   import {Queue} from '@/common/types/keys';
   import type {UiNodePayload} from '@/modules/ui/types';
@@ -29,15 +29,26 @@
     router.reload({only: ['ui', 'title', 'crumbs', 'toolbarHtml']});
   }
 
-  onMounted(async () => {
-    queue?.addEventListener('job-update', reload);
+  onMounted(() => queue?.addEventListener('job-update', reload));
 
-    if (props.node.props.hasReservedJobs) {
-      queue?.startTracking(true);
-    } else if (props.node.props.hasWaitingJobs) {
-      await queue?.runQueue();
-    }
-  });
+  /**
+   * The tracker stays mounted when only the UI reloads, such as after
+   * “Retry all”, so it starts tracking whenever jobs become active.
+   */
+  watch(
+    [
+      () => props.node.props.hasReservedJobs,
+      () => props.node.props.hasWaitingJobs,
+    ],
+    async ([hasReservedJobs, hasWaitingJobs]) => {
+      if (hasReservedJobs) {
+        queue?.startTracking(true);
+      } else if (hasWaitingJobs) {
+        await queue?.runQueue();
+      }
+    },
+    {immediate: true}
+  );
 
   onUnmounted(() => queue?.removeEventListener('job-update', reload));
 </script>
