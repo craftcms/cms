@@ -23,10 +23,13 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\StructureElement;
+use CraftCms\Cms\Structure\Structures;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -247,6 +250,26 @@ it('moves structure children up before removing the deleted element node', funct
         ->and($grandChildNode->level)->toBe(1)
         ->and($grandChildNode->parents(1)->first()?->elementId)->toBe($root->id)
         ->and($childElementIds)->toBe([$grandChild->id, $child2->id]);
+});
+
+it('waits for the structure lock before removing the element node', function () {
+    [
+        'structure' => $structure,
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    $lock = Cache::lock('structure:'.$structure->id, 30);
+    expect($lock->get())->toBeTrue();
+    app(Structures::class)->mutexTimeout = 0;
+
+    try {
+        expect(fn () => $this->deletions->deleteElement($grandChild))->toThrow(LockTimeoutException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect(StructureElement::where('structureId', $structure->id)->where('elementId', $grandChild->id)->exists())->toBeTrue()
+        ->and(DB::table(Table::ELEMENTS)->where('id', $grandChild->id)->value('dateDeleted'))->toBeNull();
 });
 
 it('invalidates element caches only after the delete is committed', function () {

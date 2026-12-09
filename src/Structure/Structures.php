@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Structure;
 
+use Closure;
 use CraftCms\Cms\Activity\ElementActivity;
 use CraftCms\Cms\Activity\StructuralElementActivity;
 use CraftCms\Cms\Database\Table;
@@ -399,14 +400,7 @@ class Structures
         Action $action,
         Mode $mode,
     ): bool {
-        // Get a lock or bust
-        $ownsLock = ! isset($this->locks[$structureId]);
-
-        if ($ownsLock) {
-            $lock = Cache::lock('structure:'.$structureId, 30);
-            $lock->block($this->mutexTimeout);
-            $this->locks[$structureId] = $lock;
-        }
+        $ownsLock = $this->acquireLock($structureId);
 
         try {
             $structureElementModel = null;
@@ -533,6 +527,43 @@ class Structures
             targetElementId: $targetElementId,
             action: $action,
         ));
+
+        return true;
+    }
+
+    /**
+     * Runs a callback while holding a structure's lock, which every move in the structure also takes.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function withLock(int $structureId, Closure $callback): mixed
+    {
+        $ownsLock = $this->acquireLock($structureId);
+
+        try {
+            return $callback();
+        } finally {
+            $this->releaseLock($structureId, $ownsLock);
+        }
+    }
+
+    /**
+     * Gets a structure's lock or throws, unless this instance already holds it.
+     *
+     * @return bool Whether this call acquired the lock, and must release it
+     */
+    private function acquireLock(int $structureId): bool
+    {
+        if (isset($this->locks[$structureId])) {
+            return false;
+        }
+
+        $lock = Cache::lock('structure:'.$structureId, 30);
+        $lock->block($this->mutexTimeout);
+        $this->locks[$structureId] = $lock;
 
         return true;
     }
