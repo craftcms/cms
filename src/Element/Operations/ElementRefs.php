@@ -7,8 +7,9 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
-use CraftCms\Cms\Element\Eloquent\EloquentElement;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Eloquent\EloquentElement;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Site\Sites;
@@ -349,13 +350,7 @@ class ElementRefs
             return true;
         }
 
-        foreach ($layout->getVisibleCustomFields($element) as $field) {
-            if ($field->handle === $attribute) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($layout->getVisibleCustomFields($element), fn (FieldInterface $field): bool => $field->handle !== $attribute);
     }
 
     /**
