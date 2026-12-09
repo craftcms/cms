@@ -6,6 +6,10 @@ export default css`
     position: relative;
   }
 
+  :host([hidden]) {
+    display: none;
+  }
+
   /* With no box of its own, the popover can't take a button group's overlap,
      so its invoker does. A craft-button invoker takes it itself, along with
      its own flush margin, which a margin set here would replace. */

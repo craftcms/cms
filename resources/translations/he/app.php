@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'העתק את הכתובת ופתח אותה בחלון פרטי חדש.',
     'Copy the activation URL' => 'העתק את URL ההפעלה',
     'Copy the impersonation URL, and open it in a new private window.' => 'העתק את URL ההתחזות ופתח אותו בחלון פרטי חדש.',
+    'Copy the password reset URL' => 'העתק את URL איפוס הסיסמה',
     'Copy the reference tag' => 'העתק את תגית ההפניה',
     'Copy to clipboard' => 'העתק ללוח גזירים',
     'Copy value' => 'העתק ערך',

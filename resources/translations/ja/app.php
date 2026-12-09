@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'URLをコピーして、新しいプライベートウィンドウで開いてください。',
     'Copy the activation URL' => '認証URLをコピー',
     'Copy the impersonation URL, and open it in a new private window.' => '偽装URLをコピーし、新しいプライベートウィンドウで開きます。',
+    'Copy the password reset URL' => 'パスワードリセット URL をコピー',
     'Copy the reference tag' => '参照タグをコピー',
     'Copy to clipboard' => 'クリップボードにコピー',
     'Copy value' => '値をコピー',
