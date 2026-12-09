@@ -108,6 +108,12 @@ class SystemMessages extends Component
                 'body' => Craft::t('app', 'forgot_password_body'),
             ],
             [
+                'key' => 'account_locked',
+                'heading' => Craft::t('app', 'account_locked_heading'),
+                'subject' => Craft::t('app', 'account_locked_subject'),
+                'body' => Craft::t('app', 'account_locked_body'),
+            ],
+            [
                 'key' => 'test_email',
                 'heading' => Craft::t('app', 'test_email_heading'),
                 'subject' => Craft::t('app', 'test_email_subject'),

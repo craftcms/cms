@@ -326,7 +326,7 @@ class UsersController extends Controller
         $requestOptions = SessionHelper::remove(Craft::$app->getAuth()->passkeyRequestOptionsParam);
 
         if (!$requestOptions) {
-            return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
+            return $this->_passkeyLoginFailure();
         }
 
         // PublicKeyCredential
@@ -334,7 +334,7 @@ class UsersController extends Controller
         $credential = WebAuthnRecord::findOne(['credentialId' => Json::decode($response)['id']]);
 
         if ($credential === null) {
-            return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
+            return $this->_passkeyLoginFailure();
         }
 
         $user = User::findOne(['id' => $credential['userId']]);
@@ -354,6 +354,18 @@ class UsersController extends Controller
         }
 
         return $this->_completeLogin($user, $duration);
+    }
+
+    /**
+     * Returns a failure response for a passkey login that didn’t identify a user, padded like other login failures.
+     */
+    private function _passkeyLoginFailure(): Response
+    {
+        if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
+            $this->_randomlyDelayResponse();
+        }
+
+        return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
     }
 
     /**
@@ -706,9 +718,6 @@ class UsersController extends Controller
             }
         }
 
-        // keep track of how long email sending takes
-        $time = microtime(true);
-
         // Don't try to send the email if there are already error or there is no user
         try {
             if (empty($errors) && !empty($user) && !Craft::$app->getUsers()->sendPasswordResetEmail($user)) {
@@ -720,7 +729,7 @@ class UsersController extends Controller
 
         if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
             // Randomly delay the response
-            $this->_randomlyDelayResponse(microtime(true) - $time);
+            $this->_randomlyDelayResponse();
 
             if (!empty($errors)) {
                 $list = implode("\n", array_map(fn(string $error) => sprintf('- %s', $error), $errors));
@@ -903,6 +912,16 @@ class UsersController extends Controller
                 'id' => $uid,
                 'newUser' => !$user->password,
             ]);
+        }
+
+        // Resetting their password via a verification code proves they own the account,
+        // and invalidates whatever password someone was guessing
+        if ($user->locked) {
+            try {
+                Craft::$app->getUsers()->unlockUser($user);
+            } catch (InvalidElementException) {
+                // An event handler kept them locked
+            }
         }
 
         // If they're pending, try to activate them, and maybe treat this as an activation request
@@ -2667,6 +2686,12 @@ JS, ['users/token-modal']);
      */
     private function _handleLoginFailure(?string $authError = null, ?User $user = null): ?Response
     {
+        // Pad the response time, so it doesn't reveal whether the account exists, or whether the request locked it
+        // and sent an email
+        if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
+            $this->_randomlyDelayResponse();
+        }
+
         [$authError, $message] = UserHelper::getLoginFailureInfo($authError, $user);
 
         // Fire a 'loginFailure' event
@@ -3277,12 +3302,16 @@ JS, ['users/token-modal']);
         Craft::$app->getSecurity()->validatePassword('p@ss1w0rd', '$2y$13$nj9aiBeb7RfEfYP3Cum6Revyu14QelGGxwcnFUKXIrQUitSodEPRi');
     }
 
-    private function _randomlyDelayResponse(float $maxOffset = 0): void
+    /**
+     * Delays the response until a random total time of 1 to 2 seconds since the request started, so the time spent
+     * on the request (such as sending an email) doesn’t show in the response time.
+     */
+    private function _randomlyDelayResponse(): void
     {
-        // Delay randomly between 0.5 and 1.5 seconds.
-        $max = 1500000 - (int)($maxOffset * 1000000);
-        if ($max > 500000) {
-            usleep(random_int(500000, $max));
+        $start = $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true);
+        $remaining = $start + random_int(1000000, 2000000) / 1000000 - microtime(true);
+        if ($remaining > 0) {
+            usleep((int)($remaining * 1000000));
         }
     }
 

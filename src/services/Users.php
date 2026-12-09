@@ -494,6 +494,39 @@ class Users extends Component
     }
 
     /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * <config5:setPasswordRequestPath> page, if it’s set.
+     *
+     * @param User $user The locked user
+     * @return bool Whether the email was sent successfully.
+     * @since 5.13.0
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $siteId = $this->_userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId ? Craft::$app->getSites()->getSiteById($siteId)?->handle : null;
+            $path = $generalConfig->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->_userUrl($user, $path, false) : null;
+        }
+
+        return Craft::$app->getMailer()
+            ->composeFromKey('account_locked', [
+                'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
+                // Formatted by the template, in the recipient’s language
+                'remainingCooldownTime' => $user->getRemainingCooldownTime(),
+            ])
+            ->setTo($user)
+            ->send();
+    }
+
+    /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
      * @throws InvalidElementException if the user doesn't validate
@@ -809,11 +842,23 @@ class Users extends Component
         // Update the User model too
         $user->lastInvalidLoginDate = $now;
 
-        if (!$alreadyLocked && $user->locked && $this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+        if (!$alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = Craft::$app->getConfig()->getGeneral()->cooldownDuration;
+            if (!$cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
+
             // Fire an 'afterLockUser' event
-            $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
-                'user' => $user,
-            ]));
+            if ($this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+                $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
+                    'user' => $user,
+                ]));
+            }
         }
 
         if ($indexAttributesChanged) {
@@ -1676,18 +1721,37 @@ class Users extends Component
             ($generalConfig->headlessMode && !UrlHelper::isAbsoluteUrl($fePath))
         );
         $scheme = UrlHelper::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->_userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function _userSiteId(User $user): ?int
+    {
+        return Craft::$app->getRequest()->getIsCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     */
+    private function _userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $request = Craft::$app->getRequest();
+        $isCpRequest = $request->getIsCpRequest();
+        $siteId = $this->_userSiteId($user);
 
         if (!$cp) {
-            return UrlHelper::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if ($generalConfig->baseCpUrl || $isCpRequest) {
-            $url = UrlHelper::cpUrl($cpPath, $params, $scheme);
+        if (Craft::$app->getConfig()->getGeneral()->baseCpUrl || $isCpRequest) {
+            $url = UrlHelper::cpUrl($path, $params, $scheme);
         } else {
-            $path = UrlHelper::prependCpTrigger($cpPath);
+            $path = UrlHelper::prependCpTrigger($path);
             $url = UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
