@@ -169,7 +169,7 @@ it('rejects moving a node under its own child after another operation shifted it
     Event::listen(StructureElementUpdating::class, function () use ($structure, &$shifted) {
         if (! $shifted) {
             $shifted = true;
-            (new StructureElement(['structureId' => $structure->id]))
+            new StructureElement(['structureId' => $structure->id])
                 ->prependTo(StructureElement::where('structureId', $structure->id)->where('level', 0)->firstOrFail());
         }
     });
