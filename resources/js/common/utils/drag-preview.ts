@@ -130,8 +130,11 @@ function createHelper(element: HTMLElement, rect: DOMRect): HTMLElement {
   const clone = cloneForDragPreview(element);
   clone.removeAttribute('id');
   clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-  // So a radio button's clone can't uncheck the original.
-  clone.querySelectorAll('[name]').forEach((el) => el.removeAttribute('name'));
+  // So a radio button's clone can't uncheck the original. Only form
+  // controls: an icon's `name` is the icon it draws.
+  clone
+    .querySelectorAll(':is(input, select, textarea, button)[name]')
+    .forEach((el) => el.removeAttribute('name'));
   clone.classList.remove('cp-drag-source', 'cp-drag-lifted');
   clone.style.margin = '0';
   clone.style.boxSizing = 'border-box';
@@ -233,20 +236,45 @@ function withAncestors(
 }
 
 /**
- * The element a helper is drawn toward: the drag's shadow, wherever it is
- * now, or else the dragged item itself, where it stays while it's dragged.
- * Null when neither is drawn, as when the item is lifted and the shadow is
- * gone.
+ * Where a helper is drawn toward: the drag's shadow, wherever it is now.
+ * In line mode, where the item stays put while it's dragged, it's the drop
+ * line, with the copy centered on it, or the item it would be dropped into,
+ * with the copy at its top. Null when none is drawn, as when the item is
+ * lifted, or it's over a spot it can't be dropped, and the copy just follows
+ * the pointer.
  */
-function slotFor(element: HTMLElement): Element | null {
+function slotFor(element: HTMLElement): {left: number; top: number} | null {
   const root = element.getRootNode() as Document | ShadowRoot;
   const shadow = root.querySelector('.cp-drag-shadow');
 
   if (shadow?.getClientRects().length) {
-    return shadow;
+    return shadow.getBoundingClientRect();
   }
 
-  return element.getClientRects().length ? element : null;
+  const rect = element.getBoundingClientRect();
+  const visible = (selector: string) =>
+    [...root.querySelectorAll(selector)].find(
+      (target) => target !== element && target.getClientRects().length
+    );
+  const line = visible('.drop-indicator');
+
+  if (line) {
+    const lineRect = line.getBoundingClientRect();
+
+    return line.matches('.drop-indicator--left, .drop-indicator--right')
+      ? {
+          left: lineRect.left + lineRect.width / 2 - rect.width / 2,
+          top: rect.top,
+        }
+      : {
+          left: rect.left,
+          top: lineRect.top + lineRect.height / 2 - rect.height / 2,
+        };
+  }
+
+  const into = visible('.cp-drop-target, .row--drop-child');
+
+  return into ? {left: rect.left, top: into.getBoundingClientRect().top} : null;
 }
 
 /**
@@ -340,7 +368,7 @@ function startMagneticHelper(
   const tick = () => {
     let targetX = pointerX - offsetX;
     let targetY = pointerY - offsetY;
-    const slot = slotFor(element)?.getBoundingClientRect();
+    const slot = slotFor(element);
 
     if (slot) {
       targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
