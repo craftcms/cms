@@ -66,13 +66,15 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
         EntryQuery::applyTypeId($query, $this->typeIds());
     }
 
-    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): void
+    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): bool
     {
         $typeIds = $this->typeIds();
 
         if ($typeIds !== null && $elementQuery instanceof EntryQuery) {
             $elementQuery->typeId($typeIds);
         }
+
+        return $typeIds !== [];
     }
 
     /** @return int[]|null */

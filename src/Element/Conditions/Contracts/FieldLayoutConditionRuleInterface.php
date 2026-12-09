@@ -21,6 +21,7 @@ interface FieldLayoutConditionRuleInterface extends ElementQueryConditionRuleInt
      * change more than the results on a real query.
      *
      * @param  ElementQueryInterface  $elementQuery  The element query
+     * @return bool Whether any elements can match the rule. If not, the query’s field layouts are ignored.
      */
-    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): void;
+    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): bool;
 }

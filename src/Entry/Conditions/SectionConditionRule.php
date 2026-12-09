@@ -83,13 +83,15 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
         }
     }
 
-    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): void
+    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): bool
     {
         $sectionIds = $this->sectionIds();
 
         if ($sectionIds !== null && $elementQuery instanceof EntryQuery) {
             $elementQuery->sectionId($sectionIds);
         }
+
+        return $sectionIds !== [];
     }
 
     /** @return int[]|null */

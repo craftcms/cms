@@ -742,23 +742,23 @@ class ElementSources
         /** @var ElementConditionInterface $condition */
         $condition = Conditions::createCondition($source['condition']);
         $condition->forQuery = true;
-        $fieldLayouts = collect($elementType::find()->getFieldLayouts())->keyBy('uid');
+        $fieldLayouts = null;
 
         // Each rule gets its own query, since a query only applies one of its section and entry type params
         foreach ($this->fieldLayoutRules($condition->getConditionRules()) as $rule) {
             $query = $elementType::find();
 
             try {
-                $rule->modifyFieldLayoutQuery($query);
+                $ruleFieldLayouts = collect($rule->modifyFieldLayoutQuery($query) ? $query->getFieldLayouts() : [])->keyBy('uid');
             } catch (RuntimeException) {
                 // The rule is misconfigured
                 continue;
             }
 
-            $fieldLayouts = $fieldLayouts->intersectByKeys(collect($query->getFieldLayouts())->keyBy('uid'));
+            $fieldLayouts = $fieldLayouts?->intersectByKeys($ruleFieldLayouts) ?? $ruleFieldLayouts;
         }
 
-        return collect($this->fieldLayouts[$elementType][$sourceKey] = $fieldLayouts->values()->all());
+        return collect($this->fieldLayouts[$elementType][$sourceKey] = ($fieldLayouts?->values() ?? collect($elementType::find()->getFieldLayouts()))->all());
     }
 
     /**
