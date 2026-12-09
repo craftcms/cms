@@ -67,7 +67,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo) {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -126,7 +126,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 

@@ -219,7 +219,7 @@ class MailerTest extends TestCase
         ];
     }
 
-    protected function _sendMail(?string $to = null)
+    protected function _sendMail(?string $to = null): void
     {
         $user = Craft::$app->getUsers()->getUserById(1);
         $message = $this->mailer->composeFromKey('account_activation', [
@@ -240,7 +240,7 @@ class MailerTest extends TestCase
      * @throws SiteNotFoundException
      * @throws ReflectionException
      */
-    protected function _testSendMailLanguage(bool $isCpRequest, string $desiredLang)
+    protected function _testSendMailLanguage(bool $isCpRequest, string $desiredLang): void
     {
         $this->setInaccessibleProperty(Craft::$app->getRequest(), '_isCpRequest', $isCpRequest);
 
