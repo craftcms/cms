@@ -5,6 +5,12 @@ import {
   announcement,
   installAnnouncer,
 } from './announcer';
+import CraftDialog from '@craftcms/ui/components/dialog/dialog';
+
+// A dialog built on `craft-dialog` under its own name, as the element selector
+// modal and plugins' dialogs are
+class PluginDialog extends CraftDialog {}
+customElements.define('plugin-dialog', PluginDialog);
 
 function modalLayer(html: string): HTMLElement {
   const container = document.createElement('div');
@@ -89,19 +95,22 @@ describe('announce()', () => {
 });
 
 describe('announce() in a dialog', () => {
-  it('speaks inside an open modal craft-dialog, adding a region it can be heard from', () => {
-    const page = modalLayer('<div id="global-live-region"></div>');
-    const dialog = document.createElement('craft-dialog');
-    dialog.setAttribute('open', '');
-    document.body.append(dialog);
+  it.each(['craft-dialog', 'plugin-dialog'])(
+    'speaks inside an open modal %s, adding a region it can be heard from',
+    (tag) => {
+      const page = modalLayer('<div id="global-live-region"></div>');
+      const dialog = document.createElement(tag);
+      dialog.setAttribute('open', '');
+      document.body.append(dialog);
 
-    announce('3 results');
-    vi.advanceTimersByTime(200);
+      announce('3 results');
+      vi.advanceTimersByTime(200);
 
-    const region = dialog.querySelector('[role="status"]');
-    expect(region?.textContent).toBe('3 results');
-    expect(page.textContent).toBe('');
-  });
+      const region = dialog.querySelector('[role="status"]');
+      expect(region?.textContent).toBe('3 results');
+      expect(page.textContent).toBe('');
+    }
+  );
 
   it('drops a message replaced before the new region spoke it', () => {
     const dialog = document.createElement('craft-dialog');

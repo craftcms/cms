@@ -1,7 +1,26 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {nothing} from 'lit';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import './components/cp-messages';
 import {Notification} from './notification';
 import {listedShortcuts} from '@/common/shortcuts';
+import CraftDialog from '@craftcms/ui/components/dialog/dialog';
+import {setIconResolver} from '@craftcms/ui/utilities/icons';
+
+// A dialog built on `craft-dialog` under its own name, as the element selector
+// modal and plugins' dialogs are
+class PluginDialog extends CraftDialog {}
+customElements.define('plugin-dialog', PluginDialog);
+
+// The real dialog brings in `craft-icon`, which would fetch its icons
+beforeAll(() => setIconResolver(() => nothing));
 
 vi.mock('@/common/craft/icon-svg', () => ({iconSvg: async () => null}));
 vi.mock('@/modules/element-thumb-loader/globals', () => ({
@@ -330,20 +349,23 @@ describe('focus when a notification closes with focus inside it', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('returns focus to where it came from before a dialog opened from the notification', async () => {
-    const notification = await withLink('Held');
-    const opener = document.querySelector('main button') as HTMLElement;
-    focusLink(notification, opener);
-    const dialog = document.createElement('craft-dialog');
-    dialog.innerHTML = '<button>Discard upload</button>';
-    document.body.append(dialog);
-    focusLink(notification, dialog.querySelector('button')!);
-    dialog.remove();
+  it.each(['craft-dialog', 'plugin-dialog'])(
+    'returns focus to where it came from before a %s opened from the notification',
+    async (tag) => {
+      const notification = await withLink('Held');
+      const opener = document.querySelector('main button') as HTMLElement;
+      focusLink(notification, opener);
+      const dialog = document.createElement(tag);
+      dialog.innerHTML = '<button>Discard upload</button>';
+      document.body.append(dialog);
+      focusLink(notification, dialog.querySelector('button')!);
+      dialog.remove();
 
-    await notification.close();
+      await notification.close();
 
-    expect(document.activeElement).toBe(opener);
-  });
+      expect(document.activeElement).toBe(opener);
+    }
+  );
 
   it('stays in the messages, on the next notification, while any remain', async () => {
     const older = await withLink('Older');

@@ -1,5 +1,9 @@
 import {t} from '@craftcms/ui/utilities/translate';
-import {announceEach, isModalLayerOpen} from '@/common/announcer';
+import {
+  announceEach,
+  isModalDialog,
+  isModalLayerOpen,
+} from '@/common/announcer';
 import {registerShortcut, type ShortcutRegistration} from '@/common/shortcuts';
 import {detectPlatform} from '@tanstack/hotkeys';
 import type {Notification} from '../notification';
@@ -25,10 +29,13 @@ const GO_TO_MESSAGES_KEYS = ['Alt', 'Shift', 'M'];
  * which are places people come from.
  */
 function inModalDialog(element: Element | null): boolean {
-  return Boolean(
-    element?.closest('craft-dialog:not([non-modal]), [aria-modal="true"]') ||
-    element?.closest('dialog')?.matches(':modal')
-  );
+  for (let node = element; node; node = node.parentElement) {
+    if (isModalDialog(node) || node.getAttribute('aria-modal') === 'true') {
+      return true;
+    }
+  }
+
+  return Boolean(element?.closest('dialog')?.matches(':modal'));
 }
 
 interface Timed {
