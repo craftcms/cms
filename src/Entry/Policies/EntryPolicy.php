@@ -11,6 +11,7 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
@@ -120,7 +121,8 @@ class EntryPolicy extends ElementPolicy
 
     public function createDrafts(CraftUser $user, Entry $entry): bool
     {
-        return true;
+        // Everyone with view permissions can create drafts
+        return Gate::forUser($user)->check('view', $entry);
     }
 
     public function deleteForSite(CraftUser $user, Entry $entry): bool
