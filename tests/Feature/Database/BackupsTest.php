@@ -149,6 +149,8 @@ it('returns a generated backup path and writes the backup file', function () {
 });
 
 it('increments generated backup path names when a collision exists', function () {
+    $this->freezeTime();
+
     $backups = app(Backups::class);
 
     $firstPath = $backups->getBackupFilePath();
@@ -163,6 +165,8 @@ it('increments generated backup path names when a collision exists', function ()
 });
 
 it('increments generated backup path names when a zipped backup has the name', function () {
+    $this->freezeTime();
+
     $backups = app(Backups::class);
 
     $firstPath = $backups->getBackupFilePath();
