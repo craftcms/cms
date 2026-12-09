@@ -90,7 +90,9 @@ readonly class DeleteElementsController
         $elementsToDelete = 0;
         $failureCount = 0;
 
-        foreach ($this->elements as $element) {
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 ! $this->elementOwnedByPrimaryOwner($element)

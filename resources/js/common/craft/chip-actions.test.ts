@@ -57,6 +57,18 @@ it('builds an action menu when the chip has a container but no menu', async () =
   await vi.waitFor(() => expect(itemLabels(menu)).toEqual(['Replace']));
 });
 
+it('shows a menu the server hid for having no items', async () => {
+  const el = chip(
+    '<craft-action-menu hidden><div slot="content"></div></craft-action-menu>'
+  );
+
+  addActionsToChip(el, [{label: 'Paste'}]);
+
+  const menu = el.querySelector('craft-action-menu')!;
+  await vi.waitFor(() => expect(itemLabels(menu)).toEqual(['Paste']));
+  expect(menu.hidden).toBe(false);
+});
+
 it('puts prepended actions ahead of the existing ones', async () => {
   const el = chip(
     '<craft-action-menu><div slot="content"><craft-action-item>Edit</craft-action-item></div></craft-action-menu>'

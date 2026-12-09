@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Скопіюйте URL-адресу й відкрийте її в новому вікні приватного перегляду.',
     'Copy the activation URL' => 'Копіювати URL-адресу для активації',
     'Copy the impersonation URL, and open it in a new private window.' => 'Скопіюйте URL-адресу уособлення й відкрийте його в новому вікні приватного перегляду.',
+    'Copy the password reset URL' => 'Копіювати URL-адресу для скидання пароля',
     'Copy the reference tag' => 'Копіювати тег посилань',
     'Copy to clipboard' => 'Копіювати до буфера обміну',
     'Copy value' => 'Копіювати значення',

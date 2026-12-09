@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'URL дарегин көчүрүп, аны жаңы купуя терезеде ачыңыз.',
     'Copy the activation URL' => 'Жандандыруу URL дарегин көчүрүү',
     'Copy the impersonation URL, and open it in a new private window.' => 'Башка колдонуучунун атынан кирүү URL дарегин көчүрүп, аны жаңы купуя терезеде ачыңыз.',
+    'Copy the password reset URL' => 'Сырсөздү калыбына келтирүү URL дарегин көчүрүү',
     'Copy the reference tag' => 'Шилтеме тегин көчүрүү',
     'Copy to clipboard' => 'Алмашуу буферине көчүрүү',
     'Copy value' => 'Маанини көчүрүү',

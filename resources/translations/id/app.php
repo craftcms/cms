@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Salin URL, lalu buka di jendela pribadi baru.',
     'Copy the activation URL' => 'Salin URL aktivasi',
     'Copy the impersonation URL, and open it in a new private window.' => 'Salin URL peniruan, lalu buka di jendela pribadi baru.',
+    'Copy the password reset URL' => 'Salin URL atur ulang kata sandi',
     'Copy the reference tag' => 'Salin tag referensi',
     'Copy to clipboard' => 'Salin ke papan klip',
     'Copy value' => 'Salin nilai',

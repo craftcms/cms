@@ -1379,6 +1379,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Copy the URL, and open it in a new private window.',
     'Copy the activation URL' => 'Copy the activation URL',
     'Copy the impersonation URL, and open it in a new private window.' => 'Copy the impersonation URL, and open it in a new private window.',
+    'Copy the password reset URL' => 'Copy the password reset URL',
     'Copy the reference tag' => 'Copy the reference tag',
     'Copy to clipboard' => 'Copy to clipboard',
     'Copy value' => 'Copy value',
