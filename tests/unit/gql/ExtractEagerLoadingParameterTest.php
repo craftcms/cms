@@ -9,16 +9,23 @@ namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\Entry;
+use craft\elements\User;
 use craft\fields\Assets;
 use craft\fields\Entries;
 use craft\fields\Matrix;
+use craft\fields\Users;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
+use crafttests\fixtures\SectionsFixture;
+use crafttests\fixtures\UserGroupsFixture;
+use crafttests\fixtures\VolumesFixture;
 use Exception;
 use GraphQL\Error\SyntaxError;
 use GraphQL\Language\AST\DocumentNode;
@@ -112,6 +119,15 @@ class ExtractEagerLoadingParameterTest extends TestCase
         return [
             'gqlTokens' => [
                 'class' => GqlSchemasFixture::class,
+            ],
+            'volumes' => [
+                'class' => VolumesFixture::class,
+            ],
+            'sections' => [
+                'class' => SectionsFixture::class,
+            ],
+            'userGroups' => [
+                'class' => UserGroupsFixture::class,
             ],
         ];
     }
@@ -215,6 +231,74 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 new EagerLoadPlan(['handle' => 'blocks', 'alias' => 'blocks', 'nested' => $expectedNestedPlans, 'siteIds' => []]),
             ],
         ], $conditionBuilder->extractQueryConditions());
+    }
+
+    /**
+     * Test that relation field arguments naming a volume, section, entry type, or user group narrow the related
+     * elements within what the schema allows, rather than being replaced by it.
+     *
+     * @param string $field The relation field
+     * @param string $arguments The field’s arguments
+     * @param string $idParam The element query param the arguments resolve to
+     * @param array|null $expectedIds The IDs the eager-loading query should be limited to, or `null` if it should find nothing
+     * @throws SyntaxError
+     */
+    #[DataProvider('relationFieldScopingArgumentsProvider')]
+    public function testRelationFieldScopingArguments(string $field, string $arguments, string $idParam, ?array $expectedIds): void
+    {
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $this->make(Assets::class, [
+                    'handle' => 'assets',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['volumeId' => [1000]],
+                ]),
+                $this->make(Entries::class, [
+                    'handle' => 'entries',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['sectionId' => [1000], 'typeId' => [1000]],
+                ]),
+                $this->make(Users::class, [
+                    'handle' => 'users',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['groupId' => [1000]],
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source("{ entry { $field($arguments) { id }}}", 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $plan = $conditionBuilder->extractQueryConditions()['with'][0];
+
+        // Configure the query the way the eager-loader does
+        $elementType = ['assets' => Asset::class, 'entries' => Entry::class, 'users' => User::class][$field];
+        $query = Craft::configure($elementType::find(), $plan->criteria);
+
+        if ($expectedIds === null) {
+            self::assertSame(['and', 1, 2], $query->id);
+        } else {
+            self::assertNull($query->id);
+            self::assertEquals($expectedIds, $query->$idParam);
+        }
+    }
+
+    public static function relationFieldScopingArgumentsProvider(): array
+    {
+        return [
+            'assets in an allowed volume' => ['assets', 'volume: "testVolume1"', 'volumeId', [1000]],
+            'assets in another volume' => ['assets', 'volume: "testVolume4"', 'volumeId', null],
+            'assets outside another volume' => ['assets', 'volume: ["not", "testVolume4"]', 'volumeId', [1000]],
+            'assets outside the allowed volume' => ['assets', 'volume: ["not", "testVolume1"]', 'volumeId', null],
+            'entries in an allowed section' => ['entries', 'section: "test1"', 'sectionId', [1000]],
+            'entries in another section' => ['entries', 'section: "test2"', 'sectionId', null],
+            'entries of another type' => ['entries', 'type: "nonexistent"', 'typeId', null],
+            'users in an allowed group' => ['users', 'group: "group1"', 'groupId', [1000]],
+            'users in another group' => ['users', 'group: "group2"', 'groupId', null],
+        ];
     }
 
     public static function customFieldsNamedLikeAttributesProvider(): array

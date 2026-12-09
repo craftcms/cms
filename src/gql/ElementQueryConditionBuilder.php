@@ -15,6 +15,7 @@ use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
+use craft\db\QueryParam;
 use craft\elements\db\EagerLoadPlan;
 use craft\events\RegisterGqlEagerLoadableFields;
 use craft\fields\Assets as AssetField;
@@ -339,6 +340,48 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
+     * Resolves relation field arguments that name what the schema scopes by ID, such as `volume` for `volumeId`
+     * or `section` for `sectionId`, into those IDs.
+     *
+     * Both set the same element query param, so the schema’s IDs would otherwise replace the IDs the argument
+     * resolves to, rather than narrow them.
+     *
+     * @param BaseRelationField $field
+     * @param array $arguments
+     * @param array $conditions The conditions the schema enforces
+     * @return array
+     */
+    private function _resolveScopedHandleArguments(BaseRelationField $field, array $arguments, array $conditions): array
+    {
+        foreach ($conditions as $idParam => $allowedIds) {
+            if (!is_array($allowedIds) || !str_ends_with($idParam, 'Id')) {
+                continue;
+            }
+
+            $param = substr($idParam, 0, -2);
+
+            if (!isset($arguments[$param])) {
+                continue;
+            }
+
+            $query = $field::elementType()::find();
+            $query->$param(ArrayHelper::remove($arguments, $param));
+            $parsed = QueryParam::parse($query->$idParam);
+
+            // Negated handles resolve to the IDs to exclude
+            $ids = $parsed->operator === QueryParam::NOT
+                ? array_diff($allowedIds, $parsed->values)
+                : $parsed->values;
+
+            $arguments[$idParam] = array_values(isset($arguments[$idParam])
+                ? array_intersect((array)$arguments[$idParam], $ids)
+                : $ids);
+        }
+
+        return $arguments;
+    }
+
+    /**
      * Return true if the tree parsed is an asset query tree.
      */
     private function _isInsideAssetQuery(): bool
@@ -464,6 +507,10 @@ class ElementQueryConditionBuilder extends Component
                             // If `false` was returned, make sure nothing is returned by setting a constraint that always fails.
                             $arguments = ['id' => ['and', 1, 2]];
                         } else {
+                            if ($craftContentField instanceof BaseRelationField) {
+                                $arguments = $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
+                            }
+
                             // Loop through what schema allows for this content type
                             foreach ($additionalArguments as $argumentName => $argumentValue) {
                                 // If they also want to filter by field that is enforced by schema.
