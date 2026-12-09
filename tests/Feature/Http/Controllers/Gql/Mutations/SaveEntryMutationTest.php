@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
@@ -120,6 +122,40 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
     'fractional variable' => ['$price', ['price' => 19.99], 'Money must be a whole number of the currency’s minor unit, such as cents.', '500'],
     'whole float variable' => ['$price', ['price' => 1999.0], null, '1999'],
 ]);
+
+it('keeps the attributes an address update leaves out', function () {
+    $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    $entry = createGraphqlMutationEntry($section, $entryType, 'Office', 'office');
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{
+    title: "HQ", countryCode: "BE", addressLine1: "Veldstraat 1", locality: "Brussels", postalCode: "1000"
+  }]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    $address = Address::find()->ownerId($entry->id)->fieldId($field->id)->one();
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{id: {$address->id}, countryCode: "BE", locality: "Ghent"}]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    $address = Address::find()->id($address->id)->one();
+
+    expect($address->locality)->toBe('Ghent')
+        ->and($address->title)->toBe('HQ')
+        ->and($address->addressLine1)->toBe('Veldstraat 1')
+        ->and($address->postalCode)->toBe('1000');
+});
 
 it('saves a single entry with the single-section mutation', function () {
     $fixture = createGraphqlMutationSectionFixture(

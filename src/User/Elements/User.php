@@ -1775,7 +1775,7 @@ XML;
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'));
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -1831,7 +1831,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (! $this->admin || $currentUser->isAdmin())) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'));
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'), t('Copy the password reset URL'));
                         }
                     }
                     break;
@@ -1958,7 +1958,7 @@ XML;
     }
 
     /** @return array<string, mixed> */
-    private function _copyPasswordResetUrlActionItem(string $label): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt): array
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
@@ -1968,7 +1968,7 @@ XML;
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl('users/get-password-reset-url'),
                 'params' => ['userId' => $this->id],
-                'prompt' => t('Copy the activation URL'),
+                'prompt' => $prompt,
             ]),
         ];
     }
