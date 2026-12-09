@@ -300,7 +300,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        $delete = function () use ($element, $recordActivity) {
+        $deleteInTransaction = function () use ($element, $recordActivity) {
             DB::beginTransaction();
             DateTimeHelper::pause();
 
@@ -416,6 +416,8 @@ readonly class ElementDeletions
             return true;
         };
 
+        $delete = fn () => $this->releases->withElementDeletion($element, $deleteInTransaction);
+
         // Hold each structure's lock until the node is gone and the tree is shifted, so another delete or move in
         // the structure can't act on bounds this one is changing. Lock the structures in ID order to avoid deadlocks.
         $structureIds = StructureElementModel::where('elementId', $element->id)
@@ -427,7 +429,7 @@ readonly class ElementDeletions
             $delete = fn () => Structures::withLock($structureId, $delete);
         }
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, $delete));
+        return BulkOps::ensure($delete);
     }
 
     public function deleteElementForSite(ElementInterface $element): void

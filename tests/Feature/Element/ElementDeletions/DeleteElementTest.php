@@ -272,6 +272,47 @@ it('waits for the structure lock before removing the element node', function () 
         ->and(DB::table(Table::ELEMENTS)->where('id', $grandChild->id)->value('dateDeleted'))->toBeNull();
 });
 
+it('holds the structure lock until the enclosing transaction commits', function () {
+    [
+        'structure' => $structure,
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    $lockHeldInTransaction = DB::transaction(function () use ($grandChild, $structure) {
+        expect($this->deletions->deleteElement($grandChild))->toBeTrue();
+
+        $lock = Cache::lock('structure:'.$structure->id, 30);
+        $acquired = $lock->get();
+
+        if ($acquired) {
+            $lock->release();
+        }
+
+        return ! $acquired;
+    });
+
+    $lock = Cache::lock('structure:'.$structure->id, 30);
+
+    expect($lockHeldInTransaction)->toBeTrue()
+        ->and($lock->get())->toBeTrue();
+
+    $lock->release();
+});
+
+it('remembers an archived entry’s parent so it’s restored under it', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+
+    DB::table(Table::ELEMENTS)->where('id', $child->id)->update(['archived' => true]);
+    $child = Entry::find()->id($child->id)->status(null)->archived()->one();
+
+    expect($this->deletions->deleteElement($child))->toBeTrue()
+        ->and(DB::table(Table::ENTRIES)->where('id', $child->id)->value('parentId'))->toBe($parent->id);
+});
+
 it('invalidates element caches only after the delete is committed', function () {
     $entry = EntryModel::factory()->createElement();
     $outerLevel = DB::transactionLevel();

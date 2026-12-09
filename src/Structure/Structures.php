@@ -534,6 +534,9 @@ class Structures
     /**
      * Runs a callback while holding a structure's lock, which every move in the structure also takes.
      *
+     * The lock is held until the enclosing transaction commits or rolls back, so nothing else in the structure
+     * acts on positions the callback changed before they're committed.
+     *
      * @template T
      *
      * @param  Closure(): T  $callback
@@ -541,12 +544,24 @@ class Structures
      */
     public function withLock(int $structureId, Closure $callback): mixed
     {
-        $ownsLock = $this->acquireLock($structureId);
+        if (! $this->acquireLock($structureId)) {
+            return $callback();
+        }
+
+        $lock = $this->locks[$structureId];
 
         try {
             return $callback();
         } finally {
-            $this->releaseLock($structureId, $ownsLock);
+            $release = function () use ($structureId, $lock) {
+                if (($this->locks[$structureId] ?? null) === $lock) {
+                    $this->releaseLock($structureId, true);
+                }
+            };
+
+            // afterCommit() runs the callback right away when there's no transaction.
+            DB::afterRollBack($release);
+            DB::afterCommit($release);
         }
     }
 
