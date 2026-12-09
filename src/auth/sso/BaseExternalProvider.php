@@ -147,7 +147,7 @@ abstract class BaseExternalProvider extends BaseProvider
         if ($idpIdentifier) {
             $user = Craft::$app->getSso()->findUser(
                 $this,
-                (string) $idpIdentifier
+                $idpIdentifier
             );
 
             if ($user) {
@@ -312,7 +312,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param string|null $defaultClass
      * @throws \yii\base\InvalidConfigException
      */
     protected function normalizeCallback(mixed $callback, ?string $defaultClass = null): ?callable

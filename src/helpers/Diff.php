@@ -73,7 +73,6 @@ class Diff
     }
 
     /**
-     * @param mixed$from
      * @return array[]
      */
     private static function _diff(mixed $from, mixed $to, int $indent, int $level): array

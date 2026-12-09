@@ -787,7 +787,6 @@ class Category extends Element
     /**
      * Returns the category's group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]

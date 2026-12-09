@@ -288,8 +288,6 @@ class UpdateController extends Controller
 
     /**
      * Returns the new Composer requirements.
-     *
-     * @param string ...$handles
      */
     private function _getRequirements(string ...$handles): array
     {

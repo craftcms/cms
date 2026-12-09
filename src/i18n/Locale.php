@@ -365,9 +365,6 @@ class Locale extends BaseObject
      *
      * If a custom display name has been set via [[setDisplayName()]],
      * that will be returned regardless of `$inLocale`.
-     *
-     * @param string|null $inLocale
-     * @return string
      */
     #[AllowedInSandbox]
     public function getDisplayName(?string $inLocale = null): string

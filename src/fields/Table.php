@@ -554,10 +554,8 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $leftoverValueRowIds = array_diff($usedValueRowIds, $order);
 
                 // if the rowId is missing from the defaults - remove it from the $value array
-                if (!empty($leftoverValueRowIds)) {
-                    foreach ($leftoverValueRowIds as $key => $rowId) {
-                        unset($value[$key]);
-                    }
+                foreach ($leftoverValueRowIds as $key => $rowId) {
+                    unset($value[$key]);
                 }
             }
 

@@ -100,7 +100,6 @@ class ColorData extends Model implements Serializable
      * The value will only be 8 digits long if the color has an alpha channel that isn’t fully opaque.
      *
      * @param bool $withAlpha Whether to include the alpha channel, if the color has one (since 5.12.0)
-     * @return string
      */
     #[AllowedInSandbox]
     public function getHex(bool $withAlpha = true): string
@@ -114,8 +113,6 @@ class ColorData extends Model implements Serializable
 
     /**
      * Returns the color in `rgb()` syntax.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getRgb(): string
@@ -126,7 +123,6 @@ class ColorData extends Model implements Serializable
     /**
      * Returns the color in `rgba()` syntax.
      *
-     * @return string
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -138,7 +134,6 @@ class ColorData extends Model implements Serializable
     /**
      * Returns the color in `hsl()` syntax.
      *
-     * @return string
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -151,7 +146,6 @@ class ColorData extends Model implements Serializable
     /**
      * Returns the color in `hsla()` syntax.
      *
-     * @return string
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -166,7 +160,6 @@ class ColorData extends Model implements Serializable
      *
      * This can be used to define a CSS custom property that’s used within `rgb()`, e.g. `rgb(var(--brand) / 50%)`.
      *
-     * @return string
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -180,7 +173,6 @@ class ColorData extends Model implements Serializable
      *
      * The alpha channel is included if the color isn’t fully opaque (e.g. `oklch(62.8% 0.2577 29.23 / 0.5)`).
      *
-     * @return string
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -205,54 +197,36 @@ class ColorData extends Model implements Serializable
         return sprintf('oklch(%s%% %s %s%s)', $lightness, $chroma, $hue, $alpha < 1 ? " / $alpha" : '');
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getRed(): int
     {
         return hexdec(substr($this->_hex, 1, 2));
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getR(): int
     {
         return $this->getRed();
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getGreen(): int
     {
         return hexdec(substr($this->_hex, 3, 2));
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getG(): int
     {
         return $this->getGreen();
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getBlue(): int
     {
         return hexdec(substr($this->_hex, 5, 2));
     }
 
-    /**
-     * @return int
-     */
     #[AllowedInSandbox]
     public function getB(): int
     {
@@ -262,7 +236,6 @@ class ColorData extends Model implements Serializable
     /**
      * Returns the color’s alpha channel, as a number between 0 (fully transparent) and 1 (fully opaque).
      *
-     * @return float
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -279,7 +252,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -289,7 +261,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -299,7 +270,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -309,7 +279,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -319,7 +288,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -329,7 +297,6 @@ class ColorData extends Model implements Serializable
     }
 
     /**
-     * @return int
      * @since 3.7.26
      */
     #[AllowedInSandbox]
@@ -412,7 +379,6 @@ class ColorData extends Model implements Serializable
      * Alpha channels are ignored.
      *
      * @param ColorData|string $color The other color, as a `ColorData` object or hex value
-     * @return float
      * @since 5.12.0
      * @see https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
      */
@@ -432,7 +398,6 @@ class ColorData extends Model implements Serializable
      *
      * This is useful for choosing a text color to display over this color.
      *
-     * @return string
      * @since 5.12.0
      */
     #[AllowedInSandbox]
@@ -446,7 +411,6 @@ class ColorData extends Model implements Serializable
      *
      * @see http://stackoverflow.com/a/12228906/1136822 Stack Overflow answer.
      * @see https://en.wikipedia.org/wiki/Luma_(video) Luma
-     * @return float
      */
     #[AllowedInSandbox]
     public function getLuma(): float

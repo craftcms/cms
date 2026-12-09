@@ -109,7 +109,6 @@ class Cp
     public const CHIP_SIZE_LARGE = 'large';
 
     /**
-     * @var Site|false|null
      * @see requestedSite()
      */
     private static Site|false|null $_requestedSite = null;
@@ -117,9 +116,6 @@ class Cp
     /**
      * Renders a control panel template.
      *
-     * @param string $template
-     * @param array $variables
-     * @return string
      * @throws TemplateLoaderException if `$template` is an invalid template path
      */
     public static function renderTemplate(string $template, array $variables = []): string
@@ -128,9 +124,6 @@ class Cp
     }
 
     /**
-     * @param string|null $path
-     * @param bool $fetch
-     * @return array
      * @internal
      */
     public static function alerts(?string $path = null, bool $fetch = false): array
@@ -333,7 +326,6 @@ class Cp
      *
      * @param Chippable $component The component that the chip represents
      * @param array $config Chip configuration
-     * @return string
      * @since 5.0.0
      */
     public static function chipHtml(Chippable $component, array $config = []): string
@@ -555,7 +547,6 @@ class Cp
      *
      * @param ElementInterface $element The element to be rendered
      * @param array $config Chip configuration
-     * @return string
      * @since 5.0.0
      */
     public static function elementChipHtml(ElementInterface $element, array $config = []): string
@@ -650,7 +641,6 @@ class Cp
      *
      * @param ElementInterface $element The element to be rendered
      * @param array $config Card configuration
-     * @return string
      * @since 5.0.0
      */
     public static function elementCardHtml(ElementInterface $element, array $config = []): string
@@ -900,7 +890,6 @@ JS, [
      *
      * @param string $status Status string
      * @param array $attributes Attributes to be passed along.
-     * @return string|null
      * @since 5.0.0
      */
     public static function statusIndicatorHtml(string $status, array $attributes = []): ?string
@@ -948,8 +937,6 @@ JS, [
     /**
      * Renders status indicator HTML for a [[Statusable]] component.
      *
-     * @param Statusable $component
-     * @return string|null
      * @since 5.2.0
      */
     public static function componentStatusIndicatorHtml(Statusable $component): ?string
@@ -977,7 +964,6 @@ JS, [
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
      * @param array $config Config options
-     * @return string|null
      * @since 5.2.0
      */
     public static function statusLabelHtml(array $config = []): ?string
@@ -1028,8 +1014,6 @@ JS, [
     /**
      * Renders status label HTML for a [[Statusable]] component.
      *
-     * @param Statusable $component
-     * @return string|null
      * @since 5.2.0
      */
     public static function componentStatusLabelHtml(Statusable $component): ?string
@@ -1259,7 +1243,6 @@ JS, [
      * @param bool $showDraftName Whether to show the draft name beside the label if the element is a draft of a published element
      * @param bool $single Whether the input name should omit the trailing `[]`
      * @param bool $autoReload Whether the element should auto-reload itself when it’s saved
-     * @return string
      * @since 3.5.8
      * @deprecated in 5.0.0. [[elementChipHtml()]] or [[elementCardHtml()]] should be used instead.
      */
@@ -1318,7 +1301,6 @@ JS, [
      * @param bool $showThumb Whether the element thumb should be shown (if the element has one)
      * @param bool $showLabel Whether the element label should be shown
      * @param bool $showDraftName Whether to show the draft name beside the label if the element is a draft of a published element
-     * @return string
      * @since 3.6.3
      */
     public static function elementPreviewHtml(
@@ -1376,8 +1358,6 @@ JS, [
      * Returns component preview HTML, for a list of elements.
      *
      * @param Chippable[] $components The components
-     * @param array $chipConfig
-     * @return string
      * @since 5.4.0
      */
     public static function componentPreviewHtml(array $components, array $chipConfig = []): string
@@ -1416,8 +1396,6 @@ JS, [
      * Returns the HTML for an element index.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function elementIndexHtml(string $elementType, array $config = []): string
@@ -1652,8 +1630,6 @@ JS, [
      * Renders a field’s HTML, for the given input HTML or a template.
      *
      * @param string|callable $input The input HTML or template path. If passing a template path, it must begin with `template:`.
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException if $input begins with `template:` and is followed by an invalid template path
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.5.8
@@ -1874,12 +1850,6 @@ JS, [
 
     /**
      * Returns the HTML for a field tip/warning.
-     *
-     * @param string $id
-     * @param string $class
-     * @param string $label
-     * @param string|null $message
-     * @return string
      */
     private static function _noticeHtml(string $id, string $class, string $label, ?string $message): string
     {
@@ -1908,8 +1878,6 @@ JS, [
     /**
      * Renders a button’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.7.0
      */
@@ -1921,8 +1889,6 @@ JS, [
     /**
      * Renders a button group.
      *
-     * @param array $config
-     * @return string
      * @since 5.8.0
      */
     public static function buttonGroupHtml(array $config): string
@@ -1933,8 +1899,6 @@ JS, [
     /**
      * Renders a button group field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.8.0
      */
@@ -1951,8 +1915,6 @@ JS, [
      * Note that unlike the `checkboxField` macro in `_includes/forms.html`, you must set the checkbox label via
      * `$config['checkboxLabel']`.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -1973,8 +1935,6 @@ JS, [
     /**
      * Renders a checkbox select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -1988,8 +1948,6 @@ JS, [
     /**
      * Renders a checkbox group input.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function checkboxGroupHtml(array $config): string
@@ -2000,8 +1958,6 @@ JS, [
     /**
      * Renders a checkbox group field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function checkboxGroupFieldHtml(array $config): string
@@ -2013,8 +1969,6 @@ JS, [
     /**
      * Renders a color input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.6.0
      */
@@ -2026,8 +1980,6 @@ JS, [
     /**
      * Renders a color field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2041,8 +1993,6 @@ JS, [
     /**
      * Renders a color select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function colorSelectFieldHtml(array $config): string
@@ -2054,8 +2004,6 @@ JS, [
     /**
      * Renders an icon picker’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function iconPickerHtml(array $config): string
@@ -2066,8 +2014,6 @@ JS, [
     /**
      * Renders an icon picker field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function iconPickerFieldHtml(array $config): string
@@ -2079,8 +2025,6 @@ JS, [
     /**
      * Renders an editable table’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.8.0
      */
@@ -2092,8 +2036,6 @@ JS, [
     /**
      * Renders an editable table field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2106,8 +2048,6 @@ JS, [
     /**
      * Renders a lightswitch input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2119,8 +2059,6 @@ JS, [
     /**
      * Renders a lightswitch field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2141,8 +2079,6 @@ JS, [
     /**
      * Renders a range input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.5.0
      */
@@ -2154,8 +2090,6 @@ JS, [
     /**
      * Renders a range field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.5.0
      */
@@ -2168,8 +2102,6 @@ JS, [
     /**
      * Renders a money input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.0.0
      */
@@ -2181,8 +2113,6 @@ JS, [
     /**
      * Renders a money field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 5.0.0
      */
@@ -2195,8 +2125,6 @@ JS, [
     /**
      * Renders a select input.
      *
-     * @param array $config
-     * @return string
      * @since 3.6.0
      */
     public static function selectHtml(array $config): string
@@ -2207,8 +2135,6 @@ JS, [
     /**
      * Renders a select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2221,8 +2147,6 @@ JS, [
     /**
      * Renders a custom select input.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function customSelectHtml(array $config): string
@@ -2233,8 +2157,6 @@ JS, [
     /**
      * Renders a selectize field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function customSelectFieldHtml(array $config): string
@@ -2246,8 +2168,6 @@ JS, [
     /**
      * Renders a selectize input.
      *
-     * @param array $config
-     * @return string
      * @since 4.0.0
      */
     public static function selectizeHtml(array $config): string
@@ -2258,8 +2178,6 @@ JS, [
     /**
      * Renders a selectize field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
      */
@@ -2272,8 +2190,6 @@ JS, [
     /**
      * Renders a multi-select input.
      *
-     * @param array $config
-     * @return string
      * @since 4.0.0
      */
     public static function multiSelectHtml(array $config): string
@@ -2284,8 +2200,6 @@ JS, [
     /**
      * Renders a multi-select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
      */
@@ -2298,8 +2212,6 @@ JS, [
     /**
      * Renders a text input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2311,8 +2223,6 @@ JS, [
     /**
      * Renders a text field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2325,8 +2235,6 @@ JS, [
     /**
      * Renders a textarea input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2338,8 +2246,6 @@ JS, [
     /**
      * Renders a textarea field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
      */
@@ -2352,8 +2258,6 @@ JS, [
     /**
      * Returns a date input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2365,8 +2269,6 @@ JS, [
     /**
      * Returns a date field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
      */
@@ -2379,8 +2281,6 @@ JS, [
     /**
      * Returns a time input’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2392,8 +2292,6 @@ JS, [
     /**
      * Returns a date field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
      */
@@ -2406,8 +2304,6 @@ JS, [
     /**
      * Renders a date + time field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
      */
@@ -2423,8 +2319,6 @@ JS, [
     /**
      * Renders an element select input’s HTML
      *
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      * @since 4.0.0
      */
@@ -2436,8 +2330,6 @@ JS, [
     /**
      * Renders an element select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
      */
@@ -2450,8 +2342,6 @@ JS, [
     /**
      * Renders an entry type select input’s HTML
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function entryTypeSelectHtml(array $config): string
@@ -2462,8 +2352,6 @@ JS, [
     /**
      * Renders an entry type select field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function entryTypeSelectFieldHtml(array $config): string
@@ -2475,8 +2363,6 @@ JS, [
     /**
      * Renders an autosuggest field’s HTML.
      *
-     * @param array $config
-     * @return string
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
      */
@@ -2511,9 +2397,6 @@ JS, [
     /**
      * Returns address fields’ HTML (sans country) for a given address.
      *
-     * @param Address $address
-     * @param bool $static
-     * @return string
      * @since 4.0.0
      */
     public static function addressFieldsHtml(Address $address, bool $static = false): string
@@ -2671,10 +2554,6 @@ JS, [
      * For the dependentLocality:
      *      - as above but taking locality into consideration too; e.g. China has all 3 levels of subdivisions and has lists for all 3 of them
      *          (China => Heilongjiang Sheng > Hegang Shi > Dongshan Qu)
-     *
-     * @param Address $address
-     * @param array $visibleFields
-     * @return array
      */
     private static function _subdivisionParents(Address $address, array $visibleFields): array
     {
@@ -2788,9 +2667,6 @@ JS, [
     /**
      * Renders a card view designer.
      *
-     * @param FieldLayout $fieldLayout
-     * @param array $config
-     * @return string
      * @since 5.5.0
      */
     public static function cardViewDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
@@ -2856,7 +2732,6 @@ JS, [
     /**
      * Returns an array of available card preview options for the given field layout.
      *
-     * @param FieldLayout $fieldLayout
      * @return array{label:string,value:string}[]
      * @since 5.9.0
      */
@@ -2927,7 +2802,6 @@ JS, [
     /**
      * Returns an array of available card thumbnail options for the given field layout.
      *
-     * @param FieldLayout $fieldLayout
      * @return array{label:string,value:string}[]
      * @since 5.9.6
      */
@@ -2979,9 +2853,6 @@ JS, [
     /**
      * Return HTML for managing thumbnail provider and position.
      *
-     * @param FieldLayout $fieldLayout
-     * @param array $config
-     * @return string
      * @throws TemplateLoaderException
      */
     private static function _thumbManagementHtml(FieldLayout $fieldLayout, array $config): string
@@ -3062,10 +2933,7 @@ JS, [
     /**
      * Returns HTML for the card preview based on selected fields and attributes.
      *
-     * @param FieldLayout $fieldLayout
      * @param array $cardElements (deprecated)
-     * @param bool|null $showThumb
-     * @return string
      * @throws \Throwable
      */
     public static function cardPreviewHtml(FieldLayout $fieldLayout, array $cardElements = [], ?bool $showThumb = null): string
@@ -3145,9 +3013,6 @@ JS, [
     /**
      * Renders a field layout designer.
      *
-     * @param FieldLayout $fieldLayout
-     * @param array $config
-     * @return string
      * @since 4.0.0
      */
     public static function fieldLayoutDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
@@ -3342,7 +3207,6 @@ JS;
 
     /**
      * @param FieldLayoutElement[] $elements
-     * @param FieldLayout $fieldLayout
      */
     private static function _setLayoutOnElements(array $elements, FieldLayout $fieldLayout): void
     {
@@ -3352,10 +3216,7 @@ JS;
     }
 
     /**
-     * @param FieldLayoutTab $tab
-     * @param bool $customizable
      * @param bool $disabled
-     * @return string
      */
     private static function _fldTabHtml(FieldLayoutTab $tab, bool $customizable, $disabled): string
     {
@@ -3388,10 +3249,6 @@ JS;
     /**
      * Renders a field layout element’s selector HTML.
      *
-     * @param FieldLayoutElement $element
-     * @param bool $forLibrary
-     * @param array $attributes
-     * @return string
      * @since 5.0.0
      */
     public static function layoutElementSelectorHtml(
@@ -3442,10 +3299,7 @@ JS;
     }
 
     /**
-     * @param string $groupName
      * @param BaseField[] $groupFields
-     * @param FieldLayout $fieldLayout
-     * @return string
      */
     private static function _fldFieldSelectorsHtml(string $groupName, array $groupFields, FieldLayout $fieldLayout): string
     {
@@ -3497,10 +3351,6 @@ JS;
 
     /**
      * Renders a Generated Fields table for a field layout
-     *
-     * @param FieldLayout $fieldLayout
-     * @param array $config
-     * @return string
      */
     public static function generatedFieldsTableHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3575,7 +3425,6 @@ JS, [
      *
      * @param array $data The data, with keys representing the labels. The values can either be strings or callables.
      * If a value is `false`, it will be omitted.
-     * @return string
      */
     public static function metadataHtml(array $data): string
     {
@@ -3622,8 +3471,6 @@ JS, [
      * - `listAttributes` – any HTML attributes that should be included on the `<ul>`
      *
      * @param array $items The menu items.
-     * @param array $config
-     * @return string
      * @since 5.0.0
      */
     public static function disclosureMenu(array $items, array $config = []): string
@@ -3713,9 +3560,6 @@ JS, [
      * - `attributes` – Any HTML attributes that should be set on the item’s `<a>` or `<button>` tag
      * - `liAttributes` – Any HTML attributes that should be set on the item’s `<li>` tag
      *
-     * @param array $config
-     * @param string $menuId
-     * @return string
      * @since 5.0.0
      */
     public static function menuItem(array $config, string $menuId): string
@@ -3729,8 +3573,6 @@ JS, [
     /**
      * Normalizes and cleans up the given disclosure menu items.
      *
-     * @param array $items
-     * @return array
      * @since 5.0.0
      */
     public static function normalizeMenuItems(array $items): array
@@ -3766,9 +3608,6 @@ JS, [
      * If only one site is meant to be shown, an empty array will be returned.
      *
      * @param array<int,Site|array{site:Site,status?:string}> $sites
-     * @param Site|null $selectedSite
-     * @param array $config
-     * @return array
      * @since 5.0.0
      */
     public static function siteMenuItems(
@@ -3864,10 +3703,6 @@ JS, [
      *
      * System icons can be found in `src/icons/solid/`.
      *
-     * @param string|null $icon
-     * @param string|null $fallbackLabel
-     * @param string|null $altText
-     * @return string|null
      * @since 5.0.0
      */
     public static function iconSvg(?string $icon, ?string $fallbackLabel = null, ?string $altText = null): ?string
@@ -4020,8 +3855,6 @@ JS, [
     /**
      * Returns a fallback icon SVG for a component with a given label.
      *
-     * @param string $label
-     * @return string
      * @since 5.0.0
      */
     public static function fallbackIconSvg(string $label): string
@@ -4034,7 +3867,6 @@ JS, [
     /**
      * Returns the appropriate Earth icon, depending on the system time zone.
      *
-     * @return string
      * @since 5.0.0
      */
     public static function earthIcon(): string
@@ -4090,7 +3922,6 @@ JS, [
      * Returns the notice that should show when admin is viewing the available settings pages
      * while `allowAdminChanges` is set to false.
      *
-     * @return string
      * @since 5.6.0
      */
     public static function readOnlyNoticeHtml(): string
@@ -4127,9 +3958,6 @@ JS, [
     /**
      * Processes the given text as Markdown, with extra defenses against invalid tags and double-encoded entities.
      *
-     * @param string $text
-     * @param string $flavor
-     * @return string
      * @since 5.8.3
      */
     public static function parseMarkdown(string $text, string $flavor = 'gfm-comment'): string

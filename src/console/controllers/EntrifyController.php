@@ -401,9 +401,6 @@ class EntrifyController extends Controller
             $tagQuery
                 ->trashed()
                 ->andWhere(['tags.deletedWithGroup' => true]);
-        }
-
-        if ($tagGroup->dateDeleted) {
             $tagQuery
                 ->trashed()
                 ->andWhere(['tags.deletedWithGroup' => true]);

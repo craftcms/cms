@@ -1243,9 +1243,7 @@ JS, [
                         }
                     }
 
-                    if ($errorItem !== null) {
-                        $errorsList[] = $errorItem;
-                    }
+                    $errorsList[] = $errorItem;
                 }
             }
 

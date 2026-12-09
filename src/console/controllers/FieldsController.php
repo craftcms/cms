@@ -35,8 +35,6 @@ class FieldsController extends Controller
 {
     /**
      * Merges custom fields together.
-     *
-     * @param string ...$handles
      */
     public function actionMerge(string ...$handles): int
     {
@@ -547,7 +545,6 @@ MD, $infoByField->join("\n"))));
     /**
      * Deletes custom fields.
      *
-     * @param string ...$handles
      * @since 5.7.0
      */
     public function actionDelete(string ...$handles): int

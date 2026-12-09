@@ -1136,7 +1136,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user account can be logged into.
      *
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1148,7 +1147,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user has a password.
      *
-     * @return bool
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -1168,7 +1166,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user has an associated SSO identity.
      *
-     * @return bool
      * @since 5.7.8
      */
     #[AllowedInSandbox]
@@ -1499,7 +1496,6 @@ class User extends Element implements IdentityInterface
      * Returns whether the user is in a specific group.
      *
      * @param int|string|UserGroup $group The user group model, its handle, or ID.
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isInGroup(UserGroup|int|string $group): bool
@@ -1527,7 +1523,6 @@ class User extends Element implements IdentityInterface
      *
      * @param array<int|string|UserGroup> $groups The user groups, handles, or IDs
      * @param bool $all Whether to only return `true` if the user is in *all* of the provided groups
-     * @return bool
      * @since 5.9.0
      */
     #[AllowedInSandbox]
@@ -1553,7 +1548,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s full name.
      *
-     * @return string|null
      * @deprecated in 4.0.0. [[fullName]] should be used instead.
      */
     #[AllowedInSandbox]
@@ -1564,8 +1558,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the user’s full name or username.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getName(): string
@@ -1601,8 +1593,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the user’s first name or username.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getFriendlyName(): ?string
@@ -1641,7 +1631,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s affiliated site, if they have one.
      *
-     * @return Site|null
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -1823,8 +1812,6 @@ XML;
 
     /**
      * Returns whether this is the current logged-in user.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getIsCurrent(): bool
@@ -1839,9 +1826,6 @@ XML;
 
     /**
      * Returns whether the user has permission to perform a given action.
-     *
-     * @param string $permission
-     * @return bool
      */
     #[AllowedInSandbox]
     public function can(string $permission): bool
@@ -1912,8 +1896,6 @@ XML;
 
     /**
      * Returns the time when the user will be over their cooldown period.
-     *
-     * @return DateTime|null
      */
     #[AllowedInSandbox]
     public function getCooldownEndTime(): ?DateTime
@@ -1935,8 +1917,6 @@ XML;
 
     /**
      * Returns the remaining cooldown time for this user, if they’ve entered their password incorrectly too many times.
-     *
-     * @return DateInterval|null
      */
     #[AllowedInSandbox]
     public function getRemainingCooldownTime(): ?DateInterval
@@ -2355,8 +2335,6 @@ JS, [
 
     /**
      * Returns the user’s photo.
-     *
-     * @return Asset|null
      */
     #[AllowedInSandbox]
     public function getPhoto(): ?Asset

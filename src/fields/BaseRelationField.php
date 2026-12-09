@@ -1234,7 +1234,7 @@ JS, [
             is_array($value->id) &&
             ArrayHelper::isNumeric($value->id)
         ) {
-            $targetIds = $value->id ?: [];
+            $targetIds = $value->id;
         } elseif (
             isset($value->where['elements.id']) &&
             ArrayHelper::isNumeric($value->where['elements.id'])

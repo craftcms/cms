@@ -349,8 +349,6 @@ class ElementQueryConditionBuilder extends Component
      * Both set the same element query param, so the schema’s IDs would otherwise replace the IDs the argument
      * resolves to, rather than narrow them.
      *
-     * @param BaseRelationField $field
-     * @param array $arguments
      * @param array $conditions The conditions the schema enforces
      */
     private function _resolveScopedHandleArguments(BaseRelationField $field, array &$arguments, array &$conditions): void
@@ -720,9 +718,6 @@ class ElementQueryConditionBuilder extends Component
         return $plans;
     }
 
-    /**
-     * @param null $parentField
-     */
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {
         return !$this->_isAdditionalEagerLoadableNode($nodeName, $parentField) || $this->_canSpecialFieldBeAliased($nodeName);
