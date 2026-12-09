@@ -199,7 +199,7 @@ class RecentEntries extends Widget
                 ]);
 
                 try {
-                    Conditions::requireNoElementIdTemplates($condition);
+                    app(\CraftCms\Cms\Condition\Conditions::class)->requireNoElementIdTemplates($condition);
                 } catch (InvalidArgumentException $e) {
                     $fail($e->getMessage());
                 }

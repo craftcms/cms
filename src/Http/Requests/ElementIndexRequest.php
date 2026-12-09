@@ -134,7 +134,7 @@ class ElementIndexRequest extends FormRequest
         }
 
         try {
-            $condition = Conditions::createConditionFromRequest($conditionConfig);
+            $condition = app(\CraftCms\Cms\Condition\Conditions::class)->createConditionFromRequest($conditionConfig);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([$param => $e->getMessage()]);
         }
@@ -284,7 +284,7 @@ class ElementIndexRequest extends FormRequest
 
         // Filters come from the request, so their element select rules can't be set to templates
         try {
-            Conditions::requireNoElementIdTemplates(Conditions::createCondition($config));
+            app(\CraftCms\Cms\Condition\Conditions::class)->requireNoElementIdTemplates(Conditions::createCondition($config));
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['filterConfig' => $e->getMessage()]);
         }
