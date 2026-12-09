@@ -2320,7 +2320,7 @@ return [
     'account_activation_body' => "Hey {{user.friendlyName|e}},\n\nThanks for creating an account with {{systemName}}! To activate your account, click the following link:\n\n<{{link}}>\n\nIf you were not expecting this email, just ignore it.",
     'account_activation_heading' => 'When someone creates an account:',
     'account_activation_subject' => 'Activate your account',
-    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts. {% if cooldownDuration %}You can try logging in again in {{cooldownDuration}}.{% else %}An administrator will need to unlock it before you can log in again.{% endif %}\n\nIf you didn’t make these attempts, someone else may be trying to get into your account. To reset your password, click on this link:\n\n<{{link}}>",
+    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts.\n\nIf you didn’t make these attempts, someone else may be trying to get into your account. To reset your password, click on this link:\n\n<{{link}}>\n\n{% if cooldownDuration %}You can try logging in again in {{cooldownDuration}}.{% else %}An administrator will need to unlock your account before you can log in again.{% endif %}",
     'account_locked_heading' => 'When someone’s account gets locked:',
     'account_locked_subject' => 'Your account has been locked',
     'address' => 'address',

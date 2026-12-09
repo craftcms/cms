@@ -410,7 +410,7 @@ class UsersTest extends TestCase
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
         self::assertStringContainsString(
-            'An administrator will need to unlock it before you can log in again.',
+            'An administrator will need to unlock your account before you can log in again.',
             $email->getSymfonyEmail()->getTextBody(),
         );
     }
