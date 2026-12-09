@@ -108,9 +108,18 @@ class Users
      */
     public function ensureUserByEmail(string $email): User
     {
+        // Validate the email before looking it up, so it can only match an address exactly,
+        // and not be used as a query param pattern (e.g. `*`, `not`, or `:notempty:`)
+        $newUser = new User;
+        $newUser->email = trim($email);
+
+        if (! $newUser->validate(['email'])) {
+            throw new InvalidArgumentException($newUser->errors()->first('email'));
+        }
+
         /** @var User|null $user */
         $user = User::find()
-            ->email($email)
+            ->email(Query::escapeParam($newUser->email))
             ->status([UserQuery::STATUS_CREDENTIALED, User::STATUS_INACTIVE])
             ->first();
 
@@ -118,12 +127,7 @@ class Users
             return $user;
         }
 
-        $user = new User;
-        $user->email = $email;
-
-        if (! $user->validate(['email'])) {
-            throw new InvalidArgumentException($user->errors()->first('email'));
-        }
+        $user = $newUser;
 
         if (! $this->elements->saveElement($user, false)) {
             throw new Exception('Unable to save user: '.implode(', ', $user->getFirstErrors()));
