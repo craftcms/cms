@@ -10,6 +10,7 @@ namespace crafttests\unit\db;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Connection;
+use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\errors\ShellCommandException;
 use craft\test\TestCase;
 
@@ -62,5 +63,38 @@ class ConnectionTest extends TestCase
             'double quotes' => ['PGPASSWORD="{password}" /nonexistent/pg_dump', 'hunter2-secret', ['hunter2-secret']],
             'no quotes' => ['PGPASSWORD={password} /nonexistent/pg_dump', 'hunter2-secret', ['hunter2-secret']],
         ];
+    }
+
+    /**
+     * Restores must install pg_trgm first, because pg_restore’s --schema option leaves it out of
+     * the restore, and the search index’s trigram index can’t be created without it.
+     */
+    public function testRestoreInstallsTrigramExtension(): void
+    {
+        $db = Craft::$app->getDb();
+
+        if (!$db->getIsPgsql()) {
+            $this->markTestSkipped('PostgreSQL only');
+        }
+
+        /** @var PgsqlSchema $schema */
+        $schema = $db->getSchema();
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalRestoreCommand = $generalConfig->restoreCommand;
+
+        // The test transaction rolls this back
+        $db->createCommand('DROP EXTENSION IF EXISTS pg_trgm CASCADE')->execute();
+        self::assertNull($schema->getTrigramExtensionSchema());
+
+        // A no-op restore command, so only the extension handling touches the database
+        $generalConfig->restoreCommand = 'true';
+
+        try {
+            $db->restore('/nonexistent/backup.dump');
+        } finally {
+            $generalConfig->restoreCommand = $originalRestoreCommand;
+        }
+
+        self::assertNotNull($schema->getTrigramExtensionSchema());
     }
 }

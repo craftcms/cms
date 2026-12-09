@@ -51,7 +51,7 @@ class m261209_120000_searchindex_keywords_trigram_index extends Migration
     }
 
     /**
-     * Returns whether searchindex.keywords already has a valid, full-table trigram GIN index.
+     * Returns whether searchindex.keywords is a key column of a valid, full-table trigram GIN index.
      *
      * @param Schema $schema
      * @return bool
@@ -64,8 +64,10 @@ class m261209_120000_searchindex_keywords_trigram_index extends Migration
             'INNER JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace ' .
             'INNER JOIN pg_catalog.pg_class ix ON ix.oid = i.indexrelid ' .
             'INNER JOIN pg_catalog.pg_am am ON am.oid = ix.relam ' .
-            'INNER JOIN pg_catalog.pg_opclass oc ON oc.oid = i.indclass[0] ' .
-            'INNER JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = i.indkey[0] ' .
+            // Check every key column, since a multicolumn GIN index can serve searches on any of its columns
+            'INNER JOIN generate_series(0, i.indnkeyatts - 1) k(pos) ON TRUE ' .
+            'INNER JOIN pg_catalog.pg_opclass oc ON oc.oid = i.indclass[k.pos] ' .
+            'INNER JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = i.indkey[k.pos] ' .
             'WHERE n.nspname = :schema AND t.relname = :table AND a.attname = :column ' .
             "AND am.amname = 'gin' AND oc.opcname = 'gin_trgm_ops' " .
             'AND i.indisvalid AND i.indisready AND i.indpred IS NULL',
