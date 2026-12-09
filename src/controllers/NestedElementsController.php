@@ -56,7 +56,7 @@ class NestedElementsController extends Controller
         $this->owner = $owner;
         $this->attribute = $this->request->getRequiredBodyParam('attribute');
 
-        if ($owner instanceof NestedElementManagerProviderInterface) {
+        if ($owner instanceof NestedElementManagerProviderInterface && !str_starts_with($this->attribute, 'field:')) {
             $manager = $owner->getNestedElementManager($this->attribute);
             if (!$manager) {
                 throw new BadRequestHttpException('Invalid attribute param');
