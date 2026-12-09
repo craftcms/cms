@@ -359,7 +359,7 @@ class Assets extends Component
 
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder) => $folder->id, $descendants));
+            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
 
             // Delete the directory on the filesystem
             if ($folder->path && $deleteDir) {

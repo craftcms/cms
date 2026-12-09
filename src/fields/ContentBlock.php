@@ -118,7 +118,7 @@ class ContentBlock extends Field implements
         if (!isset($this->_contentBlockManager)) {
             $this->_contentBlockManager = new NestedElementManager(
                 ContentBlockElement::class,
-                fn(ElementInterface $owner) => $this->createContentBlockQuery($owner),
+                fn(ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -685,7 +685,7 @@ class ContentBlock extends Field implements
         $form = $this->getFieldLayout()->createForm($value, $static);
         $view->setNamespace($originalNamespace);
 
-        $formHtml = $view->namespaceInputs(fn() => $form->render(), $this->handle);
+        $formHtml = $view->namespaceInputs(fn(): string => $form->render(), $this->handle);
 
         $settings = [
             'baseInputName' => $namespace,

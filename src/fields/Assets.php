@@ -634,7 +634,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = $assetsService->createTempAssetQuery()
-                            ->id(array_map(fn(Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn(Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -785,7 +785,7 @@ class Assets extends BaseRelationField
                 $baseUploadFolder = $this->restrictLocation ? $this->_uploadFolder($element, false, false) : null;
                 $folders = $this->_folderWithAncestors($uploadFolder, $baseUploadFolder);
                 $variables['defaultSource'] = $this->_sourceKeyByFolder($folders[0]);
-                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders);
+                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders);
             }
         }
 
@@ -983,7 +983,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment) => trim($segment, '/'), [
+                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));

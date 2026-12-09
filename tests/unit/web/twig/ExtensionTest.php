@@ -1170,7 +1170,7 @@ class ExtensionTest extends TestCase
 
                     // The result must not depend on whether a value matches a secret
                     foreach ($secrets as $key => $secret) {
-                        [$a, $b, $c] = array_map(fn($value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                        [$a, $b, $c] = array_map(fn($value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
                         if ($b === $c && $a !== $b) {
                             $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";
                         }
@@ -1611,7 +1611,7 @@ class ExtensionTest extends TestCase
 
         return [
             'renderString()' => [
-                fn(View $view) => $view->renderString($create),
+                fn(View $view): string => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
                 function(View $view) use ($create): void {
@@ -1625,19 +1625,19 @@ class ExtensionTest extends TestCase
                 },
             ],
             'renderObjectTemplate()' => [
-                fn(View $view) => $view->renderObjectTemplate($create, new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate($create, new stdClass()),
             ],
             'renderObjectTemplate() with XMLWriter' => [
-                fn(View $view) => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
             ],
             'renderObjectTemplate() with a config array' => [
-                fn(View $view) => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
             ],
             'file template included from a string template' => [
-                fn(View $view) => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
+                fn(View $view): string => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
             ],
             'object template nested in a string template' => [
-                fn(View $view) => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
+                fn(View $view): string => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
                     'view' => $view,
                     't' => $create,
                     'o' => new stdClass(),

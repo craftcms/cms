@@ -27,7 +27,7 @@ return RectorConfig::configure()
         ],
     ])
     ->withPhpSets(php74: true)
-    ->withTypeCoverageLevel(5)
+    ->withTypeCoverageLevel(6)
     ->withRules([
         ClassOnObjectRector::class,
     ]);

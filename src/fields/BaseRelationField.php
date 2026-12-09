@@ -853,7 +853,7 @@ JS, [
         /** @var Collection<CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
             ->filter(fn(CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
-            ->sortBy(fn(CustomField $layoutElement) => $layoutElement->dateAdded);
+            ->sortBy(fn(CustomField $layoutElement): ?DateTime => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
         // (Compare handles here rather than UUIDs, since the UUID will change
@@ -886,7 +886,7 @@ JS, [
         if ($this->maintainHierarchy) {
             // Enforce the “Maintain hierarchy” and “Branch Limit” settings
             $value = $this->normalizeValueForInput($value, $element);
-            return array_map(fn(ElementInterface $element) => $element->id, $value);
+            return array_map(fn(ElementInterface $element): ?int => $element->id, $value);
         }
 
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -986,7 +986,7 @@ JS, [
         }
 
         if ($this->maintainHierarchy) {
-            $initialValue = array_map(fn(ElementInterface $element) => $element->id, $value);
+            $initialValue = array_map(fn(ElementInterface $element): ?int => $element->id, $value);
             $structuresService = Craft::$app->getStructures();
             // Fill in any gaps
             $structuresService->fillGapsInElements($value);
@@ -1229,7 +1229,7 @@ JS, [
 
         // $value will be an element query and its $id will be set if we're saving new relations
         if ($value instanceof ElementCollection) {
-            $targetIds = $value->map(fn(ElementInterface $element) => $element->id)->all();
+            $targetIds = $value->map(fn(ElementInterface $element): ?int => $element->id)->all();
         } elseif (
             is_array($value->id) &&
             ArrayHelper::isNumeric($value->id)
@@ -1245,7 +1245,7 @@ JS, [
             // see https://github.com/craftcms/cms/issues/14674 for details
             $targetIds = $this->_all($value, $element)
                 ->collect()
-                ->map(fn(ElementInterface $element) => $element->id)
+                ->map(fn(ElementInterface $element): ?int => $element->id)
                 ->all();
         }
 
@@ -1272,7 +1272,7 @@ JS, [
                 $structuresService->applyBranchLimitToElements($structureElements, $this->branchLimit);
             }
 
-            $targetIds = array_map(fn(ElementInterface $element) => $element->id, $structureElements);
+            $targetIds = array_map(fn(ElementInterface $element): ?int => $element->id, $structureElements);
         }
 
         return $targetIds;

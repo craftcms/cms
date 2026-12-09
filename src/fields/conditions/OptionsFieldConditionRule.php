@@ -74,7 +74,7 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         }
 
         if ($value instanceof MultiOptionsFieldData) {
-            $value = array_map(fn(OptionData $option) => $option->value, (array)$value);
+            $value = array_map(fn(OptionData $option): ?string => $option->value, (array)$value);
         } elseif ($value instanceof SingleOptionFieldData) {
             $value = $value->value;
         }

@@ -182,7 +182,7 @@ class FieldLayout extends Model
 
         if (is_array($tabConfigs)) {
             $layout->setTabs(array_values(array_map(
-                fn(array $tabConfig) => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
+                fn(array $tabConfig): FieldLayoutTab => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
                 $tabConfigs,
             )));
         } else {
@@ -758,7 +758,7 @@ class FieldLayout extends Model
     public function getConfig(): ?array
     {
         $tabConfigs = array_map(
-            fn(FieldLayoutTab $tab) => $tab->getConfig(),
+            fn(FieldLayoutTab $tab): array => $tab->getConfig(),
             $this->getTabs(),
         );
 
@@ -1055,7 +1055,7 @@ class FieldLayout extends Model
     public function getEditableCustomFields(ElementInterface $element): array
     {
         return $this->_customFields(
-            fn(CustomField $layoutElement) => $layoutElement->editable($element),
+            fn(CustomField $layoutElement): bool => $layoutElement->editable($element),
             $element,
         );
     }
@@ -1351,7 +1351,7 @@ class FieldLayout extends Model
     private function _customFields(?callable $filter = null, ?ElementInterface $element = null): array
     {
         return array_map(
-            fn(CustomField $layoutElement) => $layoutElement->getField(),
+            fn(CustomField $layoutElement): FieldInterface => $layoutElement->getField(),
             iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($filter): bool {
                 if (
                     !$layoutElement instanceof CustomField ||
@@ -1413,7 +1413,7 @@ class FieldLayout extends Model
      */
     public function getFieldByHandle(string $handle): ?FieldInterface
     {
-        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn(FieldInterface $field) => $field->handle);
+        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn(FieldInterface $field): ?string => $field->handle);
         return $this->_indexedCustomFields[$handle] ?? null;
     }
 

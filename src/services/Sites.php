@@ -455,7 +455,7 @@ class Sites extends Component
      */
     public function getAllSiteIds(?bool $withDisabled = null): array
     {
-        return array_values(array_map(fn(Site $site) => $site->id, $this->_allSites($withDisabled)));
+        return array_values(array_map(fn(Site $site): ?int => $site->id, $this->_allSites($withDisabled)));
     }
 
     /**
@@ -866,7 +866,7 @@ class Sites extends Component
             // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
                 ->filter(fn(Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
-                ->map(fn(Volume $volume) => $volume->id)
+                ->map(fn(Volume $volume): ?int => $volume->id)
                 ->values()
                 ->all();
 

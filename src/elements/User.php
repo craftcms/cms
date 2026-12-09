@@ -56,6 +56,7 @@ use craft\web\View;
 use DateInterval;
 use DateTime;
 use DateTimeZone;
+use Twig\Markup;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
@@ -543,7 +544,7 @@ class User extends Element implements IdentityInterface
             ],
             'isCredentialed' => [
                 'label' => Craft::t('app', 'Credentialed'),
-                'placeholder' => fn() => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Credentialed'),
                     'icon' => 'check',
@@ -551,11 +552,11 @@ class User extends Element implements IdentityInterface
             ],
             'lastLoginDate' => [
                 'label' => Craft::t('app', 'Last Login'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'is2faEnabled' => [
                 'label' => Craft::t('app', 'Two-Step Verification'),
-                'placeholder' => fn() => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Two-Step Verification'),
                     'icon' => 'check',
@@ -571,7 +572,7 @@ class User extends Element implements IdentityInterface
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         if ($handle == 'addresses') {
             $map = (new Query())
@@ -586,7 +587,7 @@ class User extends Element implements IdentityInterface
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn(AddressQuery $query, array $result, self $source) =>
+                'createElement' => fn(AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                     $query->createElement(['owner' => $source] + $result),
@@ -1264,7 +1265,7 @@ class User extends Element implements IdentityInterface
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn() => $this->createAddressQuery(),
+                fn(): AddressQuery => $this->createAddressQuery(),
                 [
                     'attribute' => 'addresses',
                     'propagationMethod' => PropagationMethod::None,

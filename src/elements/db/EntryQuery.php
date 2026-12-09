@@ -558,7 +558,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $operator = QueryParam::extractOperator($value);

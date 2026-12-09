@@ -42,7 +42,7 @@ class CapabilityContainer implements ContainerInterface
         $this->container->set(CapabilityRegistry::class, static fn() => Craft::$app->get('mcp')->getCapabilityRegistry());
         $this->container->set(ElementAdapterRegistry::class, static fn() => Craft::$app->get('mcp')->getElementAdapterRegistry());
         $this->container->set(CheckRegistry::class, static fn() => Craft::$app->get('mcp')->getCheckRegistry());
-        $this->container->set(CapabilityContainer::class, fn() => $this);
+        $this->container->set(CapabilityContainer::class, fn(): static => $this);
     }
 
     public function get(string $id): mixed

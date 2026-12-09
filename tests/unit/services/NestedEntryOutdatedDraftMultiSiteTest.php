@@ -286,7 +286,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
      */
     private function _titles(Entry $page, int $siteId): array
     {
-        return array_map(fn(Entry $block) => $block->title, $this->_blocks($page, $siteId));
+        return array_map(fn(Entry $block): ?string => $block->title, $this->_blocks($page, $siteId));
     }
 
     private function _makeFieldLayout(FieldInterface ...$fields): FieldLayout

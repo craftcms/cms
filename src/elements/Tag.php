@@ -177,7 +177,7 @@ class Tag extends Element
             $groups = Craft::$app->getTags()->getAllTagGroups();
         }
 
-        return array_map(fn(TagGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn(TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**

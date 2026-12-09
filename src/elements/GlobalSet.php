@@ -88,7 +88,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     protected static function defineFieldLayouts(?string $source): array
     {
         // fetch them through the global set instances so $provider gets set
-        return array_map(fn(self $globalSet) => $globalSet->getFieldLayout(), self::findAll());
+        return array_map(fn(self $globalSet): FieldLayout => $globalSet->getFieldLayout(), self::findAll());
     }
 
     public function getRef(): ?string

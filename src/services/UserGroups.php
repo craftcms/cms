@@ -238,7 +238,7 @@ class UserGroups extends Component
             ->select(['groupId', 'userId'])
             ->from([Table::USERGROUPS_USERS])
             ->where([
-                'userId' => array_unique(array_map(fn(User $user) => $user->id, $users)),
+                'userId' => array_unique(array_map(fn(User $user): ?int => $user->id, $users)),
             ])
             ->all();
 

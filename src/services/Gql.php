@@ -89,6 +89,7 @@ use GraphQL\Error\Error;
 use GraphQL\GraphQL;
 use GraphQL\Type\Definition\Directive as GqlDirective;
 use GraphQL\Type\Definition\InputObjectType;
+use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Schema;
 use GraphQL\Utils\TypeInfo;
@@ -849,7 +850,7 @@ class Gql extends Component
         return new GqlSchema([
             'name' => 'Authenticated Schema',
             'uid' => "user:$user->uid",
-            'scope' => Craft::$app->getCache()->getOrSet($cacheKey, fn() => $this->_userScope($user, $includeMutations)),
+            'scope' => Craft::$app->getCache()->getOrSet($cacheKey, fn(): array => $this->_userScope($user, $includeMutations)),
             'user' => $user,
         ]);
     }
@@ -1576,7 +1577,7 @@ class Gql extends Component
                 $cacheKey .= '::' . $this->_userPermissionsHash($schema->user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn(UserGroup $group) => $group->id, $schema->user->getGroups());
+                $groupIds = array_map(fn(UserGroup $group): ?int => $group->id, $schema->user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::' . implode(',', $groupIds);
             }
@@ -1655,7 +1656,7 @@ class Gql extends Component
             $queries = $event->queries;
         }
 
-        TypeLoader::registerType('Query', fn() => call_user_func(Query::class . '::getType', $queries));
+        TypeLoader::registerType('Query', fn(): ObjectType => call_user_func(Query::class . '::getType', $queries));
     }
 
     /**
@@ -1683,7 +1684,7 @@ class Gql extends Component
             $mutations = $event->mutations;
         }
 
-        TypeLoader::registerType('Mutation', fn() => call_user_func(Mutation::class . '::getType', $mutations));
+        TypeLoader::registerType('Mutation', fn(): ObjectType => call_user_func(Mutation::class . '::getType', $mutations));
     }
 
     /**
@@ -1772,15 +1773,15 @@ class Gql extends Component
         $queryComponents = [
             'elements.drafts:read' => [
                 'label' => Craft::t('app', 'Query for element drafts'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
             ],
             'elements.revisions:read' => [
                 'label' => Craft::t('app', 'Query for element revisions'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
             ],
             'elements.inactive:read' => [
                 'label' => Craft::t('app', 'Query for non-enabled elements'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
             ],
         ];
 
@@ -1800,7 +1801,7 @@ class Gql extends Component
         if (!empty($entriesService->getAllSections())) {
             $queryComponents['settings.sections:read'] = [
                 'label' => Craft::t('app', 'Query for sections'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
                 'info' => Craft::t('app', 'Adds “{plural}” and “{singular}” queries, and a “{field}” field to entries.', [
                     'plural' => 'sections',
                     'singular' => 'section',
@@ -1812,7 +1813,7 @@ class Gql extends Component
         if (!empty($entriesService->getAllEntryTypes())) {
             $queryComponents['settings.entrytypes:read'] = [
                 'label' => Craft::t('app', 'Query for entry types'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
                 'info' => Craft::t('app', 'Adds “{plural}” and “{singular}” queries, and a “{field}” field to entries.', [
                     'plural' => 'entryTypes',
                     'singular' => 'entryType',
@@ -1828,11 +1829,11 @@ class Gql extends Component
             $prefix = "sections.$section->uid";
             $queryComponents["$prefix:read"] = [
                 'label' => Craft::t('app', 'Query for the “{name}” entry', ['name' => $name]),
-                'authenticated' => fn(User $user) => $user->can("viewEntries:$section->uid"),
+                'authenticated' => fn(User $user): bool => $user->can("viewEntries:$section->uid"),
             ];
             $mutationComponents["$prefix:save"] = [
                 'label' => Craft::t('app', 'Save the “{section}” entry', ['section' => $name]),
-                'authenticated' => fn(User $user) => $user->can("saveEntries:$section->uid"),
+                'authenticated' => fn(User $user): bool => $user->can("saveEntries:$section->uid"),
             ];
         }
 
@@ -1846,7 +1847,7 @@ class Gql extends Component
 
             $queryComponents["$prefix:read"] = [
                 'label' => Craft::t('app', 'Query for entries in the “{name}” section', ['name' => $name]),
-                'authenticated' => fn(User $user) => $user->can("viewEntries:$section->uid"),
+                'authenticated' => fn(User $user): bool => $user->can("viewEntries:$section->uid"),
             ];
 
             $mutationComponents["$prefix:edit"] = [
@@ -1859,15 +1860,15 @@ class Gql extends Component
                 'nested' => [
                     "$prefix:create" => [
                         'label' => Craft::t('app', 'Create entries in the “{section}” section', ['section' => $name]),
-                        'authenticated' => fn(User $user) => $user->can("createEntries:$section->uid"),
+                        'authenticated' => fn(User $user): bool => $user->can("createEntries:$section->uid"),
                     ],
                     "$prefix:save" => [
                         'label' => Craft::t('app', 'Save entries in the “{section}” section', ['section' => $name]),
-                        'authenticated' => fn(User $user) => $user->can("saveEntries:$section->uid"),
+                        'authenticated' => fn(User $user): bool => $user->can("saveEntries:$section->uid"),
                     ],
                     "$prefix:delete" => [
                         'label' => Craft::t('app', 'Delete entries in the “{section}” section', ['section' => $name]),
-                        'authenticated' => fn(User $user) => $user->can("deleteEntries:$section->uid"),
+                        'authenticated' => fn(User $user): bool => $user->can("deleteEntries:$section->uid"),
                     ],
                 ],
             ];
@@ -1944,7 +1945,7 @@ class Gql extends Component
         if (!empty($volumes)) {
             $queryComponents['settings.volumes:read'] = [
                 'label' => Craft::t('app', 'Query for volumes'),
-                'authenticated' => fn(User $user) => $user->can('accessCp'),
+                'authenticated' => fn(User $user): bool => $user->can('accessCp'),
                 'info' => Craft::t('app', 'Adds “{plural}” and “{singular}” queries, and a “{field}” field to assets.', [
                     'plural' => 'volumes',
                     'singular' => 'volume',
@@ -1957,7 +1958,7 @@ class Gql extends Component
                 $prefix = "volumes.$volume->uid";
                 $queryComponents["$prefix:read"] = [
                     'label' => Craft::t('app', 'Query for assets in the “{name}” volume', ['name' => $name]),
-                    'authenticated' => fn(User $user) => $user->can("viewAssets:$volume->uid"),
+                    'authenticated' => fn(User $user): bool => $user->can("viewAssets:$volume->uid"),
                 ];
                 $mutationComponents["$prefix:edit"] = [
                     'label' => Craft::t('app', 'Edit assets in the “{volume}” volume', ['volume' => $name]),
@@ -1968,15 +1969,15 @@ class Gql extends Component
                     'nested' => [
                         "$prefix:create" => [
                             'label' => Craft::t('app', 'Create assets in the “{volume}” volume', ['volume' => $name]),
-                            'authenticated' => fn(User $user) => $user->can("saveAssets:$volume->uid"),
+                            'authenticated' => fn(User $user): bool => $user->can("saveAssets:$volume->uid"),
                         ],
                         "$prefix:save" => [
                             'label' => Craft::t('app', 'Modify assets in the “{volume}” volume', ['volume' => $name]),
-                            'authenticated' => fn(User $user) => $user->can("saveAssets:$volume->uid"),
+                            'authenticated' => fn(User $user): bool => $user->can("saveAssets:$volume->uid"),
                         ],
                         "$prefix:delete" => [
                             'label' => Craft::t('app', 'Delete assets from the “{volume}” volume', ['volume' => $name]),
-                            'authenticated' => fn(User $user) => $user->can("deleteAssets:$volume->uid"),
+                            'authenticated' => fn(User $user): bool => $user->can("deleteAssets:$volume->uid"),
                         ],
                     ],
                 ];
@@ -2022,7 +2023,7 @@ class Gql extends Component
         if (Craft::$app->edition === CmsEdition::Solo) {
             $queryComponents['usergroups.solo:read'] = [
                 'label' => Craft::t('app', 'View {type}', ['type' => User::lowerDisplayName()]),
-                'authenticated' => fn(User $user) => $user->can('viewUsers'),
+                'authenticated' => fn(User $user): bool => $user->can('viewUsers'),
             ];
         } else {
             $userGroups = Craft::$app->getUserGroups()->getAllGroups();
@@ -2030,7 +2031,7 @@ class Gql extends Component
             if (!empty($userGroups)) {
                 $queryComponents['settings.usergroups:read'] = [
                     'label' => Craft::t('app', 'Query for user groups'),
-                    'authenticated' => fn(User $user) => $user->can('viewUsers'),
+                    'authenticated' => fn(User $user): bool => $user->can('viewUsers'),
                     'info' => Craft::t('app', 'Adds “{plural}” and “{singular}” queries, and a “{field}” field to users.', [
                         'plural' => 'userGroups',
                         'singular' => 'userGroup',
@@ -2041,7 +2042,7 @@ class Gql extends Component
 
             $queryComponents['usergroups.everyone:read'] = [
                 'label' => Craft::t('app', 'Query for users'),
-                'authenticated' => fn(User $user) => $user->can('viewUsers'),
+                'authenticated' => fn(User $user): bool => $user->can('viewUsers'),
             ];
 
             foreach ($userGroups as $userGroup) {
@@ -2049,7 +2050,7 @@ class Gql extends Component
                 $prefix = "usergroups.$userGroup->uid";
                 $queryComponents["$prefix:read"] = [
                     'label' => Craft::t('app', 'Query for users in the “{name}” user group', ['name' => $name]),
-                    'authenticated' => fn(User $user) => $user->can('viewUsers'),
+                    'authenticated' => fn(User $user): bool => $user->can('viewUsers'),
                 ];
             }
         }

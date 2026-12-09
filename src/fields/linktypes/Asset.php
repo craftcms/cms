@@ -90,7 +90,7 @@ class Asset extends BaseElementLinkType
     protected function availableSourceKeys(): array
     {
         $volumes = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-            ->filter(fn(Volume $volume) => $volume->getFs()->hasUrls);
+            ->filter(fn(Volume $volume): bool => $volume->getFs()->hasUrls);
 
         if (!$this->showUnpermittedVolumes) {
             $userService = Craft::$app->getUser();

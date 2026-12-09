@@ -241,7 +241,7 @@ class UserTest extends TestCase
 
         $this->tester->mockCraftMethods('session', [
             'getHasSessionId' => fn(): bool => true,
-            'get' => fn($tokenParam) => $returnValue,
+            'get' => fn($tokenParam): ?int => $returnValue,
         ]);
     }
 

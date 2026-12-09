@@ -362,7 +362,7 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site) => $site['propagate']));
+        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
         $propagatedSiteIds = array_map(fn(array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
@@ -372,7 +372,7 @@ class ElementHelper
         if (!$element->enabled || !$element->id) {
             // If the element isn't saved yet, assume other sites will share its current status
             $defaultStatus = !$element->id && $element->enabled && $element->getEnabledForSite();
-            return array_combine($propagatedSiteIds, array_map(fn() => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn(): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         $siteStatusesQuery = $element::find()
@@ -1128,7 +1128,7 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn(array $site) => $site['propagate']);
+        $propSites = array_filter($supportedSites, fn(array $site): mixed => $site['propagate']);
         if (count($propSites) <= 1) {
             return false;
         }
@@ -1210,7 +1210,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn(FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn(FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field

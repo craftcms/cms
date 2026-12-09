@@ -47,7 +47,7 @@ class Settings extends Query
             $queries[$plural] = [
                 'type' => Type::nonNull(Type::listOf(Type::nonNull($type))),
                 'args' => self::arguments(),
-                'resolve' => fn($source, array $arguments) => self::filter($getAll(), $arguments),
+                'resolve' => fn($source, array $arguments): array => self::filter($getAll(), $arguments),
                 'description' => "This query is used to query for $description.",
             ];
 
@@ -71,7 +71,7 @@ class Settings extends Query
     private static function definitions(): array
     {
         return [
-            'sites' => ['sites', 'site', Site::getType(), 'sites', fn() => self::sites()],
+            'sites' => ['sites', 'site', Site::getType(), 'sites', fn(): array => self::sites()],
             'sections' => ['sections', 'section', Section::getType(), 'sections', fn() => Craft::$app->getEntries()->getAllSections()],
             'entrytypes' => ['entryTypes', 'entryType', EntryType::getType(), 'entry types', fn() => Craft::$app->getEntries()->getAllEntryTypes()],
             'volumes' => ['volumes', 'volume', Volume::getType(), 'volumes', fn() => Craft::$app->getVolumes()->getAllVolumes()],
@@ -131,7 +131,7 @@ class Settings extends Query
         foreach (['id', 'uid', 'handle'] as $name) {
             if (isset($arguments[$name])) {
                 $values = $arguments[$name];
-                $models = array_filter($models, fn(Model $model) => in_array(ArrayHelper::getValue($model, $name), $values, true));
+                $models = array_filter($models, fn(Model $model): bool => in_array(ArrayHelper::getValue($model, $name), $values, true));
             }
         }
 

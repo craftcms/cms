@@ -98,7 +98,7 @@ class ElementCollection extends Collection
     public function with(array|string $with): static
     {
         /** @var array<class-string<TElement>,TElement[]> $elementsByClass */
-        $elementsByClass = $this->groupBy(fn(ElementInterface $element) => $element::class)->all();
+        $elementsByClass = $this->groupBy(fn(ElementInterface $element): string => $element::class)->all();
         $elementsService = Craft::$app->getElements();
         foreach ($elementsByClass as $class => $classElements) {
             $elementsService->eagerLoadElements($class, $this->items, $with);
@@ -236,7 +236,7 @@ class ElementCollection extends Collection
         /** @phpstan-ignore-next-line */
         return $this
             ->filter(fn(ElementInterface $element): bool => isset($freshElements[$element::class][$element->siteSettingsId]))
-            ->map(fn(ElementInterface $element) => $freshElements[$element::class][$element->siteSettingsId]);
+            ->map(fn(ElementInterface $element): array|ElementInterface => $freshElements[$element::class][$element->siteSettingsId]);
     }
 
     /**
@@ -246,7 +246,7 @@ class ElementCollection extends Collection
     {
         /** @phpstan-ignore-next-line */
         $diff = new static();
-        $ids = array_flip(array_map(fn(ElementInterface $element) => $element->siteSettingsId, $items));
+        $ids = array_flip(array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $items));
 
         foreach ($this->items as $element) {
             /** @var TElement $element */
@@ -273,7 +273,7 @@ class ElementCollection extends Collection
             return $intersect;
         }
 
-        $ids = array_flip(array_map(fn(ElementInterface $element) => $element->siteSettingsId, $items));
+        $ids = array_flip(array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $items));
 
         foreach ($this->items as $element) {
             /** @var TElement $element */

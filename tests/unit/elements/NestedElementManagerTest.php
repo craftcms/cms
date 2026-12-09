@@ -12,6 +12,7 @@ use craft\base\ElementInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\db\Table;
 use craft\elements\Address;
+use craft\elements\db\AddressQuery;
 use craft\elements\Entry;
 use craft\elements\NestedElementManager;
 use craft\elements\User;
@@ -110,7 +111,7 @@ class NestedElementManagerTest extends TestCase
     {
         $manager = new NestedElementManager(
             Address::class,
-            fn() => Address::find(),
+            fn(): AddressQuery => Address::find(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::Custom,
@@ -232,7 +233,7 @@ class NestedElementManagerTest extends TestCase
         $nested = $this->_nestedEntries($duplicate);
 
         self::assertCount(3, $nested);
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
 
         $this->elements->deleteElement($duplicate, true);
     }
@@ -360,7 +361,7 @@ class NestedElementManagerTest extends TestCase
 
         $newDraft = Entry::find()->id($newDraft->id)->drafts()->one();
         $newNested = $this->_nestedEntries($newDraft);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $newNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $newNested));
         // Unmodified nested entries stay shared with the canonical owner
         self::assertSame($canonicalShared->id, $newNested[0]->id);
         // Modified ones are the new draft's own, still derived from the canonical nested entry
@@ -374,7 +375,7 @@ class NestedElementManagerTest extends TestCase
 
         $owner = Entry::find()->id($owner->id)->one();
         $finalNested = $this->_nestedEntries($owner);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $finalNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $finalNested));
         self::assertSame($canonicalShared->id, $finalNested[0]->id);
         self::assertSame($canonicalEdited->id, $finalNested[1]->id);
     }

@@ -146,7 +146,7 @@ JS, [
      */
     protected function pattern(): string
     {
-        $prefixes = array_map(fn(string $prefix) => preg_quote($prefix, '/'), (array)$this->urlPrefix());
+        $prefixes = array_map(fn(string $prefix): string => preg_quote($prefix, '/'), (array)$this->urlPrefix());
         return sprintf('^(%s)', implode('|', $prefixes));
     }
 }

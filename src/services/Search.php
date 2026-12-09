@@ -718,7 +718,7 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row) => array_values($row), $rows);
+        $values = array_map(fn(array $row): array => array_values($row), $rows);
 
         for ($try = 0; $try < 3; $try++) {
             try {
@@ -1063,7 +1063,7 @@ SQL;
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field) => $field->id,
+                fn(FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }

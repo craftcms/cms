@@ -19,6 +19,7 @@ use craft\base\Model;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\User;
@@ -340,7 +341,7 @@ class ElementsTest extends TestCase
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e) => $e->getFieldValue('blockText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e): mixed => $e->getFieldValue('blockText'), $nested));
 
         // Move "Third" to the front
         $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[2]->id], 0);
@@ -351,7 +352,7 @@ class ElementsTest extends TestCase
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['Third', 'First', 'Second'], array_map(fn(Entry $e) => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame(['Third', 'First', 'Second'], array_map(fn(Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
     }
 
     public function testEntrySidebarSitesPane(): void
@@ -521,7 +522,7 @@ class ElementsTest extends TestCase
             $siteSettingsIds = $siteRowQuery->column();
 
             $entry = $leaveEntry($entry);
-            $query = fn() => Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null);
+            $query = fn(): EntryQuery => Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null);
             $this->elements->propagateElements($query(), 1000);
             $job = new PropagateElements(['elementType' => Entry::class, 'siteId' => 1000]);
             (new ReflectionMethod($job, 'processItem'))->invoke($job, $query()->one());

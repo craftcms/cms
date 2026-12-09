@@ -857,7 +857,7 @@ class AppController extends Controller
                     // Only the name, handle, and description can be overridden (e.g. for entry types in Matrix fields)
                     $overrides = is_array($config['overrides'] ?? null) ? array_filter(
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
-                        fn($value) => is_string($value),
+                        fn($value): bool => is_string($value),
                     ) : [];
                     if (!empty($overrides)) {
                         $component = clone $component;

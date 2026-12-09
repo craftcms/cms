@@ -209,7 +209,7 @@ class Entries extends Component
      */
     public function getAllSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section) => $section->id, $this->getAllSections()));
+        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getAllSections()));
     }
 
     /**
@@ -229,7 +229,7 @@ class Entries extends Component
      */
     public function getEditableSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section) => $section->id, $this->getEditableSections()));
+        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getEditableSections()));
     }
 
     /**
@@ -725,7 +725,7 @@ class Entries extends Component
                 Table::SECTIONS_ENTRYTYPES,
                 ['sectionId', 'typeId', 'sortOrder', 'name', 'handle', 'description'],
                 Collection::make($data['entryTypes'] ?? [])
-                    ->map(fn($entryType) => $this->getEntryType($entryType))
+                    ->map(fn($entryType): ?EntryType => $this->getEntryType($entryType))
                     ->filter()
                     ->map(fn(EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
@@ -958,7 +958,7 @@ class Entries extends Component
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
             ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
-            ->map(fn(Site $site) => $site->id)
+            ->map(fn(Site $site): ?int => $site->id)
             ->values()
             ->all();
 
@@ -966,7 +966,7 @@ class Entries extends Component
         // ---------------------------------------------------------------------
 
         $entryTypeIds = array_values(array_map(
-            fn(EntryType $entryType) => $entryType->id,
+            fn(EntryType $entryType): ?int => $entryType->id,
             $this->getEntryTypesBySectionId($section->id),
         ));
 
@@ -1391,7 +1391,7 @@ SQL)->execute();
         }
 
         return array_values(array_filter(
-            array_map(fn($entryType) => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
+            array_map(fn($entryType): ?EntryType => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -2108,7 +2108,7 @@ SQL)->execute();
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),
-                fn(Section $section) => $section->handle,
+                fn(Section $section): ?string => $section->handle,
             );
             $fetchSectionIds = [];
             $fetchSectionHandles = [];

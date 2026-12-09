@@ -269,7 +269,7 @@ class OauthController extends Controller
             $pending[$authToken] = ['request' => serialize($authorization), 'expires' => time() + 600, 'userId' => $user->id, 'resourceId' => $definition->id];
             $session->set('oauthPending', $pending);
 
-            $requested = array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $authorization->getScopes());
+            $requested = array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $authorization->getScopes());
             $choices = $definition->levelChoices($requested, $user);
             if ($choices) {
                 $requested = array_diff($requested, $definition->scopeLevels);
@@ -420,7 +420,7 @@ class OauthController extends Controller
     {
         $brandNames = [
             Craft::$app->getSystemName(),
-            ...array_map(fn(Site $site) => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
+            ...array_map(fn(Site $site): string => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
         ];
 
         // The consent screen translates the system name, and could be shown in any app or site language, regardless

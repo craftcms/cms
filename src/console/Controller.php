@@ -175,7 +175,7 @@ class Controller extends YiiController
      */
     public function actions(): array
     {
-        return array_map(fn(array $action) => $action['action'], $this->_actions);
+        return array_map(fn(array $action): string|array => $action['action'], $this->_actions);
     }
 
     /**

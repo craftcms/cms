@@ -538,7 +538,7 @@ class UsersController extends Controller
 
         $authService = Craft::$app->getAuth();
         $activeMethods = Collection::make($authService->getActiveMethods($user))
-            ->keyBy(fn(AuthMethodInterface $method) => $method::displayName())
+            ->keyBy(fn(AuthMethodInterface $method): string => $method::displayName())
             ->all();
 
         // if user doesn't have any, say so, and we're done

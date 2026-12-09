@@ -624,7 +624,7 @@ JS;
             'edition' => Craft::$app->edition->value,
             'elementTypeNames' => $elementTypeNames,
             'elevatedSessionDuration' => $generalConfig->elevatedSessionDuration,
-            'fieldsWithoutContent' => array_map(fn(FieldInterface $field) => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
+            'fieldsWithoutContent' => array_map(fn(FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
             'handleCasing' => $generalConfig->handleCasing,
             'httpProxy' => $this->_httpProxy($generalConfig),
             'isImagick' => Craft::$app->getImages()->getIsImagick(),
@@ -749,7 +749,7 @@ JS;
             if ($section->type !== Section::TYPE_SINGLE && $currentUser->can("createEntries:$section->uid")) {
                 // Only include the sites where some entry types are available
                 $entryTypesBySite = array_filter(array_map(
-                    fn(int $siteId) => $this->_entryTypes($section, $siteId, $currentUser),
+                    fn(int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
                     array_combine($section->getSiteIds(), $section->getSiteIds()),
                 ));
                 if (empty($entryTypesBySite)) {

@@ -215,7 +215,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             [['uid', 'condition'], 'safe'],
             [
                 ['operator'],
-                fn() => in_array($this->operator, $this->operators(), true),
+                fn(): bool => in_array($this->operator, $this->operators(), true),
             ],
         ];
     }

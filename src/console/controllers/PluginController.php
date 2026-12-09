@@ -173,7 +173,7 @@ class PluginController extends Controller
                     }
                     $edition = $this->prompt('Choose:', [
                         'default' => reset($editions),
-                        'validate' => fn($input) => in_array($input, $editions),
+                        'validate' => fn($input): bool => in_array($input, $editions),
                     ]);
                 }
             }

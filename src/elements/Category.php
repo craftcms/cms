@@ -223,7 +223,7 @@ class Category extends Element
             $groups = Craft::$app->getCategories()->getAllGroups();
         }
 
-        return array_map(fn(CategoryGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn(CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -323,7 +323,7 @@ class Category extends Element
                         ->sort(fn(CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(CategoryGroup $group) => $group->id)
+                        ->map(fn(CategoryGroup $group): ?int => $group->id)
                         ->all();
                     return new FixedOrderExpression('categories.groupId', $groupIds, $db);
                 },

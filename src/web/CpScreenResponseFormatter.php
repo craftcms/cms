@@ -239,7 +239,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         if ($withDestructive) {
             $itemsFactory = $behavior->actionMenuItems;
         } else {
-            $itemsFactory = fn() => array_filter(
+            $itemsFactory = fn(): array => array_filter(
                 call_user_func($behavior->actionMenuItems),
                 fn(array $item): bool => !($item['destructive'] ?? false),
             );

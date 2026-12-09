@@ -149,7 +149,7 @@ class App
 
     private static function parseNestedEnv(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m) => static::env($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m): mixed => static::env($m[1]), $value);
     }
 
     /**
@@ -540,8 +540,8 @@ class App
 
         // Return the highest version
         preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
-        $versions = array_map(fn(array $match) => $match[0], $matches);
-        usort($versions, fn($a, $b) => match (true) {
+        $versions = array_map(fn(array $match): string => $match[0], $matches);
+        usort($versions, fn($a, $b): int => match (true) {
             version_compare($a, $b, '<') => 1,
             version_compare($a, $b, '>') => -1,
             default => 0,
@@ -1379,7 +1379,7 @@ class App
             $isCraft = $handle === 'craft';
             if ($isCraft) {
                 $name = 'Craft';
-                $editions = array_map(fn(CmsEdition $edition) => $edition->handle(), CmsEdition::cases());
+                $editions = array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
                 $currentEdition = Craft::$app->edition->handle();
                 $currentEditionName = Craft::$app->edition->name;
                 $licensedEdition = isset($licenseInfo['edition']) ? CmsEdition::fromHandle($licenseInfo['edition']) : CmsEdition::Solo;

@@ -39,7 +39,7 @@ class McpController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['catalog', 'server-card'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => IpRateLimitIdentity::createDefault('mcp-discovery'),
+                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('mcp-discovery'),
             ],
         ];
     }

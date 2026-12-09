@@ -517,8 +517,8 @@ class CustomField extends BaseField
         return [
             ...parent::fields(),
             'fieldUid' => 'fieldUid',
-            'editCondition' => fn() => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn() => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn(): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn(): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 

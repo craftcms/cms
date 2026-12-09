@@ -59,7 +59,7 @@ class GeneralMutationResolverTest extends TestCase
             'three' => ['four', 'five'],
         ];
         $valueNormalizers = [
-            'reverseArgument' => fn(string $value) => strrev($value),
+            'reverseArgument' => fn(string $value): string => strrev($value),
             'allCaps' => fn(string $value) => strtoupper($value),
         ];
 
@@ -79,7 +79,7 @@ class GeneralMutationResolverTest extends TestCase
         self::assertSame($this->resolver->getResolutionData($testKey), $testString);
         self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
-        $normalizer = fn($value) => strlen($value);
+        $normalizer = fn($value): int => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
         self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));

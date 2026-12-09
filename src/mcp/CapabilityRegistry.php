@@ -16,6 +16,10 @@ use Mcp\Capability\Discovery\ElementMetadataResolver;
 use Mcp\Capability\Discovery\SchemaGenerator;
 use Mcp\Capability\Registry;
 use Mcp\Capability\Registry\Loader\ReflectedElementLoader;
+use Mcp\Capability\Registry\PromptReference;
+use Mcp\Capability\Registry\ResourceReference;
+use Mcp\Capability\Registry\ResourceTemplateReference;
+use Mcp\Capability\Registry\ToolReference;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -105,10 +109,10 @@ class CapabilityRegistry
         $registry = new Registry(loader: new ReflectedElementLoader(...array_map(array_values(...), $elements)));
 
         return new DiscoveryState(
-            tools: array_map(fn($tool) => $registry->getTool($tool->name), $registry->getTools()->references),
-            resources: array_map(fn($resource) => $registry->getResource($resource->uri, false), $registry->getResources()->references),
-            resourceTemplates: array_map(fn($template) => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
-            prompts: array_map(fn($prompt) => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
+            tools: array_map(fn($tool): ToolReference => $registry->getTool($tool->name), $registry->getTools()->references),
+            resources: array_map(fn($resource): ResourceReference|ResourceTemplateReference => $registry->getResource($resource->uri, false), $registry->getResources()->references),
+            resourceTemplates: array_map(fn($template): ResourceTemplateReference => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
+            prompts: array_map(fn($prompt): PromptReference => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
         );
     }
 

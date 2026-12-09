@@ -67,7 +67,7 @@ class ConditionsController extends Controller
     {
         /** @var ConditionRuleInterface|null $rule */
         $rule = Collection::make($this->_condition->getSelectableConditionRules())
-            ->sortBy(fn(ConditionRuleInterface $rule) => $rule->getLabel())
+            ->sortBy(fn(ConditionRuleInterface $rule): string => $rule->getLabel())
             ->first();
 
         if ($rule) {

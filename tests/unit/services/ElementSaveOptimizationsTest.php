@@ -262,7 +262,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $nested = $this->_nestedEntries($owner)[0];
         $nested->setFieldValue('optimizationText', 'First (edited)');
 
-        $statements = $this->_recordStatements(fn() => $this->elements->saveElement($nested));
+        $statements = $this->_recordStatements(fn(): bool => $this->elements->saveElement($nested));
         $ownershipStatements = array_values(array_filter(
             $statements,
             fn(string $sql): bool => str_contains($sql, Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS_OWNERS)) &&
@@ -547,7 +547,7 @@ class ElementSaveOptimizationsTest extends TestCase
      */
     private function _texts(array $entries): array
     {
-        return array_map(fn(Entry $entry) => $entry->getFieldValue('optimizationText'), $entries);
+        return array_map(fn(Entry $entry): mixed => $entry->getFieldValue('optimizationText'), $entries);
     }
 
     /**

@@ -164,7 +164,7 @@ class GraphqlOAuthCest
         // Plugins can offer their own scopes, as long as an OAuth resource defines them
         $tokens = new PersonalAccessTokens();
         $tokens->registerScopeGroup('custom', fn(): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
 
         // Without GraphQL, nothing offers personal access tokens
         Craft::$app->getConfig()->getGeneral()->enableGql = false;
@@ -191,7 +191,7 @@ class GraphqlOAuthCest
 
         // MCP tokens come from MCP clients, not the Tokens screen
         $I->assertArrayNotHasKey('mcp', $tokens->scopeGroupsFor(User::find()->admin()->one()));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
 
         // But MCP clients the user has authorized are listed, and can be revoked
         $clientToken = $this->token($user, Mcp::SCOPE_WRITE, 'mcp', 'test-mcp');

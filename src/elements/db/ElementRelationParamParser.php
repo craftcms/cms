@@ -83,7 +83,7 @@ class ElementRelationParamParser extends BaseObject
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn($relatedToParam) => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
+            fn($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
         )->all();
 
         if ($glue === 'or') {

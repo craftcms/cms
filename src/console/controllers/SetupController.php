@@ -242,7 +242,7 @@ EOD;
         $this->driver = $this->prompt('Which database driver are you using? (mysql or pgsql)', [
             'required' => true,
             'default' => $this->driver ?? $envDriver ?: 'mysql',
-            'validator' => fn(string $input) => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL]),
+            'validator' => fn(string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL]),
         ]);
         $this->_useEnvDefaults = !$envDriver || $envDriver === $this->driver;
 

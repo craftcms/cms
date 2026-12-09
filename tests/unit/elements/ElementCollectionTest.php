@@ -65,7 +65,7 @@ class ElementCollectionTest extends TestCase
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        $ids = $collection->map(fn(Entry $entry) => $entry->id)->all();
+        $ids = $collection->map(fn(Entry $entry): ?int => $entry->id)->all();
         self::assertSame($ids, $collection->ids()->all());
     }
 
@@ -90,7 +90,7 @@ class ElementCollectionTest extends TestCase
         self::assertInstanceOf(ElementCollection::class, $collection);
         $mapped = $collection->map(fn(Entry $entry): Entry => new Entry());
         self::assertInstanceOf(ElementCollection::class, $mapped);
-        $mapped = $collection->map(fn(Entry $entry) => $entry->id);
+        $mapped = $collection->map(fn(Entry $entry): ?int => $entry->id);
         self::assertSame(Collection::class, $mapped::class);
     }
 
@@ -179,7 +179,7 @@ class ElementCollectionTest extends TestCase
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        self::assertSame(Collection::class, $collection->countBy(fn(Entry $entry) => $entry->sectionId)::class);
+        self::assertSame(Collection::class, $collection->countBy(fn(Entry $entry): ?int => $entry->sectionId)::class);
         self::assertSame(Collection::class, $collection->collapse()::class);
         self::assertSame(Collection::class, $collection->flatten(1)::class);
         self::assertSame(Collection::class, $collection->keys()::class);

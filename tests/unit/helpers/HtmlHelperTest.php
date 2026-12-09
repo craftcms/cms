@@ -424,7 +424,7 @@ class HtmlHelperTest extends TestCase
             ],
             [
                 null,
-                fn() => null,
+                fn(): null => null,
             ],
             [
                 '',

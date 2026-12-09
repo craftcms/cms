@@ -176,7 +176,7 @@ class ImagesTest extends TestCase
         $cleaned = new Imagick($path);
 
         $pngInfo = ImageHelper::pngImageInfo($path);
-        $levels = fn(Imagick $image) => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
+        $levels = fn(Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
 
         self::assertSame(16, $pngInfo['bit-depth']);
         self::assertContains($pngInfo['color'], [0, 4]);

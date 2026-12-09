@@ -7,6 +7,7 @@
 
 namespace craft\elements\db;
 
+use Closure;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
@@ -1098,7 +1099,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             if (empty($sites)) {
                 throw new InvalidArgumentException("Invalid language: $value");
             }
-            $this->siteId = array_map(fn(Site $site) => $site->id, $sites);
+            $this->siteId = array_map(fn(Site $site): ?int => $site->id, $sites);
         } else {
             if ($not = (strtolower(reset($value)) === 'not')) {
                 array_shift($value);
@@ -2317,7 +2318,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         // if using an array_merge here, reverse the order so that the $behaviorVars go before $vars;
         // the properties ($var) have to take priority over custom fields ($behaviorVars);
         $fields = array_combine($vars, $vars) +
-            array_combine($behaviorVars, array_map(fn(string $var) => fn() => $behavior->$var, $behaviorVars));
+            array_combine($behaviorVars, array_map(fn(string $var): Closure => fn() => $behavior->$var, $behaviorVars));
         unset($fields['query'], $fields['subQuery'], $fields['owner']);
         return $fields;
     }
@@ -3003,7 +3004,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
         $condition = $parser->parse($this->relatedTo, $this->siteId !== '*' ? $this->siteId : null);
@@ -3031,7 +3032,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
         $condition = $parser->parse($notRelatedToParam, $this->siteId !== '*' ? $this->siteId : null);

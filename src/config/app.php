@@ -240,7 +240,7 @@ return [
 
         'formatter' => fn() => Craft::$app->getFormattingLocale()->getFormatter(),
 
-        'formattingLocale' => fn() => craft\helpers\App::createFormattingLocale(),
+        'formattingLocale' => fn(): \craft\i18n\Locale => craft\helpers\App::createFormattingLocale(),
 
         'locale' => fn() => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
 

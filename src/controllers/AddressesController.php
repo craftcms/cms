@@ -40,7 +40,7 @@ class AddressesController extends Controller
             'locality' => $locality,
         ]);
 
-        $html = $this->getView()->namespaceInputs(fn() => Cp::addressFieldsHtml($address), $namespace);
+        $html = $this->getView()->namespaceInputs(fn(): string => Cp::addressFieldsHtml($address), $namespace);
 
         return $this->asJson([
             'fieldsHtml' => $html,
