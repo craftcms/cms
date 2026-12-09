@@ -32,7 +32,13 @@ const meta = {
 } satisfies Meta<typeof InlineFlash>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+
+interface InlineFlashStoryArgs {
+  target: string;
+  busy?: boolean;
+}
+
+type Story = StoryObj<InlineFlashStoryArgs>;
 
 const messages: Record<MessageType, string> = {
   success: 'Test email sent to brandon@example.com.',
@@ -52,7 +58,7 @@ export const Default: Story = {
         showMessage({
           type,
           message: messages[type],
-          target: args.target as string,
+          target: args.target,
         });
 
       return {args, send};
@@ -90,12 +96,12 @@ export const BesideASubmitButton: Story = {
               ? {
                   type: 'error',
                   message: 'Enter some text to find.',
-                  target: args.target as string,
+                  target: args.target,
                 }
               : {
                   type: 'success',
                   message: 'Replaced 14 occurrences across 6 entries.',
-                  target: args.target as string,
+                  target: args.target,
                 }
           );
           failNext = !failNext;

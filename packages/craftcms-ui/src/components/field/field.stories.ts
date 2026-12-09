@@ -1,7 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-
 import {html} from 'lit';
 import {ifDefined} from 'lit/directives/if-defined.js';
 
@@ -10,19 +8,16 @@ import type CraftField from './field.js';
 import '../input/input.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `field.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `field.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} = getStorybookHelpers<CraftField>('craft-field');
-
-type CraftFieldArgs = CraftField & typeof args;
+type CraftFieldArgs = Partial<CraftField>;
 
 const meta = {
   title: 'Form Controls/Field',
   component: 'craft-field',
-  args: {...args, label: 'Field label', helpText: ''},
-  argTypes,
+  args: {label: 'Field label', helpText: ''},
   render: ({
     label,
     helpText,

@@ -139,6 +139,32 @@ it('prepares relation arguments with the registered handlers', function () {
     ]);
 });
 
+it('keeps each relation criterion’s relatedViaField and relatedViaSite', function () {
+    $argumentManager = new ArgumentManager;
+    $argumentManager->setHandler('relatedToEntries', new class extends RelatedEntries
+    {
+        protected function getIds(string $elementType, array $criteriaList = []): array
+        {
+            return [[3], [4], [5]];
+        }
+    });
+
+    $arguments = $argumentManager->prepareArguments([
+        'relatedToEntries' => [
+            ['id' => 3, 'relatedViaField' => ['fieldA']],
+            ['id' => 4],
+            ['id' => 5, 'relatedViaField' => ['fieldC'], 'relatedViaSite' => 'siteC'],
+        ],
+    ]);
+
+    expect($arguments['relatedTo'])->toBe([
+        'and',
+        ['element' => [3], 'field' => ['fieldA']],
+        ['element' => [4]],
+        ['element' => [5], 'field' => ['fieldC'], 'site' => 'siteC'],
+    ]);
+});
+
 it('applies orderBy inside relation criteria', function () {
     $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
     $charlie = EntryModel::factory()->createElement(['title' => 'Charlie']);
