@@ -363,7 +363,7 @@ describe('store', function () {
             ])
             ->createElement();
         $viewerGate = Gate::forUser($viewer);
-        $adminGate = Gate::forUser(User::findOne());
+        $adminGate = Gate::forUser(UserModel::factory()->admin()->createElement());
 
         // Anyone who can view the entry can create a draft of it, which shares the entry's nested entries
         $draft = app(Drafts::class)->createDraft($owner, $viewer->id);
