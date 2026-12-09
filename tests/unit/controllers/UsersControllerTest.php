@@ -38,6 +38,7 @@ class UsersControllerTest extends TestCase
     private bool $originalDeferPassword;
     private bool $originalAutoLogin;
     private bool $originalRequireUserAgentAndIp;
+    private bool $originalPreventUserEnumeration;
     private mixed $originalCooldownDuration;
     private ?string $originalRequestMethod = null;
 
@@ -351,6 +352,20 @@ class UsersControllerTest extends TestCase
         self::assertNull($record->lockoutDate);
     }
 
+    public function testFailedPasskeyLoginIsPaddedWithPreventUserEnumeration(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->preventUserEnumeration = true;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['REQUEST_TIME_FLOAT'] = microtime(true);
+        Craft::$app->getRequest()->getHeaders()->set('Accept', 'application/json');
+
+        // No passkey request options in the session, so it fails before looking up a user
+        $response = (new UsersController('users', Craft::$app))->actionLoginWithPasskey();
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertGreaterThanOrEqual(1.0, microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
+    }
+
     private function createInactiveUser(array $attributes = []): User
     {
         $user = new User(array_merge([
@@ -410,6 +425,7 @@ class UsersControllerTest extends TestCase
         $this->originalDeferPassword = $generalConfig->deferPublicRegistrationPassword;
         $this->originalAutoLogin = $generalConfig->autoLoginAfterAccountActivation;
         $this->originalRequireUserAgentAndIp = $generalConfig->requireUserAgentAndIpForSession;
+        $this->originalPreventUserEnumeration = $generalConfig->preventUserEnumeration;
         $this->originalCooldownDuration = $generalConfig->cooldownDuration;
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
     }
@@ -432,6 +448,7 @@ class UsersControllerTest extends TestCase
         $generalConfig->deferPublicRegistrationPassword = $this->originalDeferPassword;
         $generalConfig->autoLoginAfterAccountActivation = $this->originalAutoLogin;
         $generalConfig->requireUserAgentAndIpForSession = $this->originalRequireUserAgentAndIp;
+        $generalConfig->preventUserEnumeration = $this->originalPreventUserEnumeration;
         $generalConfig->cooldownDuration = $this->originalCooldownDuration;
 
         if ($this->originalRequestMethod === null) {

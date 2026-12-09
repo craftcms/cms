@@ -326,7 +326,7 @@ class UsersController extends Controller
         $requestOptions = SessionHelper::remove(Craft::$app->getAuth()->passkeyRequestOptionsParam);
 
         if (!$requestOptions) {
-            return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
+            return $this->_passkeyLoginFailure();
         }
 
         // PublicKeyCredential
@@ -334,7 +334,7 @@ class UsersController extends Controller
         $credential = WebAuthnRecord::findOne(['credentialId' => Json::decode($response)['id']]);
 
         if ($credential === null) {
-            return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
+            return $this->_passkeyLoginFailure();
         }
 
         $user = User::findOne(['id' => $credential['userId']]);
@@ -354,6 +354,18 @@ class UsersController extends Controller
         }
 
         return $this->_completeLogin($user, $duration);
+    }
+
+    /**
+     * Returns a failure response for a passkey login that didn’t identify a user, padded like other login failures.
+     */
+    private function _passkeyLoginFailure(): Response
+    {
+        if (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration) {
+            $this->_randomlyDelayResponse();
+        }
+
+        return $this->asFailure(Craft::t('app', 'Passkey authentication failed.'));
     }
 
     /**
