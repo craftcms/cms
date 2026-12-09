@@ -15,6 +15,7 @@ use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
 use craft\models\EntryType;
+use craft\models\Section;
 use craft\services\Elements;
 use craft\test\TestCase;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -78,6 +79,22 @@ class EntryMutationResolverTest extends TestCase
         ]));
 
         $resolver->saveEntry(null, $arguments, null, $this->make(ResolveInfo::class));
+    }
+
+    /**
+     * Test that a single’s entry is identified within its own section, since its entry type may be shared with other sections.
+     */
+    public function testIdentifyingSingleEntryLimitsQueryToSection(): void
+    {
+        $resolver = new EntryMutationResolver();
+        $resolver->setResolutionData('section', new Section(['id' => 1005, 'type' => Section::TYPE_SINGLE]));
+        $resolver->setResolutionData('entryType', new EntryType(['id' => 1000]));
+
+        /** @var EntryQuery $query */
+        $query = $this->invokeMethod($resolver, 'identifyEntry', [Entry::find(), []]);
+
+        self::assertSame(1005, $query->sectionId);
+        self::assertSame(1000, $query->typeId);
     }
 
     public static function saveEntryDataProvider(): array
