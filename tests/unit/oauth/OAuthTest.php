@@ -12,6 +12,7 @@ use craft\elements\User;
 use craft\models\Site;
 use craft\oauth\Resource;
 use craft\oauth\User as OAuthUser;
+use craft\services\Gql;
 use craft\services\Mcp;
 use craft\services\OAuth;
 use craft\services\Sites;
@@ -377,6 +378,32 @@ class OAuthTest extends TestCase
         self::assertSame(['https://site.example/actions/oauth/api'], $this->oauth->protectedResourceMetadata('api')['authorization_servers']);
     }
 
+    #[DataProvider('graphqlResourceUrlProvider')]
+    public function testGraphqlResourceUrlResolvesRelativeSiteBaseUrls(string $siteBaseUrl, string $expected): void
+    {
+        $this->app->generalConfig->enableGql = true;
+        $this->app->siteBaseUrl = $siteBaseUrl;
+        $this->app->set('request', new Request([
+            'generalConfig' => $this->app->generalConfig,
+            'sites' => new Sites(),
+            'isCpRequest' => true,
+            'isConsoleRequest' => false,
+            'hostInfo' => 'https://cms.example:8443',
+        ]));
+
+        self::assertSame($expected, $this->oauth->resource('graphql'));
+    }
+
+    public static function graphqlResourceUrlProvider(): array
+    {
+        return [
+            'absolute' => ['https://site.example/', 'https://site.example/actions/graphql/api'],
+            'root-relative' => ['/', 'https://cms.example:8443/actions/graphql/api'],
+            'root-relative with path' => ['/en/', 'https://cms.example:8443/en/actions/graphql/api'],
+            'protocol-relative' => ['//site.example/', 'https://site.example/actions/graphql/api'],
+        ];
+    }
+
     private function grant(string $resource, ?string $scope = null, ?callable $prepare = null): array
     {
         $verifier = str_repeat('h', 43);
@@ -494,6 +521,11 @@ class OAuthTestApplication extends Application
                 return new Site(['baseUrl' => $this->baseUrl]);
             }
         };
+    }
+
+    public function getGql(): Gql
+    {
+        return new Gql();
     }
 
     public function getUsers(): object
