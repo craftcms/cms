@@ -68,7 +68,7 @@
 - Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
 - Fixed a bug where MCP endpoints in the control panel returned 404 errors or redirected to the login page. ([#21483](https://github.com/craftcms/cms/pull/21483))
-- Fixed a bug where the Revisions screen returned a 404 error for elements without a slug.
+- Fixed a bug where the Revisions screen returned a 404 error for elements without a slug. ([#21608](https://github.com/craftcms/cms/pull/21608))
 - Fixed an error that occurred when opening an MCP endpoint or authorizing an MCP client if `cpTrigger` was empty. ([#21483](https://github.com/craftcms/cms/pull/21483))
 - Fixed a bug where `craft:sections:create --noVersioning` didn’t disable versioning. ([#21472](https://github.com/craftcms/cms/pull/21472))
 - Fixed an error that occurred when `craft:sections:create` was passed an invalid entry type handle. ([#21472](https://github.com/craftcms/cms/pull/21472))
