@@ -19,6 +19,7 @@ use Override;
  * @method static array stopCollectingCacheInfo()
  * @method static array invalidateAll()
  * @method static array invalidateForElementType(string $elementType)
+ * @method static string[] invalidateTags(string[] $tags)
  * @method static array invalidateForElement(\CraftCms\Cms\Element\Contracts\ElementInterface $element)
  *
  * @see \CraftCms\Cms\Element\ElementCaches
