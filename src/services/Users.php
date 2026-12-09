@@ -32,12 +32,14 @@ use craft\helpers\FileHelper;
 use craft\helpers\Image;
 use craft\helpers\Json;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
+use craft\helpers\Queue;
 use craft\helpers\StringHelper;
 use craft\helpers\Template;
 use craft\helpers\UrlHelper;
 use craft\models\FieldLayout;
 use craft\models\UserGroup;
 use craft\models\Volume;
+use craft\queue\jobs\SendAccountLockedEmail;
 use craft\records\User as UserRecord;
 use craft\web\Request;
 use craft\web\User as WebUser;
@@ -499,6 +501,8 @@ class Users extends Component
      * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
      * <config5:setPasswordRequestPath> page, if it’s set.
      *
+     * [[handleInvalidLogin()]] sends it via a [[SendAccountLockedEmail]] job when it locks a user.
+     *
      * @param User $user The locked user
      * @return bool Whether the email was sent successfully.
      * @since 5.13.0
@@ -518,7 +522,7 @@ class Users extends Component
             ->composeFromKey('account_locked', [
                 'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
                 // Formatted by the template, in the recipient’s language
-                'cooldownDuration' => $generalConfig->cooldownDuration ?: null,
+                'remainingCooldownTime' => $user->getRemainingCooldownTime(),
             ])
             ->setTo($user)
             ->send();
@@ -841,8 +845,12 @@ class Users extends Component
         $user->lastInvalidLoginDate = $now;
 
         if (!$alreadyLocked && $user->locked) {
+            // Send the email from the queue, so the response time doesn't reveal whether an account exists
             try {
-                $this->sendAccountLockedEmail($user);
+                Queue::push(new SendAccountLockedEmail([
+                    'userId' => $user->id,
+                    'lockoutDate' => Db::prepareDateForDb($user->lockoutDate),
+                ]));
             } catch (Throwable $e) {
                 Craft::$app->getErrorHandler()->logException($e);
             }

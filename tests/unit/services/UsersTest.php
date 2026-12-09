@@ -17,6 +17,8 @@ use craft\helpers\Db;
 use craft\helpers\Session;
 use craft\helpers\StringHelper;
 use craft\mail\Message;
+use craft\queue\jobs\SendAccountLockedEmail;
+use craft\queue\Queue;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
@@ -381,14 +383,18 @@ class UsersTest extends TestCase
         $generalConfig->invalidLoginWindowDuration = 3600;
         $generalConfig->cooldownDuration = 300;
         $generalConfig->setPasswordRequestPath = 'request-password';
+        /** @var Queue $queue */
+        $queue = Craft::$app->getQueue();
 
         try {
             // The first invalid login doesn't lock the account, so no email
             $this->users->handleInvalidLogin($this->activeUser);
             self::assertCount(0, $this->tester->grabSentEmails());
 
-            // The second one locks it
+            // The second one locks it, and queues the email instead of sending it during the request
             $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(0, $this->tester->grabSentEmails());
+            $queue->run();
             $emails = $this->tester->grabSentEmails();
             self::assertCount(1, $emails);
             /** @var Message $email */
@@ -403,12 +409,69 @@ class UsersTest extends TestCase
             // The email doesn't replace any reset or activation code the user already has
             self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
 
-            // Further invalid logins while locked don't send another one
+            // Further invalid logins while locked don't queue another one
             $this->users->handleInvalidLogin($this->activeUser);
+            $queue->run();
             self::assertCount(1, $this->tester->grabSentEmails());
         } finally {
             $generalConfig->setPasswordRequestPath = null;
         }
+    }
+
+    public function testSendAccountLockedEmailJobUsesRemainingCooldownTime(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        $lockoutDate = $this->lockActiveUser('-100 seconds');
+
+        $this->tester->runQueue(SendAccountLockedEmail::class, [
+            'userId' => $this->activeUser->id,
+            'lockoutDate' => $lockoutDate,
+        ]);
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        // 200 seconds are left, rounded to the nearest minute
+        self::assertStringContainsString('You can try signing in again in 3 minutes.', $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testSendAccountLockedEmailJobSkipsNearlyEndedCooldown(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        // 110 seconds are left
+        $lockoutDate = $this->lockActiveUser('-190 seconds');
+
+        $this->tester->runQueue(SendAccountLockedEmail::class, [
+            'userId' => $this->activeUser->id,
+            'lockoutDate' => $lockoutDate,
+        ]);
+
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
+    public function testSendAccountLockedEmailJobSkipsUnlockedUser(): void
+    {
+        $lockoutDate = $this->lockActiveUser('-10 seconds');
+        $this->updateUser(['locked' => false, 'lockoutDate' => null], ['id' => $this->activeUser->id]);
+
+        $this->tester->runQueue(SendAccountLockedEmail::class, [
+            'userId' => $this->activeUser->id,
+            'lockoutDate' => $lockoutDate,
+        ]);
+
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
+    public function testSendAccountLockedEmailJobSkipsNewerLockout(): void
+    {
+        $oldLockoutDate = Db::prepareDateForDb(new DateTime('-2 minutes'));
+        $this->lockActiveUser('-10 seconds');
+
+        $this->tester->runQueue(SendAccountLockedEmail::class, [
+            'userId' => $this->activeUser->id,
+            'lockoutDate' => $oldLockoutDate,
+        ]);
+
+        self::assertCount(0, $this->tester->grabSentEmails());
     }
 
     public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
@@ -450,6 +513,8 @@ class UsersTest extends TestCase
         Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
         // Only users with control panel access have a preferred language
         $this->activeUser->admin = true;
+        $this->activeUser->locked = true;
+        $this->activeUser->lockoutDate = new DateTime();
         $this->users->saveUserPreferences($this->activeUser, ['language' => 'de']);
 
         $this->users->sendAccountLockedEmail($this->activeUser);
@@ -632,6 +697,16 @@ class UsersTest extends TestCase
         return Craft::$app->getDb()->createCommand()
             ->update(Table::USERS, $collumns, $conditions)
             ->execute();
+    }
+
+    /**
+     * Locks the active user in the database, and returns the lockout date formatted for the database.
+     */
+    protected function lockActiveUser(string $lockedAgo): string
+    {
+        $lockoutDate = Db::prepareDateForDb(new DateTime($lockedAgo));
+        $this->updateUser(['locked' => true, 'lockoutDate' => $lockoutDate], ['id' => $this->activeUser->id]);
+        return $lockoutDate;
     }
 
     protected function getUserQuery(?int $userId): ?array
