@@ -130,6 +130,28 @@ class EntryAdapter extends BaseElementAdapter
         return $this->lifecycle->duplicate($element, asUnpublishedDraft: $mode === 'unpublished');
     }
 
+    public function create(array $attributes, array $fields, CraftUser $actor): array
+    {
+        /** @var Entry $entry */
+        $entry = $this->prepareCreate($attributes, $fields, $actor);
+
+        // “Create entries” only allows creating drafts of new entries. Saving a new entry live
+        // takes the same permissions as applying an unpublished draft of it. Sections that
+        // require approval save new entries as unpublished drafts instead.
+        if (! $this->workflows->requiresApproval($entry)) {
+            $section = $entry->getSection();
+
+            if (
+                ! $actor->can("saveEntries:$section->uid") ||
+                (! in_array($actor->getCraftUserId(), $entry->getAuthorIds(), true) && ! $actor->can("savePeerEntries:$section->uid"))
+            ) {
+                throw new ToolCallException('You are not authorized to create live entries in this section. Set asUnpublishedDraft to create an unpublished draft instead.');
+            }
+        }
+
+        return $this->save($entry, $actor);
+    }
+
     protected function newElement(array $context, CraftUser $actor): ElementInterface
     {
         $entry = new Entry;
