@@ -415,18 +415,6 @@ class UsersTest extends TestCase
         );
     }
 
-    public function testHandleInvalidLoginWithAccountLockedEmailsDisabled(): void
-    {
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $generalConfig->maxInvalidLogins = 2;
-        $generalConfig->sendAccountLockedEmails = false;
-
-        $this->users->handleInvalidLogin($this->activeUser);
-        $this->users->handleInvalidLogin($this->activeUser);
-        self::assertTrue($this->activeUser->locked);
-        self::assertCount(0, $this->tester->grabSentEmails());
-    }
-
     /**
      * @throws \Exception
      */

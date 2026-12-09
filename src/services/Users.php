@@ -834,12 +834,10 @@ class Users extends Component
         $user->lastInvalidLoginDate = $now;
 
         if (!$alreadyLocked && $user->locked) {
-            if (Craft::$app->getConfig()->getGeneral()->sendAccountLockedEmails) {
-                try {
-                    $this->sendAccountLockedEmail($user);
-                } catch (Throwable $e) {
-                    Craft::$app->getErrorHandler()->logException($e);
-                }
+            try {
+                $this->sendAccountLockedEmail($user);
+            } catch (Throwable $e) {
+                Craft::$app->getErrorHandler()->logException($e);
             }
 
             // Fire an 'afterLockUser' event
