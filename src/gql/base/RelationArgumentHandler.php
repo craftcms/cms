@@ -58,7 +58,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($argumentValue as &$value) {
             $relationParams[] = array_filter([
                 'field' => ArrayHelper::remove($value, 'relatedViaField'),
-                'site' => ArrayHelper::remove($value, 'relatedViaSite'),
+                'sourceSite' => ArrayHelper::remove($value, 'relatedViaSite'),
             ]);
         }
 
