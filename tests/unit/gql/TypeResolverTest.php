@@ -116,7 +116,7 @@ class TypeResolverTest extends TestCase
         // Get the elements and their IDs. Element types' default orders can tie (users all sort
         // equally by active/pending status), so the resolver's query keeps these results' order.
         $elementResults = $elementQuery->all();
-        $ids = array_map(fn(ElementInterface $element) => $element->id, $elementResults);
+        $ids = array_map(fn(ElementInterface $element): ?int => $element->id, $elementResults);
 
         $sourceElement = new ExampleElement();
         $sourceElement->someField = $elementType::find()->id($ids)->fixedOrder();
