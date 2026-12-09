@@ -370,7 +370,7 @@ it('only deletes entries and drafts through a site the user can edit', function 
 
     $user = User::factory()->withPermissions([
         'accessCp',
-        'useCraftMcp',
+        'accessMcp',
         'editSite:'.Sites::getPrimarySite()->uid,
         "viewEntries:$section->uid",
         "deleteEntries:$section->uid",
