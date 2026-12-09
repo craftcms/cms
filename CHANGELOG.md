@@ -65,6 +65,7 @@
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Fixed an error that occurred when the `relatedToAll` argument was passed to GraphQL element queries. ([#21530](https://github.com/craftcms/cms/pull/21530))
 - Fixed errors that occurred when GraphQL mutations were passed `prependTo`, `appendTo`, `insertBefore`, `insertAfter`, `ownerId`, `newFolderId`, or `uploaderId` arguments. ([#21596](https://github.com/craftcms/cms/pull/21596))
+- Fixed a bug where GraphQL asset mutations returned a generic error, rather than the validation message, when the uploaded file had a disallowed extension. ([#21618](https://github.com/craftcms/cms/pull/21618))
 - Fixed an error that occurred when querying `filename` on Link field values via GraphQL. ([#21573](https://github.com/craftcms/cms/pull/21573))
 - Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
@@ -255,6 +256,9 @@
 - Fixed a bug where `CraftCms\Cms\Cp\Events\FormActionsResolving` wasn’t fired for release pages or control panel screens built with `CraftCms\Cms\Http\Responses\CpScreenResponse` or `asCpScreen()`. ([#21600](https://github.com/craftcms/cms/pull/21600))
 - Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
 - Fixed a bug where restoring entries that were deleted along with their descendants could put them at the wrong level in their structure. ([#21614](https://github.com/craftcms/cms/pull/21614))
+- Fixed a bug where empty required fields got a second validation error, such as “must be a string”, alongside “is required”. ([#21620](https://github.com/craftcms/cms/pull/21620))
+- Fixed a bug where element cards whose only action was “Edit” had an empty action menu. ([#21619](https://github.com/craftcms/cms/pull/21619))
+- Fixed a bug where the “Copy password reset URL…” action in user chip and card menus opened a dialog titled “Copy the activation URL”. ([#21619](https://github.com/craftcms/cms/pull/21619))
 - Fixed a bug where elements whose children were all deleted were still treated as having descendants by the `hasDescendants` and `leaves` element query params. ([#21621](https://github.com/craftcms/cms/pull/21621))
 
 ## 6.0.0-beta.3 - 2026-12-01

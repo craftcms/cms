@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Skopírujte URL a otvorte ju v novom súkromnom okne.',
     'Copy the activation URL' => 'Kopírovať aktivačnú URL',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopírovať URL zosobnenia a otvoriť ho v novom súkromnom okne.',
+    'Copy the password reset URL' => 'Kopírovať URL na obnovenie hesla',
     'Copy the reference tag' => 'Skopírovať referenčnú značku',
     'Copy to clipboard' => 'Skopírovať do schránky',
     'Copy value' => 'Kopírovať hodnotu',
