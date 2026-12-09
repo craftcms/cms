@@ -58,7 +58,7 @@
 - Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
-- Added `CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface`.
+- Added `CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface`. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
 - Fixed an error that occurred when restoring a trashed asset whose file’s location had been taken by another file. ([#21556](https://github.com/craftcms/cms/pull/21556))
 - Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21535](https://github.com/craftcms/cms/pull/21535))
@@ -254,8 +254,8 @@
 - Fixed a bug where the two-step verification setup screen and its errors were sent without the control panel’s security headers, such as `X-Frame-Options`. ([#21576](https://github.com/craftcms/cms/pull/21576))
 - Fixed a bug where `CraftCms\Cms\Cp\Events\FormActionsResolving` wasn’t fired for release pages or control panel screens built with `CraftCms\Cms\Http\Responses\CpScreenResponse` or `asCpScreen()`. ([#21600](https://github.com/craftcms/cms/pull/21600))
 - Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
-- Fixed a bug where element indexes’ Ancestors and Drafts columns were empty in structure view.
-- Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields.
+- Fixed a bug where element indexes’ Ancestors and Drafts columns were empty in structure view. ([#21617](https://github.com/craftcms/cms/pull/21617))
+- Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields. ([#21617](https://github.com/craftcms/cms/pull/21617))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
