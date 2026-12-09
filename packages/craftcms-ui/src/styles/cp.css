@@ -8,7 +8,6 @@
 @import './shared/choice-inputs.css' layer(base);
 @import './shared/kbd.css' layer(base);
 @import './shared/drag.css' layer(base);
-@import './shared/stack.css' layer(base);
 
 @font-face {
   font-family: 'Inter';

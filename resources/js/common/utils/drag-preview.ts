@@ -256,6 +256,22 @@ function slotFor(element: HTMLElement): Element | null {
 const STACK_LAG = 1.5;
 
 /**
+ * How far each copy after the first sits from the one before it, down and
+ * along, as Garnish's `helperSpacingX`/`Y`: the `--c-stack-spacing` the
+ * notification stack also uses, in pixels.
+ */
+function stackSpacing(container: Element): number {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position: absolute; visibility: hidden; inline-size: var(--c-stack-spacing, 0.5rem)';
+  container.append(probe);
+  const spacing = probe.getBoundingClientRect().width;
+  probe.remove();
+
+  return spacing;
+}
+
+/**
  * Drags a copy of `element` that's drawn toward the slot it would land in,
  * as Garnish's helpers were, in place of the browser's drag image, which
  * can't be moved once it's set. It follows the pointer part of the way from
@@ -263,8 +279,7 @@ const STACK_LAG = 1.5;
  * and settles into the item once it's let go.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
- * behind it, each a little slower, and stacked like notifications
- * (`cp-stacked`): peeking out below the one in front, a little smaller.
+ * behind it, each a little further down and along, and a little slower.
  */
 function startMagneticHelper(
   element: HTMLElement,
@@ -280,6 +295,7 @@ function startMagneticHelper(
   const sources = [element, ...stack.filter((item) => item !== element)];
   const lagIncrement =
     sources.length > 1 ? STACK_LAG / (sources.length - 1) : 0;
+  const spacing = sources.length > 1 ? stackSpacing(container) : 0;
   let pointerX = input.clientX;
   let pointerY = input.clientY;
   let frame = 0;
@@ -287,8 +303,7 @@ function startMagneticHelper(
   const helpers = sources.map((source, index) => {
     const sourceRect = source.getBoundingClientRect();
     const helper = document.createElement('div');
-    helper.className = 'cp-drag-helper cp-stacked';
-    helper.style.setProperty('--cp-stack-index', String(index));
+    helper.className = 'cp-drag-helper';
     helper.setAttribute('aria-hidden', 'true');
     helper.inert = true;
     // In the top layer, above any popover or dialog the item is in.
@@ -303,6 +318,7 @@ function startMagneticHelper(
     return {
       source,
       element: helper,
+      index,
       x: sourceRect.left,
       y: sourceRect.top,
       lag: reducedMotion ? 1 : HELPER_LAG + lagIncrement * index,
@@ -317,7 +333,7 @@ function startMagneticHelper(
 
   const place = () => {
     for (const {element: helper, x, y} of helpers) {
-      helper.style.transform = `translate(${x}px, ${y}px) var(--cp-stack-transform)`;
+      helper.style.transform = `translate(${x}px, ${y}px)`;
     }
   };
 
@@ -332,8 +348,9 @@ function startMagneticHelper(
     }
 
     for (const helper of helpers) {
-      helper.x += (targetX - helper.x) / helper.lag;
-      helper.y += (targetY - helper.y) / helper.lag;
+      const offset = spacing * helper.index;
+      helper.x += (targetX + offset - helper.x) / helper.lag;
+      helper.y += (targetY + offset - helper.y) / helper.lag;
     }
     place();
     frame = requestAnimationFrame(tick);
