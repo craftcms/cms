@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -235,8 +236,12 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
     // Authorize everything, so only the tag guard can refuse
     Gate::before(fn () => true);
 
-    $tag = Mockery::mock('craft\elements\Tag', ElementInterface::class);
-    $tag->id = 10;
+    // Tags are defined by the Yii 2 adapter, which the core suite doesn't load
+    $tagClass = 'craft\elements\Tag';
+    if (! class_exists($tagClass)) {
+        class_alias((new class extends Element {})::class, $tagClass);
+    }
+    $tag = new $tagClass(['id' => 10]);
     $owner = new EntryElement(['id' => 20]);
 
     $nested = function (?ElementInterface $owner, ?ElementInterface $primaryOwner = null, ?int $id = null, array $owners = []): EntryElement {
