@@ -47,6 +47,7 @@ use craft\gql\interfaces\elements\Entry as EntryInterface;
 use craft\gql\interfaces\elements\GlobalSet as GlobalSetInterface;
 use craft\gql\interfaces\elements\Tag as TagInterface;
 use craft\gql\interfaces\elements\User as UserInterface;
+use craft\gql\mutations\Address as AddressMutation;
 use craft\gql\mutations\Asset as AssetMutation;
 use craft\gql\mutations\Category as CategoryMutation;
 use craft\gql\mutations\Entry as EntryMutation;
@@ -883,6 +884,10 @@ class Gql extends Component
         array_map($collect, $components['queries']);
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change their own addresses, and those of users they can edit
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -1683,6 +1688,7 @@ class Gql extends Component
             CategoryMutation::getMutations(),
             GlobalSetMutation::getMutations(),
             AssetMutation::getMutations(),
+            AddressMutation::getMutations(),
         ];
 
         // Flatten them

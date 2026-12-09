@@ -53,10 +53,13 @@
 - The `configuration_delete` and `elements_delete` MCP tools now return deletion blockers, and only delete once they’re acknowledged. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
 
 ### Extensibility
 
 - Added `craft\services\Composer::MIN_VERSION`, `getIsAvailable()`, `getIsAvailableForUi()`, and `getUnavailableReason()`.
+- Added `craft\gql\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
+- Added `craft\gql\resolvers\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Added `craft\helpers\App::composerCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::isDdev()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
