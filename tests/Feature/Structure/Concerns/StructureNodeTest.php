@@ -190,6 +190,30 @@ it('can delete with children', function () {
     expect(StructureElement::count())->toBe(0);
 });
 
+it('closes the gap left by deleting a node with children', function () {
+    $root = new StructureElement(['structureId' => $this->structure->id]);
+    $root->makeRoot();
+
+    $parent = new StructureElement(['structureId' => $this->structure->id]);
+    $parent->appendTo($root);
+
+    $child = new StructureElement(['structureId' => $this->structure->id]);
+    $child->appendTo($parent);
+
+    $grandchild = new StructureElement(['structureId' => $this->structure->id]);
+    $grandchild->appendTo($child);
+
+    $sibling = new StructureElement(['structureId' => $this->structure->id]);
+    $sibling->appendTo($root);
+
+    $child->refresh()->deleteWithChildren();
+
+    expect($root->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 1, 'rgt' => 6])
+        ->and($parent->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 2, 'rgt' => 3])
+        ->and($parent->isLeaf())->toBeTrue()
+        ->and($sibling->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 4, 'rgt' => 5]);
+});
+
 it('represents direct deletion as a remove operation', function () {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();

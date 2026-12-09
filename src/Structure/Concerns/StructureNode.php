@@ -127,7 +127,7 @@ trait StructureNode
             $leftValue = $model->lft;
             $rightValue = $model->rgt;
 
-            if ($model->isLeaf() || $model->nestedSetOperation?->type === Operation::DeleteWithChildren) {
+            if ($model->isLeaf()) {
                 $model->shiftLeftRightAttribute($rightValue + 1, $leftValue - $rightValue - 1);
             } else {
                 $model->treeQuery()
@@ -317,10 +317,17 @@ trait StructureNode
     {
         return $this->performNestedSetOperation(
             Operation::deleteWithChildren(),
-            fn () => $this->treeQuery()
-                ->where('lft', '>=', $this->lft)
-                ->where('rgt', '<=', $this->rgt)
-                ->delete(),
+            function () {
+                $result = $this->treeQuery()
+                    ->where('lft', '>=', $this->lft)
+                    ->where('rgt', '<=', $this->rgt)
+                    ->delete();
+
+                // A query delete doesn't fire the `deleted` model event, so close the gap here.
+                $this->shiftLeftRightAttribute($this->rgt + 1, $this->lft - $this->rgt - 1);
+
+                return $result;
+            },
         );
     }
 
