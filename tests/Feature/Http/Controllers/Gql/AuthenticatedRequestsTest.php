@@ -120,7 +120,7 @@ it('only lets write tokens create drafts of entries the user can view', function
 
     expect(Entry::find()->draftOf($this->peer)->draftCreator($this->editor)->status(null)->exists())->toBeFalse();
 
-    $draftId = gqlAsUser($writeToken, "mutation { createDraft(id: {$this->own->id}, name: \"Mine\") }")
+    $draftId = (int) gqlAsUser($writeToken, "mutation { createDraft(id: {$this->own->id}, name: \"Mine\") }")
         ->assertJsonMissingPath('errors')
         ->json('data.createDraft');
 
