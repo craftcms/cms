@@ -18,8 +18,8 @@ use yii\base\Exception;
 /**
  * SendAccountLockedEmail job
  *
- * Sends the `account_locked` system message to a user, if they’re still locked from the same lockout, and at least
- * two minutes of their cooldown are left.
+ * Sends the `account_locked` system message to a user, if they’re still locked from the same lockout or a later one,
+ * and at least two minutes of their cooldown are left.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.13.0
@@ -56,12 +56,13 @@ class SendAccountLockedEmail extends BaseJob
             ->status(null)
             ->one();
 
-        // Skip it if the user was unlocked since then (including after their cooldown ended),
-        // or locked again, in which case another job will email them about that lockout
+        // Skip it if the user was unlocked since then, including after their cooldown ended.
+        // A newer lockout date means more failed logins extended the lockout, which doesn't
+        // queue another job, so still send it. (Database dates compare correctly as strings.)
         if (
             !$user?->locked ||
             !$user->lockoutDate ||
-            Db::prepareDateForDb($user->lockoutDate) !== $this->lockoutDate
+            Db::prepareDateForDb($user->lockoutDate) < $this->lockoutDate
         ) {
             return;
         }

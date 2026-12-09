@@ -461,9 +461,11 @@ class UsersTest extends TestCase
         self::assertCount(0, $this->tester->grabSentEmails());
     }
 
-    public function testSendAccountLockedEmailJobSkipsNewerLockout(): void
+    public function testSendAccountLockedEmailJobSendsForExtendedLockout(): void
     {
-        $oldLockoutDate = Db::prepareDateForDb(new DateTime('-2 minutes'));
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        $oldLockoutDate = Db::prepareDateForDb(new DateTime('-4 minutes'));
+        // More failed logins extended the lockout since the job was queued
         $this->lockActiveUser('-10 seconds');
 
         $this->tester->runQueue(SendAccountLockedEmail::class, [
@@ -471,7 +473,10 @@ class UsersTest extends TestCase
             'lockoutDate' => $oldLockoutDate,
         ]);
 
-        self::assertCount(0, $this->tester->grabSentEmails());
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        // The remaining time comes from the newer lockout date
+        self::assertStringContainsString('You can try signing in again in 5 minutes.', $email->getSymfonyEmail()->getTextBody());
     }
 
     public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
