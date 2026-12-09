@@ -50,7 +50,7 @@ it('installs pg_trgm and adds a trigram index to the search index on PostgreSQL'
     $plan = collect(DB::select(sprintf(
         "EXPLAIN SELECT 1 FROM %s WHERE keywords LIKE '%%apple%%'",
         DB::getQueryGrammar()->wrapTable(Table::SEARCHINDEX),
-    )))->map(fn (object $row) => (string) array_values((array) $row)[0])->implode("\n");
+    )))->map(fn (object $row) => (string) array_first((array) $row))->implode("\n");
     expect($plan)->toContain(searchindexTrigramIndexes()[0]);
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
