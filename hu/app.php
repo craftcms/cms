@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Másolja ki az URL-t, és nyissa meg egy új privát ablakban.',
     'Copy the activation URL' => 'Aktivációs URL másolása',
     'Copy the impersonation URL, and open it in a new private window.' => 'A megszemélyesítés URL-címének másolása, és megnyitás egy új, privát ablakban.',
+    'Copy the password reset URL' => 'Jelszó-visszaállítási URL másolása',
     'Copy the reference tag' => 'Referenciacímke másolása',
     'Copy to clipboard' => 'Másolás a vágólapra',
     'Copy value' => 'Érték másolása',

@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Kopier URL-en og opne han i eit nytt privat vindauge.',
     'Copy the activation URL' => 'Kopier aktiverings-URL-en',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopier URL-en for å gje deg ut for brukaren, og opne han i eit nytt privat vindauge.',
+    'Copy the password reset URL' => 'Kopier URL-en for tilbakestilling av passord',
     'Copy the reference tag' => 'Kopier referansetaggen',
     'Copy to clipboard' => 'Kopier til utklippstavla',
     'Copy value' => 'Kopier verdien',

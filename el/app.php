@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Αντιγράψτε το URL και ανοίξτε το σε νέο ιδιωτικό παράθυρο.',
     'Copy the activation URL' => 'Αντιγραφή του URL ενεργοποίησης',
     'Copy the impersonation URL, and open it in a new private window.' => 'Αντιγράψτε το URL πλαστοπροσωπίας και ανοίξτε το σε νέο ιδιωτικό παράθυρο.',
+    'Copy the password reset URL' => 'Αντιγραφή του URL επαναφοράς κωδικού',
     'Copy the reference tag' => 'Αντιγραφή της ετικέτας αναφοράς',
     'Copy to clipboard' => 'Αντιγραφή στο πρόχειρο',
     'Copy value' => 'Αντιγραφή τιμής',

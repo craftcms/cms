@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'Afritaðu slóðina og opnaðu hana í nýjum huliðsglugga.',
     'Copy the activation URL' => 'Afritaðu virkjunarslóðina',
     'Copy the impersonation URL, and open it in a new private window.' => 'Afritaðu vefslóðina og opnaðu hana í nýjum einkaglugga.',
+    'Copy the password reset URL' => 'Afritaðu endurstillingarslóð lykilorðsins',
     'Copy the reference tag' => 'Afritaðu tilvísunarmerkið',
     'Copy to clipboard' => 'Afritaðu á klemmuspjald',
     'Copy value' => 'Afrita gildi',
