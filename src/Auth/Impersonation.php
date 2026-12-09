@@ -64,4 +64,15 @@ class Impersonation
     {
         return $this->getImpersonatorId() !== null;
     }
+
+    /**
+     * Returns whether the current session was started by impersonating another user, even if
+     * the impersonator has since lost the `impersonateUsers` permission.
+     *
+     * @since 6.0.0
+     */
+    public function hasImpersonationSession(): bool
+    {
+        return (bool) $this->session->get(self::SESSION_KEY);
+    }
 }
