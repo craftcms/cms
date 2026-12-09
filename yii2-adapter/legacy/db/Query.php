@@ -65,7 +65,7 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);
 

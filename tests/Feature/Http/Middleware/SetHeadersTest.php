@@ -301,7 +301,7 @@ it('sets no-cache headers for site token requests', function () {
     });
 
     $response = $this->get('/site-token-page?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))->assertOk();
 
     expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')

@@ -39,7 +39,7 @@ $iconSize: 46px;
       justify-content: center;
       align-items: center;
       gap: 7px;
-      @include padding-left(0);
+      padding-inline-start: 0;
 
       li {
         margin-block-start: 0;
