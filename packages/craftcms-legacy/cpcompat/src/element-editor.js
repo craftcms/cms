@@ -157,6 +157,47 @@ Craft.ElementEditor = Garnish.Base.extend(
             });
         });
       }
+
+      // The pane heading may have “Enable/Disable for all sites” actions
+      this.$sitesStatusActions = $sitesPane.siblings(
+        '.element-sites-status-actions'
+      );
+      const $statusActionsMenu =
+        this.$sitesStatusActions.children('craft-action-menu');
+      if ($statusActionsMenu.length) {
+        this.$sitesStatusActionItems = $statusActionsMenu.find(
+          'craft-action-item[data-site-statuses]'
+        );
+
+        // The menu closes itself when an item is chosen, and disabled items block their clicks
+        this.addListener(this.$sitesStatusActionItems, 'click', (ev) => {
+          if (ev.currentTarget.disabled) {
+            return;
+          }
+          const on = ev.currentTarget.dataset.siteStatuses === 'on';
+          this._sitesPaneLightswitches().each(function () {
+            if (on) {
+              this.turnOn();
+            } else {
+              this.turnOff();
+            }
+          });
+        });
+
+        // Keep the actions up to date as statuses change. Adding and removing sites
+        // doesn't trigger a change event, so check again before the menu opens too.
+        $sitesPane.on('change', 'craft-switch', () => {
+          this._updateSitesStatusActions();
+        });
+        this.addListener(
+          $statusActionsMenu.children('[slot="invoker"]'),
+          'click',
+          () => {
+            this._updateSitesStatusActions();
+          }
+        );
+      }
+
       if ($sitesPane.length && this.settings.additionalSites?.length) {
         this.$siteStatusPane = $sitesPane;
         this.sitesPaneOnly = true;
@@ -651,6 +692,30 @@ Craft.ElementEditor = Garnish.Base.extend(
         });
     },
 
+    _sitesPaneLightswitches: function () {
+      // Removed sites lose their inputs right away, before their fields finish animating out
+      return this.$sitesStatusActions
+        .siblings('.element-sites-pane')
+        .find('craft-switch:has(input)');
+    },
+
+    // Shows the Sites pane’s “Enable/Disable for all sites” actions when there are 2+ sites,
+    // and disables the ones that wouldn't change anything
+    _updateSitesStatusActions: function () {
+      if (!this.$sitesStatusActionItems) {
+        return;
+      }
+      const $lightswitches = this._sitesPaneLightswitches();
+      const onCount = $lightswitches.filter((i, el) => el.on).length;
+      this.$sitesStatusActions.toggleClass('hidden', $lightswitches.length < 2);
+      this.$sitesStatusActionItems.each(function () {
+        this.disabled =
+          this.dataset.siteStatuses === 'on'
+            ? onCount === $lightswitches.length
+            : !onCount;
+      });
+    },
+
     _removeField: function ($field) {
       $field
         .css({
@@ -791,6 +856,7 @@ Craft.ElementEditor = Garnish.Base.extend(
       }
 
       this._showField($field);
+      this._updateSitesStatusActions();
 
       return $field;
     },
@@ -880,6 +946,7 @@ Craft.ElementEditor = Garnish.Base.extend(
       // Remove the inputs right away so the form is no longer considered modified
       $field.find('input').remove();
       this._removeField($field);
+      this._updateSitesStatusActions();
 
       this.siteIds = this.siteIds.filter((id) => id != site.id);
       if (this.newSiteIds) {

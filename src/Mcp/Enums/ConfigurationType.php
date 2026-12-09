@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp\Enums;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Mcp\Capabilities\CpNavigations;
 use CraftCms\Cms\Mcp\Capabilities\EntryTypes;
 use CraftCms\Cms\Mcp\Capabilities\Fields;
@@ -180,7 +183,7 @@ enum ConfigurationType: string implements ConfigurationTypeInterface
     public function notes(): array
     {
         return match ($this) {
-            self::EntryTypes, self::Volumes => ['On update, an omitted fieldLayout retains the current layout; null clears it.', 'Field layout tabs and elements take userCondition and elementCondition visibility conditions. Call condition_schema with context field-layout for their rules.'],
+            self::EntryTypes, self::Volumes => ['On update, an omitted fieldLayout retains the current layout; null clears it.', 'Field layout tabs and elements take userCondition and elementCondition visibility conditions. Call condition_schema with context field-layout for their rules.', 'When an update removes a field from the last layout of that element type that has it, the result’s warnings list relation field selection and custom source conditions that still refer to it, what each now does, and the tool that edits it.'],
             self::Fields => ['Creating a field requires a valid, selectable field class from component_types_list with kind: field; component_types_get describes its settings. Updates cannot change the field class. Supplied settings merge with existing settings.', 'Relation fields such as Entries, Assets, and Users take settings.selectionCondition, which replaces the saved condition as a whole rather than merging its rules. Call condition_schema with context relation-selection for its rules.'],
             self::UserGroups => ['Assign permissions separately with user_permissions_group_set, which replaces the complete permission list.'],
             self::Routes => ['Lookup accepts UID or computed URI. uriParts contains literal strings or [name, regex] tuples. A route renders its template, or calls its controller action when route is set, such as App\\Http\\Controllers\\BlogController@archive. Lists routes available to the current site.'],
@@ -206,5 +209,33 @@ enum ConfigurationType: string implements ConfigurationTypeInterface
             self::Workflows => 'Removes the workflow from project config. Refuses to delete a workflow that is assigned to a section.',
             self::CpNavigations => 'Removes a user group’s navigation, so the group gets the default navigation unchanged. On `default`, resets the default navigation to the one Craft and plugins build.',
         }, 'No configuration undo tool is provided.'];
+    }
+
+    /** @return array{type: string, id: int|string}|null */
+    public function deletionSubject(array $item): ?array
+    {
+        return match ($this) {
+            self::Sections => ['type' => 'section', 'id' => $item['id']],
+            self::EntryTypes => ['type' => 'entry-type', 'id' => $item['id']],
+            self::Fields => ['type' => 'field', 'id' => $item['id']],
+            self::Volumes => ['type' => 'volume', 'id' => $item['id']],
+            self::Sites => ['type' => 'site', 'id' => $item['id']],
+            self::SiteGroups => ['type' => 'site-group', 'id' => $item['id']],
+            self::UserGroups => ['type' => 'user-group', 'id' => $item['id']],
+            self::ImageTransforms => ['type' => 'image-transform', 'id' => $item['id']],
+            // Routes are found by their UID, which is their key in project config
+            self::Routes => ['type' => 'route', 'id' => $item['uid']],
+            self::Workflows, self::CpNavigations => null,
+        };
+    }
+
+    /** @return array<string, class-string<ElementInterface>> */
+    public function fieldLayoutElementTypes(): array
+    {
+        return match ($this) {
+            self::EntryTypes => ['fieldLayout' => Entry::class],
+            self::Volumes => ['fieldLayout' => Asset::class],
+            default => [],
+        };
     }
 }

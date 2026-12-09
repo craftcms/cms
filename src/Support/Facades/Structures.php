@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool moveBefore(int $structureId, \CraftCms\Cms\Element\Contracts\ElementInterface $element, \CraftCms\Cms\Element\Contracts\ElementInterface|int $nextElement, \CraftCms\Cms\Structure\Enums\Mode $mode = 'auto')
  * @method static bool moveAfter(int $structureId, \CraftCms\Cms\Element\Contracts\ElementInterface $element, \CraftCms\Cms\Element\Contracts\ElementInterface|int $prevElement, \CraftCms\Cms\Structure\Enums\Mode $mode = 'auto')
  * @method static bool remove(int $structureId, \CraftCms\Cms\Element\Contracts\ElementInterface $element)
+ * @method static mixed withLock(int $structureId, \Closure $callback)
  *
  * @see \CraftCms\Cms\Structure\Structures
  */

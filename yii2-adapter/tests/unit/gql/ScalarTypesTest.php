@@ -188,9 +188,10 @@ class ScalarTypesTest extends TestCase
             [QueryArgument::getType(), 2.0, null, GqlException::class],
 
             [Money::getType(), 2, 2],
-            [Money::getType(), 2.0, 2.0],
+            [Money::getType(), 2.0, 2],
             [Money::getType(), null, null],
-            [Money::getType(), -2.0, -2.0],
+            [Money::getType(), -2.0, -2],
+            [Money::getType(), 2.4, null, Error::class],
             [Money::getType(), 'err', null, GqlException::class],
         ];
     }
@@ -217,9 +218,11 @@ class ScalarTypesTest extends TestCase
             [QueryArgument::getType(), new BooleanValueNode(['value' => true]), true],
             [QueryArgument::getType(), new FloatValueNode(['value' => '2']), null, GqlException::class],
 
-            [Money::getType(), new StringValueNode(['value' => '2.4']), 2.4],
-            [Money::getType(), new StringValueNode(['value' => 'fake']), 0.0],
-            [Money::getType(), new FloatValueNode(['value' => '2.4']), 2.4],
+            [Money::getType(), new StringValueNode(['value' => '2']), 2],
+            [Money::getType(), new StringValueNode(['value' => '2.4']), null, Error::class],
+            [Money::getType(), new StringValueNode(['value' => 'fake']), null, Error::class],
+            [Money::getType(), new FloatValueNode(['value' => '2.0']), 2],
+            [Money::getType(), new FloatValueNode(['value' => '2.4']), null, Error::class],
             [Money::getType(), new IntValueNode(['value' => '2']), 2],
             [Money::getType(), new NullValueNode([]), null],
             [Money::getType(), new BooleanValueNode(['value' => false]), null, GqlException::class],

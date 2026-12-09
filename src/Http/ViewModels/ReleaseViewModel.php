@@ -8,6 +8,7 @@ use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Appearance;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\RequestedSite;
@@ -120,7 +121,7 @@ class ReleaseViewModel extends ViewModel
     /**
      * The Save button's alternate actions.
      *
-     * @return list<array{label: string, redirect: string, shortcut: bool, retainScroll: bool}>
+     * @return list<array<string, mixed>>
      */
     public function formActions(): array
     {
@@ -128,12 +129,14 @@ class ReleaseViewModel extends ViewModel
             return [];
         }
 
-        return [[
+        event($event = new FormActionsResolving([[
             'label' => t('Save and continue editing'),
             'redirect' => Crypt::encrypt(route('craft.cp.releases.show', $this->release)),
             'shortcut' => true,
             'retainScroll' => true,
-        ]];
+        ]]));
+
+        return $event->formActions;
     }
 
     private function editable(): bool

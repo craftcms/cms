@@ -860,6 +860,36 @@ it('emits a level and descendant flag per row in structure mode', function () {
         );
 });
 
+it('renders the ancestors and drafts columns in structure mode as in table mode', function (string $viewMode) {
+    $structure = Structure::factory()->create();
+    $section = Section::factory()->create([
+        'type' => SectionType::Structure,
+        'structureId' => $structure->id,
+    ]);
+
+    $parent = EntryModel::factory()->forSection($section)->title('Ancestor entry')->create();
+    $child = EntryModel::factory()->forSection($section)->create();
+
+    $parentElement = EntryElement::find()->id($parent->id)->one();
+    $childElement = EntryElement::find()->id($child->id)->one();
+    Structures::appendToRoot($structure->id, $parentElement);
+    Structures::append($structure->id, $childElement, $parentElement);
+    app(Drafts::class)->createDraft($childElement, auth()->id(), 'Pending rework');
+
+    get("/{$this->cpTrigger}/content/entries?".http_build_query([
+        'source' => "section:{$section->uid}",
+        'viewMode' => $viewMode,
+        'sort' => [['field' => 'structure', 'direction' => 'asc']],
+        'columns' => ['ancestors', 'drafts'],
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.1.id', $child->id)
+            ->where('data.1.ancestors', fn (string $html): bool => str_contains($html, 'Ancestor entry'))
+            ->where('data.1.drafts', fn (string $html): bool => str_contains($html, 'Pending rework'))
+        );
+})->with(['structure', 'table']);
+
 it('sends a plain-text label for every row in flat table mode', function () {
     $entry = EntryModel::factory()->createElement(['title' => 'Homepage']);
 
@@ -987,16 +1017,17 @@ it('drops the toggle from a parent once its visible children are gone', function
         'structureId' => $structure->id,
     ]);
 
-    [$parent, $child, $trashed] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
-    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one();
+    [$parent, $child, $disabled] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
+    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->status(null)->one();
 
     Structures::appendToRoot($structure->id, $find($parent));
     Structures::append($structure->id, $find($child), $find($parent));
-    Structures::append($structure->id, $find($trashed), $find($parent));
+    Structures::append($structure->id, $find($disabled), $find($parent));
 
-    // Trashing leaves a gap in the parent's nested-set bounds, and moving the
-    // last visible child out leaves the parent with nothing to expand.
-    app(Elements::class)->deleteElement($find($trashed));
+    // The disabled child keeps the parent's nested-set bounds wide while the
+    // index filters it out, and moving the last visible child out leaves the
+    // parent with nothing to expand.
+    $disabled->element->update(['enabled' => false]);
     Structures::moveAfter($structure->id, $find($child), $find($parent));
 
     $bounds = DB::table(Table::STRUCTUREELEMENTS)->where('elementId', $parent->id)->first();
@@ -1004,6 +1035,7 @@ it('drops the toggle from a parent once its visible children are gone', function
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query([
         'source' => "section:{$section->uid}",
+        'status' => 'enabled',
         'viewMode' => 'structure',
         'collapsedElementIds' => $collapsed ? [$parent->id] : [],
     ]))

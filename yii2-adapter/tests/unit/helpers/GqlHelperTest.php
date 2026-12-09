@@ -298,7 +298,7 @@ class GqlHelperTest extends TestCase
     /**
      * Set a schema with permission set.
      */
-    public function _setSchemaWithPermissions(array $scopeSet)
+    public function _setSchemaWithPermissions(array $scopeSet): void
     {
         $gqlService = Craft::$app->getGql();
         $schema = new GqlSchema(['id' => random_int(1, 1000), 'name' => 'Something', 'scope' => $scopeSet]);

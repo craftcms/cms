@@ -164,8 +164,11 @@ class Addresses extends InputObjectType
             $addressId = Arr::pull($addressData, 'id', sprintf('new:%s', $addressCounter++));
             $normalized = [];
 
+            // Only given attributes are set, so a partial update keeps the others.
             foreach ($nativeFields as $field) {
-                $normalized[$field] = Arr::pull($addressData, $field);
+                if (array_key_exists($field, $addressData)) {
+                    $normalized[$field] = Arr::pull($addressData, $field);
+                }
             }
 
             // Whatever's left must be custom fields

@@ -721,9 +721,7 @@ it('reports each readiness issue once for a draft in several sites', function ()
         ->and($readiness->itemWarnings[$expiredItem->id])->toBe(['This entry will be expired in at least one site at the release time.'])
         ->and($readiness->itemErrors[$invalidItem->id])->toEqualCanonicalizing([
             "The {$sharedField->name} field is required.",
-            "The {$sharedField->name} field must be a string.",
             "The {$translatedField->name} field is required.",
-            "The {$translatedField->name} field must be a string.",
         ]);
 });
 

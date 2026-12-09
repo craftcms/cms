@@ -1074,6 +1074,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 [$precision, $scale] = Query::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->isMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 

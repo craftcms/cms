@@ -1410,12 +1410,12 @@ class View extends \yii\web\View
         $this->registry()->jsImport($key, $value);
     }
 
-    public function head()
+    public function head(): void
     {
         app(PageLifecycle::class)->head();
     }
 
-    public function beginBody()
+    public function beginBody(): void
     {
         app(PageLifecycle::class)->beginBody();
     }

@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-search.js';
 import '../button/button.js';
@@ -9,28 +8,16 @@ import '../icon/icon.js';
 import type CraftInputSearch from './input-search.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
- *
- * The template is written out rather than generated: the value is the
- * `value` property rather than an attribute.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftInputSearch>('craft-input-search');
-
-type CraftInputSearchArgs = CraftInputSearch & typeof args;
+type CraftInputSearchArgs = Partial<CraftInputSearch>;
 
 const meta = {
   title: 'Form Controls/Text Controls/Input Search',
   component: 'craft-input-search',
-  args: {...args, value: ''},
-  argTypes,
-  render: (args) => html`
-    <craft-input-search
-      ?disabled="${args.disabled}"
-      .value="${args.value ?? ''}"
-    ></craft-input-search>
-  `,
+  // The default render binds every arg, so every control drives the story.
+  args: {value: ''},
 } satisfies Meta<CraftInputSearchArgs>;
 
 export default meta;

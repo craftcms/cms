@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -173,6 +174,23 @@ it('edits an element beneath its index, with a crumb back to it', function () {
             ->where('crumbs.0.label', 'Customers')
             ->where('crumbs.0.href', cp_url('customers')));
 });
+
+it('returns to the element type’s index after saving or deleting, or to the dashboard without one', function (string $elementType, string $expectedPath) {
+    app(EloquentElements::class)->register($elementType);
+    $expectedUrl = cp_url($expectedPath);
+
+    $model = $elementType::modelClass()::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+
+    get($elementType::findForModel($model)->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('redirectUrl', fn (string $url) => Url::cpUrl(Crypt::decrypt($url)) === $expectedUrl)
+            ->where('actionMenu', fn (Collection $items) => $items->firstWhere('label', 'Delete customer')['behavior']['redirect'] === $expectedUrl)
+            ->etc());
+})->with([
+    'with an index' => [CustomerElement::class, 'customers'],
+    'without an index' => [TestIndexlessCustomerElement::class, 'dashboard'],
+]);
 
 it('refuses another element type’s ID at its edit URL', function () {
     get(cp_url('customers/'.User::findOne()->id))->assertBadRequest();
@@ -1358,6 +1376,19 @@ class TestMemberElement extends TestKeptCustomerElement
     public static function displayName(): string
     {
         return 'User';
+    }
+}
+
+class TestIndexlessCustomerElement extends TestKeptCustomerElement
+{
+    public static function displayName(): string
+    {
+        return 'Customer';
+    }
+
+    public static function cpIndexUri(): ?string
+    {
+        return null;
     }
 }
 

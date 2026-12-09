@@ -96,6 +96,15 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
     }
 
     /**
+     * Fractional min, max, or step settings save fractional values, which an integer cast would round or reject.
+     */
+    #[Override]
+    protected function dbTypeForValueSql(): string
+    {
+        return Query::TYPE_DECIMAL;
+    }
+
+    /**
      * @var int|float The minimum allowed number
      */
     public int|float $min = 0;

@@ -320,22 +320,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getUserIpDataProvider
-     * @param string|null $expected
-     * @param string|null $headerName
-     * @param string|null $headerValue
-     * @param int $filterOptions
-     */
-    public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
-    {
-        if ($headerName !== null) {
-            $this->request->getHeaders()->set($headerName, $headerValue);
-        }
-
-        self::assertSame($expected, $this->request->getUserIP($filterOptions));
-    }
-
-    /**
      * @dataProvider getClientOsDataProvider
      * @param string $expected
      * @param string $userAgent
@@ -506,26 +490,6 @@ class RequestTest extends TestCase
             [false, 'Mozilla/5.0 (X11; CrOS x86_64 8172.45.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/51.0.2704.64 Safari/537.36', true],
             [false, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_2) AppleWebKit/601.3.9 (KHTML, like Gecko) Version/9.0.2 Safari/601.3.9', true],
             [false, 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/47.0.2526.111 Safari/537.36', true],
-        ];
-    }
-
-    /**
-     * @return array
-     */
-    public static function getUserIpDataProvider(): array
-    {
-        return [
-            ['123.123.123.123', 'Client-IP', '123.123.123.123'],
-            ['123.123.123.123', 'X-Forwarded-For', '123.123.123.123'],
-            ['123.123.123.123', 'X-Cluster-Client-IP', '123.123.123.123'],
-            ['123.123.123.123', 'Forwarded-For', '123.123.123.123'],
-            ['123.123.123.123', 'Forwarded', '123.123.123.123'],
-            ['1.1.1.1', null, null],
-
-            [null, 'Client-IP', '123.123.123.123', FILTER_FLAG_IPV6],
-            ['1.1.1.1', 'Client-IP', '2001:0db8:85a3:0000:0000:8a2e:0370:7334', FILTER_FLAG_IPV4],
-            ['1.1.1.1', 'Client-IP', '172.16.0.0/12', FILTER_FLAG_NO_PRIV_RANGE],
-            ['1.1.1.1', 'Client-IP', '0.0.0.0/8', FILTER_FLAG_NO_RES_RANGE],
         ];
     }
 

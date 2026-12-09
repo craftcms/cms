@@ -81,8 +81,8 @@ export default css`
    */
   :host(
       :is([placement='block-start'], [placement='block-end']):not(
-        [appearance='fill']
-      ):not([equal-width])
+          [appearance='fill']
+        ):not([equal-width])
     )
     .tabs__tab-group {
     margin-inline-start: calc(-1 * var(--c-tab-padding-inline));

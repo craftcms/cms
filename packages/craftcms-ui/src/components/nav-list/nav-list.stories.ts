@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import '../icon/icon.js';
 import '../nav-item/nav-item.js';
@@ -9,20 +8,19 @@ import './nav-list.js';
 import type CraftNavList from './nav-list.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `nav-list.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `nav-list.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftNavList>('craft-nav-list');
-
-type NavListArgs = CraftNavList & typeof args;
+type NavListArgs = Partial<CraftNavList> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Nav List',
   component: 'craft-nav-list',
+  // The default render binds the slot arg, so its control drives the story.
+  // The composition stories below supply their own markup instead, and disable
+  // the controls that no longer reach them.
   args: {
-    ...args,
     'default-slot': `
       <craft-nav-item icon="gauge" active current>Dashboard</craft-nav-item>
       <craft-nav-item icon="pencil">Entries</craft-nav-item>
@@ -30,7 +28,6 @@ const meta = {
       <craft-nav-item icon="users">Users</craft-nav-item>
     `,
   },
-  argTypes,
   parameters: {
     a11y: {
       config: {
@@ -47,10 +44,6 @@ const meta = {
       },
     },
   },
-  // Render from args alone so the slot control drives the story. The
-  // composition stories below supply their own markup instead, and disable the
-  // controls that no longer reach them.
-  render: (args) => template(args),
 } satisfies Meta<NavListArgs>;
 
 export default meta;

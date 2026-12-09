@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Inertia\RenderContext;
 use Inertia\Response as InertiaResponse;
 use IntlDateFormatter;
 use Symfony\Component\HttpFoundation\Response;
@@ -166,13 +167,16 @@ class ReleasesController
             'releases' => $this->releases,
         ]);
 
-        return Inertia::render('releases/Show', [
+        return Inertia::render($component = 'releases/Show', [
             'title' => $release->name,
             'crumbs' => [
                 new ActionItem()->label(t('Releases'))->href(route('craft.cp.releases.index')),
                 new ActionItem()->label($release->name),
             ],
-            $viewModel,
+            // Spread, not passed as a property provider: Inertia expands a provider after any
+            // page prop whose key is also a shared prop, such as `readOnly`, so the view model's
+            // plain closure would replace that prop's `always()` wrapper.
+            ...$viewModel->toInertiaProperties(new RenderContext($component, $request)),
             'release' => Inertia::always($viewModel->release(...)),
             'readiness' => Inertia::always($viewModel->readiness(...)),
             'readOnly' => Inertia::always($viewModel->readOnly(...)),

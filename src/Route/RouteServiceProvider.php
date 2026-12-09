@@ -238,9 +238,10 @@ class RouteServiceProvider extends ServiceProvider
             ResolveSite::class,
             UpdateLocale::class,
             CheckForUpdates::class,
+            // Outside `Enforce2fa`, so the two-step verification setup screen gets the control panel’s headers.
+            SetHeaders::class,
             Enforce2fa::class,
             TrackSessionActivity::class,
-            SetHeaders::class,
             ShowBrokenImage::class,
             CraftMaintenanceMiddleware::class,
         ])->each(fn (string $middleware) => $router->pushMiddlewareToGroup('craft', $middleware));

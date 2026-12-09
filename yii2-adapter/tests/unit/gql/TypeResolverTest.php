@@ -112,7 +112,7 @@ class TypeResolverTest extends TestCase
      * @param bool $mustNotBeSame Whether the results should differ instead
      * @throws Exception
      */
-    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false)
+    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false): void
     {
         $elementQueryClass = $elementType::find()::class;
 

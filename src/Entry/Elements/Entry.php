@@ -70,6 +70,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
@@ -3150,6 +3151,18 @@ JS;
         ];
 
         if ($this->structureId) {
+            // Deleting other entries in the same batch may have shifted this one's position since it was loaded
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the entry needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)

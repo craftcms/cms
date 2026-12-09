@@ -9,6 +9,7 @@ use CraftCms\Cms\Structure\Events\ElementUpdated;
 use CraftCms\Cms\Structure\Events\StructureElementUpdating;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +122,130 @@ it('rolls back a cancelled node operation and releases the structure lock', func
     $contender = Cache::lock("structure:{$structure->id}", 30);
     expect($contender->get())->toBeTrue();
     $contender->release();
+});
+
+it('moves a node from positions another operation shifted while the move waited', function () {
+    [
+        'structure' => $structure,
+        'root' => $root,
+        'children' => [$child1, $child2],
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    // Close the grandchild's gap once both nodes have been loaded, as a delete committed while the move
+    // waited for the structure lock would.
+    $shifted = false;
+    Event::listen(StructureElementUpdating::class, function () use ($grandChild, &$shifted) {
+        if (! $shifted) {
+            $shifted = true;
+            StructureElement::where('elementId', $grandChild->id)->firstOrFail()->deleteWithChildren();
+        }
+    });
+
+    expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
+
+    $nodes = StructureElement::where('structureId', $structure->id)
+        ->orderBy('lft')
+        ->get()
+        ->map(fn (StructureElement $node) => [$node->elementId, $node->lft, $node->rgt])
+        ->all();
+
+    expect($shifted)->toBeTrue()
+        ->and($nodes)->toBe([
+            [$root->id, 1, 6],
+            [$child2->id, 2, 3],
+            [$child1->id, 4, 5],
+        ]);
+});
+
+it('rejects moving a node under its own child after another operation shifted it', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1],
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    // Shift both nodes once they've been loaded, as an insert committed while the move waited for the lock would
+    $shifted = false;
+    Event::listen(StructureElementUpdating::class, function () use ($structure, &$shifted) {
+        if (! $shifted) {
+            $shifted = true;
+            new StructureElement(['structureId' => $structure->id])
+                ->prependTo(StructureElement::where('structureId', $structure->id)->where('level', 0)->firstOrFail());
+        }
+    });
+
+    expect(fn () => app(Structures::class)->append($structure->id, $child1, $grandChild))
+        ->toThrow(RuntimeException::class, 'Can not move a node when the target node is child.');
+    expect($shifted)->toBeTrue();
+});
+
+it('waits for the structure lock before removing an element', function () {
+    [
+        'structure' => $structure,
+        'nested' => [$grandChild],
+    ] = createStructureHierarchy();
+
+    $contender = Cache::lock("structure:{$structure->id}", 30);
+    expect($contender->get())->toBeTrue();
+    app(Structures::class)->mutexTimeout = 0;
+
+    try {
+        expect(fn () => app(Structures::class)->remove($structure->id, $grandChild))->toThrow(LockTimeoutException::class);
+    } finally {
+        $contender->release();
+    }
+
+    expect(StructureElement::where('elementId', $grandChild->id)->exists())->toBeTrue();
+});
+
+it('keeps a move’s structure lock until the outer transaction commits', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1, $child2],
+    ] = createStructureHierarchy();
+
+    $lockAvailable = function () use ($structure): bool {
+        $contender = Cache::lock("structure:{$structure->id}", 30);
+        $acquired = $contender->get();
+
+        if ($acquired) {
+            $contender->release();
+        }
+
+        return $acquired;
+    };
+
+    DB::beginTransaction();
+
+    expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue()
+        ->and($lockAvailable())->toBeFalse();
+
+    DB::commit();
+
+    expect($lockAvailable())->toBeTrue();
+});
+
+it('keeps the structure lock for the rest of a callback after a nested move', function () {
+    [
+        'structure' => $structure,
+        'children' => [$child1, $child2],
+    ] = createStructureHierarchy();
+
+    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2) {
+        expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
+
+        $contender = Cache::lock("structure:{$structure->id}", 30);
+        $acquired = $contender->get();
+
+        if ($acquired) {
+            $contender->release();
+        }
+
+        return ! $acquired;
+    });
+
+    expect($lockHeldAfterMove)->toBeTrue();
 });
 
 it('holds the structure lock until the transaction commits', function () {

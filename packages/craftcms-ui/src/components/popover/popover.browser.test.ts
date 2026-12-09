@@ -35,6 +35,24 @@ it('opens toward the start of the line in right-to-left layouts', async () => {
   expect(popup.left).toBeLessThan(invoker.left);
 });
 
+it('hides its invoker along with itself when hidden', async () => {
+  document.body.innerHTML = `
+    <craft-popover hidden>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content">Menu</div>
+    </craft-popover>
+  `;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  const invoker = document.querySelector('craft-button')!;
+
+  expect(invoker.getBoundingClientRect().width).toBe(0);
+
+  popover.hidden = false;
+
+  expect(invoker.getBoundingClientRect().width).toBeGreaterThan(0);
+});
+
 it('gives the panel itself no role', async () => {
   document.body.innerHTML = `
     <craft-popover>

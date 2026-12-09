@@ -13,8 +13,10 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Element as ElementInterface;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
+use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 use Override;
@@ -91,7 +93,13 @@ class Element extends ObjectType
         }
 
         if ($fieldName === 'release') {
-            return $source->draftId ? app(Releases::class)->releaseForDraft($source->draftId) : null;
+            if (! $source->draftId) {
+                return null;
+            }
+
+            ElementCaches::collectCacheTags([Release::CACHE_TAG]);
+
+            return app(Releases::class)->releaseForDraft($source->draftId);
         }
 
         if ($fieldName === 'siteHandle') {

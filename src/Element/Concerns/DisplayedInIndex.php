@@ -229,7 +229,8 @@ trait DisplayedInIndex
             }
         }
 
-        if ($viewState['mode'] === 'table') {
+        // Structure view shows the same columns as table view
+        if (in_array($viewState['mode'], [ElementIndexViewMode::Table->value, ElementIndexViewMode::Structure->value], true)) {
             // Get the table columns
             $variables['attributes'] = ElementSources::getTableAttributes(
                 elementType: static::class,

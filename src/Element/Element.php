@@ -28,6 +28,7 @@ use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
@@ -733,15 +734,24 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
             $isEmpty = fn () => $field->isValueEmpty($this->getFieldValue($field->handle), $this);
 
-            $rules = [];
+            // An empty value only fails the required check, not the field's own rules, such as `string`.
+            $rules = ['nullable'];
             if ($scenario === ElementRules::SCENARIO_LIVE && $layoutElement->required) {
-                $rules[] = function ($attribute, $value, $fail) use ($isEmpty) {
-                    if ($isEmpty()) {
-                        $fail(t('validation.required'));
+                $rules[] = new class($isEmpty) implements ValidationRule
+                {
+                    /** Implicit, so `nullable` doesn't skip it for an empty value. */
+                    public bool $implicit = true;
+
+                    public function __construct(private readonly Closure $isEmpty) {}
+
+                    #[Override]
+                    public function validate(string $attribute, mixed $value, Closure $fail): void
+                    {
+                        if (($this->isEmpty)()) {
+                            $fail(t('validation.required'));
+                        }
                     }
                 };
-            } else {
-                $rules[] = ['nullable'];
             }
 
             $rules = array_merge($rules, $field->getElementRules($this));

@@ -26,6 +26,14 @@ class ReleaseItem extends BaseModel
     #[\Override]
     protected $table = Table::RELEASE_ITEMS;
 
+    #[\Override]
+    protected static function booted(): void
+    {
+        // Drafts’ releases depend on their items
+        self::saved(fn () => Release::invalidateCaches());
+        self::deleted(fn () => Release::invalidateCaches());
+    }
+
     /** @return BelongsTo<Release, $this> */
     public function release(): BelongsTo
     {

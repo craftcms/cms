@@ -1439,8 +1439,11 @@ readonly class ElementHtml
                 }
                 unset($item);
 
-                return ActionMenu::make()
-                    ->menuItems([...$actionMenuItems, ...$extraItems])
+                $menu = ActionMenu::make()->menuItems([...$actionMenuItems, ...$extraItems]);
+
+                // An empty menu is still rendered for JS to add items to, which unhides it
+                return $menu
+                    ->attributes(['hidden' => $menu->getItems() === []])
                     ->toHtml();
             },
             sprintf('action-menu-%s', mt_rand()),

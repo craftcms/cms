@@ -13,7 +13,8 @@ use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Approves an OAuth authorization request with the access level the user chose.
+ * Approves an OAuth authorization request with the access level the user chose, or denies it if the user doesn’t
+ * have the resource’s permissions.
  *
  * @since 6.0.0
  */
@@ -26,8 +27,10 @@ class ApproveAuthorizationController extends PassportApproveAuthorizationControl
         $scopes = $authRequest->getScopes();
 
         $resource = app(OAuthResources::class)->forRequest($request);
+        // The user could have lost the resource’s permissions since they saw the consent screen
+        $approved = ! $resource || $resource->allows($request->craftUser());
 
-        if ($resource) {
+        if ($resource && $approved) {
             $choices = $resource->choices(
                 array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes),
                 $request->craftUser(),
@@ -37,7 +40,7 @@ class ApproveAuthorizationController extends PassportApproveAuthorizationControl
             $authRequest->setScopes($resource->narrow($scopes, in_array($chosen, $choices, true) ? $chosen : ($choices[0] ?? null)));
         }
 
-        $authRequest->setAuthorizationApproved(true);
+        $authRequest->setAuthorizationApproved($approved);
 
         return $this->withErrorHandling(fn () => $this->convertResponse(
             $this->server->completeAuthorizationRequest($authRequest, $psrResponse)

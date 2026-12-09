@@ -120,7 +120,7 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
 
         return $element::find()
             ->id($element->id ?: false)
-            ->site('*')
+            ->siteId($element->siteId)
             ->drafts($element->getIsDraft())
             ->provisionalDrafts($element->isProvisionalDraft)
             ->revisions($element->getIsRevision())
