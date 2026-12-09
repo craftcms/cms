@@ -118,7 +118,6 @@
 - Fixed a bug where saving a volume with an invalid title translation method silently reset it to the default. ([#21396](https://github.com/craftcms/cms/pull/21396))
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
 - Updated password rehashing to run only when Craft verifies the password during login. ([#160](https://github.com/craftcms/cms-internal/pull/160))
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 - Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Fixed a bug where changing a Matrix field’s propagation method or entry URI format didn’t update its nested entries. ([#21412](https://github.com/craftcms/cms/pull/21412))
@@ -220,9 +219,10 @@
 - Fixed an error that occurred when a request’s `token` or preview param was an array.
 - Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
 
 ## 6.0.0-beta.3 - 2026-12-01
 
