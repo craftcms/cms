@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'URL را کپی کنید و آن را در یک پنجره خصوصی جدید باز کنید.',
     'Copy the activation URL' => 'لینک فعال‌سازی را کپی کنید',
     'Copy the impersonation URL, and open it in a new private window.' => 'URL هویت جعلی را کپی و آن را در یک پنجره خصوصی جدید باز کنید.',
+    'Copy the password reset URL' => 'کپی آدرس اینترنتی بازنشانی رمز عبور',
     'Copy the reference tag' => 'کپی برچسب مرجع',
     'Copy to clipboard' => 'کپی به کلیپ بورد',
     'Copy value' => 'کپی مقدار',

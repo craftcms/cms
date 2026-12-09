@@ -8,7 +8,7 @@ use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
-use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\HintableConditionRuleTrait;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -28,7 +28,7 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
-class SectionConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface, ElementQueryConditionRuleInterface
+class SectionConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface, FieldLayoutConditionRuleInterface
 {
     use HintableConditionRuleTrait;
 
@@ -74,13 +74,30 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        $sectionIds = $this->paramIds(Table::SECTIONS, fn ($uid) => Sections::getSectionByUid($uid)->id ?? null);
+        $sectionIds = $this->sectionIds();
 
         // Unlike EntryQuery::applySectionId(), this leaves the query’s structure settings alone,
         // since other rules in an “or” group can match entries in other sections.
         if ($sectionIds !== null) {
             $query->whereIn('entries.sectionId', $sectionIds);
         }
+    }
+
+    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): bool
+    {
+        $sectionIds = $this->sectionIds();
+
+        if ($sectionIds !== null && $elementQuery instanceof EntryQuery) {
+            $elementQuery->sectionId($sectionIds);
+        }
+
+        return $sectionIds !== [];
+    }
+
+    /** @return int[]|null */
+    private function sectionIds(): ?array
+    {
+        return $this->paramIds(Table::SECTIONS, fn ($uid) => Sections::getSectionByUid($uid)->id ?? null);
     }
 
     public function matchElement(ElementInterface $element): bool
