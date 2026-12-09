@@ -353,10 +353,10 @@ class View extends \yii\web\View
         }
 
         // Register the control panel hooks
-        $this->hook('cp.layouts.elementindex', [$this, '_prepareElementIndexVariables']);
-        $this->hook('cp.elements.toolbar', [$this, '_prepareElementToolbarVariables']);
-        $this->hook('cp.elements.sources', [$this, '_prepareElementSourcesVariables']);
-        $this->hook('cp.elements.element', [$this, '_elementChipHtml']);
+        $this->hook('cp.layouts.elementindex', $this->_prepareElementIndexVariables(...));
+        $this->hook('cp.elements.toolbar', $this->_prepareElementToolbarVariables(...));
+        $this->hook('cp.elements.sources', $this->_prepareElementSourcesVariables(...));
+        $this->hook('cp.elements.element', $this->_elementChipHtml(...));
     }
 
     /**
@@ -536,9 +536,7 @@ class View extends \yii\web\View
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderTemplate($template, $variables, $templateMode)) {
             return '';
@@ -580,7 +578,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        return $this->sandbox(fn() => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -621,9 +619,7 @@ class View extends \yii\web\View
      */
     public function renderPageTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderPageTemplate($template, $variables, $templateMode)) {
             return '';
@@ -708,12 +704,10 @@ class View extends \yii\web\View
      */
     public function renderSandboxedString(string $template, array $variables = [], string $templateMode = self::TEMPLATE_MODE_SITE, bool $escapeHtml = false): string
     {
-        return $this->sandbox(fn() => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
-     * Renders an object template.
-     *
      * The passed-in `$object` will be available to the template as an `object` variable.
      *
      * The template will be parsed for “property tags” (e.g. `{foo}`), which will get replaced with
@@ -852,7 +846,7 @@ class View extends \yii\web\View
         array $variables = [],
         string $templateMode = self::TEMPLATE_MODE_SITE,
     ): string {
-        return $this->sandbox(fn() => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -903,7 +897,7 @@ class View extends \yii\web\View
         }
 
         // Swap out the remaining {xyz} tags with {{object.xyz}}
-        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match) {
+        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match): string {
             // Is this a function call like `clone()`?
             if (!empty($match[2]) && $match[2][0] === '(') {
                 $replace = $match[1] . $match[2];
@@ -1083,16 +1077,14 @@ class View extends \yii\web\View
             $roots = $this->getSiteTemplateRoots();
         }
 
-        if (!empty($roots)) {
-            foreach ($roots as $templateRoot => $basePaths) {
-                /** @var string[] $basePaths */
-                $templateRootLen = strlen($templateRoot);
-                if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
-                    $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
-                    foreach ($basePaths as $basePath) {
-                        if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
-                            return $this->_templatePaths[$key] = $path;
-                        }
+        foreach ($roots as $templateRoot => $basePaths) {
+            /** @var string[] $basePaths */
+            $templateRootLen = strlen($templateRoot);
+            if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
+                $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
+                foreach ($basePaths as $basePath) {
+                    if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
+                        return $this->_templatePaths[$key] = $path;
                     }
                 }
             }
@@ -1555,9 +1547,7 @@ class View extends \yii\web\View
      */
     public function registerHtml(string $html, int $position = self::POS_END, ?string $key = null): void
     {
-        if ($key === null) {
-            $key = md5($html);
-        }
+        $key ??= md5($html);
         $this->_html[$position][$key] = $html;
     }
 
@@ -1984,8 +1974,6 @@ JS;
     }
 
     /**
-     * Namespaces an input name.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `name=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -2010,8 +1998,6 @@ JS;
     }
 
     /**
-     * Namespaces an input ID.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `id=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -2574,9 +2560,7 @@ JS;
 
             foreach ($event->roots as $templatePath => $dir) {
                 $templatePath = strtolower(trim($templatePath, '/'));
-                if (!isset($this->_templateRoots[$which][$templatePath])) {
-                    $this->_templateRoots[$which][$templatePath] = [];
-                }
+                $this->_templateRoots[$which][$templatePath] ??= [];
                 array_push($this->_templateRoots[$which][$templatePath], ...(array)$dir);
             }
 
@@ -2688,7 +2672,7 @@ JS;
 
         if ($context['isTopLevel']) {
             $context['baseSortOptions'] ??= Collection::make($elementType::sortOptions())
-                ->map(fn($option, $key) => [
+                ->map(fn($option, $key): array => [
                     'label' => $option['label'] ?? $option,
                     'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                     'defaultDir' => $option['defaultDir'] ?? 'asc',

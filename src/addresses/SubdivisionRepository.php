@@ -40,10 +40,8 @@ class SubdivisionRepository extends BaseSubdivisionRepository
 
     /**
      * Get a list of extra subdivision options
-     *
-     * @param string|null $lang
      */
-    private function _getExtraOptions(array $parents, string $lang = null): array
+    private function _getExtraOptions(array $parents, ?string $lang = null): array
     {
         $list = [];
         $fileName = implode('-', $parents);

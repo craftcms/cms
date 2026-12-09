@@ -131,7 +131,7 @@ class Fs extends Component
                 $config['settings'] = ProjectConfigHelper::unpackAssociativeArrays($config['settings'] ?? []);
                 return $config;
             }, array_keys($configs), $configs);
-            $this->_filesystems = new MemoizableArray($configs, fn(array $config) => $this->createFilesystem($config));
+            $this->_filesystems = new MemoizableArray($configs, fn(array $config): FsInterface => $this->createFilesystem($config));
         }
 
         return $this->_filesystems;
@@ -244,8 +244,6 @@ class Fs extends Component
     }
 
     /**
-     * Removes a filesystem.
-     *
      * @param FsInterface $fs The filesystem to remove
      * @throws Throwable
      */

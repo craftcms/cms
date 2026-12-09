@@ -125,7 +125,7 @@ class ResaveElements extends BaseBatchedElementJob
                 );
             }
 
-            $fields = array_filter($fields, fn(?FieldInterface $field) => $field instanceof DefaultableFieldInterface);
+            $fields = array_filter($fields, fn(?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
             foreach ($fields as $field) {
                 $set = true;

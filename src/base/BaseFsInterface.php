@@ -84,15 +84,11 @@ interface BaseFsInterface
     public function fileExists(string $path): bool;
 
     /**
-     * Deletes a file.
-     *
      * @param string $path The path of the file, relative to the source’s root
      */
     public function deleteFile(string $path): void;
 
     /**
-     * Renames a file.
-     *
      * @param string $path The old path of the file, relative to the source’s root
      * @param string $newPath The new path of the file, relative to the source’s root
      * @param array $config Additional config options to pass on
@@ -127,8 +123,6 @@ interface BaseFsInterface
     public function directoryExists(string $path): bool;
 
     /**
-     * Creates a directory.
-     *
      * @param string $path The path of the directory, relative to the source’s root
      * @param array $config The config to use
      * @throws FsException
@@ -136,16 +130,12 @@ interface BaseFsInterface
     public function createDirectory(string $path, array $config = []): void;
 
     /**
-     * Deletes a directory.
-     *
      * @param string $path The path of the directory, relative to the source’s root
      * @throws FsException
      */
     public function deleteDirectory(string $path): void;
 
     /**
-     * Renames a directory.
-     *
      * @param string $path The path of the directory, relative to the source’s root
      * @param string $newName The new path of the directory, relative to the source’s root
      * @throws FsObjectNotFoundException if directory cannot be found

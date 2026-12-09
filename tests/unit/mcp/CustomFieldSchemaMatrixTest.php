@@ -124,7 +124,7 @@ class CustomFieldSchemaMatrixTest extends TestCase
         $owner = $this->save($this->owner(), [
             'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
         ]);
-        [$first, $second] = array_map(fn(int $id) => Entry::find()->id($id)->status(null)->one(), $this->ids($owner));
+        [$first, $second] = array_map(fn(int $id): mixed => Entry::find()->id($id)->status(null)->one(), $this->ids($owner));
 
         try {
             $this->save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second->uid]]);
@@ -171,8 +171,8 @@ class CustomFieldSchemaMatrixTest extends TestCase
         ]);
         $column = $this->ids($owner)[0];
         [$a, $b] = $this->ids(Entry::find()->id($column)->status(null)->one(), 'nemInner');
-        $reload = fn() => Entry::find()->id($owner->id)->one();
-        $update = fn(array $inner, int|string $id = null) => ['entries' => [['nemBlock' => ['id' => $id ?? $column, 'nemInner' => $inner]]]];
+        $reload = fn(): mixed => Entry::find()->id($owner->id)->one();
+        $update = fn(array $inner, int|string|null $id = null): array => ['entries' => [['nemBlock' => ['id' => $id ?? $column, 'nemInner' => $inner]]]];
 
         // The parent entry can be given by ID or UID
         foreach ([$column, 'uid:' . Entry::find()->id($column)->status(null)->one()->uid] as $id) {

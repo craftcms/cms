@@ -344,7 +344,7 @@ class IndexAssetsController extends Controller
         }
 
         $selection = (int)$this->prompt('>', [
-            'validator' => fn($input) => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
+            'validator' => fn($input): bool => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
         ]);
 
         return $selection ? $missingRecords[$selection - 1] : null;

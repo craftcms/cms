@@ -143,11 +143,9 @@ class PreviewController extends Controller
                     ->one();
             }
 
-            if (!isset($element)) {
-                $element = $query
-                    ->id($canonicalId)
-                    ->one();
-            }
+            $element ??= $query
+                ->id($canonicalId)
+                ->one();
         }
 
         if ($element) {

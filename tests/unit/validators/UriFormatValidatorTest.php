@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UriFormatValidator;
@@ -29,9 +30,7 @@ class UriFormatValidatorTest extends TestCase
      */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider validateAttributeDataProvider
-     */
+    #[DataProvider('validateAttributeDataProvider')]
     public function testValidateAttribute(bool $mustValidate, string $input, bool $requireSlug = false): void
     {
         $this->model->exampleParam = $input;

@@ -161,16 +161,14 @@ class Section extends Model implements Chippable, CpEditable, Iconic
      */
     public function init(): void
     {
-        if (!isset($this->previewTargets)) {
-            $this->previewTargets = [
-                [
-                    'label' => Craft::t('app', 'Primary {type} page', [
-                        'type' => Entry::lowerDisplayName(),
-                    ]),
-                    'urlFormat' => '{url}',
-                ],
-            ];
-        }
+        $this->previewTargets ??= [
+            [
+                'label' => Craft::t('app', 'Primary {type} page', [
+                    'type' => Entry::lowerDisplayName(),
+                ]),
+                'urlFormat' => '{url}',
+            ],
+        ];
 
         parent::init();
     }
@@ -245,9 +243,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         return $rules;
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         // If this is an existing section, make sure they aren't moving it to a
@@ -271,9 +266,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         }
     }
 
-    /**
-     * Validates the preview targets.
-     */
     public function validatePreviewTargets(): void
     {
         $hasErrors = false;
@@ -332,7 +324,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -473,7 +465,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType) => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

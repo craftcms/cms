@@ -140,7 +140,7 @@ class UsersController extends Controller
     {
         return parent::defineActions() + [
             // Fix sluggification of the action ID
-            'remove-2fa' => [$this, 'remove2fa'],
+            'remove-2fa' => $this->remove2fa(...),
         ];
     }
 
@@ -538,7 +538,7 @@ class UsersController extends Controller
 
         $authService = Craft::$app->getAuth();
         $activeMethods = Collection::make($authService->getActiveMethods($user))
-            ->keyBy(fn(AuthMethodInterface $method) => $method::displayName())
+            ->keyBy(fn(AuthMethodInterface $method): string => $method::displayName())
             ->all();
 
         // if user doesn't have any, say so, and we're done

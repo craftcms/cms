@@ -384,7 +384,10 @@ class UserPermissions
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $group
+     */
     private function serializePermissionGroup(array $group): array
     {
         return [

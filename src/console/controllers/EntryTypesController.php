@@ -101,13 +101,13 @@ MD) . "\n\n");
 
         /** @var Collection<string,FieldInterface> $persistingFields */
         $persistingFields = Collection::make($persistingEntryType->getFieldLayout()->getCustomFields())
-            ->keyBy(fn(FieldInterface $field) => $field->handle);
+            ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
 
         // Track field instances that need to be added to the layout,
         // including the new field handles we're going to need to assign them.
         // And create a map of field instance UUIDs we'll need to update within JSON data.
         /** @var array<string,true> $handlesIdx */
-        $handlesIdx = $persistingFields->map(fn() => true)->all();
+        $handlesIdx = $persistingFields->map(fn(): bool => true)->all();
         /** @var array<string,string> $handleMap */
         $handleMap = [];
         /** @var FieldInterface[] $addFields */
@@ -137,7 +137,7 @@ MD) . "\n\n");
 
                 // If it's a single-instance field, check if the field already exists by a different handle
                 if (!$outgoingField::isMultiInstance()) {
-                    $persistingField = $persistingFields->first(fn(FieldInterface $field) => $field->id === $outgoingField->id);
+                    $persistingField = $persistingFields->first(fn(FieldInterface $field): bool => $field->id === $outgoingField->id);
                     if ($persistingField) {
                         $handleMap[$outgoingField->handle] = $persistingField->handle;
                         if ($hasContent) {
@@ -186,12 +186,12 @@ MD));
                 $fieldLayout = $persistingEntryType->getFieldLayout();
                 /** @var array<string,true> $uidIdx */
                 $uidIdx = Collection::make($fieldLayout->getAllElements())
-                    ->keyBy(fn(FieldLayoutElement $layoutElement) => $layoutElement->uid)
-                    ->map(fn() => true)
+                    ->keyBy(fn(FieldLayoutElement $layoutElement): ?string => $layoutElement->uid)
+                    ->map(fn(): bool => true)
                     ->all();
                 $tabs = $fieldLayout->getTabs();
                 /** @var FieldLayoutTab|null $tab */
-                $tab = Arr::first($tabs, fn(FieldLayoutTab $tab) => $tab->name === 'Merged Fields');
+                $tab = Arr::first($tabs, fn(FieldLayoutTab $tab): bool => $tab->name === 'Merged Fields');
                 if (!$tab) {
                     $tab = new FieldLayoutTab(['name' => 'Merged Fields']);
                     $fieldLayout->setTabs([...$tabs, $tab]);
@@ -285,7 +285,7 @@ EOD,
     {
         $modified = [];
         $hasPersistingEntryType = Collection::make($entryTypes)
-            ->contains(fn(EntryType $entryType) => $entryType->uid === $persistingEntryType->uid);
+            ->contains(fn(EntryType $entryType): bool => $entryType->uid === $persistingEntryType->uid);
 
         // Replace the outgoing entry type with the persisting one, or tack it onto the end
         foreach ($entryTypes as $entryType) {

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use craft\base\Element;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
@@ -27,9 +28,7 @@ class EntryElementTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider getUrlDataProvider
-     */
+    #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
         $entry = new Entry();
@@ -52,9 +51,8 @@ class EntryElementTest extends TestCase
 
     /**
      * Element indexes’ Link column should only link to entries that the site will route to.
-     *
-     * @dataProvider linkAttributeHtmlDataProvider
      */
+    #[DataProvider('linkAttributeHtmlDataProvider')]
     public function testLinkAttributeHtml(bool $expected, array $config): void
     {
         $entry = new Entry($config + ['uri' => 'foo/bar', 'postDate' => new DateTime('-1 day')]);
@@ -89,13 +87,13 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 function(DefineUrlEvent $event): void {
                     $event->url = null;
@@ -133,7 +131,7 @@ class EntryElementTest extends TestCase
                 },
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
                 function(DefineUrlEvent $event): void {
@@ -149,9 +147,8 @@ class EntryElementTest extends TestCase
      * those handles bypasses the generic `Element::$_eagerLoadedElements` array (see
      * `NestedElementTrait::setEagerLoadedElements()`), property access should always match the
      * dedicated getters, whether or not the owner has been eager-loaded.
-     *
-     * @dataProvider ownerHandleDataProvider
      */
+    #[DataProvider('ownerHandleDataProvider')]
     public function testOwnerPropertyMatchesGetter(string $handle): void
     {
         // No owner set at all

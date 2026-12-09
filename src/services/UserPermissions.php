@@ -166,12 +166,10 @@ class UserPermissions extends Component
      */
     public function getPermissionsByGroupId(int $groupId): array
     {
-        if (!isset($this->_permissionsByGroupId[$groupId])) {
-            $this->_permissionsByGroupId[$groupId] = $this->_createUserPermissionsQuery()
-                ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
-                ->where(['p_g.groupId' => $groupId])
-                ->column();
-        }
+        $this->_permissionsByGroupId[$groupId] ??= $this->_createUserPermissionsQuery()
+            ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
+            ->where(['p_g.groupId' => $groupId])
+            ->column();
 
         return $this->_permissionsByGroupId[$groupId];
     }
@@ -296,7 +294,7 @@ class UserPermissions extends Component
                 ->column();
         }
 
-        return array_values(array_filter($permissions, fn(string $permission) => !$this->validatePermission($permission)));
+        return array_values(array_filter($permissions, fn(string $permission): bool => !$this->validatePermission($permission)));
     }
 
     /**
@@ -913,7 +911,7 @@ class UserPermissions extends Component
 
         return array_values(array_unique(array_filter(
             $postedPermissions,
-            fn(string $permission) => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
+            fn(string $permission): bool => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
         )));
     }
 

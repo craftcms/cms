@@ -144,9 +144,7 @@ class ImageTransform extends Model
     {
         parent::init();
 
-        if (!isset($this->upscale)) {
-            $this->upscale = Craft::$app->getConfig()->getGeneral()->upscaleImages;
-        }
+        $this->upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
     }
 
     /**

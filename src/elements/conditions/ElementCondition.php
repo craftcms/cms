@@ -247,7 +247,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     {
         $config = parent::getBuilderConfig();
         if (isset($this->_fieldLayouts)) {
-            $config['fieldLayouts'] = array_map(fn(FieldLayout $layout) => $layout->getConfig(), $this->_fieldLayouts);
+            $config['fieldLayouts'] = array_map(fn(FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
         }
         return $config;
     }

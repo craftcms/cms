@@ -78,7 +78,7 @@ class UserGroups extends Component
                 $results = $this->_createUserGroupsQuery()
                     ->orderBy(['name' => SORT_ASC])
                     ->all();
-                return array_map(fn(array $result) => new UserGroup($result), $results);
+                return array_map(fn(array $result): UserGroup => new UserGroup($result), $results);
         }
     }
 
@@ -238,7 +238,7 @@ class UserGroups extends Component
             ->select(['groupId', 'userId'])
             ->from([Table::USERGROUPS_USERS])
             ->where([
-                'userId' => array_unique(array_map(fn(User $user) => $user->id, $users)),
+                'userId' => array_unique(array_map(fn(User $user): ?int => $user->id, $users)),
             ])
             ->all();
 

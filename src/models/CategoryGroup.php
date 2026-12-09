@@ -174,8 +174,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void
@@ -190,9 +188,6 @@ class CategoryGroup extends Model implements
         }
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         foreach ($this->getSiteSettings() as $i => $siteSettings) {
@@ -258,7 +253,7 @@ class CategoryGroup extends Model implements
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(CategoryGroup_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(CategoryGroup_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {

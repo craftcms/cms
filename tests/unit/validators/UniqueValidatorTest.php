@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\models\UserGroup;
 use craft\records\UserGroup as UserGroupRecord;
 use craft\test\TestCase;
@@ -34,9 +35,7 @@ class UniqueValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider uniqueValidatorValidateDataProvider
-     */
+    #[DataProvider('uniqueValidatorValidateDataProvider')]
     public function testValidation(string $attribute, ?int $id = null, array $config = [], bool $mustValidate = true, array $modelConfig = []): void
     {
         $uniqueValidator = new UniqueValidator($config);

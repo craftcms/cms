@@ -7,15 +7,27 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\ElementInterface;
+use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\Entry;
+use craft\elements\User;
 use craft\fields\Assets;
 use craft\fields\Entries;
 use craft\fields\Matrix;
+use craft\fields\Users;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
+use crafttests\fixtures\SectionsFixture;
+use crafttests\fixtures\UserFixture;
+use crafttests\fixtures\UserGroupsFixture;
+use crafttests\fixtures\VolumesFixture;
 use Exception;
 use GraphQL\Error\SyntaxError;
 use GraphQL\Language\AST\DocumentNode;
@@ -28,6 +40,7 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use UnitTester;
+use yii\base\InvalidArgumentException;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
@@ -64,6 +77,20 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => ['withProvisionalDrafts' => false],
                     ]),
+                    $this->make(Matrix::class, [
+                        'handle' => 'blocksField',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                        'getGqlFragmentEntityByName' => function(string $fragmentName) {
+                            if ($fragmentName !== 'block_Entry') {
+                                throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                            }
+                            return $this->make(EntryType::class, [
+                                'handle' => 'block',
+                                'getFieldLayout' => $this->make(FieldLayout::class, ['getFieldByHandle' => null]),
+                            ]);
+                        },
+                    ]),
                     $this->make(Entries::class, [
                         'handle' => 'entriesInMatrix',
                         'context' => 'global',
@@ -95,6 +122,18 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'gqlTokens' => [
                 'class' => GqlSchemasFixture::class,
             ],
+            'volumes' => [
+                'class' => VolumesFixture::class,
+            ],
+            'sections' => [
+                'class' => SectionsFixture::class,
+            ],
+            'userGroups' => [
+                'class' => UserGroupsFixture::class,
+            ],
+            'users' => [
+                'class' => UserFixture::class,
+            ],
         ];
     }
 
@@ -110,8 +149,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param array $expectedParameters The expected eager-loading parameters.
      * @param string $returnType The return type of the GQL query
      * @throws SyntaxError
-     * @dataProvider eagerLoadingParameterExtractionProvider
      */
+    #[DataProvider('eagerLoadingParameterExtractionProvider')]
     public function testEagerLoadingParameterExtraction(string $query, array $variables, array $expectedParameters, string $returnType): void
     {
         $documentNode = Parser::parse(new Source($query ?: '', 'GraphQL'));
@@ -128,20 +167,265 @@ class ExtractEagerLoadingParameterTest extends TestCase
     }
 
     /**
-     * Schema-enforced criteria must be applied after client-supplied arguments, so that aliases such as `section` or
-     * `volume` can’t overwrite the enforced `sectionId`/`volumeId` when the criteria are applied to the query.
+     * Test that custom fields named like element attributes such as `drafts` keep behaving like custom fields within
+     * Matrix fragments, and only the attributes skip the entry type's eager-loading prefix.
      *
-     * @param string $query
-     * @param string $returnType
-     * @param array $expectedCriteria
-     * @param string[] $enforcedKeys
+     * @param string $query The query string
+     * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
+     * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
      * @throws SyntaxError
-     * @dataProvider enforcedCriteriaOrderProvider
+     * @dataProvider customFieldsNamedLikeAttributesProvider
      */
-    public function testEnforcedCriteriaAreAppliedLast(string $query, string $returnType, array $expectedCriteria, array $enforcedKeys): void
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null): void
+    {
+        $draftsField = $this->make(Entries::class, [
+            'id' => 101,
+            'handle' => 'drafts',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => ['sectionId' => [5]],
+        ]);
+        $relatedField = $this->make(Entries::class, [
+            'id' => 102,
+            'handle' => 'related',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => [],
+        ]);
+        $overriddenField = clone $relatedField;
+        $overriddenField->handle = 'drafts';
+        $layoutFields = [
+            'custom' => ['drafts' => $draftsField],
+            'override' => ['drafts' => $overriddenField],
+            'plain' => [],
+            'generated' => [],
+        ];
+
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $draftsField,
+                $relatedField,
+                $this->make(Matrix::class, [
+                    'handle' => 'blocks',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => [],
+                    'getGqlFragmentEntityByName' => function(string $fragmentName) use ($layoutFields) {
+                        $handle = preg_replace('/_Entry$/', '', $fragmentName);
+                        if (!isset($layoutFields[$handle])) {
+                            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                        }
+                        return $this->make(EntryType::class, [
+                            'handle' => $handle,
+                            'getFieldLayout' => $this->make(FieldLayout::class, [
+                                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                                'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
+                            ]),
+                        ]);
+                    },
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        self::assertEquals([
+            'with' => $expectedPlans ?? [
+                new EagerLoadPlan(['handle' => 'blocks', 'alias' => 'blocks', 'nested' => $expectedNestedPlans, 'siteIds' => []]),
+            ],
+        ], $conditionBuilder->extractQueryConditions());
+    }
+
+    /**
+     * Test that relation field arguments naming a volume, section, or entry type narrow the related
+     * elements within what the schema allows, rather than being replaced by it.
+     *
+     * @param string $field The relation field
+     * @param string $arguments The field’s arguments
+     * @param string $idParam The element query param the arguments resolve to
+     * @param array|null $expectedIds The IDs the eager-loading query should be limited to, or `null` if it should find nothing
+     * @throws SyntaxError
+     */
+    #[DataProvider('relationFieldScopingArgumentsProvider')]
+    public function testRelationFieldScopingArguments(string $field, string $arguments, string $idParam, ?array $expectedIds): void
+    {
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $this->make(Assets::class, [
+                    'handle' => 'assets',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['volumeId' => [1000]],
+                ]),
+                $this->make(Entries::class, [
+                    'handle' => 'entries',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['sectionId' => [1000], 'typeId' => [1000]],
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source("{ entry { $field($arguments) { id }}}", 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $plan = $conditionBuilder->extractQueryConditions()['with'][0];
+
+        // Configure the query the way the eager-loader does
+        $elementType = ['assets' => Asset::class, 'entries' => Entry::class][$field];
+        $query = Craft::configure($elementType::find(), $plan->criteria);
+
+        if ($expectedIds === null) {
+            self::assertSame(['and', 1, 2], $query->id);
+        } else {
+            self::assertNull($query->id);
+            self::assertEquals($expectedIds, $query->$idParam);
+        }
+    }
+
+    /**
+     * Test that a Users field’s `group` argument keeps its `and` and `not` operators when the schema limits user groups,
+     * since users can belong to several groups.
+     *
+     * @param string $arguments The field’s arguments
+     * @param string[] $expectedUsernames The usernames of the users the eager-loading query should find
+     * @param int[] $allowedGroupIds The IDs of the user groups the schema allows
+     * @throws SyntaxError
+     */
+    #[DataProvider('userRelationFieldGroupArgumentsProvider')]
+    public function testUserRelationFieldGroupArguments(string $arguments, array $expectedUsernames, array $allowedGroupIds = [1000, 1001]): void
+    {
+        $usersService = Craft::$app->getUsers();
+        $usersService->assignUserToGroups(User::find()->username('user1')->status(null)->one()->id, [1000, 1001]);
+        $usersService->assignUserToGroups(User::find()->username('user2')->status(null)->one()->id, [1000]);
+        $usersService->assignUserToGroups(User::find()->username('user3')->status(null)->one()->id, [1001]);
+
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $this->make(Users::class, [
+                    'handle' => 'users',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => ['groupId' => $allowedGroupIds],
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source("{ entry { users($arguments) { id }}}", 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $plan = $conditionBuilder->extractQueryConditions()['with'][0];
+
+        $usernames = Craft::configure(User::find()->status(null), $plan->criteria)->orderBy('username')->select('username')->column();
+        self::assertSame($expectedUsernames, $usernames);
+    }
+
+    public static function userRelationFieldGroupArgumentsProvider(): array
+    {
+        return [
+            'users in a group' => ['group: "group1"', ['user1', 'user2']],
+            'users outside a group' => ['group: ["not", "group2"]', ['user2']],
+            'users in both groups' => ['group: ["and", "group1", "group2"]', ['user1']],
+            'users in another group' => ['group: "group3"', []],
+            'users in a nonexistent group' => ['group: "nonexistent"', []],
+            'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
+        ];
+    }
+
+    public static function relationFieldScopingArgumentsProvider(): array
+    {
+        return [
+            'assets in an allowed volume' => ['assets', 'volume: "testVolume1"', 'volumeId', [1000]],
+            'assets in another volume' => ['assets', 'volume: "testVolume4"', 'volumeId', null],
+            'assets outside another volume' => ['assets', 'volume: ["not", "testVolume4"]', 'volumeId', [1000]],
+            'assets outside the allowed volume' => ['assets', 'volume: ["not", "testVolume1"]', 'volumeId', null],
+            'assets in two volumes at once' => ['assets', 'volume: ["and", "testVolume1", "testVolume4"]', 'volumeId', null],
+            'entries in an allowed section' => ['entries', 'section: "test1"', 'sectionId', [1000]],
+            'entries in another section' => ['entries', 'section: "test2"', 'sectionId', null],
+            'entries of another type' => ['entries', 'type: "nonexistent"', 'typeId', null],
+        ];
+    }
+
+    public static function customFieldsNamedLikeAttributesProvider(): array
+    {
+        return [
+            'aliased custom field' => [
+                '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'aliased custom field in a nested interface fragment' => [
+                '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'drafts attribute in an interface fragment beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on EntryInterface { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field with an overridden handle' => [
+                '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
+                [],
+            ],
+            'aliased drafts attribute beside a custom field elsewhere' => [
+                '{ entry { revisions: drafts { id } }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'siteIds' => []])],
+            ],
+            'generated field' => [
+                '{ entry { blocks { ... on generated_Entry { drafts }}}}',
+                [],
+            ],
+            'drafts attribute beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on plain_Entry { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Schema-enforced criteria must take precedence over client-supplied arguments, so that aliases such as `section`
+     * or `volume` can’t replace the enforced `sectionId`/`volumeId` when the criteria are applied to the query.
+     *
+     * @param class-string<ElementInterface> $elementType
+     * @throws SyntaxError
+     */
+    #[DataProvider('enforcedCriteriaOrderProvider')]
+    public function testEnforcedCriteriaAreAppliedLast(string $query, string $elementType): void
     {
         $documentNode = Parser::parse(new Source($query, 'GraphQL'));
-        $resolveInfo = $this->_buildResolveInfo($documentNode, [], $returnType);
+        $resolveInfo = $this->_buildResolveInfo($documentNode, [], 'EntryInterface');
 
         $conditionBuilder = Craft::createObject([
             'class' => ElementQueryConditionBuilder::class,
@@ -152,45 +436,28 @@ class ExtractEagerLoadingParameterTest extends TestCase
 
         /** @var EagerLoadPlan $plan */
         $plan = $extractedConditions['with'][0];
-        self::assertSame($expectedCriteria, $plan->criteria);
-        self::assertSame($enforcedKeys, array_slice(array_keys($plan->criteria), -count($enforcedKeys)));
+
+        // Configure the query the way the eager-loader does. The aliases name sections, types, and volumes the schema
+        // doesn’t allow, so it must find nothing.
+        $elementQuery = Craft::configure($elementType::find(), $plan->criteria);
+        self::assertSame(['and', 1, 2], $elementQuery->id);
     }
 
-    public function enforcedCriteriaOrderProvider(): array
+    public static function enforcedCriteriaOrderProvider(): array
     {
         return [
-            // Allowed ID first, then a section handle that would otherwise overwrite `sectionId`
-            [
-                '{ entry { entryField (sectionId: [5], section: "private") { title }}}',
-                'EntryInterface',
-                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
-                ['sectionId', 'typeId'],
-            ],
+            // Allowed ID first, then a section handle that would otherwise replace `sectionId`
+            ['{ entry { entryField (sectionId: [5], section: "test2") { title }}}', Entry::class],
             // Same, with the entry type alias
-            [
-                '{ entry { entryField (typeId: [2], type: "other", sectionId: [5]) { title }}}',
-                'EntryInterface',
-                ['type' => 'other', 'sectionId' => [5], 'typeId' => [2]],
-                ['sectionId', 'typeId'],
-            ],
+            ['{ entry { entryField (typeId: [2], type: "other", sectionId: [5]) { title }}}', Entry::class],
             // Assets: allowed volume ID first, then a volume handle
-            [
-                '{ entry { assetField (volumeId: [5], volume: ["private"]) { filename }}}',
-                'EntryInterface',
-                ['volume' => ['private'], 'volumeId' => [5]],
-                ['volumeId'],
-            ],
-            // Existing behavior: the alias alone is still followed by the enforced ID
-            [
-                '{ entry { entryField (section: "private") { title }}}',
-                'EntryInterface',
-                ['section' => 'private', 'sectionId' => [5], 'typeId' => [2]],
-                ['sectionId', 'typeId'],
-            ],
+            ['{ entry { assetField (volumeId: [5], volume: ["testVolume4"]) { filename }}}', Asset::class],
+            // The alias alone
+            ['{ entry { entryField (section: "test2") { title }}}', Entry::class],
         ];
     }
 
-    public function eagerLoadingParameterExtractionProvider(): array
+    public static function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
 {
@@ -311,6 +578,23 @@ GQL;
             ],
         ];
 
+        $nestedDraftsResult = [
+            'with' => [
+                new EagerLoadPlan([
+                    'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
+                        new EagerLoadPlan([
+                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                        new EagerLoadPlan([
+                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                    ], 'siteIds' => [],
+                ]),
+            ],
+        ];
+
         return [
             [
                 '{ user { photo { id }}}',
@@ -411,6 +695,18 @@ GQL;
                     'with' => [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['orderBy' => 'desc'], 'siteIds' => []]), new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['type' => 'child', 'slug' => ['slugslug', 'slugger']], 'siteIds' => []])],
                 ],
                 '[EntryInterface]',
+            ],
+            [
+                '{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
+            ],
+            [
+                '{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
             ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],

@@ -226,12 +226,10 @@ class Sites extends Component
      */
     private function _groups(): MemoizableArray
     {
-        if (!isset($this->_groups)) {
-            $this->_groups = new MemoizableArray(
-                $this->_createGroupQuery()->all(),
-                fn(array $result) => new SiteGroup($result),
-            );
-        }
+        $this->_groups ??= new MemoizableArray(
+            $this->_createGroupQuery()->all(),
+            fn(array $result): SiteGroup => new SiteGroup($result),
+        );
 
         return $this->_groups;
     }
@@ -457,7 +455,7 @@ class Sites extends Component
      */
     public function getAllSiteIds(?bool $withDisabled = null): array
     {
-        return array_values(array_map(fn(Site $site) => $site->id, $this->_allSites($withDisabled)));
+        return array_values(array_map(fn(Site $site): ?int => $site->id, $this->_allSites($withDisabled)));
     }
 
     /**
@@ -500,8 +498,6 @@ class Sites extends Component
     }
 
     /**
-     * Sets the current site.
-     *
      * @param Site|string|int|null $site the current site, or its handle/ID, or null
      * @throws InvalidArgumentException if $site is invalid
      */
@@ -644,7 +640,7 @@ class Sites extends Component
     {
         $editableSiteIds = array_flip($this->getEditableSiteIds());
         return Collection::make($this->getSitesByGroupId($groupId, $withDisabled))
-            ->filter(fn(Site $site) => isset($editableSiteIds[$site->id]))
+            ->filter(fn(Site $site): bool => isset($editableSiteIds[$site->id]))
             ->values()
             ->all();
     }
@@ -706,8 +702,6 @@ class Sites extends Component
     }
 
     /**
-     * Saves a site.
-     *
      * @param Site $site The site to be saved
      * @param bool $runValidation Whether the site should be validated
      * @throws SiteNotFoundException if $site->id is invalid
@@ -871,8 +865,8 @@ class Sites extends Component
 
             // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume) => $volume->propagationMethod === PropagationMethod::Custom)
-                ->map(fn(Volume $volume) => $volume->id)
+                ->filter(fn(Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
+                ->map(fn(Volume $volume): ?int => $volume->id)
                 ->values()
                 ->all();
 
@@ -912,8 +906,6 @@ class Sites extends Component
     }
 
     /**
-     * Reorders sites.
-     *
      * @param int[] $siteIds The site IDs in their new order
      * @return bool Whether the sites were reordered successfully
      * @throws Throwable if reasons
@@ -967,8 +959,6 @@ class Sites extends Component
     }
 
     /**
-     * Deletes a site.
-     *
      * @param Site $site The site to be deleted
      * @param int|null $transferContentTo The site ID that should take over the deleted site’s contents
      * @return bool Whether the site was deleted successfully
@@ -1144,8 +1134,6 @@ class Sites extends Component
     }
 
     /**
-     * Handle a deleted Site.
-     *
      * @throws DbException
      * @throws Throwable
      * @throws NotSupportedException

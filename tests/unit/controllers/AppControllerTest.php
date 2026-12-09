@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\FieldInterface;
 use craft\controllers\AppController;
@@ -15,6 +16,7 @@ use craft\helpers\Session;
 use craft\models\EntryType;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryTypeFixture;
+use yii\caching\CacheInterface;
 use yii\web\BadRequestHttpException;
 
 /**
@@ -36,9 +38,7 @@ class AppControllerTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider processApiResponseHeadersDataProvider
-     */
+    #[DataProvider('processApiResponseHeadersDataProvider')]
     public function testProcessApiResponseHeaders(bool $admin, bool $expectAllowTrials): void
     {
         Craft::$app->getUser()->setIdentity(new User([
@@ -79,13 +79,11 @@ class AppControllerTest extends TestCase
             'icon' => $iconPath,
         ])['components'][EntryType::class][1000][0];
 
-        self::assertStringContainsString('Overridden Name', $html);
-        self::assertStringNotContainsString('<svg', $html);
+        self::assertStringContainsString('Overridden Name', (string) $html);
+        self::assertStringNotContainsString('<svg', (string) $html);
     }
 
-    /**
-     * @dataProvider renderComponentsInvalidTypeDataProvider
-     */
+    #[DataProvider('renderComponentsInvalidTypeDataProvider')]
     public function testRenderComponentsInvalidType(string $type): void
     {
         $this->expectException(BadRequestHttpException::class);
@@ -117,6 +115,9 @@ class AppControllerTest extends TestCase
         return $controller->actionRenderComponents()->data;
     }
 
+    /**
+     * @param array<string, string> $headers
+     */
     private function processApiResponseHeaders(array $headers): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -136,6 +137,7 @@ class AppControllerTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete($this->allowTrialsCacheKey());
         $cache->delete('licensedDomain');
     }

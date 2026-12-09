@@ -27,8 +27,6 @@ use yii\base\InvalidArgumentException;
  */
 class EventTagAdder extends BaseEventTagVisitor
 {
-    private View $view;
-
     /**
      * @var string|null As much of the <body> tag as we’ve found so far
      */
@@ -39,9 +37,8 @@ class EventTagAdder extends BaseEventTagVisitor
      */
     private ?int $_bodyAttrOffset = null;
 
-    public function __construct(View $view)
+    public function __construct(private View $view)
     {
-        $this->view = $view;
     }
 
     /**
@@ -56,7 +53,7 @@ class EventTagAdder extends BaseEventTagVisitor
 
         // If this is a text node and we're still adding event tags, process it
         if ($node instanceof TextNode && !static::foundAllEventTags()) {
-            $node = $this->_processTextNode($node, $env);
+            $node = $this->_processTextNode($node);
         }
 
         return $node;
@@ -94,7 +91,7 @@ class EventTagAdder extends BaseEventTagVisitor
      * Processes a text node.
      *
      */
-    private function _processTextNode(TextNode $node, Environment $env): Node
+    private function _processTextNode(TextNode $node): Node
     {
         $data = $node->getAttribute('data');
 

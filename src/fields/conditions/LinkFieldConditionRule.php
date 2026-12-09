@@ -55,7 +55,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
             /** @var Link $field */
             $field = $this->field();
             $linkTypeOptions = array_map(
-                fn(BaseLinkType $linkType) => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
+                fn(BaseLinkType $linkType): array => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
                 $field->getLinkTypes(),
             );
 
@@ -73,7 +73,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
     {
         if ($this->operator === self::OPERATOR_TYPE) {
             /** @phpstan-ignore-next-line */
-            $valueSql = array_map(fn(Link $field) => $field->getValueSql('type'), $this->fieldInstances());
+            $valueSql = array_map(fn(Link $field): ?string => $field->getValueSql('type'), $this->fieldInstances());
 
             $query->andWhere([
                 (new CoalesceColumnsExpression($valueSql))->getSql($query->params) => $this->linkType,

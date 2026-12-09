@@ -612,7 +612,7 @@ abstract class BaseField extends FieldLayoutElement
      * @see inputHtml()
      * @since 3.7.24
      */
-    protected function describedBy(ElementInterface $element = null, bool $static = false): ?string
+    protected function describedBy(?ElementInterface $element = null, bool $static = false): ?string
     {
         $ids = array_filter([
             (!$static && $this->errors($element)) ? $this->errorsId() : null,
@@ -757,7 +757,7 @@ abstract class BaseField extends FieldLayoutElement
      * @param bool $static Whether the form should be static (non-interactive)
      * @since 3.7.24
      */
-    protected function instructions(ElementInterface $element = null, bool $static = false): ?string
+    protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->instructions ? Craft::t('site', $this->instructions) : $this->defaultInstructions($element, $static);
     }
@@ -912,7 +912,7 @@ abstract class BaseField extends FieldLayoutElement
 
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id, $promptLabel, $attribute) => <<<JS
+        $view->registerJsWithVars(fn($id, $promptLabel, $attribute): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.ui.createCopyTextPrompt({

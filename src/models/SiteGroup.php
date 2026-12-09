@@ -116,7 +116,7 @@ class SiteGroup extends Model
      */
     public function getSiteIds(): array
     {
-        return array_map(fn(Site $site) => $site->id, $this->getSites());
+        return array_map(fn(Site $site): ?int => $site->id, $this->getSites());
     }
 
     /**

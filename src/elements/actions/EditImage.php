@@ -46,7 +46,7 @@ class EditImage extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

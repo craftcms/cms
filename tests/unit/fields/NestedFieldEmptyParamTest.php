@@ -11,6 +11,7 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\elements\Address;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Addresses;
@@ -113,7 +114,7 @@ class NestedFieldEmptyParamTest extends TestCase
             : new Entry(['fieldId' => $field->id, 'ownerId' => $filled->id, 'typeId' => $this->blockType->id, 'title' => 'Block']);
         $this->_saveElement($nested);
 
-        $query = fn() => Entry::find()->id([$filled->id, $empty->id]);
+        $query = fn(): EntryQuery => Entry::find()->id([$filled->id, $empty->id]);
 
         self::assertSame([$filled->id], $query()->$handle(':notempty:')->ids());
         self::assertSame([$filled->id], $query()->$handle([':notempty:'])->ids());

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\test\TestCase;
@@ -49,19 +50,17 @@ class ErrorHandlerTest extends TestCase
         $this->errorHandler->handleException($exception);
     }
 
-    /**
-     * @dataProvider exceptionTypeAndNameDataProvider
-     */
+    #[DataProvider('exceptionTypeAndNameDataProvider')]
     public function testGetExceptionName(Error $twigError, string $message): void
     {
         self::assertSame($message, $this->errorHandler->getExceptionName($twigError));
     }
 
     /**
-     * @dataProvider getTypeUrlDataProvider
      * @phpstan-param class-string $class
      * @throws ReflectionException
      */
+    #[DataProvider('getTypeUrlDataProvider')]
     public function testGetTypeUrl(?string $expected, string $class, ?string $method): void
     {
         self::assertSame($expected, $this->invokeMethod($this->errorHandler, 'getTypeUrl', [$class, $method]));
@@ -75,9 +74,7 @@ class ErrorHandlerTest extends TestCase
         self::assertTrue($this->errorHandler->handleError(0, 'Narrowing occurred during type inference. Please file a bug report', 'test.php', 10));
     }
 
-    /**
-     * @dataProvider isCoreFileDataProvider
-     */
+    #[DataProvider('isCoreFileDataProvider')]
     public function testIsCoreFile(bool $expected, string $file): void
     {
         self::assertSame($expected, $this->errorHandler->isCoreFile(Craft::getAlias($file)));

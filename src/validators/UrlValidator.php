@@ -36,9 +36,7 @@ class UrlValidator extends YiiUrlValidator
     public function __construct(array $config = [])
     {
         // Override the $pattern regex so that a TLD is not required, and the protocol may be relative.
-        if (!isset($config['pattern'])) {
-            $config['pattern'] = '/' . self::URL_PATTERN . '/i';
-        }
+        $config['pattern'] ??= '/' . self::URL_PATTERN . '/i';
 
         // Enable support for validating international domain names if the server supports IDNA ASCII strings
         if (!isset($config['enableIDN']) && App::supportsIdn()) {

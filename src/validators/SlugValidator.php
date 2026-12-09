@@ -48,9 +48,7 @@ class SlugValidator extends Validator
             $this->skipOnEmpty = false;
         }
 
-        if (!isset($this->limitAutoSlugsToAscii)) {
-            $this->limitAutoSlugsToAscii = Craft::$app->getConfig()->getGeneral()->limitAutoSlugsToAscii;
-        }
+        $this->limitAutoSlugsToAscii ??= Craft::$app->getConfig()->getGeneral()->limitAutoSlugsToAscii;
     }
 
     /**

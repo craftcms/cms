@@ -129,12 +129,11 @@ class MailSettings extends Model
     }
 
     /**
-     * Sets the site overrides.
-     *
      * @since 5.6.0
+     * @param mixed[][] $siteOverrides
      */
     public function setSiteOverrides(array $siteOverrides): void
     {
-        $this->siteOverrides = array_filter(array_map(fn(array $overrides) => array_filter($overrides), $siteOverrides));
+        $this->siteOverrides = array_filter(array_map(fn(array $overrides): array => array_filter($overrides), $siteOverrides));
     }
 }

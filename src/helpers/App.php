@@ -149,7 +149,7 @@ class App
 
     private static function parseNestedEnv(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m) => static::env($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m): mixed => static::env($m[1]), $value);
     }
 
     /**
@@ -540,8 +540,8 @@ class App
 
         // Return the highest version
         preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
-        $versions = array_map(fn(array $match) => $match[0], $matches);
-        usort($versions, fn($a, $b) => match (true) {
+        $versions = array_map(fn(array $match): string => $match[0], $matches);
+        usort($versions, fn($a, $b): int => match (true) {
             version_compare($a, $b, '<') => 1,
             version_compare($a, $b, '>') => -1,
             default => 0,
@@ -815,9 +815,7 @@ class App
     public static function silence(Closure|string $callable, ?int $mask = null): mixed
     {
         // loosely based on Composer\Util\Silencer
-        if (!isset($mask)) {
-            $mask = E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
-        }
+        $mask ??= E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
 
         $old = error_reporting();
         error_reporting($old & ~$mask);
@@ -950,7 +948,7 @@ class App
 
         $stat = @fstat($fd);
         // Check if formatted mode is S_IFCHR
-        return $stat ? 0020000 === ($stat['mode'] & 0170000) : false;
+        return $stat && 0020000 === ($stat['mode'] & 0170000);
     }
 
     // App component configs
@@ -1002,9 +1000,7 @@ class App
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
     {
-        if ($dbConfig === null) {
-            $dbConfig = Craft::$app->getConfig()->getDb();
-        }
+        $dbConfig ??= Craft::$app->getConfig()->getDb();
 
         $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : Connection::DRIVER_MYSQL;
 
@@ -1070,9 +1066,7 @@ class App
      */
     public static function mailerConfig(?MailSettings $settings = null): array
     {
-        if ($settings === null) {
-            $settings = static::mailSettings();
-        }
+        $settings ??= static::mailSettings();
 
         try {
             $adapter = MailerHelper::createTransportAdapter($settings->transportType, $settings->transportSettings);
@@ -1385,7 +1379,7 @@ class App
             $isCraft = $handle === 'craft';
             if ($isCraft) {
                 $name = 'Craft';
-                $editions = array_map(fn(CmsEdition $edition) => $edition->handle(), CmsEdition::cases());
+                $editions = array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
                 $currentEdition = Craft::$app->edition->handle();
                 $currentEditionName = Craft::$app->edition->name;
                 $licensedEdition = isset($licenseInfo['edition']) ? CmsEdition::fromHandle($licenseInfo['edition']) : CmsEdition::Solo;
@@ -1558,7 +1552,7 @@ class App
      */
     public static function licensingIssuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn($issue) => Json::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn(array $issue) => Json::encode($issue[2]), $issues);
         sort($resolveItems);
         return md5(implode('', $resolveItems));
     }

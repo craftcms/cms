@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\models\Site;
 use craft\services\Sites;
@@ -73,7 +74,7 @@ class RequestTest extends TestCase
         ]);
         $request = new Request();
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        self::assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -91,7 +92,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -105,7 +106,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -120,7 +121,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -135,7 +136,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        self::assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -146,7 +147,7 @@ class RequestTest extends TestCase
         ]);
         $request = new Request();
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -165,7 +166,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -179,7 +180,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -194,7 +195,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -209,14 +210,12 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -290,9 +289,7 @@ class RequestTest extends TestCase
         self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getUserIpDataProvider
-     */
+    #[DataProvider('getUserIpDataProvider')]
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
         // trustedHosts defaults to ['any'] in Craft
@@ -305,9 +302,14 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->request->getUserIP($filterOptions));
     }
 
-    /**
-     * @dataProvider getUserIpTrustedHostsDataProvider
-     */
+    #[DataProvider('getClientOsDataProvider')]
+    public function testGetClientOs(string $expected, string $userAgent): void
+    {
+        $this->request->getHeaders()->set('User-Agent', $userAgent);
+        self::assertSame($expected, $this->request->getClientOs());
+    }
+
+    #[DataProvider('getUserIpTrustedHostsDataProvider')]
     public function testGetUserIpTrustedHosts(string $expected, array $trustedHosts, string $headerName, string $headerValue): void
     {
         // The connection comes from 1.1.1.1 (see TestSetup)
@@ -315,15 +317,6 @@ class RequestTest extends TestCase
         $this->request->getHeaders()->set($headerName, $headerValue);
 
         self::assertSame($expected, $this->request->getUserIP());
-    }
-
-    /**
-     * @dataProvider getClientOsDataProvider
-     */
-    public function testGetClientOs(string $expected, string $userAgent): void
-    {
-        $this->request->getHeaders()->set('User-Agent', $userAgent);
-        self::assertSame($expected, $this->request->getClientOs());
     }
 
     /**
@@ -381,9 +374,9 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -407,7 +400,7 @@ class RequestTest extends TestCase
         self::assertFalse($this->request->getHeaders()->has('X-Craft-Preview-Token'));
 
         $this->request->setQueryParams(['x-craft-preview' => 'foobar']);
-        self::assertEquals('foobar', $this->request->getPreviewParam());
+        self::assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
         self::assertNull($this->request->getPreviewParam());
@@ -440,9 +433,7 @@ class RequestTest extends TestCase
         self::assertNull($this->request->getToken());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [
@@ -620,7 +611,7 @@ class RequestTest extends TestCase
     /**
      *
      */
-    private function _setMockUser()
+    private function _setMockUser(): void
     {
         Craft::$app->getUser()->setIdentity(
             Craft::$app->getUsers()->getUserById(1)

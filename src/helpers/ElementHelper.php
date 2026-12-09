@@ -110,8 +110,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param string|null $language The slug’s langauge
      * @since 3.5.0
      */
@@ -364,8 +362,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn($site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
+        $propagatedSiteIds = array_map(fn(array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_intersect($propagatedSiteIds, Craft::$app->getSites()->getEditableSiteIds());
@@ -374,7 +372,7 @@ class ElementHelper
         if (!$element->enabled || !$element->id) {
             // If the element isn't saved yet, assume other sites will share its current status
             $defaultStatus = !$element->id && $element->enabled && $element->getEnabledForSite();
-            return array_combine($propagatedSiteIds, array_map(fn() => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn(): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         $siteStatusesQuery = $element::find()
@@ -388,7 +386,7 @@ class ElementHelper
             ->asArray()
             ->select(['elements_sites.siteId', 'elements_sites.enabled']);
 
-        return array_map(fn($enabled) => (bool)$enabled, $siteStatusesQuery->pairs());
+        return array_map(fn($enabled): bool => (bool)$enabled, $siteStatusesQuery->pairs());
     }
 
     /**
@@ -714,9 +712,7 @@ class ElementHelper
             }
 
             // Prepare for searching nested sources
-            if ($rootSource === null) {
-                $rootSource = $source;
-            }
+            $rootSource ??= $source;
             $sources = $source['nested'] ?? [];
         }
 
@@ -1097,7 +1093,7 @@ class ElementHelper
         // (don't just exclude derivative elements though! see https://github.com/craftcms/cms/issues/16626)
         $canonicalElements = array_filter(
             $elements,
-            fn(ElementInterface $element) => !$element->getIsDraft() && !$element->getIsRevision(),
+            fn(ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
         if (empty($canonicalElements)) {
@@ -1132,7 +1128,7 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn($site) => $site['propagate']);
+        $propSites = array_filter($supportedSites, fn(array $site): mixed => $site['propagate']);
         if (count($propSites) <= 1) {
             return false;
         }
@@ -1142,8 +1138,8 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn($site) => $site['siteId'], $propSites),
-            fn(int $siteId) => $siteId !== $element->siteId,
+            array_map(fn(array $site) => $site['siteId'], $propSites),
+            fn(int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return (new Query())
@@ -1169,6 +1165,7 @@ class ElementHelper
      * Removes values from a posted element query criteria, which would typically not be user-editable.
      *
      * @since 5.9.9
+     * @param array<string, mixed> $criteria
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
@@ -1213,7 +1210,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn(FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn(FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field

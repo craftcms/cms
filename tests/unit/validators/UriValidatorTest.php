@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UriValidator;
@@ -24,11 +25,8 @@ class UriValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @dataProvider validateValueDataProvider
-     * @param string|null $pattern
-     */
-    public function testValidateValue(bool $mustValidate, mixed $input, string $pattern = null): void
+    #[DataProvider('validateValueDataProvider')]
+    public function testValidateValue(bool $mustValidate, mixed $input, ?string $pattern = null): void
     {
         if ($pattern) {
             $this->uriValidator->pattern = $pattern;

@@ -262,8 +262,6 @@ class ImageTransforms
     }
 
     /**
-     * Parses a transform string.
-     *
      * @since 4.4.0
      */
     public static function parseTransformString(string $str): array

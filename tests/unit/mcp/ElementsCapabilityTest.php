@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\Entry;
@@ -86,14 +87,14 @@ class ElementsCapabilityTest extends TestCase
     {
         $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testSearchRejectsExpressionOrderBy(): void
     {
         $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testApplyKeepsEagerLoadingHandleList(): void
@@ -107,9 +108,8 @@ class ElementsCapabilityTest extends TestCase
 
     /**
      * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
-     *
-     * @dataProvider unsafeWithProvider
      */
+    #[DataProvider('unsafeWithProvider')]
     public function testApplyDropsUnsafeEagerLoading(mixed $with): void
     {
         $query = Entry::find();
@@ -197,7 +197,7 @@ class ElementsCapabilityTest extends TestCase
         [$a, $b] = array_column($owner['nemMatrix'], 'id');
         $ownerId = $owner['id'];
         $texts = fn(int $ownerId, string $field): array => array_map(
-            fn(Entry $entry) => $entry->getFieldValue('nemText'),
+            fn(Entry $entry): mixed => $entry->getFieldValue('nemText'),
             Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
         );
         [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();
@@ -236,7 +236,7 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
         self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
 
-        self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
+        self::assertStringContainsString('into itself', (string) $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
     }
 
     public function testMovesNestedEntriesInTheGivenSite(): void
@@ -313,8 +313,8 @@ class ElementsCapabilityTest extends TestCase
 
         foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@crafttest.com']] as $attributes) {
             $result = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes], write: true, error: true);
-            self::assertStringContainsString(array_key_first($attributes), $result['error']);
-            self::assertStringContainsString('restricted user attributes', $result['error']);
+            self::assertStringContainsString(array_key_first($attributes), (string) $result['error']);
+            self::assertStringContainsString('restricted user attributes', (string) $result['error']);
         }
 
         $result = $this->call('elements_create', ['type' => 'users', 'attributes' => [
@@ -322,7 +322,7 @@ class ElementsCapabilityTest extends TestCase
             'username' => 'mcp-admin',
             'admin' => true,
         ]], write: true, error: true);
-        self::assertStringContainsString('admin', $result['error']);
+        self::assertStringContainsString('admin', (string) $result['error']);
         self::assertNull(User::find()->username('mcp-admin')->status(null)->one());
 
         $saved = User::find()->id($target->id)->status(null)->addSelect(['users.password'])->one();
@@ -363,9 +363,9 @@ class ElementsCapabilityTest extends TestCase
         };
 
         $result = $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], write: true, error: true);
-        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
         $result = $this->call('user_permissions_user_update', ['add' => $permissions, 'userId' => $target->id], write: true, error: true);
-        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
         self::assertFalse($has('administrateUsers'));
         self::assertFalse($has('accessCp'));
 
@@ -379,7 +379,7 @@ class ElementsCapabilityTest extends TestCase
         // An admin target has every permission, but that doesn't let a client without full access grant new ones
         Db::update(Table::USERS, ['admin' => true], ['id' => $target->id]);
         $result = $this->call('user_permissions_user_update', ['add' => ['administrateUsers'], 'userId' => $target->id], write: true, error: true);
-        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
         Db::update(Table::USERS, ['admin' => false], ['id' => $target->id]);
         self::assertFalse($has('administrateUsers'));
     }
@@ -394,7 +394,7 @@ class ElementsCapabilityTest extends TestCase
 
         // The user has accessCp through its group, but a client without full access can't make it a direct grant
         $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp'], 'userId' => $target->id], write: true, error: true);
-        self::assertStringContainsString('requires full access', $result['error']);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
         self::assertSame([], $this->call('user_permissions_user_get', ['userId' => $target->id])['directPermissions']);
     }
 

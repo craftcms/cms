@@ -113,7 +113,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $this->section->enableVersioning = false;
         $this->section->propagationMethod = PropagationMethod::All;
         $this->section->setEntryTypes([$this->ownerEntryType]);
-        $this->section->setSiteSettings(array_map(fn($site) => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn($site): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $site->id,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -262,10 +262,10 @@ class ElementSaveOptimizationsTest extends TestCase
         $nested = $this->_nestedEntries($owner)[0];
         $nested->setFieldValue('optimizationText', 'First (edited)');
 
-        $statements = $this->_recordStatements(fn() => $this->elements->saveElement($nested));
+        $statements = $this->_recordStatements(fn(): bool => $this->elements->saveElement($nested));
         $ownershipStatements = array_values(array_filter(
             $statements,
-            fn(string $sql) => str_contains($sql, Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS_OWNERS)) &&
+            fn(string $sql): bool => str_contains($sql, Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS_OWNERS)) &&
                 preg_match('/^\s*(INSERT|DELETE|UPDATE)\b/i', $sql),
         ));
 
@@ -467,8 +467,11 @@ class ElementSaveOptimizationsTest extends TestCase
         Craft::$app->getSearch()->indexElementAttributes($owner, ['optimizationText']);
 
         $rows = $this->_searchIndexRows($owner->id, $siteId);
+        $this->assertArrayHasKey($textKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' new text ', $rows[$textKey]);
+        $this->assertArrayHasKey('title', $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' delta owner ', $rows['title']);
+        $this->assertArrayHasKey($matrixKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame($originalMatrixKeywords, $rows[$matrixKey]);
     }
 
@@ -547,7 +550,7 @@ class ElementSaveOptimizationsTest extends TestCase
      */
     private function _texts(array $entries): array
     {
-        return array_map(fn(Entry $entry) => $entry->getFieldValue('optimizationText'), $entries);
+        return array_map(fn(Entry $entry): mixed => $entry->getFieldValue('optimizationText'), $entries);
     }
 
     /**
@@ -562,7 +565,7 @@ class ElementSaveOptimizationsTest extends TestCase
             ->orderBy(['sortOrder' => SORT_ASC])
             ->all();
 
-        return array_map(fn(array $row) => [(int)$row['elementId'], (int)$row['sortOrder']], $rows);
+        return array_map(fn(array $row): array => [(int)$row['elementId'], (int)$row['sortOrder']], $rows);
     }
 
     /**
@@ -619,7 +622,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $table = Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS);
         return array_values(array_filter(
             $statements,
-            fn(string $sql) => (bool)preg_match(sprintf('/^\s*SELECT\s+[`"]type[`"]\s+FROM\s+[`"]%s[`"]/i', preg_quote($table, '/')), $sql),
+            fn(string $sql): bool => (bool)preg_match(sprintf('/^\s*SELECT\s+[`"]type[`"]\s+FROM\s+[`"]%s[`"]/i', preg_quote($table, '/')), $sql),
         ));
     }
 
@@ -634,7 +637,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             ...$leadingElements,
-            ...array_map(fn($field) => new CustomField($field), $fields),
+            ...array_map(fn(\craft\base\FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

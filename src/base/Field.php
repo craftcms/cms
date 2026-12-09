@@ -348,11 +348,11 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      * @param string|null $key The data key to fetch, if this field stores multiple values
      * @since 5.0.0
      */
-    protected static function valueSql(array $instances, string $key = null): ?string
+    protected static function valueSql(array $instances, ?string $key = null): ?string
     {
         $valuesSql = array_filter(
-            array_map(fn(self $field) => $field->getValueSql($key), $instances),
-            fn(?string $valueSql) => $valueSql !== null,
+            array_map(fn(self $field): ?string => $field->getValueSql($key), $instances),
+            fn(?string $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -567,7 +567,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {
@@ -772,7 +772,7 @@ JS, [
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         // Just return the input HTML with disabled inputs by default
-        return Html::disableInputs(fn() => $this->getInputHtml($value, $element));
+        return Html::disableInputs(fn(): string => $this->getInputHtml($value, $element));
     }
 
     /**
@@ -1104,6 +1104,9 @@ JS, [
                 [$precision, $scale] = Db::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->getIsMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 

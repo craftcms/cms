@@ -12,7 +12,7 @@ class ToolSchemaTest extends TestCase
     {
         $names = array_keys((new Discoverer())->discover(dirname(__DIR__, 3) . '/src', ['mcp'])->getTools());
         $this->assertNotEmpty($names);
-        $this->assertSame([], array_values(array_filter($names, fn(string $name) => !preg_match('/^[a-z0-9_]{1,64}$/', $name))));
+        $this->assertSame([], array_values(array_filter($names, fn(string $name): bool => !preg_match('/^[a-z0-9_]{1,64}$/', $name))));
     }
 
     public function testEveryArrayInCoreToolInputSchemasDeclaresItems(): void
@@ -29,6 +29,9 @@ class ToolSchemaTest extends TestCase
         $this->assertSame([], $missing);
     }
 
+    /**
+     * @param string[] $missing
+     */
     private function collectArraysWithoutItems(array $schema, string $path, array &$missing): void
     {
         $type = $schema['type'] ?? null;

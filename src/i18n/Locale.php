@@ -365,9 +365,6 @@ class Locale extends BaseObject
      *
      * If a custom display name has been set via [[setDisplayName()]],
      * that will be returned regardless of `$inLocale`.
-     *
-     * @param string|null $inLocale
-     * @return string
      */
     #[AllowedInSandbox]
     public function getDisplayName(?string $inLocale = null): string
@@ -377,9 +374,7 @@ class Locale extends BaseObject
         }
 
         // If no target locale is specified, default to this locale
-        if ($inLocale === null) {
-            $inLocale = $this->id;
-        }
+        $inLocale ??= $this->id;
 
         return \Locale::getDisplayName($this->id, $inLocale);
     }
@@ -507,9 +502,7 @@ class Locale extends BaseObject
      */
     public function getMonthName(int $month, ?string $length = null, bool $standAlone = true): string
     {
-        if ($length === null) {
-            $length = self::LENGTH_FULL;
-        }
+        $length ??= self::LENGTH_FULL;
 
         $formatter = new IntlDateFormatter($this->aliasOf ?? $this->id, IntlDateFormatter::NONE, IntlDateFormatter::NONE);
 
@@ -557,9 +550,7 @@ class Locale extends BaseObject
      */
     public function getWeekDayName(int $day, ?string $length = null, bool $standAlone = true): string
     {
-        if ($length === null) {
-            $length = self::LENGTH_FULL;
-        }
+        $length ??= self::LENGTH_FULL;
 
         $formatter = new IntlDateFormatter($this->aliasOf ?? $this->id, IntlDateFormatter::NONE, IntlDateFormatter::NONE);
 

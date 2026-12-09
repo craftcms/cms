@@ -19,9 +19,6 @@ use FunctionalTester;
  */
 class TemplateRouteVariablesCest
 {
-    /**
-     * @param FunctionalTester $I
-     */
     public function testSiteTemplatePathStillRenders(FunctionalTester $I)
     {
         $I->amOnPage('/route-variables');
@@ -29,9 +26,6 @@ class TemplateRouteVariablesCest
         $I->seeInSource('name=unset|');
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testQueryStringCannotSetSiteTemplateVariables(FunctionalTester $I)
     {
         $I->amOnPage('/route-variables?' . http_build_query([
@@ -46,9 +40,6 @@ class TemplateRouteVariablesCest
         $I->dontSeeInSource('https://injected.test/');
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testQueryStringCannotSetCpTemplateVariables(FunctionalTester $I)
     {
         $I->amLoggedInAs(User::find()->admin()->one());

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\base\Field;
 use craft\fields\Checkboxes;
 use craft\fields\Dropdown;
@@ -14,6 +15,7 @@ use craft\fields\Matrix as MatrixField;
 use craft\fields\MultiSelect;
 use craft\fields\RadioButtons;
 use craft\gql\GqlEntityRegistry;
+use craft\gql\types\input\Addresses;
 use craft\gql\types\input\File;
 use craft\gql\types\input\Matrix;
 use craft\test\TestCase;
@@ -30,9 +32,8 @@ class InputTypeTest extends TestCase
 
     /**
      * Test allowed multiple options for field types.
-     *
-     * @dataProvider multipleOptionsDataProvider
      */
+    #[DataProvider('multipleOptionsDataProvider')]
     public function testMultipleOptions(Field $field, bool $isMulti): void
     {
         $type = $field->getContentGqlMutationArgumentType();
@@ -69,11 +70,21 @@ class InputTypeTest extends TestCase
         self::assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
     }
 
+    public function testAddressesInputValueNormalization(): void
+    {
+        $normalized = Addresses::normalizeValue([
+            ['countryCode' => 'BE', 'addressLine3' => 'Building C', 'myField' => 'value'],
+        ]);
+
+        self::assertSame('BE', $normalized['new:1']['countryCode']);
+        self::assertSame('Building C', $normalized['new:1']['addressLine3']);
+        self::assertSame(['myField' => 'value'], $normalized['new:1']['fields']);
+    }
+
     /**
      * Test Matrix input type normalizing values
-     *
-     * @dataProvider matrixInputValueNormalizerDataProvider
      */
+    #[DataProvider('matrixInputValueNormalizerDataProvider')]
     public function testMatrixInputValueNormalization(array $input, array $normalized): void
     {
         self::assertEquals($normalized, Matrix::normalizeValue($input));

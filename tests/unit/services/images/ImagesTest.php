@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services\images;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\FileHelper;
@@ -33,9 +34,7 @@ class ImagesTest extends TestCase
 
     protected string $sandboxPath;
 
-    /**
-     * @dataProvider checkMemoryForImageDataProvider
-     */
+    #[DataProvider('checkMemoryForImageDataProvider')]
     public function testCheckMemoryForImage(bool $expected, string $filePath): void
     {
         self::assertSame($expected, $this->images->checkMemoryForImage($this->path . $filePath));
@@ -164,7 +163,7 @@ class ImagesTest extends TestCase
         for ($y = 0; $y < $height; $y++) {
             $pixels .= "\0" . pack('n', $y * 65);
         }
-        $chunk = fn(string $type, string $data) => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $chunk = fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
         file_put_contents($path, "\x89PNG\r\n\x1a\n" .
             $chunk('IHDR', pack('NNCCCCC', 1, $height, 16, 0, 0, 0, 0)) .
             $chunk('IDAT', gzcompress($pixels)) .
@@ -177,7 +176,7 @@ class ImagesTest extends TestCase
         $cleaned = new Imagick($path);
 
         $pngInfo = ImageHelper::pngImageInfo($path);
-        $levels = fn(Imagick $image) => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
+        $levels = fn(Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
 
         self::assertSame(16, $pngInfo['bit-depth']);
         self::assertContains($pngInfo['color'], [0, 4]);
@@ -276,7 +275,7 @@ class ImagesTest extends TestCase
     /**
      *
      */
-    private function _skipIfNoImagick()
+    private function _skipIfNoImagick(): void
     {
         if (!($this->images->getIsImagick())) {
             $this->markTestSkipped('Need Imagick to test this function.');
@@ -286,7 +285,7 @@ class ImagesTest extends TestCase
     /**
      *
      */
-    private function _skipIfNoExif()
+    private function _skipIfNoExif(): void
     {
         if (!extension_loaded('exif')) {
             $this->markTestSkipped('Need ext-exif to test this function.');

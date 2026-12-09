@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\config\GeneralConfig;
 use craft\elements\Entry;
 use craft\helpers\DateTimeHelper;
@@ -23,9 +24,7 @@ use DateTime;
  */
 class TypecastHelperTest extends TestCase
 {
-    /**
-     * @dataProvider scalarPropertiesDataProvider
-     */
+    #[DataProvider('scalarPropertiesDataProvider')]
     public function testScalarProperties(string $class, string $property, mixed $expected, mixed $value): void
     {
         $config = [

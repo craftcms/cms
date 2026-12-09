@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use craft\fields\Number;
 use craft\test\TestCase;
 
@@ -18,9 +19,7 @@ use craft\test\TestCase;
  */
 class NumberTest extends TestCase
 {
-    /**
-     * @dataProvider previewPlaceholderHtmlDataProvider
-     */
+    #[DataProvider('previewPlaceholderHtmlDataProvider')]
     public function testPreviewPlaceholderHtml(array $config): void
     {
         $field = new Number($config + ['previewFormat' => Number::FORMAT_NONE]);

@@ -284,10 +284,7 @@ class Money extends Field implements
         return new MoneyLibrary($value, new Currency($this->currency));
     }
 
-    /**
-     * @param ElementInterface|null $element
-     */
-    public function serializeValue(mixed $value, ElementInterface $element = null): ?string
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
         if (!$value) {
             return null;

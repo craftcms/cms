@@ -24,9 +24,9 @@ class EntryRelation extends InputObjectType
     {
         $typeName = 'EntryRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => [
+            'fields' => fn(): array => [
                 ...EntryArguments::getArguments(),
                 ...EntryArguments::getContentArguments(),
                 ...RelationCriteria::getArguments(),

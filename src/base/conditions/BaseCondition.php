@@ -83,13 +83,9 @@ abstract class BaseCondition extends Component implements ConditionInterface
     {
         parent::init();
 
-        if (!isset($this->id)) {
-            $this->id = 'condition' . mt_rand();
-        }
+        $this->id ??= 'condition' . mt_rand();
 
-        if (!isset($this->addRuleLabel)) {
-            $this->addRuleLabel = Craft::t('app', 'Add a rule');
-        }
+        $this->addRuleLabel ??= Craft::t('app', 'Add a rule');
 
         if (!isset($this->_conditionRules)) {
             $this->setConditionRules([]);
@@ -130,8 +126,8 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
             $this->_selectableConditionRules = Collection::make($rules)
                 ->keyBy(fn($type) => is_string($type) ? $type : Json::encode($type))
-                ->map(fn($type) => $this->createConditionRule($type))
-                ->filter(fn(ConditionRuleInterface $rule) => $this->isConditionRuleSelectable($rule))
+                ->map(fn($type): ConditionRuleInterface => $this->createConditionRule($type))
+                ->filter(fn(ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
                 ->all();
         }
 
@@ -251,7 +247,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn($id): string => <<<JS
 Craft.initUiElements('#' + $id);
 JS, [$view->namespaceInputId($this->id)]);
 
@@ -295,7 +291,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 ],
             ]);
 
-            $html .= Html::hiddenInput('class', $this::class);
+            $html .= Html::hiddenInput('class', static::class);
             $html .= Html::hiddenInput('config', Json::encode($this->getBuilderConfig()));
 
             foreach ($this->getConditionRules() as $rule) {
@@ -428,7 +424,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 }
             } else {
                 $view->registerJsWithVars(
-                    fn($containerSelector) => <<<JS
+                    fn($containerSelector): string => <<<JS
 htmx.process(htmx.find($containerSelector));
 htmx.trigger(htmx.find($containerSelector), 'htmx:load');
 JS,
@@ -541,7 +537,7 @@ JS,
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -601,7 +597,7 @@ JS,
     public function getConfig(): array
     {
         return array_merge($this->config(), [
-            'class' => $this::class,
+            'class' => static::class,
             'conditionRules' => $this->_conditionRules
                 ->map(function(ConditionRuleInterface $rule) {
                     try {
@@ -611,7 +607,7 @@ JS,
                         return null;
                     }
                 })
-                ->filter(fn(?array $config) => $config !== null)
+                ->filter(fn(?array $config): bool => $config !== null)
                 ->values()
                 ->all(),
         ]);

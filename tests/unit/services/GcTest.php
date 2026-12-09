@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -107,9 +108,7 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider gcDataProvider
-     */
+    #[DataProvider('gcDataProvider')]
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
         $this->gc->run(true);
@@ -156,7 +155,7 @@ class GcTest extends TestCase
     public function testRunDeletesStaleOAuthData(): void
     {
         $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
-        $date = fn(string $time) => Db::prepareDateForDb(new DateTime($time));
+        $date = fn(string $time): ?string => Db::prepareDateForDb(new DateTime($time));
 
         // id => [provider, revoked, created, last authorized]
         $clients = [
@@ -230,7 +229,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids) => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn(string $table, array $ids): array => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(
@@ -239,7 +238,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id) => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
@@ -376,8 +375,9 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
+     * @param string[] $notAllowedTitles
      */
-    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
+    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
         $totalEntries = Entry::find()->trashed()->count();
         $this->gc->run(true);
@@ -401,7 +401,7 @@ class GcTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _createExpiringPendingUsers()
+    private function _createExpiringPendingUsers(): void
     {
         $date = (new DateTime('now', new DateTimeZone('UTC')))->sub(new DateInterval('P3D'))->format('Y-m-d H:i:s');
 

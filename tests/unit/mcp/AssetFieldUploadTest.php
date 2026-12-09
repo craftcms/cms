@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\conditions\assets\AssetCondition;
@@ -142,7 +143,7 @@ class AssetFieldUploadTest extends TestCase
             $site->setBaseUrl('/');
             $result = $this->callTool('assets_upload_url', []);
             self::assertTrue($result['isError'] ?? false, json_encode($result));
-            self::assertStringContainsString('absolute base URL', $result['content'][0]['text']);
+            self::assertStringContainsString('absolute base URL', (string) $result['content'][0]['text']);
 
             $site->setBaseUrl('https://example.test/craft/');
             $upload = $this->callTool('assets_upload_url', []);
@@ -227,7 +228,7 @@ class AssetFieldUploadTest extends TestCase
         }
     }
 
-    /** @dataProvider restrictedPaths */
+    #[DataProvider('restrictedPaths')]
     public function testRejectsPathsWhereVolumesCannotLive(string $path): void
     {
         $path = Craft::getAlias($path);

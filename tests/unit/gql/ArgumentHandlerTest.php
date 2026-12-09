@@ -7,9 +7,11 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
+use craft\elements\db\ElementRelationParamParser;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\Tag;
@@ -28,20 +30,31 @@ use craft\models\GqlSchema;
 use craft\services\Elements;
 use craft\services\Gql;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use Exception;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use yii\base\Event;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 class ArgumentHandlerTest extends TestCase
 {
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
+
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider integrationTestDataProvider
      * @throws Exception
      */
+    #[DataProvider('integrationTestDataProvider')]
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
     {
         $gql = Craft::$app->getGql();
@@ -57,7 +70,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo) {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -92,9 +105,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
-     * @dataProvider relationArgumentHandlerProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
     {
         $argumentManager = new ArgumentManager();
@@ -116,7 +129,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
@@ -134,6 +147,35 @@ class ArgumentHandlerTest extends TestCase
             ['element' => [4]],
             ['element' => [5], 'field' => ['fieldC']],
         ], $arguments['relatedTo']);
+    }
+
+    /**
+     * Test whether `relatedViaSite` narrows relation criteria to the given sites.
+     */
+    public function testRelatedViaSite(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[4]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $relatedTo = fn(array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
+            $argumentManager->prepareArguments([
+                'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
+            ])['relatedTo'],
+        );
+
+        $sitesService = Craft::$app->getSites();
+        $expectedSiteIds = [
+            $sitesService->getSiteByHandle('testSite3')->id,
+            $sitesService->getSiteByHandle('testSite1')->id,
+        ];
+
+        self::assertSame($expectedSiteIds, $relatedTo(['testSite3', 'testSite1'])[1]['sourceSite']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid site: nope');
+        $relatedTo(['nope']);
     }
 
     public function relationArgumentHandlerProvider(): array
@@ -252,8 +294,8 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
      *
-     * @dataProvider unsafeRelationOrderByProvider
      */
+    #[DataProvider('unsafeRelationOrderByProvider')]
     public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void
     {
         $query = $this->_mockRelationQuery();
@@ -281,7 +323,7 @@ class ArgumentHandlerTest extends TestCase
 
     private function _mockRelationQuery(): EntryQuery
     {
-        $query = $this->make(EntryQuery::class, ['ids' => fn() => []]);
+        $query = $this->make(EntryQuery::class, ['ids' => fn(): array => []]);
         Craft::$app->set('elements', $this->make(Elements::class, [
             'createElementQuery' => $query,
         ]));

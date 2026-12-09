@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\search;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ArrayHelper;
 use craft\search\SearchQuery;
 use craft\search\SearchQueryTerm;
@@ -44,9 +45,7 @@ class SearchQueryTest extends TestCase
 
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
-        if (!isset($config['term'])) {
-            $config['term'] = $term;
-        }
+        $config['term'] ??= $term;
 
         return new SearchQueryTerm($config);
     }
@@ -137,11 +136,8 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects($searchDefaults, $tokens);
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param int|null $sizeOfArray
-     */
-    public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
@@ -158,11 +154,8 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param array|null $configOptions
-     */
-    public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
         foreach ((new SearchQuery($query))->getTokens() as $index => $token) {

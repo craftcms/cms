@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\HandleValidator;
@@ -42,9 +43,7 @@ class HandleValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider handleValidationDataProvider
-     */
+    #[DataProvider('handleValidationDataProvider')]
     public function testHandleValidation(bool $mustValidate, string $input): void
     {
         $this->model->exampleParam = $input;

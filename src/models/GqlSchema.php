@@ -102,7 +102,7 @@ class GqlSchema extends Model
         if (!empty($this->_cachedPairs)) {
             return $this->_cachedPairs;
         }
-        foreach ((array)$this->scope as $permission) {
+        foreach ($this->scope as $permission) {
             if (preg_match('/:([\w-]+)$/', $permission, $matches)) {
                 $action = $matches[1];
                 $permission = StringHelper::removeRight($permission, ':' . $action);
@@ -137,7 +137,7 @@ class GqlSchema extends Model
     {
         $config = [
             'name' => $this->name,
-            'isPublic' => (bool)$this->isPublic,
+            'isPublic' => $this->isPublic,
         ];
 
         if ($this->scope) {

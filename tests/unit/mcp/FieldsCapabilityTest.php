@@ -132,7 +132,7 @@ class FieldsCapabilityTest extends TestCase
         $news = $this->createSection('mcpNews');
         $sections = [$news];
         $fieldsService = Craft::$app->getFields();
-        $entries = fn(array $sources, string $handle = 'mcpRelated') => [
+        $entries = fn(array $sources, string $handle = 'mcpRelated'): array => [
             'type' => 'fields',
             'attributes' => ['type' => Entries::class, 'name' => $handle, 'handle' => $handle, 'settings' => ['sources' => $sources]],
         ];
@@ -206,7 +206,7 @@ class FieldsCapabilityTest extends TestCase
     private function assertToolError(array $result, string $message): void
     {
         self::assertTrue($result['isError'] ?? false, json_encode($result));
-        self::assertStringContainsString($message, $result['content'][0]['text']);
+        self::assertStringContainsString($message, (string) $result['content'][0]['text']);
     }
 
     private function callTool(string $name, array $arguments): array

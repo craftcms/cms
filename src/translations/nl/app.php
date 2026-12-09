@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Kopieer de URL',
     'Copy the activation URL' => 'De activerings-URL kopiëren',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopieer de imitatie-URL en open deze in een nieuw venster.',
+    'Copy the password reset URL' => 'De URL voor het herstellen van het wachtwoord kopiëren',
     'Copy the reference tag' => 'De referentietag kopiëren',
     'Copy this token now. You won’t be able to see it again.' => 'Kopieer dit token nu. U kunt het later niet meer bekijken.',
     'Copy to clipboard' => 'Kopiëren naar klembord',

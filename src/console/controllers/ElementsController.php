@@ -131,7 +131,7 @@ class ElementsController extends Controller
             $singleSections = Craft::$app->getEntries()->getSectionsByType(Section::TYPE_SINGLE);
             if (!empty($singleSections)) {
                 $singleEntryIds = Entry::find()
-                    ->sectionId(array_map(fn(Section $section) => $section->id, $singleSections))
+                    ->sectionId(array_map(fn(Section $section): ?int => $section->id, $singleSections))
                     ->status(null)
                     ->site('*')
                     ->unique()

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
@@ -29,11 +30,8 @@ class PasswordValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @dataProvider passwordValidationDataProvider
-     * @param string|null $currentPass
-     */
-    public function testValidation(string $inputValue, bool $mustValidate, string $currentPass = null): void
+    #[DataProvider('passwordValidationDataProvider')]
+    public function testValidation(string $inputValue, bool $mustValidate, ?string $currentPass = null): void
     {
         $this->model->exampleParam = $inputValue;
 
@@ -50,9 +48,7 @@ class PasswordValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider customConfigDataProvider
-     */
+    #[DataProvider('customConfigDataProvider')]
     public function testCustomConfig(mixed $input, bool $mustValidate, int $min, int $max): void
     {
         $passVal = new UserPasswordValidator(['min' => $min, 'max' => $max]);
@@ -66,9 +62,7 @@ class PasswordValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider forceDiffValidationDataProvider
-     */
+    #[DataProvider('forceDiffValidationDataProvider')]
     public function testForceDiffValidation(bool $mustValidate, string $input, string $currentPassword): void
     {
         $this->passwordValidator->forceDifferent = true;

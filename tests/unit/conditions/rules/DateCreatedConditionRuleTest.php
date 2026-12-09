@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\conditions\rules;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\elements\conditions\DateCreatedConditionRule;
@@ -27,9 +28,7 @@ use DateTimeZone;
  */
 class DateCreatedConditionRuleTest extends TestCase
 {
-    /**
-     * @dataProvider setAttributesDataProvider
-     */
+    #[DataProvider('setAttributesDataProvider')]
     public function testSetAttributes(array $config, ?array $expected = null): void
     {
         $expected ??= $config;
@@ -56,9 +55,7 @@ class DateCreatedConditionRuleTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider queryParamValueDataProvider
-     */
+    #[DataProvider('queryParamValueDataProvider')]
     public function testQueryParamValue(array $config, array $expected): void
     {
         /** @var DateCreatedConditionRule $rule */
@@ -100,86 +97,86 @@ class DateCreatedConditionRuleTest extends TestCase
             'today' => [
                 ['rangeType' => DateRange::TYPE_TODAY],
                 [
-                    fn() => DateTimeHelper::today(),
-                    fn() => DateTimeHelper::tomorrow(),
+                    fn(): DateTime => DateTimeHelper::today(),
+                    fn(): DateTime => DateTimeHelper::tomorrow(),
                 ],
             ],
             'thisMonth' => [
                 ['rangeType' => DateRange::TYPE_THIS_MONTH],
                 [
-                    fn() => DateTimeHelper::thisMonth(),
-                    fn() => DateTimeHelper::nextMonth(),
+                    fn(): DateTime => DateTimeHelper::thisMonth(),
+                    fn(): DateTime => DateTimeHelper::nextMonth(),
                 ],
             ],
             'thisYear' => [
                 ['rangeType' => DateRange::TYPE_THIS_YEAR],
                 [
-                    fn() => DateTimeHelper::thisYear(),
-                    fn() => DateTimeHelper::nextYear(),
+                    fn(): DateTime => DateTimeHelper::thisYear(),
+                    fn(): DateTime => DateTimeHelper::nextYear(),
                 ],
             ],
             'past7Days' => [
                 ['rangeType' => DateRange::TYPE_PAST_7_DAYS],
                 [
-                    fn() => DateTimeHelper::today()->modify('-7 days'),
-                    fn() => DateTimeHelper::now(),
+                    fn(): DateTime => DateTimeHelper::today()->modify('-7 days'),
+                    fn(): DateTime => DateTimeHelper::now(),
                 ],
             ],
             'past30Days' => [
                 ['rangeType' => DateRange::TYPE_PAST_30_DAYS],
                 [
-                    fn() => DateTimeHelper::today()->modify('-30 days'),
-                    fn() => DateTimeHelper::now(),
+                    fn(): DateTime => DateTimeHelper::today()->modify('-30 days'),
+                    fn(): DateTime => DateTimeHelper::now(),
                 ],
             ],
             'past90Days' => [
                 ['rangeType' => DateRange::TYPE_PAST_90_DAYS],
                 [
-                    fn() => DateTimeHelper::today()->modify('-90 days'),
-                    fn() => DateTimeHelper::now(),
+                    fn(): DateTime => DateTimeHelper::today()->modify('-90 days'),
+                    fn(): DateTime => DateTimeHelper::now(),
                 ],
             ],
             'pastYear' => [
                 ['rangeType' => DateRange::TYPE_PAST_YEAR],
                 [
-                    fn() => DateTimeHelper::today()->modify('-1 year'),
-                    fn() => DateTimeHelper::now(),
+                    fn(): DateTime => DateTimeHelper::today()->modify('-1 year'),
+                    fn(): DateTime => DateTimeHelper::now(),
                 ],
             ],
             'periodTypeHoursAfter' => [
                 ['rangeType' => DateRange::TYPE_AFTER, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_HOURS_AGO],
                 [
-                    fn() => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 hours')->format(DATE_ATOM)),
+                    fn(): string => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 hours')->format(DATE_ATOM)),
                 ],
             ],
             'periodTypeMinutesAfter' => [
                 ['rangeType' => DateRange::TYPE_AFTER, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_MINUTES_AGO],
                 [
-                    fn() => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 minutes')->format(DATE_ATOM)),
+                    fn(): string => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 minutes')->format(DATE_ATOM)),
                 ],
             ],
             'periodTypeDaysAfter' => [
                 ['rangeType' => DateRange::TYPE_AFTER, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_DAYS_AGO],
                 [
-                    fn() => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 days')->format(DATE_ATOM)),
+                    fn(): string => sprintf('>= %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 days')->format(DATE_ATOM)),
                 ],
             ],
             'periodTypeHoursBefore' => [
                 ['rangeType' => DateRange::TYPE_BEFORE, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_HOURS_AGO],
                 [
-                    fn() => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 hours')->format(DATE_ATOM)),
+                    fn(): string => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 hours')->format(DATE_ATOM)),
                 ],
             ],
             'periodTypeMinutesBefore' => [
                 ['rangeType' => DateRange::TYPE_BEFORE, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_MINUTES_AGO],
                 [
-                    fn() => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 minutes')->format(DATE_ATOM)),
+                    fn(): string => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 minutes')->format(DATE_ATOM)),
                 ],
             ],
             'periodTypeDaysBefore' => [
                 ['rangeType' => DateRange::TYPE_BEFORE, 'periodValue' => 10, 'periodType' => DateRange::PERIOD_DAYS_AGO],
                 [
-                    fn() => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 days')->format(DATE_ATOM)),
+                    fn(): string => sprintf('< %s', DateTimeHelper::now(new DateTimeZone('America/Los_Angeles'))->modify('-10 days')->format(DATE_ATOM)),
                 ],
             ],
         ];

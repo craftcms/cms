@@ -393,7 +393,6 @@ class Updates extends Component
     /**
      * Returns whether the license info is waiting to be refreshed at the end of the request.
      *
-     * @return bool
      * @since 5.12.6
      */
     public function getIsLicenseInfoRefreshPending(): bool

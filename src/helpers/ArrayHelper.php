@@ -335,10 +335,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
         return true;
     }
 
-    /**
-     * Filters empty strings from an array.
-     *
-     */
     public static function filterEmptyStringsFromArray(array $array): array
     {
         return array_filter($array, fn($value): bool => $value !== '');
@@ -458,7 +454,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function isNumeric(array $array): bool
     {
-        return Collection::make($array)->every(fn($v) => is_numeric($v));
+        return Collection::make($array)->every(fn($v): bool => is_numeric($v));
     }
 
     /**

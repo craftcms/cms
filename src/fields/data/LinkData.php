@@ -130,19 +130,17 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         $fields['filename'] = 'filename';
         $fields['link'] = 'link';
         $fields['attributes'] = 'attributes';
-        $fields['defaultLabel'] = fn() => $this->getLabel(false);
+        $fields['defaultLabel'] = fn(): ?string => $this->getLabel(false);
         $fields['elementType'] = fn() => $this->getElement() ? $this->getElement()::class : null;
-        $fields['elementId'] = fn() => $this->getElement()?->id;
-        $fields['elementSiteId'] = fn() => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn() => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['elementId'] = fn(): ?int => $this->getElement()?->id;
+        $fields['elementSiteId'] = fn(): ?int => $this->getElement()?->siteId;
+        $fields['elementTitle'] = fn(): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }
 
     /**
      * Returns the link type ID.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getType(): string
@@ -191,7 +189,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
      * Returns the link label.
      *
      * @param bool|null $custom Whether to return the custom label
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getLabel(?bool $custom = null): ?string
@@ -217,7 +214,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
      * Returns the download filename.
      *
      * @param bool $custom Whether to return the custom filename
-     * @return string|null
      * @since 5.7.0
      */
     #[AllowedInSandbox]
@@ -238,8 +234,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
     /**
      * Returns an anchor tag for this link.
-     *
-     * @return Markup
      */
     #[AllowedInSandbox]
     public function getLink(): Markup
@@ -262,7 +256,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Returns the attributes that should be added to `<a>` tags for this link.
      *
-     * @return array|null
      * @since 5.9.0
      */
     #[AllowedInSandbox]
@@ -291,7 +284,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Returns an element query that will fetch the element linked by the field, if there is one.
      *
-     * @return ElementQueryInterface|null
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -305,8 +297,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
     /**
      * Returns the element linked by the field, if there is one.
-     *
-     * @return ElementInterface|null
      */
     #[AllowedInSandbox]
     public function getElement(): ?ElementInterface

@@ -50,8 +50,8 @@ class ElementCollectionTest extends TestCase
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
         self::assertTrue($collection->contains('title', 'Theories of life'));
-        self::assertTrue($collection->contains(fn(Entry $entry) => $entry->title === 'Theories of life'));
-        self::assertFalse($collection->contains(fn(Entry $entry) => false));
+        self::assertTrue($collection->contains(fn(Entry $entry): bool => $entry->title === 'Theories of life'));
+        self::assertFalse($collection->contains(fn(Entry $entry): bool => false));
         $first = $collection->first();
         self::assertInstanceOf(Entry::class, $first);
         self::assertTrue($collection->contains($first));
@@ -65,7 +65,7 @@ class ElementCollectionTest extends TestCase
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        $ids = $collection->map(fn(Entry $entry) => $entry->id)->all();
+        $ids = $collection->map(fn(Entry $entry): ?int => $entry->id)->all();
         self::assertSame($ids, $collection->ids()->all());
     }
 
@@ -81,16 +81,16 @@ class ElementCollectionTest extends TestCase
         $merged = $collection->merge([$user]);
         self::assertTrue($merged->contains($first));
         self::assertTrue($merged->contains($user));
-        self::assertEquals($collection->count() + 1, $merged->count());
+        self::assertCount($collection->count() + 1, $merged);
     }
 
     public function testMap(): void
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        $mapped = $collection->map(fn(Entry $entry) => new Entry());
+        $mapped = $collection->map(fn(Entry $entry): Entry => new Entry());
         self::assertInstanceOf(ElementCollection::class, $mapped);
-        $mapped = $collection->map(fn(Entry $entry) => $entry->id);
+        $mapped = $collection->map(fn(Entry $entry): ?int => $entry->id);
         self::assertSame(Collection::class, $mapped::class);
     }
 
@@ -98,9 +98,9 @@ class ElementCollectionTest extends TestCase
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        $mapped = $collection->mapWithKeys(fn(Entry $entry, int|string $key) => [$entry->id => new Entry()]);
+        $mapped = $collection->mapWithKeys(fn(Entry $entry, int|string $key): array => [$entry->id => new Entry()]);
         self::assertInstanceOf(ElementCollection::class, $mapped);
-        $mapped = $collection->mapWithKeys(fn(Entry $entry, int|string $key) => [$entry->id => $entry->id]);
+        $mapped = $collection->mapWithKeys(fn(Entry $entry, int|string $key): array => [$entry->id => $entry->id]);
         self::assertInstanceOf(Collection::class, $mapped);
         self::assertNotInstanceOf(ElementCollection::class, $mapped);
     }
@@ -112,34 +112,34 @@ class ElementCollectionTest extends TestCase
         $collection->each(function(Entry $entry): void {
             $entry->title .= 'edit';
         });
-        self::assertFalse($collection->contains(fn(Entry $entry) => !str_ends_with($entry->title, 'edit')));
+        self::assertFalse($collection->contains(fn(Entry $entry): bool => !str_ends_with($entry->title, 'edit')));
         $fresh = $collection->fresh();
-        self::assertSame($collection->count(), $fresh->count());
-        self::assertTrue($fresh->contains(fn(Entry $entry) => !str_ends_with($entry->title, 'edit')));
+        self::assertCount($collection->count(), $fresh);
+        self::assertTrue($fresh->contains(fn(Entry $entry): bool => !str_ends_with($entry->title, 'edit')));
     }
 
     public function testDiff(): void
     {
         $collection1 = Entry::find()->limit(4)->collect();
         self::assertInstanceOf(ElementCollection::class, $collection1);
-        self::assertSame(4, $collection1->count());
+        self::assertCount(4, $collection1);
         $collection2 = Entry::find()->offset(3)->collect();
         self::assertInstanceOf(ElementCollection::class, $collection2);
         self::assertTrue($collection2->isNotEmpty());
         $diff = $collection1->diff($collection2->all());
-        self::assertSame(3, $diff->count());
+        self::assertCount(3, $diff);
     }
 
     public function testIntersect(): void
     {
         $collection1 = Entry::find()->limit(4)->collect();
         self::assertInstanceOf(ElementCollection::class, $collection1);
-        self::assertSame(4, $collection1->count());
+        self::assertCount(4, $collection1);
         $collection2 = Entry::find()->offset(3)->collect();
         self::assertInstanceOf(ElementCollection::class, $collection2);
         self::assertTrue($collection2->isNotEmpty());
         $intersect = $collection1->intersect($collection2->all());
-        self::assertSame(1, $intersect->count());
+        self::assertCount(1, $intersect);
     }
 
     public function testUnique(): void
@@ -148,20 +148,20 @@ class ElementCollectionTest extends TestCase
         self::assertInstanceOf(ElementCollection::class, $collection);
         $count = $collection->count();
         $collection->push(...$collection->all());
-        self::assertSame($count * 2, $collection->count());
+        self::assertCount($count * 2, $collection);
         $unique = $collection->unique();
-        self::assertSame($count, $unique->count());
+        self::assertCount($count, $unique);
     }
 
     public function testOnly(): void
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        self::assertNotEquals(1, $collection->count());
+        self::assertNotCount(1, $collection);
         $first = $collection->first();
         self::assertInstanceOf(Entry::class, $first);
-        self::assertEquals(1, $collection->only([$first->id])->count());
-        self::assertEquals(1, $collection->only($first->id)->count());
+        self::assertCount(1, $collection->only([$first->id]));
+        self::assertCount(1, $collection->only($first->id));
     }
 
     public function testExcept(): void
@@ -171,15 +171,15 @@ class ElementCollectionTest extends TestCase
         $count = $collection->count();
         $first = $collection->first();
         self::assertInstanceOf(Entry::class, $first);
-        self::assertEquals($count - 1, $collection->except([$first->id])->count());
-        self::assertEquals($count - 1, $collection->except($first->id)->count());
+        self::assertCount($count - 1, $collection->except([$first->id]));
+        self::assertCount($count - 1, $collection->except($first->id));
     }
 
     public function testBaseMethods(): void
     {
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
-        self::assertSame(Collection::class, $collection->countBy(fn(Entry $entry) => $entry->sectionId)::class);
+        self::assertSame(Collection::class, $collection->countBy(fn(Entry $entry): ?int => $entry->sectionId)::class);
         self::assertSame(Collection::class, $collection->collapse()::class);
         self::assertSame(Collection::class, $collection->flatten(1)::class);
         self::assertSame(Collection::class, $collection->keys()::class);

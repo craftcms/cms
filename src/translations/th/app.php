@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'คัดลอก URL',
     'Copy the activation URL' => 'คัดลอก URL การเปิดใช้งาน',
     'Copy the impersonation URL, and open it in a new private window.' => 'คัดลอก URL เลียนแบบ และเปิดขึ้นมาในหน้าต่างส่วนตัวใหม่',
+    'Copy the password reset URL' => 'คัดลอก URL รีเซ็ตรหัสผ่าน',
     'Copy the reference tag' => 'คัดลอกแท็กอ้างอิง',
     'Copy this token now. You won’t be able to see it again.' => 'คัดลอกโทเคนนี้ตอนนี้ คุณจะไม่สามารถดูได้อีก',
     'Copy to clipboard' => 'คัดลอกไปยังคลิปบอร์ด',

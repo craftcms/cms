@@ -441,17 +441,13 @@ class DbController extends Controller
 
         $dbConfig = Craft::$app->getConfig()->getDb();
 
-        if ($charset === null) {
-            $charset = $this->prompt('Which character set should be used?', [
-                'default' => $dbConfig->getCharset(),
-            ]);
-        }
+        $charset ??= $this->prompt('Which character set should be used?', [
+            'default' => $dbConfig->getCharset(),
+        ]);
 
-        if ($collation === null) {
-            $collation = $this->prompt('Which collation should be used?', [
-                'default' => $dbConfig->collation ?? Db::defaultCollation($db),
-            ]);
-        }
+        $collation ??= $this->prompt('Which collation should be used?', [
+            'default' => $dbConfig->collation ?? Db::defaultCollation($db),
+        ]);
 
         // Disable FK checks
         $queryBuilder = $db->getSchema()->getQueryBuilder();
@@ -537,7 +533,7 @@ MD);
             function(string $name) {
                 // based on Schema::getRawTableName()
                 $name = preg_replace('/\\{\\{(.*?)}}/', '\1', $name);
-                $name = preg_replace_callback('/[^%]+/', fn($match) => preg_quote($match[0], '/'), $name);
+                $name = preg_replace_callback('/[^%]+/', fn($match): string => preg_quote($match[0], '/'), $name);
                 return sprintf('/^%s$/', str_replace('%', '(\w+)_', $name));
             },
             [Table::ELEMENTS, Table::ENTRIES, Table::INFO, Table::SECTIONS],

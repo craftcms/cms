@@ -101,9 +101,7 @@ class Connection extends \yii\db\Connection
      */
     public function getIsMaria(): bool
     {
-        if (!isset($this->_isMaria)) {
-            $this->_isMaria = $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
-        }
+        $this->_isMaria ??= $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
         return $this->_isMaria;
     }
 
@@ -318,7 +316,7 @@ class Connection extends \yii\db\Connection
             );
 
             // Sort them by file modified time descending (newest first).
-            usort($files, static fn($a, $b) => filemtime($b) <=> filemtime($a));
+            usort($files, static fn($a, $b): int => filemtime($b) <=> filemtime($a));
 
             if (count($files) >= $generalConfig->maxBackups) {
                 $backupsToDelete = array_slice($files, $generalConfig->maxBackups);
@@ -461,7 +459,7 @@ class Connection extends \yii\db\Connection
     /**
      * @inheritdoc
      */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         if (
             in_array($name, [self::EVENT_COMMIT_TRANSACTION, self::EVENT_ROLLBACK_TRANSACTION]) &&

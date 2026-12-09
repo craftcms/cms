@@ -209,7 +209,7 @@ class Entries extends Component
      */
     public function getAllSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section) => $section->id, $this->getAllSections()));
+        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getAllSections()));
     }
 
     /**
@@ -229,7 +229,7 @@ class Entries extends Component
      */
     public function getEditableSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section) => $section->id, $this->getEditableSections()));
+        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getEditableSections()));
     }
 
     /**
@@ -276,7 +276,7 @@ class Entries extends Component
                 $siteSettings = ArrayHelper::remove($siteSettingsBySection, $section->id);
                 if ($siteSettings !== null) {
                     $section->setSiteSettings(
-                        array_map(fn(array $config) => new Section_SiteSettings($config), $siteSettings),
+                        array_map(fn(array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
                     );
                 }
                 return $section;
@@ -535,8 +535,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -727,9 +725,9 @@ class Entries extends Component
                 Table::SECTIONS_ENTRYTYPES,
                 ['sectionId', 'typeId', 'sortOrder', 'name', 'handle', 'description'],
                 Collection::make($data['entryTypes'] ?? [])
-                    ->map(fn($entryType) => $this->getEntryType($entryType))
+                    ->map(fn($entryType): ?EntryType => $this->getEntryType($entryType))
                     ->filter()
-                    ->map(fn(EntryType $entryType, int $i) => [
+                    ->map(fn(EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
                         $entryType->id,
                         $i + 1,
@@ -952,17 +950,15 @@ class Entries extends Component
         // Get the section's supported sites
         // ---------------------------------------------------------------------
 
-        if ($siteSettings === null) {
-            $siteSettings = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_SECTIONS . '.' . $section->uid . '.siteSettings');
-        }
+        $siteSettings ??= Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_SECTIONS . '.' . $section->uid . '.siteSettings');
 
         if (empty($siteSettings)) {
             throw new Exception('No site settings exist for section ' . $section->id);
         }
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
-            ->filter(fn(Site $site) => isset($siteSettings[$site->uid]))
-            ->map(fn(Site $site) => $site->id)
+            ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
+            ->map(fn(Site $site): ?int => $site->id)
             ->values()
             ->all();
 
@@ -970,7 +966,7 @@ class Entries extends Component
         // ---------------------------------------------------------------------
 
         $entryTypeIds = array_values(array_map(
-            fn(EntryType $entryType) => $entryType->id,
+            fn(EntryType $entryType): ?int => $entryType->id,
             $this->getEntryTypesBySectionId($section->id),
         ));
 
@@ -1104,8 +1100,6 @@ class Entries extends Component
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
@@ -1374,7 +1368,7 @@ SQL)->execute();
                 ])
                 ->orderBy(['sortOrder' => SORT_DESC])
                 ->all();
-            return array_map(fn(array $result) => new EntryType($result), $results);
+            return array_map(fn(array $result): EntryType => new EntryType($result), $results);
         }
 
         // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
@@ -1397,7 +1391,7 @@ SQL)->execute();
         }
 
         return array_values(array_filter(
-            array_map(fn($entryType) => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
+            array_map(fn($entryType): ?EntryType => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -1408,12 +1402,10 @@ SQL)->execute();
      */
     private function _entryTypes(): MemoizableArray
     {
-        if (!isset($this->_entryTypes)) {
-            $this->_entryTypes = new MemoizableArray(
-                $this->_createEntryTypeQuery()->all(),
-                fn(array $result) => new EntryType($result),
-            );
-        }
+        $this->_entryTypes ??= new MemoizableArray(
+            $this->_createEntryTypeQuery()->all(),
+            fn(array $result): EntryType => new EntryType($result),
+        );
 
         return $this->_entryTypes;
     }
@@ -1595,8 +1587,6 @@ SQL)->execute();
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param EntryType $entryType The entry type to be saved
      * @param bool $runValidation Whether the entry type should be validated
      * @return bool Whether the entry type was saved successfully
@@ -1808,8 +1798,6 @@ SQL)->execute();
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
@@ -2074,21 +2062,19 @@ SQL)->execute();
      * Defaults to the current site.
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
-    public function getEntryById(int $entryId, array|int|string $siteId = null, array $criteria = []): ?Entry
+    public function getEntryById(int $entryId, array|int|string|null $siteId = null, array $criteria = []): ?Entry
     {
         if (!$entryId) {
             return null;
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = (new Query())
-                ->select(['sections.structureId'])
-                ->from(['entries' => Table::ENTRIES])
-                ->innerJoin(['sections' => Table::SECTIONS], '[[sections.id]] = [[entries.sectionId]]')
-                ->where(['entries.id' => $entryId])
-                ->scalar();
-        }
+        $criteria['structureId'] ??= (new Query())
+            ->select(['sections.structureId'])
+            ->from(['entries' => Table::ENTRIES])
+            ->innerJoin(['sections' => Table::SECTIONS], '[[sections.id]] = [[entries.sectionId]]')
+            ->where(['entries.id' => $entryId])
+            ->scalar();
 
         return Craft::$app->getElements()->getElementById($entryId, Entry::class, $siteId, $criteria);
     }
@@ -2106,9 +2092,7 @@ SQL)->execute();
         $siteId = Craft::$app->getSites()->getCurrentSite()->id;
         $missingEntries = [];
 
-        if (!isset($this->_singleEntries[$siteId])) {
-            $this->_singleEntries[$siteId] = [];
-        }
+        $this->_singleEntries[$siteId] ??= [];
 
         foreach ($handles as $handle) {
             if (isset($this->_singleEntries[$siteId][$handle])) {
@@ -2124,7 +2108,7 @@ SQL)->execute();
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),
-                fn(Section $section) => $section->handle,
+                fn(Section $section): ?string => $section->handle,
             );
             $fetchSectionIds = [];
             $fetchSectionHandles = [];

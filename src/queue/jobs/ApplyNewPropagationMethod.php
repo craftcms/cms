@@ -125,7 +125,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         Db::update(Table::ELEMENTS_SITES, [
             'uri' => null,
         ], [
-            'id' => array_map(fn(ElementInterface $element) => $element->siteSettingsId, $otherSiteElements),
+            'id' => array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
         ], [], false);
 
         // Duplicate those elements so their content can live on

@@ -128,9 +128,6 @@ abstract class Api
 
     /**
      * Returns the given URL if it’s absolute and safe to send in a header.
-     *
-     * @param string|null $url
-     * @return string|null
      */
     private static function absoluteUrl(?string $url): ?string
     {

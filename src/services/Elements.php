@@ -940,7 +940,7 @@ class Elements extends Component
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn($id) => (int)$id, $elementIds);
+        $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -950,9 +950,9 @@ class Elements extends Component
                 ->pairs();
         } else {
             $oldSortOrders = $nestedElements
-                ->keyBy(fn(ElementInterface $element) => $element->id)
+                ->keyBy(fn(ElementInterface $element): ?int => $element->id)
                 /** @phpstan-ignore-next-line */
-                ->map(fn(NestedElementInterface $element) => $element->getSortOrder())
+                ->map(fn(NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();
         }
 
@@ -993,7 +993,7 @@ class Elements extends Component
      * Defaults to the current site.
      * @return T|null The matching element, or `null`.
      */
-    public function getElementById(int $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    public function getElementById(int $elementId, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         return $this->_elementById('id', $elementId, $elementType, $siteId, $criteria);
     }
@@ -1013,7 +1013,7 @@ class Elements extends Component
      * @return T|null The matching element, or `null`.
      * @since 3.5.13
      */
-    public function getElementByUid(string $uid, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    public function getElementByUid(string $uid, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         return $this->_elementById('uid', $uid, $elementType, $siteId, $criteria);
     }
@@ -1029,15 +1029,13 @@ class Elements extends Component
      * Defaults to the current site.
      * @return T|null The matching element, or `null`.
      */
-    private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
+    private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
         if (!$elementId) {
             return null;
         }
 
-        if ($elementType === null) {
-            $elementType = $this->_elementTypeById($property, $elementId);
-        }
+        $elementType ??= $this->_elementTypeById($property, $elementId);
 
         if ($elementType === null || !class_exists($elementType)) {
             return null;
@@ -1071,10 +1069,8 @@ class Elements extends Component
             $uri = Element::HOMEPAGE_URI;
         }
 
-        if ($siteId === null) {
-            /** @noinspection PhpUnhandledExceptionInspection */
-            $siteId = Craft::$app->getSites()->getCurrentSite()->id;
-        }
+        /** @noinspection PhpUnhandledExceptionInspection */
+        $siteId ??= Craft::$app->getSites()->getCurrentSite()->id;
 
         // See if we already have a placeholder for this element URI
         if (isset($this->_placeholderUris[$uri][$siteId])) {
@@ -1625,7 +1621,7 @@ class Elements extends Component
         // if we're working with a revision, ensure we mark element's custom fields as dirty;
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn(FieldInterface $field) => $field->handle,
+                fn(FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }
@@ -1768,7 +1764,7 @@ class Elements extends Component
      * propagated to all supported sites, except the one they were queried in.
      * @since 3.2.0
      */
-    public function propagateElements(ElementQueryInterface $query, array|int $siteIds = null, bool $continueOnError = false): void
+    public function propagateElements(ElementQueryInterface $query, array|int|null $siteIds = null, bool $continueOnError = false): void
     {
         /** @var ElementQuery $query */
         // Fire a 'beforePropagateElements' event
@@ -1780,7 +1776,7 @@ class Elements extends Component
 
         if ($siteIds !== null) {
             // Typecast to integers
-            $siteIds = array_map(fn($siteId) => (int)$siteId, (array)$siteIds);
+            $siteIds = array_map(fn($siteId): int => (int)$siteId, (array)$siteIds);
         }
 
         $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
@@ -1860,8 +1856,6 @@ class Elements extends Component
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      * @param T $element the element to duplicate
      * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
@@ -2456,9 +2450,9 @@ class Elements extends Component
                             ) {
                                 // see if the prevailing element is related too
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
-                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v) => $v != $mergedElement->id));
+                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn($v) => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
+                                    $value = array_map(fn($v): mixed => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
                                 $element->setFieldValue($field->handle, $value);
                             }
@@ -2634,8 +2628,6 @@ class Elements extends Component
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @param bool $hardDelete Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -2785,7 +2777,7 @@ class Elements extends Component
         // (element queries ignore the siteId param when there's only one site, so check that first)
         if (Craft::$app->getIsMultiSite(false, true)) {
             $multiSiteElementIds = $firstElement::find()
-                ->id(array_map(fn(ElementInterface $element) => $element->id, $elements))
+                ->id(array_map(fn(ElementInterface $element): ?int => $element->id, $elements))
                 ->status(null)
                 ->drafts(null)
                 ->provisionalDrafts(null)
@@ -2859,20 +2851,16 @@ class Elements extends Component
         // Delete any single-site elements the same way they'd be deleted normally (soft-deleted),
         // except for drafts, which are always hard-deleted, and nested elements, which get deleted for a site
         // along with their owners and couldn't be restored on their own
-        if (!empty($singleSiteElements)) {
-            foreach ($singleSiteElements as $element) {
-                $hardDelete = (
-                    $element->getIsDraft() ||
-                    ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
-                );
-                $this->deleteElement($element, $hardDelete);
-            }
+        foreach ($singleSiteElements as $element) {
+            $hardDelete = (
+                $element->getIsDraft() ||
+                ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
+            );
+            $this->deleteElement($element, $hardDelete);
         }
     }
 
     /**
-     * Restores an element.
-     *
      * @return bool Whether the element was restored successfully
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -3048,7 +3036,7 @@ class Elements extends Component
                     $newerRecord->type === ElementActivity::TYPE_VIEW &&
                     $result['type'] !== ElementActivity::TYPE_VIEW
                 ) {
-                    $activity = $activity->filter(fn(ElementActivity $record) => $record !== $newerRecord);
+                    $activity = $activity->filter(fn(ElementActivity $record): bool => $record !== $newerRecord);
                     unset($activityByUserId[$result['userId']]);
                 } else {
                     continue;
@@ -4139,7 +4127,7 @@ class Elements extends Component
                 !$element->getCanonical()->getEnabledForSite())
             ) {
                 $names = array_map(
-                    fn(string $handle) => "field:$handle",
+                    fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
             } else {
@@ -4174,7 +4162,7 @@ class Elements extends Component
             $originalDateUpdated,
             $dirtyFields,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
             $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;
@@ -4208,7 +4196,7 @@ class Elements extends Component
                     $elementRecord->canonicalId = $canonicalId !== $element->id ? $canonicalId : null;
                     $elementRecord->draftId = (int)$element->draftId ?: null;
                     $elementRecord->revisionId = (int)$element->revisionId ?: null;
-                    $elementRecord->fieldLayoutId = $element->fieldLayoutId = (int)($element->fieldLayoutId ?? $fieldLayout->id ?? 0) ?: null;
+                    $elementRecord->fieldLayoutId = $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
                     $elementRecord->enabled = (bool)$element->enabled;
                     $elementRecord->archived = (bool)$element->archived;
                     $elementRecord->dateLastMerged = Db::prepareDateForDb($element->dateLastMerged);
@@ -4518,7 +4506,7 @@ class Elements extends Component
             if ($updateSearchIndex && !$element->getIsRevision() && !ElementHelper::isRevision($element)) {
                 $searchableDirtyFields = array_filter(
                     $dirtyFields,
-                    fn(string $handle) => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                    fn(string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                 );
 
                 if (
@@ -4993,9 +4981,6 @@ SQL;
      * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
      * from the current user.
      *
-     * @param ElementInterface $element
-     * @param string $attribute
-     * @return bool
      * @see parseRefs()
      */
     private function _isRefFieldHidden(ElementInterface $element, string $attribute): bool

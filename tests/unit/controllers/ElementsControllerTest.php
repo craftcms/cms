@@ -22,6 +22,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\web\Response;
 
 /**
  * Unit tests for ElementsController
@@ -95,6 +96,7 @@ class ElementsControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save-nested-element-for-derivative')));
         $response = $controller->actionSaveNestedElementForDerivative();
+        $this->assertInstanceOf(Response::class, $response);
 
         self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
 
@@ -105,6 +107,41 @@ class ElementsControllerTest extends TestCase
         self::assertSame($entryDraft->id, $draftAddress->getPrimaryOwnerId());
         self::assertSame($address->id, $draftAddress->getCanonicalId());
         self::assertSame('Original', Address::find()->id($address->id)->status(null)->one()->addressLine1);
+    }
+
+    public function testSaveOmitsNewInvalidNestedElementsFromInvalidNestedElementIds(): void
+    {
+        $siteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => $siteId,
+            'title' => 'Test Entry',
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'elementId' => $entry->id,
+            'siteId' => $siteId,
+            'fields' => [
+                'testAddresses' => [
+                    'new1' => ['countryCode' => 'US'],
+                ],
+            ],
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementsController('elements', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        self::assertTrue($controller->beforeAction($controller->createAction('save')));
+        $response = $controller->actionSave();
+        $this->assertInstanceOf(\yii\web\Response::class, $response);
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertArrayHasKey('testAddresses', $response->data['errors']);
+        self::assertSame([], $response->data['invalidNestedElementIds']);
     }
 
     protected function _before(): void

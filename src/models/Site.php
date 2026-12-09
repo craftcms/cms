@@ -136,7 +136,6 @@ class Site extends Model implements Chippable
      * Returns the site’s name.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return string
      * @since 3.6.0
      */
     #[AllowedInSandbox]
@@ -159,7 +158,6 @@ class Site extends Model implements Chippable
      * Returns the site’s base URL.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      * @since 3.1.0
      */
     #[AllowedInSandbox]
@@ -191,7 +189,6 @@ class Site extends Model implements Chippable
      * Returns whether the site is enabled.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return bool|string
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -221,7 +218,6 @@ class Site extends Model implements Chippable
      * Returns the site’s language.
      *
      * @param bool $parse Whether to parse the language for an environment variable
-     * @return string
      * @since 5.0.0
      */
     #[AllowedInSandbox]
@@ -331,7 +327,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the locale for this site’s language.
      *
-     * @return Locale
      * @since 3.5.8
      */
     #[AllowedInSandbox]

@@ -210,7 +210,7 @@ class OAuth extends Component
         $scopeIds = $definition->narrowScopes($this->scopeIds($request->getScopes()), $level);
         $request->setScopes(array_values(array_filter(
             $request->getScopes(),
-            fn(ScopeEntityInterface $scope) => in_array($scope->getIdentifier(), $scopeIds, true),
+            fn(ScopeEntityInterface $scope): bool => in_array($scope->getIdentifier(), $scopeIds, true),
         )));
     }
 
@@ -220,7 +220,7 @@ class OAuth extends Component
      */
     private function scopeIds(array $scopes): array
     {
-        return array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $scopes);
+        return array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes);
     }
 
     public function authorizedUser(string $id, string $resource): User
@@ -261,7 +261,7 @@ class OAuth extends Component
         }
         $resources = [];
         foreach ($scopes as $scope) {
-            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource) => isset($resource->scopes[$scope]));
+            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource): bool => isset($resource->scopes[$scope]));
             if (!$resource) {
                 throw new InvalidArgumentException("Invalid scope: $scope");
             }

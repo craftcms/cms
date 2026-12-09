@@ -291,7 +291,7 @@ class EntriesTest extends TestCase
             'propagationMethod' => $propagationMethod,
         ]);
         $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => $uriFormats[$siteId] !== null,
             'uriFormat' => $uriFormats[$siteId],
@@ -381,7 +381,7 @@ class EntriesTest extends TestCase
             ->all();
 
         return array_map(
-            fn(array $row) => [(int)$row['authorId'], (int)$row['sortOrder']],
+            fn(array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
             $rows,
         );
     }

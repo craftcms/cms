@@ -427,6 +427,7 @@ return [
     'Copy the URL' => 'Kopier url’en',
     'Copy the activation URL' => 'Kopier aktiverings-url',
     'Copy the impersonation URL, and open it in a new private window.' => 'Kopier imiterings-url, og åbn den i et nyt privat vindue.',
+    'Copy the password reset URL' => 'Kopier url til nulstilling af adgangskode',
     'Copy the reference tag' => 'Kopier reference-tag',
     'Copy this token now. You won’t be able to see it again.' => 'Kopiér denne token nu. Du vil ikke kunne se den igen.',
     'Copy to clipboard' => 'Kopier til udklipsholder',

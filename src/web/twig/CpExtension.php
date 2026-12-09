@@ -40,6 +40,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\TwigFunction[]
      */
     public function getFunctions(): array
     {
@@ -52,7 +53,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('elementChip', [Cp::class, 'elementChipHtml'], ['is_safe' => ['html']]),
             new TwigFunction('elementIndex', [Cp::class, 'elementIndexHtml'], ['is_safe' => ['html']]),
             new TwigFunction('fieldLayoutDesigner', [Cp::class, 'fieldLayoutDesignerHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('findCrumb', fn(array $items) => $this->findCrumb($items)),
+            new TwigFunction('findCrumb', fn(array $items): array => $this->findCrumb($items)),
             new TwigFunction('generatedFieldsTable', [Cp::class, 'generatedFieldsTableHtml'], ['is_safe' => ['html']]),
             new TwigFunction('iconSvg', [Cp::class, 'iconSvg'], ['is_safe' => ['html']]),
             new TwigFunction('siteMenuItems', [Cp::class, 'siteMenuItems']),
@@ -63,6 +64,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\TwigFilter[]
      */
     public function getFilters(): array
     {

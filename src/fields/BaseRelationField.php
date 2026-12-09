@@ -218,7 +218,7 @@ abstract class BaseRelationField extends Field implements
     {
         foreach ($instances as $instance) {
             // See if this instance is used multiple times within its field layout
-            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn(BaseField $field) => (
+            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn(BaseField $field): bool => (
                 $field instanceof CustomField &&
                 $field->getFieldUid() === $instance->uid
             ));
@@ -588,7 +588,7 @@ abstract class BaseRelationField extends Field implements
         $variables = $this->settingsTemplateVariables();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($args) => <<<JS
+        $view->registerJsWithVars(fn($args): string => <<<JS
 new Craft.ElementFieldSettings(...$args);
 JS, [
                 [
@@ -655,9 +655,6 @@ JS, [
         }
     }
 
-    /**
-     * Validates the related elements.
-     */
     public function validateRelatedElements(ElementInterface $element): void
     {
         // No recursive related element validation
@@ -855,8 +852,8 @@ JS, [
         // Get all the instances of this field
         /** @var Collection<CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
-            ->filter(fn(CustomField $layoutElement) => $layoutElement->getField()->id === $this->id)
-            ->sortBy(fn(CustomField $layoutElement) => $layoutElement->dateAdded);
+            ->filter(fn(CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
+            ->sortBy(fn(CustomField $layoutElement): ?DateTime => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
         // (Compare handles here rather than UUIDs, since the UUID will change
@@ -889,7 +886,7 @@ JS, [
         if ($this->maintainHierarchy) {
             // Enforce the “Maintain hierarchy” and “Branch Limit” settings
             $value = $this->normalizeValueForInput($value, $element);
-            return array_map(fn(ElementInterface $element) => $element->id, $value);
+            return array_map(fn(ElementInterface $element): ?int => $element->id, $value);
         }
 
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -989,7 +986,7 @@ JS, [
         }
 
         if ($this->maintainHierarchy) {
-            $initialValue = array_map(fn(ElementInterface $element) => $element->id, $value);
+            $initialValue = array_map(fn(ElementInterface $element): ?int => $element->id, $value);
             $structuresService = Craft::$app->getStructures();
             // Fill in any gaps
             $structuresService->fillGapsInElements($value);
@@ -1040,7 +1037,7 @@ JS, [
             $rawValue = $element->getBehavior('customFields')->{$this->handle} ?? null;
             if (is_array($rawValue)) {
                 $ids = array_flip($rawValue);
-                $value = $value->filter(fn(ElementInterface $element) => isset($ids[$element->id]));
+                $value = $value->filter(fn(ElementInterface $element): bool => isset($ids[$element->id]));
             }
         }
 
@@ -1130,16 +1127,9 @@ JS, [
             array_push($map, ...$missingMappingsQuery->all());
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Craft::$app->getIsMultiSite()) {
-            try {
-                $criteria['siteId'] = Craft::$app->getSites()->getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Craft::warning($exception->getMessage(), __METHOD__);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = ['structureelements.lft' => SORT_ASC];
@@ -1239,12 +1229,12 @@ JS, [
 
         // $value will be an element query and its $id will be set if we're saving new relations
         if ($value instanceof ElementCollection) {
-            $targetIds = $value->map(fn(ElementInterface $element) => $element->id)->all();
+            $targetIds = $value->map(fn(ElementInterface $element): ?int => $element->id)->all();
         } elseif (
             is_array($value->id) &&
             ArrayHelper::isNumeric($value->id)
         ) {
-            $targetIds = $value->id ?: [];
+            $targetIds = $value->id;
         } elseif (
             isset($value->where['elements.id']) &&
             ArrayHelper::isNumeric($value->where['elements.id'])
@@ -1255,7 +1245,7 @@ JS, [
             // see https://github.com/craftcms/cms/issues/14674 for details
             $targetIds = $this->_all($value, $element)
                 ->collect()
-                ->map(fn(ElementInterface $element) => $element->id)
+                ->map(fn(ElementInterface $element): ?int => $element->id)
                 ->all();
         }
 
@@ -1282,7 +1272,7 @@ JS, [
                 $structuresService->applyBranchLimitToElements($structureElements, $this->branchLimit);
             }
 
-            $targetIds = array_map(fn(ElementInterface $element) => $element->id, $structureElements);
+            $targetIds = array_map(fn(ElementInterface $element): ?int => $element->id, $structureElements);
         }
 
         return $targetIds;
@@ -1333,7 +1323,7 @@ JS, [
      */
     public function getSourceOptions(): array
     {
-        $options = array_map(fn($s) => [
+        $options = array_map(fn(array $s): array => [
             'label' => $s['label'],
             'value' => $s['key'],
             'data' => [
@@ -1520,7 +1510,7 @@ JS, [
      *
      * @param ElementInterface[]|ElementQueryInterface|null $value
      */
-    protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
+    protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         if ($value instanceof ElementQueryInterface) {
             $value = $value->eagerly()->all();
@@ -1782,10 +1772,9 @@ JS, [
     protected function viewMode(): string
     {
         $supportedViewModes = $this->supportedViewModes();
-        $viewMode = $this->viewMode;
 
-        if ($viewMode && isset($supportedViewModes[$viewMode])) {
-            return $viewMode;
+        if ($this->viewMode && isset($supportedViewModes[$this->viewMode])) {
+            return $this->viewMode;
         }
 
         return self::VIEW_MODE_LIST;
@@ -1798,7 +1787,7 @@ JS, [
     {
         return ArrayHelper::where(
             Craft::$app->getElementSources()->getSources(static::elementType(), 'modal'),
-            fn($s) => $s['type'] !== ElementSources::TYPE_HEADING
+            fn($s): bool => $s['type'] !== ElementSources::TYPE_HEADING
         );
     }
 

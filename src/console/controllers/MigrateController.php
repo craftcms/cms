@@ -224,7 +224,7 @@ class MigrateController extends BaseMigrateController
             if (!$this->traitBeforeAction($action)) {
                 return false;
             }
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             // migrations folder not created, but we don't mind.
         }
 
@@ -460,9 +460,7 @@ class MigrateController extends BaseMigrateController
      */
     public function getMigrator(?string $track = null): MigrationManager
     {
-        if ($track === null) {
-            $track = $this->track;
-        }
+        $track ??= $this->track;
 
         if (!isset($this->_migrators[$track])) {
             if (preg_match('/^plugin:([\w\-]+)$/', $track, $match)) {
@@ -554,7 +552,7 @@ class MigrateController extends BaseMigrateController
      */
     protected function truncateDatabase(): void
     {
-        throw new NotSupportedException('This command is not implemented in ' . $this::class);
+        throw new NotSupportedException('This command is not implemented in ' . static::class);
     }
 
     /**

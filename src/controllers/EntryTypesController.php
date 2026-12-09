@@ -86,9 +86,7 @@ class EntryTypesController extends Controller
 
             $title = trim($entryType->name) ?: Craft::t('app', 'Edit Entry Type');
         } else {
-            if ($entryType === null) {
-                $entryType = new EntryType();
-            }
+            $entryType ??= new EntryType();
 
             $title = Craft::t('app', 'Create a new entry type');
         }
@@ -102,7 +100,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element) => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }
@@ -158,7 +156,7 @@ class EntryTypesController extends Controller
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels) {
+                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();

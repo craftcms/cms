@@ -647,9 +647,7 @@ class ProjectConfig
      */
     public static function touch(?int $timestamp = null): void
     {
-        if ($timestamp === null) {
-            $timestamp = DateTimeHelper::currentTimeStamp();
-        }
+        $timestamp ??= DateTimeHelper::currentTimeStamp();
 
         $timestampLine = "dateModified: $timestamp\n";
 
@@ -764,7 +762,7 @@ class ProjectConfig
 
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
-            return array_map(fn(string $segment) => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn(string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -809,7 +807,7 @@ class ProjectConfig
         if (empty($segments)) {
             return null;
         }
-        $segments = array_map(fn(string $segment) => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);
         return implode('.', $segments);
     }
 }
