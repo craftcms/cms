@@ -376,43 +376,60 @@ class UsersTest extends TestCase
         $generalConfig->maxInvalidLogins = 2;
         $generalConfig->invalidLoginWindowDuration = 3600;
         $generalConfig->cooldownDuration = 300;
+        $generalConfig->setPasswordRequestPath = 'request-password';
 
-        // The first invalid login doesn't lock the account, so no email
-        $this->users->handleInvalidLogin($this->activeUser);
-        self::assertCount(0, $this->tester->grabSentEmails());
+        try {
+            // The first invalid login doesn't lock the account, so no email
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(0, $this->tester->grabSentEmails());
 
-        // The second one locks it
-        $this->users->handleInvalidLogin($this->activeUser);
-        $emails = $this->tester->grabSentEmails();
-        self::assertCount(1, $emails);
-        /** @var Message $email */
-        $email = $emails[0];
-        self::assertSame('account_locked', $email->key);
-        self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
-        self::assertSame('Your account has been locked', $email->getSubject());
-        $body = $email->getSymfonyEmail()->getTextBody();
-        self::assertStringContainsString('You can try signing in again in 5 minutes. To sign in immediately, reset your password', $body);
-        self::assertStringContainsString('setpassword?code=', urldecode($body));
+            // The second one locks it
+            $this->users->handleInvalidLogin($this->activeUser);
+            $emails = $this->tester->grabSentEmails();
+            self::assertCount(1, $emails);
+            /** @var Message $email */
+            $email = $emails[0];
+            self::assertSame('account_locked', $email->key);
+            self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
+            self::assertSame('Your account has been locked', $email->getSubject());
+            $body = $email->getSymfonyEmail()->getTextBody();
+            self::assertStringContainsString('You can try signing in again in 5 minutes. To sign in immediately, reset your password', $body);
+            // Users without control panel access get the setPasswordRequestPath page
+            self::assertStringContainsString('/request-password', $body);
+            // The email doesn't replace any reset or activation code the user already has
+            self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
 
-        // Further invalid logins while locked don't send another one
-        $this->users->handleInvalidLogin($this->activeUser);
-        self::assertCount(1, $this->tester->grabSentEmails());
+            // Further invalid logins while locked don't send another one
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(1, $this->tester->grabSentEmails());
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
     }
 
-    public function testHandleInvalidLoginAccountLockedEmailWithoutCooldown(): void
+    public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
     {
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $generalConfig->maxInvalidLogins = 2;
-        $generalConfig->cooldownDuration = 0;
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+        $this->activeUser->admin = true;
 
-        $this->users->handleInvalidLogin($this->activeUser);
-        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->sendAccountLockedEmail($this->activeUser);
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString(
-            'To sign in again, reset your password',
-            $email->getSymfonyEmail()->getTextBody(),
-        );
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('To sign in again, reset your password', $body);
+        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', $body);
+    }
+
+    public function testAccountLockedEmailWithoutLink(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', $body);
+        self::assertStringNotContainsString('reset your password', $body);
     }
 
     /**

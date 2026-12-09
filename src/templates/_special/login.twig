@@ -1,6 +1,7 @@
 {% import '_includes/forms.twig' as forms %}
 
 {% set showResetPassword = showResetPassword ?? false %}
+{% set showResetPasswordForm = showResetPassword and (showResetPasswordForm ?? false) %}
 {% set showRememberMeCheckbox = showRememberMeCheckbox ?? false %}
 {% set staticEmail = staticEmail ?? null %}
 
@@ -20,7 +21,7 @@
     {% tag 'form' with {
       class: {
         'login-form': true,
-        'hidden': authFormData is defined,
+        'hidden': authFormData is defined or showResetPasswordForm,
       }|filter|keys,
       method: 'post',
       'accept-charset': 'UTF-8',
@@ -86,7 +87,7 @@
     <div class="login-errors hidden"></div>
 
     {% if showResetPassword %}
-      <form class="login-reset-password hidden">
+      <form class="login-reset-password{{ not showResetPasswordForm ? ' hidden' }}">
         {{ forms.textField({
           label: usernameLabel,
           class: 'login-username',
