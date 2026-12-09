@@ -64,7 +64,7 @@
 - Fixed an error that occurred when the `ref` argument was passed to GraphQL queries other than entry, category, and global set queries, which are now the only ones that offer it. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Fixed an error that occurred when the `relatedToAll` argument was passed to GraphQL element queries. ([#21530](https://github.com/craftcms/cms/pull/21530))
 - Fixed errors that occurred when GraphQL mutations were passed `prependTo`, `appendTo`, `insertBefore`, `insertAfter`, `ownerId`, `newFolderId`, or `uploaderId` arguments. ([#21596](https://github.com/craftcms/cms/pull/21596))
-- Fixed a bug where GraphQL asset mutations returned a generic error, rather than the validation message, when the uploaded file had a disallowed extension.
+- Fixed a bug where GraphQL asset mutations returned a generic error, rather than the validation message, when the uploaded file had a disallowed extension. ([#21618](https://github.com/craftcms/cms/pull/21618))
 - Fixed an error that occurred when querying `filename` on Link field values via GraphQL. ([#21573](https://github.com/craftcms/cms/pull/21573))
 - Fixed an error that occurred when the `orderBy` argument was passed to a relation field in a GraphQL query. ([#21536](https://github.com/craftcms/cms/pull/21536))
 - Fixed a bug where saving a GraphQL token or the public schema moved its expiry date by the user’s time zone offset. ([#21498](https://github.com/craftcms/cms/pull/21498))
