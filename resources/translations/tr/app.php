@@ -1328,6 +1328,7 @@ return [
     'Copy the URL, and open it in a new private window.' => 'URL’yi kopyalayın ve yeni bir gizli pencerede açın.',
     'Copy the activation URL' => 'Etkinleştirme URL’sini kopyala',
     'Copy the impersonation URL, and open it in a new private window.' => 'Taklit URL’sini kopyalayın ve yeni bir özel pencerede açın.',
+    'Copy the password reset URL' => 'Şifre sıfırlama URL’sini kopyala',
     'Copy the reference tag' => 'Referans etiketini kopyala',
     'Copy to clipboard' => 'Panoya kopyala',
     'Copy value' => 'Değeri kopyala',

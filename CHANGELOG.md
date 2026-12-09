@@ -257,6 +257,8 @@
 - Fixed a bug where `CraftCms\Cms\Element\Events\ElementEditorPayloadResolving` wasn’t triggered for asset edit pages and users’ Profile screens. ([#21601](https://github.com/craftcms/cms/pull/21601))
 - Fixed a bug where restoring entries that were deleted along with their descendants could put them at the wrong level in their structure. ([#21614](https://github.com/craftcms/cms/pull/21614))
 - Fixed a bug where empty required fields got a second validation error, such as “must be a string”, alongside “is required”. ([#21620](https://github.com/craftcms/cms/pull/21620))
+- Fixed a bug where element cards whose only action was “Edit” had an empty action menu. ([#21619](https://github.com/craftcms/cms/pull/21619))
+- Fixed a bug where the “Copy password reset URL…” action in user chip and card menus opened a dialog titled “Copy the activation URL”. ([#21619](https://github.com/craftcms/cms/pull/21619))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
