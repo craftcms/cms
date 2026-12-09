@@ -423,6 +423,8 @@ it('creates live entries only for users who can save entries in the section', fu
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
     $permissions = app(UserPermissions::class);
     $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
     $create = fn (string $title, array $arguments = []) => McpRequest::send($this, 'tools/call', [
         'name' => 'elements_create',
@@ -469,6 +471,8 @@ it('saves new entries as drafts for users who can only create entries in a secti
     $uid = $this->section->uid;
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
     app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
     McpRequest::send($this, 'tools/call', [
