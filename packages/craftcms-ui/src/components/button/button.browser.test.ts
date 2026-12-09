@@ -25,9 +25,24 @@ function isFlagged(button: CraftButton): boolean {
   return !!button.shadowRoot?.querySelector('.a11y-error');
 }
 
-/** Resolves after the name checks the buttons queued for when the browser is idle. */
+/**
+ * Resolves after the name checks the buttons queued for when the browser is
+ * idle. The timeout matches theirs, so this still runs after them.
+ */
 function idle(): Promise<void> {
-  return new Promise((resolve) => whenIdle(() => resolve()));
+  return new Promise((resolve) =>
+    whenIdle(
+      (deadline) => {
+        // TODO: remove once we know why CI's test frames sometimes never idle.
+        if (deadline?.didTimeout) {
+          const test = expect.getState().currentTestName;
+          console.warn(`[idle] ${test}: no idle period within 1s`);
+        }
+        resolve();
+      },
+      {timeout: 1000}
+    )
+  );
 }
 
 /** The name the button last computed for itself, which it keeps internal. */
