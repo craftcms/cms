@@ -200,3 +200,38 @@ test('reloads an open element editor slideout once for queued broadcasts', async
   await page.waitForTimeout(1000);
   expect(requests.count).toBe(1);
 });
+
+test('destroys an element editor slideout closed while it loads', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  // Hold the slideout's update until it has closed
+  await page.evaluate(() => {
+    const appendBodyHtml = window.Craft.appendBodyHtml;
+    window.Craft.appendBodyHtml = async (html) => {
+      await new Promise((resolve) => (window.releaseUpdate = resolve));
+      return appendBodyHtml.call(window.Craft, html);
+    };
+    window.testSlideout = window.Craft.createElementEditor(
+      'craft\\elements\\User',
+      {elementId: window.Craft.userId}
+    );
+  });
+  await page.waitForFunction(() => window.releaseUpdate);
+
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        window.testSlideout.once('close', () => setTimeout(resolve, 100));
+        window.testSlideout.close();
+      })
+  );
+  await page.evaluate(() => window.releaseUpdate());
+
+  await expect
+    .poll(() => page.evaluate(() => window.testSlideout.$container === null))
+    .toBe(true);
+  expect(errors).toEqual([]);
+});

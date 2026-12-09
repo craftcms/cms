@@ -324,10 +324,10 @@ Craft.ElementEditor = Garnish.Base.extend(
                 window.location.reload();
               }
             } else if (this.slideout) {
-              this._queueSlideoutReload((slideout) => {
-                slideout.settings.elementId = ev.data.id;
-                slideout.settings.draftId = false;
-              });
+              // Set these now, in case another queued reload runs first
+              this.slideout.settings.elementId = ev.data.id;
+              this.slideout.settings.draftId = false;
+              this._queueSlideoutReload();
             }
           }
         };
@@ -350,16 +350,13 @@ Craft.ElementEditor = Garnish.Base.extend(
      * The job does nothing if the slideout has closed or already reloaded by
      * the time it runs, so a backlog of broadcast messages (such as from while
      * the tab was hidden) sends one request at most.
-     *
-     * @param {function} [beforeReload]
      */
-    _queueSlideoutReload: function (beforeReload) {
+    _queueSlideoutReload: function () {
       this.queue?.push(async () => {
         const slideout = this.slideout;
         if (!slideout?.isOpen || slideout.elementEditor !== this) {
           return;
         }
-        beforeReload?.(slideout);
         slideout.reload();
       });
     },
@@ -548,6 +545,7 @@ Craft.ElementEditor = Garnish.Base.extend(
                       });
 
                       this.slideout?.close();
+                      resolve();
                     })
                     .catch(reject);
                 }

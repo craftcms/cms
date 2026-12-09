@@ -7,6 +7,8 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
   {
     $element: null,
     elementEditor: null,
+    _updating: false,
+    _submitting: false,
 
     init: function (element, settings) {
       this.$element = $(element);
@@ -74,7 +76,7 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
       // Closed slideouts aren't reopened, so destroy them, or they'll keep
       // polling for activity and reloading on broadcast messages
       this.on('close', () => {
-        // Let other close handlers run, and pending saves finish, first
+        // Let other close handlers run first
         setTimeout(() => {
           this._destroyIfClosed();
         });
@@ -202,21 +204,38 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
       this.reload();
     },
 
+    update: function (data) {
+      this._updating = true;
+      return this.base(data).finally(() => {
+        this._updating = false;
+        this._destroyIfClosed();
+      });
+    },
+
     handleSubmit: async function (ev) {
-      if (ev.type !== 'submit' && this.elementEditor.settings.canCreateDrafts) {
-        // first, we have to save the draft and then fully save;
-        // otherwise we'll have tab error indicator issues;
-        await this.elementEditor.saveDraft();
+      this._submitting = true;
+      try {
+        if (
+          ev.type !== 'submit' &&
+          this.elementEditor.settings.canCreateDrafts
+        ) {
+          // first, we have to save the draft and then fully save;
+          // otherwise we'll have tab error indicator issues;
+          await this.elementEditor.saveDraft();
+        }
+
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+
+        this.showSubmitSpinner();
+        await this.settings.onBeforeSubmit();
+        this.elementEditor.handleSubmit(ev);
+        this.hideSubmitSpinner();
+      } finally {
+        this._submitting = false;
+        this._destroyIfClosed();
       }
-
-      ev.preventDefault();
-      ev.stopPropagation();
-      ev.stopImmediatePropagation();
-
-      this.showSubmitSpinner();
-      await this.settings.onBeforeSubmit();
-      this.elementEditor.handleSubmit(ev);
-      this.hideSubmitSpinner();
     },
 
     handleSubmitError: function (e) {
@@ -253,7 +272,13 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
     },
 
     _destroyIfClosed: function () {
-      if (this.isOpen || !this.$container) {
+      // Loads and submissions call this again once they finish
+      if (
+        this.isOpen ||
+        !this.$container ||
+        this._updating ||
+        this._submitting
+      ) {
         return;
       }
 
