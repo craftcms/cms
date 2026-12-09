@@ -319,10 +319,10 @@ class ElementsController extends Controller
         $sitesService = Craft::$app->getSites();
         $supportedSites = ElementHelper::supportedSitesForElement($element, true);
         $allEditableSiteIds = $sitesService->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site): mixed => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn(array $site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
         $canEditMultipleSites = count($propEditableSiteIds) > 1 || $addlEditableSites;
 
         // Permissions

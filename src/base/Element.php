@@ -3618,6 +3618,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     public function getUiLabelPath(): array
     {
@@ -6480,10 +6481,10 @@ JS,
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site): mixed => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn(array $site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
 
         if (count($supportedSites) > 1) {
             $expandStatusBtn = (count($propEditableSiteIds) > 1 || $addlEditableSites)

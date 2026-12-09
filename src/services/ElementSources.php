@@ -148,7 +148,7 @@ class ElementSources extends Component
         if (!empty($sourceConfigs)) {
             // Merge native source settings into the configs
             $sources = [];
-            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn($s): bool => $s['type'] === self::TYPE_NATIVE), 'key');
+            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn(array $s): bool => $s['type'] === self::TYPE_NATIVE), 'key');
             $nativeSourceKeys = [];
 
             $firstPage = $sourceConfigs[0]['page'] ?? null;
@@ -171,7 +171,7 @@ class ElementSources extends Component
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn($s): bool => (
+            $missingSources = array_filter($nativeSources, fn(array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 !isset($nativeSourceKeys[$s['key']])

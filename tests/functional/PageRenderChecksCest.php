@@ -58,6 +58,9 @@ class PageRenderChecksCest
         }
     }
 
+    /**
+     * @return array<int, array<string, array<int, array<string, string>>|string>>
+     */
     protected function pagesDataProvider(): array
     {
         return [

@@ -89,6 +89,7 @@ class AssetIndexer extends Component
      * Return a list of currently active indexing sessions.
      *
      * @since 4.0.0
+     * @return \craft\models\AssetIndexingSession[]
      */
     public function getExistingIndexingSessions(): array
     {
@@ -469,7 +470,7 @@ class AssetIndexer extends Component
             if ($session->listEmptyFolders && $hasAssets > 0) {
                 // if the folder contains as many assets as are listed in the $missingFiles
                 // allow this folder to be offered for deletion (with the assets in it)
-                if ($hasAssets == count(array_filter($missingFiles, fn($file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
+                if ($hasAssets == count(array_filter($missingFiles, fn(array $file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
                     $missing['folders'][$folderId] = $volumeName . '/' . $path;
                 }
             }

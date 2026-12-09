@@ -85,6 +85,9 @@ class ElementQueryConditionBuilder extends Component
 
     private array $_fragments;
     private array $_eagerLoadableFieldsByContext = [];
+    /**
+     * @var string[]
+     */
     private array $_transformableAssetProperties = ['url', 'width', 'height'];
     private array $_additionalEagerLoadableNodes;
 

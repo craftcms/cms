@@ -220,6 +220,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\TwigFilter[]
      */
     public function getFilters(): array
     {
@@ -314,6 +315,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\TwigTest[]
      */
     public function getTests(): array
     {
@@ -352,6 +354,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\ExpressionParser\Infix\BinaryOperatorExpressionParser[]
      */
     public function getExpressionParsers(): array
     {
@@ -1585,6 +1588,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * @inheritdoc
+     * @return \Twig\TwigFunction[]
      */
     public function getFunctions(): array
     {

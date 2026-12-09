@@ -421,6 +421,9 @@ class OAuthTest extends TestCase
         return $query['code'];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function exchange(array $params, string $resource = 'mcp'): array
     {
         $request = (new ServerRequest('POST', $this->oauth->url('token', $resource)))->withParsedBody($params + ['client_id' => 'test-' . $resource]);

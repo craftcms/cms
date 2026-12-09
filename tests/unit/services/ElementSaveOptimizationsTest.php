@@ -634,7 +634,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             ...$leadingElements,
-            ...array_map(fn($field): CustomField => new CustomField($field), $fields),
+            ...array_map(fn(\craft\base\FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

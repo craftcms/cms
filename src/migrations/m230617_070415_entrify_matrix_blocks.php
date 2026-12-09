@@ -289,6 +289,9 @@ SQL,
         return true;
     }
 
+    /**
+     * @param bool[] $handles
+     */
     private function uniqueHandle(string $handle, array &$handles): string
     {
         $i = 1;

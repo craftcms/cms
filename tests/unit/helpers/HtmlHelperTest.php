@@ -121,7 +121,7 @@ class HtmlHelperTest extends TestCase
         if ($expected) {
             self::assertSame($expected, Html::id($id));
         } else {
-            self::assertEquals(10, strlen(Html::id($id)));
+            self::assertSame(10, strlen(Html::id($id)));
         }
     }
 

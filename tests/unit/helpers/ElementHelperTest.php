@@ -159,7 +159,7 @@ class ElementHelperTest extends TestCase
     #[DataProvider('rootSourceDataProvider')]
     public function testRootSource(string $expected, string $sourceKey): void
     {
-        self::assertEquals($expected, ElementHelper::rootSourceKey($sourceKey));
+        self::assertSame($expected, ElementHelper::rootSourceKey($sourceKey));
     }
 
     public static function generateSlugDataProvider(): array

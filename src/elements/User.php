@@ -567,6 +567,7 @@ class User extends Element implements IdentityInterface
 
     /**
      * @inheritdoc
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {

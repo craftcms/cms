@@ -136,7 +136,7 @@ class ElementIndexSettingsController extends BaseElementsController
             // Selected table attributes
             $tableAttributes = $sourcesService->getTableAttributes($elementType, $source['key']);
             array_shift($tableAttributes);
-            $source['tableAttributes'] = array_map(fn($a): array => [$a[0], $a[1]['label']], $tableAttributes);
+            $source['tableAttributes'] = array_map(fn(array $a): array => [$a[0], $a[1]['label']], $tableAttributes);
 
             if ($source['type'] === ElementSources::TYPE_CUSTOM) {
                 if (isset($source['condition'])) {

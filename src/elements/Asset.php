@@ -308,6 +308,7 @@ class Asset extends Element
     /**
      * @inheritdoc
      * @since 3.4.0
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
@@ -3015,15 +3016,13 @@ JS, [
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'alt':
-                return Cp::textareaHtml([
-                    'name' => 'alt',
-                    'value' => $this->alt,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'alt' => Cp::textareaHtml([
+                'name' => 'alt',
+                'value' => $this->alt,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**
@@ -3068,34 +3067,26 @@ JS;
                 ($userSession->getId() == $this->uploaderId || $userSession->checkPermission("editPeerImages:$volume->uid"))
             );
 
-            switch ($this->kind) {
-                case Asset::KIND_VIDEO:
-                    $previewInner =
-                        Html::tag('video', Html::tag('source', '', [
-                            'type' => $this->getMimeType(),
-                            'src' => $this->url,
-                        ]), [
-                            'class' => 'preview-thumb',
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                case Asset::KIND_AUDIO:
-                    $previewInner =
-                        Html::tag('audio', Html::tag('source', '', [
-                            'src' => $this->url,
-                            'type' => $this->getMimeType(),
-                        ]), [
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                default:
-                    $previewInner =
-                        Html::tag('div', $this->getPreviewThumbImg(350, 190), [
-                            'class' => 'preview-thumb',
-                        ]);
-            }
+            $previewInner = match ($this->kind) {
+                Asset::KIND_VIDEO => Html::tag('video', Html::tag('source', '', [
+                    'type' => $this->getMimeType(),
+                    'src' => $this->url,
+                ]), [
+                    'class' => 'preview-thumb',
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                Asset::KIND_AUDIO => Html::tag('audio', Html::tag('source', '', [
+                    'src' => $this->url,
+                    'type' => $this->getMimeType(),
+                ]), [
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                default => Html::tag('div', $this->getPreviewThumbImg(350, 190), [
+                    'class' => 'preview-thumb',
+                ]),
+            };
 
             $previewThumbHtml =
                 Html::beginTag('div', [
