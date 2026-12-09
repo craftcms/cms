@@ -349,7 +349,7 @@ describe('createConditionFromRequest', function () {
 });
 
 it('validates element select rules without evaluating their element ID templates', function () {
-    $rule = new class(['operator' => 'in', 'elementIds' => '{{ object.authorId }}']) extends AuthorConditionRule
+    $rule = new class(['elementIds' => '{{ object.authorId }}']) extends AuthorConditionRule
     {
         private static int $parses = 0;
 
@@ -368,6 +368,13 @@ it('validates element select rules without evaluating their element ID templates
             return parent::getElementIds($parse);
         }
     };
+
+    // As `conditions/validate` sees it for a project config condition
+    $rule->setCondition($this->service->createCondition([
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'forProjectConfig' => true,
+    ]));
 
     expect($rule->validate())->toBeTrue()
         ->and($rule::parses())->toBe(0);
