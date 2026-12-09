@@ -545,7 +545,6 @@ Craft.ElementEditor = Garnish.Base.extend(
                       });
 
                       this.slideout?.close();
-                      resolve();
                     })
                     .catch(reject);
                 }
