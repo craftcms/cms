@@ -266,4 +266,15 @@ class MailerTest extends TestCase
         $mailer = Craft::$app->getMailer();
         $this->mailer = $mailer;
     }
+
+    /**
+     * @inheritdoc
+     */
+    protected function _after(): void
+    {
+        // Don't redirect emails sent by tests that run after this one
+        Craft::$app->getConfig()->getGeneral()->testToEmailAddress = null;
+
+        parent::_after();
+    }
 }
