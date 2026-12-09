@@ -90,7 +90,9 @@ readonly class DeleteElementsController
         $elementsToDelete = 0;
         $failureCount = 0;
 
-        foreach ($this->elements as $element) {
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 ! $this->elementOwnedByPrimaryOwner($element)
@@ -299,6 +301,8 @@ readonly class DeleteElementsController
             ->siteId($siteId ?? '*')
             ->unique()
             ->status(null)
+            // Elements in the trash can only be deleted permanently
+            ->trashed($this->hardDelete ? null : false)
             ->drafts(null)
             ->provisionalDrafts(null)
             ->savedDraftsOnly(false);
@@ -329,7 +333,9 @@ readonly class DeleteElementsController
         $elements = [];
         $elementIds = [];
 
-        foreach ($query->all() as $element) {
+        // Archived elements are only returned by a query for them alone, and an
+        // index source can list them
+        foreach ([...$query->all(), ...(clone $query)->archived()->all()] as $element) {
             if (! $element instanceof ElementInterface) {
                 continue;
             }

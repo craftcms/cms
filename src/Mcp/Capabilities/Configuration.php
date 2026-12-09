@@ -351,9 +351,12 @@ readonly class Configuration
         ?string $acknowledgement,
         ?array $current = null,
     ): array {
-        if ($operation === ConfigurationOperation::Delete) {
-            // Deletes are described from the record as it was
+        // Deletes and layout changes are described from the record as it was
+        if ($operation === ConfigurationOperation::Delete || ($operation === ConfigurationOperation::Update && array_intersect_key($type->fieldLayoutElementTypes(), $attributes) !== [])) {
             $current ??= $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
+        }
+
+        if ($operation === ConfigurationOperation::Delete) {
             $blockers = $this->warnings->configurationBlockers($type, $current);
             $expected = $this->warnings->acknowledgement($blockers, [$type->handle(), $current['uid'] ?? $current['id'] ?? $identifier]);
 
@@ -362,7 +365,11 @@ readonly class Configuration
             }
         }
 
-        return $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
+        $warnings = $operation === ConfigurationOperation::Update ? $this->warnings->layoutWarnings($type, $current ?? [], $attributes) : [];
+        $result = $this->respond($type, $operation, $this->call($context, $type, $operation, $this->schemas->arguments($type, $operation, $identifier, $attributes, $options, $scope)));
+
+        // Warnings go before the item, so clients that truncate long results still see them
+        return $warnings !== [] ? ['type' => $result['type'], 'warnings' => $warnings, ...$result] : $result;
     }
 
     /**
