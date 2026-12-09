@@ -506,19 +506,22 @@ class Users extends Component
     public function sendAccountLockedEmail(User $user): bool
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $cooldownDuration = $generalConfig->cooldownDuration;
+        // Use the same site that craft\mail\Message::setTo() picks for the email
+        $siteId = Craft::$app->getRequest()->getIsSiteRequest() ? null : $user->affiliatedSiteId;
 
         if ($user->can('accessCp')) {
-            $url = $this->_cpUrl(Request::CP_PATH_LOGIN, ['resetPassword' => 1], null, null);
+            $url = $this->_cpUrl(Request::CP_PATH_LOGIN, ['resetPassword' => 1], null, $siteId);
         } else {
-            $path = $generalConfig->getSetPasswordRequestPath();
-            $url = $path !== null ? UrlHelper::siteUrl($path) : null;
+            $site = $siteId ? Craft::$app->getSites()->getSiteById($siteId) : null;
+            $path = $generalConfig->getSetPasswordRequestPath($site?->handle);
+            $url = $path !== null ? UrlHelper::siteUrl($path, siteId: $site?->id) : null;
         }
 
         return Craft::$app->getMailer()
             ->composeFromKey('account_locked', [
                 'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
-                'cooldownDuration' => $cooldownDuration ? DateTimeHelper::humanDuration($cooldownDuration) : null,
+                // Formatted by the template, in the recipient’s language
+                'cooldownDuration' => $generalConfig->cooldownDuration ?: null,
             ])
             ->setTo($user)
             ->send();

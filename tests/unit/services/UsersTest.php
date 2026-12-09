@@ -20,6 +20,7 @@ use craft\mail\Message;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use DateTime;
 use DateTimeZone;
@@ -58,6 +59,9 @@ class UsersTest extends TestCase
         return [
             'user-groups' => [
                 'class' => UserGroupsFixture::class,
+            ],
+            'sites' => [
+                'class' => SitesFixture::class,
             ],
         ];
     }
@@ -418,6 +422,42 @@ class UsersTest extends TestCase
         $body = $email->getSymfonyEmail()->getTextBody();
         self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', $body);
         self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', $body);
+    }
+
+    public function testAccountLockedEmailUsesAffiliatedSite(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getIsSiteRequest' => false,
+            'getIsCpRequest' => true,
+        ]);
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->setPasswordRequestPath = 'request-password';
+        $this->activeUser->affiliatedSiteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
+
+        try {
+            $this->users->sendAccountLockedEmail($this->activeUser);
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        // Only users with control panel access have a preferred language
+        $this->activeUser->admin = true;
+        $this->users->saveUserPreferences($this->activeUser, ['language' => 'de']);
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertSame('de', $email->language);
+        self::assertStringContainsString('5 Minuten', $email->getSymfonyEmail()->getTextBody());
     }
 
     public function testAccountLockedEmailWithoutLink(): void
