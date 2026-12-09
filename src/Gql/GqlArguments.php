@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql;
 
 use Closure;
 use CraftCms\Cms\Gql\Contracts\ArgumentHandlerInterface;
+use CraftCms\Cms\Gql\Handlers\Language;
 use CraftCms\Cms\Gql\Handlers\RelatedAssets;
 use CraftCms\Cms\Gql\Handlers\RelatedEntries;
 use CraftCms\Cms\Gql\Handlers\RelatedUsers;
@@ -40,6 +41,7 @@ class GqlArguments
         $this->register('relatedToUsers', RelatedUsers::class);
         $this->register('site', Site::class);
         $this->register('siteId', SiteId::class);
+        $this->register('language', Language::class);
     }
 
     /** @param class-string<ArgumentHandlerInterface>|Closure $handler */

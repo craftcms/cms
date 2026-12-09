@@ -9,11 +9,14 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Element as ElementInterface;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Site\Data\Site;
 use GraphQL\Type\Definition\ResolveInfo;
+use Illuminate\Support\Collection;
 use Override;
 
 /**
@@ -71,6 +74,16 @@ class Element extends ObjectType
             $query->siteId($source->siteId);
 
             return $source->{'get'.ucfirst($fieldName)}($query);
+        }
+
+        if ($fieldName === 'localized') {
+            // Only return the elements for sites the schema can read, whether they were eager-loaded or not
+            $allowedSiteIds = array_flip(array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites()));
+
+            return Collection::make(parent::resolve($source, $arguments, $context, $resolveInfo))
+                ->filter(fn (BaseElementInterface $element) => isset($allowedSiteIds[$element->siteId]))
+                ->values()
+                ->all();
         }
 
         if ($fieldName === 'site') {
