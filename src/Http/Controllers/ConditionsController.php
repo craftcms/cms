@@ -20,7 +20,7 @@ use function CraftCms\Cms\t;
  */
 readonly class ConditionsController
 {
-    public function __construct(private ConditionBuilder $builder) {}
+    public function __construct(private ConditionBuilder $builder, private Conditions $conditions) {}
 
     public function show(Request $request): JsonResponse
     {
@@ -50,6 +50,8 @@ readonly class ConditionsController
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
         }
+
+        $this->requireNoElementIdTemplates($condition);
 
         return new JsonResponse([
             'rule' => $this->builder->resolveRule($rule, $request->boolean('editable', true)),
@@ -86,9 +88,30 @@ readonly class ConditionsController
         ]);
 
         try {
-            return $this->builder->createCondition($request->array('value'), $request->array('config'));
+            $condition = $this->builder->createCondition($request->array('value'), $request->array('config'));
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['config' => t('The posted condition config is invalid.')]);
+        }
+
+        $this->requireNoElementIdTemplates($condition);
+
+        return $condition;
+    }
+
+    /**
+     * Outside of project config conditions, element select rules show their elements, which evaluates their element
+     * IDs, so posted rules can't set them to templates.
+     */
+    private function requireNoElementIdTemplates(ConditionInterface $condition): void
+    {
+        if ($condition->forProjectConfig) {
+            return;
+        }
+
+        try {
+            $this->conditions->requireNoElementIdTemplates($condition);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['value' => $e->getMessage()]);
         }
     }
 }

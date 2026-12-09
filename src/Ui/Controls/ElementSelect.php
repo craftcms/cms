@@ -268,7 +268,8 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
 
     public function selectionCondition(?ElementConditionInterface $condition): static
     {
-        $this->selectionCondition = $condition?->getConfig();
+        // Signed, so the condition's element ID templates are trusted when the browser posts it back
+        $this->selectionCondition = $condition ? app(Conditions::class)->configForRequest($condition) : null;
 
         return $this;
     }

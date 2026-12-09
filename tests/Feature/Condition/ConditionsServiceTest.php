@@ -9,6 +9,8 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\HasUrlConditionRule;
 use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Fields;
@@ -297,4 +299,51 @@ it('offers one rule for each label a field has across layouts', function () {
         ->all();
 
     expect($labels)->toBe(['Headline', 'Teaser headline']);
+});
+
+describe('createConditionFromRequest', function () {
+    beforeEach(function () {
+        $this->authorConfig = fn (array|string $elementIds) => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => $elementIds],
+            ],
+        ];
+    });
+
+    it('rejects unsigned element ID templates, including in nested groups', function (array $rules) {
+        $this->service->createConditionFromRequest([
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => $rules,
+        ]);
+    })->throws(InvalidArgumentException::class)->with([
+        'top level' => [[['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}']]],
+        'nested group' => [['operator' => 'or', 'rules' => [
+            ['operator' => 'and', 'rules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}'],
+            ]],
+        ]]],
+    ]);
+
+    it('allows unsigned literal element IDs', function () {
+        $condition = $this->service->createConditionFromRequest(($this->authorConfig)([1]));
+
+        expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe([1]);
+    });
+
+    it('trusts templates in configs it signed', function () {
+        $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
+        $condition = $this->service->createConditionFromRequest($config);
+
+        expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe('{{ object.authorId }}');
+    });
+
+    it('ignores a signature that does not match the config', function () {
+        $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
+        $config['signedConfig'] = str_replace('object.authorId', 'object.title', $config['signedConfig']);
+
+        $this->service->createConditionFromRequest($config);
+    })->throws(InvalidArgumentException::class);
 });
