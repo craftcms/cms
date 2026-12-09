@@ -61,7 +61,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($argumentValue as &$value) {
             $relationParams[] = array_filter([
                 'field' => is_array($value) ? Arr::pull($value, 'relatedViaField') : null,
-                'site' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
+                'sourceSite' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
             ]);
         }
 
