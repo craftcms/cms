@@ -422,7 +422,7 @@ it('creates live entries only for users who can save entries in the section', fu
     $uid = $this->section->uid;
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
     $permissions = app(UserPermissions::class);
-    $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    $permissions->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid"]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
     $create = fn (string $title, array $arguments = []) => McpRequest::send($this, 'tools/call', [
         'name' => 'elements_create',
@@ -440,7 +440,7 @@ it('creates live entries only for users who can save entries in the section', fu
     expect($find('Draft')?->getIsUnpublishedDraft())->toBeTrue();
 
     // With “Save entries”, the user can create live entries they author, but not ones authored by someone else
-    $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid", "saveEntries:$uid", "viewPeerEntries:$uid"]);
+    $permissions->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid", "saveEntries:$uid", "viewPeerEntries:$uid"]);
 
     $create('Live')->assertJsonPath('result.isError', false);
     expect($find('Live'))->not->toBeNull()
@@ -468,7 +468,7 @@ it('saves new entries as drafts for users who can only create entries in a secti
     Sections::refreshSections();
     $uid = $this->section->uid;
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid"]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
     McpRequest::send($this, 'tools/call', [
