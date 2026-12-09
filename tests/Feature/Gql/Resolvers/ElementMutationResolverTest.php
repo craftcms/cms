@@ -235,7 +235,7 @@ it('refuses authenticated changes to nested elements owned by tags at any depth'
     // Authorize everything, so only the tag guard can refuse
     Gate::before(fn () => true);
 
-    $tag = Mockery::mock('craft\elements\Tag');
+    $tag = Mockery::mock('craft\elements\Tag', ElementInterface::class);
     $tag->id = 10;
     $owner = new EntryElement(['id' => 20]);
 
