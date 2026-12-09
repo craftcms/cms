@@ -79,6 +79,7 @@ trait NestedElementQueryTrait
             'field' => $this->field($value),
             'owner' => $this->owner($value),
             'primaryOwner' => $this->primaryOwner($value),
+            'language' => $this->language($value),
             default => parent::__set($name, $value),
         };
     }
