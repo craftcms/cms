@@ -39,6 +39,8 @@ use Mcp\Exception\ToolCallException;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
+    config()->set('passport.public_key', openssl_pkey_get_details(passportKey())['key']);
+
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -101,8 +103,6 @@ it('reads custom fields on demand and expands only one level of nested content',
         ->and($detail)->not->toHaveKey('blocks')
         ->and($elements->get('entries', id: $entry->id, fields: [])['element'])->not->toHaveKeys(['teaser', 'blocks']);
 
-    $key = passportKey();
-    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
     $selected = McpRequest::send($this, 'tools/call', [
         'name' => 'elements_list',
@@ -423,8 +423,6 @@ it('creates live entries only for users who can save entries in the section', fu
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
     $permissions = app(UserPermissions::class);
     $permissions->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
-    $key = passportKey();
-    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
     $create = fn (string $title, array $arguments = []) => McpRequest::send($this, 'tools/call', [
         'name' => 'elements_create',
@@ -471,8 +469,6 @@ it('saves new entries as drafts for users who can only create entries in a secti
     $uid = $this->section->uid;
     $user = User::factory()->withPermissions([])->create(['admin' => false]);
     app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', "viewEntries:$uid", "createEntries:$uid"]);
-    $key = passportKey();
-    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
     McpRequest::send($this, 'tools/call', [
