@@ -238,6 +238,7 @@
 - Fixed a bug where entries moved to another section kept their old URIs in other sites. ([#21525](https://github.com/craftcms/cms/pull/21525))
 - Fixed a bug where moving an entry out of a Structure section didn’t update its children’s URIs. ([#21526](https://github.com/craftcms/cms/pull/21526))
 - Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
+- Fixed a bug where elements whose children were all deleted were still treated as having descendants by the `hasDescendants` and `leaves` element query params. ([#21621](https://github.com/craftcms/cms/pull/21621))
 - Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
 - Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
 - Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))

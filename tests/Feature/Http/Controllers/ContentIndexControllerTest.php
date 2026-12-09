@@ -1017,16 +1017,17 @@ it('drops the toggle from a parent once its visible children are gone', function
         'structureId' => $structure->id,
     ]);
 
-    [$parent, $child, $trashed] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
-    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one();
+    [$parent, $child, $disabled] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
+    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->status(null)->one();
 
     Structures::appendToRoot($structure->id, $find($parent));
     Structures::append($structure->id, $find($child), $find($parent));
-    Structures::append($structure->id, $find($trashed), $find($parent));
+    Structures::append($structure->id, $find($disabled), $find($parent));
 
-    // Trashing leaves a gap in the parent's nested-set bounds, and moving the
-    // last visible child out leaves the parent with nothing to expand.
-    app(Elements::class)->deleteElement($find($trashed));
+    // The disabled child keeps the parent's nested-set bounds wide while the
+    // index filters it out, and moving the last visible child out leaves the
+    // parent with nothing to expand.
+    $disabled->element->update(['enabled' => false]);
     Structures::moveAfter($structure->id, $find($child), $find($parent));
 
     $bounds = DB::table(Table::STRUCTUREELEMENTS)->where('elementId', $parent->id)->first();
@@ -1034,6 +1035,7 @@ it('drops the toggle from a parent once its visible children are gone', function
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query([
         'source' => "section:{$section->uid}",
+        'status' => 'enabled',
         'viewMode' => 'structure',
         'collapsedElementIds' => $collapsed ? [$parent->id] : [],
     ]))
