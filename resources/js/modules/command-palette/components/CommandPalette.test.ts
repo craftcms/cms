@@ -13,6 +13,11 @@ import {
   watch,
   type App,
 } from 'vue';
+import {nothing} from 'lit';
+import {setIconResolver} from '@craftcms/ui/utilities/icons';
+import {isModalLayerOpen} from '@/common/announcer';
+import {registerShortcut} from '@/common/shortcuts';
+import {GO_TO_MESSAGES} from '@/modules/messages/components/cp-messages';
 import {
   installCommandPaletteShortcut,
   isCommandPaletteOpen,
@@ -1179,6 +1184,68 @@ describe('CommandPalette', () => {
     );
     document.body.dispatchEvent(handled);
     expect(isCommandPaletteOpen.value).toBe(true);
+  });
+
+  describe('Go to messages', () => {
+    let cleanups: Array<() => void> = [];
+
+    beforeEach(() => {
+      // Searching finds the page's actions through this provider
+      get.mockResolvedValue({
+        data: {providers: [{handle: 'actions', label: 'Actions'}], actions: []},
+      } as never);
+      // The open dialogs below would otherwise fetch their icons
+      setIconResolver(() => nothing);
+      // There are messages
+      document.documentElement.setAttribute('data-cp-messages', '');
+      // Like the real shortcut: not while a modal hides the messages
+      const shortcut = registerShortcut(GO_TO_MESSAGES, () => {}, {
+        description: 'Go to messages',
+        isAvailable: () => !isModalLayerOpen(),
+      });
+      cleanups = [
+        () => document.documentElement.removeAttribute('data-cp-messages'),
+        shortcut.unregister,
+      ];
+    });
+
+    afterEach(() => {
+      cleanups.splice(0).forEach((cleanup) => cleanup());
+    });
+
+    function openModal(): void {
+      const dialog = document.createElement('craft-dialog');
+      dialog.setAttribute('open', '');
+      document.body.append(dialog);
+    }
+
+    async function shortcutsListed(input: HTMLInputElement): Promise<string> {
+      await type(input, 'Keyboard shortcuts');
+      press(input, 'Enter');
+      await flush();
+
+      return document.querySelector('.command-palette__view')!.textContent!;
+    }
+
+    it('is offered, and its shortcut listed, when the messages could be reached as the palette opened', async () => {
+      const input = await open();
+      await type(input, 'Go to messages');
+      expect(option('Go to messages')).toBeDefined();
+
+      // The palette's own dialog, which hides the page once it's open
+      openModal();
+
+      expect(await shortcutsListed(input)).toContain('Go to messages');
+    });
+
+    it('is left out when the palette opens over another modal, which hides the messages', async () => {
+      openModal();
+      const input = await open();
+      await type(input, 'Go to messages');
+
+      expect(option('Go to messages')).toBeUndefined();
+      expect(await shortcutsListed(input)).not.toContain('Go to messages');
+    });
   });
 
   it('opens with / unless something that takes typing has focus', async () => {

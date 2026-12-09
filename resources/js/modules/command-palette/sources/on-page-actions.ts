@@ -3,8 +3,8 @@ import type {BreadcrumbItem} from '@/common/types';
 import type {ActionItem} from '@/common/types';
 import {parseHotkey} from '@tanstack/hotkeys';
 import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
-import {listedShortcuts} from '@/common/shortcuts';
 import {menuShortcutHotkey} from '../keys';
+import {shortcutsWhereOpened} from '../registry';
 import {labelScore, normalize} from '../rank';
 import {getNotifications} from '../../notifications/store';
 import {GO_TO_MESSAGES} from '../../messages/components/cp-messages';
@@ -24,7 +24,7 @@ export const PAGE_ACTIONS_ATTRIBUTE = 'data-command-palette-actions';
 function workingShortcut(hotkey: string): string | null {
   const chord = JSON.stringify(parseHotkey(hotkey));
 
-  return listedShortcuts().some(({keys}) => JSON.stringify(keys) === chord)
+  return shortcutsWhereOpened().some(({keys}) => JSON.stringify(keys) === chord)
     ? hotkey
     : null;
 }
@@ -69,10 +69,13 @@ function notificationsAction(): CommandPaletteItem {
 /**
  * Moves focus to the messages in the page's corner, such as upload progress,
  * while there are any. Not the user's notifications above, which are a
- * different thing.
+ * different thing. Left out when its shortcut wouldn't work either, such as
+ * when the palette opened over another modal, which hides the messages.
  */
 function messagesAction(): CommandPaletteItem[] {
-  if (!document.documentElement.hasAttribute('data-cp-messages')) {
+  const shortcut = workingShortcut(GO_TO_MESSAGES);
+
+  if (!document.documentElement.hasAttribute('data-cp-messages') || !shortcut) {
     return [];
   }
 
@@ -83,7 +86,7 @@ function messagesAction(): CommandPaletteItem[] {
       description: t('This page'),
       icon: 'message',
       keywords: 'toasts alerts uploads notices',
-      shortcut: workingShortcut(GO_TO_MESSAGES),
+      shortcut,
       run: () => document.querySelector<HTMLElement>('cp-messages')?.focus(),
     },
   ];
