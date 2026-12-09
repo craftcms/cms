@@ -550,7 +550,7 @@ class StringHelperTest extends TestCase
     #[DataProvider('firstLineDataProvider')]
     public function testFirstLine(string $expected, string $string): void
     {
-        self::assertEquals($expected, StringHelper::firstLine($string));
+        self::assertSame($expected, StringHelper::firstLine($string));
     }
 
     /**
