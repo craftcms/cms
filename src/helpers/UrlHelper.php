@@ -743,7 +743,7 @@ class UrlHelper
             // There's no way to know where index.php lives, so assume it's at the root of the base URL's host,
             // and route the base URL's path through it
             $basePath = trim(parse_url($baseUrl, PHP_URL_PATH) ?? '', '/');
-            $path = implode('/', array_filter([$basePath, $path], fn(string $segment) => $segment !== ''));
+            $path = implode('/', array_filter([$basePath, $path], fn(string $segment): bool => $segment !== ''));
             $baseUrl = static::hostInfo($baseUrl);
         }
 
