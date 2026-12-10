@@ -3380,9 +3380,10 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             return;
         }
 
-        // Update any attributes that were modified upstream
+        // Update any attributes that were modified upstream.
+        // Older entry revisions can have `id` recorded as changed, but the derivative must keep its own ID.
         foreach ($this->getOutdatedAttributes() as $attribute) {
-            if (!$this->isAttributeModified($attribute)) {
+            if ($attribute !== 'id' && !$this->isAttributeModified($attribute)) {
                 $this->$attribute = $canonical->$attribute;
             }
         }
