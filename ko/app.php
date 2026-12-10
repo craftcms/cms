@@ -1925,7 +1925,7 @@ return [
     'Format' => '포맷',
     'Formatting Locale' => '로케일 서식 지정',
     'Formatting toolbar' => '서식 도구 모음',
-    'Found errors in other tabs.' => '다른 탭에서 오류가 발견되었습니다.',
+    'Found errors in other tabs.' => '다른 탭에서 오류를 찾았습니다.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '이 탭에서 {num, number}개 {num, plural, =1{오류} other{오류}}를 찾았습니다.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number}{num, plural, =1{개 오류} other{개 오류}}를 찾았습니다.',
     'Free' => '무료',
