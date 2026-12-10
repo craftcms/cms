@@ -89,15 +89,25 @@ export function createFileUploadNotification(
       retitle(file.name);
       // Any choice it was waiting for has been made
       doneWaiting();
+      // A failure says it failed first, and why in a second call
+      const newFailure =
+        state === 'failed' &&
+        message !== '' &&
+        (state !== details.state || message !== details.message);
+      const announceFailure = () => {
+        // Retry and Cancel are in the notification
+        announce(`${file.name}. ${message}`, {action: true});
+      };
       if (state !== details.state) {
         sample = undefined;
         details.speed = 0;
         void retype(state === 'failed' ? 'error' : 'notice').then(() => {
-          if (state === 'failed' && message) {
-            // Retry and Cancel are in the notification
-            announce(`${file.name}. ${message}`, {action: true});
+          if (newFailure) {
+            announceFailure();
           }
         });
+      } else if (newFailure) {
+        announceFailure();
       }
       details.state = state;
       details.canPause = canPause;
