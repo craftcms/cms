@@ -7,8 +7,10 @@
 - The `up` command now updates the license info after running migrations or applying project config changes.
 - The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
 - Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
+- `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, `where`, and `withQueries` are now reserved field handles. ([#21649](https://github.com/craftcms/cms/pull/21649))
 - Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
 - Fixed a bug where the PostgreSQL password was included in the error message when a database backup or restore command failed. ([#20503](https://github.com/craftcms/cms/issues/20503))
+- Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21638](https://github.com/craftcms/cms/pull/21638))
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 
 ## 4.18.9 - 2026-09-17 [CRITICAL]
