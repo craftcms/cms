@@ -163,6 +163,27 @@ class ViewTest extends TestCase
     }
 
     /**
+     * Rendering the same object template with different escaper strategies (e.g. an entry type’s title format and a
+     * generated field) must not reuse the template compiled for the other strategy.
+     *
+     * @throws Exception
+     * @throws Throwable
+     */
+    public function testRenderObjectTemplateEscapesPerStrategy(): void
+    {
+        $model = new ExampleModel();
+        $model->exampleParam = '<b>&</b>';
+
+        // Unescaped first, then escaped
+        self::assertSame('<b>&</b>@3', $this->view->renderObjectTemplate('{exampleParam}@3', $model));
+        self::assertSame('&lt;b&gt;&amp;&lt;/b&gt;@3', $this->view->renderObjectTemplate('{exampleParam}@3', $model, escaperStrategy: 'html'));
+
+        // Escaped first, then unescaped
+        self::assertSame('&lt;b&gt;&amp;&lt;/b&gt;@4', $this->view->renderObjectTemplate('{exampleParam}@4', $model, escaperStrategy: 'html'));
+        self::assertSame('<b>&</b>@4', $this->view->renderObjectTemplate('{exampleParam}@4', $model));
+    }
+
+    /**
      * @throws Exception
      * @throws ReflectionException
      */

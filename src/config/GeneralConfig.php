@@ -1723,6 +1723,8 @@ class GeneralConfig extends BaseConfig
     /**
      * @var string[]|null List of headers where proxies store the real client IP.
      *
+     * These headers are only read for requests that come from a host listed in <config5:trustedHosts>.
+     *
      * See [[\yii\web\Request::ipHeaders]] for more details.
      *
      * If not set, the default [[\craft\web\Request::ipHeaders]] value will be used.

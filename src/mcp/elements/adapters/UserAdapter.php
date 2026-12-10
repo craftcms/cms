@@ -12,6 +12,7 @@ use craft\mcp\EditionFeatures;
 use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
+use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
 use craft\models\UserGroup;
 use craft\services\Users;
@@ -90,7 +91,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
+            'Only admins whose access includes admin-only actions may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Non-admins with administrateUsers may also set email.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
@@ -208,7 +209,7 @@ class UserAdapter extends BaseElementAdapter
     /** @param array<string, mixed> $attributes */
     private function authorizeAttributes(User $actor, array $attributes, bool $new = false): void
     {
-        if ($actor->admin) {
+        if ($actor->admin && (new McpActor())->hasFullAccess()) {
             return;
         }
 
@@ -218,7 +219,8 @@ class UserAdapter extends BaseElementAdapter
             $allowed = [...$allowed, 'email', 'username'];
         }
 
-        if ($actor->can('administrateUsers')) {
+        // Admins have every permission, but their clients without full access don't get to change emails
+        if (!$actor->admin && $actor->can('administrateUsers')) {
             $allowed[] = 'email';
         }
 

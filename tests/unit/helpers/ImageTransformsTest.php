@@ -166,6 +166,73 @@ class ImageTransformsTest extends Unit
                 ],
                 ArrayHelper::merge($this->fullTransform, ['fill' => 'transparent']),
             ],
+            'webp format' => [
+                [
+                    'format' => 'webp',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'webp']),
+            ],
+            'uppercase format' => [
+                [
+                    'format' => 'PNG',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'PNG']),
+            ],
+            'executable format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'php']),
+            ],
+            'double extension format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'png.php']),
+            ],
+            'path segment format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'jpg/../x']),
+            ],
+            'imagemagick coder format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'msl']),
+            ],
+            'non-string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => ['php']]),
+            ],
+            'empty array format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => []]),
+            ],
+            'zero string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => '0']),
+            ],
+            'invalid format on extended transform' => [
+                [
+                    'format' => null,
+                    'width' => $this->fullTransform['width'],
+                ],
+                ArrayHelper::merge($this->fullTransform, [
+                    'format' => 'phtml',
+                    'transform' => [
+                        'width' => '300',
+                        'format' => 'png',
+                    ],
+                ]),
+            ],
             'extended transform' => [
                 [
                     'id' => null,
@@ -213,6 +280,50 @@ class ImageTransformsTest extends Unit
             'null class with __class' => [['class' => null, '__class' => stdClass::class, 'width' => 100]],
             'nested transform with __class' => [['width' => 100, 'transform' => ['class' => null, '__class' => stdClass::class]]],
         ];
+    }
+
+    /**
+     * Transforms built without normalizeTransform(), such as ones restored from a stored transform index,
+     * must not be saved with a format outside the allowed list.
+     *
+     * @dataProvider generateTransformInvalidFormatProvider
+     */
+    public function testGenerateTransformInvalidFormat(string $format): void
+    {
+        $asset = new Asset();
+        $asset->setFilename('test-image.jpg');
+        $transform = new ImageTransform(['width' => 50, 'format' => $format]);
+
+        $this->tester->expectThrowable(ImageTransformException::class, function() use ($asset, $transform): void {
+            ImageTransforms::generateTransform($asset, $transform);
+        });
+    }
+
+    public function generateTransformInvalidFormatProvider(): array
+    {
+        return [
+            'php' => ['php'],
+            'uppercase php' => ['PHP'],
+            'double extension' => ['png.php'],
+            'path segment' => ['jpg/../x'],
+            'imagemagick coder' => ['msl'],
+        ];
+    }
+
+    public function testImageTransformFormatValidation(): void
+    {
+        $transform = new ImageTransform(['format' => 'webp']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+
+        $transform = new ImageTransform(['format' => 'PNG']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+        self::assertSame('png', $transform->format);
+
+        $transform = new ImageTransform(['format' => 'php']);
+        $transform->validate(['format']);
+        self::assertTrue($transform->hasErrors('format'));
     }
 
     /**

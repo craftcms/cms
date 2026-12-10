@@ -5,11 +5,28 @@
 - The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
 - Improved the performance of creating and restoring revisions of elements with nested entries. ([#21645](https://github.com/craftcms/cms/pull/21645))
+- Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
+- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`.
+- Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
+- The web updater and Plugin Store installer now have an “Updating license info…” step.
+- The `up` command now updates the license info after running migrations or applying project config changes.
+- The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
+- Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
+- Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
+- Template routes no longer accept template variables from the `variables` query string parameter.
+- Criteria that a GraphQL schema enforces on relational fields, such as allowed section, entry type, volume, or group IDs, now always take precedence over the `section`, `type`, `volume`, and `group` arguments.
+- The `elements_delete` and `drafts_delete` MCP tools now require the user to be able to view the element in the requested site, as the control panel does.
+- MCP clients that weren’t granted full access can now only set the user attributes non-admins may set, even when an admin authorized them.
+- MCP clients that weren’t granted full access can no longer assign user permissions on behalf of an admin.
 - `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, and `withQueries` are now reserved field handles. ([#21650](https://github.com/craftcms/cms/pull/21650))
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Added `craft\mcp\McpActor::hasFullAccess()`.
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
 - `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
+- `craft\web\Request::getUserIP()` now only reads IP headers listed in the `ipHeaders` config setting when the request comes from a host listed in the `trustedHosts` config setting, and ignores addresses that were added before the first untrusted host.
+- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
 - Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
@@ -72,6 +89,12 @@
 - Fixed an n+1 query bug when querying for Matrix entries without their owners. ([#21606](https://github.com/craftcms/cms/issues/21606))
 - Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21637](https://github.com/craftcms/cms/pull/21637))
 - Fixed an error that occurred when using the `language` argument on nested element queries in GraphQL. ([#21641](https://github.com/craftcms/cms/issues/21641), [#21642](https://github.com/craftcms/cms/pull/21642))
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerabilities. (GHSA-2x6c-x5p4-57vh, GHSA-cw7v-hc5h-6346)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r, GHSA-vc65-5w85-qw47)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 
 ## 5.12.5 - 2026-12-01
 

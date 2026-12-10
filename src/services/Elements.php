@@ -60,6 +60,7 @@ use craft\helpers\Component as ComponentHelper;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
+use craft\helpers\Gql as GqlHelper;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\helpers\Queue;
@@ -3306,6 +3307,9 @@ class Elements extends Component
         $search = [];
         $replace = [];
 
+        // When parsing on behalf of an authenticated GraphQL user, only resolve elements they can view
+        $user = GqlHelper::authenticatedUser();
+
         foreach ($allRefTagTokens as $siteId => $siteTokens) {
             foreach ($siteTokens as $elementType => $tokensByType) {
                 foreach ($tokensByType as $refType => $tokensByName) {
@@ -3323,6 +3327,10 @@ class Elements extends Component
 
                     $elements = [];
                     foreach ($elementQuery->all() as $element) {
+                        if ($user && !$this->canView($element, $user)) {
+                            continue;
+                        }
+
                         $ref = $refType === 'id' ? $element->id : $element->getRef();
                         $elements[$ref] = $element;
 
@@ -3339,7 +3347,14 @@ class Elements extends Component
 
                         foreach ($tokens as [$token, $attribute, $fallback, $fullMatch]) {
                             $search[] = $token;
-                            $replace[] = $this->_getRefTokenReplacement($element, $attribute, $fallback, $fullMatch);
+
+                            // Custom fields hidden from the user by field layout conditions get the fallback too
+                            if ($user && $element && $attribute && $this->_isRefFieldHidden($element, $attribute)) {
+                                $replace[] = $fallback;
+                                continue;
+                            }
+
+                            $replace[] = $this->_getRefTokenReplacement($element, $attribute, $fallback, $fullMatch, $user);
                         }
                     }
                 }
@@ -4963,11 +4978,39 @@ SQL;
     }
 
     /**
-     * Returns the replacement for a given reference tag.
+     * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
+     * from the current user.
      *
      * @see parseRefs()
      */
-    private function _getRefTokenReplacement(?ElementInterface $element, ?string $attribute, string $fallback, string $fullMatch): string
+    private function _isRefFieldHidden(ElementInterface $element, string $attribute): bool
+    {
+        // Elements read `field:handle` as the field with that handle
+        if (str_starts_with($attribute, 'field:')) {
+            $attribute = substr($attribute, 6);
+        }
+
+        $layout = $element->getFieldLayout();
+        if (!$layout || !$layout->getFieldByHandle($attribute)) {
+            return false;
+        }
+
+        foreach ($layout->getVisibleCustomFields($element) as $field) {
+            if ($field->handle === $attribute) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns the replacement for a given reference tag.
+     *
+     * @param User|null $user The authenticated GraphQL user, whose permissions element values are checked against
+     * @see parseRefs()
+     */
+    private function _getRefTokenReplacement(?ElementInterface $element, ?string $attribute, string $fallback, string $fullMatch, ?User $user = null): string
     {
         if ($element === null) {
             // Put the ref tag back
@@ -4994,6 +5037,11 @@ SQL;
 
         try {
             $value = $element->$attribute;
+
+            // Elements returned by the attribute (e.g. `parent` or `author`) must be viewable too
+            if ($user && $value instanceof ElementInterface && !$this->canView($value, $user)) {
+                return $fallback;
+            }
 
             if (is_object($value) && !method_exists($value, '__toString')) {
                 throw new Exception('Object of class ' . $value::class . ' could not be converted to string');

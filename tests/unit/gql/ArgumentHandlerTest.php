@@ -12,9 +12,11 @@ use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
 use craft\elements\db\ElementRelationParamParser;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\Tag;
 use craft\elements\User;
+use craft\errors\GqlException;
 use craft\events\RegisterGqlArgumentHandlersEvent;
 use craft\events\RegisterGqlQueriesEvent;
 use craft\gql\ArgumentManager;
@@ -25,6 +27,7 @@ use craft\gql\handlers\RelatedEntries;
 use craft\gql\handlers\RelatedTags;
 use craft\gql\handlers\RelatedUsers;
 use craft\models\GqlSchema;
+use craft\services\Elements;
 use craft\services\Gql;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
@@ -246,5 +249,107 @@ class ArgumentHandlerTest extends TestCase
             ['initial: 3 multiplier: -2', ['initial' => 3, 'multiplier' => -2, 'result' => -6]],
             ['initial: 3 multiplier: -2 wipeInitial: true', ['multiplier' => -2, 'result' => -6, 'wipeInitial' => true]],
         ];
+    }
+
+    /**
+     * Test that getIds() strips query builder keys from relation criteria, so they can’t set raw
+     * SQL on the element query, while keeping legitimate criteria and a safe `orderBy`.
+     */
+    public function testRelationArgumentHandlerCleansesCriteria(): void
+    {
+        $query = $this->_mockRelationQuery();
+
+        $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+            Entry::class,
+            [
+                [
+                    'status' => 'live',
+                    'orderBy' => 'postDate desc',
+                    'where' => '1=1 AND (SELECT 1 FROM (SELECT SLEEP(3))x)=1',
+                    'join' => [['INNER JOIN', 'users', '1=1']],
+                    'having' => '1=1',
+                    'select' => '*',
+                    'groupBy' => 'id',
+                    'union' => [['query' => 'SELECT 1']],
+                    'with' => ['field'],
+                    'as injected' => 'not-a-behavior',
+                ],
+            ],
+        ]);
+
+        // Legitimate criteria and a safe `orderBy` are kept.
+        self::assertSame('live', $query->status);
+        self::assertSame('postDate desc', $query->orderBy);
+
+        // Query builder keys are stripped, so none of them reached the query.
+        self::assertNull($query->where);
+        self::assertNull($query->join);
+        self::assertNull($query->having);
+        self::assertNull($query->select);
+        self::assertNull($query->groupBy);
+        self::assertNull($query->union);
+        self::assertNull($query->with);
+    }
+
+    /**
+     * Test that getIds() keeps an explicit `null` `orderBy`, which turns off the default order.
+     */
+    public function testRelationArgumentHandlerKeepsNullOrderBy(): void
+    {
+        $query = $this->_mockRelationQuery();
+        $query->orderBy = ['title' => SORT_ASC];
+
+        $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+            Entry::class,
+            [['orderBy' => null]],
+        ]);
+
+        self::assertNull($query->orderBy);
+    }
+
+    /**
+     * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
+     *
+     */
+    #[DataProvider('unsafeRelationOrderByProvider')]
+    public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void
+    {
+        $query = $this->_mockRelationQuery();
+
+        try {
+            $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+                Entry::class,
+                [['orderBy' => $orderBy]],
+            ]);
+            self::fail('An unsafe `orderBy` was accepted.');
+        } catch (GqlException) {
+        }
+
+        self::assertNull($query->orderBy);
+    }
+
+    public static function unsafeRelationOrderByProvider(): array
+    {
+        return [
+            ['(SELECT 1 FROM (SELECT SLEEP(3))x)'],
+            ['postDate desc, (SELECT 1)'],
+            [['(SELECT 1)' => SORT_ASC]],
+        ];
+    }
+
+    private function _mockRelationQuery(): EntryQuery
+    {
+        $query = $this->make(EntryQuery::class, ['ids' => fn(): array => []]);
+        Craft::$app->set('elements', $this->make(Elements::class, [
+            'createElementQuery' => $query,
+        ]));
+        return $query;
+    }
+
+    private function _relatedEntriesHandler(): RelatedEntries
+    {
+        $handler = new RelatedEntries();
+        $handler->setArgumentManager(new ArgumentManager());
+        return $handler;
     }
 }

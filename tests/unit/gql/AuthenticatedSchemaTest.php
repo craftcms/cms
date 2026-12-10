@@ -137,6 +137,38 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertSame(['Mine', 'Pending 1', 'Pending 2', 'With URL 1', 'With URL 2'], $titles);
     }
 
+    public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
+    {
+        $elements = Craft::$app->getElements();
+        $hiddenEntry = Entry::find()->title('With versioning')->status(null)->one();
+        $peerEntry = Entry::find()->title('With URL 1')->status(null)->one();
+        // A user whose name falls back to their username, which is their email address
+        $otherEmail = 'gql-' . StringHelper::randomString(6) . '@example.com';
+        $otherUser = new User([
+            'username' => $otherEmail,
+            'email' => $otherEmail,
+            'active' => true,
+        ]);
+        $elements->saveElement($otherUser, false);
+
+        // An entry the user can view, by an author they can't
+        $peerAuthoredEntry = new Entry(['sectionId' => 1003, 'typeId' => 1003, 'title' => 'Peer authored']);
+        $peerAuthoredEntry->setAuthorIds([$otherUser->id]);
+        $elements->saveElement($peerAuthoredEntry, false);
+
+        $refs = "{entry:$hiddenEntry->id:title||hidden} {entry:$peerEntry->id:title} {user:$otherUser->id:email||hidden} {user:{$this->user->id}:email} {entry:$peerAuthoredEntry->id:author||hidden} {entry:{$this->ownEntry->id}:author}";
+
+        // Outside of an authenticated GraphQL request, every reference resolves
+        self::assertSame("With versioning With URL 1 $otherEmail {$this->user->email} $otherEmail {$this->user->username}", $elements->parseRefs($refs));
+
+        $entry = new Entry(['sectionId' => 1000, 'typeId' => 1000, 'title' => $refs]);
+        $entry->setAuthorIds([$this->user->id]);
+        $elements->saveElement($entry, false);
+
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), "{ entries(id: $entry->id) { title @parseRefs } }");
+        self::assertSame("hidden With URL 1 hidden {$this->user->email} hidden {$this->user->username}", $result['data']['entries'][0]['title']);
+    }
+
     public function testReadOnlySchemasCannotMutate(): void
     {
         $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user, false), "mutation { deleteEntry(id: {$this->ownEntry->id}) }");

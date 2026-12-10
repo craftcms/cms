@@ -544,7 +544,9 @@ class ElementQueryConditionBuilder extends Component
                                 $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
                             }
 
-                            // Loop through what schema allows for this content type
+                            // Loop through what schema allows for this content type.
+                            // Enforced arguments are always (re)added at the end, so they're applied after any
+                            // client-supplied arguments that set the same query param (e.g. `section` → `sectionId`).
                             foreach ($additionalArguments as $argumentName => $argumentValue) {
                                 // If they also want to filter by field that is enforced by schema.
                                 // (Non-array values, such as `editable`, are always enforced as-is.)
@@ -563,9 +565,11 @@ class ElementQueryConditionBuilder extends Component
                                     }
 
                                     // Otherwise, allow the overlapping things.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $allowed;
                                 } else {
                                     // Otherwise, just add their filters to the list.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $argumentValue;
                                 }
                             }

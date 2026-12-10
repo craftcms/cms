@@ -10,6 +10,7 @@ namespace craft\models;
 use Craft;
 use craft\base\imagetransforms\ImageTransformerInterface;
 use craft\base\Model;
+use craft\helpers\ImageTransforms;
 use craft\imagetransforms\ImageTransformer;
 use craft\records\ImageTransform as ImageTransformRecord;
 use craft\validators\ColorValidator;
@@ -204,6 +205,17 @@ class ImageTransform extends Model implements Stringable
                 'bottom-center',
                 'bottom-right',
             ],
+        ];
+        $rules[] = [
+            ['format'],
+            'filter',
+            'filter' => fn($value) => is_string($value) ? strtolower($value) : $value,
+            'skipOnEmpty' => true,
+        ];
+        $rules[] = [
+            ['format'],
+            'in',
+            'range' => ImageTransforms::allowedFormats(),
         ];
         $rules[] = [
             ['interlace'],

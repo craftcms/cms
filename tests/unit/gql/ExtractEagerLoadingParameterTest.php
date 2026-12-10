@@ -9,6 +9,7 @@ namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\ElementInterface;
 use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
@@ -410,6 +411,49 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                 ],
             ],
+        ];
+    }
+
+    /**
+     * Schema-enforced criteria must take precedence over client-supplied arguments, so that aliases such as `section`
+     * or `volume` can’t replace the enforced `sectionId`/`volumeId` when the criteria are applied to the query.
+     *
+     * @param class-string<ElementInterface> $elementType
+     * @throws SyntaxError
+     */
+    #[DataProvider('enforcedCriteriaOrderProvider')]
+    public function testEnforcedCriteriaAreAppliedLast(string $query, string $elementType): void
+    {
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $resolveInfo = $this->_buildResolveInfo($documentNode, [], 'EntryInterface');
+
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $resolveInfo,
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $extractedConditions = $conditionBuilder->extractQueryConditions();
+
+        /** @var EagerLoadPlan $plan */
+        $plan = $extractedConditions['with'][0];
+
+        // Configure the query the way the eager-loader does. The aliases name sections, types, and volumes the schema
+        // doesn’t allow, so it must find nothing.
+        $elementQuery = Craft::configure($elementType::find(), $plan->criteria);
+        self::assertSame(['and', 1, 2], $elementQuery->id);
+    }
+
+    public static function enforcedCriteriaOrderProvider(): array
+    {
+        return [
+            // Allowed ID first, then a section handle that would otherwise replace `sectionId`
+            ['{ entry { entryField (sectionId: [5], section: "test2") { title }}}', Entry::class],
+            // Same, with the entry type alias
+            ['{ entry { entryField (typeId: [2], type: "other", sectionId: [5]) { title }}}', Entry::class],
+            // Assets: allowed volume ID first, then a volume handle
+            ['{ entry { assetField (volumeId: [5], volume: ["testVolume4"]) { filename }}}', Asset::class],
+            // The alias alone
+            ['{ entry { entryField (section: "test2") { title }}}', Entry::class],
         ];
     }
 

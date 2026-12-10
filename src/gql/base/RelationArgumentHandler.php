@@ -10,7 +10,11 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
+use craft\errors\GqlException;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Component;
+use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
 
 /**
@@ -34,6 +38,31 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
+            // Drop any query builder keys (`where`, `join`, `select`, etc.) before configuring the
+            // query, so relation arguments can’t set raw SQL on it. The element query resolver in
+            // `craft\gql\types\elements\Element` cleanses its arguments the same way.
+            // `orderBy` is a supported argument here (e.g. with `limit`), so it’s kept if it’s safe.
+            // An explicit `null` is kept too, since it turns off the default order.
+            $hasOrderBy = array_key_exists('orderBy', $criteria);
+            $orderBy = $criteria['orderBy'] ?? null;
+            $criteria = Component::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
+
+            if ($orderBy !== null && $orderBy !== '') {
+                if (
+                    !is_string($orderBy) ||
+                    (
+                        !in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true) &&
+                        !Db::isSafeOrderBy($orderBy)
+                    )
+                ) {
+                    throw new GqlException('Illegal value for `orderBy` argument.');
+                }
+            }
+
+            if ($hasOrderBy) {
+                $criteria['orderBy'] = $orderBy;
+            }
+
             /** @var ElementQuery $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
