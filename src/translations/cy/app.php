@@ -2275,7 +2275,7 @@ return [
     'account_activation_body' => "Helo {{user.friendlyName}},\n\nDiolch am greu cyfrif gyda {{systemName}}! I actifadu eich cyfrif, cliciwch y ddolen ganlynol:\n\n<{{link}}>\n\nOs nad oeddech yn disgwyl yr e-bost hwn, anwybyddwch ef.",
     'account_activation_heading' => 'Pan fydd rhywun yn creu cyfrif:',
     'account_activation_subject' => 'Actifadu eich cyfrif',
-    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
+    'account_locked_body' => "Hey {{user.friendlyName}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
     'account_locked_heading' => 'When someone’s account gets locked:',
     'account_locked_subject' => 'Your account has been locked',
     'address' => 'cyfeiriad',
