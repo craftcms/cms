@@ -111,3 +111,22 @@ it('submits link settings together at the enclosing settings scope', function (s
     'link' => [Link::class, ''],
     'markdown' => [Markdown::class, 'linkSettings.'],
 ]);
+
+it('leaves out the label field setting when the field does not support it', function () {
+    $field = new class extends Link
+    {
+        protected function supportsLinkLabelField(): bool
+        {
+            return false;
+        }
+    };
+    $context = new UiContext(namespace: 'settings');
+    $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
+    $paths = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+        ->pluck('control')->filter()->map(fn (array $control): string => implode('.', $control['path']));
+
+    expect($paths)->toContain('settings.types', 'settings.advancedFields')
+        ->not->toContain('settings.showLabelField')
+        ->and($field->getRules())->toHaveKeys(['types', 'advancedFields'])
+        ->not->toHaveKey('showLabelField');
+});

@@ -126,7 +126,7 @@ trait ProvidesLinkField
                 },
             ],
             $typeSettingsAttribute => ['array'],
-            $showLabelFieldAttribute => ['boolean'],
+            ...($this->supportsLinkLabelField() ? [$showLabelFieldAttribute => ['boolean']] : []),
             $advancedFieldsAttribute => [
                 'array',
                 function ($attribute, mixed $value, Closure $fail) use ($supportedAdvancedFields) {
@@ -269,9 +269,11 @@ trait ProvidesLinkField
             }
         }
 
-        $nodes[] = UiField::make(t('Show the “Label” field'))
-            ->control(Lightswitch::make("{$prefix}showLabelField")
-                ->value($this->{$this->namespacedAttribute('showLabelField')}));
+        if ($this->supportsLinkLabelField()) {
+            $nodes[] = UiField::make(t('Show the “Label” field'))
+                ->control(Lightswitch::make("{$prefix}showLabelField")
+                    ->value($this->{$this->namespacedAttribute('showLabelField')}));
+        }
         $nodes[] = UiField::make(t('Advanced Fields'))
             ->instructions(t('Choose which advanced fields should be available when inserting links.'))
             ->control(Choice::make("{$prefix}advancedFields")
@@ -342,6 +344,15 @@ trait ProvidesLinkField
     protected function linkSettingsNamespace(): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns whether the field offers the `showLabelField` setting. Fields whose link form always
+     * has its own label input can return false to leave out the setting and its validation.
+     */
+    protected function supportsLinkLabelField(): bool
+    {
+        return true;
     }
 
     /** @return array<string, BaseLinkType> */
