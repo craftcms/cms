@@ -3103,8 +3103,9 @@ class GeneralConfig extends BaseConfig
      * Craft’s session cookie.
      *
      * When a `POST` request to the GraphQL API comes from one of these domains, has no GraphQL or OAuth token, and has
-     * a valid CSRF token, it runs as the signed-in user. If the user has the “Access the GraphQL API” permission, they
-     * get the same schema as an OAuth access token with read and write access.
+     * a valid CSRF token, it runs with the session. Signed-in users with the “Access the GraphQL API” permission get
+     * the same schema as an OAuth access token with read and write access. Everyone else gets the public schema. Either
+     * way, schema components can use the session, such as a cart stored in it, and the results aren’t cached.
      *
      * The front end signs users in and out with the `users/login` and `users/logout` actions, gets a CSRF token from
      * `users/session-info`, and sends it in an `X-CSRF-Token` header. Its requests must include credentials, such as

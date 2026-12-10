@@ -294,8 +294,8 @@ class GraphqlController extends Controller
         }
 
         // First-party front ends listed in the statefulDomains config setting authenticate with the session instead
-        if (($user = $this->_statefulUser()) !== null) {
-            return $gqlService->getSchemaForUser($user);
+        if (($schema = $this->_sessionSchema($gqlService)) !== null) {
+            return $schema;
         }
 
         $token = $this->_token($gqlService);
@@ -351,16 +351,16 @@ class GraphqlController extends Controller
     }
 
     /**
-     * Returns the signed-in user, if the request comes from a first-party front end listed in the statefulDomains
-     * config setting and should run as them.
+     * Returns the schema for a request from a first-party front end listed in the statefulDomains config setting.
      *
      * Like any other session request from another origin, it must be a `POST` request with a valid CSRF token.
-     * Requests with a GraphQL or OAuth token use that instead, and users without permission to use the GraphQL API
-     * get the public schema.
+     * Requests with a GraphQL or OAuth token use that instead. Signed-in users with permission to use the GraphQL API
+     * get the schema for their account, and everyone else gets the public schema. Either way, the schema can use the
+     * session.
      *
      * @throws BadRequestHttpException if the CSRF token is missing or invalid
      */
-    private function _statefulUser(): ?User
+    private function _sessionSchema(GqlService $gqlService): ?GqlSchema
     {
         $headers = $this->request->getHeaders();
         if (
@@ -372,8 +372,11 @@ class GraphqlController extends Controller
             return null;
         }
 
+        // Guests that send no CSRF token, such as cookie-less public queries, are treated like any other request
         $user = static::currentUser();
-        if (!$user?->can('accessGraphql')) {
+        $sentToken = $this->request->getCsrfTokenFromHeader() !== null ||
+            $this->request->getBodyParam($this->request->csrfParam) !== null;
+        if (!$user && !$sentToken) {
             return null;
         }
 
@@ -381,10 +384,23 @@ class GraphqlController extends Controller
             throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
         }
 
-        // The results are the user’s own, so keep them out of shared caches
+        if ($user?->can('accessGraphql')) {
+            $schema = $gqlService->getSchemaForUser($user);
+        } else {
+            $schema = $this->_publicToken($gqlService)?->getSchema();
+            if (!$schema) {
+                return null;
+            }
+            // Don’t change the cached public schema
+            $schema = clone $schema;
+        }
+
+        $schema->session = true;
+
+        // The results can depend on the session, so keep them out of shared caches
         $this->response->setNoCacheHeaders();
 
-        return $user;
+        return $schema;
     }
 
     private function _token(GqlService $gqlService): ?GqlToken
