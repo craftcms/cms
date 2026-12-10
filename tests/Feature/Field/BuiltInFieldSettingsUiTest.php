@@ -81,6 +81,21 @@ it('preserves the rel advanced field label markup', function () {
     expect($relOption->filter('label code')->text())->toBe('rel');
 });
 
+it('lists allowed link types in their saved order, and lets them be reordered', function (string $type, array $config, string $path) {
+    $field = Fields::createField(['type' => $type, ...$config]);
+    $context = new UiContext(namespace: 'settings');
+    $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
+    $control = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+        ->pluck('control')->filter()
+        ->first(fn (array $control): bool => implode('.', $control['path']) === "settings.{$path}types");
+
+    expect($control['props']['sortable'] ?? false)->toBeTrue()
+        ->and(array_slice(array_column($control['props']['options'], 'value'), 0, 3))->toBe(['url', 'tel', 'asset']);
+})->with([
+    'link' => [Link::class, ['types' => ['url', 'tel', 'asset']], ''],
+    'markdown' => [Markdown::class, ['linkSettings' => ['types' => ['url', 'tel', 'asset']]], 'linkSettings.'],
+]);
+
 it('submits link settings together at the enclosing settings scope', function (string $type, string $path) {
     $field = Fields::createField($type);
     $context = new UiContext(namespace: 'settings', refreshable: true);

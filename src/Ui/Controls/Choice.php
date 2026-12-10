@@ -243,8 +243,16 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
     #[\Override]
     public function props(mixed $value = null): array
     {
+        $options = $this->options;
+
+        // The value carries the display order, so selected options lead.
+        if ($this->sortable && is_array($value) && $value !== []) {
+            $values = self::values($value);
+            usort($options, fn (array $a, array $b): int => self::valueOrder($a, $values) <=> self::valueOrder($b, $values));
+        }
+
         $props = [
-            'options' => $this->options,
+            'options' => $options,
             'multiple' => $this->multiple,
             'presentation' => $this->presentation->value,
             ...($this->allLabel !== null ? [
@@ -412,11 +420,6 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
 
         /** @var list<array{label: string, labelHtml?: string, icon?: string, value: bool|float|int|string, disabled?: bool}> $options */
         $options = $control->props['options'];
-
-        // The value carries the display order, so selected options lead.
-        if (($control->props['sortable'] ?? false) && $values !== []) {
-            usort($options, fn (array $a, array $b): int => self::valueOrder($a, $values) <=> self::valueOrder($b, $values));
-        }
 
         $checkboxes = array_map(function (array $option, int $index) use ($attributes, $itemName, $values, $allChecked): Checkbox {
             $checkbox = self::checkbox(
