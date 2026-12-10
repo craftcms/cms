@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, `where`, and `withQueries` are now reserved field handles. ([#21649](https://github.com/craftcms/cms/pull/21649))
 - Fixed a bug where the PostgreSQL password was included in the error message when a database backup or restore command failed. ([#20503](https://github.com/craftcms/cms/issues/20503))
 - Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21638](https://github.com/craftcms/cms/pull/21638))
 
