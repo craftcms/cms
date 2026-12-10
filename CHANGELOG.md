@@ -21,7 +21,6 @@
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `craft\helpers\ImageTransforms::allowedFormats()`.
-- Added `craft\helpers\ImageTransforms::allowedFormats()`.
 - Added `craft\mcp\McpActor::hasFullAccess()`.
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
 - `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
