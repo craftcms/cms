@@ -2275,7 +2275,7 @@ return [
     'account_activation_body' => "שלום {{user.friendlyName}},\n\nתודה שיצרת חשבון ב-{{systemName}}! כדי להפעיל את החשבון שלך, לחץ על הקישור הבא:\n\n<{{link}}>\n\nאם לא ציפית להודעה זו, פשוט התעלם ממנה.",
     'account_activation_heading' => 'כאשר מישהו יוצר חשבון:',
     'account_activation_subject' => 'הפעל את החשבון שלך',
-    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
+    'account_locked_body' => "Hey {{user.friendlyName}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
     'account_locked_heading' => 'When someone’s account gets locked:',
     'account_locked_subject' => 'Your account has been locked',
     'address' => 'כתובת',

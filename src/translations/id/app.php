@@ -2275,7 +2275,7 @@ return [
     'account_activation_body' => "Hai {{user.friendlyName}},\n\nTerima kasih telah membuat akun di {{systemName}}! Untuk mengaktifkan akun Anda, klik tautan berikut:\n\n<{{link}}>\n\nJika Anda tidak mengharapkan email ini, abaikan saja.",
     'account_activation_heading' => 'Saat seseorang membuat akun:',
     'account_activation_subject' => 'Aktifkan akun Anda',
-    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
+    'account_locked_body' => "Hey {{user.friendlyName}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
     'account_locked_heading' => 'When someone’s account gets locked:',
     'account_locked_subject' => 'Your account has been locked',
     'address' => 'alamat',

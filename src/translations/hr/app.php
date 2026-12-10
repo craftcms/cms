@@ -2275,7 +2275,7 @@ return [
     'account_activation_body' => "Pozdrav {{user.friendlyName}},\n\nhvala što ste stvorili račun na {{systemName}}! Za aktivaciju računa kliknite sljedeću poveznicu:\n\n<{{link}}>\n\nAko niste očekivali ovu poruku, slobodno je zanemarite.",
     'account_activation_heading' => 'Kada netko stvori račun:',
     'account_activation_subject' => 'Aktivirajte svoj račun',
-    'account_locked_body' => "Hey {{user.friendlyName|e}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
+    'account_locked_body' => "Hey {{user.friendlyName}},\n\nYour {{systemName}} account was locked after too many failed login attempts. If that wasn’t you, someone else may be trying to access your account.\n\n{% if remainingCooldownTime %}You can try signing in again in {{remainingCooldownTime|duration(false)}}{% else %}An administrator will need to unlock your account before you can sign in again{% endif %}{% if setPasswordUrl %}, or [reset your password]({{setPasswordUrl}}) to sign in immediately{% endif %}.",
     'account_locked_heading' => 'When someone’s account gets locked:',
     'account_locked_subject' => 'Your account has been locked',
     'address' => 'adresa',
