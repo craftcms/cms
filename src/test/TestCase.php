@@ -60,12 +60,7 @@ class TestCase extends Unit
         }
 
         $property = $class->getProperty($propertyName);
-        $property->setAccessible(true);
         $property->setValue($object, $value);
-
-        if ($revoke) {
-            $property->setAccessible(false);
-        }
     }
 
     /**
@@ -84,12 +79,7 @@ class TestCase extends Unit
         }
 
         $property = $class->getProperty($propertyName);
-        $property->setAccessible(true);
         $result = $property->getValue($object);
-
-        if ($revoke) {
-            $property->setAccessible(false);
-        }
 
         return $result;
     }
