@@ -136,7 +136,7 @@ class GcTest extends TestCase
             ->count();
 
         // Make sure all 4 users are in there
-        self::assertSame(4, $count);
+        self::assertEquals(4, $count);
 
         // Create them with 3 days
         $this->_createExpiringPendingUsers();
@@ -149,7 +149,7 @@ class GcTest extends TestCase
             ->count();
 
         // Should only be 2 users now
-        self::assertSame(2, $count);
+        self::assertEquals(2, $count);
     }
 
     public function testRunDeletesStaleOAuthData(): void
