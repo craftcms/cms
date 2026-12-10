@@ -1,6 +1,10 @@
 import {t} from '@craftcms/ui/utilities/translate';
-import {markRaw, shallowReactive, shallowRef} from 'vue';
-import {registerShortcut} from '@/common/shortcuts';
+import {markRaw, shallowReactive, shallowRef, watch} from 'vue';
+import {
+  listedShortcuts,
+  registerShortcut,
+  type ListedShortcut,
+} from '@/common/shortcuts';
 import type {
   CommandPaletteItem,
   CommandPaletteProvider,
@@ -15,6 +19,26 @@ export const isCommandPaletteOpen = shallowRef(false);
 
 /** Whether it was opened with the keyboard shortcut, and so skips the enter transition. */
 export const openedWithShortcut = shallowRef(false);
+
+let shortcutsAtOpen: ListedShortcut[] | null = null;
+
+// Taken the moment the palette opens, before its own dialog hides the page
+watch(
+  isCommandPaletteOpen,
+  (open) => {
+    shortcutsAtOpen = open ? listedShortcuts() : null;
+  },
+  {flush: 'sync'}
+);
+
+/**
+ * The described shortcuts that work where the palette was opened, as they
+ * were when it opened. Some, such as Go to messages, stop working once the
+ * palette's dialog hides the page behind it, but work again when it closes.
+ */
+export function shortcutsAsOpened(): ListedShortcut[] {
+  return shortcutsAtOpen ?? listedShortcuts();
+}
 
 let shortcutInstalled = false;
 

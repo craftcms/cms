@@ -72,6 +72,14 @@
   );
 }
 
+.cp-messages > .messages-clear {
+  margin-block-start: var(--c-spacing-sm);
+}
+
+.cp-messages:not([data-expanded]) > .messages-clear {
+  display: none;
+}
+
 .cp-messages .notification {
   position: absolute;
   inset-inline: 0;
@@ -380,6 +388,10 @@
 .cp-messages .upload-duplicates-chips {
   max-block-size: calc(var(--c-spacing) * 17);
   padding: 0;
+}
+
+.cp-messages .upload-duplicates-more {
+  margin: 0;
 }
 
 :root:not([data-cp-messages]) [data-messages-skip-link] {
