@@ -84,9 +84,10 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/DateTimeHelper.php',
         ],
 
-        // query count() returns a string on MySQL
+        // query count() returns a string on MySQL, getElevatedSessionTimeout() returns false
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/unit/services/GcTest.php',
+            __DIR__ . '/tests/unit/web/UserTest.php',
         ],
 
         // PHPStan needs the @var hint inside the case
