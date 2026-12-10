@@ -863,6 +863,7 @@ class ElementHelper
             $criteria['union'],
             $criteria['withQueries'],
             $criteria['params'],
+            $criteria['contentTable'],
         );
 
         if (isset($criteria['search']) && !is_string($criteria['search'])) {
