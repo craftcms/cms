@@ -543,13 +543,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * Processes install requests.
-     *
-     * @throws NotFoundHttpException
-     * @throws ServiceUnavailableHttpException
-     * @throws YiiExitException
-     */
-    /**
      * Sends CORS headers that allow credentials to requests from the domains listed in the
      * <config5:statefulDomains> config setting, and answers their preflight requests.
      */
@@ -586,6 +579,13 @@ class Application extends \yii\web\Application
         return $response;
     }
 
+    /**
+     * Processes install requests.
+     *
+     * @throws NotFoundHttpException
+     * @throws ServiceUnavailableHttpException
+     * @throws YiiExitException
+     */
     private function _processInstallRequest(Request $request): ?BaseResponse
     {
         $isCpRequest = $request->getIsCpRequest();
