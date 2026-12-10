@@ -24,6 +24,7 @@ use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
@@ -81,6 +82,11 @@ return RectorConfig::configure()
         // $e is used after the catch
         RemoveUnusedVariableInCatchRector::class => [
             __DIR__ . '/src/helpers/DateTimeHelper.php',
+        ],
+
+        // query count() returns a string on MySQL
+        AssertEqualsToSameRector::class => [
+            __DIR__ . '/tests/unit/services/GcTest.php',
         ],
 
         // PHPStan needs the @var hint inside the case
