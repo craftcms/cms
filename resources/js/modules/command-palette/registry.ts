@@ -36,7 +36,7 @@ watch(
  * were when it opened. Some, such as Go to messages, stop working once the
  * palette's dialog hides the page behind it, but work again when it closes.
  */
-export function shortcutsWhereOpened(): ListedShortcut[] {
+export function shortcutsAsOpened(): ListedShortcut[] {
   return shortcutsAtOpen ?? listedShortcuts();
 }
 

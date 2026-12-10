@@ -1,26 +1,8 @@
-import {nothing} from 'lit';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import './components/cp-messages';
 import {Notification} from './notification';
 import {listedShortcuts} from '@/common/shortcuts';
-import CraftDialog from '@craftcms/ui/components/dialog/dialog';
-import {setIconResolver} from '@craftcms/ui/utilities/icons';
-
-// A dialog built on `craft-dialog` under its own name, as the element selector
-// modal and plugins' dialogs are
-class PluginDialog extends CraftDialog {}
-customElements.define('plugin-dialog', PluginDialog);
-
-// The real dialog brings in `craft-icon`, which would fetch its icons
-beforeAll(() => setIconResolver(() => nothing));
+import '@/test/plugin-dialog';
 
 vi.mock('@/common/craft/icon-svg', () => ({iconSvg: async () => null}));
 vi.mock('@/modules/element-thumb-loader/globals', () => ({
@@ -73,7 +55,6 @@ describe('Notification', () => {
       'cp-messages [data-messages-announcements]'
     )!;
     expect(region.getAttribute('role')).toBe('status');
-    // Reads each line as it's added, not every line still in the region
     expect(region.getAttribute('aria-atomic')).toBe('false');
     expect(document.querySelector('cp-messages [role="alert"]')).toBeNull();
   });

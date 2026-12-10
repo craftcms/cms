@@ -5,12 +5,7 @@ import {
   announcement,
   installAnnouncer,
 } from './announcer';
-import CraftDialog from '@craftcms/ui/components/dialog/dialog';
-
-// A dialog built on `craft-dialog` under its own name, as the element selector
-// modal and plugins' dialogs are
-class PluginDialog extends CraftDialog {}
-customElements.define('plugin-dialog', PluginDialog);
+import '@/test/plugin-dialog';
 
 function modalLayer(html: string): HTMLElement {
   const container = document.createElement('div');
@@ -180,7 +175,6 @@ describe('announceEach()', () => {
     expect(lines(region)).toEqual([]);
   });
 
-  // `role="status"` reads the whole region on every change unless told not to
   it('adds a dialog a region that reads each line as it’s added', () => {
     const dialog = document.createElement('craft-dialog');
     dialog.setAttribute('open', '');

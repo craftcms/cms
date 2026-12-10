@@ -31,7 +31,7 @@ import {
   trapFocusWithin,
   type GarnishBaseSettings,
 } from '@craftcms/garnish';
-import {announce} from '@/common/announcer';
+import {createAnnouncementRegion} from '@/common/announcer';
 import {
   registerPanel,
   shadeElement,
@@ -71,11 +71,7 @@ export {uiLayerManager};
  * module scope would throw there and abort the whole CP bootstrap. Same
  * construction as the modern Garnish `Modal` port's live region.
  */
-const sharedLiveRegion = document.createElement('span');
-sharedLiveRegion.className = 'visually-hidden';
-sharedLiveRegion.setAttribute('role', 'status');
-// Reads each line as it's added, not every line still in the region
-sharedLiveRegion.setAttribute('aria-atomic', 'false');
+const sharedLiveRegion = createAnnouncementRegion('visually-hidden');
 
 /**
  * Settings accepted by {@link Slideout}. Pass a `Partial<SlideoutSettings>` to

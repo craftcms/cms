@@ -10,6 +10,7 @@
 
 import {ref} from 'vue';
 import {Garnish} from '@craftcms/garnish';
+import {isModalDialog} from '@/common/utils/modal-dialog';
 
 export interface AnnounceOptions {
   /** How long the message stays in the region, in milliseconds. */
@@ -112,6 +113,19 @@ function whenHeard(
 }
 
 /**
+ * A visually hidden live region for announcements. It reads each line as it's
+ * added, not every line still in it, which `role="status"` would otherwise do.
+ */
+export function createAnnouncementRegion(className = 'sr-only'): HTMLElement {
+  const region = document.createElement('div');
+  region.className = className;
+  region.setAttribute('role', 'status');
+  region.setAttribute('aria-atomic', 'false');
+
+  return region;
+}
+
+/**
  * How long a region added to a layer waits before speaking, so screen readers
  * notice the region before its first message.
  */
@@ -137,11 +151,7 @@ function layerRegion(): {region: Element; created: boolean} | null {
     return {region, created: false};
   }
 
-  const added = document.createElement('div');
-  added.className = 'sr-only';
-  added.setAttribute('role', 'status');
-  // Reads each line as it's added, not every line still in the region
-  added.setAttribute('aria-atomic', 'false');
+  const added = createAnnouncementRegion();
   added.dataset.liveRegion = '';
   layer.append(added);
 
@@ -159,21 +169,6 @@ export function isModalLayerOpen(): boolean {
 /** The modal layer on top: a modal dialog, or else a Garnish layer. */
 function topLayer(): Element | null {
   return topDialog() ?? topModalLayer();
-}
-
-/**
- * Whether `element` is a modal `craft-dialog`, open or not, or a component
- * built on one under its own name, such as the element selector modal or a
- * plugin's dialog.
- */
-export function isModalDialog(element: Element): boolean {
-  const CraftDialog = customElements.get('craft-dialog');
-
-  return (
-    CraftDialog !== undefined &&
-    element instanceof CraftDialog &&
-    !element.hasAttribute('non-modal')
-  );
 }
 
 /**

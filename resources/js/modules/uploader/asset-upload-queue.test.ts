@@ -121,8 +121,7 @@ class TestUpload {
     this.options.onStateChange?.(this.state);
     this.result.resolve(result);
   }
-  // As the real one: says it failed, with no message, then rejects with the
-  // error the queue shows
+  // Like the real upload: failed with no message, then the error
   fail(message: string): void {
     this.state = 'failed';
     this.options.onStateChange?.(this.state);

@@ -12,7 +12,7 @@
   import {useId} from 'vue';
   import {uiLayerManager} from '@/common/slideouts/panel-stack';
   import type {ListedShortcut} from '@/common/shortcuts';
-  import {shortcutsWhereOpened} from '../registry';
+  import {shortcutsAsOpened} from '../registry';
   import {keysOf, type Key} from '../keys';
 
   defineEmits<{
@@ -90,7 +90,7 @@
   }> = [];
 
   for (const shortcut of [
-    ...shortcutsWhereOpened(),
+    ...shortcutsAsOpened(),
     escape,
     ...garnishShortcuts(),
   ]) {

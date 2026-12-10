@@ -89,25 +89,22 @@ export function createFileUploadNotification(
       retitle(file.name);
       // Any choice it was waiting for has been made
       doneWaiting();
-      // A failure says it failed first, and why in a second call
-      const newFailure =
-        state === 'failed' &&
-        message !== '' &&
-        (state !== details.state || message !== details.message);
-      const announceFailure = () => {
-        // Retry and Cancel are in the notification
-        announce(`${file.name}. ${message}`, {action: true});
-      };
+      let retyped: Promise<unknown> = Promise.resolve();
       if (state !== details.state) {
         sample = undefined;
         details.speed = 0;
-        void retype(state === 'failed' ? 'error' : 'notice').then(() => {
-          if (newFailure) {
-            announceFailure();
-          }
-        });
-      } else if (newFailure) {
-        announceFailure();
+        retyped = retype(state === 'failed' ? 'error' : 'notice');
+      }
+      // A failure says it failed first, and why in a second call
+      if (
+        state === 'failed' &&
+        message &&
+        (state !== details.state || message !== details.message)
+      ) {
+        // Retry and Cancel are in the notification
+        void retyped.then(() =>
+          announce(`${file.name}. ${message}`, {action: true})
+        );
       }
       details.state = state;
       details.canPause = canPause;

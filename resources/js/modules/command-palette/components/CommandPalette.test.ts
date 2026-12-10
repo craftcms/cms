@@ -1190,15 +1190,11 @@ describe('CommandPalette', () => {
     let cleanups: Array<() => void> = [];
 
     beforeEach(() => {
-      // Searching finds the page's actions through this provider
       get.mockResolvedValue({
         data: {providers: [{handle: 'actions', label: 'Actions'}], actions: []},
       } as never);
-      // The open dialogs below would otherwise fetch their icons
       setIconResolver(() => nothing);
-      // There are messages
       document.documentElement.setAttribute('data-cp-messages', '');
-      // Like the real shortcut: not while a modal hides the messages
       const shortcut = registerShortcut(GO_TO_MESSAGES, () => {}, {
         description: 'Go to messages',
         isAvailable: () => !isModalLayerOpen(),
@@ -1219,12 +1215,15 @@ describe('CommandPalette', () => {
       document.body.append(dialog);
     }
 
-    async function shortcutsListed(input: HTMLInputElement): Promise<string> {
+    /** What each row of the Keyboard shortcuts view says its shortcut does. */
+    async function shortcutsListed(input: HTMLInputElement): Promise<string[]> {
       await type(input, 'Keyboard shortcuts');
       press(input, 'Enter');
       await flush();
 
-      return document.querySelector('.command-palette__view')!.textContent!;
+      return [...document.querySelectorAll('table tbody td')].map((cell) =>
+        cell.textContent!.trim()
+      );
     }
 
     it('is offered, and its shortcut listed, when the messages could be reached as the palette opened', async () => {
@@ -1232,7 +1231,6 @@ describe('CommandPalette', () => {
       await type(input, 'Go to messages');
       expect(option('Go to messages')).toBeDefined();
 
-      // The palette's own dialog, which hides the page once it's open
       openModal();
 
       expect(await shortcutsListed(input)).toContain('Go to messages');
@@ -1241,10 +1239,14 @@ describe('CommandPalette', () => {
     it('is left out when the palette opens over another modal, which hides the messages', async () => {
       openModal();
       const input = await open();
+      await type(input, 'Keyboard shortcuts');
+      expect(option('Keyboard shortcuts')).toBeDefined();
       await type(input, 'Go to messages');
 
       expect(option('Go to messages')).toBeUndefined();
-      expect(await shortcutsListed(input)).not.toContain('Go to messages');
+      const listed = await shortcutsListed(input);
+      expect(listed).toContain('Close the current modal or slideout');
+      expect(listed).not.toContain('Go to messages');
     });
   });
 

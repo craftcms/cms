@@ -4,7 +4,7 @@ import type {ActionItem} from '@/common/types';
 import {parseHotkey} from '@tanstack/hotkeys';
 import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
 import {menuShortcutHotkey} from '../keys';
-import {shortcutsWhereOpened} from '../registry';
+import {shortcutsAsOpened} from '../registry';
 import {labelScore, normalize} from '../rank';
 import {getNotifications} from '../../notifications/store';
 import {GO_TO_MESSAGES} from '../../messages/components/cp-messages';
@@ -24,7 +24,7 @@ export const PAGE_ACTIONS_ATTRIBUTE = 'data-command-palette-actions';
 function workingShortcut(hotkey: string): string | null {
   const chord = JSON.stringify(parseHotkey(hotkey));
 
-  return shortcutsWhereOpened().some(({keys}) => JSON.stringify(keys) === chord)
+  return shortcutsAsOpened().some(({keys}) => JSON.stringify(keys) === chord)
     ? hotkey
     : null;
 }

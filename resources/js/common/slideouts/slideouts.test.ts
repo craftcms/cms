@@ -988,7 +988,6 @@ describe('SlideoutPanel', () => {
     );
 
     expect(region?.getAttribute('role')).toBe('status');
-    // Reads each line as it's added, not every line still in the region
     expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 

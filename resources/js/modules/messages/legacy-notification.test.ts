@@ -10,18 +10,29 @@ beforeEach(() => {
   vi.stubGlobal('Craft', {
     AnimationBlocker: class {},
     getLocalStorage: () => undefined,
+    t: (_category: string, message: string) => message,
+    sendActionRequest: async () => ({data: {iconSvg: ''}}),
+    initUiElements: vi.fn(),
   });
-  // Just enough of Garnish for `craft-cp.js` to define its classes
-  const extend = (members: object): any => {
+  const extend = (members: object, statics: object = {}): any => {
     class LegacyClass {
       addListener = vi.fn();
       on = vi.fn();
+      trigger = vi.fn();
+
+      constructor(...args: unknown[]) {
+        (this as any).init?.(...args);
+      }
+
+      setSettings(settings: object, defaults: object): void {
+        (this as any).settings = {...defaults, ...settings};
+      }
     }
     Object.defineProperties(
       LegacyClass.prototype,
       Object.getOwnPropertyDescriptors(members)
     );
-    return Object.assign(LegacyClass, {extend});
+    return Object.assign(LegacyClass, statics, {extend});
   };
   vi.stubGlobal('Garnish', {
     Base: {extend},
@@ -38,7 +49,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The lines the notifications area has announced and not yet removed. */
 const announced = () =>
   [
     ...document.querySelectorAll(
@@ -47,24 +57,27 @@ const announced = () =>
   ].map((line) => line.textContent);
 
 it.each([
-  ['error', 'Error: Plugin settings couldn’t be saved.'],
-  ['notice', 'Notice: Plugin settings saved.'],
+  ['error', 'Plugin settings couldn’t be saved.', 'Error'],
+  ['notice', 'Plugin settings saved.', 'Notice'],
 ])(
-  'puts a legacy %s notification in its messages region, where it’s announced',
-  async (type, expected) => {
+  'shows a legacy %s notification with the others, and announces it',
+  async (type, message, label) => {
     await import('../../../../packages/craftcms-legacy/cpcompat/src/craft-cp.js');
     const Craft = (window as any).Craft;
-    Craft.cp = {$notificationContainer: $('cp-messages')};
-    const notification = Object.assign(
-      Object.create(Craft.CP.Notification.prototype),
-      {type}
+    Craft.cp = {
+      $notificationContainer: $('cp-messages'),
+      updateNotificationStack: vi.fn(),
+      elementThumbLoader: {load: vi.fn()},
+    };
+
+    await new Craft.CP.Notification(type, message, {animate: false}).show();
+
+    expect(
+      document.querySelector('cp-messages .message-region > .notification')
+        ?.textContent
+    ).toContain(message);
+    await vi.waitFor(() =>
+      expect(announced()).toEqual([`${label}: ${message}`])
     );
-
-    // As `show()` adds its element
-    $(`<div class="notification" data-type="${type}"/>`)
-      .text(expected.replace(/^\w+: /, ''))
-      .appendTo(notification._region());
-
-    await vi.waitFor(() => expect(announced()).toEqual([expected]));
   }
 );

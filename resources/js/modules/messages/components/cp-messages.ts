@@ -1,9 +1,10 @@
 import {t} from '@craftcms/ui/utilities/translate';
 import {
   announceEach,
-  isModalDialog,
+  createAnnouncementRegion,
   isModalLayerOpen,
 } from '@/common/announcer';
+import {isModalDialog} from '@/common/utils/modal-dialog';
 import {registerShortcut, type ShortcutRegistration} from '@/common/shortcuts';
 import {detectPlatform} from '@tanstack/hotkeys';
 import type {Notification} from '../notification';
@@ -538,11 +539,7 @@ export class CpMessages extends HTMLElement {
 
     // Polite, errors included: each notification stays until it's read or
     // dismissed, so none needs to interrupt
-    const announcements = document.createElement('div');
-    announcements.className = 'sr-only';
-    announcements.setAttribute('role', 'status');
-    // Reads each line as it's added, not every line still in the region
-    announcements.setAttribute('aria-atomic', 'false');
+    const announcements = createAnnouncementRegion();
     announcements.dataset.messagesAnnouncements = '';
 
     const stack = document.createElement('div');
