@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 4
 
-## Unreleased
+## 4.18.10 - 2026-12-10
 
 - Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
 - The web updater and Plugin Store installer now have an “Updating license info…” step.
