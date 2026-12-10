@@ -134,18 +134,19 @@ class EntryAdapter extends BaseElementAdapter
     {
         /** @var Entry $entry */
         $entry = $this->prepareCreate($attributes, $fields, $actor);
-        $section = $entry->getSection();
 
-        // “Create entries” only allows creating drafts of new entries. Unless the section’s approval workflow saves
-        // it as a draft, saving a new entry takes the same permissions as applying an unpublished draft of it.
-        if (
-            ! $this->workflows->requiresApproval($entry)
-            && (
-                ! $actor->can("saveEntries:$section->uid")
-                || (! in_array($actor->getCraftUserId(), $entry->getAuthorIds(), true) && ! $actor->can("savePeerEntries:$section->uid"))
-            )
-        ) {
-            throw new ToolCallException('You are not authorized to create live entries in this section. Set asUnpublishedDraft to create an unpublished draft instead.');
+        // “Create entries” only allows creating drafts of new entries. Saving a new entry live
+        // takes the same permissions as applying an unpublished draft of it. Sections that
+        // require approval save new entries as unpublished drafts instead.
+        if (! $this->workflows->requiresApproval($entry)) {
+            $section = $entry->getSection();
+
+            if (
+                ! $actor->can("saveEntries:$section->uid") ||
+                (! in_array($actor->getCraftUserId(), $entry->getAuthorIds(), true) && ! $actor->can("savePeerEntries:$section->uid"))
+            ) {
+                throw new ToolCallException('You are not authorized to create live entries in this section. Set asUnpublishedDraft to create an unpublished draft instead.');
+            }
         }
 
         return $this->save($entry, $actor);

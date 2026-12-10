@@ -37,6 +37,7 @@
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
+- Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
 - Twig’s deprecation warnings are now logged by the deprecator, along with Twig extensions, token parsers, and nodes that won’t be compatible with Twig 4. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Entries’ `getStatus()` and the `craft:update-statuses` command now consider “now” to be the end of the current minute, as entry queries do. ([#21096](https://github.com/craftcms/cms/pull/21096))
@@ -239,12 +240,6 @@
 - Fixed an error that occurred when a request’s `token` or preview param was an array.
 - Fixed an error that occurred when outputting an SVG that couldn’t be sanitized with `svg()`.
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-88vv-m5h7-723r, GHSA-mrr6-44rf-hvgp, GHSA-h9qp-rmhh-pq76, GHSA-vc65-5w85-qw47)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
 - Fixed a PHP 8.5 deprecation warning that was logged when parsing reference tags that didn’t specify a site. ([#21519](https://github.com/craftcms/cms/pull/21519))
 - Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
 - Fixed a bug where exporting no elements as XLSX produced an empty file rather than a workbook. ([#21522](https://github.com/craftcms/cms/pull/21522))
@@ -278,6 +273,27 @@
 - Fixed a bug where element indexes’ Ancestors and Drafts columns were empty in structure view. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where custom entry sources with a Section or Entry Type condition rule offered columns and sort options for every entry type’s fields. ([#21617](https://github.com/craftcms/cms/pull/21617))
 - Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21625](https://github.com/craftcms/cms/pull/21625))
+- Improved the reliability of frontend tests. ([#21631](https://github.com/craftcms/cms/pull/21631))
+- Fixed a bug where dates formatted with a time zone abbreviation could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
+- Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored. ([#21534](https://github.com/craftcms/cms/pull/21534))
+- Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
+- Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
+- Fixed a bug where `addressLine3` values weren’t saved for Addresses fields via GraphQL mutations. ([#21604](https://github.com/craftcms/cms/pull/21604))
+- Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
+- Fixed a bug where restoring a deleted category whose descendants were deleted along with it could put it at the wrong level. ([#21615](https://github.com/craftcms/cms/pull/21615))
+- Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
+- Template routes no longer accept template variables from the `variables` query string parameter.
+- Added `CraftCms\Cms\Image\ImageTransformHelper::allowedFormats()`.
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-qxjg-58h2-wphv)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-88vv-m5h7-723r, GHSA-mrr6-44rf-hvgp, GHSA-h9qp-rmhh-pq76, GHSA-vc65-5w85-qw47)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
 
 ## 6.0.0-beta.3 - 2026-12-01
 

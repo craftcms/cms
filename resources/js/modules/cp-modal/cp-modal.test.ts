@@ -1,4 +1,12 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {CpModal} from './cp-modal';
 
@@ -18,6 +26,7 @@ beforeEach(() => {
 type Dialog = HTMLElement & {open: boolean; label: string};
 
 let request: ReturnType<typeof vi.spyOn>;
+let load: MockInstance<CpModal['load']>;
 
 function dialog(): Dialog {
   return document.body.querySelector('craft-dialog') as Dialog;
@@ -29,15 +38,14 @@ function button(label: string): HTMLElement {
   )!;
 }
 
-async function loaded(): Promise<void> {
-  await vi.waitFor(() => {
-    expect(dialog().querySelector('input[name="ns[newOwner]"]')).not.toBeNull();
-  });
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+function loaded(modal: CpModal): Promise<void> {
+  const index = load.mock.instances.indexOf(modal);
+  return load.mock.results[index]!.value;
 }
 
 describe('CpModal', () => {
   beforeEach(() => {
+    load = vi.spyOn(CpModal.prototype, 'load');
     vi.stubGlobal('Craft', {
       t: (_category: string, message: string) => message,
       baseCpUrl: 'https://example.test/admin',
@@ -68,12 +76,12 @@ describe('CpModal', () => {
 
   it('loads the screen into a titled dialog, and submits it', async () => {
     const onSubmit = vi.fn();
-    new CpModal('entries/reassign-modal', {
+    const modal = new CpModal('entries/reassign-modal', {
       title: 'Reassign entries',
       params: {oldUserIds: [5]},
       onSubmit,
     });
-    await loaded();
+    await loaded(modal);
 
     expect(dialog().label).toBe('Reassign entries');
     expect(request).toHaveBeenCalledWith(
@@ -100,8 +108,8 @@ describe('CpModal', () => {
 
   it('submits spaces and plus signs as typed', async () => {
     const onSubmit = vi.fn();
-    new CpModal('entries/reassign-modal', {onSubmit});
-    await loaded();
+    const modal = new CpModal('entries/reassign-modal', {onSubmit});
+    await loaded(modal);
 
     dialog().querySelector('input')!.value = 'Hello world + more';
     button('Reassign').click();
@@ -117,8 +125,8 @@ describe('CpModal', () => {
     const onCancel = vi.fn();
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
-    new CpModal('entries/reassign-modal', {onCancel});
-    await loaded();
+    const modal = new CpModal('entries/reassign-modal', {onCancel});
+    await loaded(modal);
 
     dialog().querySelector('input')!.value = '2';
     const dismissal = new Event('craft-before-hide', {cancelable: true});

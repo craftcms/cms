@@ -123,6 +123,7 @@ function mount(
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   state.post.mockReset();
   state.reload.mockClear();
   Object.values(messages).forEach((fn) => fn.mockReset());
@@ -131,6 +132,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   host?.remove();
+  vi.useRealTimers();
 });
 
 it('keeps the saved layout when resizing or reordering fails', async () => {
@@ -268,7 +270,7 @@ it('reloads its widgets once elements are saved, after any open settings close',
 
   broadcast({event: 'saveElement', id: 7});
   broadcast({event: 'saveElement', id: 8});
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(state.reload).not.toHaveBeenCalled();
 
@@ -279,8 +281,7 @@ it('reloads its widgets once elements are saved, after any open settings close',
 
   broadcast({event: 'saveElement', id: 7});
   broadcast({event: 'saveElement', id: 8});
-  await vi.waitFor(() => expect(state.reload).toHaveBeenCalledTimes(2));
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(state.reload).toHaveBeenCalledTimes(2);
 });
@@ -304,7 +305,7 @@ it('doesn’t reload a page it’s left with settings open after elements were s
   mount([widget(1), widget(2)]);
   dashboard.settingsToggled(2, true);
   broadcast({event: 'saveElement', id: 7});
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   app.unmount();
   await Promise.resolve();
@@ -318,7 +319,7 @@ it('keeps focus in a widget that remounts when it’s reloaded', async () => {
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [widget(1), {...widget(2), data: {entries: []}}];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement?.textContent).toBe('Widget 2');
 });
@@ -329,7 +330,7 @@ it('leaves focus alone when reloaded widgets come in another order', async () =>
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [{...widget(2), data: {entries: []}}, widget(1), widget(3)];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement).toBe(document.body);
 });
@@ -340,7 +341,7 @@ it('keeps focus in a widget whose content comes in after it remounts', async () 
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [widget(1), {...widget(2), data: {later: true}}, widget(3)];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement).toBe(document.body);
 
@@ -348,7 +349,7 @@ it('keeps focus in a widget whose content comes in after it remounts', async () 
   link.href = '#';
   link.textContent = 'Widget 2';
   host.querySelector('[data-id="2"] > div')!.append(link);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await Promise.resolve();
 
   expect(document.activeElement).toBe(link);
 });

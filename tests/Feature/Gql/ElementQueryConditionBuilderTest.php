@@ -2,21 +2,35 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
+use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Typecast;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
+use CraftCms\Cms\User\Users as UsersService;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
@@ -270,4 +284,179 @@ it('tells custom fields named like drafts or revisions apart from the element at
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
         ]]],
     ],
+]);
+
+/**
+ * Returns the criteria of the eager-loading plan for a relation field queried with the given arguments.
+ *
+ * @param  class-string<BaseRelationField>  $fieldClass
+ * @param  array<string, mixed>  $schemaConditions
+ * @return array<string, mixed>
+ */
+function relationFieldPlanCriteria(string $fieldClass, string $arguments, array $schemaConditions): array
+{
+    $config = ['handle' => 'related', 'context' => 'global'];
+    $relationField = match ($fieldClass) {
+        Assets::class => new class($config) extends Assets
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+        Entries::class => new class($config) extends Entries
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+        Users::class => new class($config) extends Users
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+    };
+    $relationField->schemaConditions = $schemaConditions;
+
+    Fields::partialMock()->shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$relationField]));
+
+    $document = Parser::parse("{ entry { related($arguments) { id } } }");
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entry'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    return $builder->extractQueryConditions()['with'][0]->criteria;
+}
+
+it('narrows relation fields by their scoping arguments within what the schema allows', function (string $fieldClass, string $arguments, string $idParam, ?array $expectedHandles) {
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    app()->forgetInstance(Volumes::class);
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+        $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
+    ]);
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $ids = [...$volumes, ...$sections, ...$entryTypes->map->id];
+    $schemaConditions = $fieldClass === Assets::class
+        ? ['volumeId' => [$volumes['volume1']]]
+        : ['sectionId' => [$sections['section1']], 'typeId' => [$entryTypes['type1']->id]];
+
+    $query = Typecast::configure(
+        ($fieldClass::elementType())::find(),
+        relationFieldPlanCriteria($fieldClass, $arguments, $schemaConditions),
+    );
+
+    if ($expectedHandles === null) {
+        expect($query->id)->toBe(['and', 1, 2]);
+    } else {
+        expect($query->id)->toBeNull()
+            ->and($query->$idParam)->toEqual(array_map(fn (string $handle) => $ids[$handle], $expectedHandles));
+    }
+})->with([
+    'assets in an allowed volume' => [Assets::class, 'volume: "volume1"', 'volumeId', ['volume1']],
+    'assets in another volume' => [Assets::class, 'volume: "volume2"', 'volumeId', null],
+    'assets outside another volume' => [Assets::class, 'volume: ["not", "volume2"]', 'volumeId', ['volume1']],
+    'assets outside the allowed volume' => [Assets::class, 'volume: ["not", "volume1"]', 'volumeId', null],
+    'assets in two volumes at once' => [Assets::class, 'volume: ["and", "volume1", "volume2"]', 'volumeId', null],
+    'entries in an allowed section' => [Entries::class, 'section: "section1"', 'sectionId', ['section1']],
+    'entries in another section' => [Entries::class, 'section: "section2"', 'sectionId', null],
+    'entries of an allowed type' => [Entries::class, 'type: "type1"', 'typeId', ['type1']],
+    'entries of another type' => [Entries::class, 'type: "type2"', 'typeId', null],
+    'entries of a nonexistent type' => [Entries::class, 'type: "nonexistent"', 'typeId', null],
+]);
+
+it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments) {
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    app()->forgetInstance(Volumes::class);
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+        $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
+    ]);
+    $groups = collect(['group1', 'group2'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $ids = [...$volumes, ...$sections, ...$entryTypes->map->id, ...$groups];
+    $schemaConditions = match ($fieldClass) {
+        Assets::class => ['volumeId' => [$ids['volume1']]],
+        Users::class => ['groupId' => [$ids['group1']]],
+        default => ['sectionId' => [$ids['section1']], 'typeId' => [$ids['type1']]],
+    };
+    $arguments = preg_replace_callback('/\{(\w+)\}/', fn (array $match) => (string) $ids[$match[1]], $arguments);
+
+    $query = Typecast::configure(
+        ($fieldClass::elementType())::find(),
+        relationFieldPlanCriteria($fieldClass, $arguments, $schemaConditions),
+    );
+
+    if ($fieldClass === Users::class) {
+        // Users can belong to both groups, so the schema’s group is required alongside the requested one
+        expect($query->id)->toBeNull()
+            ->and($query->groupId)->toBe(['and', [$ids['group1']], ['or', $ids['group2']], ['or', $ids['group1']]]);
+    } else {
+        // Every other element has one volume, section, or type, so nothing can match
+        expect($query->id)->toBe(['and', 1, 2]);
+    }
+})->with([
+    'section after an allowed sectionId' => [Entries::class, 'sectionId: [{section1}], section: "section2"'],
+    'type after an allowed typeId' => [Entries::class, 'typeId: [{type1}], type: "type2", sectionId: [{section1}]'],
+    'volume after an allowed volumeId' => [Assets::class, 'volumeId: [{volume1}], volume: ["volume2"]'],
+    'group after an allowed groupId' => [Users::class, 'groupId: [{group1}], group: ["group2"]'],
+]);
+
+it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']) {
+    $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    $users = collect([
+        'user1' => ['group1', 'group2'],
+        'user2' => ['group1'],
+        'user3' => ['group2'],
+    ])->map(function (array $userGroups, string $username) use ($groups) {
+        $user = UserModel::factory()->active()->createElement(['username' => $username]);
+        app(UsersService::class)->assignUserToGroups($user->id, $groups->only($userGroups)->values()->all());
+
+        return $user->id;
+    });
+
+    $criteria = relationFieldPlanCriteria(Users::class, $arguments, [
+        'groupId' => $groups->only($allowedGroups)->values()->all(),
+    ]);
+
+    $usernames = collect(Typecast::configure(User::find()->status(null), $criteria)->all())
+        ->filter(fn (User $user) => $users->contains($user->id))
+        ->map(fn (User $user) => $user->username)
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($usernames)->toBe($expectedUsernames);
+})->with([
+    'users in a group' => ['group: "group1"', ['user1', 'user2']],
+    'users outside a group' => ['group: ["not", "group2"]', ['user2']],
+    'users in both groups' => ['group: ["and", "group1", "group2"]', ['user1']],
+    'users in another group' => ['group: "group3"', []],
+    'users in a nonexistent group' => ['group: "nonexistent"', []],
+    'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
 ]);

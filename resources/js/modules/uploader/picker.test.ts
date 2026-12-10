@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {Uploader} from './uploader';
 import {FileUpload} from '@/upload-client';
 
@@ -190,7 +191,7 @@ it('removes listeners and ignores a drop still being read during teardown', asyn
   uploader.destroy();
   select([file]);
   const event = drop([file]);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flushPromises();
 
   expect(enqueue).not.toHaveBeenCalled();
   expect(event.defaultPrevented).toBe(false);

@@ -436,7 +436,7 @@ class Formatter
             return $formatted;
         }
 
-        return $formatted.' '.DateTimeHelper::timeZoneAbbreviation($this->timeZone, $value);
+        return $formatted.' '.DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
     }
 
     /** Whether an ICU date pattern has a time zone field, ignoring quoted text. */
@@ -672,7 +672,7 @@ class Formatter
             : $dateTime;
 
         if (is_string($result) && $withTimeZone && $result !== '') {
-            $result .= ' '.DateTimeHelper::timeZoneAbbreviation($dateTime->getTimezone());
+            $result .= ' '.DateTimeHelper::timeZoneAbbreviation($dateTime->getTimezone(), $dateTime);
         }
 
         return $result;

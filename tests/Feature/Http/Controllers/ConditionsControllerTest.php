@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Conditions\HasUrlConditionRule;
 use CraftCms\Cms\Element\Conditions\IdConditionRule;
 use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Controllers\ConditionsController;
@@ -110,3 +111,24 @@ it('validates nested rule values on apply', function (array $config, ?string $at
     'date without an operator' => [['class' => DateCreatedConditionRule::class], null],
     'boolean without an operator' => [['class' => HasUrlConditionRule::class], null],
 ]);
+
+it('rejects posted element ID templates outside of project config conditions', function (string $action, array $extra) {
+    $this->payload['value']['conditionRules'] = [
+        ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+    ];
+
+    postJson(action([ConditionsController::class, $action]), [...$this->payload, ...$extra])
+        ->assertJsonValidationErrorFor('value');
+})->with([
+    'show' => ['show', []],
+    'rule' => ['rule', ['rule' => ['type' => TitleConditionRule::class]]],
+]);
+
+it('allows element ID templates in project config conditions, which only show them as text', function () {
+    $this->payload['config']['forProjectConfig'] = true;
+    $this->payload['value']['conditionRules'] = [
+        ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}'],
+    ];
+
+    postJson(action([ConditionsController::class, 'show']), $this->payload)->assertOk();
+});

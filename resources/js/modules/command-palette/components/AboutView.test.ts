@@ -50,7 +50,7 @@ it('shows the version and edition straight away, and the trials once they’re f
       updates: null,
     },
   });
-  await new Promise((resolve) => setTimeout(resolve));
+  await state.get.mock.results[0]!.value;
   await nextTick();
 
   expect(state.get).toHaveBeenCalledWith('/actions/app/about');
