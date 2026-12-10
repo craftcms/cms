@@ -2,15 +2,22 @@
 
 ## Unreleased
 
+> [!WARNING]
+> `craft:migrate:all`, `craft:migrate:sessions-table`, and the Yii adapter’s commands for adding and dropping support for categories, tags, and global sets now exit with a failure when their confirmation is declined, including when they’re run non-interactively without `--force`. Deploy scripts should pass `--force` to `craft:migrate:all` in environments named `production`, and to the other commands when `allowAdminChanges` is disabled.
+
 - The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Control panel page titles are now larger and no longer bold, and section headings, field labels, and table headers are lighter.
 - Success and warning indicators now use the enabled status color and the warning color. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Breadcrumb separators, including the one after the site name in the global header, are now smaller chevrons. ([#21365](https://github.com/craftcms/cms/pull/21365), [#21481](https://github.com/craftcms/cms/pull/21481))
+- The control panel now uses one icon per meaning, such as for success, errors, warnings, and deleting. ([#21337](https://github.com/craftcms/cms/pull/21337))
+- Notifications’ icons now line up with the first line of their message, and success notifications have a circled check. ([#21319](https://github.com/craftcms/cms/pull/21319))
 - Callouts now have more padding above and below their text, and code and dismiss buttons within them take on their color. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - Solid colors are now lighter and more vivid in the light theme, and yellow, amber, and lime solids are pale with dark text. Pale color fills are lighter in both themes, and status dots and colored icons keep 3:1 contrast in every color. Info is now the same blue as the accent color, and code in text is now a chip that takes on the color of what it sits on. ([#21300](https://github.com/craftcms/cms/pull/21300))
 - The Compare screen now shows two image assets’ images and file details side by side, or with a slider between them. ([#21197](https://github.com/craftcms/cms/pull/21197))
+- The asset edit screen now has Preview, Edit Image, and Download buttons. ([#21372](https://github.com/craftcms/cms/pull/21372))
 - Routes in Settings → Routes can now point to controller actions. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Field layout designers’ tab actions now say “Move forward” and “Move backward” rather than “Move to the left” and “Move to the right”, and sidebar tabs say “Move up” and “Move down”. ([#21284](https://github.com/craftcms/cms/pull/21284))
 - The first tab in a tab rail now lines up with the start of the rail. ([#21367](https://github.com/craftcms/cms/pull/21367), [#21481](https://github.com/craftcms/cms/pull/21481))
 - The `craft:sections:create` command now has a `--route` option. ([#21354](https://github.com/craftcms/cms/pull/21354))
 - The MCP `sections` configuration type now sets and returns site settings’ `route`. ([#21354](https://github.com/craftcms/cms/pull/21354))
@@ -20,6 +27,7 @@
 - Scheduled releases are no longer published while a Craft or plugin update is pending. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Improved the performance of the Releases index, release pages, and release readiness checks for releases with many drafts. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - Improved the performance of creating and restoring revisions of elements with nested entries. ([#21645](https://github.com/craftcms/cms/pull/21645))
+- Improved the scrolling performance of long control panel pages. ([#21315](https://github.com/craftcms/cms/pull/21315))
 - The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Laravel’s scheduler is no longer considered stopped after the cache is cleared, or on servers that don’t share its cache store. ([#21312](https://github.com/craftcms/cms/pull/21312))
 - Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
@@ -62,6 +70,7 @@
 - Deprecated the `craft:update-statuses` command and `CraftCms\Cms\Entry\Commands\UpdateStatusesCommand`, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Deprecated `CraftCms\Cms\Route\ElementRoute::normalize()`, `isValid()`, and `isRoute()`. `CraftCms\Cms\Route\RouteDestination::normalize()`, `isValid()`, and `isRoute()` should be used instead. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Deprecated `CraftCms\Cms\Element\Element::formatControlPanelErrors()`. Custom field validation messages should use `:attribute` for the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
+- Deprecated `Craft.AuthMethodSetup::focusMethodButton()`. `focusMethod()` should be used instead. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Removed an unused passkey setup check from `Craft.AuthMethodSetup`. ([#21425](https://github.com/craftcms/cms/pull/21425))
 - Removed an unused `saveAssets:` session authorization from Assets fields. ([#21437](https://github.com/craftcms/cms/pull/21437))
 - Element indexes no longer offer Delete actions while every result is selected. ([#21493](https://github.com/craftcms/cms/issues/21493))
@@ -293,16 +302,22 @@
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Template routes no longer accept template variables from the `variables` query string parameter.
 - Added `CraftCms\Cms\Image\ImageTransformHelper::allowedFormats()`.
+- Added the `allowDuring2faSetup()` route macro. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Requests that expect JSON from users who still need to set up two-step verification now get a 403 JSON error, rather than the setup screen. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the `craft:update` and `craft:update:info` commands prompted for a new license key on Craft Cloud projects. ([#21639](https://github.com/craftcms/cms/pull/21639))
 - Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order. ([#21644](https://github.com/craftcms/cms/pull/21644))
 - Fixed a bug where Link fields’ advanced fields couldn’t be reordered. ([#21648](https://github.com/craftcms/cms/pull/21648))
 - Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
+- Fixed bugs where users who were required to set up two-step verification couldn’t complete the setup or log out, including users without control panel access. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
+- Fixed display bugs on the two-step verification setup screen and in its slideouts. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Fixed a bug where the dot grid behind control panel error pages wasn’t centered. ([#20960](https://github.com/craftcms/cms/pull/20960))
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-qxjg-58h2-wphv)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-88vv-m5h7-723r, GHSA-mrr6-44rf-hvgp, GHSA-h9qp-rmhh-pq76, GHSA-vc65-5w85-qw47)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm, GHSA-p2w5-7qfp-jgxh)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-3qc6-j4vq-qfwm, GHSA-p2w5-7qfp-jgxh)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
@@ -311,9 +326,6 @@
 
 > [!WARNING]
 > Sites that set `CRAFT_EPHEMERAL` on a read-only filesystem should now turn off automatic project config YAML writes by calling `writeYamlAutomatically(false)` on `CraftCms\Cms\ProjectConfig\ProjectConfig` from a service provider, and make sure Laravel’s storage path is writable. With the Yii adapter installed, `resourceBasePath` should also point to a writable directory, or the `assetManager` component should serve resources published at build time.
-
-> [!WARNING]
-> `craft:migrate:all`, `craft:migrate:sessions-table`, and the Yii adapter’s commands for adding and dropping support for categories, tags, and global sets now exit with a failure when their confirmation is declined, including when they’re run non-interactively without `--force`. Deploy scripts should pass `--force` to `craft:migrate:all` in environments named `production`, and to the other commands when `allowAdminChanges` is disabled.
 
 - Brightened the live, pending, and expired status colors. ([#20964](https://github.com/craftcms/cms/pull/20964))
 - Updated Twig to 3.31.1. ([#21081](https://github.com/craftcms/cms/pull/21081))
@@ -415,7 +427,6 @@
 - Added `CraftCms\Cms\Asset\Events\TransformGenerated`. ([#21050](https://github.com/craftcms/cms/pull/21050))
 - Deprecated `CraftCms\Cms\Asset\Events\AfterGenerateTransform`. `TransformGenerated` should be used instead. ([#21050](https://github.com/craftcms/cms/pull/21050))
 - Deprecated setting general config settings with `CRAFT_` environment variables. They should be set in `config/craft/general.php` instead, with `env()`. ([#21018](https://github.com/craftcms/cms/pull/21018))
-- Deprecated `Craft.AuthMethodSetup::focusMethodButton()`. `focusMethod()` should be used instead. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Added the `gql` config setting, which holds the GraphQL API’s settings as a `CraftCms\Cms\Config\GqlConfig` object, and replaces the `enableGql`, `enableGraphqlIntrospection`, `enableGraphqlCaching`, `setGraphqlDatesToSystemTimeZone`, `gqlTypePrefix`, `prefixGqlRootTypes`, `lazyGqlTypes`, `maxGraphqlBatchSize`, `maxGraphqlComplexity`, `maxGraphqlDepth`, and `maxGraphqlResults` config settings. They’re now `gql.enabled`, `gql.enableIntrospection`, `gql.enableCaching`, `gql.setDatesToSystemTimeZone`, `gql.typePrefix`, `gql.prefixRootTypes`, `gql.lazyTypes`, `gql.maxBatchSize`, `gql.maxComplexity`, `gql.maxDepth`, and `gql.maxResults`, and can be set with `CRAFT_GQL` or `CRAFT_GQL_{SETTING}` environment variables, such as `CRAFT_GQL_MAX_DEPTH`. The old settings and their environment variables still work, and log a deprecation warning. ([#20930](https://github.com/craftcms/cms/pull/20930))
 - Added the `images`, `backups`, and `queue` config settings, which hold image, database backup, and queue settings as `CraftCms\Cms\Config\ImagesConfig`, `BackupsConfig`, and `QueueConfig` objects. They replace these config settings, which still work and log a deprecation warning. ([#20930](https://github.com/craftcms/cms/pull/20930))
   - `imageDriver`, `defaultImageQuality`, `imageEditorRatios`, `optimizeImageFilesize`, `preserveCmykColorspace`, `preserveExifData`, `preserveImageColorProfiles`, `rotateImagesOnUploadByExifData`, `transformGifs`, `transformSvgs`, `upscaleImages`, and `brokenImagePath`, which are now `images.driver`, `images.defaultQuality`, `images.editorRatios`, `images.optimizeFilesize`, `images.preserveCmykColorspace`, `images.preserveExifData`, `images.preserveColorProfiles`, `images.rotateOnUploadByExifData`, `images.transformGifs`, `images.transformSvgs`, `images.upscale`, and `images.brokenPath`.
@@ -491,13 +502,6 @@
 - Fixed a bug where field layout elements’ width controls had uneven outlines at 125% and 150% display scaling. ([#21071](https://github.com/craftcms/cms/issues/21071), [#21078](https://github.com/craftcms/cms/pull/21078))
 - Fixed a bug where the `configuration_*` MCP tools couldn’t assign a workflow to a section. ([#21042](https://github.com/craftcms/cms/issues/21042), [#21051](https://github.com/craftcms/cms/pull/21051))
 - Fixed a bug where `craft:users:create` could create users with a username or email that was already taken. ([#21040](https://github.com/craftcms/cms/issues/21040), [#21052](https://github.com/craftcms/cms/pull/21052))
-- Fixed a bug where users who were required to set up two-step verification couldn’t load the setup screen’s methods or log out. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where users without control panel access couldn’t set up two-step verification when required. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
-- Fixed a bug where two-step verification setup slideouts didn’t show their success state or refresh the method list after verifying an authenticator app. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where the two-step verification setup screen showed raw HTML instead of the action menu buttons for active methods. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where the two-step verification setup screen was unstyled. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Fixed a bug where `<craft-action-menu>` replaced its slotted invoker’s ID. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Craft no longer changes its behavior based on the `CRAFT_EPHEMERAL` environment variable. Temporary files now follow Laravel’s storage path, and automatic project config YAML writes and legacy asset publishing no longer depend on it. `app()->isEphemeral()` and `craft\helpers\App::isEphemeral()` are deprecated, and only available with the Yii adapter. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Error summaries shown when a save fails now show field names in bold, and each error links to its field, including custom fields and fields within settings screens’ scoped or sidebar layouts. Errors within Table fields’ cells, and within Matrix and Addresses fields shown as cards or an index, are no longer listed separately from their field’s own error, and the links are now at least 24px tall. ([#20935](https://github.com/craftcms/cms/pull/20935))
@@ -513,8 +517,6 @@
 - URLs generated with `route()` and `action()` for routes in the `craft` middleware group now use the current site’s base URL, and a `site` parameter generates them for another site. ([#20988](https://github.com/craftcms/cms/issues/20988), [#21015](https://github.com/craftcms/cms/pull/21015))
 - Added the `rootOnly()` route macro, for routes in the `craft` middleware group that should only match at the app’s root URL and keep it in their URLs. ([#20988](https://github.com/craftcms/cms/issues/20988), [#21015](https://github.com/craftcms/cms/pull/21015))
 - Added `CraftCms\Cms\Route\Routes::getAllProjectConfigRoutes()`. ([#21015](https://github.com/craftcms/cms/pull/21015))
-- Added the `allowDuring2faSetup()` route macro. ([#21225](https://github.com/craftcms/cms/pull/21225))
-- Requests that expect JSON from users who still need to set up two-step verification now get a 403 JSON error, rather than the setup screen. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Added `CraftCms\Cms\Cp\Components\Input::prefix()` and `CraftCms\Cms\Ui\Controls\Text::prefix()`. ([#21063](https://github.com/craftcms/cms/pull/21063))
 - Asset selector modals’ index adapters now have `refresh()` and `selectElements()` methods. ([#21036](https://github.com/craftcms/cms/issues/21036))
 - Fixed a bug where queue workers kept every remote image they downloaded to generate transforms until the worker stopped, which could fill up local storage. Each one is now deleted when its job finishes. ([#20803](https://github.com/craftcms/cms/issues/20803))
