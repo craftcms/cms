@@ -61,7 +61,6 @@ class AddressElementTest extends TestCase
         // Check the `User::_addresses` property is set correctly
         $reflection = new \ReflectionClass($user);
         $property = $reflection->getProperty('_addresses');
-        $property->setAccessible(true);
         // Check it has been initialized with the eager-loaded addresses
         self::assertTrue($property->isInitialized($user));
 
