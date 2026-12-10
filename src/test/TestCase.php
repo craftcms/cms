@@ -126,9 +126,6 @@ class TestCase extends Unit
     private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed
     {
         $result = $method->invokeArgs($object, $args);
-
-        if ($revoke) {
-        }
         return $result;
     }
 }
